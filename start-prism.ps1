@@ -362,12 +362,13 @@ Prepare-LocalDatabase
 Assert-LocalDevelopmentEnvironment
 if ($DatabaseOnly) { exit 0 }
 
+# Both steps are skipped when nothing changed: the Prisma client by its stamp, @prism/types by Turbo's build cache.
 if (-not $SkipPrismaGenerate) {
-  Invoke-External -Label "Generating Prisma client" -WorkingDirectory $root -FilePath "npm.cmd" -ArgumentList @("run", "db:generate")
+  Invoke-External -Label "Checking the Prisma client" -WorkingDirectory $root -FilePath "node.exe" -ArgumentList @("scripts\prisma-generate-if-stale.mjs")
 }
 
 if (-not $SkipBuild) {
-  Invoke-External -Label "Building @prism/types" -WorkingDirectory $root -FilePath "npm.cmd" -ArgumentList @("--workspace", "@prism/types", "run", "build")
+  Invoke-External -Label "Building @prism/types (cached when unchanged)" -WorkingDirectory $root -FilePath "node.exe" -ArgumentList @("node_modules\turbo\bin\turbo", "run", "build", "--filter=@prism/types", "--output-logs=errors-only")
 }
 
 # Default local path is hot-reload dev (no monorepo build). -Prod builds then starts.

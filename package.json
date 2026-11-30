@@ -15,7 +15,7 @@
     "db:local:start": "node scripts/local-supabase.mjs start",
     "db:local:stop": "node scripts/local-supabase.mjs stop",
     "db:local:status": "node scripts/local-supabase.mjs status",
-    "test:local-dev": "node --test scripts/local-supabase.test.mjs",
+    "test:local-dev": "node --test scripts/local-supabase.test.mjs scripts/prisma-generate-if-stale.test.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",

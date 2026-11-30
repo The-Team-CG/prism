@@ -30,6 +30,7 @@ is an optional migration connection override.
 
 The first start installs locked dependencies when needed, generates the Prisma
 client, builds shared types, and starts the API and portals in development mode.
+Later starts skip the Prisma client and shared types when their inputs are unchanged.
 
 On other platforms, run `npm run db:local:start`, select `.local-dev/api.env`
 through `PRISM_ENV_FILE`, then start each workspace in its own terminal:
