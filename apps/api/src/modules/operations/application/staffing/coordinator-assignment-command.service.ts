@@ -646,8 +646,10 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
       sideEffects: async (assignment, transactionContext) => {
         const reason = input.reason?.trim();
         const emergencyChange = isEmergencyCoordinatorWithdrawal(assignment);
-        // FR-89: an emergency withdrawal surfaces free same-role replacements at once, ranked by the role's skills.
-        const replacements = emergencyChange ? await this.emergencyReplacementShortlist(eventId, assignment, transactionContext) : [];
+        // FR-89 and UAT 9.8: every withdrawal surfaces free same-role replacements at once, ranked by the role's skills.
+        const replacements = await this.replacementShortlist(eventId, assignment, transactionContext);
+        // UAT 9.8: PMCM hears about every withdrawal a coordinator makes, not only the emergencies.
+        const selfWithdrawal = actor.role === OpsUserRole.Coordinator;
         await Promise.all([
           this.reliabilityWriter.record({
             eventId,
@@ -668,7 +670,7 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
             affectedId: assignment.id,
             affectedLabel: assignment.coordinatorName,
             ...(emergencyChange ? { severity: 'critical' as const } : {}),
-            metadata: { reason: input.reason ?? '', emergencyChange, ...(emergencyChange ? { suggestedReplacements: replacements.map((item) => item.id) } : {}) },
+            metadata: { reason: input.reason ?? '', emergencyChange, suggestedReplacements: replacements.map((item) => item.id) },
           }, transactionContext),
           this.notificationOutboxWriter.write({
             eventId,
@@ -678,7 +680,8 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
             idempotencyKey: `${commandContext.idempotencyKey}:notify`,
           }, transactionContext),
           ...(emergencyChange ? await this.notifyPmcmOfEmergency(eventId, assignment, reason, replacements, commandContext, transactionContext) : []),
-          ...(emergencyChange ? [this.raiseReplacementPackage(eventId, assignment, replacements, transactionContext)] : []),
+          ...(!emergencyChange && selfWithdrawal ? await this.notifyPmcmOfWithdrawal(eventId, assignment, reason, replacements, commandContext, transactionContext) : []),
+          this.raiseReplacementPackage(eventId, assignment, replacements, transactionContext),
         ]);
       },
       project: (assignment) => mapCoordinatorAssignment(assignment),
@@ -806,7 +809,7 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     });
   }
 
-  private async emergencyReplacementShortlist(eventId: string, assignment: OpsCoordinatorAssignment, transactionContext?: PrismTransactionContext) {
+  private async replacementShortlist(eventId: string, assignment: OpsCoordinatorAssignment, transactionContext?: PrismTransactionContext) {
     if (!assignment.eventDate) return [];
     const suggestions = await this.coordinatorSuggestionsService.listForConflict(
       { id: eventId, eventDate: assignment.eventDate },
@@ -837,6 +840,30 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
         message: `Emergency change: ${assignment.coordinatorName} withdrew from ${assignment.role} within ${COORDINATOR_EMERGENCY_WINDOW_HOURS} hours of the event${reason ? `: ${reason}` : '.'} Assign a replacement now.${shortlist}`,
         correlationId: commandContext.correlationId,
         idempotencyKey: `${commandContext.idempotencyKey}:emergency:${recipient}`,
+      }, transactionContext),
+    );
+  }
+
+  /** UAT 9.8: a coordinator's own withdrawal alerts every PMCM admin with replacements ranked by role and skills. */
+  private async notifyPmcmOfWithdrawal(
+    eventId: string,
+    assignment: OpsCoordinatorAssignment,
+    reason: string | undefined,
+    replacements: PrismCoordinatorSuggestion[],
+    commandContext: PrismCommandContext,
+    transactionContext?: PrismTransactionContext,
+  ) {
+    const recipients = await this.coordinatorAccountEligibility.listPmcmAdminEmails(transactionContext);
+    const shortlist = replacements.length
+      ? ` Suggested ${assignment.role} replacements by skills: ${replacements.map((item) => (item.matchedSkills.length ? `${item.name} (${item.matchedSkills.join(', ')})` : item.name)).join('; ')}.`
+      : ` No free ${assignment.role} coordinator is available on the event date.`;
+    return recipients.map((recipient) =>
+      this.notificationOutboxWriter.write({
+        eventId,
+        recipient,
+        message: `${assignment.coordinatorName} withdrew from ${assignment.role}${reason ? `: ${reason}` : '.'} Review the replacements on the event's Team page.${shortlist}`,
+        correlationId: commandContext.correlationId,
+        idempotencyKey: `${commandContext.idempotencyKey}:withdrawn:${recipient}`,
       }, transactionContext),
     );
   }
