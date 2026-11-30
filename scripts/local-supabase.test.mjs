@@ -48,9 +48,15 @@ test('local Supabase Storage is opt-in and leaves every default untouched', () =
   const project = localProject({ worktreeRoot: 'C:/work/prism', ports: { api: 4000 } });
   const ports = { api: 4000, client: 3001, supplier: 3002, guest: 3003, event: 3004 };
   const url = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-  assert.equal(excludedServicesFor(), excludedServices);
-  const started = excludedServicesFor({ storage: true }).split(',');
-  assert.deepEqual(excludedServices.split(',').filter((service) => !started.includes(service)), ['storage-api']);
+  const startedWith = (options) => {
+    const skipped = excludedServicesFor(options).split(',');
+    return excludedServices.split(',').filter((service) => !skipped.includes(service)).sort();
+  };
+  assert.deepEqual(startedWith(), []);
+  for (const service of ['studio', 'postgres-meta', 'kong', 'postgrest', 'storage-api']) assert.ok(excludedServices.split(',').includes(service), service);
+  assert.deepEqual(startedWith({ storage: true }), ['kong', 'postgrest', 'storage-api']);
+  assert.deepEqual(startedWith({ studio: true }), ['kong', 'postgres-meta', 'postgrest', 'studio']);
+  assert.deepEqual(startedWith({ storage: true, studio: true }), ['kong', 'postgres-meta', 'postgrest', 'storage-api', 'studio']);
   const template = ['project_id = "prism-local"', '[db.pooler]', 'enabled = false', '[storage]', 'enabled = false', '[realtime]', 'enabled = false', ''].join(LF);
   assert.equal(renderConfig(template, project), renderConfig(template, project, { storage: false }));
   const enabled = renderConfig(template, project, { storage: true });
