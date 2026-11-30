@@ -257,11 +257,16 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     return mapSupplierQuoteRequestForSupplier(updated);
   }
 
+  /**
+   * UAT 8.9: PMCM records a withdrawal for a booked supplier, or the supplier withdraws from their own account. Either
+   * way a reason is required, PMCM is alerted, and the supplier is asked to refer an equivalent replacement.
+   */
   async withdrawSupplier(requestId: string, reason: string, actor: ResolvedEventOpsActor, eventId?: string, referral?: SupplierReplacementReferral) {
     let request: OpsSupplierQuoteRequest | null = null;
     let expectedAssignmentStatus = '';
     let expectedEventId = '';
     let expectedSupplierId = '';
+    const bySupplier = actor.role === OpsUserRole.Supplier;
 
     const result = await this.workflowCommandService.execute<
       { request: OpsSupplierQuoteRequest; sourceUpdatedAt: Date },
@@ -270,7 +275,11 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
       name: 'withdraw_supplier',
       sideEffectMode: 'same_tx',
       context: { actorId: actor.id ?? actor.name, actorRole: actor.role, correlationId: `supplier-withdraw:${requestId}` },
-      validatePermission: () => this.requireSupplierAdmin(actor, 'withdraw supplier'),
+      validatePermission: async () => {
+        // A supplier may withdraw only from their own booking; anyone else must be PMCM.
+        if (bySupplier) await this.requireSupplierQuoteRequestForActor(requestId, actor);
+        else await this.requireSupplierAdmin(actor, 'withdraw supplier');
+      },
       validateState: async () => {
         request = await this.prisma.opsSupplierQuoteRequest.findUnique({ where: { id: requestId } });
         if (!request) throw new NotFoundException('Supplier quote request not found');
@@ -325,6 +334,7 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
             affectedType: 'supplier_quote_request',
             affectedId: request.id,
           affectedLabel: request.supplierName,
+          metadata: { withdrawnBy: bySupplier ? 'supplier' : 'pmcm' },
         }, transactionContext);
         // Walking away from a booked event is a reliability fact PMCM should not have to remember to record.
         const db = transactionContext?.prisma ?? this.prisma;
@@ -342,7 +352,7 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
             idempotencyKey: noteKey,
           },
         });
-        await this.notifyWithdrawal(result.request, event?.eventName ?? 'the event', reason, referralText, referral, transactionContext);
+        await this.notifyWithdrawal(result.request, event?.eventName ?? 'the event', reason, referralText, referral, bySupplier, transactionContext);
         await this.pareDispatchWriter.queue({
           eventId: request.eventId,
           requestId: request.id,
@@ -364,18 +374,21 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     reason: string,
     referralText: string,
     referral: SupplierReplacementReferral | undefined,
+    bySupplier: boolean,
     transactionContext?: Parameters<NotificationOutboxWriter['write']>[1],
   ) {
+    const source = bySupplier ? ' from their supplier account' : '';
     await writeNotification(this.notificationOutboxWriter, request.eventId, 'PMCM Admin',
-      `${request.supplierName} withdrew from ${eventName} (${request.category}). Reason: ${reason}. ${referralText}. PARE is drafting a replacement for your approval.`,
+      `${request.supplierName} withdrew from ${eventName} (${request.category})${source}. Reason: ${reason}. ${referralText}. PARE is drafting a replacement for your approval.`,
       'email', { idempotencyKey: `supplier-withdrawn:${request.id}:pmcm` }, transactionContext);
     const supplierEmail = request.supplier?.email?.trim().toLowerCase();
     if (!supplierEmail?.includes('@')) return;
     const ask = referral
       ? `Thank you for referring ${referral.supplierName}. PMCM will contact them${referral.sameRate ? ' at the rate you had agreed' : ''}.`
       : 'Please refer an equivalent replacement who can serve the event at the same rate: reply to PMCM with their name and contact details.';
+    const opening = bySupplier ? `PMCM received your withdrawal from ${eventName} (${request.category}).` : `PMCM recorded your withdrawal from ${eventName} (${request.category}).`;
     await writeNotification(this.notificationOutboxWriter, request.eventId, supplierEmail,
-      `PMCM recorded your withdrawal from ${eventName} (${request.category}). ${ask}`,
+      `${opening} ${ask}`,
       'email', { idempotencyKey: `supplier-withdrawn:${request.id}:supplier` }, transactionContext);
   }
 

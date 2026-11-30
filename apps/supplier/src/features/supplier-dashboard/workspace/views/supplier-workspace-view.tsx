@@ -105,6 +105,7 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
           onReadinessNoteChange={vm.setReadinessNote}
           onStatusNoteChange={vm.setStatusNote}
           onConfirmAssignment={(req) => void vm.confirmAssignment(req)}
+          onWithdraw={(req, form) => void vm.withdraw(req, form)}
           onConfirmReadiness={(req) => void vm.confirmReadiness(req)}
           onSaveContract={(req, file, contractTotal) => void vm.saveContract(req, file, contractTotal)}
           onUpdateStatus={(req, status, photo) => void vm.updateStatus(req, status, photo)}

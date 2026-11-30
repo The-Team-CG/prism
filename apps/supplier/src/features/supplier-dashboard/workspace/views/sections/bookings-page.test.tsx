@@ -18,7 +18,7 @@ const readiness = (id: string, eventDate: string, over: Record<string, unknown> 
   assignmentStatus: "pending", contractStatus: "missing", readinessStatus: "pending", schedule: null, ingressLate: false, ...over,
 });
 const handlers = {
-  onReadinessNoteChange: vi.fn(), onStatusNoteChange: vi.fn(), onConfirmAssignment: vi.fn(), onConfirmReadiness: vi.fn(), onSaveContract: vi.fn(),
+  onReadinessNoteChange: vi.fn(), onStatusNoteChange: vi.fn(), onConfirmAssignment: vi.fn(), onWithdraw: vi.fn(), onConfirmReadiness: vi.fn(), onSaveContract: vi.fn(),
   onUpdateStatus: vi.fn(), onAcknowledgeSchedule: vi.fn(), onRequestScheduleChange: vi.fn(), onUpdateProgress: vi.fn(), onSubmitCreativeTask: vi.fn(), onDownloadObject: vi.fn(),
 };
 const workflow = { schedules: [], creativeTasks: [], contracts: [], payables: [
@@ -74,6 +74,25 @@ describe("supplier bookings as cards", () => {
     fireEvent.keyDown(panel, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(window.location.hash).toBe("");
+  });
+
+  it("lets the supplier withdraw from a booking only with a reason, and a referral needs both name and contact (UAT 8.9)", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("link", { name: "Event later" }));
+    const panel = screen.getByRole("dialog", { name: "Event later" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Withdraw from this event" }));
+    const form = within(panel).getByRole("form", { name: "Withdraw from this event" });
+    fireEvent.change(within(form).getByLabelText("Replacement supplier (optional)"), { target: { value: "Lumina Lights" } });
+    fireEvent.change(within(form).getByLabelText("Reason for withdrawing"), { target: { value: "Crew illness" } });
+    fireEvent.submit(form);
+    expect(within(form).getByRole("alert").textContent).toMatch(/both the name and the contact/);
+    expect(handlers.onWithdraw).not.toHaveBeenCalled();
+    fireEvent.change(within(form).getByLabelText("Their contact number or email"), { target: { value: "0917 555 0101" } });
+    fireEvent.submit(form);
+    expect(handlers.onWithdraw).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "later" }),
+      { reason: "Crew illness", referralName: "Lumina Lights", referralContact: "0917 555 0101", sameRate: true },
+    );
   });
 
   it("opens the booking a work link names, as a notice or the Today page sends", () => {
