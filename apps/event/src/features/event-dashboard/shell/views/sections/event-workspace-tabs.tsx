@@ -4,7 +4,7 @@ import { PostEventDeliverablesPanel } from "@/features/closure/deliverables/view
 
 
 import { useEffect, useState, type ReactNode } from "react";
-import { FileCheck2, Gavel, Sparkles } from "lucide-react";
+import { FileCheck2, Gavel, ShieldCheck, Sparkles } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@prism/ui/components/sheet";
 import { Button } from "@prism/ui/components/button";
 import Link from "next/link";
@@ -318,8 +318,6 @@ export function EventWorkspaceBriefingTab() {
         </div>
       ),
     },
-    // UAT 7.9: rules and compliance are open at every stage, not only once Post-event opens after the event.
-    { id: "compliance", label: "Rules & compliance", adminOnly: true, render: () => <EventRulesAndCompliance /> },
     { id: "plan", label: "Plan", adminOnly: true, render: () => <EventPlanPanel eventId={selectedEvent.id} archived={selectedEvent.archived} /> },
     { id: "decisions", label: "Decision log", adminOnly: true, render: () => <DecisionLogPanel eventId={selectedEvent.id} /> },
   ];
@@ -582,11 +580,22 @@ function phase4WorkspaceData(vm: ReturnType<typeof useEventDashboardLoadedRouteV
   };
 }
 
-/** UAT 7.9: the event's rules and compliance checks, reachable from Planning before the event as well as after it. */
-function EventRulesAndCompliance() {
+/**
+ * UAT 7.9: the event's rules and compliance on their own page, open at every stage. They used to be a Post-event step,
+ * which stays locked until the event has ended. PMCM-only, like the API behind it.
+ */
+export function EventWorkspaceComplianceTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;
-  return <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />;
+  if (!isPmcmAdmin(vm.session.role)) {
+    return <Empty><EmptyHeader><EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia><EmptyTitle>Rules and compliance are PMCM-only</EmptyTitle><EmptyDescription>PMCM administrators run and resolve the event's compliance checks.</EmptyDescription></EmptyHeader></Empty>;
+  }
+  return (
+    <div className="space-y-5">
+      <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />
+      {vm.selectedEvent.archived ? null : <ComplianceReviewPanel eventId={vm.selectedEvent.id} phase="planning" />}
+    </div>
+  );
 }
 
 export function EventWorkspaceClosureTab() {
@@ -602,7 +611,7 @@ export function EventWorkspaceClosureTab() {
           <h2 id="closure-not-yet" className="text-base font-semibold text-foreground">Post-event opens after {formatPortalDate(event.eventDate)}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">The close gates, wrap-up, feedback and archive start once the event has ended.</p>
           {isPmcmAdmin(vm.session.role) ? (
-            <Button asChild variant="outline" size="sm" className="mt-3"><Link href={`${eventWorkspaceHref(event.id, "briefing")}?part=compliance`}>Open rules and compliance</Link></Button>
+            <Button asChild variant="outline" size="sm" className="mt-3"><Link href={eventWorkspaceHref(event.id, "compliance")}>Open rules and compliance</Link></Button>
           ) : null}
         </section>
         {vm.postEventDocuments.length ? <PostEventDeliverablesPanel eventId={event.id} documents={vm.postEventDocuments} archived={event.archived} actualEndedAt={event.actualEndedAt ?? null} /> : null}
@@ -636,7 +645,6 @@ export function EventWorkspaceClosureTab() {
         </div>
       ),
     },
-    compliance: { count: vm.openCheckCount, attention: vm.openCheckCount > 0, render: () => closureStep("compliance") },
     deliverables: {
       count: vm.postEventDocuments.length,
       render: () => <PostEventDeliverablesPanel eventId={event.id} documents={vm.postEventDocuments} archived={event.archived} actualEndedAt={event.actualEndedAt ?? null} />,

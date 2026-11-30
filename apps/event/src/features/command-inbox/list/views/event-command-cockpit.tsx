@@ -200,6 +200,7 @@ export type PmcmDetailTab =
   | "coordinators"
   | "live-ops"
   | "billing"
+  | "compliance"
   | "closure"
   | "decisions"
   | "messages";
@@ -236,7 +237,8 @@ export function buildEventWorkflowTabs({
     { id: "live-ops", label: "Live ops", icon: Radio },
     { id: "games", label: "Games", icon: Gamepad2 },
     { id: "billing", label: "Finance", icon: ReceiptText, badge: paymentsCount || undefined },
-    { id: "closure", label: "Post-event", icon: Archive, badge: openChecksCount || undefined },
+    { id: "compliance", label: "Rules & compliance", icon: ShieldCheck, badge: openChecksCount || undefined },
+    { id: "closure", label: "Post-event", icon: Archive },
     { id: "decisions", label: "Decision log", icon: Gavel },
     { id: "messages", label: "Messages", icon: MessageSquareText },
   ];

@@ -151,14 +151,16 @@ test('PMCM cannot accept a repeat inquiry while the first holds the date, and de
   } finally { await closeAll(contexts); }
 });
 
-test('rules and compliance open from Planning before the event, with the phase as toggle buttons (UAT 7.9), and the client sees accepted file types (UAT 7.3)', async ({ browser }, info) => {
+test('rules and compliance have their own page before the event, with the phase as toggle buttons (UAT 7.9), and the client sees accepted file types (UAT 7.3)', async ({ browser }, info) => {
   const device = projectDevice(info.project.name);
   const event = await freshEvent('Browser rules and compliance');
   const pmcm = await persona(browser, 'pmcm', device);
   const client = await signedInClient(browser, device, event);
   const contexts = [pmcm.context, client.context];
   try {
-    await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/briefing?part=compliance`);
+    await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/overview`);
+    await pmcm.page.getByRole('link', { name: 'Rules & compliance' }).first().click();
+    await expect(pmcm.page).toHaveURL(new RegExp(`/dashboard/events/${event.eventId}/compliance$`));
     const phases = pmcm.page.getByRole('group', { name: 'Compliance phase' });
     await expect(phases.getByRole('button', { name: 'Planning' })).toHaveAttribute('aria-pressed', 'true');
     await phases.getByRole('button', { name: 'Pre-event' }).click();

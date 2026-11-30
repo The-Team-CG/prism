@@ -33,7 +33,6 @@ export function compliancePhaseForStage(stage: PrismLifecycleStage): ComplianceP
 export const CLOSURE_TABS = [
   { id: "wrap-up", label: "Wrap up" },
   { id: "feedback", label: "Feedback & reviews" },
-  { id: "compliance", label: "Compliance" },
   { id: "deliverables", label: "Deliverables" },
   { id: "archive", label: "Archive" },
 ] as const;

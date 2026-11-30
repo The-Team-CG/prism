@@ -78,6 +78,8 @@ function eventWorkspaceNavItems(
     { id: "event-budget", icon: PRISM_NAV_ICONS.Billing, label: "Billing", section: PREPARE, badge: optionalNavBadge(counts.paymentCount) },
     { id: "event-files", icon: FileText, label: "Files", section: PREPARE },
     { id: "event-messages", icon: MessageSquareText, label: "Messages", section: PREPARE, ...unreadNavBadge(counts.unreadMessages) },
+    // UAT 7.9: rules and compliance have their own page, open at every stage instead of waiting for Post-event.
+    { id: "event-compliance", icon: ShieldCheck, label: "Rules & compliance", shortLabel: "Compliance", section: PREPARE },
     { id: "event-games", icon: Gamepad2, label: "Registration & games", section: EVENT_DAY },
     { id: "event-timeline", icon: Radio, label: "Live operations", shortLabel: "Live", section: EVENT_DAY },
     { id: "event-report", icon: Archive, label: "Post-event", section: EVENT_DAY, badge: preEvent ? undefined : optionalNavBadge(counts.closeoutCount) },
