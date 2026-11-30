@@ -129,11 +129,14 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
   useEffect(() => useCameraHintFocus.getState().focus([]), []);
   // Every plan opens as laid out; Seating is gone when the event cannot seat guests.
   useEffect(() => prismLens.set("layout"), []);
-  // Event planners work on the plan, so every plan opens in 2D, whichever view the browser last used; 3D is one click away.
-  // Pascal restores the browser's saved view when the editor mounts, so 2D is set once it is up and again if that restore lands later.
+  // A 2D layout in site mode leaves the plan without an active level. Enter building mode before Pascal restores the scene.
   useEffect(() => {
     if (!ready) return;
-    const showPlan = () => useEditor.getState().setViewLayout(sceneLayout("2d"));
+    const showPlan = () => {
+      const editor = useEditor.getState();
+      editor.setPhase("building");
+      editor.setViewLayout(sceneLayout("2d"));
+    };
     showPlan();
     return useEditor.persist.onFinishHydration(showPlan);
   }, [ready]);

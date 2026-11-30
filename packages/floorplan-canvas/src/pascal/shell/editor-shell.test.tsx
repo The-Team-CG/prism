@@ -9,7 +9,7 @@ type EditorProps = { navbarSlot: ReactNode; sidebarTabs: Array<{ id: string; com
 const { armToolMode, selectWallDrawVariant, setViewLayout } = vi.hoisted(() => ({ armToolMode: vi.fn(), selectWallDrawVariant: vi.fn(), setViewLayout: vi.fn() }));
 
 vi.mock("@pascal-app/editor", () => {
-  const editorState = { gridSnapStep: 0.5, mode: "select", tool: null, setViewLayout, armToolMode };
+  const editorState = { gridSnapStep: 0.5, mode: "select", tool: null, setPhase: vi.fn(), setViewLayout, armToolMode };
   const useEditor = Object.assign((select: (state: unknown) => unknown) => select(editorState), { getState: () => editorState, persist: { onFinishHydration: () => () => undefined } });
   return {
     Editor: ({ navbarSlot, sidebarTabs, columnTabId }: EditorProps) => {

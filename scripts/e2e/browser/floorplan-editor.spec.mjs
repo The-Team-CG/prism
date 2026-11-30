@@ -20,19 +20,21 @@ test('PMCM adds a piece to a floorplan and finds it after reopening', async ({ p
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/floorplans`);
     await pmcm.page.getByRole('button', { name: 'Open / Edit', exact: true }).first().click();
     const planView = pmcm.page.getByRole('button', { name: '2D', exact: true });
-    await planView.focus({ timeout: 60_000 });
-    await planView.press('Enter', { timeout: 60_000 });
-    await expect(planView).toHaveAttribute('aria-pressed', 'true');
+    const planCanvas = pmcm.page.locator('svg[data-pascal-floorplan-2d]');
+    await expect(planView).toHaveAttribute('aria-pressed', 'true', { timeout: 60_000 });
+    await expect(planCanvas).toBeVisible();
     await pmcm.page.getByRole('searchbox', { name: 'Search pieces' }).fill('Registration desk');
     const piece = pmcm.page.getByRole('button', { name: /Registration desk/ });
     await piece.focus();
     await piece.press('Enter');
-    const viewport = pmcm.page.viewportSize();
-    await pmcm.page.mouse.click(viewport.width / 2, viewport.height / 2);
+    await expect(piece).toHaveAttribute('aria-pressed', 'true');
+    await planCanvas.click();
     await expect.poll(async () => Object.keys((await plan()).scene.nodes).length, { timeout: 30_000 }).toBeGreaterThan(Object.keys(before.scene.nodes).length);
     await pmcm.page.getByRole('button', { name: 'Back to floor plans' }).click();
     await pmcm.page.getByRole('button', { name: 'Open / Edit', exact: true }).first().click();
     await expect(pmcm.page.getByRole('button', { name: 'Back to floor plans' })).toBeVisible();
+    await expect(planView).toHaveAttribute('aria-pressed', 'true');
+    await expect(planCanvas).toBeVisible();
     expect(Object.values((await plan()).scene.nodes).some(node => node.type === 'prism-registration')).toBe(true);
   } finally {
     await pmcm.context.close();
