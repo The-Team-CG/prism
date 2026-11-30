@@ -94,6 +94,9 @@ function createService(assignment: unknown) {
     opsEventDayLog: {
       create: vi.fn(async () => ({})),
     },
+    opsEventClearanceLog: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...data, createdAt: new Date('2026-09-02T12:00:00.000Z') })),
+    },
   };
   const eventAccessPolicyService = {
     requireActorRole: vi.fn(async () => undefined),
@@ -600,6 +603,23 @@ describe('EventLiveOpsCommandService coordinator attendance self-scope', () => {
       actor,
       { allowAnotherAssignment: false },
     );
+  });
+
+  it('lets the ingress and egress staff mark another coordinator and log clearance, and refuses other roles (UAT 9.7, 10.4)', async () => {
+    const ingress = createService(coordinatorAssignmentRow({ role: 'Ingress and Egress Assistant' }));
+    const input = { status: 'present', notes: 'Signed in at the loading bay' };
+    await ingress.service.updateCoordinatorAttendance('evt_sample_ayala', 'coord_asg_ayala_rhea', input, coordinatorActor());
+    expect(ingress.coordinatorCommandService.updateCoordinatorAttendance).toHaveBeenCalledWith(
+      'evt_sample_ayala', 'coord_asg_ayala_rhea', input, expect.anything(), { allowAnotherAssignment: true },
+    );
+    const logged = await ingress.service.logClearance('evt_sample_ayala', { kind: 'asset_return', item: 'Raffle prizes (12 boxes)', belongsTo: 'Client', status: 'returned' }, coordinatorActor());
+    expect(logged).toMatchObject({ kind: 'asset_return', item: 'Raffle prizes (12 boxes)', belongsTo: 'Client', status: 'returned', handledBy: coordinatorActor().name, handledByRole: 'Ingress and Egress Assistant' });
+    expect(ingress.prisma.opsEventDayLog.create).toHaveBeenCalled();
+
+    const floor = createService(coordinatorAssignmentRow());
+    await expect(floor.service.logClearance('evt_sample_ayala', { kind: 'venue_clearance', item: 'Main Hall', status: 'cleared' }, coordinatorActor()))
+      .rejects.toThrow('Only the ingress and egress staff, the event day operator or PMCM log asset returns and venue clearance');
+    expect(floor.prisma.opsEventClearanceLog.create).not.toHaveBeenCalled();
   });
 
   it('allows the designated Event Day System Operator to mark another assignment', async () => {

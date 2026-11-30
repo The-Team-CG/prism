@@ -1,6 +1,6 @@
 import { CoordinatorAttendanceStatus, LiveOpsEscalationLevel } from '@prism/kernel/event-core';
-import type { OpsEventDayLog, OpsEventDayTask, OpsUrgentIssue } from '@prisma/client';
-import type { PrismCoordinatorAssignment } from '@prism/types';
+import type { OpsEventClearanceLog, OpsEventDayLog, OpsEventDayTask, OpsUrgentIssue } from '@prisma/client';
+import type { PrismCoordinatorAssignment, PrismEventClearanceLog } from '@prism/types';
 import { computeSlaStatus } from '../domain/live-ops-sla.policy';
 
 function timestamp(value: Date) {
@@ -73,6 +73,21 @@ export function mapEventDayLog(log: OpsEventDayLog) {
   };
 }
 
+export function mapClearanceLog(log: OpsEventClearanceLog): PrismEventClearanceLog {
+  return {
+    id: log.id,
+    eventId: log.eventId,
+    kind: log.kind as PrismEventClearanceLog['kind'],
+    item: log.item,
+    belongsTo: log.belongsTo,
+    status: log.status as PrismEventClearanceLog['status'],
+    notes: log.notes,
+    handledBy: log.handledBy,
+    handledByRole: log.handledByRole,
+    createdAt: timestamp(log.createdAt),
+  };
+}
+
 export function mapCoordinatorAssignmentForEventDay(
   assignment: PrismCoordinatorAssignment,
 ) {
@@ -81,6 +96,7 @@ export function mapCoordinatorAssignmentForEventDay(
     attendanceStatus: assignment.attendanceStatus ?? CoordinatorAttendanceStatus.Pending,
     attendanceMarkedAt: assignment.attendanceMarkedAt ?? null,
     attendanceNotes: assignment.attendanceNotes ?? '',
+    attendanceMarkedBy: assignment.attendanceMarkedBy ?? '',
     replacedByAssignmentId: assignment.replacedByAssignmentId ?? null,
     replacementReason: assignment.replacementReason ?? '',
     replacedAt: assignment.replacedAt ?? null,

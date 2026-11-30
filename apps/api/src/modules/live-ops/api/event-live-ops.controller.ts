@@ -15,6 +15,7 @@ import {
   updateEventDayTaskSchema,
   updateUrgentIssueSchema,
   reportSupplierSiteStatusSchema,
+  logEventClearanceSchema,
   verifySupplierStatusSchema,
   createEventScheduleDaySchema,
   createEventScheduleSegmentSchema,
@@ -36,6 +37,7 @@ import {
   type UpdateEventDayTaskInput,
   type UpdateUrgentIssueInput,
   type ReportSupplierSiteStatusInput,
+  type LogEventClearanceInput,
   type VerifySupplierStatusInput,
   type CreateEventScheduleDayInput,
   type CreateEventScheduleSegmentInput,
@@ -308,6 +310,17 @@ export class EventLiveOpsController {
   ) {
     const actor = this.eventAccessPolicyService.resolveActor({}, verifiedActor);
     return this.commandService.replaceCoordinatorAssignment(eventId, assignmentId, dto, actor);
+  }
+
+  @Post(':eventId/clearance-logs')
+  @UseGuards(EventSessionGuard)
+  logClearance(
+    @Param('eventId') eventId: string,
+    @Body(zodBody(logEventClearanceSchema)) dto: LogEventClearanceInput,
+    @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
+  ) {
+    const actor = this.eventAccessPolicyService.resolveActor({}, verifiedActor);
+    return this.commandService.logClearance(eventId, dto, actor);
   }
 
   @Patch(':eventId/supplier-status/:requestId/report')

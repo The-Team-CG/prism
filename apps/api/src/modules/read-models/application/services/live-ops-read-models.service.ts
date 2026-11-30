@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { mapEventDayLog, mapEventDayTask, mapUrgentIssue } from '@prism/contexts/live-ops';
+import { mapClearanceLog, mapEventDayLog, mapEventDayTask, mapUrgentIssue } from '@prism/contexts/live-ops';
 import type { OpsEvent, OpsFloorPlanDraft, OpsSupplierQuoteRequest } from '@prisma/client';
 import type {
   PrismCoordinatorRoleView,
@@ -91,7 +91,9 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
       this.guestReader.countCheckInsForEvent(eventId),
     ]);
     if (!data.event) throw new NotFoundException('Event not found');
-    const coordinatorAssignments = coordinatorAssignment && !designatedOperator
+    // UAT 9.7: the ingress and egress staff log the other coordinators' attendance, so they see the whole roster.
+    const ingressStaff = Boolean(coordinatorAssignment) && this.isIngressRole(coordinatorAssignment?.role);
+    const coordinatorAssignments = coordinatorAssignment && !designatedOperator && !ingressStaff
       ? [coordinatorAssignment]
       : await this.staffingReader.listAssignmentsForEvent(eventId);
 
@@ -121,7 +123,9 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
       guestCheckIns,
       eventDayLogs: data.eventDayLogs.map(mapEventDayLog),
       isDesignatedOperator: designatedOperator,
-      canMarkDelegatedAttendance: designatedOperator,
+      canMarkDelegatedAttendance: designatedOperator || ingressStaff,
+      clearanceLogs: (data.clearanceLogs ?? []).map(mapClearanceLog),
+      canLogClearance: !coordinatorAssignment || designatedOperator || ingressStaff,
       taskReassignmentRequests: (!coordinatorAssignment || designatedOperator)
         ? reassignmentRequests.map((request) => this.mapReassignmentRequest(request))
         : [],
@@ -145,7 +149,9 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
       briefing: base.briefing ? { ...base.briefing, budgetRange: '' } : base.briefing,
       role: assignment.role,
       isDesignatedOperator: designatedOperator,
-      canMarkDelegatedAttendance: designatedOperator,
+      canMarkDelegatedAttendance: designatedOperator || this.isIngressRole(assignment.role),
+      // UAT 10.4: asset returns and venue clearance belong to the ingress and egress staff and the operator.
+      clearanceLogs: designatedOperator || this.isIngressRole(assignment.role) ? base.clearanceLogs : [],
       supplierStatuses: designatedOperator || this.isIngressRole(assignment.role)
         ? base.supplierStatuses.map((status) => ({
             id: status.id,
@@ -156,6 +162,7 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
             assignmentStatus: status.assignmentStatus,
             readinessStatus: status.readinessStatus,
             eventDayStatus: status.eventDayStatus,
+            eventDayStatusBy: status.eventDayStatusBy,
             eventDayNotes: status.eventDayNotes,
             verificationStatus: status.verificationStatus,
             verifiedAt: status.verifiedAt,

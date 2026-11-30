@@ -443,7 +443,7 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
             attendanceStatus: current.attendanceStatus,
             attendanceMarkedAt: current.attendanceMarkedAt,
           },
-          data: { attendanceStatus: status, attendanceMarkedAt: new Date(), attendanceNotes: notes },
+          data: { attendanceStatus: status, attendanceMarkedAt: new Date(), attendanceNotes: notes, attendanceMarkedBy: actor.name },
         });
         if (result.count !== 1) {
           const latest = await this.requireAttendanceAssignment(eventId, assignmentId, actor, options, prisma);

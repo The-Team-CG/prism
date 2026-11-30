@@ -115,6 +115,8 @@ export interface PrismSupplierQuoteRequest {
   readinessNotes?: string;
   eventDayStatus?: string;
   eventDayStatusAt?: string | null;
+  /** Who reported the day's status: the supplier, the ingress and egress staff, the operator or PMCM (UAT 9.7). */
+  eventDayStatusBy?: string;
   eventDayNotes?: string;
   eventDayVerificationStatus?: string;
   eventDayVerifiedAt?: string | null;

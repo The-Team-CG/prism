@@ -20,7 +20,9 @@ import type {
   UpdateUrgentIssueInput,
   ReportSupplierSiteStatusInput,
   VerifySupplierStatusInput,
+  LogEventClearanceInput,
 } from '@prism/types';
+import { randomUUID } from 'node:crypto';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { STAFFING_READER, type StaffingReader } from '@prism/contexts/operations';
 import { OPERATIONS_EVENT_REFERENCE_READER, type OperationsEventReferenceReader } from '@prism/contexts/event-lifecycle/operations-reference';
@@ -29,6 +31,7 @@ import {
   type SupplierCommands,
 } from '@prism/contexts/commercial';
 import {
+  mapClearanceLog,
   mapCoordinatorAssignmentForEventDay,
   mapEventDayTask,
   mapUrgentIssue,
@@ -152,7 +155,9 @@ export class EventLiveOpsCommandService {
       actor,
       'coordinator attendance',
     );
-    if (actor.role === OpsUserRole.Coordinator && !designatedOperator && actorAssignment?.id !== assignmentId) {
+    // UAT 9.7: the ingress and egress staff log coordinators' attendance at the door, as the operator can.
+    const delegated = designatedOperator || this.isIngressRole(actorAssignment?.role);
+    if (actor.role === OpsUserRole.Coordinator && !delegated && actorAssignment?.id !== assignmentId) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator attendance', eventId);
       throw new ForbiddenException("Coordinator cannot mark another coordinator's attendance");
     }
@@ -161,9 +166,36 @@ export class EventLiveOpsCommandService {
       assignmentId,
       input,
       actor,
-      { allowAnotherAssignment: designatedOperator },
+      { allowAnotherAssignment: delegated },
     );
     return mapCoordinatorAssignmentForEventDay(assignment);
+  }
+
+  /** UAT 10.4: the ingress and egress staff, the operator or PMCM log an asset return or a cleared venue area. */
+  async logClearance(eventId: string, input: LogEventClearanceInput, actor: ResolvedEventOpsActor) {
+    const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'asset return and venue clearance');
+    if (actor.role === OpsUserRole.Coordinator && !designatedOperator && !this.isIngressRole(assignment?.role)) {
+      await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'asset return and venue clearance', eventId);
+      throw new ForbiddenException('Only the ingress and egress staff, the event day operator or PMCM log asset returns and venue clearance');
+    }
+    const handledByRole = actor.role === OpsUserRole.Coordinator ? assignment?.role ?? 'Coordinator' : 'PMCM';
+    const log = await this.prisma.opsEventClearanceLog.create({
+      data: {
+        id: `clearance_${randomUUID()}`,
+        eventId,
+        kind: input.kind,
+        item: input.item,
+        belongsTo: input.belongsTo ?? '',
+        status: input.status,
+        notes: input.notes ?? '',
+        handledBy: actor.name,
+        handledByRole,
+      },
+    });
+    await recordEventDayLog(this.prisma, eventId, 'clearance_logged', actor,
+      `${input.kind === 'asset_return' ? 'Asset return' : 'Venue clearance'}: ${input.item} (${input.status.replace(/_/g, ' ')})`,
+      'clearance_log', log.id, { kind: input.kind, status: input.status, handledBy: actor.name });
+    return mapClearanceLog(log);
   }
 
   async requestTaskReassignment(eventId: string, taskId: string, input: CreateEventTaskReassignmentInput, actor: ResolvedEventOpsActor) {

@@ -349,13 +349,15 @@ export class EventReadModelQueries {
       this.prisma.opsSupplierQuoteRequest.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_LIVE_OPS_SUPPLIER_REQUESTS }),
       this.prisma.opsEventDayLog.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_LIVE_OPS_LOGS }),
       this.prisma.opsBriefing.findFirst({ where: { eventId }, orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }] }),
-    ]).then(([event, tasks, urgentIssues, supplierRequests, eventDayLogs, briefing]) => ({
+      this.prisma.opsEventClearanceLog.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_LIVE_OPS_LOGS }),
+    ]).then(([event, tasks, urgentIssues, supplierRequests, eventDayLogs, briefing, clearanceLogs]) => ({
       event,
       tasks,
       urgentIssues,
       supplierRequests,
       eventDayLogs,
       briefing,
+      clearanceLogs,
     }));
   }
 

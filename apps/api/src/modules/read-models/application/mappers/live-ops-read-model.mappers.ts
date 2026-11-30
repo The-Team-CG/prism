@@ -24,6 +24,7 @@ export function mapCoordinatorAssignmentForEventDay(
     attendanceStatus: assignment.attendanceStatus ?? CoordinatorAttendanceStatus.Pending,
     attendanceMarkedAt: assignment.attendanceMarkedAt ? timestamp(assignment.attendanceMarkedAt) : null,
     attendanceNotes: assignment.attendanceNotes ?? '',
+    attendanceMarkedBy: assignment.attendanceMarkedBy ?? '',
     replacedByAssignmentId: assignment.replacedByAssignmentId ?? null,
     replacementReason: assignment.replacementReason ?? '',
     replacedAt: assignment.replacedAt ? timestamp(assignment.replacedAt) : null,
