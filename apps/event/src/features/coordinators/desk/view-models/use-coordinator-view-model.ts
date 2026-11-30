@@ -40,6 +40,7 @@ import {
   reportSupplierStatusAndRefreshRoleView,
   resolveIssueAndRefreshRoleView,
   logClearanceAndRefreshRoleView,
+  takeIssueAndRefreshRoleView,
   escalateIssueAndRefreshRoleView,
   verifySupplierStatusAndRefreshRoleView,
 } from "../use-cases/coordinator-desk-actions";
@@ -453,6 +454,17 @@ export function useCoordinatorViewModel({
     } finally { setOperatorBusy(false); }
   }
 
+  /** UAT 10.3: a coordinator takes an open issue in their own role; the operator still resolves it. */
+  async function takeIssue(issueId: string) {
+    if (!isWritableCoordinatorEvent(event) || !assignment || roleView?.isDesignatedOperator) return;
+    setOperatorBusy(true);
+    setOperatorError(null);
+    try {
+      setRoleView(await takeIssueAndRefreshRoleView({ session, eventId: event.id, issueId, ownerName: assignment.coordinatorName }));
+    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to take this issue."); }
+    finally { setOperatorBusy(false); }
+  }
+
   /** UAT 10.3: only the designated event day operator resolves (with a note) or escalates an issue from here. */
   async function resolveIssue(issueId: string, resolution: string) {
     if (!isWritableCoordinatorEvent(event) || !roleView?.isDesignatedOperator) return;
@@ -649,6 +661,7 @@ export function useCoordinatorViewModel({
       resolveIssue,
       escalateIssue,
       logClearance,
+      takeIssue,
     },
     attendanceStatus,
     attendanceForm: {

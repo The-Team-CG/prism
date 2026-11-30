@@ -330,7 +330,7 @@ describe('LiveOpsReadModelsService', () => {
     expect(result.taskReassignmentRequests).toHaveLength(1);
   });
 
-  it('scopes coordinator data and hides supplier and unassigned issue details outside their role', async () => {
+  it('scopes coordinator data, hides supplier details outside their role, and shows every issue on the event (UAT 10.2)', async () => {
     const assignment = assignmentFixture('Logistics Coordinator');
     const { service } = createService({
       tasks: [taskFixture('task_visible', 'Logistics Coordinator'), taskFixture('task_hidden', 'Registration Staff')],
@@ -344,7 +344,7 @@ describe('LiveOpsReadModelsService', () => {
 
     expect(result.role).toBe('Logistics Coordinator');
     expect(result.tasks.map((task) => task.id)).toEqual(['task_visible']);
-    expect(result.urgentIssues.map((issue) => issue.id)).toEqual(['issue_visible']);
+    expect(result.urgentIssues.map((issue) => issue.id)).toEqual(['issue_visible', 'issue_unassigned']);
     expect(result.guestAttendanceCount).toBe(1);
     expect(result.guestCheckIns).toEqual([]);
     expect(result.supplierStatuses).toEqual([]);

@@ -57,7 +57,8 @@ export class RunSheetReadModelsService {
     const visibleSuppliers = supplierWindowsVisible ? liveOps.supplierStatuses : [];
     const supplierWindows = visibleSuppliers.length ? await this.queries.supplierSchedulesForEvent(eventId) : [];
     const openTasks = liveOps.tasks.filter(isOpenRunSheetTask);
-    const openIssues = liveOps.urgentIssues.filter(isOpenRunSheetIssue);
+    // Coordinators see every issue on the Issues page; their run sheet keeps to their own role's work (UAT 10.2).
+    const openIssues = liveOps.urgentIssues.filter(isOpenRunSheetIssue).filter((issue) => isOwnRunSheetIssue(issue, liveOps, scope, actor.name));
     const guestOperations = canSeeGuestOperations(liveOps, scope)
       ? await this.loadGuestOperations(eventId, liveOps)
       : null;
@@ -116,4 +117,14 @@ function withoutPrivateAssignmentNotes(assignment: PrismCoordinatorAssignment): 
   void attendanceNotes;
   void replacementReason;
   return visible;
+}
+
+function sameLabel(left?: string | null, right?: string | null) {
+  return Boolean(left?.trim()) && left!.trim().toLowerCase() === right?.trim().toLowerCase();
+}
+
+/** A coordinator's run sheet shows the open issues of their own role or queue; PMCM and the operator see them all. */
+function isOwnRunSheetIssue(issue: { ownerRole?: string | null; ownerName?: string | null }, liveOps: { role?: string; isDesignatedOperator?: boolean }, scope: PrismRunSheetScope, actorName: string) {
+  if (scope !== 'coordinator' || liveOps.isDesignatedOperator) return true;
+  return sameLabel(issue.ownerRole, liveOps.role) || sameLabel(issue.ownerName, actorName);
 }
