@@ -74,8 +74,10 @@ test('the event day operator logs an asset return at egress, and PMCM sees who h
 
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/live-ops`);
     await pmcm.page.getByText('Attendance, supplier setup and clearance').click();
-    await expect(pmcm.page.getByText('Raffle prizes, 12 boxes')).toBeVisible();
-    await expect(pmcm.page.getByText(/handled by Marco Santos/)).toBeVisible();
+    // The event-day activity feed names it too, so read the clearance list itself.
+    const clearance = pmcm.page.locator('section', { has: pmcm.page.getByRole('heading', { name: 'Asset returns and venue clearance', exact: true }) });
+    await expect(clearance).toContainText('Raffle prizes, 12 boxes');
+    await expect(clearance).toContainText('handled by Marco Santos');
   } finally { await closeAll(contexts); }
 });
 
