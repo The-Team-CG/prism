@@ -7,13 +7,13 @@ import { cn } from "./utils";
 
 /**
  * Page building blocks shared by every portal, so screens share one visual language:
- * a reading-width column, one lead block, one stat row, one section card and one empty line.
+ * a page column, one lead block, one stat row, one section card and one empty line.
  * They carry no role or workflow rules.
  */
 
-/** Reading-width column: keeps a row's title and its action close together on wide screens. */
+/** Page column: spans the whole workspace, so a page never stops short of the edge beside an empty strip. */
 export function PrismPageColumn({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("w-full max-w-5xl space-y-6", className)}>{children}</div>;
+  return <div className={cn("w-full space-y-6", className)}>{children}</div>;
 }
 
 /**

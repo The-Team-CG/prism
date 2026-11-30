@@ -111,6 +111,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Pages fill the workspace instead of stopping short of the right edge. The client and supplier portals no longer cap most pages at a reading width (`max-w-5xl`) while Calendar, Messages and Files ran full width; the shared page column (`PrismPageColumn`) and account page in `@prism/ui` span the workspace, as do the dashboard loading screens. The client's New event request lays out its details four across with What happens next beside the form, and PMCM's Privacy › Log a request and Legal holds forms use the full width. Bordered card headers in the PMCM portal (Registration Platform and others) also center their title instead of leaving a gap under it.
+
 - Browser acceptance now completes the invitation password flow and acknowledges the backup codes shown during first-time PMCM sign-in.
 
 - Browser acceptance no longer trips the public inquiry limit: fixture and form inquiry submissions share one pace under 10 a minute. The inquiry company-name and context-notes panels also stop updating after they unmount, which removes an intermittent `window is not defined` failure in the event app's unit tests.

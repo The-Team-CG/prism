@@ -19,8 +19,9 @@ export function ClientRequestView() {
   const submitting = busy === "event-request";
   const consentMissing = !requestForm.privacyConsentAccepted;
 
+  // The form uses the whole workspace: fields on the left, what happens next beside them on wide screens.
   return (
-    <div className="max-w-2xl">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
       <Card>
         <CardContent className="py-6">
           <form className="space-y-5" onSubmit={submitNewEventRequest}>
@@ -44,7 +45,7 @@ export function ClientRequestView() {
                 placeholder="e.g. Leadership Summit 2026"
               />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Field>
                 <FieldLabel>Event date</FieldLabel>
                 <DatePicker
@@ -62,8 +63,6 @@ export function ClientRequestView() {
                   onChange={(ev) => setRequestForm({ ...requestForm, eventType: ev.target.value })}
                 />
               </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="client-request-venue">Venue or city</FieldLabel>
                 <Input
@@ -93,16 +92,6 @@ export function ClientRequestView() {
                 placeholder="Share goals, estimated guests, event format, program notes, or early constraints."
               />
             </Field>
-
-            <div className="rounded-lg bg-muted p-4 text-sm">
-              <p className="font-semibold text-foreground">What happens next</p>
-              <ol className="mt-2 space-y-1 text-muted-foreground">
-                <li>1. PMCM reviews fit and scope.</li>
-                <li>2. PMCM accepts, pends, or declines.</li>
-                <li>3. Signed conforme unlocks the event workspace.</li>
-              </ol>
-            </div>
-
             <div className="flex items-start gap-3">
               <Checkbox
                 id="client-request-consent"
@@ -123,6 +112,16 @@ export function ClientRequestView() {
               {consentMissing ? <FieldDescription>Accept the privacy consent above to submit this request.</FieldDescription> : null}
             </Field>
           </form>
+        </CardContent>
+      </Card>
+      <Card className="lg:sticky lg:top-6">
+        <CardContent className="py-6 text-sm">
+          <p className="font-semibold text-foreground">What happens next</p>
+          <ol className="mt-3 space-y-2 text-muted-foreground">
+            <li>1. PMCM reviews fit and scope.</li>
+            <li>2. PMCM accepts, pends, or declines.</li>
+            <li>3. Signed conforme unlocks the event workspace.</li>
+          </ol>
         </CardContent>
       </Card>
     </div>

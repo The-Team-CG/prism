@@ -76,7 +76,7 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
       {loading ? (
         <SupplierWorkspaceSkeleton />
       ) : (
-      <div className={section === "calendar" || section === "messages" ? "space-y-5" : "max-w-5xl space-y-5"}>
+      <div className="space-y-5">
         <SupplierWorkspaceBanners error={error} notice={notice} />
         <SupplierWorkspaceSection
           section={section}
