@@ -10,6 +10,7 @@ import {
 } from "@prism/types";
 import { hasSmallPieceDesign } from "../pascal/designs/small-pieces";
 import { eventSymbol } from "../pascal/symbols";
+import { PMCM_LOGO } from "./pmcm-logo";
 import { drafted, escapeHtml, geometrySvg, withoutText, type PlanStyle } from "./svg";
 
 /**
@@ -52,8 +53,8 @@ const FONT = "Manrope, 'Segoe UI', system-ui, sans-serif";
 const HEADING = "Sora, Manrope, 'Segoe UI', system-ui, sans-serif";
 
 const COLOURS = {
-  presentation: { ink: "#171216", muted: "#62535c", rule: "#e5dcd8", wall: "#2a1f29", accent: "#c01867", approved: "#2f8a57", pending: "#c2470a", pillar: "#62535c" },
-  drafting: { ink: "#111111", muted: "#444444", rule: "#bbbbbb", wall: "#111111", accent: "#111111", approved: "#111111", pending: "#111111", pillar: "#111111" },
+  presentation: { ink: "#171216", muted: "#62535c", rule: "#e5dcd8", wall: "#2a1f29", accent: "#c01867", approved: "#2f8a57", pending: "#c2470a", pillar: "#62535c", glass: "#cfe3f2" },
+  drafting: { ink: "#111111", muted: "#444444", rule: "#bbbbbb", wall: "#111111", accent: "#111111", approved: "#111111", pending: "#111111", pillar: "#111111", glass: "#ffffff" },
 } as const;
 type Colours = (typeof COLOURS)[PlanStyle];
 
@@ -135,6 +136,97 @@ function visiblePillars(scene: FloorplanSceneDocument): Pillar[] {
 
 const isDoor = (piece: Piece) => piece.type === "prism-fixture" && (piece.variant === "door" || piece.variant === "emergency-exit");
 
+type WallLine = { id: string; x1: number; y1: number; x2: number; y2: number };
+
+/**
+ * A door or window in a wall, drawn as architects draw them: the opening's ends along the wall's centre line, and for a
+ * door, where its leaves hinge and the side they swing to.
+ */
+export type WallOpening = {
+  kind: "door" | "window";
+  start: [number, number];
+  end: [number, number];
+  /** Unit normal to the wall, pointing to the side a door swings into. */
+  normal: [number, number];
+  /** One leaf hinged at `start`, one hinged at `end`, or a pair meeting in the middle. */
+  hinge: "start" | "end" | "both";
+};
+
+/**
+ * The visible doors and windows Pascal placed in the walls. Pascal keeps an opening in its wall's frame: `position[0]`
+ * is the opening's centre, in metres from the wall's start. A door swinging inward opens into the room, outward away
+ * from it.
+ */
+export function wallOpenings(scene: FloorplanSceneDocument, walls: WallLine[], roomCentre: [number, number]): WallOpening[] {
+  const wallById = new Map(walls.map((wall) => [wall.id, wall]));
+  return Object.values(scene.nodes as Record<string, Record<string, unknown> & { id: string; type: string; parentId: string | null }>).flatMap((node) => {
+    if ((node.type !== "door" && node.type !== "window") || isHiddenInScene(scene, node.id)) return [];
+    const wall = wallById.get(typeof node.wallId === "string" ? node.wallId : (node.parentId ?? ""));
+    const position = node.position;
+    if (!wall || !Array.isArray(position) || typeof position[0] !== "number") return [];
+    const length = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    if (length === 0) return [];
+    const [ux, uy] = [(wall.x2 - wall.x1) / length, (wall.y2 - wall.y1) / length];
+    const width = Math.min(typeof node.width === "number" ? node.width : 0.9, length);
+    const centre = Math.min(Math.max(position[0], width / 2), length - width / 2);
+    const at = (along: number): [number, number] => [wall.x1 + ux * along, wall.y1 + uy * along];
+    const start = at(centre - width / 2);
+    const end = at(centre + width / 2);
+    // The normal pointing into the room, flipped for a door that swings out.
+    const mid = at(centre);
+    const inward: [number, number] = (roomCentre[0] - mid[0]) * -uy + (roomCentre[1] - mid[1]) * ux >= 0 ? [-uy, ux] : [uy, -ux];
+    const normal: [number, number] = node.swingDirection === "outward" ? [-inward[0], -inward[1]] : inward;
+    const leaves = typeof node.leafCount === "number" ? node.leafCount : 1;
+    const hinge = leaves >= 2 ? "both" : node.hingesSide === "right" ? "end" : "start";
+    return [{ kind: node.type, start, end, normal, hinge }];
+  });
+}
+
+/** An opening drawn over its wall, in plan metres: the gap, its jambs, and a door's leaves and swing or a window's glazing. */
+function openingSvg(opening: WallOpening, wallWidth: number, colours: Colours): string {
+  const { start, end, normal } = opening;
+  const [nx, ny] = normal;
+  const half = wallWidth / 2;
+  const line = (a: [number, number], b: [number, number], stroke: string, width: number) =>
+    `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${stroke}" stroke-width="${f(width)}"/>`;
+  const offset = (p: [number, number], by: number): [number, number] => [p[0] + nx * by, p[1] + ny * by];
+  const thin = wallWidth * 0.14;
+  const gap = line(start, end, "#ffffff", wallWidth * 1.08) + line(offset(start, -half), offset(start, half), colours.wall, thin * 1.6) + line(offset(end, -half), offset(end, half), colours.wall, thin * 1.6);
+  if (opening.kind === "window") {
+    // The glass fills the gap, edged on both faces, so a window reads at print scale.
+    const glass = line(start, end, colours.glass, wallWidth * 0.7);
+    return gap + glass + line(offset(start, -half * 0.5), offset(end, -half * 0.5), colours.ink, thin * 1.3) + line(offset(start, half * 0.5), offset(end, half * 0.5), colours.ink, thin * 1.3);
+  }
+  const leaf = (hinge: [number, number], closed: [number, number]) => {
+    const radius = Math.hypot(closed[0] - hinge[0], closed[1] - hinge[1]);
+    const tip: [number, number] = [hinge[0] + nx * radius, hinge[1] + ny * radius];
+    const cross = (tip[0] - hinge[0]) * (closed[1] - hinge[1]) - (tip[1] - hinge[1]) * (closed[0] - hinge[0]);
+    return (
+      line(hinge, tip, colours.ink, thin * 1.4) +
+      `<path d="M ${f(tip[0])} ${f(tip[1])} A ${f(radius)} ${f(radius)} 0 0 ${cross > 0 ? 1 : 0} ${f(closed[0])} ${f(closed[1])}" fill="none" stroke="${colours.ink}" stroke-width="${f(thin)}" stroke-dasharray="${f(thin * 4)} ${f(thin * 3)}"/>`
+    );
+  };
+  const middle: [number, number] = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2];
+  const leaves = opening.hinge === "both" ? leaf(start, middle) + leaf(end, middle) : opening.hinge === "start" ? leaf(start, end) : leaf(end, start);
+  return gap + leaves;
+}
+
+/** The key's door: a wall with a door swinging off it. */
+const doorIcon = (colours: Colours) => (box: Box) => {
+  const [x, y, r] = [box.x + 2, box.y + box.h - 0.5, box.h - 1];
+  return `<line x1="${f(x - 1)}" y1="${f(y)}" x2="${f(x + r + 1)}" y2="${f(y)}" stroke="${colours.wall}" stroke-width="0.9"/><path d="M ${f(x)} ${f(y)} l 0 ${f(-r)} A ${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}" fill="none" stroke="${colours.ink}" stroke-width="0.3"/>`;
+};
+
+/** The key's window: a wall with its glazing drawn in the gap. */
+const windowIcon = (colours: Colours) => (box: Box) => {
+  const y = box.y + box.h / 2;
+  const [x1, x2] = [box.x, box.x + box.w];
+  return (
+    `<line x1="${f(x1)}" y1="${f(y)}" x2="${f(x1 + 2)}" y2="${f(y)}" stroke="${colours.wall}" stroke-width="1.4"/><line x1="${f(x2 - 2)}" y1="${f(y)}" x2="${f(x2)}" y2="${f(y)}" stroke="${colours.wall}" stroke-width="1.4"/>` +
+    `<line x1="${f(x1 + 2)}" y1="${f(y - 0.35)}" x2="${f(x2 - 2)}" y2="${f(y - 0.35)}" stroke="${colours.ink}" stroke-width="0.2"/><line x1="${f(x1 + 2)}" y1="${f(y + 0.35)}" x2="${f(x2 - 2)}" y2="${f(y + 0.35)}" stroke="${colours.ink}" stroke-width="0.2"/>`
+  );
+};
+
 /** How far a piece reaches past its table top: a table's chairs. */
 const chairReach = (piece: Piece) => (piece.type === "prism-table" && piece.shape !== "cocktail" ? 0.75 : 0);
 
@@ -150,11 +242,15 @@ function pieceExtent(piece: Piece): Extent {
   return { minX: piece.position[0] - hx, maxX: piece.position[0] + hx, minY: piece.position[2] - hz, maxY: piece.position[2] + hz };
 }
 
-/** The upright box a label inside a piece can use: its top as drawn, when the piece is square to the page. */
+/**
+ * The upright box a label inside a piece can use: its top as drawn, when the piece is square to the page. A round
+ * table's number may spread over its ring of chairs, haloed in white, so it stays inside the table at small scales.
+ */
 function labelRoom(piece: Piece): { w: number; d: number } {
   const quarterTurns = piece.rotation / (Math.PI / 2);
   const square = Math.abs(quarterTurns - Math.round(quarterTurns)) < 0.02;
-  const [w, d] = piece.type === "prism-table" && piece.shape === "round" ? [piece.width * 0.7, piece.depth * 0.7] : [piece.width, piece.depth];
+  const ring = 2 * chairReach(piece);
+  const [w, d] = piece.type === "prism-table" && piece.shape === "round" ? [(piece.width + ring) * 0.7, (piece.depth + ring) * 0.7] : [piece.width, piece.depth];
   if (!square) return { w: Math.min(w, d) * 0.7, d: Math.min(w, d) * 0.7 };
   return Math.round(quarterTurns) % 2 === 0 ? { w, d } : { w: d, d: w };
 }
@@ -230,10 +326,28 @@ type LabelJob = { piece: Piece; centre: [number, number]; hull: Box; room: { w: 
 const NAME_SIZE = 3.1;
 const TABLE_SIZE = 4.2;
 const DETAIL_SIZE = 2.5;
+/** The smallest a name is set before it moves outside its piece: about 7 pt, still easy to read on A3. */
+const MIN_NAME_SIZE = 2.4;
 
-function lineSizes(job: LabelJob): Array<{ value: string; size: number; weight: number }> {
-  const name = { value: job.name, size: job.table ? TABLE_SIZE : NAME_SIZE, weight: job.table ? 800 : 700 };
-  return job.detail ? [name, { value: job.detail, size: DETAIL_SIZE, weight: 500 }] : [name];
+function lineSizes(job: LabelJob, shrink = 1, withDetail = true): Array<{ value: string; size: number; weight: number }> {
+  const name = { value: job.name, size: (job.table ? TABLE_SIZE : NAME_SIZE) * shrink, weight: job.table ? 800 : 700 };
+  return job.detail && withDetail ? [name, { value: job.detail, size: Math.max(DETAIL_SIZE * shrink, 2), weight: 500 }] : [name];
+}
+
+/** The largest lines that fit inside the piece, dropping the size line before going below the smallest readable name. */
+function insideLines(job: LabelJob): ReturnType<typeof lineSizes> | null {
+  const fits = (lines: ReturnType<typeof lineSizes>) => {
+    const block = blockSize(lines);
+    return block.w <= job.room.w - 1.6 && block.h <= job.room.h - 0.8;
+  };
+  for (const withDetail of [true, false]) {
+    for (let shrink = 1; (job.table ? TABLE_SIZE : NAME_SIZE) * shrink >= MIN_NAME_SIZE - 1e-9; shrink -= 0.05) {
+      const lines = lineSizes(job, shrink, withDetail);
+      if (fits(lines)) return lines;
+    }
+    if (!job.detail) break;
+  }
+  return null;
 }
 
 function blockSize(lines: ReturnType<typeof lineSizes>): { w: number; h: number } {
@@ -260,11 +374,11 @@ function labels(jobs: LabelJob[], bounds: Box, colours: Colours, style: PlanStyl
   const out: string[] = [];
   const outside: LabelJob[] = [];
   for (const job of jobs) {
-    const lines = lineSizes(job);
-    const block = blockSize(lines);
-    if (block.w <= job.room.w - 1.6 && block.h <= job.room.h - 0.8) {
+    const lines = insideLines(job);
+    if (lines) {
+      const block = blockSize(lines);
       const dark = style === "presentation" && isDark(job.piece);
-      out.push(textBlock(job.centre[0], job.centre[1] - block.h / 2, lines, { fill: dark ? "#ffffff" : colours.ink, muted: dark ? "#ffffff" : colours.muted, anchor: "middle", halo: !dark && !job.table }));
+      out.push(textBlock(job.centre[0], job.centre[1] - block.h / 2, lines, { fill: dark ? "#ffffff" : colours.ink, muted: dark ? "#ffffff" : colours.muted, anchor: "middle", halo: !dark }));
       taken.push({ x: job.centre[0] - block.w / 2, y: job.centre[1] - block.h / 2, w: block.w, h: block.h });
     } else {
       outside.push(job);
@@ -372,7 +486,7 @@ function miniature(piece: Piece, style: PlanStyle): (box: Box) => string {
 }
 
 /** What the key explains: only the kinds of thing on this plan, each drawn as the plan draws it. */
-function keyEntries(pieces: Piece[], style: PlanStyle, colours: Colours, extras: { outside: boolean; pillars: boolean }): KeyEntry[] {
+function keyEntries(pieces: Piece[], style: PlanStyle, colours: Colours, extras: { outside: boolean; pillars: boolean; doors: boolean; windows: boolean }): KeyEntry[] {
   const entries: KeyEntry[] = [];
   const seen = new Set<string>();
   const add = (key: string, label: string, icon: (box: Box) => string) => {
@@ -407,14 +521,12 @@ function keyEntries(pieces: Piece[], style: PlanStyle, colours: Colours, extras:
         break;
       }
       default:
-        if (isDoor(piece)) {
-          add(`fixture:${piece.variant}`, displayName(piece.variant), (box) => {
-            const [x, y, r] = [box.x + 2, box.y + box.h - 0.5, box.h - 1];
-            return `<line x1="${f(x - 1)}" y1="${f(y)}" x2="${f(x + r + 1)}" y2="${f(y)}" stroke="${colours.wall}" stroke-width="0.9"/><path d="M ${f(x)} ${f(y)} l 0 ${f(-r)} A ${f(r)} ${f(r)} 0 0 1 ${f(x + r)} ${f(y)}" fill="none" stroke="${colours.ink}" stroke-width="0.3"/>`;
-          });
-        }
+        if (isDoor(piece)) add(`fixture:${piece.variant}`, displayName(piece.variant), doorIcon(colours));
     }
   }
+  // A door drawn in a wall shares the key with a door fixture.
+  if (extras.doors) add("fixture:door", "Door", doorIcon(colours));
+  if (extras.windows) add("window", "Window", windowIcon(colours));
   if (extras.pillars) add("pillar", "Pillar", (box) => `<rect x="${f(box.x + box.w / 2 - 1.6)}" y="${f(box.y + box.h / 2 - 1.6)}" width="3.2" height="3.2" fill="${colours.pillar}"/>`);
   if (extras.outside) {
     add("outside", "Outside the room", (box) => `<rect x="${f(box.x)}" y="${f(box.y + 0.5)}" width="${f(box.w)}" height="${f(box.h - 1)}" rx="1" fill="none" stroke="${colours.muted}" stroke-width="0.3" stroke-dasharray="1.6 1.2"/>`);
@@ -430,6 +542,13 @@ function scaleBar(x: number, y: number, scale: number, colours: Colours): string
   return blocks + text(x, y + 4.4, "0", { size: 2.4, weight: 600, fill: colours.ink }) + text(x + length * scale, y + 4.4, `${length} m`, { size: 2.4, weight: 600, fill: colours.ink });
 }
 
+/** PMCM's logo, `height` mm tall: in colour on the client sheet, all black on the setup drawing. */
+function logo(x: number, y: number, height: number, style: PlanStyle): string {
+  const width = (height * PMCM_LOGO.width) / PMCM_LOGO.height;
+  const href = style === "drafting" ? PMCM_LOGO.black : PMCM_LOGO.colour;
+  return `<image href="${href}" x="${f(x)}" y="${f(y)}" width="${f(width)}" height="${f(height)}" preserveAspectRatio="xMinYMid meet"><title>PMCM Events Management</title></image>`;
+}
+
 function titleBlock(box: Box, details: PrismPlanSheetDetails, ratio: number, scale: number, colours: Colours, style: PlanStyle): string {
   const { x, y, w } = box;
   const issued = sheetDate(details.issuedAt) ?? sheetDate(new Date().toISOString())!;
@@ -440,7 +559,7 @@ function titleBlock(box: Box, details: PrismPlanSheetDetails, ratio: number, sca
     `<line x1="${f(x)}" y1="${f(y + 34)}" x2="${f(x + w)}" y2="${f(y + 34)}" stroke="${colours.ink}" stroke-width="0.3"/>` +
     `<line x1="${f(half)}" y1="${f(y + 20)}" x2="${f(half)}" y2="${f(y + 34)}" stroke="${colours.ink}" stroke-width="0.3"/>` +
     text(x + 4, y + 5, "Prepared by", { size: 2.6, weight: 600, fill: colours.muted, anchor: "start" }) +
-    text(x + 4, y + 13, "pmcm", { size: 9, weight: 800, fill: style === "drafting" ? colours.ink : colours.accent, anchor: "start", font: HEADING }) +
+    logo(x + 4, y + 7.5, 11, style) +
     text(x + 4, y + 24.5, "Issued", { size: 2.4, weight: 600, fill: colours.muted, anchor: "start" }) +
     text(x + 4, y + 29.5, issued, { size: 3.2, weight: 700, fill: colours.ink, anchor: "start" }) +
     text(half + 4, y + 24.5, "Plan", { size: 2.4, weight: 600, fill: colours.muted, anchor: "start" }) +
@@ -583,13 +702,15 @@ export function planSheet(scene: FloorplanSceneDocument, details: PrismPlanSheet
         : `<rect x="${f(pillar.x - pillar.width / 2)}" y="${f(pillar.z - pillar.depth / 2)}" width="${f(pillar.width)}" height="${f(pillar.depth)}" fill="${colours.pillar}"/>`,
     )
     .join("");
-  const drawing = `<g transform="translate(${f(ox)} ${f(oy)}) scale(${f(scale)})">${symbols}${pillarShapes}${wallLines}</g>`;
+  const openings = wallOpenings(scene, walls, [room.minX + room.width / 2, room.minY + room.depth / 2]);
+  const openingShapes = openings.map((opening) => openingSvg(opening, wallWidth, colours)).join("");
+  const drawing = `<g transform="translate(${f(ox)} ${f(oy)}) scale(${f(scale)})">${symbols}${pillarShapes}${wallLines}${openingShapes}</g>`;
 
   const [left, top] = at(roomExtent.minX, roomExtent.minY);
   const [rightEdge, bottomEdge] = at(roomExtent.maxX, roomExtent.maxY);
-  const frameBox = boxOf(frame);
-  const dimY = frameBox.y - 6;
-  const dimX = frameBox.x + frameBox.w + 6;
+  // The dimensions hug the room, however far pieces stand outside it.
+  const dimY = top - 6;
+  const dimX = rightEdge + 6;
   const extension = (x1: number, y1: number, x2: number, y2: number) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${colours.muted}" stroke-width="0.18"/>`;
   const dimensions =
     extension(left, top - 1, left, dimY - 1.5) +
@@ -616,7 +737,12 @@ export function planSheet(scene: FloorplanSceneDocument, details: PrismPlanSheet
   const words = labels(jobs, bounds, colours, style, [...hulls, ...wallBoxes]);
 
   const seats = sceneSeatCount(scene);
-  const keys = keyEntries(pieces, style, colours, { outside: groups.length > 0, pillars: pillars.length > 0 });
+  const keys = keyEntries(pieces, style, colours, {
+    outside: groups.length > 0,
+    pillars: pillars.length > 0,
+    doors: openings.some((opening) => opening.kind === "door"),
+    windows: openings.some((opening) => opening.kind === "window"),
+  });
   const body =
     `<rect width="${paperW}" height="${paperH}" fill="#ffffff"/>` +
     header(layout, details, seats, room, colours, style) +

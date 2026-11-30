@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { roomScene } from "@prism/floorplan-scene";
 import type { FloorplanSceneDocument, PrismPlanSheetDetails } from "@prism/types";
-import { planSheet, planSheetSvg } from "./plan-sheet";
+import { planDrawing, roomScene } from "@prism/floorplan-scene";
+import { planSheet, planSheetSvg, wallOpenings } from "./plan-sheet";
+import { PMCM_LOGO } from "./pmcm-logo";
 
 /** A room `width` × `depth` m holding the given pieces. */
 function plan(width: number, depth: number, pieces: Record<string, Record<string, unknown>> = {}): FloorplanSceneDocument {
@@ -31,7 +32,7 @@ const corners = (sheet: ReturnType<typeof planSheet>, width: number, depth: numb
 describe("plan sheet", () => {
   it("heads the plan with the event, where the plan stands, the room size and a title block", () => {
     const svg = planSheet(plan(20, 15, { t1: round(1, 5, 5) }), details).body;
-    for (const words of ["ETP Christmas Party", "Official layout", "Grand Ballroom", "19 Dec 2026", "Approved by client on 28 Nov 2026", "Room 20 m × 15 m", "30 Nov 2026", ">pmcm<"]) {
+    for (const words of ["ETP Christmas Party", "Official layout", "Grand Ballroom", "19 Dec 2026", "Approved by client on 28 Nov 2026", "Room 20 m × 15 m", "30 Nov 2026", "PMCM Events Management"]) {
       expect(svg).toContain(words);
     }
     // The overall dimensions are drawn along the room.
@@ -106,6 +107,9 @@ describe("plan sheet", () => {
     const fills = new Set([...sheet.matchAll(/ fill="([^"]+)"/g)].map(([, fill]) => fill.toLowerCase()));
     expect([...fills].every((fill) => ["#ffffff", "none", "#1f2937", "#111111", "#444444"].includes(fill))).toBe(true);
     expect(sheet).toContain("ETP Christmas Party · Setup drawing");
+    // PMCM's logo prints in black, not in its colours.
+    expect(sheet).toContain(PMCM_LOGO.black);
+    expect(sheet).not.toContain(PMCM_LOGO.colour);
   });
 
   it("prints a plan without event details from its name alone, and leaves out a status it does not know", () => {
@@ -113,6 +117,31 @@ describe("plan sheet", () => {
     expect(sheet).toContain(">Idea 2<");
     expect(sheet).toContain(">No seating placed<");
     expect(sheet).not.toContain("Approved");
+  });
+
+  it("draws doors and windows in their walls, a door swinging into the room unless it opens outward, and keys them", () => {
+    const room = plan(20, 10);
+    const walls = planDrawing(room).walls;
+    // The wall along the far side of the room, 10 m down.
+    const far = walls.find((wall) => wall.y1 === 10 && wall.y2 === 10)!;
+    const opening = (id: string, type: "door" | "window", fields: Record<string, unknown>) => ({ id, type, parentId: far.id, wallId: far.id, visible: true, ...fields });
+    const scene = { ...room, nodes: { ...room.nodes, d1: opening("d1", "door", { position: [4, 1, 0], width: 1, swingDirection: "inward" }), d2: opening("d2", "door", { position: [8, 1, 0], width: 1, swingDirection: "outward" }), w1: opening("w1", "window", { position: [14, 1.2, 0], width: 2 }) } } as FloorplanSceneDocument;
+
+    const [inward, outward, window] = wallOpenings(scene, walls, [10, 5]);
+    expect(inward!.kind).toBe("door");
+    expect(inward!.normal[1]).toBeLessThan(0); // into the room, away from the far wall
+    expect(outward!.normal[1]).toBeGreaterThan(0);
+    expect(window!.kind).toBe("window");
+    // Each opening is as wide as it was drawn and sits on the far wall at its place along it.
+    const along = far.x2 > far.x1 ? (x: number) => x - far.x1 : (x: number) => far.x1 - x;
+    expect(Math.abs(inward!.end[0] - inward!.start[0])).toBeCloseTo(1);
+    expect((along(inward!.start[0]) + along(inward!.end[0])) / 2).toBeCloseTo(4);
+    expect([inward!.start[1], window!.end[1]]).toEqual([10, 10]);
+
+    const sheet = planSheet(scene, details).body;
+    expect(sheet).toContain(">Door<");
+    expect(sheet).toContain(">Window<");
+    expect(planSheet(room, details).body).not.toContain(">Door<");
   });
 
   it("is a standalone SVG sized in millimetres", () => {
