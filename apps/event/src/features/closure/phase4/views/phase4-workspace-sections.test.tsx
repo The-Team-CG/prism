@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PrismComplianceCheck } from "@prism/types";
+import type { PrismComplianceCheck, PrismComplianceRule } from "@prism/types";
 import { Phase4SectionBoundary } from "./phase4-section-boundary";
 import { Phase4CloseGatesSection, Phase4ComplianceSection, Phase4InsightsSection } from "./phase4-workspace-sections";
 
@@ -109,6 +109,34 @@ describe("Phase4ComplianceSection phase toggles (UAT 7.9)", () => {
     expect(within(group).getByRole("button", { name: "Planning" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(group).getByRole("button", { name: "Pre-event" }));
     expect(onPhase).toHaveBeenCalledWith("pre_event");
+  });
+
+  it("shows only the selected phase's checks and rules, with open counts on the toggles", () => {
+    const base: Omit<PrismComplianceCheck, "id" | "title"> = { eventId: "evt_1", layer: "Advisory", status: "open", note: "", evaluationStatus: "not_satisfied", evidence: [], definitionStatus: "PROVISIONAL", remediation: "" };
+    const checks: PrismComplianceCheck[] = [
+      { ...base, id: "chk_permit", title: "Venue permit", phase: "planning" },
+      { ...base, id: "chk_crowd", title: "Crowd control briefing", phase: "event_day" },
+      { ...base, id: "chk_returns", title: "Equipment returns", phase: "closure", status: "resolved" },
+    ];
+    const rule = (id: string, phase: string) => ({ id, phase, active: true }) as unknown as PrismComplianceRule;
+    const props = { checks, rules: [rule("r1", "planning"), rule("r2", "event_day,closure"), rule("r3", "closure")], openChecks: [], busy: false, onPhase: vi.fn(), onRunCompliance: vi.fn(), onResolveCompliance: vi.fn(), onOverrideCompliance: vi.fn() };
+    const { rerender } = render(<Phase4ComplianceSection phase="planning" {...props} />);
+    expect(screen.getByText("Venue permit")).toBeTruthy();
+    expect(screen.queryByText("Crowd control briefing")).toBeNull();
+    expect(screen.getByText(/1 active rule\(s\) apply to Planning/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Onsite, 1 open" })).toBeTruthy();
+
+    rerender(<Phase4ComplianceSection phase="event_day" {...props} />);
+    expect(screen.queryByText("Venue permit")).toBeNull();
+    expect(screen.getByText("Crowd control briefing")).toBeTruthy();
+
+    rerender(<Phase4ComplianceSection phase="pre_event" {...props} />);
+    expect(screen.getByText(/No Pre-event checks yet/)).toBeTruthy();
+    expect(screen.getByText(/0 active rule\(s\) apply to Pre-event/)).toBeTruthy();
+
+    rerender(<Phase4ComplianceSection phase="closure" {...props} />);
+    expect(screen.getByText("1 resolved or overridden")).toBeTruthy();
+    expect(screen.getByText(/2 active rule\(s\) apply to Post-event/)).toBeTruthy();
   });
 });
 

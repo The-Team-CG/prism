@@ -590,12 +590,8 @@ export function EventWorkspaceComplianceTab() {
   if (!isPmcmAdmin(vm.session.role)) {
     return <Empty><EmptyHeader><EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia><EmptyTitle>Rules and compliance are PMCM-only</EmptyTitle><EmptyDescription>PMCM administrators run and resolve the event's compliance checks.</EmptyDescription></EmptyHeader></Empty>;
   }
-  return (
-    <div className="space-y-5">
-      <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />
-      {vm.selectedEvent.archived ? null : <ComplianceReviewPanel eventId={vm.selectedEvent.id} phase="planning" />}
-    </div>
-  );
+  // The compliance step carries its own History and risks panel, filed under the phase on show.
+  return <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />;
 }
 
 export function EventWorkspaceClosureTab() {

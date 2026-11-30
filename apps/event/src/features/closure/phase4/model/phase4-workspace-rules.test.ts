@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   closeGateDestination,
+  appliesToCompliancePhase,
   compliancePhaseForStage,
+  openComplianceChecksByPhase,
   isCompliancePhase,
   CLOSURE_TABS,
   phase4ArchiveStatus,
@@ -47,6 +49,18 @@ describe("phase4-workspace-rules", () => {
     expect(compliancePhaseForStage("closure_archive")).toBe("closure");
     expect(isCompliancePhase("closure")).toBe(true);
     expect(isCompliancePhase("Planning")).toBe(false);
+  });
+
+  it("matches checks and rules to a phase, with phase-less ones under every phase", () => {
+    expect(appliesToCompliancePhase("event_day,closure", "closure")).toBe(true);
+    expect(appliesToCompliancePhase("event_day, closure", "planning")).toBe(false);
+    expect(appliesToCompliancePhase(undefined, "pre_event")).toBe(true);
+    expect(openComplianceChecksByPhase([
+      { phase: "planning", status: "open" },
+      { phase: "planning", status: "resolved" },
+      { phase: "event_day", status: "open" },
+      { status: "open" },
+    ])).toEqual({ planning: 1, pre_event: 0, event_day: 1, closure: 0 });
   });
 
   it("maps status tones and rule layers", () => {

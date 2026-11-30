@@ -177,7 +177,8 @@ export function Phase4Workspace({
               onOverrideCompliance={onOverrideCompliance}
             />
           </Phase4SectionBoundary>
-          <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} /></Phase4SectionBoundary>
+          {/* A risk recorded here is filed under the phase on show. */}
+          <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} phase={phase} /></Phase4SectionBoundary>
         </>
       ) : null}
       {step === "archive" ? (
