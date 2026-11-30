@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { emitter, snapPointToGrid, useScene, type AnyNode, type GridEvent } from "@pascal-app/core";
-import { isGridSnapActive, useEditor, usePlacementPreview } from "@pascal-app/editor";
+import { useEditor, usePlacementPreview } from "@pascal-app/editor";
 import { useViewer } from "@pascal-app/viewer";
 import { isPrismEventPieceType, type PrismEventPieceType } from "@prism/types";
 import { eventPieceDefaults } from "../event-layout-plugin";
@@ -10,10 +10,12 @@ import { placeNode } from "./place-node";
 
 export type Position = [number, number, number];
 
-/** The cursor on the level, snapped to Pascal's grid unless snapping is off. */
+/**
+ * The cursor on the level, snapped to the editor's grid step. A placed piece always snaps: Pascal's own snapping mode
+ * belongs to the kinds that declare a snap profile, and PRISM's pieces declare none, so asking it would never snap.
+ */
 export function snappedPosition(event: GridEvent): Position {
   const [x, , z] = event.localPosition;
-  if (!isGridSnapActive()) return [x, 0, z];
   const [sx, sz] = snapPointToGrid([x, z], useEditor.getState().gridSnapStep);
   return [sx, 0, sz];
 }

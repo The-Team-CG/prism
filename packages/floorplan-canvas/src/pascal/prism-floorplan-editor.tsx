@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { acquireSceneReadOnlyLease, loadPlugin } from "@pascal-app/core";
-import { Editor, getSavedSceneDocument, useCameraHintFocus, useSidebarStore, type SaveStatus } from "@pascal-app/editor";
+import { Editor, getSavedSceneDocument, sceneLayout, useCameraHintFocus, useEditor, useSidebarStore, type SaveStatus } from "@pascal-app/editor";
 import { builtinPlugin } from "@pascal-app/nodes";
 import type { FloorplanSceneDocument, PrismPlanSheetDetails } from "@prism/types";
 import { PrismFloorplanProvider, type PrismFloorplanContextValue } from "./editor-context";
@@ -129,6 +129,14 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
   useEffect(() => useCameraHintFocus.getState().focus([]), []);
   // Every plan opens as laid out; Seating is gone when the event cannot seat guests.
   useEffect(() => prismLens.set("layout"), []);
+  // Event planners work on the plan, so every plan opens in 2D, whichever view the browser last used; 3D is one click away.
+  // Pascal restores the browser's saved view when the editor mounts, so 2D is set once it is up and again if that restore lands later.
+  useEffect(() => {
+    if (!ready) return;
+    const showPlan = () => useEditor.getState().setViewLayout(sceneLayout("2d"));
+    showPlan();
+    return useEditor.persist.onFinishHydration(showPlan);
+  }, [ready]);
   // Moves a browser still on Pascal's old default to the docked frame's width; a width the planner chose is kept.
   useEffect(() => {
     if (useSidebarStore.getState().chatWidth === PASCAL_OLD_COLUMN_WIDTH) useSidebarStore.getState().setChatWidth(PANEL_WIDTH);

@@ -6,11 +6,11 @@ import { FLOORPLAN_SCENE_FORMAT, type SceneSaveState } from "@prism/types";
 
 type EditorProps = { navbarSlot: ReactNode; sidebarTabs: Array<{ id: string; component: () => ReactNode }>; columnTabId: string };
 
-const { armToolMode, selectWallDrawVariant } = vi.hoisted(() => ({ armToolMode: vi.fn(), selectWallDrawVariant: vi.fn() }));
+const { armToolMode, selectWallDrawVariant, setViewLayout } = vi.hoisted(() => ({ armToolMode: vi.fn(), selectWallDrawVariant: vi.fn(), setViewLayout: vi.fn() }));
 
 vi.mock("@pascal-app/editor", () => {
-  const editorState = { gridSnapStep: 0.5, mode: "select", tool: null, setViewLayout: vi.fn(), armToolMode };
-  const useEditor = Object.assign((select: (state: unknown) => unknown) => select(editorState), { getState: () => editorState });
+  const editorState = { gridSnapStep: 0.5, mode: "select", tool: null, setViewLayout, armToolMode };
+  const useEditor = Object.assign((select: (state: unknown) => unknown) => select(editorState), { getState: () => editorState, persist: { onFinishHydration: () => () => undefined } });
   return {
     Editor: ({ navbarSlot, sidebarTabs, columnTabId }: EditorProps) => {
       const Column = sidebarTabs.find((tab) => tab.id === columnTabId)!.component;
@@ -157,6 +157,13 @@ describe("the floor plan editor shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(onSaveTemplate).toHaveBeenCalledWith(expect.anything(), "Grand Ballroom"));
     await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  });
+
+  it("opens every plan in 2D, whichever view the browser last used", async () => {
+    screenWidth(false);
+    await openEditor();
+    await screen.findByRole("group", { name: "Tools" });
+    expect(setViewLayout).toHaveBeenCalledWith("2d");
   });
 
   it("draws walls one at a time and places doors and windows on them from the tools", async () => {
