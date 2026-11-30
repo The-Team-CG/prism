@@ -597,20 +597,26 @@ export function InquiryDeclineDialog({
   clientName,
   clientEmail,
   declineReason,
+  declineDetail,
   busy,
   onReason,
+  onDetail,
   onCancel,
   onConfirm,
 }: {
   clientName: string;
   clientEmail: string;
   declineReason: string;
+  declineDetail: string;
   busy: boolean;
   onReason: (value: string) => void;
+  onDetail: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const reasonId = useId();
+  const detailId = useId();
+  const needsDetail = declineReason === "Other";
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onCancel(); }}>
       <DialogContent className="sm:max-w-md" showCloseButton={false}>
@@ -635,12 +641,30 @@ export function InquiryDeclineDialog({
             </SelectContent>
           </Select>
         </div>
+        {needsDetail ? (
+          <div className="grid gap-1.5">
+            <label htmlFor={detailId} className="block text-sm font-medium text-foreground">
+              Other reason<RequiredMark />
+            </label>
+            <textarea
+              id={detailId}
+              required
+              rows={3}
+              maxLength={300}
+              value={declineDetail}
+              onChange={(event) => onDetail(event.target.value)}
+              placeholder="Why PMCM is declining"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            />
+            <p className="text-xs text-muted-foreground">Kept on the inquiry and shown to PMCM if this client inquires again. The client is not shown it.</p>
+          </div>
+        ) : null}
         <DialogFooter className="mt-5">
           <Button variant="outline" className="rounded-lg font-semibold" onClick={onCancel} disabled={busy}>
             Keep inquiry
           </Button>
           <Button
-            disabled={busy}
+            disabled={busy || (needsDetail && !declineDetail.trim())}
             onClick={onConfirm}
             className="rounded-lg border-destructive/25 bg-destructive font-semibold text-white hover:bg-destructive/90"
           >

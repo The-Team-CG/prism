@@ -176,6 +176,8 @@ describe('inquiryDeclinedMessage', () => {
     { declineReason: 'Other', expected: declineGenericEmail },
     { declineReason: undefined, expected: declineGenericEmail },
   ])('writes the client copy for reason $declineReason', ({ declineReason, expected }) => {
+    // UAT 3.7: PMCM's own words for "Other" stay internal; the client gets the generic copy.
+    if (declineReason === 'Other') expect(inquiryDeclinedMessage('Ayala Summit', 'Other: Venue is outside Metro Manila')).toBe(declineGenericEmail);
     expect(inquiryDeclinedMessage('Ayala Summit', declineReason)).toBe(expected);
   });
 });

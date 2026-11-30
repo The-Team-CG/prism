@@ -70,6 +70,7 @@ export {
   type PrismInquiryDraft,
   type PrismPublicInquiryEdit,
   updateInquiryStatusSchema,
+  storedInquiryDeclineReason,
   mergeInquirySchema,
   updateInquiryCompanyNameSchema,
   type UpdateInquiryCompanyNameInput,

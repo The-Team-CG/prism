@@ -37,7 +37,7 @@ export function InquiryIntakeLog({
   inquiries: PrismInquiry[];
   onAccept: (inquiry: PrismInquiry) => Promise<void>;
   onPend: (inquiry: PrismInquiry) => Promise<void>;
-  onDecline: (inquiry: PrismInquiry, reason?: string) => Promise<void>;
+  onDecline: (inquiry: PrismInquiry, reason?: string, detail?: string) => Promise<void>;
   onMerge: (primary: PrismInquiry, input: { sourceInquiryId: string; reason: string }) => Promise<void>;
   onLogOnBehalf: (input: LogInquiryOnBehalfInput) => Promise<void>;
   busy: boolean;
@@ -53,6 +53,7 @@ export function InquiryIntakeLog({
   const opened = inquiries.find((inquiry) => inquiry.id === openedId);
   const [declining, setDeclining] = useState<PrismInquiry | null>(null);
   const [declineReason, setDeclineReason] = useState("");
+  const [declineDetail, setDeclineDetail] = useState("");
   const [loggingOnBehalf, setLoggingOnBehalf] = useState(false);
   const [logForm, setLogForm] = useState(initialLogForm);
   const [logPhase, setLogPhase] = useState<"idle" | "submitting" | "error">("idle");
@@ -79,9 +80,10 @@ export function InquiryIntakeLog({
 
   async function confirmDecline() {
     if (!declining) return;
-    await onDecline(declining, declineReason || undefined);
+    await onDecline(declining, declineReason || undefined, declineReason === "Other" ? declineDetail.trim() : undefined);
     setDeclining(null);
     setDeclineReason("");
+    setDeclineDetail("");
   }
 
   function closeLogForm() {
@@ -149,11 +151,14 @@ export function InquiryIntakeLog({
           clientName={declining.clientName}
           clientEmail={declining.email}
           declineReason={declineReason}
+          declineDetail={declineDetail}
           busy={busy}
           onReason={setDeclineReason}
+          onDetail={setDeclineDetail}
           onCancel={() => {
             setDeclining(null);
             setDeclineReason("");
+            setDeclineDetail("");
           }}
           onConfirm={confirmDecline}
         />

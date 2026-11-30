@@ -865,3 +865,15 @@ describe("guest pass code typed at the desk", () => {
     expect(guestQrCheckInSchema.safeParse({ token: "too short" }).success).toBe(false);
   });
 });
+
+describe("updateInquiryStatusSchema decline reason (UAT 3.7)", () => {
+  it("needs PMCM's words when the reason is Other, and stores them with it", async () => {
+    const { updateInquiryStatusSchema, storedInquiryDeclineReason } = await import("./index.js");
+    expect(updateInquiryStatusSchema.safeParse({ status: "declined", declineReason: "Other" }).success).toBe(false);
+    expect(updateInquiryStatusSchema.safeParse({ status: "declined", declineReason: "Other", declineReasonDetail: "  " }).success).toBe(false);
+    const parsed = updateInquiryStatusSchema.parse({ status: "declined", declineReason: "Other", declineReasonDetail: " Venue is outside Metro Manila " });
+    expect(storedInquiryDeclineReason(parsed)).toBe("Other: Venue is outside Metro Manila");
+    expect(storedInquiryDeclineReason({ declineReason: "Budget Too Low", declineReasonDetail: "ignored" })).toBe("Budget Too Low");
+    expect(storedInquiryDeclineReason({})).toBeNull();
+  });
+});

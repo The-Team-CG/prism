@@ -1,7 +1,7 @@
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import type { OpsDocument, OpsEvent, OpsInquiry, OpsInquiryMerge, Prisma } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
-import { INQUIRY_EDIT_WINDOW_HOURS, prismCalendarDateKey, type ClientLanguage, type PrismClientPortalStatus, type SetClientLanguageInput, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
+import { INQUIRY_EDIT_WINDOW_HOURS, prismCalendarDateKey, storedInquiryDeclineReason, type ClientLanguage, type PrismClientPortalStatus, type SetClientLanguageInput, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
 import {
   ACCOUNT_PROVISIONING,
   type AccountInvitationActor,
@@ -46,6 +46,7 @@ export type CreateInquiryInput = {
 export type UpdateInquiryStatusInput = {
   status: string;
   declineReason?: string;
+  declineReasonDetail?: string;
 };
 
 /** Queue recipient for PMCM triage notifications (duplicate and high-fit inquiries). */
@@ -238,7 +239,7 @@ export class InquiriesService {
                 ? {
                     status: 'declined',
                     declinedAt: current.declinedAt ?? now,
-                    declineReason: input.declineReason ?? null,
+                    declineReason: storedInquiryDeclineReason(input),
                   }
                 : {
                     status: input.status,
@@ -303,7 +304,8 @@ export class InquiriesService {
           });
         }
         if (input.status === 'declined') {
-          const reasonSuffix = input.declineReason ? `: ${input.declineReason}` : ' with no reason given';
+          const storedReason = storedInquiryDeclineReason(input);
+          const reasonSuffix = storedReason ? `: ${storedReason}` : ' with no reason given';
           await this.audit(undefined, verifiedActor.name, `Declined inquiry for ${inquiry.clientName}${reasonSuffix}`, {
             actorRole: verifiedActor.role,
             actorEmail: verifiedActor.email,

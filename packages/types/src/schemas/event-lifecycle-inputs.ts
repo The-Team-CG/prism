@@ -248,7 +248,20 @@ export const updateInquiryStatusSchema = z.object({
   declineReason: z
     .enum(["Date Unavailable", "Outside Service Scope", "Budget Too Low", "Prior Issue", "Other"])
     .optional(),
+  /** UAT 3.7: what "Other" means, in PMCM's words. Kept with the reason and shown when the client inquires again. */
+  declineReasonDetail: z.string().trim().max(300).optional(),
+}).superRefine((value, ctx) => {
+  if (value.declineReason === "Other" && !value.declineReasonDetail?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Say why when the reason is Other", path: ["declineReasonDetail"] });
+  }
 });
+
+/** The decline reason as stored: "Other" carries PMCM's own words, e.g. "Other: client asked for a venue we do not serve". */
+export function storedInquiryDeclineReason(input: { declineReason?: string; declineReasonDetail?: string }): string | null {
+  if (!input.declineReason) return null;
+  const detail = input.declineReasonDetail?.trim();
+  return input.declineReason === "Other" && detail ? `Other: ${detail}` : input.declineReason;
+}
 export type UpdateInquiryStatusInput = z.infer<typeof updateInquiryStatusSchema>;
 
 export const uploadConformeSchema = z.object({

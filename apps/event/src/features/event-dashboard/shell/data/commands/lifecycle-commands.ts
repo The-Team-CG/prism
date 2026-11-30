@@ -15,8 +15,8 @@ setClientEventDayView: (eventId: string, input: SetClientEventDayViewInput) => e
 acceptInquiry: (inquiryId: string) => eventOpsClient.inquiries.updateStatus(inquiryId, { status: "accepted" }),
 archiveEvent: (eventId: string, overrideReason?: string) => eventOpsClient.lifecycle.archive(eventId, overrideReason),
 recordActualEventEnd: (eventId: string, input: RecordActualEventEndInput) => eventOpsClient.lifecycle.recordActualEnd(eventId, input),
-declineInquiry: (inquiryId: string, declineReason?: string) =>
-    eventOpsClient.inquiries.updateStatus(inquiryId, parseContract(updateInquiryStatusSchema, { status: "declined", declineReason: declineReason || undefined }, "Inquiry decline")),
+declineInquiry: (inquiryId: string, declineReason?: string, declineReasonDetail?: string) =>
+    eventOpsClient.inquiries.updateStatus(inquiryId, parseContract(updateInquiryStatusSchema, { status: "declined", declineReason: declineReason || undefined, declineReasonDetail: declineReason === "Other" ? declineReasonDetail?.trim() || undefined : undefined }, "Inquiry decline")),
 mergeInquiry: (primaryInquiryId: string, input: { sourceInquiryId: string; reason: string }) =>
     eventOpsClient.inquiries.merge(primaryInquiryId, input),
 logInquiryOnBehalf: (
