@@ -326,54 +326,9 @@ export class AuthOperationsService {
       await this.recordFailedLoginAttempt(user.id, 'Invalid two-factor code', verifiedToken);
       throw new UnauthorizedException('Invalid two-factor code');
     }
-    let backupCodeRejected = false;
-
-    let updated: OpsUser | undefined;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        updated = await this.prisma.$transaction(async (tx) => {
-          const now = new Date();
-          const current = this.assertTwoFactorUser(
-            await tx.opsUser.findUnique({ where: { id: user.id } }),
-            verifiedToken,
-            now,
-          );
-          if (!this.twoFactorSecretUnchanged(current, enrolling, storedSecret)) throw new UnauthorizedException('Two-factor challenge is no longer valid');
-          if (usingBackupCode && !(await consumeBackupCode(tx, user.id, code, now))) {
-            backupCodeRejected = true;
-            throw new UnauthorizedException('Invalid two-factor code');
-          }
-          const consumed = await tx.opsUser.updateMany({
-            where: {
-              ...this.twoFactorChallengeWhere(verifiedToken, now),
-              ...(enrolling ? { twoFactorSecret: null, twoFactorPendingSecret: storedSecret } : { twoFactorSecret: storedSecret }),
-              // The code's step must still be newer than the last one accepted, so one code never signs in twice.
-              ...(step === null ? {} : { AND: [{ OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] }] }),
-            },
-            data: {
-              ...(enrolling ? { twoFactorSecret: storedSecret, twoFactorPendingSecret: null } : {}),
-              ...(step === null ? {} : { twoFactorLastStep: step }),
-              twoFactorChallengeConsumedAt: now,
-              failedLoginCount: 0,
-              lockoutCount: 0,
-              lockedUntil: null,
-              lastLoginAt: now,
-            },
-          });
-          if (consumed.count !== 1) throw new UnauthorizedException('Two-factor challenge has already been used or expired');
-          return tx.opsUser.findUniqueOrThrow({ where: { id: user.id } });
-        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-        break;
-      } catch (error) {
-        if (backupCodeRejected) {
-          await this.recordFailedLoginAttempt(user.id, 'Invalid backup code', verifiedToken);
-          throw error;
-        }
-        if (!isPrismaSerializationFailure(error)) throw error;
-        if (attempt === 2) throw new ConflictException('Two-factor challenge changed concurrently; sign in again');
-      }
-    }
-    if (!updated) throw new ConflictException('Two-factor challenge could not be completed; sign in again');
+    const updated = await this.consumeTwoFactorChallenge({
+      userId: user.id, verifiedToken, enrolling, storedSecret, step, code, usingBackupCode,
+    });
     const browser = deviceName(device);
     await Promise.all([
       this.authAudit.recordLoginHistory(updated, user.email, 'success', undefined, browser),
@@ -395,6 +350,65 @@ export class AuthOperationsService {
     if (enrolling) extras.backupCodes = await issueBackupCodes(this.prisma, updated.id);
     if (trustDevice) extras.trustedDeviceToken = await issueTrustedDevice(this.prisma, updated, browser);
     return { ...session, ...extras };
+  }
+
+  private async consumeTwoFactorChallenge({
+    userId, verifiedToken, enrolling, storedSecret, step, code, usingBackupCode,
+  }: {
+    userId: string;
+    verifiedToken: VerifiedTwoFactorToken;
+    enrolling: boolean;
+    storedSecret: string;
+    step: number | null;
+    code: string;
+    usingBackupCode: boolean;
+  }): Promise<OpsUser> {
+    let backupCodeRejected = false;
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const now = new Date();
+          const current = this.assertTwoFactorUser(
+            await tx.opsUser.findUnique({ where: { id: userId } }),
+            verifiedToken,
+            now,
+          );
+          if (!this.twoFactorSecretUnchanged(current, enrolling, storedSecret)) throw new UnauthorizedException('Two-factor challenge is no longer valid');
+          if (usingBackupCode && !(await consumeBackupCode(tx, userId, code, now))) {
+            backupCodeRejected = true;
+            throw new UnauthorizedException('Invalid two-factor code');
+          }
+          const consumed = await tx.opsUser.updateMany({
+            where: {
+              ...this.twoFactorChallengeWhere(verifiedToken, now),
+              ...(enrolling ? { twoFactorSecret: null, twoFactorPendingSecret: storedSecret } : { twoFactorSecret: storedSecret }),
+              // The code's step must still be newer than the last one accepted, so one code never signs in twice.
+              ...(step === null ? {} : { AND: [{ OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] }] }),
+            },
+            data: {
+              ...(enrolling ? { twoFactorSecret: storedSecret, twoFactorPendingSecret: null } : {}),
+              ...(step === null ? {} : { twoFactorLastStep: step }),
+              twoFactorChallengeConsumedAt: now,
+              failedLoginCount: 0,
+              lockoutCount: 0,
+              lockedUntil: null,
+              lastLoginAt: now,
+            },
+          });
+          if (consumed.count !== 1) throw new UnauthorizedException('Two-factor challenge has already been used or expired');
+          return tx.opsUser.findUniqueOrThrow({ where: { id: userId } });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if (backupCodeRejected) {
+          await this.recordFailedLoginAttempt(userId, 'Invalid backup code', verifiedToken);
+          throw error;
+        }
+        if (!isPrismaSerializationFailure(error)) throw error;
+        if (attempt === 2) throw new ConflictException('Two-factor challenge changed concurrently; sign in again');
+      }
+    }
+    throw new ConflictException('Two-factor challenge could not be completed; sign in again');
   }
 
   /** A first-time setup checks the code against the pending secret and enrols it only when the code is right. */

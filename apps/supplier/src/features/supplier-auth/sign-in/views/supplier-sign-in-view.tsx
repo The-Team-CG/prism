@@ -93,6 +93,41 @@ function CodeForm({ vm }: { vm: SupplierSignInVm }) {
   );
 }
 
+function CredentialsForm({ vm }: { vm: SupplierSignInVm }) {
+  return (
+    <form className="flex flex-col gap-5" onSubmit={vm.submit}>
+      <PrismAuthEmailField value={vm.draft.email} onChange={vm.updateEmail} placeholder="supplier@example.com" errorId={vm.error ? "supplier-sign-in-error" : undefined} />
+      {vm.method === "password" ? (
+        <PrismAuthPasswordField
+          value={vm.draft.password}
+          onChange={vm.updatePassword}
+          shown={vm.showPassword}
+          onToggleShown={() => vm.setShowPassword((shown) => !shown)}
+          forgotHref={portalHref("/password-reset")}
+          errorId={vm.error ? "supplier-sign-in-error" : undefined}
+        />
+      ) : null}
+      <PrismAuthError id="supplier-sign-in-error" message={vm.error} />
+      {vm.notice ? (
+        <p role="status" className="text-sm text-foreground">
+          {vm.notice}
+        </p>
+      ) : null}
+      <PrismAuthSubmit
+        portal="supplier"
+        busy={vm.busy}
+        label={vm.method === "code" ? "Email me a sign-in code" : "Sign in"}
+        busyLabel={vm.method === "code" ? "Sending..." : "Signing in..."}
+      />
+      <PrismAuthAlternative>
+        <Button type="button" variant="outline" className="h-12 w-full rounded-lg text-sm font-semibold" onClick={() => vm.chooseMethod(vm.method === "code" ? "password" : "code")}>
+          {vm.method === "code" ? "Sign in with password" : "Email me a code instead"}
+        </Button>
+      </PrismAuthAlternative>
+    </form>
+  );
+}
+
 export function SupplierSignInView() {
   const vm = useSupplierSignInViewModel();
 
@@ -135,36 +170,7 @@ export function SupplierSignInView() {
         <PrismAuthSubmit portal="supplier" busy={vm.busy} disabled={vm.emailCode.length !== 6} label="Continue" busyLabel="Checking..." />
       </form>
       ) : (
-      <form className="flex flex-col gap-5" onSubmit={vm.submit}>
-        <PrismAuthEmailField value={vm.draft.email} onChange={vm.updateEmail} placeholder="supplier@example.com" errorId={vm.error ? "supplier-sign-in-error" : undefined} />
-        {vm.method === "password" ? (
-          <PrismAuthPasswordField
-            value={vm.draft.password}
-            onChange={vm.updatePassword}
-            shown={vm.showPassword}
-            onToggleShown={() => vm.setShowPassword((shown) => !shown)}
-            forgotHref={portalHref("/password-reset")}
-            errorId={vm.error ? "supplier-sign-in-error" : undefined}
-          />
-        ) : null}
-        <PrismAuthError id="supplier-sign-in-error" message={vm.error} />
-        {vm.notice ? (
-          <p role="status" className="text-sm text-foreground">
-            {vm.notice}
-          </p>
-        ) : null}
-        <PrismAuthSubmit
-          portal="supplier"
-          busy={vm.busy}
-          label={vm.method === "code" ? "Email me a sign-in code" : "Sign in"}
-          busyLabel={vm.method === "code" ? "Sending..." : "Signing in..."}
-        />
-        <PrismAuthAlternative>
-          <Button type="button" variant="outline" className="h-12 w-full rounded-lg text-sm font-semibold" onClick={() => vm.chooseMethod(vm.method === "code" ? "password" : "code")}>
-            {vm.method === "code" ? "Sign in with password" : "Email me a code instead"}
-          </Button>
-        </PrismAuthAlternative>
-      </form>
+        <CredentialsForm vm={vm} />
       )}
 
       <div className="mt-6">

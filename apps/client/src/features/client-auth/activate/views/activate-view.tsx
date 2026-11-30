@@ -9,10 +9,15 @@ import { portalHref } from "@prism/ui/portal-path";
 import { Button } from "@prism/ui/components/button";
 import { CLIENT_PORTAL_POINTS, CLIENT_PORTAL_STATEMENT } from "../../sign-in/model/client-portal-copy";
 import { PasswordSetFields } from "../../password-reset/views/password-set-fields";
-import { ACTIVATION_INVALID_COPY, activateProgress } from "../model/activate-model";
+import { ACTIVATION_INVALID_COPY, activateProgress, type ActivateView } from "../model/activate-model";
 import { useClientActivateViewModel } from "../view-models/use-activate-view-model";
 
 type ActivateVm = ReturnType<typeof useClientActivateViewModel>;
+
+const DESCRIPTIONS: Partial<Record<ActivateView, string>> = {
+  confirm: "PMCM accepted your inquiry. Your briefing and proposal are ready for you.",
+  set: "Choose a password to finish setting up your client portal account.",
+};
 
 function firstName(name: string | undefined) {
   return name?.trim().split(/\s+/)[0] ?? "";
@@ -31,25 +36,21 @@ export function ClientActivateView() {
       homeHref="/"
       steps={vm.view === "confirm" || vm.view === "set" || vm.view === "done" ? activateProgress(vm.view) : undefined}
       title={vm.view === "done" ? "You're all set" : vm.view === "invalid" ? "This link no longer works" : greeting}
-      description={
-        vm.view === "confirm"
-          ? "PMCM accepted your inquiry. Your briefing and proposal are ready for you."
-          : vm.view === "set"
-            ? "Choose a password to finish setting up your client portal account."
-            : undefined
-      }
+      description={DESCRIPTIONS[vm.view]}
     >
-      {vm.view === "loading" ? null : vm.view === "done" ? (
-        <ActivateDoneStep />
-      ) : vm.view === "invalid" ? (
-        <ActivateInvalidStep vm={vm} />
-      ) : vm.view === "confirm" ? (
-        <ConfirmStep vm={vm} />
-      ) : (
-        <ActivateSetForm vm={vm} />
-      )}
+      <ActivationStep vm={vm} />
     </PrismAuthShell>
   );
+}
+
+function ActivationStep({ vm }: { vm: ActivateVm }) {
+  switch (vm.view) {
+    case "loading": return null;
+    case "done": return <ActivateDoneStep />;
+    case "invalid": return <ActivateInvalidStep vm={vm} />;
+    case "confirm": return <ConfirmStep vm={vm} />;
+    case "set": return <ActivateSetForm vm={vm} />;
+  }
 }
 
 function ConfirmStep({ vm }: { vm: ActivateVm }) {
