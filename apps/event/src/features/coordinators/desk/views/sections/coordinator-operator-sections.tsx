@@ -54,6 +54,8 @@ export type CoordinatorOperatorActionsModel = {
   updateAttendance: (assignmentId: string, status: string) => void;
   verifySupplier: (requestId: string, verificationStatus: "verified" | "disputed", note?: string) => void;
   reportSupplierStatus: (requestId: string, status: "arrived" | "set_up_ready" | "done_leaving", note?: string) => void;
+  resolveIssue: (issueId: string, resolution: string) => Promise<void>;
+  escalateIssue: (issueId: string, severity: string, title: string) => Promise<void>;
 };
 
 type RoleViewTask = PrismCoordinatorRoleView["tasks"][number];

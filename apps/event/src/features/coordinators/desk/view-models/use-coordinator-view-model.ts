@@ -36,6 +36,8 @@ import {
   unblockOwnTaskAndRefreshRoleView,
   updateDelegatedAttendanceAndRefreshRoleView,
   reportSupplierStatusAndRefreshRoleView,
+  resolveIssueAndRefreshRoleView,
+  escalateIssueAndRefreshRoleView,
   verifySupplierStatusAndRefreshRoleView,
 } from "../use-cases/coordinator-desk-actions";
 import { useCoordinatorRoleViewSource } from "./use-coordinator-role-view-source";
@@ -432,6 +434,28 @@ export function useCoordinatorViewModel({
     finally { setSupplierBusy(false); }
   }
 
+  /** UAT 10.3: only the designated event day operator resolves (with a note) or escalates an issue from here. */
+  async function resolveIssue(issueId: string, resolution: string) {
+    if (!isWritableCoordinatorEvent(event) || !roleView?.isDesignatedOperator) return;
+    setOperatorBusy(true);
+    setOperatorError(null);
+    try {
+      setRoleView(await resolveIssueAndRefreshRoleView({ session, eventId: event.id, issueId, resolution }));
+    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to resolve the issue."); }
+    finally { setOperatorBusy(false); }
+  }
+
+  async function escalateIssue(issueId: string, severity: string, title: string) {
+    if (!isWritableCoordinatorEvent(event) || !roleView?.isDesignatedOperator) return;
+    setOperatorBusy(true);
+    setOperatorError(null);
+    try {
+      const input = { escalationLevel: severity === "critical" ? "critical" : "pmcm", notes: `Escalated by the event day operator: ${title}` };
+      setRoleView(await escalateIssueAndRefreshRoleView({ session, eventId: event.id, issueId, input }));
+    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to escalate the issue."); }
+    finally { setOperatorBusy(false); }
+  }
+
   async function reportSupplierStatus(requestId: string, status: "arrived" | "set_up_ready" | "done_leaving", note = "") {
     if (!isWritableCoordinatorEvent(event) || !(roleView?.isDesignatedOperator || isIngressOrEgressRole(roleView?.role))) return;
     setSupplierBusy(true);
@@ -603,6 +627,8 @@ export function useCoordinatorViewModel({
       updateAttendance: updateDelegatedAttendance,
       verifySupplier,
       reportSupplierStatus,
+      resolveIssue,
+      escalateIssue,
     },
     attendanceStatus,
     attendanceForm: {

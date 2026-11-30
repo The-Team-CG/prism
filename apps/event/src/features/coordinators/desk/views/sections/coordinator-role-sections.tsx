@@ -3,7 +3,8 @@ import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 
 import { AlertTriangle, CheckCircle2, CircleCheck, Radio, ShieldCheck } from "lucide-react";
-import { useId, useRef } from "react";
+import { Fragment, useId, useRef } from "react";
+import { ResolveIssueControl } from "@/features/live-ops/workspace";
 import { Button } from "@prism/ui/components/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
 import { PrismListRow } from "@prism/ui/action-list";
@@ -283,7 +284,7 @@ export function CoordinatorRoleData({ section = "tasks", roleViewLoading, roleVi
   if (roleViewLoading && !roleView) return <CoordinatorRoleLoading />;
   if (roleViewError) return <CoordinatorRoleError message={roleViewError} />;
   if (!roleView) return null;
-  return section === "tasks" ? <CoordinatorTasksPage roleView={roleView} {...rest} /> : <CoordinatorIssuesPage roleView={roleView} registrationRole={rest.registrationRole} />;
+  return section === "tasks" ? <CoordinatorTasksPage roleView={roleView} {...rest} /> : <CoordinatorIssuesPage roleView={roleView} registrationRole={rest.registrationRole} operatorActions={rest.operatorActions} />;
 }
 
 export function CoordinatorRoleLoading() {
@@ -387,22 +388,44 @@ function IssueRow({ issue }: { issue: Issue }) {
   );
 }
 
-function IssueList({ label, issues }: { label: string; issues: Issue[] }) {
+function IssueList({ label, issues, operator = null }: { label: string; issues: Issue[]; operator?: CoordinatorOperatorActionsModel | null }) {
   return (
     <section aria-label={label} className="grid max-w-3xl lg:max-w-none gap-1.5">
       <h2 className="px-1 text-xs font-semibold text-muted-foreground">{label} · {issues.length}</h2>
-      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{issues.map((issue) => <IssueRow key={issue.id} issue={issue} />)}</ul>
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {issues.map((issue) => (
+          <Fragment key={issue.id}>
+            <IssueRow issue={issue} />
+            {operator && isOpenIssue(issue) ? (
+              <li aria-label={`Actions for ${issue.title}`} className="flex flex-wrap items-start gap-2 px-4 py-3">
+                <ResolveIssueControl busy={operator.busy} onResolve={(resolution) => operator.resolveIssue(issue.id, resolution)} />
+                <button type="button" disabled={operator.busy} onClick={() => void operator.escalateIssue(issue.id, issue.severity, issue.title)} className="h-10 rounded-md bg-danger-soft px-3 text-xs font-semibold text-danger disabled:opacity-60">
+                  Escalate to PMCM
+                </button>
+              </li>
+            ) : null}
+          </Fragment>
+        ))}
+      </ul>
     </section>
   );
 }
 
-/** Issues: open issues most serious first, then resolved ones. Its status line and Report sit above. */
-function CoordinatorIssuesPage({ roleView, registrationRole }: { roleView: PrismCoordinatorRoleView; registrationRole: boolean }) {
+/**
+ * Issues: open issues most serious first, then resolved ones. Its status line and Report sit above. UAT 10.3: every
+ * coordinator reports; only the event day operator PMCM designated resolves (with a note) or escalates.
+ */
+function CoordinatorIssuesPage({ roleView, registrationRole, operatorActions }: { roleView: PrismCoordinatorRoleView; registrationRole: boolean; operatorActions: CoordinatorOperatorActionsModel }) {
   const open = openIssues(roleView.urgentIssues);
   const resolved = roleView.urgentIssues.filter((issue) => !isOpenIssue(issue));
+  const operator = roleView.isDesignatedOperator ? operatorActions : null;
   return (
     <div className="grid gap-4">
-      {open.length ? <IssueList label="Open issues" issues={open} /> : (
+      <p className="max-w-3xl lg:max-w-none px-1 text-xs text-muted-foreground">
+        {operator ? "You are the event day operator: resolve each issue with a note, or escalate it to PMCM." : "You report issues; the event day operator resolves or escalates them."}
+      </p>
+      {operator?.error ? <p role="alert" className="max-w-3xl lg:max-w-none px-1 text-sm text-destructive">{operator.error}</p> : null}
+      {open.length ? <IssueList label="Open issues" issues={open} operator={operator} /> : (
         <CoordinatorEmpty icon={CheckCircle2} title="No open issues">Report one whenever something goes wrong on the day. PMCM sees it straight away.</CoordinatorEmpty>
       )}
       {resolved.length ? <IssueList label="Resolved" issues={resolved} /> : null}

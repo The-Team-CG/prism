@@ -117,6 +117,7 @@ export class EventLiveOpsCommandService {
     actor: ResolvedEventOpsActor,
   ) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'urgent issues');
+    await this.requireIssueOperator(eventId, actor, designatedOperator, 'update');
     await this.requireUrgentIssueScope(eventId, issueId, actor, assignment, designatedOperator);
     await this.rejectCoordinatorIssueOwnershipChange(eventId, actor, designatedOperator, input.ownerRole, input.ownerName);
     const issue = await this.taskIssueCommandService.updateUrgentIssue(eventId, issueId, input, actor);
@@ -130,6 +131,7 @@ export class EventLiveOpsCommandService {
     actor: ResolvedEventOpsActor,
   ) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'urgent issue escalation');
+    await this.requireIssueOperator(eventId, actor, designatedOperator, 'escalate');
     await this.requireUrgentIssueScope(eventId, issueId, actor, assignment, designatedOperator);
     await this.rejectCoordinatorIssueOwnershipChange(eventId, actor, designatedOperator, input.ownerRole, input.ownerName);
     const issue = await this.taskIssueCommandService.escalateUrgentIssue(eventId, issueId, input, actor);
@@ -401,6 +403,16 @@ export class EventLiveOpsCommandService {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator urgent issue scope', eventId);
       throw new ForbiddenException('Coordinator may only update issues in their own role or queue');
     }
+  }
+
+  /**
+   * UAT 10.3 issue hierarchy: a coordinator reports issues; the event day operator PMCM designated (or PMCM) resolves
+   * or escalates them.
+   */
+  private async requireIssueOperator(eventId: string, actor: ResolvedEventOpsActor, designatedOperator: boolean, action: 'update' | 'escalate') {
+    if (actor.role !== OpsUserRole.Coordinator || designatedOperator) return;
+    await this.eventAccessPolicyService.recordForbiddenAccess(actor, `coordinator urgent issue ${action}`, eventId);
+    throw new ForbiddenException('Coordinators report issues; the event day operator or PMCM resolves or escalates them');
   }
 
   private async rejectCoordinatorIssueOwnershipChange(

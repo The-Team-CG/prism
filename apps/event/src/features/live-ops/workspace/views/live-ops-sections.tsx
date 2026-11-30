@@ -6,6 +6,7 @@ import { PrismHero } from "@prism/ui/page-blocks";
 import { useState, type ReactNode } from "react";
 import { formatPortalDate, formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 import { liveNowNext } from "../model/live-now-next";
+import { ResolveIssueControl } from "./resolve-issue-control";
 import { COORDINATOR_ROLES, decideEventTaskReassignmentSchema, parseContract, coordinatorRoleLabel } from "@prism/types";
 
 import type {
@@ -497,7 +498,7 @@ function LiveOpsIssuesPanel({
             issue={issue}
             busy={busy}
             readOnly={readOnly}
-            onResolve={() => onUpdateIssue(issue.id, { status: "resolved", resolution: "Resolved from live desk." })}
+            onResolve={(resolution) => onUpdateIssue(issue.id, { status: "resolved", resolution })}
             onEscalate={() =>
               onEscalateIssue(issue.id, {
                 escalationLevel: issue.severity === "critical" ? "critical" : "pmcm",
@@ -796,7 +797,7 @@ function IssueRow({
   issue: PrismUrgentIssue;
   busy: boolean;
   readOnly: boolean;
-  onResolve: () => Promise<void>;
+  onResolve: (resolution: string) => Promise<void>;
   onEscalate: () => Promise<void>;
 }) {
   return (
@@ -815,9 +816,7 @@ function IssueRow({
       </div>
       {issue.status !== "resolved" && !readOnly ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button disabled={busy} onClick={onResolve} className="h-10 rounded-md bg-success-soft px-3 text-xs font-semibold text-success disabled:opacity-60">
-            Mark resolved
-          </button>
+          <ResolveIssueControl busy={busy} onResolve={onResolve} />
           <button disabled={busy} onClick={onEscalate} className="inline-flex h-10 items-center gap-1 rounded-md bg-danger-soft px-3 text-xs font-semibold text-danger disabled:opacity-60">
             <BellRing className="size-3.5" /> Escalate to PMCM
           </button>

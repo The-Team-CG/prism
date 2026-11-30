@@ -293,6 +293,27 @@ describe("coordinator queues", () => {
     expect(screen.getByText("Guest names are hidden for your role.")).toBeTruthy();
   });
 
+  it("lets only the event day operator resolve an issue, and only with a note (UAT 10.3)", async () => {
+    const issues = [issue({ id: "crit", title: "Generator down", severity: "critical" })];
+    renderRoleData(roleView({ urgentIssues: issues }), {}, "issues");
+    expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Escalate to PMCM" })).toBeNull();
+    expect(screen.getByText("You report issues; the event day operator resolves or escalates them.")).toBeTruthy();
+    cleanup();
+
+    const resolveIssue = vi.fn(async () => undefined);
+    const escalateIssue = vi.fn(async () => undefined);
+    renderRoleData(roleView({ urgentIssues: issues, isDesignatedOperator: true }), { operator: { resolveIssue, escalateIssue } }, "issues");
+    fireEvent.click(screen.getByRole("button", { name: "Mark resolved" }));
+    const resolve = screen.getByRole("button", { name: "Resolve issue" }) as HTMLButtonElement;
+    expect(resolve.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Resolution note"), { target: { value: "Backup generator running" } });
+    fireEvent.click(resolve);
+    await waitFor(() => expect(resolveIssue).toHaveBeenCalledWith("crit", "Backup generator running"));
+    fireEvent.click(screen.getByRole("button", { name: "Escalate to PMCM" }));
+    expect(escalateIssue).toHaveBeenCalledWith("crit", "critical", "Generator down");
+  });
+
   it("groups tasks by where they stand, blocked first", () => {
     renderRoleData(roleView({
       tasks: [
@@ -331,4 +352,4 @@ describe("coordinator queues", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });
-
+

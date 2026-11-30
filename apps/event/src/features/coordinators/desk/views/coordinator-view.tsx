@@ -252,6 +252,10 @@ function useCoordinatorPanels(vm: CoordinatorVm, navigateTo: NavigateTo) {
       setReporting(false);
       navigateTo("issues");
     },
+    viewIssues: () => {
+      setReporting(false);
+      navigateTo("issues");
+    },
   };
 }
 
@@ -289,7 +293,7 @@ function CoordinatorPanels({ vm, panelState, compact }: { vm: CoordinatorVm; pan
   const side = compact ? "bottom" : "right";
   return (
     <>
-      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} side={side} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} />
+      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} side={side} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} onViewIssues={panelState.viewIssues} />
       <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} side={side} onOpenChange={panelState.setLogging} />
     </>
   );

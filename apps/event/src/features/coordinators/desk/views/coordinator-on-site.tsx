@@ -134,7 +134,7 @@ export function PageStatusLine({ roleView, loading, onRefresh, summary, action }
 }
 
 /** The quick report in a panel: from the bottom on a phone, from the side on a larger screen. */
-export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, side, onOpenChange, onReported }: {
+export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, side, onOpenChange, onReported, onViewIssues }: {
   issueForm: CoordinatorIssueFormModel;
   roleView: PrismCoordinatorRoleView | null;
   venue?: string;
@@ -143,8 +143,11 @@ export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, 
   side: "right" | "bottom";
   onOpenChange: (open: boolean) => void;
   onReported: () => void;
+  /** UAT 10.2: opens the issues already logged, so a coordinator checks before reporting the same thing twice. */
+  onViewIssues: () => void;
 }) {
   const areas = roleView ? issueAreaOptions(roleView, venue) : [];
+  const logged = roleView ? openIssues(roleView.urgentIssues).length : 0;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side={side} className={side === "bottom" ? "max-h-[92dvh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}>
@@ -152,6 +155,12 @@ export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, 
           <SheetTitle>Report an issue</SheetTitle>
           <SheetDescription>{eventName ? `${eventName}. PMCM sees it as soon as you send it.` : "PMCM sees it as soon as you send it."}</SheetDescription>
         </SheetHeader>
+        <div className="px-4">
+          <button type="button" onClick={onViewIssues} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-primary">
+            <span className="font-medium text-foreground">Issues already logged</span>
+            <span className="text-muted-foreground">{logged ? `${logged} open` : "None open"} ›</span>
+          </button>
+        </div>
         {/* Rendered only while open, so each report starts fresh. */}
         <div className="px-4 pb-6">{open ? <CoordinatorQuickReport issueForm={issueForm} areas={areas} onDone={onReported} /> : null}</div>
       </SheetContent>

@@ -134,6 +134,11 @@ export const updateUrgentIssueSchema = z.object({
   ownerName: optionalTrimmedStringSchema,
   resolution: optionalTrimmedStringSchema,
   slaDueAt: optionalTrimmedStringSchema,
+}).superRefine((value, ctx) => {
+  // UAT 10.3: every issue is resolved with a note saying what was done.
+  if (value.status === "resolved" && !value.resolution?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Add a resolution note before resolving the issue", path: ["resolution"] });
+  }
 });
 export type UpdateUrgentIssueInput = z.infer<typeof updateUrgentIssueSchema>;
 

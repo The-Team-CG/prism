@@ -398,6 +398,24 @@ describe('EventLiveOpsCommandService event scoping', () => {
     expect(liveOperationsService.escalateUrgentIssue).not.toHaveBeenCalled();
   });
 
+  it.each(['update', 'escalate'] as const)('lets a coordinator report issues but not %s them, even in their own queue (UAT 10.3 hierarchy)', async (operation) => {
+    const { service, liveOperationsService, prisma } = createService(coordinatorAssignmentRow());
+    prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample_ayala' } as never);
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue(urgentIssueRow() as never);
+    const action = operation === 'update'
+      ? service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Fixed the cable' }, coordinatorActor())
+      : service.escalateUrgentIssue('evt_sample_ayala', 'issue_1', { notes: 'Needs PMCM' }, coordinatorActor());
+
+    await expect(action).rejects.toThrow('Coordinators report issues; the event day operator or PMCM resolves or escalates them');
+    expect(liveOperationsService.updateUrgentIssue).not.toHaveBeenCalled();
+    expect(liveOperationsService.escalateUrgentIssue).not.toHaveBeenCalled();
+
+    prisma.opsEventOperatorDesignation.findFirst.mockResolvedValue({ id: 'operator_designation_1' } as never);
+    if (operation === 'update') await service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Fixed the cable' }, coordinatorActor());
+    else await service.escalateUrgentIssue('evt_sample_ayala', 'issue_1', { notes: 'Needs PMCM' }, coordinatorActor());
+    expect(operation === 'update' ? liveOperationsService.updateUrgentIssue : liveOperationsService.escalateUrgentIssue).toHaveBeenCalledTimes(1);
+  });
+
   it('does not let a coordinator reassign an urgent issue through update or escalation fields', async () => {
     const { service, liveOperationsService, prisma } = createService(coordinatorAssignmentRow());
     prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample_ayala' } as never);
