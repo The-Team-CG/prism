@@ -13,7 +13,7 @@ import { StatusBadge } from "@prism/ui/components/status-badge";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
 import { usePmcmSupplierWorkflows } from "../view-models/use-pmcm-supplier-workflows";
-import { summarizeSupplierWorkflow, type SummaryCell } from "../model/supplier-workflow-summary";
+import { checkScheduleDraft, summarizeSupplierWorkflow, toDateTimeInputValue, type SummaryCell } from "../model/supplier-workflow-summary";
 
 type WorkflowViewModel = ReturnType<typeof usePmcmSupplierWorkflows>;
 type WorkflowRow = WorkflowViewModel["rows"][number];
@@ -86,7 +86,7 @@ export function PmcmSupplierWorkflowsPanel({ eventId, eventDate, requests, quote
                 <SheetDescription>{[categoryFor(open), `assignment ${open.assignmentStatus}`, quoteFor(open) ? money(quoteFor(open)!.amount) : null].filter(Boolean).join(" · ")}</SheetDescription>
               </SheetHeader>
               <div className="divide-y divide-border px-4 pb-6">
-                <ScheduleSection row={open} vm={vm} />
+                <ScheduleSection row={open} others={vm.rows} vm={vm} />
                 <ContractSection contracts={open.contracts} vm={vm} />
                 <DeliverablesSection row={open} vm={vm} />
                 <PayablesSection row={open} quote={quoteFor(open)} vm={vm} />
@@ -124,24 +124,46 @@ function WorkflowAlert({ error, notice, busy, onReload }: { error: string | null
   return <>{error ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"><span>{error}</span><Button size="sm" variant="outline" disabled={busy} onClick={() => void onReload().catch(() => undefined)}>Reload bookings</Button></div> : null}{notice ? <p role="status" className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">{notice}</p> : null}</>;
 }
 
-function ScheduleSection({ row, vm }: { row: WorkflowRow; vm: WorkflowViewModel }) {
+function ScheduleSection({ row, others, vm }: { row: WorkflowRow; others: WorkflowRow[]; vm: WorkflowViewModel }) {
   const [editing, setEditing] = useState(false);
   const key = `schedule:${row.requestId}`;
   const summary = row.schedule
     ? <>{formatPortalDateTime(row.schedule.ingressAt)} – {formatPortalDateTime(row.schedule.egressAt)} · {row.schedule.location || "Location pending"} · revision {row.schedule.revision}</>
     : "Ingress and egress are not set.";
+  const draft = { ingressAt: vm.value(key, "ingressAt"), egressAt: vm.value(key, "egressAt") };
+  const check = checkScheduleDraft(draft, others.filter((other) => other.requestId !== row.requestId));
+  const startEditing = () => {
+    // Changing a published schedule starts from what the supplier already has.
+    if (!editing && row.schedule && !draft.ingressAt && !draft.egressAt) {
+      vm.setValue(key, "ingressAt", toDateTimeInputValue(row.schedule.ingressAt));
+      vm.setValue(key, "egressAt", toDateTimeInputValue(row.schedule.egressAt));
+      vm.setValue(key, "location", row.schedule.location ?? "");
+      vm.setValue(key, "notes", row.schedule.notes ?? "");
+    }
+    setEditing((value) => !value);
+  };
   return (
-    <Part title="Schedule" summary={summary} action={<Toggle open={editing} onToggle={() => setEditing((value) => !value)} label={row.schedule ? "Change schedule" : "Set schedule"} />}>
+    <Part title="Schedule" summary={summary} action={<Toggle open={editing} onToggle={startEditing} label={row.schedule ? "Change schedule" : "Set schedule"} />}>
       {row.schedule?.changeRequestNote ? <p className="text-xs text-attention">The supplier asked for a change: {row.schedule.changeRequestNote}</p> : null}
       {editing ? (
-        <div className="grid gap-2">
+        <div className="grid gap-3 rounded-lg border border-border bg-surface-raised/40 p-3">
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-xs font-semibold text-foreground">Ingress window</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs text-muted-foreground">Arrives (ingress)<DateTimePicker value={draft.ingressAt} onValueChange={(next) => vm.setValue(key, "ingressAt", next)} /></label>
+              <label className="grid gap-1 text-xs text-muted-foreground">Leaves (egress)<DateTimePicker value={draft.egressAt} onValueChange={(next) => vm.setValue(key, "egressAt", next)} /></label>
+            </div>
+            {check.window ? <p className="text-xs text-muted-foreground">{check.window}</p> : null}
+            {check.problem ? <p role="alert" className="text-xs font-semibold text-destructive">{check.problem}</p> : null}
+            {check.overlaps.length ? (
+              <p role="status" className="text-xs font-semibold text-attention">Overlaps {check.overlaps.join(", ")}. You can still publish if both crews can share the venue.</p>
+            ) : null}
+          </fieldset>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs font-semibold">Ingress<DateTimePicker value={vm.value(key, "ingressAt")} onValueChange={(next) => vm.setValue(key, "ingressAt", next)} /></label>
-            <label className="grid gap-1 text-xs font-semibold">Egress<DateTimePicker value={vm.value(key, "egressAt")} onValueChange={(next) => vm.setValue(key, "egressAt", next)} /></label>
-            <Input aria-label="Schedule location" placeholder="Location" value={vm.value(key, "location")} onChange={(e) => vm.setValue(key, "location", e.target.value)} />
-            <Input aria-label="Schedule notes" placeholder="Notes for supplier" value={vm.value(key, "notes")} onChange={(e) => vm.setValue(key, "notes", e.target.value)} />
+            <label className="grid gap-1 text-xs text-muted-foreground">Location<Input placeholder="Loading bay, gate or room" value={vm.value(key, "location")} onChange={(e) => vm.setValue(key, "location", e.target.value)} /></label>
+            <label className="grid gap-1 text-xs text-muted-foreground">Notes for the supplier<Input placeholder="Parking, contact person, access rules" value={vm.value(key, "notes")} onChange={(e) => vm.setValue(key, "notes", e.target.value)} /></label>
           </div>
-          <Button className="justify-self-start" size="sm" disabled={vm.busy || !vm.value(key, "ingressAt") || !vm.value(key, "egressAt")} onClick={() => void vm.publishSchedule(row.requestId).then(() => setEditing(false))}>Publish schedule</Button>
+          <Button className="justify-self-start" size="sm" disabled={vm.busy || !check.ready} onClick={() => void vm.publishSchedule(row.requestId).then(() => setEditing(false))}>Publish schedule</Button>
         </div>
       ) : null}
     </Part>
