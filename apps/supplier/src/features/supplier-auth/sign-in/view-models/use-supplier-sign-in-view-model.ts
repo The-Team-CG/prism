@@ -161,12 +161,15 @@ export function useSupplierSignInViewModel() {
     }
   }
 
+  function canSubmitSignIn() {
+    if (twoStepToken) return code.length === 6;
+    if (method === "password") return isSupplierSignInDraftValid(draft);
+    return codeSentTo ? emailCode.length === 6 : Boolean(draft.email.trim());
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === "loading") return;
-    if (twoStepToken && code.length !== 6) return;
-    if (!twoStepToken && method === "password" && !isSupplierSignInDraftValid(draft)) return;
-    if (!twoStepToken && method === "code" && (codeSentTo ? emailCode.length !== 6 : !draft.email.trim())) return;
+    if (status === "loading" || !canSubmitSignIn()) return;
     setStatus("loading");
     setError(null);
     setNotice(null);

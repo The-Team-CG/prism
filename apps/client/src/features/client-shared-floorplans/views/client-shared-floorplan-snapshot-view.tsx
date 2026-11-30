@@ -75,7 +75,7 @@ export function ClientSharedFloorplanSnapshotView({
   const router = useRouter();
   const vm = useClientSharedFloorplanSnapshotViewModel(eventId, draftId, snapshotType);
   const type = snapshotType as PrismClientFloorplanSnapshotType;
-  const title = vm.entry ? vm.entry.draftName : "Shared floorplan";
+  const title = vm.entry?.draftName ?? "Shared floorplan";
   // Open layout shows the plan in the editor PMCM drew it in, read-only and full screen.
   const [open, setOpen] = useState(false);
 
@@ -105,17 +105,22 @@ export function ClientSharedFloorplanSnapshotView({
             <OfficialLayoutDrawing layout={vm.layout} className="max-h-[calc(100dvh-14rem)] w-full" />
           </Card>
         </div>
-      ) : vm.loading ? (
-        <LoadingState label="Loading floorplan…" />
-      ) : vm.error ? (
-        <Card className="px-5 py-5">
-          <PrismEmptyLine icon={MapPinned} action={<Button asChild variant="outline"><Link href="/dashboard/shared-floorplans">Back to shared floorplans</Link></Button>}>
-            <span className="block font-semibold text-foreground">This floorplan is not available</span>
-            {vm.error}
-          </PrismEmptyLine>
-        </Card>
-      ) : null}
+      ) : <SnapshotUnavailable loading={vm.loading} error={vm.error} />}
     </SnapshotFrame>
+  );
+}
+
+function SnapshotUnavailable({ loading, error }: Pick<ReturnType<typeof useClientSharedFloorplanSnapshotViewModel>, "loading" | "error">) {
+  if (loading) return <LoadingState label="Loading floorplan…" />;
+  if (!error) return null;
+
+  return (
+    <Card className="px-5 py-5">
+      <PrismEmptyLine icon={MapPinned} action={<Button asChild variant="outline"><Link href="/dashboard/shared-floorplans">Back to shared floorplans</Link></Button>}>
+        <span className="block font-semibold text-foreground">This floorplan is not available</span>
+        {error}
+      </PrismEmptyLine>
+    </Card>
   );
 }
 

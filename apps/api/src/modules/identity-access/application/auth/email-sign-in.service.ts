@@ -89,24 +89,34 @@ export class EmailSignInService {
     if (!user || !open || !CODE_SIGN_IN_PORTALS[user.role]) throw new BadRequestException(NO_CODE);
 
     if (!sameHash(open.codeHash, emailSignInCodeHash(user.id, code))) {
-      const attempts = open.attempts + 1;
-      await this.prisma.opsEmailSignInCode.update({
-        where: { id: open.id },
-        data: { attempts, ...(attempts >= EMAIL_SIGN_IN_CODE_MAX_ATTEMPTS ? { consumedAt: now } : {}) },
-      });
-      await this.recordAudit(user.name, `Wrong sign-in code for ${normalizedEmail}`, {
-        actorRole: user.role, actorEmail: normalizedEmail, actionType: 'email_sign_in_code_failed', category: AuditCategory.Access,
-        affectedType: 'account', affectedId: user.id, affectedLabel: normalizedEmail, severity: 'warning', metadata: { attempts },
-      });
-      if (attempts >= EMAIL_SIGN_IN_CODE_MAX_ATTEMPTS) throw new BadRequestException('Too many wrong tries. Ask for a new code.');
-      const left = EMAIL_SIGN_IN_CODE_MAX_ATTEMPTS - attempts;
-      throw new BadRequestException(`${WRONG_CODE} ${left} ${left === 1 ? 'try' : 'tries'} left.`);
+      await this.rejectWrongCode(user, normalizedEmail, open.id, open.attempts, now);
     }
 
     const consumed = await this.prisma.opsEmailSignInCode.updateMany({ where: { id: open.id, consumedAt: null }, data: { consumedAt: now } });
     if (consumed.count !== 1) throw new BadRequestException(NO_CODE);
     if (user.approvalStatus === AccountApprovalStatus.Invited) await this.activateInvitedAccount(user.id, now);
     return this.authOperations.signInWithVerifiedEmail(user.id, device);
+  }
+
+  private async rejectWrongCode(
+    user: { id: string; name: string; role: string },
+    normalizedEmail: string,
+    codeId: string,
+    previousAttempts: number,
+    now: Date,
+  ): Promise<never> {
+    const attempts = previousAttempts + 1;
+    await this.prisma.opsEmailSignInCode.update({
+      where: { id: codeId },
+      data: { attempts, ...(attempts >= EMAIL_SIGN_IN_CODE_MAX_ATTEMPTS ? { consumedAt: now } : {}) },
+    });
+    await this.recordAudit(user.name, `Wrong sign-in code for ${normalizedEmail}`, {
+      actorRole: user.role, actorEmail: normalizedEmail, actionType: 'email_sign_in_code_failed', category: AuditCategory.Access,
+      affectedType: 'account', affectedId: user.id, affectedLabel: normalizedEmail, severity: 'warning', metadata: { attempts },
+    });
+    if (attempts >= EMAIL_SIGN_IN_CODE_MAX_ATTEMPTS) throw new BadRequestException('Too many wrong tries. Ask for a new code.');
+    const left = EMAIL_SIGN_IN_CODE_MAX_ATTEMPTS - attempts;
+    throw new BadRequestException(`${WRONG_CODE} ${left} ${left === 1 ? 'try' : 'tries'} left.`);
   }
 
   /** The code proves the invited email, so the invitation is used up and the account is approved, without a password. */
