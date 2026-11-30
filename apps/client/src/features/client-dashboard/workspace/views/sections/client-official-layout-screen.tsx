@@ -5,6 +5,7 @@ import type { PrismEvent, PrismFloorPlanDraft } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { OfficialLayoutDrawing } from "@/features/floorplan/official-layout-drawing";
 import type { ClientPlanLayout } from "@/features/floorplan/snapshot-project";
+import { sheetDetailsFor } from "@/features/floorplan/sheet-details";
 
 const OfficialLayoutViewer = dynamic(
   () => import("@/features/floorplan/official-layout-viewer").then((mod) => mod.OfficialLayoutViewer),
@@ -24,10 +25,11 @@ export function ClientOfficialLayoutScreen({ event, draft, layout, onBack }: {
   layout: ClientPlanLayout;
   onBack: () => void;
 }) {
+  const details = sheetDetailsFor(event, draft, layout.venue);
   if (layout.scene) {
     return (
       <main className="h-screen w-full overflow-hidden bg-background">
-        <OfficialLayoutViewer scene={layout.scene} eventName={event.eventName} draftName={draft.name} draftStatus={draft.status} onBack={onBack} />
+        <OfficialLayoutViewer scene={layout.scene} eventName={event.eventName} draftName={draft.name} draftStatus={draft.status} sheetDetails={details} onBack={onBack} />
       </main>
     );
   }
@@ -41,7 +43,7 @@ export function ClientOfficialLayoutScreen({ event, draft, layout, onBack }: {
         <Button variant="outline" onClick={onBack}>Back to floor plan</Button>
       </div>
       <div className="grid place-items-center overflow-hidden rounded-lg border border-border bg-background p-4">
-        <OfficialLayoutDrawing layout={layout} className="max-h-[75dvh] w-full" />
+        <OfficialLayoutDrawing layout={layout} details={details} className="max-h-[75dvh] w-full" />
       </div>
     </main>
   );

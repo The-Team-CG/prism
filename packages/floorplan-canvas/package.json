@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./editor": "./src/pascal/editor-entry.ts",
     "./plugin": "./src/pascal/plugin-entry.ts",
+    "./sheet": "./src/sheet/index.ts",
     "./pascal-theme.css": "./src/pascal/pascal-theme.css"
   },
   "scripts": {

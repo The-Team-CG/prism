@@ -1,11 +1,9 @@
-import type { FloorplanGeometry } from "@pascal-app/core";
-import { isHiddenInScene, planDrawing, pullSheet } from "@prism/floorplan-scene";
-import { isPrismEventPieceType, prismEventPieceSchemaFor, prismPullSheetGroups, type FloorplanSceneDocument, type PrismEventPiece, type PrismPullSheetLine } from "@prism/types";
-import { eventSymbol } from "../symbols";
+import { pullSheet } from "@prism/floorplan-scene";
+import { prismPullSheetGroups, type FloorplanSceneDocument, type PrismPlanSheetDetails, type PrismPullSheetLine } from "@prism/types";
+import { planSheet, planSheetSvg } from "../../sheet/plan-sheet";
+import { escapeHtml, type PlanStyle } from "../../sheet/svg";
 
-export function escapeHtml(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+export { escapeHtml };
 
 /** Opens a print-ready page in its own window and prints it. Returns false when the browser blocked the window. */
 export function printHtml(html: string): boolean {
@@ -48,125 +46,24 @@ export function pullSheetHtml(title: string, scene: FloorplanSceneDocument): str
   return page(`${title} · Pull sheet`, `<h1>${escapeHtml(title)} · Pull sheet</h1>${intro}${pullSheetSections(lines)}`);
 }
 
-/* ── The plan as SVG ───────────────────────────────────────────── */
-
-const ATTRIBUTES: Record<string, string> = {
-  fillOpacity: "fill-opacity",
-  strokeWidth: "stroke-width",
-  strokeDasharray: "stroke-dasharray",
-  strokeLinecap: "stroke-linecap",
-  strokeLinejoin: "stroke-linejoin",
-  fontSize: "font-size",
-  fontWeight: "font-weight",
-  textAnchor: "text-anchor",
-  dominantBaseline: "dominant-baseline",
-};
-const DRAWN = new Set(["x", "y", "width", "height", "rx", "cx", "cy", "r", "x1", "y1", "x2", "y2", "fill", "stroke", ...Object.keys(ATTRIBUTES)]);
-
-function attributes(shape: Record<string, unknown>): string {
-  return Object.entries(shape)
-    .filter(([key, value]) => DRAWN.has(key) && (typeof value === "string" || typeof value === "number"))
-    .map(([key, value]) => `${ATTRIBUTES[key] ?? key}="${escapeHtml(String(value))}"`)
-    .join(" ");
-}
-
-const transformOf = (transform: { translate?: [number, number]; rotate?: number } | undefined) =>
-  transform ? `${transform.translate ? `translate(${transform.translate.join(" ")})` : ""}${transform.rotate ? ` rotate(${(transform.rotate * 180) / Math.PI})` : ""}` : "";
-
-/** One of the plan geometries event symbols are drawn with, as SVG. */
-export function geometrySvg(geometry: FloorplanGeometry): string {
-  const shape = geometry as FloorplanGeometry & Record<string, unknown>;
-  switch (geometry.kind) {
-    case "group":
-      return `<g transform="${transformOf(geometry.transform as never)}">${geometry.children.map(geometrySvg).join("")}</g>`;
-    case "polygon":
-      return `<polygon points="${(shape.points as Array<[number, number]>).map((point) => point.join(",")).join(" ")}" ${attributes(shape)}/>`;
-    case "text":
-      return `<text ${attributes(shape)}>${escapeHtml(String(shape.text))}</text>`;
-    case "rect":
-    case "circle":
-    case "line":
-      return `<${geometry.kind} ${attributes(shape)}/>`;
-    default:
-      return "";
-  }
-}
+/* ── The plan ──────────────────────────────────────────────────── */
 
 /**
- * How the plan prints: `presentation` as the editor draws it, in colour, for showing a client; `drafting` as black line
- * work on white, for the crew setting the room up and for photocopying.
+ * A print-ready floor plan: the plan sheet filling an A3 page in the given style, then what the plan needs brought in.
+ * The sheet is the one the client preview and every download draw, so the printed plan matches them.
  */
-export type PlanStyle = "presentation" | "drafting";
-
-const INK = "#1f2937";
-const PAPER = "#ffffff";
-const HAIRLINE_M = 0.015;
-
-type Shape = FloorplanGeometry & Record<string, unknown>;
-
-/** A see-through fill with no edge: a shadow or a wash, which line work leaves out. */
-const isWash = (shape: Shape) => typeof shape.fillOpacity === "number" && shape.fillOpacity < 0.5 && (shape.stroke === undefined || shape.stroke === "none");
-
-/** A filled or outlined shape as line work: white inside an inked edge, or just the edge where it was see-through. */
-function inked(shape: Shape): FloorplanGeometry {
-  const { fillOpacity, ...rest } = shape;
-  const hollow = shape.fill === "none" || (typeof fillOpacity === "number" && fillOpacity < 0.5);
-  return { ...rest, fill: hollow ? "none" : PAPER, stroke: INK, strokeWidth: shape.strokeWidth ?? HAIRLINE_M } as FloorplanGeometry;
+export function planHtml(details: PrismPlanSheetDetails, scene: FloorplanSceneDocument, style: PlanStyle = "presentation"): string {
+  const sheet = planSheet(scene, details, style);
+  const orientation = sheet.width >= sheet.height ? "landscape" : "portrait";
+  const name = style === "drafting" ? `${details.planName} · Setup drawing` : details.planName;
+  const pageStyle =
+    `@page{size:A3 ${orientation};margin:0}body{margin:0}.sheet{display:block;width:${sheet.width}mm;height:${sheet.height}mm;break-after:page}` +
+    ".needs{padding:15mm}";
+  const needs = `<div class="needs"><h1>${escapeHtml(details.planName)} · What the plan needs</h1>${pullSheetSections(pullSheet(scene))}</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(name)} · Floor plan</title><style>${PAGE_STYLE}${pageStyle}</style></head><body>${planSheetSvg(sheet).replace("<svg ", '<svg class="sheet" ')}${needs}</body></html>`;
 }
 
-/** A presentation symbol as line work: shadows and washes go, shapes are white with inked edges, lines and text are inked. */
-export function drafted(geometry: FloorplanGeometry): FloorplanGeometry | null {
-  const shape = geometry as Shape;
-  if (geometry.kind === "group") {
-    const children = geometry.children.flatMap((child) => drafted(child) ?? []);
-    return children.length ? { ...geometry, children } : null;
-  }
-  if (geometry.kind === "text") return { ...shape, fill: INK } as FloorplanGeometry;
-  if (geometry.kind === "line") return { ...shape, stroke: INK } as FloorplanGeometry;
-  return isWash(shape) ? null : inked(shape);
-}
-
-/** Every visible event piece on the plan. */
-function visiblePieces(scene: FloorplanSceneDocument): PrismEventPiece[] {
-  return Object.values(scene.nodes).flatMap((node) =>
-    isPrismEventPieceType(node.type) && !isHiddenInScene(scene, node.id) ? [prismEventPieceSchemaFor(node.type).parse(node) as PrismEventPiece] : [],
-  );
-}
-
-const MARGIN_M = 1.5;
-
-/** The box the drawing frames: the room, and any piece standing outside it, with a margin. */
-function frameOf(room: { minX: number; minY: number; width: number; depth: number }, pieces: PrismEventPiece[]): [number, number, number, number] {
-  const reach = (piece: PrismEventPiece) => Math.hypot(piece.width, piece.depth) / 2;
-  const minX = Math.min(room.minX, ...pieces.map((piece) => piece.position[0] - reach(piece)));
-  const minY = Math.min(room.minY, ...pieces.map((piece) => piece.position[2] - reach(piece)));
-  const maxX = Math.max(room.minX + room.width, ...pieces.map((piece) => piece.position[0] + reach(piece)));
-  const maxY = Math.max(room.minY + room.depth, ...pieces.map((piece) => piece.position[2] + reach(piece)));
-  return [minX - MARGIN_M, minY - MARGIN_M, maxX - minX + 2 * MARGIN_M, maxY - minY + 2 * MARGIN_M];
-}
-
-const symbolSvg = (piece: PrismEventPiece, style: PlanStyle) => {
-  const symbol = eventSymbol(piece, "Piece");
-  const drawn = style === "drafting" ? drafted(symbol) : symbol;
-  return drawn ? geometrySvg(drawn) : "";
-};
-
-/** The plan drawn in the given style: its walls and every piece's symbol, in metres, with a 5 m scale bar. */
-export function planSvg(scene: FloorplanSceneDocument, style: PlanStyle = "presentation"): string {
-  const { room, walls } = planDrawing(scene);
-  const visible = visiblePieces(scene);
-  const [x, y, w, h] = frameOf(room, visible);
-  const wallLines = walls.map((wall) => `<line x1="${wall.x1}" y1="${wall.y1}" x2="${wall.x2}" y2="${wall.y2}" stroke="#1f2937" stroke-width="0.2" stroke-linecap="square"/>`).join("");
-  const pieces = visible.map((piece) => symbolSvg(piece, style)).join("");
-  const scaleY = room.minY + room.depth + MARGIN_M * 0.6;
-  const scale = `<g><line x1="${room.minX}" y1="${scaleY}" x2="${room.minX + 5}" y2="${scaleY}" stroke="#1f2937" stroke-width="0.06"/><text x="${room.minX + 5.3}" y="${scaleY}" font-size="0.45" dominant-baseline="central" fill="#1f2937">5 m</text></g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" style="width:100%;max-height:70vh">${wallLines}${pieces}${scale}</svg>`;
-}
-
-/** A print-ready floor plan in the given style: the drawing, its room size, and what it needs brought in. */
-export function planHtml(title: string, scene: FloorplanSceneDocument, style: PlanStyle = "presentation"): string {
-  const { room } = planDrawing(scene);
-  const size = `Room ${Math.round(room.width * 10) / 10} × ${Math.round(room.depth * 10) / 10} m`;
-  const name = style === "drafting" ? `${title} · Setup drawing` : title;
-  return page(`${name} · Floor plan`, `<h1>${escapeHtml(name)}</h1><p>${size}</p>${planSvg(scene, style)}<h2>What the plan needs</h2>${pullSheetSections(pullSheet(scene))}`, true);
+/** The plan sheet as a standalone SVG, for the picture and PDF downloads. */
+export function planSheetDocument(details: PrismPlanSheetDetails, scene: FloorplanSceneDocument, style: PlanStyle = "presentation"): string {
+  return planSheetSvg(planSheet(scene, details, style));
 }

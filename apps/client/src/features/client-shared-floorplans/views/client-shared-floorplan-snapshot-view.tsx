@@ -17,7 +17,7 @@ import { CLIENT_ACCOUNT_MENU_ITEMS, CLIENT_PORTAL_MOBILE_BAR, CLIENT_SIDEBAR_ITE
 import { drawingOfScene } from "@/features/floorplan/drawing-of-scene";
 import { OfficialLayoutDrawing } from "@/features/floorplan/official-layout-drawing";
 import type { ClientPlanLayout } from "@/features/floorplan/snapshot-project";
-import { clientSharedFloorplanSnapshotHref } from "../model/client-shared-floorplans";
+import { clientSharedFloorplanSnapshotHref, sharedSnapshotSheetDetails } from "../model/client-shared-floorplans";
 import { useClientSharedFloorplanSnapshotViewModel } from "../view-models/use-client-shared-floorplans-view-model";
 
 const OfficialLayoutViewer = dynamic(
@@ -75,34 +75,38 @@ export function ClientSharedFloorplanSnapshotView({
   const router = useRouter();
   const vm = useClientSharedFloorplanSnapshotViewModel(eventId, draftId, snapshotType);
   const type = snapshotType as PrismClientFloorplanSnapshotType;
-  const title = vm.entry?.draftName ?? "Shared floorplan";
+  const { entry, layout } = vm;
+  const title = entry?.draftName ?? "Shared floorplan";
   // Open layout shows the plan in the editor PMCM drew it in, read-only and full screen.
   const [open, setOpen] = useState(false);
+  const snapshot = entry && layout
+    ? { entry, layout, details: sharedSnapshotSheetDetails(entry, type, layout.venue) }
+    : null;
 
-  if (open && vm.layout?.scene && vm.entry) {
+  if (open && snapshot?.layout.scene) {
     return (
       <main className="h-screen w-full overflow-hidden bg-background">
-        <OfficialLayoutViewer scene={vm.layout.scene} eventName={vm.entry.eventName} draftName={vm.entry.draftName} draftStatus={vm.entry.draftStatus} onBack={() => setOpen(false)} />
+        <OfficialLayoutViewer scene={snapshot.layout.scene} eventName={snapshot.entry.eventName} draftName={snapshot.entry.draftName} draftStatus={snapshot.entry.draftStatus} sheetDetails={snapshot.details} onBack={() => setOpen(false)} />
       </main>
     );
   }
 
   return (
     <SnapshotFrame title={title} session={vm.session} onNavigate={(href) => router.push(href)}>
-      {vm.layout && vm.entry ? (
+      {snapshot ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{vm.entry.eventName}</span> · {formatPortalDate(vm.entry.eventDate)}
-              <span className="block">{snapshotLine(type, vm.layout)}</span>
+              <span className="font-medium text-foreground">{snapshot.entry.eventName}</span> · {formatPortalDate(snapshot.entry.eventDate)}
+              <span className="block">{snapshotLine(type, snapshot.layout)}</span>
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <SnapshotSwitch entry={vm.entry} current={type} />
-              {vm.layout.scene ? <Button type="button" onClick={() => setOpen(true)}>Open layout</Button> : null}
+              <SnapshotSwitch entry={snapshot.entry} current={type} />
+              {snapshot.layout.scene ? <Button type="button" onClick={() => setOpen(true)}>Open layout</Button> : null}
             </div>
           </div>
           <Card className="grid place-items-center gap-0 overflow-hidden bg-surface-raised p-4">
-            <OfficialLayoutDrawing layout={vm.layout} className="max-h-[calc(100dvh-14rem)] w-full" />
+            <OfficialLayoutDrawing layout={snapshot.layout} details={snapshot.details} className="max-h-[calc(100dvh-14rem)] w-full" />
           </Card>
         </div>
       ) : <SnapshotUnavailable loading={vm.loading} error={vm.error} />}

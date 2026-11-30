@@ -51,6 +51,15 @@ describe("the Layers list", () => {
     expect(layerGroups(numbered)[1]!.nodeIds.slice(0, 2)).toEqual(["a", "b"]);
   });
 
+  it("lists doors and windows with the walls they sit in, under Venue", () => {
+    const wallId = layerGroups(converted)[0]!.nodeIds[0]!;
+    const opening = (id: string, type: string) => ({ id, type, parentId: wallId, visible: true, wallId });
+    const withOpenings = { ...converted, nodes: { ...converted.nodes, d1: opening("d1", "door"), w1: opening("w1", "window") } };
+    const venue = layerGroups(withOpenings)[0]!;
+    expect(venue.label).toBe("Venue");
+    expect(venue.nodeIds).toEqual(expect.arrayContaining(["d1", "w1"]));
+  });
+
   it("keeps a seated table visible and says why, and offers no hide for the venue", () => {
     store.nodes = converted.nodes;
     const context: PrismFloorplanContextValue = {

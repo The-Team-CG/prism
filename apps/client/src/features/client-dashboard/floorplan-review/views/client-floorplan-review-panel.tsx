@@ -1,5 +1,6 @@
 "use client";
 
+import type { PrismPlanSheetDetails } from "@prism/types";
 import { Card } from "@prism/ui/components/card";
 import { useClientFloorplanReview } from "../view-models/use-client-floorplan-review";
 import type { ReviewRoom } from "../model/floorplan-annotation-geometry";
@@ -9,13 +10,13 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 type ReviewViewModel = ReturnType<typeof useClientFloorplanReview>;
 type ReviewAnnotation = NonNullable<ReviewViewModel["review"]>["annotations"][number];
 
-export function ClientFloorplanReviewPanel({ eventId, draftId, onDecided }: { eventId: string; draftId: string; onDecided?: () => Promise<void> }) {
+export function ClientFloorplanReviewPanel({ eventId, draftId, details, onDecided }: { eventId: string; draftId: string; details: PrismPlanSheetDetails; onDecided?: () => Promise<void> }) {
   const vm = useClientFloorplanReview(eventId, draftId, onDecided);
   return <Card className="gap-4 p-5">
     <div><h2 className="text-lg font-semibold">Review this version</h2><p className="mt-1 text-sm text-muted-foreground">Approve it, or pin notes on the plan and ask PMCM for changes. Your answer applies to this version only.</p></div>
     {vm.error && <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-3"><p role="alert" className="text-sm text-danger">{vm.error}</p><button type="button" onClick={() => void vm.load()} disabled={vm.loading} className="rounded-md border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">Retry loading floorplan</button></div>}
     {vm.loading ? <LoadingState label="Loading current floorplan…" /> : vm.review ? <>
-      <div>{vm.room ? <div><FloorplanReviewCanvas room={vm.room} annotations={vm.review.annotations} pending={vm.anchor} canPlace={!vm.decision} onPlace={vm.setAnchor} /></div> : <p className="mt-1 text-sm text-muted-foreground">The submitted layout contains no placed objects.</p>}</div>
+      <div>{vm.room ? <div><FloorplanReviewCanvas room={vm.room} details={details} annotations={vm.review.annotations} pending={vm.anchor} canPlace={!vm.decision} onPlace={vm.setAnchor} /></div> : <p className="mt-1 text-sm text-muted-foreground">The submitted layout contains no placed objects.</p>}</div>
       <AnnotationList annotations={vm.review.annotations} room={vm.room} />
       {!vm.decision && <ReviewActions vm={vm} />}
     </> : null}
