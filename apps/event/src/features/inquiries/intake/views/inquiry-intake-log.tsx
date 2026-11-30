@@ -32,12 +32,15 @@ export function InquiryIntakeLog({
   onDecline,
   onMerge,
   onLogOnBehalf,
+  reviewMeetingHref,
   busy,
 }: {
   inquiries: PrismInquiry[];
   onAccept: (inquiry: PrismInquiry) => Promise<void>;
   onPend: (inquiry: PrismInquiry) => Promise<void>;
   onDecline: (inquiry: PrismInquiry, reason?: string, detail?: string) => Promise<void>;
+  /** Where PMCM schedules a review meeting for a repeat inquiry: the original inquiry's event. */
+  reviewMeetingHref?: (inquiryId: string) => string | null;
   onMerge: (primary: PrismInquiry, input: { sourceInquiryId: string; reason: string }) => Promise<void>;
   onLogOnBehalf: (input: LogInquiryOnBehalfInput) => Promise<void>;
   busy: boolean;
@@ -140,6 +143,7 @@ export function InquiryIntakeLog({
             setOpenedId(null);
           }}
           allInquiries={inquiries}
+          reviewMeetingHref={reviewMeetingHref}
           onMerge={async (primary, reason) => {
             await onMerge(primary, { sourceInquiryId: opened.id, reason });
             setOpenedId(null);

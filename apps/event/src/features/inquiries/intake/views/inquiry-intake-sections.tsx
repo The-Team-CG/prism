@@ -46,6 +46,7 @@ import {
   inquiryNextStep,
   inquiryWaitingAge,
   clientInquiryHistory,
+  repeatInquiryHoldingDate,
 } from "../model/inquiry-intake-rules";
 
 function DetailField({ label: fieldLabel, value }: { label: string; value?: string | null }) {
@@ -323,6 +324,7 @@ export function InquiryDetailDrawer({
   onDecline,
   allInquiries,
   onMerge,
+  reviewMeetingHref,
 }: {
   inquiry: PrismInquiry;
   busy: boolean;
@@ -332,7 +334,10 @@ export function InquiryDetailDrawer({
   onDecline: () => void;
   allInquiries: PrismInquiry[];
   onMerge: (primary: PrismInquiry, reason: string) => Promise<void>;
+  /** Where PMCM schedules the review meeting: the original inquiry's event, when it has one. */
+  reviewMeetingHref?: (inquiryId: string) => string | null;
 }) {
+  const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
   return (
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
       <SheetContent side="right" showCloseButton={false} className="flex h-full w-full flex-col gap-0 p-0 sm:max-w-xl">
@@ -341,6 +346,7 @@ export function InquiryDetailDrawer({
         <InquiryDetailHeader inquiry={inquiry} onClose={onClose} />
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <InquiryDetailFlags inquiry={inquiry} />
+          {holdingDate ? <RepeatInquiryNotice original={holdingDate} meetingHref={reviewMeetingHref?.(holdingDate.id) ?? null} /> : null}
           <ReturningClientLine inquiry={inquiry} allInquiries={allInquiries} />
           <InquiryDetailFields inquiry={inquiry} />
           <InquiryHistorySection inquiry={inquiry} allInquiries={allInquiries} busy={busy} onMerge={onMerge} />
@@ -360,6 +366,7 @@ export function InquiryDetailDrawer({
           <div className="flex flex-wrap justify-end gap-2">
             <InquiryDetailActions
               status={inquiry.status}
+              acceptBlocked={Boolean(holdingDate)}
               busy={busy}
               onAccept={onAccept}
               onPend={onPend}
@@ -547,14 +554,33 @@ function InquiryExtraDetails({ inquiry }: { inquiry: PrismInquiry }) {
   );
 }
 
+/** UAT 3.6: a repeat inquiry stays logged, but the first inquiry keeps the date; PMCM reviews it in a meeting. */
+function RepeatInquiryNotice({ original, meetingHref }: { original: PrismInquiry; meetingHref: string | null }) {
+  return (
+    <section aria-label="Repeat inquiry" className="rounded-lg border border-attention/30 bg-attention/5 px-4 py-3 text-sm">
+      <p className="font-semibold text-foreground">This repeats {original.eventName}, which holds the date first</p>
+      <p className="mt-1 text-muted-foreground">
+        Dates are first come, first served, so this inquiry cannot become a second event. Review the change with the client in a meeting from the first event&apos;s details, or merge this inquiry into it below.
+      </p>
+      {meetingHref ? (
+        <a href={meetingHref} className="mt-2 inline-flex text-sm font-semibold text-primary hover:text-primary/80">Schedule the review meeting</a>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">The first inquiry has no event yet; accept or decline it first.</p>
+      )}
+    </section>
+  );
+}
+
 function InquiryDetailActions({
   status,
+  acceptBlocked = false,
   busy,
   onAccept,
   onPend,
   onDecline,
 }: {
   status: string;
+  acceptBlocked?: boolean;
   busy: boolean;
   onAccept: () => void;
   onPend: () => void;
@@ -568,7 +594,7 @@ function InquiryDetailActions({
   }
   return (
     <>
-      <Button size="sm" disabled={busy} onClick={onAccept} className="rounded-lg font-semibold">
+      <Button size="sm" disabled={busy || acceptBlocked} onClick={onAccept} className="rounded-lg font-semibold" title={acceptBlocked ? "The first inquiry holds this date" : undefined}>
         Accept
       </Button>
       {status !== "pending" && (

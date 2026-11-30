@@ -222,6 +222,7 @@ export class InquiriesService {
         if (current.status === 'declined' && input.status !== 'declined') {
           throw new BadRequestException('Declined inquiries are permanently flagged and cannot be reopened');
         }
+        if (input.status === 'accepted' && current.status !== 'accepted') await this.assertNotRepeatOfOpenInquiry(current);
         const now = new Date();
         data =
           input.status === 'accepted'
@@ -706,6 +707,23 @@ export class InquiriesService {
         ]);
       },
     });
+  }
+
+  /**
+   * UAT 3.6: event dates are first come, first served. A repeat inquiry (same client, a date within 14 days of an open
+   * one) stays logged, but it never becomes a second event while the first still holds the date. PMCM reviews the
+   * change with the client in a meeting from the first event's details, or merges the repeat into it.
+   */
+  private async assertNotRepeatOfOpenInquiry(inquiry: OpsInquiry) {
+    if (!inquiry.duplicateOfInquiryId) return;
+    const original = await this.prisma.opsInquiry.findUnique({
+      where: { id: inquiry.duplicateOfInquiryId },
+      select: { id: true, eventName: true, status: true, mergedIntoInquiryId: true },
+    });
+    if (!original || original.status === 'declined' || original.mergedIntoInquiryId === inquiry.id) return;
+    throw new ConflictException(
+      `This inquiry repeats ${original.eventName} (${original.id}), which holds the date first. Dates are first come, first served, so it cannot become a second event: review the change with the client in a meeting from that event's details, or merge this inquiry into it.`,
+    );
   }
 
   /** FR-44: PMCM edits the company name; the organization key follows and the change is logged with its reason. */
