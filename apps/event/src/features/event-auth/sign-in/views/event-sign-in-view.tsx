@@ -87,23 +87,29 @@ function PasswordFields({ vm, active }: { vm: SignInVm; active: boolean }) {
   );
 }
 
+function DevelopmentAuthenticatorQr({ vm }: { vm: SignInVm }) {
+  if (process.env.NODE_ENV !== "development" || vm.phase !== "verify") return null;
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Button type="button" variant="outline" onClick={() => void vm.toggleDevelopmentQr()} disabled={vm.busy} aria-expanded={Boolean(vm.otpauthUri)} aria-controls="development-authenticator-qr">
+        {vm.otpauthUri ? "Hide authenticator QR" : "Show authenticator QR"}
+      </Button>
+      {vm.otpauthUri ? (
+        <div id="development-authenticator-qr" className="rounded-lg bg-muted p-4">
+          <AuthenticatorQrCode otpauthUri={vm.otpauthUri} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function TwoFactorStep({ vm, title }: { vm: SignInVm; title: string }) {
   return (
     <div className="flex flex-col gap-5">
       <p className="text-base font-semibold text-foreground">{title}</p>
       {vm.setupSecret ? <SetupSecretBox secret={vm.setupSecret} otpauthUri={vm.otpauthUri} /> : null}
-      {process.env.NODE_ENV === "development" && vm.phase === "verify" ? (
-        <div className="flex flex-col items-start gap-3">
-          <Button type="button" variant="outline" onClick={() => void vm.toggleDevelopmentQr()} disabled={vm.busy} aria-expanded={Boolean(vm.otpauthUri)} aria-controls="development-authenticator-qr">
-            {vm.otpauthUri ? "Hide authenticator QR" : "Show authenticator QR"}
-          </Button>
-          {vm.otpauthUri ? (
-            <div id="development-authenticator-qr" className="rounded-lg bg-muted p-4">
-              <AuthenticatorQrCode otpauthUri={vm.otpauthUri} />
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      <DevelopmentAuthenticatorQr vm={vm} />
       {vm.usingBackupCode ? (
         <Field>
           <Label htmlFor="backup-code">Backup code</Label>

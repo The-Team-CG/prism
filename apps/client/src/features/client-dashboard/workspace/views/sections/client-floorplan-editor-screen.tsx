@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { FloorplanSceneDocument, PrismEvent, PrismFloorPlanDraft } from "@prism/types";
 import type { PreferencePlan } from "@/features/floorplan/preference-editor/data/preference-plan-repository";
 import type { SceneSaver } from "@/features/floorplan/preference-editor/use-cases/scene-saver";
+import { sheetDetailsFor } from "@/features/floorplan/sheet-details";
 
 const PreferenceEditorShell = dynamic(
   () => import("@/features/floorplan/preference-editor/views/preference-editor-shell").then((mod) => mod.PreferenceEditorShell),
@@ -53,6 +54,7 @@ export function ClientFloorplanEditorScreen({
         eventName={event.eventName}
         draftName={draft.name}
         draftStatus={draft.status}
+        sheetDetails={sheetDetailsFor(event, draft)}
         onSubmit={onSubmit}
         onReload={onReload}
         onBack={onBack}

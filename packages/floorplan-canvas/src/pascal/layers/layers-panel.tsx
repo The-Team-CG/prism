@@ -27,7 +27,8 @@ function LayerRow({ row, venue, editable, selected, onRefused }: { row: Row; ven
     if (refusal) return onRefused(refusal);
     update(row.id, { visible: !row.visible });
   };
-  const locked = venue || row.locked === true;
+  // The venue's walls, doors and windows are edited on the plan itself, so they have no row controls and no lock.
+  const locked = !venue && row.locked === true;
   return (
     <li className={`flex items-center gap-1 rounded-md pr-1 ${selected ? "bg-muted" : ""}`}>
       <button
@@ -53,7 +54,7 @@ function LayerRow({ row, venue, editable, selected, onRefused }: { row: Row; ven
   );
 }
 
-/** Every wall, column and piece in the room, grouped for event layouts: select, show or hide, lock. */
+/** Every wall, door, window, column and piece in the room, grouped for event layouts: select, show or hide, lock. */
 export function LayersPanel() {
   const { readOnly } = usePrismFloorplan();
   const scene = useLiveScene();

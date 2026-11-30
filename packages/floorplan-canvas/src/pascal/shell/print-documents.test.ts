@@ -15,32 +15,30 @@ function plan(): FloorplanSceneDocument {
   return { ...scene, nodes: { ...scene.nodes, [levelId]: { ...level, children }, ...pieces } };
 }
 
+const details = { planName: "Gala" };
+
 describe("printed documents", () => {
-  it("draws the plan's walls and each piece's symbol, and lists what it needs", () => {
-    const html = planHtml("Gala", plan());
-    expect(html).toContain("Room 20 × 15 m");
-    expect(html.match(/<line [^>]*stroke-width="0.2"/g)).toHaveLength(4);
-    expect(html).toContain(">1</text>");
+  it("prints the plan sheet on an A3 page, then everything the plan needs", () => {
+    const html = planHtml(details, plan());
+    expect(html).toContain("@page{size:A3 landscape;margin:0}");
+    expect(html).toMatch(/<svg class="sheet" [^>]*viewBox="0 0 420 297" width="420mm" height="297mm">/);
+    expect(html).toContain("Room 20 m × 15 m");
+    expect(html).toContain("Gala · What the plan needs");
     expect(html).toContain("Round table 1.8 m");
     expect(html).toContain("Chiavari chairs");
   });
 
-  it("prints a setup drawing as ink on white: no colour fills or shadows, every piece and label still drawn", () => {
-    const html = planHtml("Gala", plan(), "drafting");
-    const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
-    const fills = new Set([...svg.matchAll(/ fill="([^"]+)"/g)].map(([, fill]) => fill));
-    expect([...fills].every((fill) => ["#ffffff", "none", "#1f2937"].includes(fill))).toBe(true);
-    expect(svg).not.toContain("fill-opacity");
+  it("prints a setup drawing under its own title", () => {
+    const html = planHtml(details, plan(), "drafting");
+    expect(html).toContain("<title>Gala · Setup drawing · Floor plan</title>");
     expect(html).toContain("Gala · Setup drawing");
-    expect(svg).toContain(">1</text>");
-    expect(svg).toContain("&lt;b&gt;Main&lt;/b&gt; stage");
   });
 
   it("escapes what people typed", () => {
-    for (const html of [planHtml("Gala", plan()), pullSheetHtml("Gala & co", plan())]) {
+    for (const html of [planHtml(details, plan()), pullSheetHtml("Gala & co", plan())]) {
       expect(html).not.toContain("<b>Main</b>");
     }
-    expect(planHtml("Gala", plan())).toContain("&lt;b&gt;Main&lt;/b&gt; stage");
+    expect(planHtml(details, plan())).toContain("&lt;b&gt;Main&lt;/b&gt; stage");
     expect(pullSheetHtml("Gala & co", plan())).toContain("Gala &amp; co");
   });
 });

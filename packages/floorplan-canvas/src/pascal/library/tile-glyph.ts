@@ -1,6 +1,6 @@
 import { placeableEventPieceSchemaFor, type PrismEventPiece } from "@prism/types";
 import { eventPieceDefaults } from "../event-layout-plugin";
-import { geometrySvg } from "../shell/print-documents";
+import { geometrySvg } from "../../sheet/svg";
 import { eventSymbol } from "../symbols";
 import type { LibraryItem } from "./catalog";
 

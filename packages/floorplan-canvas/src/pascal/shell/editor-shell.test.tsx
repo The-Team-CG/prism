@@ -6,8 +6,10 @@ import { FLOORPLAN_SCENE_FORMAT, type SceneSaveState } from "@prism/types";
 
 type EditorProps = { navbarSlot: ReactNode; sidebarTabs: Array<{ id: string; component: () => ReactNode }>; columnTabId: string };
 
+const { armToolMode, selectWallDrawVariant } = vi.hoisted(() => ({ armToolMode: vi.fn(), selectWallDrawVariant: vi.fn() }));
+
 vi.mock("@pascal-app/editor", () => {
-  const editorState = { gridSnapStep: 0.5, mode: "select", tool: null, setViewLayout: vi.fn() };
+  const editorState = { gridSnapStep: 0.5, mode: "select", tool: null, setViewLayout: vi.fn(), armToolMode };
   const useEditor = Object.assign((select: (state: unknown) => unknown) => select(editorState), { getState: () => editorState });
   return {
     Editor: ({ navbarSlot, sidebarTabs, columnTabId }: EditorProps) => {
@@ -22,6 +24,7 @@ vi.mock("@pascal-app/editor", () => {
       );
     },
     useEditor,
+    selectWallDrawVariant,
     useSidebarStore: { getState: () => ({ chatWidth: 288, setChatWidth: vi.fn() }) },
     floorplanZoom: { subscribe: () => () => undefined, percent: () => 100, attached: () => false, zoomBy: vi.fn(), fit: vi.fn() },
     visibleScene: () => "2d",
@@ -154,6 +157,20 @@ describe("the floor plan editor shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(onSaveTemplate).toHaveBeenCalledWith(expect.anything(), "Grand Ballroom"));
     await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  });
+
+  it("draws walls one at a time and places doors and windows on them from the tools", async () => {
+    screenWidth(false);
+    await openEditor();
+    const tools = await screen.findByRole("group", { name: "Tools" });
+    fireEvent.click(within(tools).getByRole("button", { name: "Wall" }));
+    // Single walls, not Pascal's rectangle room, which would also lay a floor and a ceiling.
+    expect(selectWallDrawVariant).toHaveBeenCalledWith("walls");
+    expect(armToolMode).toHaveBeenLastCalledWith({ mode: "build", tool: "wall" });
+    fireEvent.click(within(tools).getByRole("button", { name: "Door" }));
+    expect(armToolMode).toHaveBeenLastCalledWith({ mode: "build", tool: "door" });
+    fireEvent.click(within(tools).getByRole("button", { name: "Window" }));
+    expect(armToolMode).toHaveBeenLastCalledWith({ mode: "build", tool: "window" });
   });
 
   it("says View only, with no Submit, tools or Library, when the plan is read-only", async () => {

@@ -2,10 +2,10 @@
 
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { MapPinned, PencilRuler } from "lucide-react";
-import type { PrismFloorPlanDraft } from "@prism/types";
+import type { PrismFloorPlanDraft, PrismPlanSheetDetails } from "@prism/types";
 import type { ClientPlanLayout } from "@/features/floorplan/snapshot-project";
 import { drawingOfScene } from "@/features/floorplan/drawing-of-scene";
-import { PlanDrawingView } from "@/features/floorplan/plan-drawing-view";
+import { PlanSheetView } from "@/features/floorplan/plan-sheet-view";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
@@ -22,11 +22,14 @@ type OpenDraft = (draft: PrismFloorPlanDraft, readOnly: boolean) => void;
 const metres = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
 /**
- * The plan PMCM owns, first on the page: one heading with where it stands, a quick to-scale preview of its scene, and one
- * button that opens it in the editor PMCM drew it in, read-only. While a version waits for the client's review, the review panel below replaces the drawing.
+ * The plan PMCM owns, first on the page: one heading with where it stands, its plan sheet (the same sheet PMCM prints and
+ * downloads), and one button that opens it in the editor PMCM drew it in, read-only. While a version waits for the
+ * client's review, the review panel below replaces the sheet.
  */
-export function OfficialLayoutSection({ draft, layout, reviewing, onOpenEditor }: {
+export function OfficialLayoutSection({ draft, details, layout, reviewing, onOpenEditor }: {
   draft?: PrismFloorPlanDraft;
+  /** What the sheet says about the event and the plan. */
+  details: PrismPlanSheetDetails | null;
   layout: ClientPlanLayout | null;
   reviewing: boolean;
   onOpenEditor: OpenDraft;
@@ -55,13 +58,13 @@ export function OfficialLayoutSection({ draft, layout, reviewing, onOpenEditor }
     >
       {reviewing ? null : !layout ? (
         <p className="px-5 py-10 text-center text-sm text-muted-foreground">Loading the layout…</p>
-      ) : drawing ? (
+      ) : drawing && layout.scene ? (
         <figure>
           <div className="grid place-items-center bg-surface-raised p-4">
-            <PlanDrawingView drawing={drawing} label={`Official layout: ${layout.name}`} className="max-h-[34rem] w-full" />
+            <PlanSheetView scene={layout.scene} details={details ?? { planName: draft.name }} label={`Official layout: ${layout.name}`} className="w-full rounded-sm bg-white shadow-sm" />
           </div>
           <figcaption className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-            Preview of {draft.name} · {metres(drawing.room.width)} × {metres(drawing.room.depth)} m · Open the layout to see it as PMCM drew it
+            {draft.name} · {metres(drawing.room.width)} × {metres(drawing.room.depth)} m · Open the layout to see it in 3D as PMCM built it
           </figcaption>
         </figure>
       ) : (

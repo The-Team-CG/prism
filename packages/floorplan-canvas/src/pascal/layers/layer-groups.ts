@@ -4,7 +4,7 @@ export type LayerGroupId = "venue" | "tables" | "seating" | "stage-floor" | "foo
 export type LayerGroup = { id: LayerGroupId; label: string; nodeIds: string[] };
 
 const GROUPS: ReadonlyArray<{ id: LayerGroupId; label: string; types: readonly string[] }> = [
-  { id: "venue", label: "Venue", types: ["wall", "column"] },
+  { id: "venue", label: "Venue", types: ["wall", "door", "window", "column"] },
   { id: "tables", label: "Tables", types: ["prism-table"] },
   { id: "seating", label: "Seating", types: ["prism-seating-block", "prism-seat"] },
   { id: "stage-floor", label: "Stage & floor", types: ["prism-stage", "prism-dance-floor", "prism-av", "prism-registration", "prism-booth"] },
@@ -13,7 +13,7 @@ const GROUPS: ReadonlyArray<{ id: LayerGroupId; label: string; types: readonly s
   { id: "other", label: "Other", types: ["prism-decor", "prism-safety", "prism-fixture", "prism-shape"] },
 ];
 
-/** The Layers list: the room's walls and columns, then each family of event pieces, leaving out empty groups. */
+/** The Layers list: the room's walls, doors, windows and columns, then each family of event pieces, leaving out empty groups. */
 export function layerGroups(scene: FloorplanSceneDocument): LayerGroup[] {
   // Tables list in number order, so T2 sits between T1 and T3 whatever order they were placed in.
   const tableNumber = (node: (typeof scene.nodes)[string]) => (typeof node.number === "number" ? node.number : Number.MAX_SAFE_INTEGER);

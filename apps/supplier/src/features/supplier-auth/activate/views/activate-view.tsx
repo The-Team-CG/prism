@@ -71,31 +71,37 @@ export function SupplierActivateView() {
           </p>
         </form>
       ) : (
-        <form className="flex flex-col gap-5" onSubmit={(event: FormEvent<HTMLFormElement>) => void vm.submit(event)}>
-          <SupplierNewPasswordFields
-            password={vm.password}
-            confirmPassword={vm.confirmPassword}
-            showPassword={vm.showPassword}
-            onPasswordChange={vm.setPassword}
-            onConfirmPasswordChange={vm.setConfirmPassword}
-            onToggleShowPassword={() => vm.setShowPassword(!vm.showPassword)}
-          />
-
-          {vm.error ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription>{vm.error}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <Button type="submit" disabled={vm.busy || !vm.canSubmit} className={prismAuthSubmitClassName("supplier")}>
-            {vm.busy ? "Processing..." : "Activate account"}
-          </Button>
-
-          <a href={portalHref("/sign-in")} className="text-center text-sm text-primary transition-colors hover:text-primary/80">
-            Back to sign in
-          </a>
-        </form>
+        <SetPasswordForm vm={vm} />
       )}
     </PrismAuthShell>
+  );
+}
+
+function SetPasswordForm({ vm }: { vm: ReturnType<typeof useSupplierActivateViewModel> }) {
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(event: FormEvent<HTMLFormElement>) => void vm.submit(event)}>
+      <SupplierNewPasswordFields
+        password={vm.password}
+        confirmPassword={vm.confirmPassword}
+        showPassword={vm.showPassword}
+        onPasswordChange={vm.setPassword}
+        onConfirmPasswordChange={vm.setConfirmPassword}
+        onToggleShowPassword={() => vm.setShowPassword(!vm.showPassword)}
+      />
+
+      {vm.error ? (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{vm.error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Button type="submit" disabled={vm.busy || !vm.canSubmit} className={prismAuthSubmitClassName("supplier")}>
+        {vm.busy ? "Processing..." : "Activate account"}
+      </Button>
+
+      <a href={portalHref("/sign-in")} className="text-center text-sm text-primary transition-colors hover:text-primary/80">
+        Back to sign in
+      </a>
+    </form>
   );
 }
