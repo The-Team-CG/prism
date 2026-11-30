@@ -81,8 +81,8 @@ test('PMCM records a compliance risk and moves it to mitigated with its reason',
     await approvedProposal(event);
     await api('POST', `/events/${event.eventId}/start-event-day`, {});
     await api('POST', `/events/${event.eventId}/actual-end`, { actualEndedAt: new Date(Date.now() - 60 * 60_000).toISOString() });
-    await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/closure`);
-    await pmcm.page.getByRole('tab', { name: 'Compliance', exact: true }).click();
+    // Rules and compliance have their own page (UAT 7.9); after the event it still carries the risk.
+    await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/compliance`);
     await expect(pmcm.page.getByText(risk, { exact: true })).toBeVisible();
   } finally { await closeAll(contexts); }
 });
