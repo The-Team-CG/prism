@@ -159,7 +159,15 @@ test('rules and compliance have their own page before the event, with the phase 
   const contexts = [pmcm.context, client.context];
   try {
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/overview`);
-    await pmcm.page.getByRole('link', { name: 'Rules & compliance' }).first().click();
+    // The sidebar on a laptop; the bottom bar's More sheet on a phone.
+    if (info.project.name === 'mobile') {
+      await pmcm.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).click();
+      const sheet = pmcm.page.getByRole('dialog', { name: 'More' });
+      await expect(sheet).toBeVisible();
+      await sheet.getByRole('link', { name: 'Rules & compliance' }).click();
+    } else {
+      await pmcm.page.getByRole('link', { name: 'Rules & compliance' }).first().click();
+    }
     await expect(pmcm.page).toHaveURL(new RegExp(`/dashboard/events/${event.eventId}/compliance$`));
     const phases = pmcm.page.getByRole('group', { name: 'Compliance phase' });
     await expect(phases.getByRole('button', { name: 'Planning' })).toHaveAttribute('aria-pressed', 'true');
