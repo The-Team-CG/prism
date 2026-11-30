@@ -8,13 +8,20 @@ import { resolveDatabaseUrl } from '../apps/api/src/kernel/database/database-tar
 import { startMailpit, stopMailpit } from './local-mailpit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const excludedServices = 'gotrue,realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor';
+export const excludedServices = 'gotrue,realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta,kong,postgrest';
 export const LOCAL_STORAGE_BUCKET = 'prism-documents';
 
-/** With PRISM_LOCAL_SUPABASE_STORAGE=1 the Supabase Storage service runs, so the API uses the same storage adapter as production. */
-export function excludedServicesFor({ storage = false } = {}) {
-  const skipped = excludedServices.split(',');
-  return (storage ? skipped.filter((service) => service !== 'storage-api') : skipped).join(',');
+/**
+ * The API talks to Postgres directly, so by default only the database runs; Studio, pg-meta, the Kong gateway and
+ * PostgREST cost about 0.6 GB in the Docker VM. PRISM_LOCAL_SUPABASE_STORAGE=1 adds the Storage service behind the
+ * gateway, so the API uses the same storage adapter as production. PRISM_LOCAL_SUPABASE_STUDIO=1 adds Studio.
+ */
+export function excludedServicesFor({ storage = false, studio = false } = {}) {
+  const started = new Set([
+    ...(storage ? ['storage-api', 'kong', 'postgrest'] : []),
+    ...(studio ? ['studio', 'postgres-meta', 'kong', 'postgrest'] : []),
+  ]);
+  return excludedServices.split(',').filter((service) => !started.has(service)).join(',');
 }
 
 export function localProject({ worktreeRoot, ports, migrationBase = '' }) {
@@ -135,8 +142,9 @@ export async function runLocalSupabase(command = 'start') {
   }
   mkdirSync(dirname(configPath), { recursive: true });
   const storageRequested = process.env.PRISM_LOCAL_SUPABASE_STORAGE === '1';
+  const studioRequested = process.env.PRISM_LOCAL_SUPABASE_STUDIO === '1';
   writeFileSync(configPath, renderConfig(readFileSync(join(root, 'supabase/config.toml'), 'utf8'), project, { storage: storageRequested }));
-  if (command === 'start') cli(['start', '--workdir', workdir, '--exclude', excludedServicesFor({ storage: storageRequested })]);
+  if (command === 'start') cli(['start', '--workdir', workdir, '--exclude', excludedServicesFor({ storage: storageRequested, studio: studioRequested })]);
   const status = JSON.parse(cli(['status', '--workdir', workdir, '--output', 'json'], true));
   const databaseUrl = status.DB_URL;
   const secretFile = join(localRoot, `session-secret-${project.id}`);
@@ -155,7 +163,8 @@ export async function runLocalSupabase(command = 'start') {
   dockerUrl.hostname = 'host.docker.internal';
   const dockerStorage = storage && { ...storage, url: storage.url.replace(/\/\/(?:127\.0\.0\.1|localhost)/, '//host.docker.internal') };
   writeEnv(join(localRoot, 'docker.env'), developmentEnv(dockerUrl.href, project, appPorts, env.PRISM_SESSION_SECRET, { storage: dockerStorage, mailpit: mailpit?.replace('127.0.0.1', 'host.docker.internal') }));
-  writeFileSync(join(localRoot, 'database.json'), JSON.stringify({ projectId: project.id, dbPort: project.dbPort, studioUrl: `http://127.0.0.1:${project.studioPort}`, hostEnvFile }, null, 2));
+  const studioUrl = studioRequested ? `http://127.0.0.1:${project.studioPort}` : null;
+  writeFileSync(join(localRoot, 'database.json'), JSON.stringify({ projectId: project.id, dbPort: project.dbPort, studioUrl, hostEnvFile }, null, 2));
   if (command === 'start') {
     const childEnv = { ...process.env, ...env, PRISM_ENV_FILE: hostEnvFile };
     const { Pool } = await import('pg');
@@ -164,7 +173,7 @@ export async function runLocalSupabase(command = 'start') {
     const migrated = spawnSync(process.execPath, [join(root, 'node_modules/prisma/build/index.js'), 'migrate', 'deploy'], { cwd: join(root, 'apps/api'), env: childEnv, stdio: 'inherit' });
     if (migrated.error || migrated.status !== 0) throw new Error('Local migrations failed. Prism apps were not started.');
   }
-  console.log(`Local Supabase ready: ${project.id}; database 127.0.0.1:${project.dbPort}; Studio http://127.0.0.1:${project.studioPort}`);
+  console.log(`Local Supabase ready: ${project.id}; database 127.0.0.1:${project.dbPort}; ${studioUrl ? `Studio ${studioUrl}` : 'Studio off (set PRISM_LOCAL_SUPABASE_STUDIO=1 to start it)'}`);
   if (mailpit) console.log(`Local test inbox: ${mailpit} (captured only; no external relay)`);
 }
 

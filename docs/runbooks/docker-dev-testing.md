@@ -4,11 +4,11 @@ title: "P.R.I.S.M local Supabase and Docker development"
 description: "Isolated local database startup, Docker modes, source syncing, and persistent development data."
 tags: [runbook, docker, supabase, development]
 status: canonical
-updated: "2026-11-18"
+updated: "2026-11-30"
 authority: operational
 audience: [developers, QA, agents]
 scope: "local Prism Node/Docker startup and database isolation"
-last_verified: "2026-11-18 Supabase CLI version, Postgres major and launcher switches re-checked; 2026-10-29; launcher switches, local-supabase lifecycle and generated env, compose files, and Supabase config reviewed; stack not started"
+last_verified: "2026-11-30 Node mode started from a linked worktree with -Apps event: Postgres-only Supabase, SWC API watcher reload and stop-prism cleanup checked; Docker modes not rerun; 2026-11-18 Supabase CLI version, Postgres major and launcher switches re-checked; 2026-10-29; launcher switches, local-supabase lifecycle and generated env, compose files, and Supabase config reviewed; stack not started"
 sources:
   - id: startup
     resource: "start-prism.ps1"
@@ -26,7 +26,7 @@ sources:
 
 - **Purpose:** Start Prism on a persistent local database without hosted credentials.
 - **Prerequisites:** Node 26, npm, Docker Desktop with its Linux engine.
-- **Database:** Supabase CLI (the root `supabase` dev dependency, 3.0.0), Postgres 17 (`supabase/config.toml`), Studio, metadata, gateway and REST dependencies. The repository's migration and browser CI replay PostgreSQL 16. Supabase Auth, Realtime, functions, analytics, SMTP and pooler are disabled. Storage is disabled unless `PRISM_LOCAL_SUPABASE_STORAGE=1` is set before startup; the wrapper then starts Supabase Storage, creates a private bucket, and points the API's `supabase` storage adapter at it.
+- **Database:** Supabase CLI (the root `supabase` dev dependency, 3.3.0) running only Postgres 17 (`supabase/config.toml`), because the API connects to Postgres directly. The repository's migration and browser CI replay PostgreSQL 16. Supabase Auth, Realtime, functions, analytics, SMTP and pooler are disabled. Studio, with the pg-meta, Kong gateway and PostgREST services it needs, starts only when `PRISM_LOCAL_SUPABASE_STUDIO=1` is set before startup; it costs about 0.6 GB in the Docker VM. Storage is disabled unless `PRISM_LOCAL_SUPABASE_STORAGE=1` is set before startup; the wrapper then starts Supabase Storage behind the gateway, creates a private bucket, and points the API's `supabase` storage adapter at it.
 - **Schema:** Prisma migrations in `apps/api/prisma/migrations`; Supabase application migrations and automatic seeding are disabled.
 - **Verification:** Launch the selected mode, check API/portal HTTP readiness, and confirm source reload and database persistence when changing startup behavior.
 
@@ -35,6 +35,7 @@ sources:
 ```powershell
 npm install
 .\start-prism.cmd                       # Node dev servers + local Supabase
+.\start-prism.cmd -Apps event,client    # the API plus only the named portals
 .\start-prism.cmd -DatabaseOnly         # database + migrations only
 .\start-prism-docker.cmd -Dev           # container dev servers + Compose Watch
 .\start-prism-docker.cmd                # built local images
@@ -55,7 +56,13 @@ for database readiness, applies pending Prisma migrations, and launches the
 apps only after success. A readiness timeout exits with failure.
 
 The primary checkout exposes portals on 3001–3004 and API on 4000. Supabase
-uses database port 54322 and Studio at `http://127.0.0.1:54323`.
+uses database port 54322, and Studio, when enabled, is at `http://127.0.0.1:54323`.
+
+Each Next dev server holds 0.5–1.5 GB once its pages are compiled, so start only
+the portals the task needs with `-Apps` (the API always starts). The Node launcher
+runs the API watcher with SWC, which strips types without type-checking; run
+`npm --workspace prism-api run typecheck` for type errors. `nest build` for
+`-Prod`, Docker and CI still compiles with `tsc`.
 `start-prism.cmd -Prod` builds and starts the Node apps while still using the
 local database; it does not select a production database.
 
@@ -74,7 +81,7 @@ Development wrappers generate these ignored files:
 
 - `.local-dev/api.env`: host connection, local API/portal URLs, local flags, CORS, mock AI and local session secret.
 - `.local-dev/docker.env`: container connection via `host.docker.internal`.
-- `.local-dev/database.json`: project ID, ports and Studio URL; no database password.
+- `.local-dev/database.json`: project ID, ports and Studio URL (`null` when Studio is off); no database password.
 - `.local-dev/supabase/supabase/config.toml`: checkout-specific infrastructure.
 
 They do not read `apps/api/.env` or `.env.docker`. API and Prisma respect

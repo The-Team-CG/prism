@@ -15,6 +15,8 @@ param(
   [switch]$SkipBuild,
   # Prepare local Supabase and migrations without launching apps.
   [switch]$DatabaseOnly,
+  # Local: portals to start, e.g. -Apps event or -Apps event,client. The API always starts. Default: every portal.
+  [string[]]$Apps = @("client", "supplier", "guest", "event"),
   [int]$TimeoutSeconds = 180
 )
 
@@ -114,11 +116,15 @@ function Show-Urls {
   Write-Host ""
   Write-Host "P.R.I.S.M is running against local Supabase."
   $databaseInfo = Get-Content -LiteralPath (Join-Path $root ".local-dev\database.json") -Raw | ConvertFrom-Json
-  Write-Host "  Studio:   $($databaseInfo.studioUrl)"
-  Write-Host "  Client:   http://localhost:$($prismPorts.client)/"
-  Write-Host "  Supplier: http://localhost:$($prismPorts.supplier)/"
-  Write-Host "  Guest:    http://localhost:$($prismPorts.guest)/"
-  Write-Host "  Event:    http://localhost:$($prismPorts.event)/"
+  if ($databaseInfo.studioUrl) {
+    Write-Host "  Studio:   $($databaseInfo.studioUrl)"
+  } else {
+    Write-Host "  Studio:   off (set PRISM_LOCAL_SUPABASE_STUDIO=1 to start it)"
+  }
+  foreach ($portal in @("client", "supplier", "guest", "event")) {
+    if ($script:shownPortals -and -not ($script:shownPortals -contains $portal)) { continue }
+    Write-Host ("  {0,-9} http://localhost:{1}/" -f ((Get-Culture).TextInfo.ToTitleCase($portal) + ":"), $prismPorts.$portal)
+  }
   Write-Host "  API:      http://localhost:$($prismPorts.api)/health"
   Write-Host ""
   Write-Host "Stop local:  .\stop-prism.cmd"
@@ -282,13 +288,21 @@ $logRoot = Join-Path $root ".local-dev\logs"
 $pidFile = Join-Path $logRoot "pids.csv"
 
 $npmScript = if ($Prod) { "start" } else { "dev" }
-$apps = @(
-  [pscustomobject]@{ Name = "api"; Directory = "apps\api"; Port = $prismPorts.api; Url = "http://localhost:$($prismPorts.api)/health"; Args = @("run", $npmScript) },
-  [pscustomobject]@{ Name = "client"; Directory = "apps\client"; Port = $prismPorts.client; Url = "http://localhost:$($prismPorts.client)/"; Args = @("run", $npmScript) },
-  [pscustomobject]@{ Name = "supplier"; Directory = "apps\supplier"; Port = $prismPorts.supplier; Url = "http://localhost:$($prismPorts.supplier)/"; Args = @("run", $npmScript) },
-  [pscustomobject]@{ Name = "guest"; Directory = "apps\guest"; Port = $prismPorts.guest; Url = "http://localhost:$($prismPorts.guest)/"; Args = @("run", $npmScript) },
-  [pscustomobject]@{ Name = "event"; Directory = "apps\event"; Port = $prismPorts.event; Url = "http://localhost:$($prismPorts.event)/"; Args = @("run", $npmScript) }
-)
+$allPortals = @("client", "supplier", "guest", "event")
+# A .cmd wrapper passes "-Apps event,client" as one string, so split on commas here.
+$requestedPortals = @($Apps | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ -and $_ -ne "api" })
+$unknownPortals = @($requestedPortals | Where-Object { -not ($allPortals -contains $_) })
+if ($unknownPortals.Count -gt 0) {
+  throw "Unknown portal(s) for -Apps: $($unknownPortals -join ', '). Use any of: $($allPortals -join ', ')."
+}
+$script:shownPortals = @($allPortals | Where-Object { $requestedPortals -contains $_ })
+
+# Each app runs its launcher with node directly. Going through npm.cmd added a cmd.exe and an npm process
+# (about 80 MB) per app, and the launcher is the same one the app's npm script runs.
+$launchApps = @([pscustomobject]@{ Name = "api"; Directory = "apps\api"; Port = $prismPorts.api; Url = "http://localhost:$($prismPorts.api)/health"; Args = @("scripts\start-prism-api.cjs", "--mode", $npmScript) })
+foreach ($portal in $script:shownPortals) {
+  $launchApps += [pscustomobject]@{ Name = $portal; Directory = "apps\$portal"; Port = $prismPorts.$portal; Url = "http://localhost:$($prismPorts.$portal)/"; Args = @("..\..\scripts\dev-portal.mjs", "--app", $portal, "--mode", $npmScript) }
+}
 
 function Invoke-External {
   param([string]$Label, [string]$WorkingDirectory, [string]$FilePath, [string[]]$ArgumentList)
@@ -330,7 +344,7 @@ function Show-LogTail {
 Assert-Command -Name "npm.cmd"
 New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
 
-foreach ($app in $apps) {
+foreach ($app in $launchApps) {
   $directory = Join-Path $root $app.Directory
   if (-not (Test-Path -LiteralPath (Join-Path $directory "package.json"))) {
     throw "Missing package.json in $($app.Directory)."
@@ -348,12 +362,13 @@ Prepare-LocalDatabase
 Assert-LocalDevelopmentEnvironment
 if ($DatabaseOnly) { exit 0 }
 
+# Both steps are skipped when nothing changed: the Prisma client by its stamp, @prism/types by Turbo's build cache.
 if (-not $SkipPrismaGenerate) {
-  Invoke-External -Label "Generating Prisma client" -WorkingDirectory $root -FilePath "npm.cmd" -ArgumentList @("run", "db:generate")
+  Invoke-External -Label "Checking the Prisma client" -WorkingDirectory $root -FilePath "node.exe" -ArgumentList @("scripts\prisma-generate-if-stale.mjs")
 }
 
 if (-not $SkipBuild) {
-  Invoke-External -Label "Building @prism/types" -WorkingDirectory $root -FilePath "npm.cmd" -ArgumentList @("--workspace", "@prism/types", "run", "build")
+  Invoke-External -Label "Building @prism/types (cached when unchanged)" -WorkingDirectory $root -FilePath "node.exe" -ArgumentList @("node_modules\turbo\bin\turbo", "run", "build", "--filter=@prism/types", "--output-logs=errors-only")
 }
 
 # Default local path is hot-reload dev (no monorepo build). -Prod builds then starts.
@@ -366,16 +381,17 @@ if ($shouldBuild) {
   Write-Host "Local dev mode: npm run dev (skip full build). Use -Prod for production start."
 }
 
+$nodeExecutable = (Get-Command node.exe).Source
 "name,pid,port,directory" | Set-Content -LiteralPath $pidFile
 Assert-LocalDevelopmentEnvironment
 
-foreach ($app in $apps) {
+foreach ($app in $launchApps) {
   $directory = Join-Path $root $app.Directory
   $outLog = Join-Path $logRoot "$($app.Name).out.log"
   $errLog = Join-Path $logRoot "$($app.Name).err.log"
   Remove-Item -LiteralPath $outLog, $errLog -Force -ErrorAction SilentlyContinue
 
-  $process = Start-Process -FilePath "npm.cmd" `
+  $process = Start-Process -FilePath $nodeExecutable `
     -ArgumentList $app.Args `
     -WorkingDirectory $directory `
     -RedirectStandardOutput $outLog `
@@ -389,8 +405,8 @@ foreach ($app in $apps) {
 
 $readyApps = @{}
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-while ((Get-Date) -lt $deadline -and $readyApps.Count -lt $apps.Count) {
-  foreach ($app in $apps) {
+while ((Get-Date) -lt $deadline -and $readyApps.Count -lt $launchApps.Count) {
+  foreach ($app in $launchApps) {
     if ($readyApps.ContainsKey($app.Name)) { continue }
     try {
       $response = Invoke-WebRequest -UseBasicParsing -Uri $app.Url -TimeoutSec 3
@@ -400,10 +416,10 @@ while ((Get-Date) -lt $deadline -and $readyApps.Count -lt $apps.Count) {
       }
     } catch {}
   }
-  if ($readyApps.Count -lt $apps.Count) { Start-Sleep -Seconds 2 }
+  if ($readyApps.Count -lt $launchApps.Count) { Start-Sleep -Seconds 2 }
 }
 
-$failedApps = @($apps | Where-Object { -not $readyApps.ContainsKey($_.Name) })
+$failedApps = @($launchApps | Where-Object { -not $readyApps.ContainsKey($_.Name) })
 foreach ($app in $failedApps) {
   Write-Warning "Timed out waiting for $($app.Name) at $($app.Url)."
   Show-LogTail -App $app
@@ -414,5 +430,8 @@ if ($failedApps.Count -gt 0) {
 
 Show-Urls
 Write-Host "Logs: $logRoot"
-Write-Host "Mode: local Node (npm run $npmScript)"
+Write-Host "Mode: local Node ($npmScript)"
+if ($script:shownPortals.Count -lt $allPortals.Count) {
+  Write-Host "Started portals: $($script:shownPortals -join ', '). Others: start-prism.cmd -Apps <names>"
+}
 Write-Host "Docker stack (slow): .\start-prism-docker.cmd"
