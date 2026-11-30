@@ -8,8 +8,8 @@ import {
   type PrismSeatingBlockNode,
   type PrismTableNode,
 } from "@prism/types";
-import { blocks, footprint, gapBetween, onPlan, reachOf, type Footprint, type Point } from "./footprints.js";
-import { pieceName, roomSize } from "./plan-drawing.js";
+import { blocks, contains, edgeGap, footprint, gapBetween, onPlan, reachOf, type Footprint, type Point } from "./footprints.js";
+import { pieceName, roomOutline } from "./plan-drawing.js";
 import { isHiddenInScene } from "./scene-visibility.js";
 import { CHAIR_CENTRE_OUTSET_M, blockSeatSpots, isRoundTable, seatSpots } from "./seat-layout.js";
 
@@ -85,14 +85,11 @@ function exitIssues(pieces: Placed[]): PrismLayoutIssue[] {
   );
 }
 
-/** Pieces whose centre is outside the room's walls. */
+/** Pieces whose centre is outside the room's walls, whatever shape the room has. */
 function outsideIssues(scene: FloorplanSceneDocument, pieces: Placed[]): PrismLayoutIssue[] {
-  const walls = Object.values(scene.nodes).flatMap((node) => (node.type === "wall" && !isHiddenInScene(scene, node.id) ? [node as unknown as { start: Point; end: Point }] : []));
-  if (!roomSize(scene) || walls.length === 0) return [];
-  const xs = walls.flatMap((wall) => [wall.start[0], wall.end[0]]);
-  const zs = walls.flatMap((wall) => [wall.start[1], wall.end[1]]);
-  const inside = ([x, z]: Point) => x >= Math.min(...xs) && x <= Math.max(...xs) && z >= Math.min(...zs) && z <= Math.max(...zs);
-  return pieces.filter((placed) => !inside(placed.centre)).map((placed) => ({ kind: "outside-room" as const, pieceIds: [placed.piece.id], message: `${placed.name} is outside the room.` }));
+  const outline = roomOutline(scene);
+  if (!outline) return [];
+  return pieces.filter((placed) => !contains(outline, placed.centre) && edgeGap(outline, placed.centre) > 1e-6).map((placed) => ({ kind: "outside-room" as const, pieceIds: [placed.piece.id], message: `${placed.name} is outside the room.` }));
 }
 
 /** A seating block's aisle narrower than the rule, or rows too long with no aisle at all. */
