@@ -16,7 +16,9 @@ describe('domain persistence catalog', () => {
 
     assert.equal(current.tables.length, 92);
     assert.equal(current.schemas.length, 10);
-    assert.equal(target.tables.length, 162);
+    assert.equal(target.tables.length, 163);
+    // UAT 8.5: every saved version of a supplier quote.
+    assert.equal(target.tables.find(({ table }) => table === 'quote_versions').schema, 'commercial');
     for (const retired of ['floor_plan_objects', 'event_instances', 'published_snapshots']) {
       assert.equal(target.tables.some(({ table }) => table === retired), false);
     }
