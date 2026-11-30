@@ -1080,6 +1080,7 @@ model OpsSupplierQuote {
 
   payableMilestones OpsSupplierPayableMilestone[]
   payoutRecords     OpsSupplierPayoutRecord[]
+  versions          OpsSupplierQuoteVersion[]
 
   @@index([eventId, status], map: "quotes_event_id_status_idx")
   @@index([eventId, requestId, status], map: "quotes_event_request_status_idx")
@@ -1087,6 +1088,25 @@ model OpsSupplierQuote {
   @@index([requestId], map: "quotes_request_id_idx")
   @@index([categoryId], map: "quotes_category_id_idx")
   @@map("quotes")
+  @@schema("commercial")
+}
+
+/// One saved version of a supplier quote. The quote row holds the latest version; every submitted version stays here.
+model OpsSupplierQuoteVersion {
+  id                     String   @id
+  quoteId                String   @map("quote_id")
+  versionNumber          Int      @map("version_number")
+  amount                 Int
+  inclusions             Json     @default("[]")
+  paymentTerms           String   @default("") @map("payment_terms")
+  notes                  String   @default("")
+  outsideAcceptableRange Boolean  @default(false) @map("outside_acceptable_range")
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  quote OpsSupplierQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([quoteId, versionNumber], map: "quote_versions_quote_id_version_number_key")
+  @@map("quote_versions")
   @@schema("commercial")
 }
 

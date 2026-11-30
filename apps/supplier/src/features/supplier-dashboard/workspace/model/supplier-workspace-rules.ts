@@ -268,14 +268,15 @@ export function requestsForQuoting(
     .sort((left, right) => closed(left) - closed(right) || (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999"));
 }
 
-/** A supplier gets one revision after the first submission (the API rejects a third version). */
-const MAX_QUOTE_VERSIONS = 2;
-
+/**
+ * A supplier keeps revising until PMCM and the supplier agree: the quote locks only once PMCM selects, locks or
+ * passes on it, or the request closes. Every version stays on record.
+ */
 export function isQuoteLocked(
   req: Pick<PrismSupplierQuoteRequest, "status">,
-  quote?: Pick<PrismSupplierQuote, "status" | "revisionNumber"> | null,
+  quote?: Pick<PrismSupplierQuote, "status"> | null,
 ): boolean {
-  return isRequestClosed(req, quote) || (quote?.revisionNumber ?? 1) >= MAX_QUOTE_VERSIONS;
+  return isRequestClosed(req, quote);
 }
 
 export function isRequestClosed(
@@ -305,7 +306,7 @@ export function closedRequestReason(
     return "PMCM did not select this quote.";
   }
   if (!isRequestClosed(req, quote)) {
-    return "You have used your one revision. PMCM is reviewing this quote.";
+    return "PMCM is reviewing this quote.";
   }
   return "PMCM closed this request.";
 }

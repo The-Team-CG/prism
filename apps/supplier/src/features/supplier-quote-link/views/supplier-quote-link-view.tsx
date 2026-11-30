@@ -11,7 +11,7 @@ import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { SUPPLIER_PORTAL_POINTS, SUPPLIER_PORTAL_STATEMENT } from "@/features/supplier-auth/sign-in/model/supplier-portal-copy";
 import { closedRequestReason, formatMoney, isQuoteLocked } from "@/features/supplier-dashboard/workspace/model/supplier-workspace-rules";
-import { QuoteReadOnly } from "@/features/supplier-dashboard/workspace/views/sections/request-quote-card";
+import { QuoteReadOnly, QuoteVersionHistory } from "@/features/supplier-dashboard/workspace/views/sections/request-quote-card";
 import { useSupplierQuoteLinkViewModel } from "../view-models/use-supplier-quote-link-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
 
@@ -77,6 +77,7 @@ function QuoteLinkForm({ vm, onSubmit }: { vm: QuoteLinkVm; onSubmit: (event: Fo
         {detail.request.message ? <p className="text-sm leading-6 text-muted-foreground">{detail.request.message}</p> : null}
         <p role="status" className="text-base font-medium text-foreground">{closedRequestReason(detail.request, detail.quote)}</p>
         {detail.quote ? <QuoteReadOnly quote={detail.quote} /> : null}
+        {detail.quote ? <QuoteVersionHistory quote={detail.quote} /> : null}
       </div>
     );
   }
@@ -89,9 +90,10 @@ function QuoteLinkForm({ vm, onSubmit }: { vm: QuoteLinkVm; onSubmit: (event: Fo
           <p className="text-foreground">
             Current offer: <span className="font-semibold tabular-nums">{formatMoney(detail.quote.amount)}</span> · revision {detail.quote.revisionNumber ?? 1}
           </p>
-          <p className="mt-1 text-muted-foreground">You can revise once. A revision replaces this as the offer PMCM evaluates; earlier versions stay on record.</p>
+          <p className="mt-1 text-muted-foreground">Revise as often as you need until PMCM selects a quote. A revision replaces this as the offer PMCM evaluates; earlier versions stay on record.</p>
         </div>
       ) : null}
+      {detail.quote ? <QuoteVersionHistory quote={detail.quote} /> : null}
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="quote-amount">Quote amount (PHP)</FieldLabel>

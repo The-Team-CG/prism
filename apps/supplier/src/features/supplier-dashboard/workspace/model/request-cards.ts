@@ -81,7 +81,7 @@ function stageCopy(stage: RequestStage, canRevise: boolean, request: PrismSuppli
   if (stage === "to-quote") return { status: { owner: "Your next step", title: "Not quoted yet" }, action: "Prepare quote" };
   if (stage === "sent") {
     return {
-      status: { owner: "Sent · waiting for PMCM", title: canRevise ? "1 revision left" : "Final version" },
+      status: { owner: "Sent · waiting for PMCM", title: `Version ${quote?.revisionNumber ?? 1}` },
       action: canRevise ? "Revise quote" : "View quote",
     };
   }

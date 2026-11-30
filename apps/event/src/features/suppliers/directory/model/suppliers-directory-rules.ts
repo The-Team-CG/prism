@@ -2,6 +2,7 @@ import {
   pmcmSupplierDirectoryQuerySchema,
   type PmcmSupplierDirectoryQuery,
   type PrismSupplierCategory,
+  type PrismSupplierQuoteVersion,
 } from "@prism/types";
 
 /** Pure supplier directory rules. */
@@ -204,4 +205,10 @@ export function loggedQuoteInput(request: { id: string; supplierId?: string; cat
     notes: draft.notes.trim() || undefined,
     status: "received" as const,
   };
+}
+
+/** A quote's versions before the current one, newest first. */
+export function earlierQuoteVersions(quote: { revisionNumber?: number; versions?: PrismSupplierQuoteVersion[] }) {
+  const current = quote.revisionNumber ?? 1;
+  return (quote.versions ?? []).filter((version) => version.versionNumber < current).sort((left, right) => right.versionNumber - left.versionNumber);
 }

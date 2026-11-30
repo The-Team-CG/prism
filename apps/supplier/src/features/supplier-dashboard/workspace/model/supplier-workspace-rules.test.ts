@@ -313,12 +313,11 @@ describe("supplier-workspace-rules", () => {
     expect(requestsForQuoting(requests, new Map()).map((request) => request.id)).toEqual(["sooner", "later", "closed"]);
   });
 
-  it("locks a quote after selection or its one revision, and says why", () => {
+  it("keeps a quote revisable at any version until PMCM selects it, and says why it locked", () => {
     const open = makeRequest({ id: "r", status: "open" });
     expect(isQuoteLocked(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 1 }))).toBe(false);
-    const revised = makeQuote({ id: "q", requestId: "r", revisionNumber: 2 });
-    expect(isQuoteLocked(open, revised)).toBe(true);
-    expect(closedRequestReason(open, revised)).toMatch(/one revision/);
+    expect(isQuoteLocked(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 4 }))).toBe(false);
+    expect(closedRequestReason(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 4 }))).toBe("PMCM is reviewing this quote.");
     expect(isQuoteLocked(makeRequest({ id: "r", status: "selected" }), makeQuote({ id: "q", requestId: "r" }))).toBe(true);
     expect(isQuoteLocked(open, null)).toBe(false);
   });

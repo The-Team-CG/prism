@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  earlierQuoteVersions,
   isQuoteClosed,
   loggedQuoteInput,
   requestsAwaitingQuote,
@@ -100,5 +101,15 @@ describe("quotes PMCM logs by hand", () => {
       amount: 45000, inclusions: ["Two kiosks", "On-site tech"], paymentTerms: "50% down", notes: undefined, status: "received",
     });
     expect(loggedQuoteInput(requests[0], { amount: "about 40k", inclusions: "", paymentTerms: "", notes: "" }).amount).toBeNaN();
+  });
+});
+
+describe("revised supplier quotes", () => {
+  it("lists every version before the current one, newest first", () => {
+    const version = (versionNumber: number, amount: number) => ({ versionNumber, amount, inclusions: [], paymentTerms: "", notes: "", savedAt: "2026-11-30T00:00:00.000Z" });
+    const versions = [version(1, 400_000), version(2, 380_000), version(3, 360_000), version(4, 350_000)];
+    expect(earlierQuoteVersions({ revisionNumber: 4, versions }).map((item) => item.versionNumber)).toEqual([3, 2, 1]);
+    expect(earlierQuoteVersions({ revisionNumber: 1, versions: [version(1, 400_000)] })).toEqual([]);
+    expect(earlierQuoteVersions({})).toEqual([]);
   });
 });

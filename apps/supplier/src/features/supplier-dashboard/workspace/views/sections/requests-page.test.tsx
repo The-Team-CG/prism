@@ -56,7 +56,7 @@ describe("supplier requests as cards", () => {
     expect(within(toQuote).getByText("Due in 8 days")).toBeTruthy();
     expect(within(toQuote).getByRole("button", { name: "Prepare quote" })).toBeTruthy();
     const sent = section(/Sent to PMCM/);
-    expect(within(sent).getByText("1 revision left")).toBeTruthy();
+    expect(within(sent).getByText(/^Version \d+$/)).toBeTruthy();
     expect(within(sent).getByText("₱420,000")).toBeTruthy();
     expect(within(section(/^Closed/)).getByText("Not selected")).toBeTruthy();
   });
