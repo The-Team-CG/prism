@@ -6,7 +6,7 @@ portals use one NestJS API and PostgreSQL database.
 ## Run locally
 
 Requires Node.js 26.x or 28 and later, npm 11.6.2, and Docker Desktop's Linux engine.
-Startup prepares a lean local Supabase database and Studio, waits for readiness,
+Startup prepares a lean local Supabase database, waits for readiness,
 and applies checked-in Prisma migrations before launching apps. It generates
 ignored development environments without reading hosted database credentials.
 Normal stop/start preserves local data. Fresh local data contains no production
@@ -16,6 +16,7 @@ On Windows, run from the repository root:
 
 ```bat
 start-prism.cmd
+start-prism.cmd -Apps event           rem the API and only the portals you name (event,client,...)
 start-prism.cmd -DatabaseOnly         rem database and migrations only
 start-prism-docker.cmd -Dev           rem Docker hot reload with Compose Watch
 start-prism-docker.cmd                rem built local images
@@ -29,6 +30,7 @@ is an optional migration connection override.
 
 The first start installs locked dependencies when needed, generates the Prisma
 client, builds shared types, and starts the API and portals in development mode.
+Later starts skip the Prisma client and shared types when their inputs are unchanged.
 
 On other platforms, run `npm run db:local:start`, select `.local-dev/api.env`
 through `PRISM_ENV_FILE`, then start each workspace in its own terminal:
@@ -48,7 +50,7 @@ npm run dev:event
 | Supplier portal | `http://localhost:3002` |
 | Guest portal | `http://localhost:3003` |
 | Event command | `http://localhost:3004` |
-| Supabase Studio | `http://127.0.0.1:54323` |
+| Supabase Studio | `http://127.0.0.1:54323` (only with `PRISM_LOCAL_SUPABASE_STUDIO=1`) |
 
 Linked worktrees may use different ports; run `npm run ports` to see them. Local
 fixture accounts are in the [portal accounts runbook](docs/runbooks/portal-accounts.md).
