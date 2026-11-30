@@ -7,6 +7,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FileCheck2, Gavel, Sparkles } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@prism/ui/components/sheet";
 import { Button } from "@prism/ui/components/button";
+import Link from "next/link";
+import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { PAREPanel } from "@/features/pare/panel";
 import { CLOSURE_TABS, Phase4Workspace, type CloseGateDestination, type ClosureStep, type ClosureTabId } from "@/features/closure/phase4";
@@ -316,6 +318,8 @@ export function EventWorkspaceBriefingTab() {
         </div>
       ),
     },
+    // UAT 7.9: rules and compliance are open at every stage, not only once Post-event opens after the event.
+    { id: "compliance", label: "Rules & compliance", adminOnly: true, render: () => <EventRulesAndCompliance /> },
     { id: "plan", label: "Plan", adminOnly: true, render: () => <EventPlanPanel eventId={selectedEvent.id} archived={selectedEvent.archived} /> },
     { id: "decisions", label: "Decision log", adminOnly: true, render: () => <DecisionLogPanel eventId={selectedEvent.id} /> },
   ];
@@ -552,6 +556,39 @@ export function EventWorkspaceBillingTab() {
   return <WorkspaceSubTabs label="Billing sections" tabs={tabs} />;
 }
 
+/** What the post-event workspace reads and does, shared by Post-event and Planning › Rules & compliance. */
+function phase4WorkspaceData(vm: ReturnType<typeof useEventDashboardLoadedRouteViewModel>, event: NonNullable<ReturnType<typeof useEventDashboardLoadedRouteViewModel>["selectedEvent"]>) {
+  return {
+    event,
+    rules: vm.complianceRules,
+    checks: vm.checks,
+    billingSources: vm.billingSources,
+    billingStatements: vm.billingStatements,
+    insights: vm.eventInsights,
+    supplierCategories: vm.supplierCategories,
+    suppliers: vm.suppliers,
+    quoteRequests: vm.quoteRequests,
+    canReviewSuppliers: isPmcmAdmin(vm.session.role),
+    busy: Boolean(vm.busy),
+    onRunCompliance: vm.runComplianceChecks,
+    onResolveCompliance: vm.resolveComplianceCheck,
+    onOverrideCompliance: vm.overrideComplianceCheck,
+    onLoadCloseGates: vm.loadCloseGates,
+    onArchive: vm.archiveSelectedEvent,
+    onRecordActualEventEnd: vm.recordActualEventEnd,
+    onLoadInsights: vm.loadEventInsights,
+    onGenerateInsights: vm.generateEventInsights,
+    onAddReview: vm.addSupplierReview,
+  };
+}
+
+/** UAT 7.9: the event's rules and compliance checks, reachable from Planning before the event as well as after it. */
+function EventRulesAndCompliance() {
+  const vm = useEventDashboardLoadedRouteViewModel();
+  if (!vm.selectedEvent) return null;
+  return <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />;
+}
+
 export function EventWorkspaceClosureTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const [closurePart, setClosurePart] = useListFilter("part", "wrap-up");
@@ -564,6 +601,9 @@ export function EventWorkspaceClosureTab() {
         <section aria-labelledby="closure-not-yet" className="rounded-xl border border-border bg-card px-5 py-4">
           <h2 id="closure-not-yet" className="text-base font-semibold text-foreground">Post-event opens after {formatPortalDate(event.eventDate)}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">The close gates, wrap-up, feedback and archive start once the event has ended.</p>
+          {isPmcmAdmin(vm.session.role) ? (
+            <Button asChild variant="outline" size="sm" className="mt-3"><Link href={`${eventWorkspaceHref(event.id, "briefing")}?part=compliance`}>Open rules and compliance</Link></Button>
+          ) : null}
         </section>
         {vm.postEventDocuments.length ? <PostEventDeliverablesPanel eventId={event.id} documents={vm.postEventDocuments} archived={event.archived} actualEndedAt={event.actualEndedAt ?? null} /> : null}
       </div>
@@ -582,26 +622,7 @@ export function EventWorkspaceClosureTab() {
         if (destination.kind === "closure-tab") setClosurePart(destination.tabId);
         else vm.navigateEventTab(destination.tab);
       }}
-      event={event}
-      rules={vm.complianceRules}
-      checks={vm.checks}
-      billingSources={vm.billingSources}
-      billingStatements={vm.billingStatements}
-      insights={vm.eventInsights}
-      supplierCategories={vm.supplierCategories}
-      suppliers={vm.suppliers}
-      quoteRequests={vm.quoteRequests}
-      canReviewSuppliers={isPmcmAdmin(vm.session.role)}
-      busy={Boolean(vm.busy)}
-      onRunCompliance={vm.runComplianceChecks}
-      onResolveCompliance={vm.resolveComplianceCheck}
-      onOverrideCompliance={vm.overrideComplianceCheck}
-      onLoadCloseGates={vm.loadCloseGates}
-      onArchive={vm.archiveSelectedEvent}
-      onRecordActualEventEnd={vm.recordActualEventEnd}
-      onLoadInsights={vm.loadEventInsights}
-      onGenerateInsights={vm.generateEventInsights}
-      onAddReview={vm.addSupplierReview}
+      {...phase4WorkspaceData(vm, event)}
     />
   );
   // Closure in the order it happens; each step is one screen. Deliverables gate Archive, so it sits before it.

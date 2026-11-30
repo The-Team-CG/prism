@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PrismComplianceCheck } from "@prism/types";
 import { Phase4SectionBoundary } from "./phase4-section-boundary";
@@ -98,6 +98,17 @@ describe("Phase4InsightsSection coordinator staffing", () => {
     );
 
     expect(screen.getByText(/This insight predates coordinator staffing data/)).toBeTruthy();
+  });
+});
+
+describe("Phase4ComplianceSection phase toggles (UAT 7.9)", () => {
+  it("switches the compliance phase with one tap on a toggle button", () => {
+    const onPhase = vi.fn();
+    render(<Phase4ComplianceSection phase="planning" checks={[]} rules={[]} openChecks={[]} busy={false} onPhase={onPhase} onRunCompliance={vi.fn()} onResolveCompliance={vi.fn()} onOverrideCompliance={vi.fn()} />);
+    const group = screen.getByRole("group", { name: "Compliance phase" });
+    expect(within(group).getByRole("button", { name: "Planning" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(group).getByRole("button", { name: "Pre-event" }));
+    expect(onPhase).toHaveBeenCalledWith("pre_event");
   });
 });
 

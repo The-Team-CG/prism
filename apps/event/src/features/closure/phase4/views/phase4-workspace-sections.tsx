@@ -1,6 +1,5 @@
 import { Button } from "@prism/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { Input } from "@prism/ui/components/input";
 import { formatPortalDateTime } from "@prism/ui/format-date";
@@ -20,7 +19,6 @@ import {
   closeGateDestination,
   EVENT_DATE_CONDITION_KEY,
   eventDateRemediationLinks,
-  isCompliancePhase,
   phase4ArchiveStatus,
   phase4StatusLabel,
   phase4StatusTone,
@@ -114,6 +112,13 @@ export function Phase4ClosureBoard({
   );
 }
 
+const COMPLIANCE_PHASE_TOGGLES: Array<{ value: CompliancePhase; label: string }> = [
+  { value: "planning", label: "Planning" },
+  { value: "pre_event", label: "Pre-event" },
+  { value: "event_day", label: "Onsite" },
+  { value: "closure", label: "Post-event" },
+];
+
 export function Phase4ComplianceSection({
   phase,
   checks,
@@ -145,18 +150,20 @@ export function Phase4ComplianceSection({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="phase4-run-phase" className="text-sm text-muted-foreground">Phase</label>
-          <Select value={phase} onValueChange={(value) => { if (isCompliancePhase(value)) onPhase(value); }}>
-            <SelectTrigger id="phase4-run-phase" className="h-10 w-48 min-w-0 bg-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="planning">Planning</SelectItem>
-              <SelectItem value="pre_event">Pre-event</SelectItem>
-              <SelectItem value="event_day">Onsite</SelectItem>
-              <SelectItem value="closure">Post-event</SelectItem>
-            </SelectContent>
-          </Select>
+          {/* UAT 7.9: the phase is a row of toggle buttons, one tap each, instead of a dropdown. */}
+          <div role="group" aria-label="Compliance phase" className="inline-flex flex-wrap rounded-md border border-border bg-background p-0.5">
+            {COMPLIANCE_PHASE_TOGGLES.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={phase === option.value}
+                onClick={() => onPhase(option.value)}
+                className={phase === option.value ? "h-9 rounded px-3 text-sm font-semibold bg-ink text-ink-foreground" : "h-9 rounded px-3 text-sm text-muted-foreground hover:text-foreground"}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
           <button disabled={busy} onClick={onRunCompliance} className="h-10 rounded-md bg-ink px-3 text-sm font-semibold text-ink-foreground disabled:opacity-60">
             Run checks
           </button>
