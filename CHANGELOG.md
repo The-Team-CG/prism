@@ -111,6 +111,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- A client can open Closeout & feedback (rating PMCM and leaving a testimonial) from inside an event once PMCM records its end. The client workspace's events never carried `actualEndedAt`, so the sidebar link and the Overview's Share feedback step stayed hidden and the page was only reachable from Events › Completed.
+
 - Pages fill the workspace instead of stopping short of the right edge. The client and supplier portals no longer cap most pages at a reading width (`max-w-5xl`) while Calendar, Messages and Files ran full width; the shared page column (`PrismPageColumn`) and account page in `@prism/ui` span the workspace, as do the dashboard loading screens. The client's New event request lays out its details four across with What happens next beside the form, and PMCM's Privacy › Log a request and Legal holds forms use the full width. Bordered card headers in the PMCM portal (Registration Platform and others) also center their title instead of leaving a gap under it.
 
 - Browser acceptance now completes the invitation password flow and acknowledges the backup codes shown during first-time PMCM sign-in.
