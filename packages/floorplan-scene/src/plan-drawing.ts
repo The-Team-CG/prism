@@ -1,5 +1,6 @@
 import { isPrismEventPieceType, prismEventPieceSchemaFor, type FloorplanSceneDocument, type PrismEventPiece } from "@prism/types";
 import { isHiddenInScene } from "./scene-visibility.js";
+import { displayName } from "./pull-sheet.js";
 import { joinedRuns, RUN_DEPTH_M } from "./seat-layout.js";
 
 type SceneNode = FloorplanSceneDocument["nodes"][string] & Record<string, unknown>;
@@ -49,13 +50,13 @@ export function roomSize(scene: FloorplanSceneDocument): { width: number; depth:
   return extent && { width: extent.width, depth: extent.depth };
 }
 
-/** The name a piece shows on a plan: its label, then a table's number, then its variant, then its kind. */
+/** The name a piece shows on a plan: its label, then a table's number, then its variant, then its kind, as words ("Dance floor", not "dance-floor"). */
 export function pieceName(node: SceneNode): string {
   const label = typeof node.label === "string" ? node.label.trim() : "";
   if (label) return label;
   if (node.type === "prism-table" && typeof node.number === "number") return `T${node.number}`;
-  if (typeof node.variant === "string" && node.variant) return node.variant.replaceAll("-", " ");
-  return node.type.replace(/^prism-/, "");
+  if (typeof node.variant === "string" && node.variant) return displayName(node.variant);
+  return displayName(node.type.replace(/^prism-/, ""));
 }
 
 function outlineOf(piece: PrismEventPiece): PieceOutline {

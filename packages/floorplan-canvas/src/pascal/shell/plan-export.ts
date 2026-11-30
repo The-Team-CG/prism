@@ -1,12 +1,12 @@
 /**
- * UAT 6.4: the floor plan as a downloadable picture (PNG or JPEG) or a one-page PDF, drawn from the same SVG the
- * printed plan uses. Rasterising needs a browser; the PDF wrapper is pure so it can be tested.
+ * UAT 6.4: the floor plan as a downloadable picture (PNG or JPEG) or a one-page PDF, drawn from the plan sheet the
+ * printed plan and the client preview use. Rasterising needs a browser; the PDF wrapper is pure so it can be tested.
  */
 
 export type PlanImageType = "image/png" | "image/jpeg";
 
-/** Long side of the exported picture, in pixels: sharp enough to print on A3. */
-const EXPORT_LONG_SIDE_PX = 3000;
+/** Long side of the exported picture, in pixels: an A3 sheet at 300 dpi. */
+const EXPORT_LONG_SIDE_PX = 4961;
 
 /** The SVG's drawing size from its viewBox, scaled so the long side is EXPORT_LONG_SIDE_PX. */
 export function exportSize(svg: string, longSide = EXPORT_LONG_SIDE_PX): { width: number; height: number } {
@@ -17,11 +17,12 @@ export function exportSize(svg: string, longSide = EXPORT_LONG_SIDE_PX): { width
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
 
-/** A standalone SVG at a fixed pixel size on white, ready to draw onto a canvas. */
+/** A standalone SVG at a fixed pixel size on white, ready to draw onto a canvas: the root's own size and style give way. */
 export function standaloneSvg(svg: string, size: { width: number; height: number }): string {
-  return svg
-    .replace(/ style="[^"]*"/, ` width="${size.width}" height="${size.height}"`)
-    .replace(/(<svg[^>]*>)/, `$1<rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>`);
+  return svg.replace(/<svg([^>]*)>/, (_, attributes: string) => {
+    const kept = attributes.replace(/ (?:width|height|style)="[^"]*"/g, "");
+    return `<svg${kept} width="${size.width}" height="${size.height}"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>`;
+  });
 }
 
 /** Draws the plan SVG to a picture in the browser. */
@@ -55,13 +56,13 @@ export async function planImage(svg: string, type: PlanImageType): Promise<{ blo
 const encoder = new TextEncoder();
 
 /**
- * A one-page PDF holding one JPEG, fitted inside an A4 page in the picture's orientation with a 10 mm margin.
- * Written by hand: one image object and one content stream need no PDF library.
+ * A one-page A3 PDF holding one JPEG of the plan sheet, filling the page in the sheet's orientation; the sheet carries
+ * its own margins. Written by hand: one image object and one content stream need no PDF library.
  */
 export function jpegPdf(jpeg: Uint8Array, imageWidth: number, imageHeight: number): Uint8Array {
   const landscape = imageWidth >= imageHeight;
-  const [pageW, pageH] = landscape ? [841.89, 595.28] : [595.28, 841.89];
-  const margin = 28.35;
+  const [pageW, pageH] = landscape ? [1190.55, 841.89] : [841.89, 1190.55];
+  const margin = 0;
   const scale = Math.min((pageW - 2 * margin) / imageWidth, (pageH - 2 * margin) / imageHeight);
   const drawW = imageWidth * scale;
   const drawH = imageHeight * scale;

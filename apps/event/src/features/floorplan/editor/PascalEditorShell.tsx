@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { PrismFloorplanEditor } from "@prism/floorplan-canvas/editor";
+import { PrismFloorplanEditor, type PrismFloorplanEditorProps } from "@prism/floorplan-canvas/editor";
 import type { FloorplanSceneDocument, PrismEventPrivacy, PrismFloorplanSeatingGuest, PrismFloorplanSupplier, PrismUserRole } from "@prism/types";
 import { isFloorplanEditorReadOnly } from "./model/editor-access";
 import { seatingFor } from "./model/seating";
@@ -29,6 +29,8 @@ export type PascalEditorShellProps = {
   eventName?: string;
   draftName?: string;
   draftStatus?: string;
+  /** The event's date and venue and the draft's status, for the printed and downloaded plan sheet. */
+  sheetDetails?: PrismFloorplanEditorProps["sheetDetails"];
 };
 
 const ignoreSave = async () => undefined;
@@ -37,7 +39,7 @@ const ignoreSave = async () => undefined;
  * The Pascal floor plan editor for a draft, opened on its stored scene. A read-only session gets no save or submit at all.
  */
 export function PascalEditorShell(props: PascalEditorShellProps) {
-  const { scene: storedScene, role, screenReadOnly, guests, suppliers, pax, eventPrivacy, saver, onSubmit, onReload, onBack, eventName, draftName, draftStatus } = props;
+  const { scene: storedScene, role, screenReadOnly, guests, suppliers, pax, eventPrivacy, saver, onSubmit, onReload, onBack, eventName, draftName, draftStatus, sheetDetails } = props;
   const readOnly = isFloorplanEditorReadOnly(screenReadOnly, role);
   const [scene] = useState(() => storedScene);
   const seating = useMemo(() => seatingFor(pax, eventPrivacy), [pax, eventPrivacy]);
@@ -59,6 +61,7 @@ export function PascalEditorShell(props: PascalEditorShellProps) {
       eventName={eventName}
       draftName={draftName}
       draftStatus={draftStatus}
+      sheetDetails={sheetDetails}
       guests={guests}
       suppliers={suppliers}
       seating={seating}

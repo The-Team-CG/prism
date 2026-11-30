@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { convertLegacyPlan, PASCAL_VERSION } from "@prism/floorplan-scene";
 import type { PrismFloorPlanDraft } from "@prism/types";
+import { sheetDetailsFor } from "@/features/floorplan/sheet-details";
 import { LayoutIdeasSection, OfficialLayoutSection } from "./client-floorplan-sections";
 
 function draft(status: string, overrides: Partial<PrismFloorPlanDraft> = {}): PrismFloorPlanDraft {
@@ -39,12 +40,15 @@ describe("client floor plan page", () => {
     expect(ideas("revision_requested", true)).not.toContain("Edit layout");
   });
 
-  it("draws the approved official layout from its scene, with round tables and the room in metres", () => {
+  it("shows the approved official layout as the plan sheet PMCM prints: the event, the room, where it stands and what is on it", () => {
+    const details = sheetDetailsFor({ eventName: "Reyes Gala", eventDate: "2026-12-05", venue: "" }, official, "Garden Pavilion");
     const markup = renderToStaticMarkup(createElement(OfficialLayoutSection, {
-      draft: official, layout: { id: "plan_1", name: "Official layout v1", venue: "Garden Pavilion", scene }, reviewing: false, onOpenEditor: () => undefined,
+      draft: official, details, layout: { id: "plan_1", name: "Official layout v1", venue: "Garden Pavilion", scene }, reviewing: false, onOpenEditor: () => undefined,
     }));
-    expect(markup).toContain("<ellipse");
-    expect(markup).toContain("Preview of Official layout v1 · 40 × 25 m");
+    for (const words of ["Reyes Gala", "Garden Pavilion", "5 Dec 2026", "Room 40 m × 25 m", "Approved by client on 19 Nov 2026", "Round table, 10 seats", "10 seats"]) {
+      expect(markup).toContain(words);
+    }
+    expect(markup).toContain("Official layout v1 · 40 × 25 m");
     expect(markup).toContain("Approved Nov 19, 2026");
     expect(markup).toContain("Open layout");
     expect(markup).not.toContain("will appear here");
@@ -52,7 +56,7 @@ describe("client floor plan page", () => {
 
   it("leaves the plan to the review panel while the client reviews a version", () => {
     const markup = renderToStaticMarkup(createElement(OfficialLayoutSection, {
-      draft: { ...official, status: "in_review" }, layout: null, reviewing: true, onOpenEditor: () => undefined,
+      draft: { ...official, status: "in_review" }, details: null, layout: null, reviewing: true, onOpenEditor: () => undefined,
     }));
     expect(markup).not.toContain("Open layout");
     expect(markup).not.toContain("<svg");

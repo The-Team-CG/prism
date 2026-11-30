@@ -1,8 +1,9 @@
-import { floorplanSceneDocumentSchema } from "@prism/types";
+import { floorplanSceneDocumentSchema, type FloorplanSceneDocument } from "@prism/types";
 import type { PlanDrawing } from "@prism/floorplan-scene/plan-drawing";
 import { drawingOfScene } from "@/features/floorplan/drawing-of-scene";
 
-export type ReviewRoom = PlanDrawing;
+/** The drawn plan of a submitted snapshot, with the scene its sheet is drawn from. */
+export type ReviewRoom = PlanDrawing & { scene: FloorplanSceneDocument };
 export type ReviewPiece = PlanDrawing["pieces"][number];
 
 export interface AnnotationAnchor {
@@ -16,7 +17,9 @@ export interface AnnotationAnchor {
 export function readReviewRoom(snapshot: unknown): ReviewRoom | null {
   const scene: unknown = typeof snapshot === "object" && snapshot !== null ? (snapshot as { scene?: unknown }).scene : undefined;
   const parsed = floorplanSceneDocumentSchema.safeParse(scene);
-  return parsed.success ? drawingOfScene(parsed.data) : null;
+  if (!parsed.success) return null;
+  const drawing = drawingOfScene(parsed.data);
+  return drawing ? { ...drawing, scene: parsed.data } : null;
 }
 
 /** Turns a point in plan metres into an anchor across the room box, kept inside the room. */

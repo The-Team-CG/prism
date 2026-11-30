@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convertLegacyPlan } from "./convert-legacy-plan.js";
-import { planDrawing, roomSize } from "./plan-drawing.js";
+import { pieceName, planDrawing, roomSize } from "./plan-drawing.js";
 import { sceneWith, table } from "./__fixtures__/scenes.js";
 import { legacyAssets } from "./__fixtures__/legacy-plans.js";
 
@@ -57,6 +57,16 @@ describe("planDrawing", () => {
 
   it("throws for a scene without walls", () => {
     expect(() => planDrawing(sceneWith([table("t1")]))).toThrow("This floor plan has no walls");
+  });
+});
+
+describe("pieceName", () => {
+  it("names a piece in words: its label, a table's number, then its variant or kind", () => {
+    const node = (fields: Record<string, unknown>) => ({ id: "p", type: "prism-av", parentId: "level_1", visible: true, ...fields });
+    expect(pieceName(node({ label: "  Band  ", variant: "band-riser" }))).toBe("Band");
+    expect(pieceName(node({ type: "prism-table", number: 4 }))).toBe("T4");
+    expect(pieceName(node({ variant: "led-wall" }))).toBe("LED wall");
+    expect(pieceName(node({ type: "prism-dance-floor" }))).toBe("Dance floor");
   });
 });
 

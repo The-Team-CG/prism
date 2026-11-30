@@ -48,6 +48,7 @@ export function EventDashboardEditorScreen({
         eventName={screen.event.eventName}
         draftName={screen.draft.name}
         draftStatus={draftStatusLabel(screen.draft.status)}
+        sheetDetails={{ eventDate: screen.event.eventDate, venue: screen.event.venue, status: screen.draft.status, approvedAt: screen.draft.approvedAt }}
         saver={screen.saver}
         onSubmit={submitEditorScene}
         onReload={() => void reloadEditor()}

@@ -3,13 +3,13 @@
 import { useCallback, useState, useSyncExternalStore, type FormEvent } from "react";
 import { BookmarkPlus, Check, ChevronDown, ChevronLeft, Eye, LoaderCircle, Printer, Redo2, Send, TriangleAlert, Undo2 } from "lucide-react";
 import { getHistoryCommandState, runRedo, runUndo, subscribeHistoryCommandState, type SaveStatus } from "@pascal-app/editor";
-import type { FloorplanSceneDocument, SceneSaveState } from "@prism/types";
+import type { FloorplanSceneDocument, PrismPlanSheetDetails, SceneSaveState } from "@prism/types";
 import { usePrismFloorplan } from "../editor-context";
 import { Menu, menuItem } from "./menu";
 import { ToolGroup } from "./tool-group";
 import { ViewSwitch } from "./view-switch";
 import { buildSeatingList, seatingListHtml } from "./seating-list";
-import { planHtml, planSvg, printHtml, pullSheetHtml } from "./print-documents";
+import { planHtml, planSheetDocument, printHtml, pullSheetHtml } from "./print-documents";
 import { downloadPlan } from "./plan-export";
 
 export type EditorHeaderProps = {
@@ -26,6 +26,8 @@ export type EditorHeaderProps = {
   eventName?: string;
   draftName?: string;
   draftStatus?: string;
+  /** What the plan sheet says about the event and the plan, beside the names above. */
+  sheetDetails?: Pick<PrismPlanSheetDetails, "eventDate" | "venue" | "status" | "approvedAt">;
 };
 
 type SaveDisplay = "saving" | "saved" | "failed" | "conflict";
@@ -202,12 +204,13 @@ const PLAN_DOWNLOADS = [
  * Prints the plan as it is now: the floor plan drawing in colour, the same plan as line work for the setup crew, the pull
  * sheet suppliers pack from, and, where guests can be seated, who sits where. The seating list is never offered to a client.
  */
-function PrintMenu({ currentDocument, title }: { currentDocument(): FloorplanSceneDocument; title: string }) {
+function PrintMenu({ currentDocument, details }: { currentDocument(): FloorplanSceneDocument; details: PrismPlanSheetDetails }) {
   const { guests, seating } = usePrismFloorplan();
   const [refusal, setRefusal] = useState<string | null>(null);
+  const title = details.planName;
   const documents = [
-    { label: "Floor plan", html: () => planHtml(title, currentDocument()) },
-    { label: "Setup drawing", html: () => planHtml(title, currentDocument(), "drafting") },
+    { label: "Floor plan", html: () => planHtml(details, currentDocument()) },
+    { label: "Setup drawing", html: () => planHtml(details, currentDocument(), "drafting") },
     { label: "Pull sheet", html: () => pullSheetHtml(title, currentDocument()) },
     ...(seating.allowed ? [{ label: "Seating list", html: () => seatingListHtml(title, buildSeatingList(currentDocument(), guests)) }] : []),
   ];
@@ -244,7 +247,7 @@ function PrintMenu({ currentDocument, title }: { currentDocument(): FloorplanSce
                 onClick={() => {
                   close();
                   setRefusal(null);
-                  downloadPlan(planSvg(currentDocument()), title, format).catch((error: unknown) => {
+                  downloadPlan(planSheetDocument(details, currentDocument()), title, format).catch((error: unknown) => {
                     setRefusal(error instanceof Error ? error.message : "The floor plan could not be downloaded.");
                   });
                 }}
@@ -315,7 +318,7 @@ const Divider = () => <span aria-hidden className="mx-1.5 h-5 w-px bg-border" />
  * PRISM's top bar in Pascal's navbar, the editor's one toolbar: back, the tools and the view on the left; the plan's
  * name in the middle; its save state, history, printing, preview and the review hand-off on the right.
  */
-export function EditorHeader({ onBack, currentDocument, onSubmit, onSaveTemplate, submitLabel, pascalStatus, eventName, draftName, draftStatus }: EditorHeaderProps) {
+export function EditorHeader({ onBack, currentDocument, onSubmit, onSaveTemplate, submitLabel, pascalStatus, eventName, draftName, draftStatus, sheetDetails }: EditorHeaderProps) {
   const { readOnly } = usePrismFloorplan();
   const saver = onSaveTemplate && !readOnly ? { currentDocument, onSaveTemplate } : null;
   return (
@@ -340,7 +343,7 @@ export function EditorHeader({ onBack, currentDocument, onSubmit, onSaveTemplate
       {readOnly ? <span className="mr-1.5 text-xs font-medium text-muted-foreground">View only</span> : <SaveStatusLabel pascalStatus={pascalStatus} />}
       {readOnly ? null : <HistoryButtons />}
       <Divider />
-      <PrintMenu currentDocument={currentDocument} title={draftName ?? "Floor plan"} />
+      <PrintMenu currentDocument={currentDocument} details={{ ...sheetDetails, planName: draftName ?? "Floor plan", eventName }} />
       <button type="button" disabled aria-label="Preview as client" title="Preview as client arrives with milestone 5" className={iconButton}>
         <Eye className="size-4" aria-hidden />
       </button>

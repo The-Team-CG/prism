@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { acquireSceneReadOnlyLease, loadPlugin } from "@pascal-app/core";
 import { Editor, getSavedSceneDocument, useCameraHintFocus, useSidebarStore, type SaveStatus } from "@pascal-app/editor";
 import { builtinPlugin } from "@pascal-app/nodes";
-import type { FloorplanSceneDocument } from "@prism/types";
+import type { FloorplanSceneDocument, PrismPlanSheetDetails } from "@prism/types";
 import { PrismFloorplanProvider, type PrismFloorplanContextValue } from "./editor-context";
 import { prismEventLayoutPlugin } from "./event-layout-plugin";
 import "./pascal-runtime";
@@ -36,7 +36,12 @@ export type PrismFloorplanEditorProps = Omit<PrismFloorplanContextValue, "readOn
   eventName?: string;
   draftName?: string;
   draftStatus?: string;
+  /** What the printed and downloaded plan sheet says about the event and where the plan stands. */
+  sheetDetails?: PlanSheetFacts;
 };
+
+/** The sheet's details the editor cannot know from its other props. */
+export type PlanSheetFacts = Pick<PrismPlanSheetDetails, "eventDate" | "venue" | "status" | "approvedAt">;
 
 // Read by the Pascal chrome patch (patches/@pascal-app+editor+1.1.6.patch): PRISM hosts the editor, so Pascal hides
 // its plugin manager, level chip, sky control, compass, shortcuts card, scans control and read-only action bars.
@@ -97,7 +102,7 @@ function usePluginsReady() {
  * every scene change, and never calls `onSave`.
  */
 export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
-  const { scene, onSave, onSubmit, onSaveTemplate, submitLabel, onBack, eventName, draftName, draftStatus } = props;
+  const { scene, onSave, onSubmit, onSaveTemplate, submitLabel, onBack, eventName, draftName, draftStatus, sheetDetails } = props;
   const { guests, suppliers, seating, guestCount, saveState, saveMessage = null, onRetrySave, onReload, presentation = false } = props;
   const ready = usePluginsReady();
   const smallScreen = useSmallScreen();
@@ -144,6 +149,7 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
       eventName={eventName}
       draftName={draftName}
       draftStatus={draftStatus}
+      sheetDetails={sheetDetails}
     />
   );
   return (

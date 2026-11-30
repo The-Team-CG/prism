@@ -17,7 +17,7 @@ import { CLIENT_ACCOUNT_MENU_ITEMS, CLIENT_PORTAL_MOBILE_BAR, CLIENT_SIDEBAR_ITE
 import { drawingOfScene } from "@/features/floorplan/drawing-of-scene";
 import { OfficialLayoutDrawing } from "@/features/floorplan/official-layout-drawing";
 import type { ClientPlanLayout } from "@/features/floorplan/snapshot-project";
-import { clientSharedFloorplanSnapshotHref } from "../model/client-shared-floorplans";
+import { clientSharedFloorplanSnapshotHref, sharedSnapshotSheetDetails } from "../model/client-shared-floorplans";
 import { useClientSharedFloorplanSnapshotViewModel } from "../view-models/use-client-shared-floorplans-view-model";
 
 const OfficialLayoutViewer = dynamic(
@@ -78,18 +78,19 @@ export function ClientSharedFloorplanSnapshotView({
   const title = vm.entry ? vm.entry.draftName : "Shared floorplan";
   // Open layout shows the plan in the editor PMCM drew it in, read-only and full screen.
   const [open, setOpen] = useState(false);
+  const details = vm.entry ? sharedSnapshotSheetDetails(vm.entry, type, vm.layout?.venue) : null;
 
-  if (open && vm.layout?.scene && vm.entry) {
+  if (open && vm.layout?.scene && vm.entry && details) {
     return (
       <main className="h-screen w-full overflow-hidden bg-background">
-        <OfficialLayoutViewer scene={vm.layout.scene} eventName={vm.entry.eventName} draftName={vm.entry.draftName} draftStatus={vm.entry.draftStatus} onBack={() => setOpen(false)} />
+        <OfficialLayoutViewer scene={vm.layout.scene} eventName={vm.entry.eventName} draftName={vm.entry.draftName} draftStatus={vm.entry.draftStatus} sheetDetails={details} onBack={() => setOpen(false)} />
       </main>
     );
   }
 
   return (
     <SnapshotFrame title={title} session={vm.session} onNavigate={(href) => router.push(href)}>
-      {vm.layout && vm.entry ? (
+      {vm.layout && vm.entry && details ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
@@ -102,7 +103,7 @@ export function ClientSharedFloorplanSnapshotView({
             </div>
           </div>
           <Card className="grid place-items-center gap-0 overflow-hidden bg-surface-raised p-4">
-            <OfficialLayoutDrawing layout={vm.layout} className="max-h-[calc(100dvh-14rem)] w-full" />
+            <OfficialLayoutDrawing layout={vm.layout} details={details} className="max-h-[calc(100dvh-14rem)] w-full" />
           </Card>
         </div>
       ) : vm.loading ? (
