@@ -463,24 +463,31 @@ export class EventLiveOpsCommandService {
     actor: ResolvedEventOpsActor,
     assignment: Awaited<ReturnType<EventLiveOpsCommandService['requireCoordinatorAssignmentForEvent']>> | null,
   ) {
-    const fields = Object.entries(input).filter(([, value]) => value !== undefined).map(([key]) => key);
-    const isTake = Boolean(assignment)
-      && fields.every((field) => field === 'status' || field === 'ownerName')
-      && (input.status === undefined || input.status === 'assigned')
-      && this.eventAccessPolicyService.sameText(input.ownerName, assignment?.coordinatorName);
-    if (!isTake || !assignment) {
+    if (!assignment || !this.isTakeRequest(input, assignment.coordinatorName)) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator urgent issue update', eventId);
       throw new ForbiddenException('Coordinators report issues and can take one in their own role; the event day operator or PMCM resolves or escalates them');
     }
     const issue = await this.prisma.opsUrgentIssue.findFirst({ where: { id: issueId, eventId }, select: { ownerRole: true, status: true } });
     if (!issue) throw new NotFoundException('Urgent issue not found');
-    const ownRole = canonicalCoordinatorRole(assignment.role) ?? assignment.role;
-    if (!issue.ownerRole?.trim() || !this.eventAccessPolicyService.sameText(canonicalCoordinatorRole(issue.ownerRole) ?? issue.ownerRole, ownRole)) {
+    if (!this.isSameCoordinatorRole(issue.ownerRole, assignment.role)) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator urgent issue take', eventId);
       throw new ForbiddenException('You can take only issues in your own role; the event day operator assigns the rest');
     }
     if (issue.status === 'resolved' || issue.status === 'cancelled') throw new BadRequestException('This issue is already closed');
     return this.taskIssueCommandService.updateUrgentIssue(eventId, issueId, { status: 'assigned', ownerName: assignment.coordinatorName }, actor);
+  }
+
+  /** Taking an issue sets only the owner to oneself, and the status (if sent) to assigned. */
+  private isTakeRequest(input: UpdateUrgentIssueInput, coordinatorName: string) {
+    const fields = Object.entries(input).filter(([, value]) => value !== undefined).map(([key]) => key);
+    return fields.every((field) => field === 'status' || field === 'ownerName')
+      && (input.status === undefined || input.status === 'assigned')
+      && this.eventAccessPolicyService.sameText(input.ownerName, coordinatorName);
+  }
+
+  private isSameCoordinatorRole(issueRole: string | null | undefined, assignmentRole: string) {
+    if (!issueRole?.trim()) return false;
+    return this.eventAccessPolicyService.sameText(canonicalCoordinatorRole(issueRole) ?? issueRole, canonicalCoordinatorRole(assignmentRole) ?? assignmentRole);
   }
 
   private async rejectCoordinatorIssueOwnershipChange(

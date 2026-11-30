@@ -60,6 +60,35 @@ export function QuoteVersionHistory({ quote }: { quote: PrismSupplierQuoteForSup
   );
 }
 
+/** Quotes are final once the deadline passes; suppliers read this before they send or revise. */
+export const QUOTE_DEADLINE_DISCLAIMER = "Revisions close at the quote deadline. After it passes, your latest version is final and can no longer be changed.";
+
+/** The sent quote, read-only, once it can no longer change. */
+function LockedQuoteSection({ req, quote }: { req: PrismSupplierQuoteRequest; quote?: PrismSupplierQuote }) {
+  return (
+    <section aria-label="Your quote" className="grid gap-4 border-t border-border pt-5">
+      <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{closedRequestReason(req, quote)}</p>
+      {quote ? <QuoteReadOnly quote={quote} /> : null}
+      {quote ? <QuoteVersionHistory quote={quote} /> : null}
+    </section>
+  );
+}
+
+/** The form's heading: first quote or revision, what a revision does, and the deadline disclaimer. */
+function QuoteFormIntro({ quote }: { quote?: PrismSupplierQuote }) {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-foreground">{quote ? "Revise your quote" : "Your quote"}</h3>
+      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+        {quote
+          ? `You are on version ${quote.revisionNumber ?? 1}. Revise as often as you need before the deadline; each revision becomes the offer PMCM reviews, and earlier versions stay on record.`
+          : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
+      </p>
+      <p role="note" className="mt-1 text-xs font-medium leading-5 text-foreground">{QUOTE_DEADLINE_DISCLAIMER}</p>
+    </div>
+  );
+}
+
 /** "₱420,000" under the amount box, so a missing or extra zero shows before the quote goes out. */
 function amountEcho(amount: string) {
   const value = Number(amount);
@@ -100,22 +129,9 @@ export function RequestQuoteCard({
         {req.confidentialBid ? <p className="text-xs text-muted-foreground">Confidential bid: the client and event name are shared if PMCM selects your quote.</p> : null}
       </section>
 
-      {locked ? (
-        <section aria-label="Your quote" className="grid gap-4 border-t border-border pt-5">
-          <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{closedRequestReason(req, quote)}</p>
-          {quote ? <QuoteReadOnly quote={quote} /> : null}
-          {quote ? <QuoteVersionHistory quote={quote} /> : null}
-        </section>
-      ) : (
+      {locked ? <LockedQuoteSection req={req} quote={quote} /> : (
         <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4 border-t border-border pt-5">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">{hasQuote ? "Revise your quote" : "Your quote"}</h3>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              {hasQuote
-                ? `You are on version ${quote?.revisionNumber ?? 1}. Revise as often as you need until PMCM selects a quote; each revision becomes the offer PMCM reviews, and earlier versions stay on record.`
-                : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
-            </p>
-          </div>
+          <QuoteFormIntro quote={quote} />
           {quote ? <QuoteVersionHistory quote={quote} /> : null}
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
             Quote amount (PHP)
