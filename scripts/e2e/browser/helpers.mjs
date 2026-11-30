@@ -98,22 +98,22 @@ export async function freshEvent(label, options) {
   const signed = await api('POST', `/inquiries/${inquiry.id}/conforme-executions/${execution.id}/sign`, sign);
   return { ...inquiry, eventId: signed.eventId, clientToken: client.accessToken };
 }
-/**
- * Types into a field and confirms the value stuck. Text typed before React hydrates a controlled input is reset to the
- * initial state on hydration, so the fill is retried until the page keeps it.
- */
-/** Client and supplier invitations open on "Confirm and continue"; scripted activations set a password instead. */
 export async function usePasswordActivation(page) {
   const toggle = page.getByRole('button', { name: 'set a password instead', exact: true });
-  if (await toggle.isVisible({ timeout: 5_000 }).catch(() => false)) await toggle.click();
+  await toggle.click();
+  await expect(page.getByLabel('New password', { exact: true })).toBeVisible();
 }
 
-/** Client and supplier sign-in open on the emailed-code method; scripted sign-ins switch to the password form. */
 export async function usePasswordSignIn(page) {
   const toggle = page.getByRole('button', { name: 'Sign in with password', exact: true });
-  if (await toggle.isVisible().catch(() => false)) await toggle.click();
+  const passwordField = page.getByLabel('Password', { exact: true });
+  await expect(async () => {
+    if (!(await passwordField.isVisible())) await toggle.click();
+    await expect(passwordField).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
+/** A controlled input can reset during hydration; retry until the page retains the value. */
 export async function fillStable(locator, value) {
   await expect(async () => {
     await locator.fill(value);
@@ -143,17 +143,23 @@ export async function signInPmcm(page, email = 'approver@pmcm.test') {
   }
   const file = join(process.env.BROWSER_RUN_DIRECTORY, 'browser-mfa.json');
   let secret;
-  if (await page.getByText('Or enter this setup key').isVisible()) {
+  const enrolling = await page.getByText('Or enter this setup key').isVisible();
+  if (enrolling) {
     secret = await page.locator('code').innerText();
     const secrets = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     writeFileSync(file, JSON.stringify({ ...secrets, [email]: secret }), { mode: 0o600 });
   } else if (existsSync(file)) secret = JSON.parse(readFileSync(file, 'utf8'))[email];
   if (!secret) throw new Error('Browser MFA setup key is unavailable.');
-    await code.fill('123');
-    await expect(page.getByRole('button', { name: 'Verify code', exact: true })).toBeDisabled();
-    await code.fill(totp(secret));
-    await expect(page.getByRole('button', { name: 'Verify code', exact: true })).toBeEnabled();
-  await page.locator('button[type=submit]').click();
+  const verify = page.getByRole('button', { name: 'Verify code', exact: true });
+  await code.fill('123');
+  await expect(verify).toBeDisabled();
+  await code.fill(totp(secret));
+  await expect(verify).toBeEnabled();
+  await verify.click();
+  if (enrolling) {
+    await expect(page.getByRole('list', { name: 'Backup codes' }).getByRole('listitem')).toHaveCount(10);
+    await page.getByRole('button', { name: 'I saved them, continue', exact: true }).click();
+  }
   await privacyIfNeeded(page);
   await page.context().storageState({ path: sessionFile });
 }
