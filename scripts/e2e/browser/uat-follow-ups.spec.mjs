@@ -170,9 +170,11 @@ test('rules and compliance have their own page before the event, with the phase 
     }
     await expect(pmcm.page).toHaveURL(new RegExp(`/dashboard/events/${event.eventId}/compliance$`));
     const phases = pmcm.page.getByRole('group', { name: 'Compliance phase' });
-    await expect(phases.getByRole('button', { name: 'Planning' })).toHaveAttribute('aria-pressed', 'true');
-    await phases.getByRole('button', { name: 'Pre-event' }).click();
-    await expect(phases.getByRole('button', { name: 'Pre-event' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(phases.getByRole('button', { name: /^Planning/ })).toHaveAttribute('aria-pressed', 'true');
+    await phases.getByRole('button', { name: /^Pre-event/ }).click();
+    await expect(phases.getByRole('button', { name: /^Pre-event/ })).toHaveAttribute('aria-pressed', 'true');
+    // The toggle switches what the page shows, not only what Run checks evaluates.
+    await expect(pmcm.page.getByText('Showing Pre-event checks.', { exact: false })).toBeVisible();
     await pmcm.page.getByRole('button', { name: 'Run checks' }).click();
     await expect(pmcm.page.getByText(/No compliance checks generated yet/)).toHaveCount(0);
 

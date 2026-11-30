@@ -81,8 +81,13 @@ test('PMCM records a compliance risk and moves it to mitigated with its reason',
     await approvedProposal(event);
     await api('POST', `/events/${event.eventId}/start-event-day`, {});
     await api('POST', `/events/${event.eventId}/actual-end`, { actualEndedAt: new Date(Date.now() - 60 * 60_000).toISOString() });
-    // Rules and compliance have their own page (UAT 7.9); after the event it still carries the risk.
+    // Rules and compliance have their own page (UAT 7.9). After the event it opens on Post-event; the risk was
+    // recorded during Planning, so it is listed under that phase.
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/compliance`);
+    const phases = pmcm.page.getByRole('group', { name: 'Compliance phase' });
+    await expect(phases.getByRole('button', { name: 'Post-event' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pmcm.page.getByText(risk, { exact: true })).toHaveCount(0);
+    await phases.getByRole('button', { name: /^Planning/ }).click();
     await expect(pmcm.page.getByText(risk, { exact: true })).toBeVisible();
   } finally { await closeAll(contexts); }
 });
