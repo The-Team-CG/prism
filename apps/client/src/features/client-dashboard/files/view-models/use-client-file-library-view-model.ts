@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { CLIENT_DOCUMENT_UPLOAD_EXTENSIONS, hasAcceptedUploadExtension, uploadExtensionsLabel } from "@prism/types";
 import { useInvalidate, useResource } from "@prism/portal-query";
 import { selectClientEventHistoryEvents, useClientWorkspace } from "../../workspace/shared";
 import { orderClientEvents } from "../../home/model/client-home-summary";
@@ -119,10 +120,19 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
    * upload is the one PMCM reviews); general uploads take several.
    */
   async function uploadFiles(selected: File[], requirementKey?: string) {
-    const files = requirementKey ? selected.slice(0, 1) : selected;
-    if (files.length === 0 || !eventId || busy) return;
+    // UAT 7.3: a dropped file of a type PMCM cannot take is refused here, with the types that are accepted.
+    const unsupported = selected.filter((file) => !hasAcceptedUploadExtension(file.name, CLIENT_DOCUMENT_UPLOAD_EXTENSIONS));
+    const accepted = selected.filter((file) => !unsupported.includes(file));
+    const files = requirementKey ? accepted.slice(0, 1) : accepted;
+    const unsupportedMessage = unsupported.length
+      ? `${unsupported.map((file) => file.name).join(", ")} ${unsupported.length === 1 ? "isn't an accepted file type" : "aren't accepted file types"}. Upload ${uploadExtensionsLabel(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS)}.`
+      : null;
+    if (files.length === 0 || !eventId || busy) {
+      if (unsupportedMessage) setError(unsupportedMessage);
+      return;
+    }
     setBusy(true);
-    setError(null);
+    setError(unsupportedMessage);
     setNotice(null);
     const sent: string[] = [];
     const failed: string[] = [];
@@ -133,7 +143,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
       else sent.push(file.name);
     }
     setProgress(null);
-    if (failed.length) setError(`Couldn't upload ${failed.join("; ")}.`);
+    if (failed.length) setError([unsupportedMessage, `Couldn't upload ${failed.join("; ")}.`].filter(Boolean).join(" "));
     if (sent.length) {
       const label = requirements.data?.items.find((item) => item.key === requirementKey)?.label;
       setNotice(uploadNotice(sent, label, event?.eventName));
