@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { CLIENT_DOCUMENT_UPLOAD_EXTENSIONS, hasAcceptedUploadExtension, uploadExtensionsLabel } from "@prism/types";
+import { uploadableClientFiles } from "../model/client-upload-files";
 import { useInvalidate, useResource } from "@prism/portal-query";
 import { selectClientEventHistoryEvents, useClientWorkspace } from "../../workspace/shared";
 import { orderClientEvents } from "../../home/model/client-home-summary";
@@ -120,13 +120,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
    * upload is the one PMCM reviews); general uploads take several.
    */
   async function uploadFiles(selected: File[], requirementKey?: string) {
-    // UAT 7.3: a dropped file of a type PMCM cannot take is refused here, with the types that are accepted.
-    const unsupported = selected.filter((file) => !hasAcceptedUploadExtension(file.name, CLIENT_DOCUMENT_UPLOAD_EXTENSIONS));
-    const accepted = selected.filter((file) => !unsupported.includes(file));
-    const files = requirementKey ? accepted.slice(0, 1) : accepted;
-    const unsupportedMessage = unsupported.length
-      ? `${unsupported.map((file) => file.name).join(", ")} ${unsupported.length === 1 ? "isn't an accepted file type" : "aren't accepted file types"}. Upload ${uploadExtensionsLabel(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS)}.`
-      : null;
+    const { files, unsupportedMessage } = uploadableClientFiles(selected, requirementKey);
     if (files.length === 0 || !eventId || busy) {
       if (unsupportedMessage) setError(unsupportedMessage);
       return;

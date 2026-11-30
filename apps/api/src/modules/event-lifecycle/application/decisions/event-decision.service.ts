@@ -124,21 +124,7 @@ export class EventDecisionService {
           } });
         }
         await this.queueNotification(tx, event, eventId, input, decision.id);
-        if (input.decision === 'cancelled' || input.supplierImpact === 'release_obligations') {
-          // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each affected supplier receives a durable decision-scoped notice.
-          for (const supplier of impacts.supplierRows) {
-            const recipient = supplier.supplierEmail?.trim().toLowerCase();
-            if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM released your supplier assignment for ${event.eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`, 'email', { idempotencyKey: `supplier-release:${decision.id}:${supplier.id}` }, { prisma: tx, correlationId: decision.id });
-          }
-        } else {
-          // UAT 7.7: a moved date that keeps the bookings still reaches every booked supplier, so no one turns up on the old day.
-          const when = input.newEventDate ? `to ${input.newEventDate}` : 'to a date still to be confirmed';
-          // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each booked supplier receives a durable decision-scoped notice.
-          for (const supplier of impacts.supplierRows) {
-            const recipient = supplier.supplierEmail?.trim().toLowerCase();
-            if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM moved ${event.eventName} ${when}. Your booking stands; PMCM will send the updated schedule. Reason: ${input.reason}`, 'email', { idempotencyKey: `supplier-reschedule:${decision.id}:${supplier.id}` }, { prisma: tx, correlationId: decision.id });
-          }
-        }
+        await this.notifySuppliersOfDecision(tx, event.eventName, eventId, input, decision.id, impacts.supplierRows);
         await this.recordAudit(tx, eventId, input, actor, decision.id, priorState, impacts);
         return decision;
       }, { isolationLevel: 'Serializable' });
@@ -279,6 +265,31 @@ export class EventDecisionService {
         prisma: tx,
         correlationId: `event-decision:${eventId}:${input.idempotencyKey ?? input.decision}`,
       });
+    }
+  }
+
+  /**
+   * A release or cancellation tells each booked supplier their assignment is released. A moved date that keeps the
+   * bookings still reaches every booked supplier, so no one turns up on the old day (UAT 7.7).
+   */
+  private async notifySuppliersOfDecision(
+    tx: Prisma.TransactionClient,
+    eventName: string,
+    eventId: string,
+    input: EventDecisionInput,
+    decisionId: string,
+    supplierRows: Array<{ id: string; supplierEmail?: string | null }>,
+  ) {
+    const released = input.decision === 'cancelled' || input.supplierImpact === 'release_obligations';
+    const when = input.newEventDate ? `to ${input.newEventDate}` : 'to a date still to be confirmed';
+    const message = released
+      ? `PMCM released your supplier assignment for ${eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`
+      : `PMCM moved ${eventName} ${when}. Your booking stands; PMCM will send the updated schedule. Reason: ${input.reason}`;
+    const keyPrefix = released ? 'supplier-release' : 'supplier-reschedule';
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each affected supplier receives a durable decision-scoped notice.
+    for (const supplier of supplierRows) {
+      const recipient = supplier.supplierEmail?.trim().toLowerCase();
+      if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, message, 'email', { idempotencyKey: `${keyPrefix}:${decisionId}:${supplier.id}` }, { prisma: tx, correlationId: decisionId });
     }
   }
 
