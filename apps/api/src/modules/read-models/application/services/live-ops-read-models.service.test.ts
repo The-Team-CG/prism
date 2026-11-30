@@ -230,6 +230,7 @@ function createService(input: {
   eventDayLogs?: OpsEventDayLog[];
   assignment?: OpsCoordinatorAssignment;
   guestCheckIns?: PrismGuestCheckIn[];
+  briefing?: { eventId: string; venue: string; guestCount: number; budgetRange: string; serviceRequirements: unknown; notes: string; submittedAt: Date };
 }) {
   const assignment = input.assignment;
   const guestCheckIns = input.guestCheckIns ?? [];
@@ -249,6 +250,7 @@ function createService(input: {
       urgentIssues: input.urgentIssues ?? [],
       supplierRequests: input.supplierRequests ?? [],
       eventDayLogs: input.eventDayLogs ?? [],
+      briefing: input.briefing ?? null,
     })),
     taskReassignmentRequests: vi.fn(async () => [{
       id: 'reassignment_1',
@@ -345,6 +347,14 @@ describe('LiveOpsReadModelsService', () => {
     expect(result.guestCheckIns).toEqual([]);
     expect(result.supplierStatuses).toEqual([]);
     expect(result.taskReassignmentRequests).toEqual([]);
+  });
+
+  it('keeps the client budget out of the coordinator view and shows it to PMCM (UAT 9.5)', async () => {
+    const briefing = { eventId: EVENT_ID, venue: 'Grand Ballroom', guestCount: 300, budgetRange: 'PHP 1.5M to 2M', serviceRequirements: ['Catering'], notes: 'Program at 6 PM', submittedAt: new Date(CREATED_AT) };
+    const coordinatorView = await createService({ assignment: assignmentFixture('Logistics Coordinator'), briefing }).service.getEventLiveOps(EVENT_ID, actor(OpsUserRole.Coordinator));
+    expect(coordinatorView.briefing).toMatchObject({ venue: 'Grand Ballroom', guestCount: 300, budgetRange: '' });
+    const pmcmView = await createService({ briefing }).service.getEventLiveOps(EVENT_ID, actor(OpsUserRole.PmcmAdmin));
+    expect(pmcmView.briefing?.budgetRange).toBe('PHP 1.5M to 2M');
   });
 
   it.each(['Registration Staff', 'PMCM Admin'])(

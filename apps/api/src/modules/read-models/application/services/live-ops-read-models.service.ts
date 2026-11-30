@@ -141,6 +141,8 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     if (!assignment) throw new ForbiddenException('Coordinator is not assigned to this event');
     return {
       ...base,
+      // UAT 9.5: money stays out of the coordinator view. The client's budget range is PMCM's to see.
+      briefing: base.briefing ? { ...base.briefing, budgetRange: '' } : base.briefing,
       role: assignment.role,
       isDesignatedOperator: designatedOperator,
       canMarkDelegatedAttendance: designatedOperator,
