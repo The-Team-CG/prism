@@ -80,7 +80,7 @@
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2007",
     "patch-package": "^8.0.1",
-    "supabase": "3.3.0",
+    "supabase": "3.4.0",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.73.0"
