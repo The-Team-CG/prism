@@ -14,15 +14,17 @@ describe('domain persistence catalog', () => {
     const current = domainPersistenceCatalog(manifest);
     const target = domainPersistenceCatalog(manifest, { final: true });
 
-    // The Pascal migration retired floor_plan_objects, event_instances and published_snapshots.
     assert.equal(current.tables.length, 92);
     assert.equal(current.schemas.length, 10);
-    assert.equal(target.tables.length, 159);
+    assert.equal(target.tables.length, 162);
     for (const retired of ['floor_plan_objects', 'event_instances', 'published_snapshots']) {
       assert.equal(target.tables.some(({ table }) => table === retired), false);
     }
     assert.equal(target.tables.find(({ table }) => table === 'notification_deliveries').schema, 'platform_ops');
     assert.equal(target.tables.find(({ table }) => table === 'account_invitations').schema, 'identity_access');
+    for (const table of ['email_sign_in_codes', 'two_factor_backup_codes', 'trusted_devices']) {
+      assert.equal(target.tables.find((entry) => entry.table === table)?.schema, 'identity_access', table);
+    }
     assert.equal(target.tables.find(({ table }) => table === 'inquiry_merges').schema, 'event_lifecycle');
     assert.equal(current.tables.some(({ table }) => table === 'client_floorplan_access_grants'), false);
     assert.equal(target.tables.find(({ table }) => table === 'client_floorplan_access_grants').schema, 'event_lifecycle');
