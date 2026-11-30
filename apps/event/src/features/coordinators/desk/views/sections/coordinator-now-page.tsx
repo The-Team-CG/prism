@@ -261,7 +261,7 @@ function NowWork({ phase, event, roleView, props }: { phase: EventPhase; event: 
  */
 export function CoordinatorNowPage(props: NowPageProps) {
   const { event } = props;
-  const phase = eventPhase(event.eventDate, prismCalendarDateKey());
+  const phase = eventPhase(event.eventDate, prismCalendarDateKey(), event);
   return (
     <div className="grid w-full max-w-3xl lg:max-w-none gap-4">
       {phase === "day" ? <LiveNow event={event} roleView={props.roleView} onNavigate={props.onNavigate} /> : <EventCardLead event={event} phase={phase} />}

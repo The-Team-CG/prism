@@ -73,6 +73,13 @@ describe("on site", () => {
     expect(eventPhase("2026-11-19", "2026-11-20")).toBe("after");
   });
 
+  it("follows PMCM when it starts the event day early or records the end", () => {
+    // Ingress the night before: PMCM started the event day, so the coordinator is on the day.
+    expect(eventPhase("2026-11-21", "2026-11-20", { status: "event_day" })).toBe("day");
+    expect(eventPhase("2026-11-20", "2026-11-20", { status: "event_day", actualEndedAt: "2026-11-20T22:00:00Z" })).toBe("after");
+    expect(eventPhase("2026-11-21", "2026-11-20", { status: "planning" })).toBe("before");
+  });
+
   it("reads what is on from the live timer and what follows from the next planned segment", () => {
     const run = schedule([
       segment({ id: "dinner", title: "Dinner", plannedStartAt: "2026-11-20T11:00:00Z", status: "complete" }),
