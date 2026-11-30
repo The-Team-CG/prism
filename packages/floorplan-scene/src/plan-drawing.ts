@@ -44,6 +44,42 @@ function wallExtent(scene: FloorplanSceneDocument): Extent | null {
   return { minX, minY, width: Math.max(...xs) - minX, depth: Math.max(...zs) - minY };
 }
 
+const key = ([x, z]: Point) => `${Math.round(x * 100)},${Math.round(z * 100)}`;
+
+/**
+ * The outer outline of the walls as a polygon in metres, however many corners the room has: from the leftmost corner,
+ * each step takes the next wall round the outside, so partitions inside the room are left out. A scene whose walls do
+ * not close into a loop (or without walls) falls back to the box around its walls; null when there are no walls.
+ */
+export function roomOutline(scene: FloorplanSceneDocument): Point[] | null {
+  const extent = wallExtent(scene);
+  if (!extent) return null;
+  const box: Point[] = [[extent.minX, extent.minY], [extent.minX + extent.width, extent.minY], [extent.minX + extent.width, extent.minY + extent.depth], [extent.minX, extent.minY + extent.depth]];
+  const corners = new Map<string, { at: Point; to: Set<string> }>();
+  const corner = (at: Point) => corners.get(key(at)) ?? corners.set(key(at), { at, to: new Set() }).get(key(at))!;
+  for (const { start, end } of visibleWallEnds(scene)) {
+    if (key(start) === key(end)) continue;
+    corner(start).to.add(key(end));
+    corner(end).to.add(key(start));
+  }
+  const first = [...corners.values()].reduce((best, next) => (next.at[0] < best.at[0] || (next.at[0] === best.at[0] && next.at[1] < best.at[1]) ? next : best));
+  const outline: Point[] = [];
+  let [here, back] = [first, Math.PI];
+  for (let step = 0; step <= corners.size * 2; step += 1) {
+    outline.push(here.at);
+    const turn = (to: string) => {
+      const [x, z] = corners.get(to)!.at;
+      return (((Math.atan2(z - here.at[1], x - here.at[0]) - back) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) || 2 * Math.PI;
+    };
+    const next = [...here.to].reduce((best, to) => (turn(to) < turn(best) ? to : best));
+    const [nx, nz] = corners.get(next)!.at;
+    back = Math.atan2(here.at[1] - nz, here.at[0] - nx);
+    here = corners.get(next)!;
+    if (here === first) return outline.length >= 3 ? outline : box;
+  }
+  return box;
+}
+
 /** The room's size in metres, measured from its visible walls; null when there are none. */
 export function roomSize(scene: FloorplanSceneDocument): { width: number; depth: number } | null {
   const extent = wallExtent(scene);

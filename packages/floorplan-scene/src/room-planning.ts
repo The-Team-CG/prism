@@ -1,6 +1,6 @@
 import { isPrismEventPieceType, prismEventPieceSchemaFor, type FloorplanSceneDocument, type PrismEventPiece, type PrismEventPieceType } from "@prism/types";
-import { footprint, gapBetween, type Footprint, type Point } from "./footprints.js";
-import { planDrawing } from "./plan-drawing.js";
+import { areaOf, contains, footprint, gapBetween, insideWithClearance, type Footprint, type Point } from "./footprints.js";
+import { planDrawing, roomOutline } from "./plan-drawing.js";
 import { isHiddenInScene } from "./scene-visibility.js";
 import { CHAIR_CENTRE_OUTSET_M, isRoundTable } from "./seat-layout.js";
 
@@ -34,8 +34,14 @@ const SEATS_WITHOUT_AISLE = 14;
 const AISLE_M = 1.2;
 const TOLERANCE_M = 0.01;
 
-type Room = { minX: number; minY: number; width: number; depth: number };
+/** The room: the box around its walls, and the outline of the walls themselves. */
+type Room = { minX: number; minY: number; width: number; depth: number; outline: Footprint };
 type Standing = { piece: PrismEventPiece; occupied: Footprint };
+
+function roomOf(scene: FloorplanSceneDocument): Room {
+  const { room } = planDrawing(scene);
+  return { ...room, outline: roomOutline(scene)! };
+}
 
 function standing(scene: FloorplanSceneDocument): Standing[] {
   return Object.values(scene.nodes).flatMap((node) => {
@@ -51,12 +57,12 @@ function freeFloor(room: Room, pieces: Standing[]): number {
   const taken = pieces
     .filter(({ piece }) => piece.type !== "prism-table" && piece.type !== "prism-seating-block")
     .reduce((sum, { piece }) => sum + piece.width * piece.depth, 0);
-  return Math.max(0, room.width * room.depth - taken);
+  return Math.max(0, areaOf(room.outline) - taken);
 }
 
 /** How many guests the room holds in each style, on the floor not already taken by staging, bars and the like. */
 export function roomCapacity(scene: FloorplanSceneDocument): Array<{ style: SeatingStyle; label: string; guests: number }> {
-  const floor = freeFloor(planDrawing(scene).room, standing(scene));
+  const floor = freeFloor(roomOf(scene), standing(scene));
   return (Object.keys(SEATING_STYLES) as SeatingStyle[]).map((style) => ({
     style,
     label: SEATING_STYLES[style].label,
@@ -81,7 +87,7 @@ function gridSpots(room: Room, pitch: number, inset: number, stage: PrismEventPi
   const [x0, z0] = [room.minX + (room.width - spanX) / 2, room.minY + (room.depth - spanZ) / 2];
   const spots = Array.from({ length: columns * rows }, (_, index): Point => [x0 + (index % columns) * pitch, z0 + Math.floor(index / columns) * pitch]);
   const anchor: Point = stage ? [stage.position[0], stage.position[2]] : [room.minX + room.width / 2, room.minY];
-  return spots.sort((a, b) => Math.hypot(a[0] - anchor[0], a[1] - anchor[1]) - Math.hypot(b[0] - anchor[0], b[1] - anchor[1]));
+  return spots.filter((spot) => insideWithClearance(room.outline, spot, inset)).sort((a, b) => Math.hypot(a[0] - anchor[0], a[1] - anchor[1]) - Math.hypot(b[0] - anchor[0], b[1] - anchor[1]));
 }
 
 /**
@@ -132,7 +138,9 @@ function blockFor(room: Room, pieces: Standing[], style: "theater" | "classroom"
   const [width, depth] = [columns * pitch.across + aisle, rows * pitch.row];
   const [x, z] = blockCentre(room, stage, toward, depth);
   const placement = { position: [x, 0, z], rotation: Math.atan2(-toward[0], -toward[1]), width, depth };
-  if (!clearOf(footprint(placement, false), pieces.map(({ occupied }) => occupied), WALKWAY_M)) return [];
+  const body = footprint(placement, false);
+  const inRoom = body.every((corner) => contains(room.outline, corner)) && !room.outline.some((corner) => contains(body, corner));
+  if (!inRoom || !clearOf(body, pieces.map(({ occupied }) => occupied), WALKWAY_M)) return [];
   return [{ type: "prism-seating-block", fields: { style, rows, columns, aisle, ...placement } }];
 }
 
@@ -144,7 +152,7 @@ const seatsOf = (planned: PlannedPiece[]) => planned.reduce((sum, { fields }) =>
  * moves; `short` says how many guests did not fit.
  */
 export function fillRoom(scene: FloorplanSceneDocument, style: SeatingStyle, guests: number): RoomFill {
-  const room = planDrawing(scene).room;
+  const room = roomOf(scene);
   const pieces = standing(scene);
   if (style === "theater" || style === "classroom") {
     const planned = blockFor(room, pieces, style, guests);

@@ -44,7 +44,7 @@ export function crosses(p: Point, q: Point, a: Point, b: Point): boolean {
   return d1 * d2 <= 0 && d3 * d4 <= 0 && !(d1 === 0 && d2 === 0 && d3 === 0 && d4 === 0);
 }
 
-function pointToSegment(point: Point, a: Point, b: Point): number {
+export function pointToSegment(point: Point, a: Point, b: Point): number {
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
   const length = dx * dx + dz * dz;
   const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dz) / length));
@@ -73,3 +73,18 @@ export function blocks(polygon: Footprint, from: Point, to: Point): boolean {
 
 /** The radius of the circle about `centre` that holds the whole footprint, for skipping pairs far apart. */
 export const reachOf = (polygon: Footprint, centre: Point) => Math.max(...polygon.map(([x, z]) => Math.hypot(x - centre[0], z - centre[1])));
+
+/** The polygon's area in square metres. */
+export function areaOf(polygon: Footprint): number {
+  return Math.abs(polygon.reduce((sum, [x, z], index) => sum + x * polygon[(index + 1) % polygon.length]![1] - polygon[(index + 1) % polygon.length]![0] * z, 0)) / 2;
+}
+
+/** The distance from a point to the nearest wall of the outline. */
+export function edgeGap(outline: Footprint, point: Point): number {
+  return Math.min(...edges(outline).map(([a, b]) => pointToSegment(point, a, b)));
+}
+
+/** Whether a point is inside the outline and at least `clearance` from every wall of it. */
+export function insideWithClearance(outline: Footprint, point: Point, clearance: number): boolean {
+  return contains(outline, point) && edgeGap(outline, point) >= clearance - 1e-9;
+}
