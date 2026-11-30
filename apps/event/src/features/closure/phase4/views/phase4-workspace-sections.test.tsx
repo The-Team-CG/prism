@@ -123,7 +123,7 @@ describe("Phase4ComplianceSection phase toggles (UAT 7.9)", () => {
     const { rerender } = render(<Phase4ComplianceSection phase="planning" {...props} />);
     expect(screen.getByText("Venue permit")).toBeTruthy();
     expect(screen.queryByText("Crowd control briefing")).toBeNull();
-    expect(screen.getByText(/1 active rule\(s\) apply to Planning/)).toBeTruthy();
+    expect(screen.getByText(/1 workspace rule for Planning, alongside PMCM's built-in checks/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Onsite, 1 open" })).toBeTruthy();
 
     rerender(<Phase4ComplianceSection phase="event_day" {...props} />);
@@ -132,11 +132,11 @@ describe("Phase4ComplianceSection phase toggles (UAT 7.9)", () => {
 
     rerender(<Phase4ComplianceSection phase="pre_event" {...props} />);
     expect(screen.getByText(/No Pre-event checks yet/)).toBeTruthy();
-    expect(screen.getByText(/0 active rule\(s\) apply to Pre-event/)).toBeTruthy();
+    expect(screen.getByText(/No workspace rules for Pre-event/)).toBeTruthy();
 
     rerender(<Phase4ComplianceSection phase="closure" {...props} />);
     expect(screen.getByText("1 resolved or overridden")).toBeTruthy();
-    expect(screen.getByText(/2 active rule\(s\) apply to Post-event/)).toBeTruthy();
+    expect(screen.getByText(/2 workspace rules for Post-event/)).toBeTruthy();
   });
 });
 

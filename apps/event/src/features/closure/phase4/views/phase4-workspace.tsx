@@ -178,7 +178,7 @@ export function Phase4Workspace({
             />
           </Phase4SectionBoundary>
           {/* A risk recorded here is filed under the phase on show. */}
-          <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} phase={phase} /></Phase4SectionBoundary>
+          <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} phase={phase} risksForPhaseOnly /></Phase4SectionBoundary>
         </>
       ) : null}
       {step === "archive" ? (

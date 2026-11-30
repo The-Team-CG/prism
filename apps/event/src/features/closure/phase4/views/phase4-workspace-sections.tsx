@@ -176,12 +176,18 @@ export function Phase4ComplianceSection({
         />
 
         <p className="text-sm text-muted-foreground">
-          {phaseRules.length} active rule(s) apply to {phaseLabel}.{" "}
+          {workspaceRulesLine(phaseRules.length, phaseLabel)}{" "}
           <a href="/dashboard/settings#compliance-rules" className="font-semibold text-primary hover:text-primary-strong">Manage workspace rules in Settings</a>
         </p>
       </div>
     </section>
   );
+}
+
+/** Custom workspace rules on top of PMCM's built-in checks, which the rule list does not carry. */
+function workspaceRulesLine(count: number, phaseLabel: string) {
+  if (count === 0) return `No workspace rules for ${phaseLabel}; PMCM's built-in checks still apply.`;
+  return `${count} workspace rule${count === 1 ? "" : "s"} for ${phaseLabel}, alongside PMCM's built-in checks.`;
 }
 
 /** UAT 7.9: the phase is a row of toggle buttons, one tap each, each showing how many checks are open in it. */
