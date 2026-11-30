@@ -63,7 +63,7 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       findUnique: vi.fn().mockResolvedValue(null),
     },
     opsSupplierQuoteRequest: {
-      findMany: vi.fn().mockResolvedValue([{ id: 'supplier-1', supplierName: 'Supplier', assignmentStatus: 'selected' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'supplier-1', supplierName: 'Supplier', assignmentStatus: 'selected', supplier: { email: 'Supplier@Example.com' } }]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
@@ -113,6 +113,13 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
 }
 
 describe('EventDecisionService', () => {
+  it('tells every booked supplier about a moved date that keeps their booking (UAT 7.7)', async () => {
+    const { service, notification } = setup();
+    await service.decide('evt-1', postpone('preserve_obligations'), actor);
+    const notices = notification.mock.calls.map(([input]) => input as { recipient: string; message: string });
+    expect(notices).toContainEqual(expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringMatching(/^PMCM moved .* to \d{4}-\d{2}-\d{2}\. Your booking stands/) }));
+  });
+
   it('holds a signed-conforme cancellation fee to 10-15 percent of the contract and refuses any fee before signing', async () => {
     const signed = { inquiry: { email: 'client@example.test', conformeSignedAt: new Date('2026-10-01T00:00:00.000Z') } };
     const resolved = { ...cancel, depositTreatment: 'retain', supplierImpact: 'release_obligations' } as const;

@@ -130,6 +130,14 @@ export class EventDecisionService {
             const recipient = supplier.supplierEmail?.trim().toLowerCase();
             if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM released your supplier assignment for ${event.eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`, 'email', { idempotencyKey: `supplier-release:${decision.id}:${supplier.id}` }, { prisma: tx, correlationId: decision.id });
           }
+        } else {
+          // UAT 7.7: a moved date that keeps the bookings still reaches every booked supplier, so no one turns up on the old day.
+          const when = input.newEventDate ? `to ${input.newEventDate}` : 'to a date still to be confirmed';
+          // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each booked supplier receives a durable decision-scoped notice.
+          for (const supplier of impacts.supplierRows) {
+            const recipient = supplier.supplierEmail?.trim().toLowerCase();
+            if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM moved ${event.eventName} ${when}. Your booking stands; PMCM will send the updated schedule. Reason: ${input.reason}`, 'email', { idempotencyKey: `supplier-reschedule:${decision.id}:${supplier.id}` }, { prisma: tx, correlationId: decision.id });
+          }
         }
         await this.recordAudit(tx, eventId, input, actor, decision.id, priorState, impacts);
         return decision;
