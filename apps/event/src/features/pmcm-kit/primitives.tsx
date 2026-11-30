@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@prism/ui/components/toggle-group"
 export function Panel({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
   return (
     <Card className="gap-0 rounded-lg border-border bg-card shadow-none">
-      <CardHeader className="flex min-h-12 flex-row items-center gap-2 border-b border-border px-4 py-0">
+      <CardHeader className="flex min-h-12 flex-row items-center gap-2 border-b border-border px-4 py-0 [.border-b]:pb-0">
         <Icon className="size-4 text-attention" />
         <CardTitle className="text-sm font-semibold text-foreground">{title}</CardTitle>
       </CardHeader>
