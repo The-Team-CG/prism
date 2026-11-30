@@ -20,6 +20,19 @@ export interface PrismSupplierQuote {
   lockedAt?: string | null;
   createdAt: string;
   updatedAt?: string;
+  /** Every saved version, oldest first, when the read includes them. The quote's own fields are the latest version. */
+  versions?: PrismSupplierQuoteVersion[];
+}
+
+export interface PrismSupplierQuoteVersion {
+  versionNumber: number;
+  amount: number;
+  inclusions: string[];
+  paymentTerms: string;
+  notes: string;
+  /** PMCM-only; suppliers never receive it. */
+  outsideAcceptableRange?: boolean;
+  savedAt: string;
 }
 
 export interface PrismSupplierQuoteRoundComparison {
@@ -264,4 +277,6 @@ export interface PrismSupplierApplicationStatusResult {
   status: PrismSupplierApplicationStatus;
   submittedAt: string;
   reviewedAt: string | null;
+  /** PMCM's reason, shared with the applicant once the application is declined; null otherwise. */
+  declineReason: string | null;
 }

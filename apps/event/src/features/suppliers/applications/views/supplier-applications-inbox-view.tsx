@@ -109,7 +109,8 @@ function DeclineForm({
       <label htmlFor={reasonId} className="block text-xs font-semibold text-muted-foreground">
         Decline reason for {companyName}
       </label>
-      <Input id={reasonId} value={reason} onChange={(event) => onReason(event.target.value)} className="h-9 text-sm" />
+      <Input id={reasonId} value={reason} onChange={(event) => onReason(event.target.value)} className="h-9 text-sm" aria-describedby={`${reasonId}-hint`} />
+      <p id={`${reasonId}-hint`} className="text-xs text-muted-foreground">The applicant sees this reason in their decline email and on the status page.</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button size="sm" variant="outline" disabled={busy} onClick={onCancel}>
           Keep application
