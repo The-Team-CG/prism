@@ -3,13 +3,13 @@ import { test, expect } from '@playwright/test';
 import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
 import { projectDevice } from './browser-devices.mjs';
 import { api, freshEvent, origins, paceInquirySubmission, persona } from './helpers.mjs';
-import { approvedOfficialPlan, approvedProposal, bookedSupplier, closeAll, offsetDate, openBooking, supplierAccount, tokenFor } from './journey-fixtures.mjs';
+import { approvedOfficialPlan, approvedProposal, bookedSupplier, closeAll, offsetDate, openBooking, signedInClient, supplierAccount, tokenFor } from './journey-fixtures.mjs';
 
 /** UAT follow-ups for suppliers (8.x), coordinators and event day (9.x, 10.x), and inquiries and the client portal (3.x, 7.x). */
 
 test('coordinators see every issue, take one in their role, and only the designated operator resolves with a note (UAT 10.2, 10.3)', async ({ browser }, info) => {
   const device = projectDevice(info.project.name);
-  const event = await freshEvent('Browser issue hierarchy', { daysAhead: info.project.name === 'mobile' ? 212 : 211 });
+  const event = await freshEvent('Browser issue hierarchy', { daysAhead: info.project.name === 'mobile' ? 242 : 241 });
   await approvedOfficialPlan(event);
   await approvedProposal(event);
   const assignment = await api('POST', `/events/${event.eventId}/coordinators`, { coordinatorId: 'coord_marco', role: 'General Coordinator' });
@@ -52,7 +52,7 @@ test('coordinators see every issue, take one in their role, and only the designa
 
 test('the event day operator logs an asset return at egress, and PMCM sees who handled it (UAT 10.4)', async ({ browser }, info) => {
   const device = projectDevice(info.project.name);
-  const event = await freshEvent('Browser clearance log', { daysAhead: info.project.name === 'mobile' ? 214 : 213 });
+  const event = await freshEvent('Browser clearance log', { daysAhead: info.project.name === 'mobile' ? 244 : 243 });
   await approvedOfficialPlan(event);
   await approvedProposal(event);
   const assignment = await api('POST', `/events/${event.eventId}/coordinators`, { coordinatorId: 'coord_marco', role: 'General Coordinator' });
@@ -140,10 +140,12 @@ test('PMCM cannot accept a repeat inquiry while the first holds the date, and de
     await expect(dialog.getByRole('button', { name: 'Decline inquiry' })).toBeDisabled();
     await dialog.getByLabel(/^Other reason/).fill('Same client already holds this date');
     await dialog.getByRole('button', { name: 'Decline inquiry' }).click();
-    await expect(pmcm.page.getByText('Inquiry declined', { exact: true })).toBeVisible();
-    const listed = await api('GET', '/inquiries');
-    const stored = (listed.items ?? listed).find((inquiry) => inquiry.id === repeat.id);
-    expect(stored?.declineReason).toBe('Other: Same client already holds this date');
+    // A declined inquiry leaves the awaiting-review list, so the stored reason is read back from the API.
+    await expect(dialog).toBeHidden();
+    await expect.poll(async () => {
+      const listed = await api('GET', '/inquiries');
+      return (listed.items ?? listed).find((inquiry) => inquiry.id === repeat.id)?.declineReason;
+    }).toBe('Other: Same client already holds this date');
   } finally { await closeAll(contexts); }
 });
 
@@ -151,7 +153,7 @@ test('rules and compliance open from Planning before the event, with the phase a
   const device = projectDevice(info.project.name);
   const event = await freshEvent('Browser rules and compliance');
   const pmcm = await persona(browser, 'pmcm', device);
-  const client = await persona(browser, 'client', device);
+  const client = await signedInClient(browser, device, event);
   const contexts = [pmcm.context, client.context];
   try {
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/briefing?part=compliance`);
@@ -165,7 +167,7 @@ test('rules and compliance open from Planning before the event, with the phase a
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/closure`);
     await expect(pmcm.page.getByRole('link', { name: 'Open rules and compliance' })).toBeVisible();
 
-    await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/files`);
+    await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/documents`);
     await expect(client.page.getByText(/Accepts \.pdf, \.docx, \.xlsx, \.jpg, \.jpeg, \.png · up to 25 MB/)).toBeVisible();
   } finally { await closeAll(contexts); }
 });
