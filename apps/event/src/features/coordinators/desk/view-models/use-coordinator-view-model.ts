@@ -16,6 +16,8 @@ import {
   updateCoordinatorAttendanceSchema,
   updateEventDayTaskSchema,
   reportSupplierSiteStatusSchema,
+  logEventClearanceSchema,
+  type LogEventClearanceInput,
   verifySupplierStatusSchema,
   type CreateEventTaskReassignmentInput,
   type CoordinatorRole,
@@ -37,6 +39,7 @@ import {
   updateDelegatedAttendanceAndRefreshRoleView,
   reportSupplierStatusAndRefreshRoleView,
   resolveIssueAndRefreshRoleView,
+  logClearanceAndRefreshRoleView,
   escalateIssueAndRefreshRoleView,
   verifySupplierStatusAndRefreshRoleView,
 } from "../use-cases/coordinator-desk-actions";
@@ -410,11 +413,12 @@ export function useCoordinatorViewModel({
   }
 
   async function updateDelegatedAttendance(assignmentId: string, status: string) {
-    if (!isWritableCoordinatorEvent(event) || !roleView?.isDesignatedOperator) return;
+    if (!isWritableCoordinatorEvent(event) || !roleView?.canMarkDelegatedAttendance) return;
     setOperatorBusy(true);
     setOperatorError(null);
     try {
-      const input = parseContract(updateCoordinatorAttendanceSchema, { status, notes: "Updated by the designated event operator." }, "Coordinator attendance update");
+      const notes = roleView.isDesignatedOperator ? "Updated by the designated event operator." : "Logged at the door by the ingress and egress staff.";
+      const input = parseContract(updateCoordinatorAttendanceSchema, { status, notes }, "Coordinator attendance update");
       setRoleView(await updateDelegatedAttendanceAndRefreshRoleView({ session, eventId: event.id, assignmentId, input }));
     } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to update coordinator attendance."); }
     finally { setOperatorBusy(false); }
@@ -432,6 +436,21 @@ export function useCoordinatorViewModel({
       setRoleView(await verifySupplierStatusAndRefreshRoleView({ session, eventId: event.id, requestId, input }));
     } catch (error) { setSupplierError(error instanceof Error ? error.message : "Unable to update supplier setup status."); }
     finally { setSupplierBusy(false); }
+  }
+
+  /** UAT 10.4: the ingress and egress staff and the operator log asset returns and venue clearance. */
+  async function logClearance(input: LogEventClearanceInput): Promise<boolean> {
+    if (!isWritableCoordinatorEvent(event) || !(roleView?.isDesignatedOperator || isIngressOrEgressRole(roleView?.role))) return false;
+    setOperatorBusy(true);
+    setOperatorError(null);
+    try {
+      const parsed = parseContract(logEventClearanceSchema, input, "Asset return or venue clearance");
+      setRoleView(await logClearanceAndRefreshRoleView({ session, eventId: event.id, input: parsed }));
+      return true;
+    } catch (error) {
+      setOperatorError(error instanceof Error ? error.message : "Unable to log this entry.");
+      return false;
+    } finally { setOperatorBusy(false); }
   }
 
   /** UAT 10.3: only the designated event day operator resolves (with a note) or escalates an issue from here. */
@@ -629,6 +648,7 @@ export function useCoordinatorViewModel({
       reportSupplierStatus,
       resolveIssue,
       escalateIssue,
+      logClearance,
     },
     attendanceStatus,
     attendanceForm: {

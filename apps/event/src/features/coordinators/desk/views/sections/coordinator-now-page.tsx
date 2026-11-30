@@ -13,7 +13,7 @@ import { CoordinatorRoleBriefCard } from "@/features/coordinators/role-briefs/vi
 import { eventCountdown, eventPhase, formatCountdown, groupTasks, isOpenTask, issueTone, openIssues, quickAttendanceMode, runSheetNowAndNext, tasksSummary, type EventPhase } from "../../model/coordinator-shift";
 import { coordinatorAttendanceRecordLine } from "../../model/coordinator-view-copy";
 import { canCoordinatorUpdateTask, recordedAttendanceLabel } from "../../model/coordinators-desk-rules";
-import { canCheckSuppliers, CoordinatorSupplierChecks, CoordinatorTaskItem, type CoordinatorOperatorActionsModel, type CoordinatorTaskActionsModel } from "./coordinator-operator-sections";
+import { canCheckSuppliers, CoordinatorClearanceLog, CoordinatorDoorAttendance, CoordinatorSupplierChecks, CoordinatorTaskItem, type CoordinatorOperatorActionsModel, type CoordinatorTaskActionsModel } from "./coordinator-operator-sections";
 import { CoordinatorAttendanceControl, CoordinatorBriefing, CoordinatorRoleError, CoordinatorRoleLoading, type CoordinatorAttendanceFormModel } from "./coordinator-role-sections";
 import { CoordinatorAssignmentActions } from "./coordinator-view-sections";
 import { NavRow, RowGroup } from "./coordinator-blocks";
@@ -248,6 +248,8 @@ function NowWork({ phase, event, roleView, props }: { phase: EventPhase; event: 
       <NextTaskCard roleView={roleView} taskActions={props.taskActions} />
       <YourDay roleView={roleView} event={event} showBrief={phase === "day"} gamesEnabled={props.gamesEnabled} onNavigate={props.onNavigate} />
       {phase === "day" && canCheckSuppliers(roleView) ? <CoordinatorSupplierChecks roleView={roleView} actions={props.operatorActions} /> : null}
+      {phase === "day" ? <CoordinatorDoorAttendance roleView={roleView} operatorActions={props.operatorActions} /> : null}
+      {canCheckSuppliers(roleView) ? <CoordinatorClearanceLog roleView={roleView} actions={props.operatorActions} /> : null}
     </>
   );
 }

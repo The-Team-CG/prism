@@ -1,4 +1,6 @@
 import type {
+  LogEventClearanceInput,
+  PrismEventClearanceLog,
   CoordinatorAssignmentAcknowledgementInput,
   CoordinatorRole,
   PrismCoordinatorRoleBrief,
@@ -153,6 +155,8 @@ export interface EventOpsLiveOpsContract {
       issueId: string,
       input: EscalateLiveOpsInput,
     ): Promise<PrismUrgentIssue>;
+    /** UAT 10.4: an asset return or a cleared venue area, logged by the ingress and egress staff, the operator or PMCM. */
+    logClearance(eventId: string, input: LogEventClearanceInput): Promise<PrismEventClearanceLog>;
     requestTaskReassignment(
       eventId: string,
       taskId: string,

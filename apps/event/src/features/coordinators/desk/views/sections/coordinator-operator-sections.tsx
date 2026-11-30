@@ -1,6 +1,6 @@
 "use client";
 import { EventDayCopilotPanel } from "@/features/ai-advisory/views/live-assist-panels";
-import { formatPortalDateTime } from "@prism/ui/format-date";
+import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 
 import { useState, type FormEvent } from "react";
 import { ClipboardList, Truck, UserCheck } from "lucide-react";
@@ -9,7 +9,7 @@ import type {
   PrismCoordinatorAssignment,
   PrismCoordinatorRoleView,
 } from "@prism/types";
-import { canonicalCoordinatorRole, coordinatorRoleLabel } from "@prism/types";
+import { canonicalCoordinatorRole, coordinatorRoleLabel, CLEARANCE_LOG_STATUSES, type LogEventClearanceInput, type PrismEventClearanceLog } from "@prism/types";
 
 import { Button } from "@prism/ui/components/button";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
@@ -55,6 +55,7 @@ export type CoordinatorOperatorActionsModel = {
   verifySupplier: (requestId: string, verificationStatus: "verified" | "disputed", note?: string) => void;
   reportSupplierStatus: (requestId: string, status: "arrived" | "set_up_ready" | "done_leaving", note?: string) => void;
   resolveIssue: (issueId: string, resolution: string) => Promise<void>;
+  logClearance: (input: LogEventClearanceInput) => Promise<boolean>;
   escalateIssue: (issueId: string, severity: string, title: string) => Promise<void>;
 };
 
@@ -363,7 +364,10 @@ function DelegatedAttendanceRow({ item, busy, onMark }: { item: PrismCoordinator
   const current = item.attendanceStatus ?? "pending";
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-      <span className="text-sm">{item.coordinatorName} · {coordinatorRoleLabel(item.role)} · {label(current)}</span>
+      <span className="text-sm">
+        {item.coordinatorName} · {coordinatorRoleLabel(item.role)} · {label(current)}
+        {item.attendanceMarkedBy && current !== "pending" ? <span className="text-xs text-muted-foreground"> · by {item.attendanceMarkedBy}</span> : null}
+      </span>
       <div className="flex gap-2">
         {COORDINATOR_ATTENDANCE_CHOICES.map((choice) => (
           <Button key={choice.value} type="button" size="sm" variant="outline" disabled={busy || current === choice.value} onClick={() => onMark(choice.value)}>
@@ -372,6 +376,108 @@ function DelegatedAttendanceRow({ item, busy, onMark }: { item: PrismCoordinator
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * UAT 9.7: the ingress and egress staff sign the other coordinators in at the door. The operator does this from the
+ * operator controls, so this shows only to the ingress and egress staff.
+ */
+export function CoordinatorDoorAttendance({ roleView, operatorActions }: { roleView: PrismCoordinatorRoleView; operatorActions: CoordinatorOperatorActionsModel }) {
+  if (!roleView.canMarkDelegatedAttendance || roleView.isDesignatedOperator) return null;
+  return (
+    <PrismSection id="coordinator-door-attendance" title="Coordinators arriving" description="Mark each coordinator as they sign in" flush>
+      <div className="px-4 pb-4 sm:px-5">
+        <DelegatedAttendanceList roleView={roleView} operatorActions={operatorActions} />
+        {operatorActions.error ? <p role="alert" className={FORM_ALERT}>{operatorActions.error}</p> : null}
+      </div>
+    </PrismSection>
+  );
+}
+
+const CLEARANCE_STATUS_LABELS: Record<PrismEventClearanceLog["status"], string> = {
+  returned: "Returned",
+  missing: "Missing",
+  damaged: "Damaged",
+  cleared: "Cleared",
+  needs_follow_up: "Needs follow-up",
+};
+
+/**
+ * UAT 10.4: at egress, the ingress and egress staff (or the operator) log each asset returned (raffle items, client
+ * property, PMCM gear) and each venue area cleared. Every entry keeps who handled it and when.
+ */
+export function CoordinatorClearanceLog({ roleView, actions }: { roleView: PrismCoordinatorRoleView; actions: CoordinatorOperatorActionsModel }) {
+  const [kind, setKind] = useState<LogEventClearanceInput["kind"]>("asset_return");
+  const [item, setItem] = useState("");
+  const [belongsTo, setBelongsTo] = useState("");
+  const [status, setStatus] = useState<LogEventClearanceInput["status"]>("returned");
+  const [notes, setNotes] = useState("");
+  const logs = roleView.clearanceLogs ?? [];
+  const statuses = CLEARANCE_LOG_STATUSES[kind];
+
+  function chooseKind(next: LogEventClearanceInput["kind"]) {
+    setKind(next);
+    setStatus(CLEARANCE_LOG_STATUSES[next][0]);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const saved = await actions.logClearance({ kind, item: item.trim(), status, ...(kind === "asset_return" && belongsTo.trim() ? { belongsTo: belongsTo.trim() } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}) });
+    if (saved) { setItem(""); setBelongsTo(""); setNotes(""); }
+  }
+
+  return (
+    <PrismSection id="coordinator-clearance" title="Asset returns and venue clearance" description={logs.length ? `${logs.length} logged` : "Log each item returned and each area cleared"} flush>
+      <form aria-label="Log an asset return or venue clearance" onSubmit={(event) => void submit(event)} className="grid gap-3 px-4 pb-4 sm:px-5">
+        <div role="group" aria-label="What are you logging" className="flex flex-wrap gap-2">
+          {([["asset_return", "Asset return"], ["venue_clearance", "Venue area"]] as const).map(([value, text]) => (
+            <Button key={value} type="button" size="sm" variant={kind === value ? "default" : "outline"} aria-pressed={kind === value} onClick={() => chooseKind(value)}>{text}</Button>
+          ))}
+        </div>
+        <label className={FIELD_CAPTION}>
+          {kind === "asset_return" ? "Item" : "Area"}
+          <input required value={item} onChange={(event) => setItem(event.target.value)} maxLength={160} placeholder={kind === "asset_return" ? "Raffle prizes, client banner, LED wall" : "Main hall, holding room, loading bay"} className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
+        </label>
+        {kind === "asset_return" ? (
+          <label className={FIELD_CAPTION}>
+            Belongs to
+            <input value={belongsTo} onChange={(event) => setBelongsTo(event.target.value)} maxLength={120} placeholder="Client, PMCM, venue or a supplier" className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
+          </label>
+        ) : null}
+        <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+          {statuses.map((value) => (
+            <Button key={value} type="button" size="sm" variant={status === value ? "default" : "outline"} aria-pressed={status === value} onClick={() => setStatus(value)}>{CLEARANCE_STATUS_LABELS[value]}</Button>
+          ))}
+        </div>
+        <label className={FIELD_CAPTION}>
+          Note (optional)
+          <input value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} placeholder="Who received it, what is missing" className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
+        </label>
+        <Button type="submit" className="min-h-11" disabled={actions.busy || !item.trim()}>Log it</Button>
+        {actions.error ? <p role="alert" className={FORM_ALERT}>{actions.error}</p> : null}
+      </form>
+      {logs.length ? (
+        <ul aria-label="Logged returns and clearance" className="grid gap-2 border-t border-border px-4 py-4 sm:px-5">
+          {logs.map((log) => <ClearanceLogRow key={log.id} log={log} />)}
+        </ul>
+      ) : null}
+    </PrismSection>
+  );
+}
+
+export function ClearanceLogRow({ log }: { log: PrismEventClearanceLog }) {
+  return (
+    <li className="grid gap-0.5 rounded-lg border border-border px-3 py-2 text-sm">
+      <p className="font-medium text-foreground">
+        {log.item}{log.belongsTo ? <span className="font-normal text-muted-foreground"> · {log.belongsTo}</span> : null}
+        <span className={log.status === "missing" || log.status === "damaged" || log.status === "needs_follow_up" ? "text-danger" : "text-success"}> · {CLEARANCE_STATUS_LABELS[log.status]}</span>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {log.kind === "asset_return" ? "Asset return" : "Venue clearance"} · {log.handledBy}{log.handledByRole ? ` (${log.handledByRole})` : ""} · {formatPortalTime(log.createdAt, "")}
+      </p>
+      {log.notes ? <p className="text-xs text-muted-foreground">{log.notes}</p> : null}
+    </li>
   );
 }
 
@@ -436,7 +542,9 @@ function SupplierCheckRow({ supplier, busy, onCheck, onReport }: {
         <p className="text-[15px] font-semibold text-foreground">{supplier.supplierName}</p>
         <p className="text-xs text-muted-foreground">{reported}</p>
       </div>
-      <p className="-mt-1.5 text-xs text-muted-foreground">{supplier.category} · verification {verification}{supplier.verifiedBy ? " by " + supplier.verifiedBy : ""}</p>
+      <p className="-mt-1.5 text-xs text-muted-foreground">
+        {supplier.category}{supplier.eventDayStatusBy ? ` · ${reported.toLowerCase()} logged by ${supplier.eventDayStatusBy}` : ""} · verification {verification}{supplier.verifiedBy ? " by " + supplier.verifiedBy : ""}
+      </p>
       {next ? <Button type="button" className="min-h-11 w-full" disabled={busy} onClick={() => onReport(next.status)}>Mark {next.label.toLowerCase()}</Button> : null}
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => onCheck("verified")}>Verify setup</Button>

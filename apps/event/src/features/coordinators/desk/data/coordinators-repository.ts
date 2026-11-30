@@ -12,6 +12,7 @@ import type {
   CreateEventTaskReassignmentInput,
   CreateUrgentIssueInput,
   EscalateLiveOpsInput,
+  LogEventClearanceInput,
   UpdateUrgentIssueInput,
   CoordinatorAssignmentAcknowledgementInput,
   DecideEventTaskReassignmentInput,
@@ -72,6 +73,9 @@ export const coordinatorsRepository = {
   },
   escalateUrgentIssue(eventId: string, issueId: string, input: EscalateLiveOpsInput) {
     return eventApi.liveOps.escalateUrgentIssue(eventId, issueId, input);
+  },
+  logClearance(eventId: string, input: LogEventClearanceInput) {
+    return eventApi.liveOps.logClearance(eventId, input);
   },
   reportSupplierStatus(eventId: string, requestId: string, input: ReportSupplierSiteStatusInput) {
     return eventApi.coordinator.reportSupplierStatus(eventId, requestId, input);

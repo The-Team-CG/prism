@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoordinatorAttendanceControl, CoordinatorRoleData, CoordinatorTaskSheet, type CoordinatorAttendanceFormModel, type CoordinatorTaskFormModel } from "./coordinator-role-sections";
-import { canCheckSuppliers, CoordinatorSupplierChecks, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
+import { canCheckSuppliers, CoordinatorClearanceLog, CoordinatorDoorAttendance, CoordinatorSupplierChecks, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
 import { COORDINATOR_ATTENDANCE_CHOICES } from "../../model/coordinators-desk-rules";
 import { chooseSelectOption, openSelect } from "../../../../../test-utils/radix-select";
 
@@ -312,6 +312,34 @@ describe("coordinator queues", () => {
     await waitFor(() => expect(resolveIssue).toHaveBeenCalledWith("crit", "Backup generator running"));
     fireEvent.click(screen.getByRole("button", { name: "Escalate to PMCM" }));
     expect(escalateIssue).toHaveBeenCalledWith("crit", "critical", "Generator down");
+  });
+
+  it("lets the ingress and egress staff log an asset return with who it belongs to, and lists what was logged (UAT 10.4)", async () => {
+    const logClearance = vi.fn(async () => true);
+    const actions = { busy: false, error: null, supplierBusy: false, supplierError: null, updateAttendance: vi.fn(), verifySupplier: vi.fn(), reportSupplierStatus: vi.fn(), resolveIssue: vi.fn(), escalateIssue: vi.fn(), logClearance };
+    const logs = [{ id: "c1", eventId: "evt_1", kind: "venue_clearance", item: "Main Hall", belongsTo: "", status: "cleared", notes: "", handledBy: "Ina Dizon", handledByRole: "Ingress and Egress Assistant", createdAt: "2026-10-01T14:00:00.000Z" }];
+    render(<CoordinatorClearanceLog roleView={roleView({ role: "Ingress and Egress Assistant", clearanceLogs: logs }) as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
+    expect(screen.getByText(/Ina Dizon \(Ingress and Egress Assistant\)/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Item"), { target: { value: "Raffle prizes" } });
+    fireEvent.change(screen.getByLabelText("Belongs to"), { target: { value: "Client" } });
+    fireEvent.click(screen.getByRole("button", { name: "Damaged" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log it" }));
+    await waitFor(() => expect(logClearance).toHaveBeenCalledWith({ kind: "asset_return", item: "Raffle prizes", status: "damaged", belongsTo: "Client" }));
+    // A venue area has its own statuses and no owner.
+    fireEvent.click(screen.getByRole("button", { name: "Venue area" }));
+    expect(screen.queryByLabelText("Belongs to")).toBeNull();
+    expect(screen.getByRole("button", { name: "Needs follow-up" })).toBeTruthy();
+  });
+
+  it("shows the door attendance roster to the ingress and egress staff but not to the operator, who has it in operator controls", () => {
+    const actions = { busy: false, error: null, updateAttendance: vi.fn() } as unknown as CoordinatorOperatorActionsModel;
+    const ingress = roleView({ role: "Ingress and Egress Assistant", canMarkDelegatedAttendance: true, coordinatorAssignments: [me, { ...sam, attendanceStatus: "present", attendanceMarkedBy: "Marco Santos" }] });
+    render(<CoordinatorDoorAttendance roleView={ingress as never} operatorActions={actions} />);
+    expect(screen.getByText("Coordinators arriving")).toBeTruthy();
+    expect(screen.getByText(/by Marco Santos/)).toBeTruthy();
+    cleanup();
+    render(<CoordinatorDoorAttendance roleView={{ ...ingress, isDesignatedOperator: true } as never} operatorActions={actions} />);
+    expect(screen.queryByText("Coordinators arriving")).toBeNull();
   });
 
   it("groups tasks by where they stand, blocked first", () => {

@@ -5,6 +5,7 @@ import type {
   CreateEventTaskReassignmentInput,
   CreateUrgentIssueInput,
   EscalateLiveOpsInput,
+  LogEventClearanceInput,
   CoordinatorAssignmentAcknowledgementInput,
   DecideEventTaskReassignmentInput,
   UpdateCoordinatorAttendanceInput,
@@ -155,6 +156,11 @@ export async function resolveIssueAndRefreshRoleView(input: { session: EventSess
 
 export async function escalateIssueAndRefreshRoleView(input: { session: EventSession; eventId: string; issueId: string; input: EscalateLiveOpsInput }) {
   await coordinatorsRepository.escalateUrgentIssue(input.eventId, input.issueId, input.input);
+  return loadCoordinatorRoleView(input.session, input.eventId);
+}
+
+export async function logClearanceAndRefreshRoleView(input: { session: EventSession; eventId: string; input: LogEventClearanceInput }) {
+  await coordinatorsRepository.logClearance(input.eventId, input.input);
   return loadCoordinatorRoleView(input.session, input.eventId);
 }
 
