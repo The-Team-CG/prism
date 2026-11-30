@@ -298,7 +298,7 @@ describe("coordinator queues", () => {
     renderRoleData(roleView({ urgentIssues: issues }), {}, "issues");
     expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Escalate to PMCM" })).toBeNull();
-    expect(screen.getByText("You report issues; the event day operator resolves or escalates them.")).toBeTruthy();
+    expect(screen.getByText(/You report issues and can take one in your role; the event day operator resolves or escalates them/)).toBeTruthy();
     cleanup();
 
     const resolveIssue = vi.fn(async () => undefined);
@@ -340,6 +340,23 @@ describe("coordinator queues", () => {
     cleanup();
     render(<CoordinatorDoorAttendance roleView={{ ...ingress, isDesignatedOperator: true } as never} operatorActions={actions} />);
     expect(screen.queryByText("Coordinators arriving")).toBeNull();
+  });
+
+  it("lists every issue, and offers to take only an open one in the coordinator's own role (UAT 10.3)", async () => {
+    const takeIssue = vi.fn(async () => undefined);
+    renderRoleData(roleView({
+      urgentIssues: [
+        issue({ id: "mine", title: "Aisle blocked", ownerRole: "Floor Director", ownerName: "" }),
+        issue({ id: "stage", title: "Mic feedback", ownerRole: "Stage Director", ownerName: "Sam Cruz" }),
+        issue({ id: "taken", title: "Spill at table 4", ownerRole: "Floor Director", ownerName: "Marco Santos" }),
+      ],
+    }), { operator: { takeIssue } }, "issues");
+    expect(screen.getByText("Mic feedback")).toBeTruthy();
+    const takes = screen.getAllByRole("button", { name: "I'm handling this" });
+    expect(takes).toHaveLength(1);
+    fireEvent.click(takes[0]);
+    await waitFor(() => expect(takeIssue).toHaveBeenCalledWith("mine"));
+    expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
   });
 
   it("groups tasks by where they stand, blocked first", () => {

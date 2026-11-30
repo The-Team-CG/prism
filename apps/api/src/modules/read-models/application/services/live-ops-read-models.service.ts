@@ -199,13 +199,12 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     );
   }
 
-  private visibleUrgentIssues(issues: Awaited<ReturnType<EventReadModelQueries['liveOpsForEvent']>>['urgentIssues'], assignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null, designatedOperator: boolean) {
-    if (!assignment || designatedOperator) return issues;
-    return issues.filter((issue) => {
-      const roleMatches = Boolean(issue.ownerRole?.trim()) && this.eventAccessPolicyService.sameText(issue.ownerRole, assignment.role);
-      const ownerMatches = Boolean(issue.ownerName?.trim()) && this.eventAccessPolicyService.sameText(issue.ownerName, assignment.coordinatorName);
-      return roleMatches || ownerMatches;
-    });
+  /**
+   * UAT 10.2 and 10.3: every coordinator on the event sees all of its issues, so nothing is reported twice and anyone
+   * can see what is open. Acting on them follows the hierarchy in live-ops commands.
+   */
+  private visibleUrgentIssues(issues: Awaited<ReturnType<EventReadModelQueries['liveOpsForEvent']>>['urgentIssues'], _assignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null, _designatedOperator: boolean) {
+    return issues;
   }
 
   private mapReassignmentRequest(request: ReassignmentQueryRow) {

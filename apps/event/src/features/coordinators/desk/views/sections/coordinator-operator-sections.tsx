@@ -56,6 +56,8 @@ export type CoordinatorOperatorActionsModel = {
   reportSupplierStatus: (requestId: string, status: "arrived" | "set_up_ready" | "done_leaving", note?: string) => void;
   resolveIssue: (issueId: string, resolution: string) => Promise<void>;
   logClearance: (input: LogEventClearanceInput) => Promise<boolean>;
+  /** UAT 10.3: a coordinator takes an open issue in their own role. */
+  takeIssue: (issueId: string) => Promise<void>;
   escalateIssue: (issueId: string, severity: string, title: string) => Promise<void>;
 };
 

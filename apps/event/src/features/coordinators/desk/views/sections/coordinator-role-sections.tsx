@@ -20,7 +20,7 @@ import {
 import { recordedAttendanceLabel, type CoordinatorAttendanceChoice } from "../../model/coordinators-desk-rules";
 import { isOpenIssue, isOpenTask, issueTone, openIssues } from "../../model/coordinator-shift";
 import type { CoordinatorRole, PrismCoordinatorRoleView } from "@prism/types";
-import { coordinatorRoleLabel } from "@prism/types";
+import { canonicalCoordinatorRole, coordinatorRoleLabel } from "@prism/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { FIELD_AREA, FIELD_INPUT, FIELD_LABEL, FORM_ALERT, FORM_SUBMIT } from "./coordinator-view-primitives";
 import { LoadingState } from "@prism/ui/components/loading-state";
@@ -388,7 +388,20 @@ function IssueRow({ issue }: { issue: Issue }) {
   );
 }
 
-function IssueList({ label, issues, operator = null }: { label: string; issues: Issue[]; operator?: CoordinatorOperatorActionsModel | null }) {
+/** UAT 10.3: an open issue in the coordinator's own role that is not already theirs can be taken. */
+function canTakeIssue(issue: Issue, roleView: PrismCoordinatorRoleView) {
+  if (roleView.isDesignatedOperator || !isOpenIssue(issue) || !issue.ownerRole?.trim()) return false;
+  const sameRole = (canonicalCoordinatorRole(issue.ownerRole) ?? issue.ownerRole).toLowerCase() === (canonicalCoordinatorRole(roleView.role) ?? roleView.role).toLowerCase();
+  return sameRole && issue.ownerName?.trim().toLowerCase() !== roleView.assignment.coordinatorName.trim().toLowerCase();
+}
+
+function IssueList({ label, issues, operator = null, taker = null }: {
+  label: string;
+  issues: Issue[];
+  operator?: CoordinatorOperatorActionsModel | null;
+  /** A coordinator who is not the operator: may take open issues in their own role. */
+  taker?: { roleView: PrismCoordinatorRoleView; actions: CoordinatorOperatorActionsModel } | null;
+}) {
   return (
     <section aria-label={label} className="grid max-w-3xl lg:max-w-none gap-1.5">
       <h2 className="px-1 text-xs font-semibold text-muted-foreground">{label} · {issues.length}</h2>
@@ -402,6 +415,12 @@ function IssueList({ label, issues, operator = null }: { label: string; issues: 
                 <button type="button" disabled={operator.busy} onClick={() => void operator.escalateIssue(issue.id, issue.severity, issue.title)} className="h-10 rounded-md bg-danger-soft px-3 text-xs font-semibold text-danger disabled:opacity-60">
                   Escalate to PMCM
                 </button>
+              </li>
+            ) : null}
+            {taker && canTakeIssue(issue, taker.roleView) ? (
+              <li aria-label={`Actions for ${issue.title}`} className="flex flex-wrap items-center gap-2 px-4 py-3">
+                <Button type="button" size="sm" disabled={taker.actions.busy} onClick={() => void taker.actions.takeIssue(issue.id)}>I&apos;m handling this</Button>
+                <span className="text-xs text-muted-foreground">It is in your role. The event day operator resolves it.</span>
               </li>
             ) : null}
           </Fragment>
@@ -419,13 +438,16 @@ function CoordinatorIssuesPage({ roleView, registrationRole, operatorActions }: 
   const open = openIssues(roleView.urgentIssues);
   const resolved = roleView.urgentIssues.filter((issue) => !isOpenIssue(issue));
   const operator = roleView.isDesignatedOperator ? operatorActions : null;
+  const taker = operator ? null : { roleView, actions: operatorActions };
   return (
     <div className="grid gap-4">
       <p className="max-w-3xl lg:max-w-none px-1 text-xs text-muted-foreground">
-        {operator ? "You are the event day operator: resolve each issue with a note, or escalate it to PMCM." : "You report issues; the event day operator resolves or escalates them."}
+        {operator
+          ? "You are the event day operator: resolve each issue with a note, or escalate it to PMCM."
+          : "Every issue on the event is listed. You report issues and can take one in your role; the event day operator resolves or escalates them."}
       </p>
-      {operator?.error ? <p role="alert" className="max-w-3xl lg:max-w-none px-1 text-sm text-destructive">{operator.error}</p> : null}
-      {open.length ? <IssueList label="Open issues" issues={open} operator={operator} /> : (
+      {operatorActions.error ? <p role="alert" className="max-w-3xl lg:max-w-none px-1 text-sm text-destructive">{operatorActions.error}</p> : null}
+      {open.length ? <IssueList label="Open issues" issues={open} operator={operator} taker={taker} /> : (
         <CoordinatorEmpty icon={CheckCircle2} title="No open issues">Report one whenever something goes wrong on the day. PMCM sees it straight away.</CoordinatorEmpty>
       )}
       {resolved.length ? <IssueList label="Resolved" issues={resolved} /> : null}

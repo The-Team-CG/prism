@@ -154,6 +154,11 @@ export async function resolveIssueAndRefreshRoleView(input: { session: EventSess
   return loadCoordinatorRoleView(input.session, input.eventId);
 }
 
+export async function takeIssueAndRefreshRoleView(input: { session: EventSession; eventId: string; issueId: string; ownerName: string }) {
+  await coordinatorsRepository.updateUrgentIssue(input.eventId, input.issueId, { status: "assigned", ownerName: input.ownerName });
+  return loadCoordinatorRoleView(input.session, input.eventId);
+}
+
 export async function escalateIssueAndRefreshRoleView(input: { session: EventSession; eventId: string; issueId: string; input: EscalateLiveOpsInput }) {
   await coordinatorsRepository.escalateUrgentIssue(input.eventId, input.issueId, input.input);
   return loadCoordinatorRoleView(input.session, input.eventId);

@@ -409,7 +409,7 @@ describe('EventLiveOpsCommandService event scoping', () => {
       ? service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Fixed the cable' }, coordinatorActor())
       : service.escalateUrgentIssue('evt_sample_ayala', 'issue_1', { notes: 'Needs PMCM' }, coordinatorActor());
 
-    await expect(action).rejects.toThrow('Coordinators report issues; the event day operator or PMCM resolves or escalates them');
+    await expect(action).rejects.toThrow(/the event day operator or PMCM resolves or escalates them/);
     expect(liveOperationsService.updateUrgentIssue).not.toHaveBeenCalled();
     expect(liveOperationsService.escalateUrgentIssue).not.toHaveBeenCalled();
 
@@ -417,6 +417,26 @@ describe('EventLiveOpsCommandService event scoping', () => {
     if (operation === 'update') await service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Fixed the cable' }, coordinatorActor());
     else await service.escalateUrgentIssue('evt_sample_ayala', 'issue_1', { notes: 'Needs PMCM' }, coordinatorActor());
     expect(operation === 'update' ? liveOperationsService.updateUrgentIssue : liveOperationsService.escalateUrgentIssue).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a coordinator take an open issue in their own role, and nothing else (UAT 10.3)', async () => {
+    const { service, liveOperationsService, prisma } = createService(coordinatorAssignmentRow());
+    prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample_ayala' } as never);
+    const me = coordinatorAssignmentRow().coordinatorName;
+    const role = coordinatorAssignmentRow().role;
+
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: role, status: 'open' } as never);
+    await service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, coordinatorActor());
+    expect(liveOperationsService.updateUrgentIssue).toHaveBeenCalledWith('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, expect.anything());
+
+    // Not another role's issue, not for someone else, and not a resolve.
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: 'Stage Director', status: 'open' } as never);
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_2', { status: 'assigned', ownerName: me }, coordinatorActor())).rejects.toThrow('You can take only issues in your own role');
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: 'Someone Else' }, coordinatorActor())).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Done', ownerName: me }, coordinatorActor())).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: role, status: 'resolved' } as never);
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, coordinatorActor())).rejects.toThrow('This issue is already closed');
+    expect(liveOperationsService.updateUrgentIssue).toHaveBeenCalledTimes(1);
   });
 
   it('does not let a coordinator reassign an urgent issue through update or escalation fields', async () => {
