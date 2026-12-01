@@ -309,6 +309,8 @@ describe("event-dashboard-routing", () => {
       "/dashboard/team/archived",
       "/dashboard/team/availability",
       "/dashboard/suppliers/sup_1",
+      "/dashboard/finance/clients",
+      "/dashboard/finance/suppliers",
       "/dashboard/events/upcoming",
       "/dashboard/events/evt-1/registration",
       "/dashboard/events/evt-1/decision-log",

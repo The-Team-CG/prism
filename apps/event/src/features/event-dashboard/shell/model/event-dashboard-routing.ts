@@ -130,7 +130,7 @@ export const SECTION_ROUTE_ITEMS: Record<string, Record<string, string>> = {
     availability: "team-availability",
     archived: "team-archived",
   },
-  finance: { receipts: "finance-receipts", "payment-details": "finance-payment-details" },
+  finance: { clients: "finance-clients", suppliers: "finance-suppliers", receipts: "finance-receipts", "payment-details": "finance-payment-details" },
 };
 
 export const SIDEBAR_STATIC_ROUTES: Record<string, string> = {
@@ -160,6 +160,8 @@ export const SIDEBAR_STATIC_ROUTES: Record<string, string> = {
   "team-all": "/dashboard/team",
   "team-availability": "/dashboard/team/availability",
   "team-archived": "/dashboard/team/archived",
+  "finance-clients": "/dashboard/finance/clients",
+  "finance-suppliers": "/dashboard/finance/suppliers",
   "finance-receipts": "/dashboard/finance/receipts",
   "finance-payment-details": "/dashboard/finance/payment-details",
 };
@@ -266,7 +268,7 @@ export function routeStateForSidebarItem(id: string): RouteState | undefined {
 }
 
 export function activeSidebarItemFromRoute(routeState: RouteState): string | undefined {
-  // Receipts and payment details are Finance tabs, not tied to an event: Finance stays lit even if an event was selected before.
+  // Finance's tabs are not tied to an event: Finance stays lit even if an event was selected before.
   const financeItem = routeState.section === "finance" && routeState.view ? SECTION_ROUTE_ITEMS.finance[routeState.view] : undefined;
   if (financeItem) return "finance";
   const eventScopedItem = EVENT_SCOPED_SIDEBAR_ITEM[routeState.section];

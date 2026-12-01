@@ -7,8 +7,8 @@ export type FinanceTabId = "todo" | "clients" | "suppliers" | "receipts" | "paym
 
 const TABS: Array<{ id: FinanceTabId; label: string; href: string }> = [
   { id: "todo", label: "To do", href: "/dashboard/finance" },
-  { id: "clients", label: "Clients", href: "/dashboard/finance?part=clients" },
-  { id: "suppliers", label: "Suppliers", href: "/dashboard/finance?part=suppliers" },
+  { id: "clients", label: "Clients", href: "/dashboard/finance/clients" },
+  { id: "suppliers", label: "Suppliers", href: "/dashboard/finance/suppliers" },
   { id: "receipts", label: "Receipts", href: "/dashboard/finance/receipts" },
   { id: "payment-details", label: "Payment details", href: "/dashboard/finance/payment-details" },
 ];
