@@ -140,7 +140,7 @@ export class RegistrationPlatformService implements RegistrationPlatformReader {
           throw new BadRequestException(`Invalid registration platform transition: ${existing.status} to ${input.status}`);
         }
         if (input.status === 'live' && !(input.supplierId ?? existing.supplierId)) {
-          throw new BadRequestException('A selected Digital Registration supplier is required before going live');
+          throw new BadRequestException('A selected Registration & Kiosks supplier is required before going live');
         }
       },
       validateStateInTransaction: async (transactionContext) => {
@@ -192,7 +192,7 @@ export class RegistrationPlatformService implements RegistrationPlatformReader {
     });
   }
 
-  /** PMCM tracks the Digital Registration supplier's setup sub-ticket: not_requested → requested → confirmed. */
+  /** PMCM tracks the Registration & Kiosks supplier's setup sub-ticket: not_requested → requested → confirmed. */
   async updateSetupConfirmation(eventId: string, input: UpdateRegistrationPlatformSetupInput, actor: ResolvedEventOpsActor): Promise<OpsRegistrationPlatform> {
     const existing = await this.prisma.opsRegistrationPlatform.findUnique({ where: { eventId } });
     if (!existing) throw new NotFoundException('Registration platform not configured for this event');
@@ -308,16 +308,16 @@ export class RegistrationPlatformService implements RegistrationPlatformReader {
     transaction?: PrismTransactionContext,
     requireActiveCategory = false,
   ): Promise<void> {
-    if (!supplierId) throw new BadRequestException('A selected Digital Registration supplier is required');
+    if (!supplierId) throw new BadRequestException('A selected Registration & Kiosks supplier is required');
     const supplier = await this.supplierReferences.findRegistrationSupplier(eventId, supplierId, transaction);
     if (!supplier || !supplier.registrationCategory) {
-      throw new BadRequestException('Supplier must belong to the Digital Registration category');
+      throw new BadRequestException('Supplier must belong to the Registration & Kiosks category');
     }
     if (requireActiveCategory && !supplier.categoryActive) {
-      throw new BadRequestException('Supplier must belong to an active Digital Registration category');
+      throw new BadRequestException('Supplier must belong to an active Registration & Kiosks category');
     }
     if (!supplier.selectedForEvent) {
-      throw new BadRequestException('Supplier must be selected for Digital Registration on this event');
+      throw new BadRequestException('Supplier must be selected for Registration & Kiosks on this event');
     }
   }
 
