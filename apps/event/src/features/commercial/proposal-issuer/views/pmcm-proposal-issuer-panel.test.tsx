@@ -3,18 +3,54 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PmcmProposalIssuerPanel } from "./pmcm-proposal-issuer-panel";
 
-const repo = vi.hoisted(() => ({ latest: vi.fn(), createEstimate: vi.fn(), issue: vi.fn(), draftWording: vi.fn(), selectedQuoteLines: vi.fn(async (): Promise<unknown[]> => []), previousEstimates: vi.fn(async (): Promise<unknown[]> => []) }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const repo = vi.hoisted(() => ({ latest: vi.fn(), draftSource: vi.fn(), openConversation: vi.fn(), createEstimate: vi.fn(), issue: vi.fn(), draftWording: vi.fn(), selectedQuoteLines: vi.fn(async (): Promise<unknown[]> => []), previousEstimates: vi.fn(async (): Promise<unknown[]> => []) }));
 vi.mock("../data/proposal-issuer-repository", () => ({ proposalIssuerRepository: repo }));
 
 afterEach(cleanup);
 
 beforeEach(() => {
   repo.latest.mockResolvedValue({ proposal: null });
+  repo.draftSource.mockResolvedValue({ draft: null });
   repo.createEstimate.mockResolvedValue({ id: "est_1" });
   repo.issue.mockResolvedValue({ versionNumber: 1 });
 });
 
 describe("PmcmProposalIssuerPanel", () => {
+  it("starts the next version from the last one, and previews it as the client reads it, without item prices", async () => {
+    repo.latest.mockResolvedValue({ proposal: { id: "p2", eventId: "evt_1", versionNumber: 2, title: "Gala package", summary: "Executive Summary\nA warm evening.", totalAmount: 130000, alternativeTotalAmount: null, revisionNote: "", issuedAt: "2026-11-20T00:00:00.000Z", clientStatus: "revision_requested", decider: { name: "Ana", isYou: false }, packages: [] } });
+    repo.draftSource.mockResolvedValue({ draft: {
+      versionNumber: 2, title: "Gala package", summary: "Executive Summary\nA warm evening.", budgetAmount: 150000, notes: "Margin 15%", optionB: null, packageOverrideReason: null,
+      lines: [{ category: "Venue", description: "Ballroom", quantity: 1, unitAmount: 100000 }, { category: "Styling", description: "Centerpieces", quantity: 20, unitAmount: 1500 }],
+    } });
+    render(<PmcmProposalIssuerPanel eventId="evt_1" />);
+
+    expect(await screen.findByText("Starts from version 2. Change what the client asked for, then issue.")).toBeTruthy();
+    expect((screen.getByLabelText("Line 2 description") as HTMLInputElement).value).toBe("Centerpieces");
+    expect((screen.getByLabelText("Client budget (PHP)") as HTMLInputElement).value).toBe("150000");
+    expect((screen.getByLabelText("Proposal title") as HTMLInputElement).value).toBe("Gala package");
+    expect(within(screen.getByRole("list", { name: "Subtotals by category" })).getByText("₱30,000")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview as client" }));
+    const preview = await screen.findByRole("article", { name: "Proposal" });
+    expect(within(preview).getByRole("heading", { name: "Executive Summary" })).toBeTruthy();
+    expect(within(preview).getByText("× 20")).toBeTruthy();
+    expect(within(preview).getByText("₱130,000")).toBeTruthy();
+    // The unit price PMCM typed (₱1,500 a centerpiece) is never shown to the client.
+    expect(within(preview).queryByText(/1,500/)).toBeNull();
+  });
+
+  it("opens the event's proposal conversation with the client in Messages", async () => {
+    repo.latest.mockResolvedValue({ proposal: { id: "p1", eventId: "evt_1", versionNumber: 1, title: "Gala package", summary: "", totalAmount: 100000, alternativeTotalAmount: null, revisionNote: "", issuedAt: "2026-11-20T00:00:00.000Z", clientStatus: "pending", decider: { name: "Ana", isYou: false }, packages: [] } });
+    repo.openConversation.mockResolvedValue({ threadId: "thread_proposal" });
+    render(<PmcmProposalIssuerPanel eventId="evt_1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Message the client" }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/messages.*thread_proposal/)));
+    expect(repo.openConversation).toHaveBeenCalledWith("evt_1");
+  });
+
   it("consolidates selected supplier quotes and a returning client's previous estimate into the lines", async () => {
     repo.selectedQuoteLines.mockResolvedValue([{ category: "Production", description: "SoundLine quote", quantity: 1, unitAmount: 85000 }]);
     repo.previousEstimates.mockResolvedValue([{ eventId: "evt_0", eventName: "Gala 2025", eventDate: "2025-12-01", totalAmount: 120000, lines: [{ category: "Venue", description: "Ballroom", quantity: 1, unitAmount: 120000 }] }]);

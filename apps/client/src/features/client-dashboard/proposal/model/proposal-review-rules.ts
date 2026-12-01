@@ -4,10 +4,12 @@ export const CLIENT_PROPOSAL_REVISION_CAP = 3;
 
 type PendingProposalDecision = {
   eventId: string;
-  documentId: string;
+  proposalId: string;
   action: ReviewEventProposalInput["action"];
   revisionNote: string;
   revisionAreas: ProposalRevisionArea[];
+  /** The package approved, when the proposal offers Option A and B. */
+  option?: "A" | "B";
   key: string;
 };
 
@@ -35,14 +37,10 @@ export function retainProposalDecisionKey(
 ): PendingProposalDecision {
   const revisionNote = input.action === "request_revision" ? input.revisionNote.trim() : "";
   const revisionAreas = input.action === "request_revision" ? [...new Set(input.revisionAreas)].sort() : [];
-  if (previous && previous.eventId === input.eventId && previous.documentId === input.documentId &&
-    previous.action === input.action && previous.revisionNote === revisionNote &&
+  if (previous && previous.eventId === input.eventId && previous.proposalId === input.proposalId &&
+    previous.action === input.action && previous.option === input.option && previous.revisionNote === revisionNote &&
     previous.revisionAreas.join(",") === revisionAreas.join(",")) return previous;
   return { ...input, revisionNote, revisionAreas, key: createKey() };
-}
-
-export function proposalPackageReady(input: { briefing?: unknown; billing?: unknown; proposalIssued?: boolean }) {
-  return Boolean(input.proposalIssued);
 }
 
 export function proposalClientStatus(event: PrismEvent) {
