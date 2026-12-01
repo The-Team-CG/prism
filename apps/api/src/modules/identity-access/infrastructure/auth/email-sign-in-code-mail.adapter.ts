@@ -1,21 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { MAIL_TRANSPORT, type MailTransport } from '@prism/kernel/mail';
+import { MAIL_TRANSPORT, type MailContent, type MailTransport } from '@prism/kernel/mail';
 import { EMAIL_SIGN_IN_CODE_TTL_MINUTES } from '@prism/types';
 import type { EmailSignInCodeDeliveryPort } from '../../contracts/email-sign-in-code-delivery.port';
-import { escapeHtml } from './password-reset-mail.adapter';
 
 /** The subject leads with the code so it shows in the inbox list and phone notifications. */
-export function emailSignInCodeEmail(code: string, portalName: string) {
-  const subject = `${code} is your P.R.I.S.M sign-in code`;
-  const expiry = `It works for ${EMAIL_SIGN_IN_CODE_TTL_MINUTES} minutes and only once. If you didn't try to sign in, ignore this email; your account stays safe.`;
-  const text = [`Your P.R.I.S.M ${portalName} sign-in code is ${code}.`, '', expiry].join('\n');
-  const html = [
-    `<p>Your P.R.I.S.M ${escapeHtml(portalName)} sign-in code is:</p>`,
-    `<p style="font-size:28px;font-weight:700;letter-spacing:6px">${escapeHtml(code)}</p>`,
-    `<p>${escapeHtml(expiry)}</p>`,
-  ].join('');
-  return { subject, text, html };
+export function emailSignInCodeEmail(code: string, portalName: string): { subject: string; content: MailContent } {
+  return {
+    subject: `${code} is your P.R.I.S.M sign-in code`,
+    content: {
+      preview: `Your ${portalName} sign-in code is ${code}.`,
+      heading: 'Your sign-in code',
+      body: [`Enter this code to sign in to the P.R.I.S.M ${portalName}.`],
+      code,
+      footnote: `It works for ${EMAIL_SIGN_IN_CODE_TTL_MINUTES} minutes and only once. If you didn't try to sign in, ignore this email; your account stays safe.`,
+    },
+  };
 }
 
 @Injectable()

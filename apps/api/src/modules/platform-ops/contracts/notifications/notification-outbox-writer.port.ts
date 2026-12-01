@@ -6,7 +6,7 @@ export function eventSectionAction(eventId: string, section: NotificationEventSe
   return { kind: 'event_section', eventId, section };
 }
 
-export type NotificationOutboxChannel = 'email' | 'viber' | 'zoom' | 'canva' | 'storage' | 'ai';
+export type NotificationOutboxChannel = 'email' | 'viber' | 'in_app' | 'canva' | 'storage' | 'ai';
 
 export interface NotificationOutboxWriteInput {
   eventId?: string;

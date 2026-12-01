@@ -1,5 +1,5 @@
 import { resendEmailAcceptedSchema as resendAcceptedSchema } from '@prism/types';
-import type { MailMessage, MailSendResult, MailTransport } from './mail-transport.port';
+import type { MailProvider, MailSendResult, RenderedMail } from './mail-transport.port';
 
 export const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -8,10 +8,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * Resend over its HTTP API (no SDK). The Idempotency-Key header carries the message key, so a retry
  * after an uncertain timeout cannot send twice. Errors never include the key, the body or the recipient.
  */
-export class ResendMailTransport implements MailTransport {
+export class ResendMailTransport implements MailProvider {
   constructor(private readonly options: { apiKey: string; from: string }) {}
 
-  async send(message: MailMessage): Promise<MailSendResult> {
+  async send(message: RenderedMail): Promise<MailSendResult> {
     let response: Response;
     try {
       response = await fetch(RESEND_EMAILS_URL, {

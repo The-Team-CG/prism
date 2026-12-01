@@ -4,6 +4,7 @@ import { NotificationOutboxService } from './notification-outbox.service';
 import { processNotificationQueue } from './notification-delivery-worker';
 import { resolveNotificationRecipients } from './notification-recipient-resolver';
 import { MailNotificationDeliveryAdapter } from '../../infrastructure/notifications/mail-notification-delivery.adapter';
+import { ChannelNotificationDeliveryAdapter } from '../../infrastructure/notifications/channel-notification-delivery.adapter';
 import { NotificationRecipientDeliveryService } from './notification-recipient-delivery.service';
 
 function recipientStore() {
@@ -27,6 +28,7 @@ const recipientLookups = {
   findEventNotificationContact: async (eventId: string) => (eventId === 'evt_1'
     ? { eventName: 'Gala', clientEmail: 'client@example.test' }
     : { eventName: 'Quiet', clientEmail: null }),
+  findApprovedRoleByEmail: async (email: string) => (email.startsWith('admin') ? 'pmcm-admin' : null),
 };
 
 describe('resolveNotificationRecipients', () => {
@@ -41,6 +43,21 @@ describe('resolveNotificationRecipients', () => {
     ['an unknown label', 'Jane Supplier', null, { status: 'failed', reason: "Recipient 'Jane Supplier' is not an email address or a known role" }],
   ])('resolves %s', async (_name, recipient, eventId, expected) => {
     await expect(resolveNotificationRecipients(recipient, eventId, recipientLookups)).resolves.toEqual(expected);
+  });
+});
+
+describe('in-app notices', () => {
+  it('records the notice for each recipient\'s notifications and sends no email', async () => {
+    const send = vi.fn<MailTransport['send']>();
+    const store = recipientStore();
+    const mail = new MailNotificationDeliveryAdapter({ send }, recipientLookups as never, store.service);
+    const channels = new ChannelNotificationDeliveryAdapter(mail, {} as never, recipientLookups as never, store.service);
+
+    await expect(channels.deliver({ idempotencyKey: 'not_inapp', channel: 'in_app', eventId: 'evt_1', recipient: 'PMCM Admin', message: 'Client added a floorplan note' }))
+      .resolves.toMatchObject({ status: 'accepted' });
+
+    expect(send).not.toHaveBeenCalled();
+    expect(store.rows.map((row) => [row.recipient, row.status])).toEqual([['admin-a@example.test', 'accepted'], ['admin-b@example.test', 'accepted']]);
   });
 });
 
@@ -61,10 +78,9 @@ describe('MailNotificationDeliveryAdapter', () => {
     const { mail, adapter: delivery } = adapter();
     await expect(delivery.deliver({ idempotencyKey: 'not_1', channel: 'email', eventId: 'evt_1', recipient: 'PMCM Admin', message: 'A <b>note</b>' }))
       .resolves.toEqual({ status: 'accepted', receipt: 'msg_1,msg_1' });
-    // The subject says what happened and names the event; the HTML body escapes the message.
+    // The subject says what happened and names the event; the email body leads with the same sentence.
     expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: 'not_1:admin-a@example.test', subject: 'P.R.I.S.M: A <b>note</b> (Gala)' }));
-    expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: 'not_1:admin-b@example.test', text: 'A <b>note</b>', html: expect.stringContaining('A &lt;b&gt;note&lt;/b&gt;') }));
-    expect(mail.send.mock.calls.every(([message]) => !String(message.html).includes('<b>'))).toBe(true);
+    expect(mail.send).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: 'not_1:admin-b@example.test', content: expect.objectContaining({ heading: 'A <b>note</b>', context: 'Gala' }) }));
   });
 
   it('keeps the original recipients across a retry and does not resend provider-accepted mail', async () => {
@@ -165,7 +181,7 @@ describe('processNotificationQueue with mail delivery', () => {
         ? { status: 'accepted' as const, receipt: 'email_a' }
         : { status: 'retryable_failure' as const })),
     };
-    const contacts = { findApprovedPmcmAdminEmails: async () => ['admin-a@example.test', 'admin-b@example.test'] };
+    const contacts = { findApprovedPmcmAdminEmails: async () => ['admin-a@example.test', 'admin-b@example.test'], findApprovedRoleByEmail: async () => 'pmcm-admin' };
     const store = recipientStore();
     const delivery = new MailNotificationDeliveryAdapter(mail, contacts as never, store.service);
 

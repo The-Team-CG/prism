@@ -178,3 +178,27 @@ describe('the notification center', () => {
     window.location.hash = '';
   });
 });
+
+describe('PMCM end-of-day recap (UAT 7.5)', () => {
+  it('lets a PMCM admin email themselves today\'s recap from notification settings, and shows coordinators no recap', async () => {
+    const actions = actionsFor({ items: [], unread: 0, hasMore: false });
+    vi.doMock('../data/notification-preferences-repository', () => ({ notificationPreferencesRepository: actions }));
+    const sendNow = vi.fn(async () => ({ status: 'queued' as const, day: TODAY, actions: 3, recipient: 'myra@pmcm.test' }));
+    vi.doMock('../data/end-of-day-recap-repository', () => ({ endOfDayRecapRepository: { sendNow } }));
+    vi.doMock('@prism/portal-query', () => ({ useInvalidate: () => vi.fn() }));
+    vi.doMock('../data/event-notifications-unread-resource', () => ({ eventUnreadNotices: {} }));
+    const { AccountNotificationsView } = await import('./account-notifications-view');
+
+    window.location.hash = '#notification-settings';
+    const coordinator = render(<AccountNotificationsView role="coordinator" />);
+    expect(await screen.findByRole('dialog', { name: 'Notification settings' })).toBeTruthy();
+    expect(screen.queryByText('End-of-day recap')).toBeNull();
+    coordinator.unmount();
+
+    render(<AccountNotificationsView role="pmcm-admin" />);
+    fireEvent.click(await screen.findByRole('button', { name: "Email me today's recap now" }));
+    expect(await screen.findByText(/Sent to myra@pmcm\.test: 3 updates so far today/)).toBeTruthy();
+    expect(sendNow).toHaveBeenCalledOnce();
+    window.location.hash = '';
+  });
+});

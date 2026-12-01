@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Bell, CheckCheck, Settings2 } from "lucide-react";
 import { manilaDateKey } from "../format-date";
 import { Button } from "../components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../components/ui/sheet";
+import { DetailsPanel } from "../overlay";
 import { Skeleton } from "../components/ui/skeleton";
 import { NotificationPreferencesPanel, type NotificationPreferencesActions } from "../notification-preferences";
 import { PrismEmptyLine, PrismSection, PrismSectionGroupLabel } from "../page-blocks";
@@ -94,18 +94,12 @@ function InboxBody({ vm, linkFor }: RowProps) {
   );
 }
 
-/** Settings open in a side panel; the old anchors that pointed at the Viber switch open it too. */
-function SettingsSheet({ actions, open, onOpenChange }: { actions: NotificationPreferencesActions; open: boolean; onOpenChange: (open: boolean) => void }) {
+/** Settings open in a details panel; the old anchors that pointed at the Viber switch open it too. */
+function SettingsSheet({ actions, open, onOpenChange, extra }: { actions: NotificationPreferencesActions; open: boolean; onOpenChange: (open: boolean) => void; extra?: ReactNode }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Notification settings</SheetTitle>
-          <SheetDescription>Choose where P.R.I.S.M sends your event updates.</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-4"><NotificationPreferencesPanel actions={actions} /></div>
-      </SheetContent>
-    </Sheet>
+    <DetailsPanel icon={Bell} open={open} onOpenChange={onOpenChange} title="Notification settings" description="Where P.R.I.S.M sends your event updates.">
+      <div className="divide-y divide-border [&>*]:py-4 [&>*:first-child]:pt-0"><NotificationPreferencesPanel actions={actions} bare />{extra}</div>
+    </DetailsPanel>
   );
 }
 
@@ -124,12 +118,14 @@ const SETTINGS_ANCHOR = /^#(viber|notification)-settings$/;
  * Notifications for one account, the same on every portal: what is waiting on the reader first, then every notice by
  * day with its event, an unread dot and a link to the item. Channel settings sit in a side panel.
  */
-export function NotificationCenter({ actions, linkFor, onChange }: {
+export function NotificationCenter({ actions, linkFor, onChange, settingsExtra }: {
   actions: NoticeActions & NotificationPreferencesActions;
   /** Where each notice opens for this portal's role; null for a notice with no page here. */
   linkFor: (notice: Notice) => NoticeLink | null;
   /** Runs after the reader reads or acknowledges, so a navigation badge can read again. */
   onChange?: () => void;
+  /** Role-specific settings under the channel settings, such as PMCM's end-of-day recap. */
+  settingsExtra?: ReactNode;
 }) {
   const vm = useNotificationCenter(actions, onChange);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -148,7 +144,7 @@ export function NotificationCenter({ actions, linkFor, onChange }: {
         <div className="pt-3"><FilterChips vm={vm} /></div>
         <InboxBody vm={vm} linkFor={linkFor} />
       </PrismSection>
-      <SettingsSheet actions={actions} open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <SettingsSheet actions={actions} open={settingsOpen} onOpenChange={setSettingsOpen} extra={settingsExtra} />
     </div>
   );
 }

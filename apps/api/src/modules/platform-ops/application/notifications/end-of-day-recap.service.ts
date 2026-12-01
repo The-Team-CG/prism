@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
+import type { EndOfDayRecapSendResult } from '@prism/types';
 import { ACCOUNT_CONTACT_READ_MODEL, type AccountContactReadModel } from '@prism/contexts/read-models/account-contacts';
 import { NOTIFICATION_OUTBOX_WRITER } from '../../contracts/notifications/notification-ops.tokens';
 import type { NotificationOutboxWriter } from '../../contracts/notifications/notification-outbox-writer.port';
@@ -48,8 +49,8 @@ function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** The recap text. The first sentence becomes the email subject, so it names the day. */
-export function renderEndOfDayRecap(day: string, rows: RecapRow[], eventNames: Record<string, string>): string {
+/** The recap text. The first sentence becomes the email subject, so it names the day; an on-demand recap says "so far". */
+export function renderEndOfDayRecap(day: string, rows: RecapRow[], eventNames: Record<string, string>, soFar = false): string {
   const byCategory = new Map<string, number>();
   const byEvent = new Map<string, number>();
   for (const row of rows) {
@@ -69,7 +70,7 @@ export function renderEndOfDayRecap(day: string, rows: RecapRow[], eventNames: R
     .slice(0, LATEST_ACTIONS)
     .map((row) => `- ${manilaClock(row.createdAt)} ${row.actor}: ${row.action}${row.eventId && eventNames[row.eventId] ? ` (${eventNames[row.eventId]})` : ''}`);
   return [
-    `End-of-day recap for ${day}.`,
+    soFar ? `Recap so far for ${day}.` : `End-of-day recap for ${day}.`,
     `${plural(rows.length, 'update', 'updates')} across ${plural(byEvent.size, 'event', 'events')} today.`,
     `By area: ${areas}.`,
     ...(events.length ? ['', 'Most active events:', ...events] : []),
@@ -93,19 +94,37 @@ export class EndOfDayRecapService {
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly outbox: NotificationOutboxWriter,
   ) {}
 
-  async queueRecap(now = new Date()): Promise<EndOfDayRecapResult> {
-    const day = manilaDayKey(now);
-    const window = recapWindow(day);
-    if (now < window.to) return { status: 'skipped', day, reason: 'before_send_time' };
+  /**
+   * What people did in [from, to), with the names of their events. Automated jobs (the compliance scheduler re-running
+   * checks, upload cleanup) are left out: they would bury the day's real activity.
+   */
+  private async readDay(from: Date, to: Date) {
     const rows = await this.prisma.opsAuditLog.findMany({
-      where: { createdAt: { gte: window.from, lt: window.to } },
+      where: { createdAt: { gte: from, lt: to }, actorRole: { not: 'system' } },
       select: { eventId: true, actor: true, action: true, category: true, createdAt: true },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: MAX_RECAP_ROWS,
     });
-    if (rows.length === 0) return { status: 'skipped', day, reason: 'no_activity' };
     const eventIds = [...new Set(rows.map((row) => row.eventId).filter((id): id is string => Boolean(id)))];
-    const eventNames = eventIds.length ? await this.contacts.findEventNames(eventIds) : {};
+    return { rows, eventNames: eventIds.length ? await this.contacts.findEventNames(eventIds) : {} };
+  }
+
+  /** UAT 7.5: emails one PMCM admin the recap of today from midnight until now, whenever they ask. */
+  async sendNow(recipient: string, now = new Date()): Promise<EndOfDayRecapSendResult> {
+    const day = manilaDayKey(now);
+    const { rows, eventNames } = await this.readDay(recapWindow(day).from, now);
+    if (rows.length === 0) return { status: 'no_activity', day, actions: 0, recipient: '' };
+    const idempotencyKey = `end-of-day-recap:${day}:on-demand:${recipient}:${now.toISOString()}`;
+    await this.outbox.write({ recipient, message: renderEndOfDayRecap(day, rows, eventNames, true), channel: 'email', correlationId: idempotencyKey, idempotencyKey });
+    return { status: 'queued', day, actions: rows.length, recipient };
+  }
+
+  async queueRecap(now = new Date()): Promise<EndOfDayRecapResult> {
+    const day = manilaDayKey(now);
+    const window = recapWindow(day);
+    if (now < window.to) return { status: 'skipped', day, reason: 'before_send_time' };
+    const { rows, eventNames } = await this.readDay(window.from, window.to);
+    if (rows.length === 0) return { status: 'skipped', day, reason: 'no_activity' };
     const idempotencyKey = `end-of-day-recap:${day}`;
     try {
       await this.outbox.write({

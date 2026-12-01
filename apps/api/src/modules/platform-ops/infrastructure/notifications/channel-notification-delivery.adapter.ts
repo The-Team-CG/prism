@@ -11,7 +11,8 @@ import { PRISM_PORTAL_URLS, type PrismPortalUrls } from '@prism/kernel/shared';
 import { conversationNoticeUrl } from './conversation-notice-url';
 
 /**
- * Routes each outbox row by channel: email through the mail adapter, Viber (FR-25) to the recipients who linked Viber
+ * Routes each outbox row by channel: in-app rows are recorded for each recipient's notifications and send nothing,
+ * email goes through the mail adapter, Viber (FR-25) to the recipients who linked Viber
  * and kept it on. A Viber row whose recipients all use email only is skipped, not failed: the email row reaches them.
  * Without a configured bot every row is skipped the same way: Viber is optional, so its absence is not a delivery fault.
  */
@@ -27,6 +28,9 @@ export class ChannelNotificationDeliveryAdapter implements NotificationDeliveryP
   ) {}
 
   deliver(input: Parameters<NotificationDeliveryPort['deliver']>[0]): Promise<NotificationDeliveryResult> {
+    if (input.channel === NotificationChannel.InApp) {
+      return this.recipients.deliver(input.idempotencyKey, () => resolveNotificationRecipients(input.recipient, input.eventId, this.contacts), async () => ({ status: 'accepted', receipt: 'in_app' }));
+    }
     if (input.channel === NotificationChannel.Viber) return this.deliverViber(input);
     return this.mail.deliver(input);
   }

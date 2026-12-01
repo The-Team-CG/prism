@@ -5,7 +5,7 @@ import { PasswordResetMailAdapter } from './password-reset-mail.adapter';
 const resetUrl = 'https://client.example.test/password-reset?token=abc_DEF-123';
 
 describe('PasswordResetMailAdapter', () => {
-  it('sends the reset link with the subject and the expiry notice in both bodies', async () => {
+  it('sends the reset link as the button, with the expiry notice', async () => {
     const transport = { send: vi.fn<MailTransport['send']>(async () => ({ status: 'accepted' as const, receipt: 'email_1' })) };
     const adapter = new PasswordResetMailAdapter(transport);
 
@@ -14,14 +14,11 @@ describe('PasswordResetMailAdapter', () => {
     expect(transport.send).toHaveBeenCalledWith(expect.objectContaining({
       to: 'ana@example.test',
       subject: 'Reset your P.R.I.S.M password',
+      content: expect.objectContaining({
+        action: { label: 'Choose a new password', url: resetUrl },
+        footnote: "This link expires in 15 minutes. If you didn't ask for this, ignore this email.",
+      }),
     }));
-    const sent = transport.send.mock.calls[0][0];
-    const notice = "This link expires in 15 minutes. If you didn't ask for this, ignore this email.";
-    expect(sent.text).toContain(resetUrl);
-    expect(sent.text).toContain(notice);
-    expect(sent.html).toContain('This link expires in 15 minutes.');
-    expect(sent.html).toContain('ignore this email.');
-    expect(sent.html).toContain('href="https://client.example.test/password-reset?token=abc_DEF-123"');
   });
 
   it('rejects when the provider does not accept the message, without the URL in the error', async () => {
