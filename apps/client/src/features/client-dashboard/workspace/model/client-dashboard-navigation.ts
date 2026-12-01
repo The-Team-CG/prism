@@ -309,7 +309,7 @@ export const CLIENT_PORTAL_VIEW_META: Record<ClientPortalView, { title: string; 
   "files-quotations": { title: "Quotations", description: "Client-facing quotation files and references." },
   "files-invoices-receipts": { title: "Invoices / Receipts", description: "Invoices, billing statements, receipts, and payment proof." },
   "files-event-layouts": { title: "Event layouts", description: "Official layouts and client-safe floor plan files." },
-  "billing-overview": { title: "Billing & Payments", description: "What is due, what you paid, and every payment across your events." },
+  "billing-overview": { title: "Billing & Payments", description: "What is due now, what you paid, and each event's next payment." },
 };
 
 function isPortalChromeView(portalView: ClientPortalView) {

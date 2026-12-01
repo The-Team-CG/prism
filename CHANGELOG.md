@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The client's Billing & Payments page leads with what is due now (dark card, with How to pay and I've paid for the event to pay first) beside what is paid so far, then one line per event with its paid bar, next payment and a Pay button. The event cards and the list of every payment move into each event's billing.
+
 - The client's Proposal page reads like a document with the decision beside it: Option A and B as cards with their totals and what sets each apart, one Approve button for the option picked, Ask for changes, and a way to ask PMCM. The venue and styling options PMCM sent become rows under Also to review, each answered in its own dialog. On phones a Decide line jumps from the top to the decision.
 
 - One event page look across portals: `@prism/ui/event-page` holds the event header (cover, date tile, name, facts, countdown), the journey track, the page card, the checklist row and the payments card. Event Command's overview and the client's event page both use them, so an event looks the same to PMCM and the client; `StageTimeline` is removed.
