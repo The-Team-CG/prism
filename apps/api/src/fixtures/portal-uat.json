@@ -573,7 +573,7 @@
       "access_token",
       "status"
     ],
-    "select": "'rq_uat_xperto_submit', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Digital Registration', 'Submit an initial registration proposal for this UAT event.',\r\n       ($1::timestamptz + ('2026-11-01T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'open'",
+    "select": "'rq_uat_xperto_submit', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Submit an initial registration proposal for this UAT event.',\r\n       ($1::timestamptz + ('2026-11-01T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'open'",
     "identity": [
       "event_id",
       "supplier_id",
@@ -595,7 +595,7 @@
       "access_token",
       "status"
     ],
-    "select": "'rq_uat_xperto_revision', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Digital Registration', 'Revise the seeded quote to test supplier resubmission and history.',\r\n       ($1::timestamptz + ('2026-11-02T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'open'",
+    "select": "'rq_uat_xperto_revision', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Revise the seeded quote to test supplier resubmission and history.',\r\n       ($1::timestamptz + ('2026-11-02T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'open'",
     "identity": [
       "event_id",
       "supplier_id",
@@ -617,7 +617,7 @@
       "access_token",
       "status"
     ],
-    "select": "'rq_uat_xperto_selected', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Digital Registration', 'Selected UAT supplier booking awaiting supplier confirmation.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'selected'",
+    "select": "'rq_uat_xperto_selected', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Selected UAT supplier booking awaiting supplier confirmation.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'selected'",
     "identity": [
       "event_id",
       "supplier_id",
@@ -691,7 +691,7 @@
       "revision_number",
       "updated_at"
     ],
-    "select": "'quote_uat_xperto_revision_1', 'evt_uat_ops_261121', 'rq_uat_xperto_revision',\r\n       'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Digital Registration', 420000,\r\n       '[\"Online registration portal\", \"On-site check-in team\"]'::jsonb, '50% upon confirmation; balance after event',\r\n       'Seeded submitted quote; supplier can revise from the XPERTO portal.', 'submitted', 1, now()",
+    "select": "'quote_uat_xperto_revision_1', 'evt_uat_ops_261121', 'rq_uat_xperto_revision',\r\n       'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Registration & Kiosks', 420000,\r\n       '[\"Online registration portal\", \"On-site check-in team\"]'::jsonb, '50% upon confirmation; balance after event',\r\n       'Seeded submitted quote; supplier can revise from the XPERTO portal.', 'submitted', 1, now()",
     "identity": [
       "event_id",
       "request_id",
@@ -720,7 +720,7 @@
       "updated_at",
       "locked_at"
     ],
-    "select": "'quote_uat_xperto_selected', 'evt_uat_ops_261121', 'rq_uat_xperto_selected',\r\n       'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Digital Registration', 485000,\r\n       '[\"Registration portal\", \"QR check-in\", \"Post-event attendance report\"]'::jsonb,\r\n       '50% deposit; balance after event', 'Seeded selected proposal awaiting supplier confirmation.',\r\n       'selected', 1, now(), now(), now()",
+    "select": "'quote_uat_xperto_selected', 'evt_uat_ops_261121', 'rq_uat_xperto_selected',\r\n       'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Registration & Kiosks', 485000,\r\n       '[\"Registration portal\", \"QR check-in\", \"Post-event attendance report\"]'::jsonb,\r\n       '50% deposit; balance after event', 'Seeded selected proposal awaiting supplier confirmation.',\r\n       'selected', 1, now(), now(), now()",
     "identity": [
       "event_id",
       "request_id",
@@ -879,7 +879,7 @@
       "unit_amount",
       "total_amount"
     ],
-    "select": "'estimate_line_uat_ops_registration', 'estimate_uat_ops_261121', 'Digital Registration',\r\n       'Registration portal and check-in support', 1.000, 485000, 485000",
+    "select": "'estimate_line_uat_ops_registration', 'estimate_uat_ops_261121', 'Registration & Kiosks',\r\n       'Registration portal and check-in support', 1.000, 485000, 485000",
     "identity": [
       "estimate_id"
     ]
@@ -3918,7 +3918,7 @@
       "assignment_status",
       "assignment_confirmed_at"
     ],
-    "select": "'rq_uat_xperto_gala', 'evt_uat_gala_261201', 'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Digital Registration', 'Second UAT booking for XPERTO, confirmed and still to sign its contract.', ($1::timestamptz + ('2026-11-10T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'selected', 'confirmed', now()",
+    "select": "'rq_uat_xperto_gala', 'evt_uat_gala_261201', 'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Registration & Kiosks', 'Second UAT booking for XPERTO, confirmed and still to sign its contract.', ($1::timestamptz + ('2026-11-10T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'selected', 'confirmed', now()",
     "identity": [
       "event_id",
       "supplier_id",
@@ -3946,7 +3946,7 @@
       "updated_at",
       "locked_at"
     ],
-    "select": "'quote_uat_xperto_gala', 'evt_uat_gala_261201', 'rq_uat_xperto_gala', 'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Digital Registration', 180000, '[\"Guest registration desk\",\"QR check-in\"]'::jsonb, '50% deposit; balance after event', 'Seeded selected proposal for the on-track event.', 'selected', 1, now(), now(), now()",
+    "select": "'quote_uat_xperto_gala', 'evt_uat_gala_261201', 'rq_uat_xperto_gala', 'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Registration & Kiosks', 180000, '[\"Guest registration desk\",\"QR check-in\"]'::jsonb, '50% deposit; balance after event', 'Seeded selected proposal for the on-track event.', 'selected', 1, now(), now(), now()",
     "identity": [
       "event_id",
       "request_id",

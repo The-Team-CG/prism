@@ -6,6 +6,7 @@ import { Button } from "@prism/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
 import { FieldDescription } from "@prism/ui/components/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { formatPortalDate } from "@prism/ui/format-date";
 import { cx, label, money, RatingStars } from "@/features/pmcm-kit";
 import type { SupplierQuoteRow } from "@/features/pmcm-kit";
 import {
@@ -13,6 +14,7 @@ import {
   isQuoteClosed,
   quoteCardAccentClass,
   quoteSelectButtonClass,
+  earlierQuoteVersions,
   quoteSelectLabel,
   submittedBidCopy,
 } from "../model/suppliers-directory-rules";
@@ -137,7 +139,9 @@ function QuoteComparisonCard({
             {quote.outsideAcceptableRange && <Flag className="size-4 shrink-0 fill-danger text-danger" />}
             <h4 className="truncate text-base font-semibold text-foreground">{quote.supplierName}</h4>
           </div>
-          <p className="mt-1 text-xs font-medium text-muted-foreground">{label(quote.status)}</p>
+          <p className="mt-1 text-xs font-medium text-muted-foreground">
+            {label(quote.status)}{(quote.revisionNumber ?? 1) > 1 ? ` · Version ${quote.revisionNumber}` : ""}
+          </p>
         </div>
         <p className="shrink-0 text-lg font-semibold text-foreground">{money.format(quote.amount)}</p>
       </div>
@@ -170,6 +174,7 @@ function QuoteComparisonCard({
           <p className="text-xs font-medium text-muted-foreground">Notes</p>
           <p className="mt-1 line-clamp-3 text-sm text-foreground">{quote.notes || "No notes"}</p>
         </div>
+        <EarlierQuoteVersions quote={quote} />
       </div>
       <Button
         type="button"
@@ -181,6 +186,25 @@ function QuoteComparisonCard({
         {quoteSelectLabel(quote.status)}
       </Button>
     </article>
+  );
+}
+
+/** Earlier versions of a revised quote, newest first, so PMCM can see how the offer moved. */
+function EarlierQuoteVersions({ quote }: { quote: SupplierQuoteRow }) {
+  const earlier = earlierQuoteVersions(quote);
+  if (earlier.length === 0) return null;
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer font-medium text-muted-foreground">Earlier versions ({earlier.length})</summary>
+      <ul className="mt-2 space-y-1.5">
+        {earlier.map((version) => (
+          <li key={version.versionNumber} className="flex items-baseline justify-between gap-2">
+            <span className="text-muted-foreground">Version {version.versionNumber} · {formatPortalDate(version.savedAt)}</span>
+            <span className="font-semibold tabular-nums text-foreground">{money.format(version.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

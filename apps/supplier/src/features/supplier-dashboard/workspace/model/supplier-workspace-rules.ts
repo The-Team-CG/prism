@@ -6,6 +6,7 @@ import type {
   PrismSupplierReadinessItem,
   PrismSupplierReadinessSetupStatus,
 } from "@prism/types";
+import { supplierWithdrawalSchema } from "@prism/types";
 import { manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
 import type { BookingStep, QuoteFormState, QuoteSubmitInput, SectionMeta, SupplierDashboardSection, SupplierWorkspace, WorkspaceDerived, PrismSupplierQuote, PrismSupplierQuoteRequest } from "./supplier-workspace-types";
 import { supplierWorkTargetHref } from "./supplier-workspace-types";
@@ -268,14 +269,15 @@ export function requestsForQuoting(
     .sort((left, right) => closed(left) - closed(right) || (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999"));
 }
 
-/** A supplier gets one revision after the first submission (the API rejects a third version). */
-const MAX_QUOTE_VERSIONS = 2;
-
+/**
+ * A supplier keeps revising until PMCM and the supplier agree: the quote locks only once PMCM selects, locks or
+ * passes on it, or the request closes. Every version stays on record.
+ */
 export function isQuoteLocked(
   req: Pick<PrismSupplierQuoteRequest, "status">,
-  quote?: Pick<PrismSupplierQuote, "status" | "revisionNumber"> | null,
+  quote?: Pick<PrismSupplierQuote, "status"> | null,
 ): boolean {
-  return isRequestClosed(req, quote) || (quote?.revisionNumber ?? 1) >= MAX_QUOTE_VERSIONS;
+  return isRequestClosed(req, quote);
 }
 
 export function isRequestClosed(
@@ -305,7 +307,7 @@ export function closedRequestReason(
     return "PMCM did not select this quote.";
   }
   if (!isRequestClosed(req, quote)) {
-    return "You have used your one revision. PMCM is reviewing this quote.";
+    return "PMCM is reviewing this quote.";
   }
   return "PMCM closed this request.";
 }
@@ -557,3 +559,28 @@ export function supplierMessageEvents(
   }
   return [...events.values()];
 }
+
+/** A supplier can withdraw from a booking PMCM selected them for, until they have started work on the event day. */
+export function canWithdrawFromBooking(req: Pick<PrismSupplierQuoteRequest, "status" | "assignmentStatus" | "eventDayStatus">): boolean {
+  return req.status === "selected"
+    && ["pending_confirmation", "confirmed"].includes(req.assignmentStatus ?? "")
+    && (req.eventDayStatus ?? "not_started") === "not_started";
+}
+
+/** The supplier's own withdrawal form: a reason is required; a referral is sent only when it names someone. */
+export type SupplierWithdrawalForm = { reason: string; referralName: string; referralContact: string; sameRate: boolean };
+
+export function supplierWithdrawalInput(form: SupplierWithdrawalForm) {
+  const referralName = form.referralName.trim();
+  const referralContact = form.referralContact.trim();
+  if (Boolean(referralName) !== Boolean(referralContact)) {
+    return { error: "Give both the name and the contact details of the supplier you refer, or leave both empty." } as const;
+  }
+  const parsed = supplierWithdrawalSchema.safeParse({
+    reason: form.reason,
+    ...(referralName ? { referral: { supplierName: referralName, contact: referralContact, sameRate: form.sameRate } } : {}),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Give the reason for the withdrawal." } as const;
+  return { input: parsed.data } as const;
+}
+

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { OpsUserRole } from '@prism/kernel/event-core';
+import type { NotificationOutboxWriteInput } from '@prism/contexts/platform-ops';
 import { SupplierApplicationService } from './supplier-application.service';
 
 const accountProvisioning = { provision: async () => ({ outcome: 'invited' as const, sentAt: '2026-10-25T00:00:00.000Z', expiresAt: '2026-11-01T00:00:00.000Z' }) };
@@ -136,6 +137,19 @@ describe('SupplierApplicationService inbox', () => {
     await expect(service.getPublicStatus({ applicationId: 'sap_1', email: 'other@example.test' })).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('shares the decline reason with the applicant by email and on the status page', async () => {
+    const fake = createPrisma();
+    const notifications: NotificationOutboxWriteInput[] = [];
+    const notificationWriter = { write: async (input: NotificationOutboxWriteInput) => { notifications.push(input); return {}; } };
+    const service = new SupplierApplicationService(fake.prisma as never, createAccessPolicy() as never, { write: async () => ({}) }, notificationWriter, portalUrls, accountProvisioning as never);
+    await service.reviewApplication('sap_1', { action: 'decline', declineReason: 'Category is full this season' }, pmcmAdminActor);
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({ recipient: 'ava@northstar.test' });
+    expect(JSON.stringify(notifications[0])).toContain('Reason: Category is full this season');
+    const status = await service.getPublicStatus({ applicationId: 'sap_1', email: 'ava@northstar.test' });
+    expect(status).toMatchObject({ status: 'declined', declineReason: 'Category is full this season' });
+  });
+
   it('rejects reviewing an application after a terminal transition', async () => {
     const fake = createPrisma();
     fake.applications[0].status = 'proposal_requested';
@@ -167,7 +181,6 @@ describe('SupplierApplicationService inbox', () => {
       companyName: 'Northstar Events',
       contactName: 'Ava',
       email: 'ava@northstar.test',
-      bniMember: false,
       privacyConsentAccepted: true,
       privacyNoticeVersion: '2026-05-01',
     });

@@ -77,6 +77,12 @@ function StatusResultCard({
         ) : null}
       </dl>
       {result.status === "declined" ? (
+        <div className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-sm">
+          <p className="font-medium">Reason from PMCM</p>
+          <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{result.declineReason ?? "PMCM did not record a reason. Contact PMCM for details."}</p>
+        </div>
+      ) : null}
+      {result.status === "declined" ? (
         <div className="mt-3 text-sm text-muted-foreground">
           <PrismAccountHelp contact={pmcmSupportContactFromEnvironment()} topic={`the ${result.companyName} supplier application`} fallback={null} />
         </div>

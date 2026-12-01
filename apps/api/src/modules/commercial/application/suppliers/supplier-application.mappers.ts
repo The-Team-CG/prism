@@ -30,7 +30,7 @@ export function mapSupplierApplication(
   };
 }
 
-export function mapSupplierApplicationStatus(row: Pick<OpsSupplierApplication, 'id' | 'companyName' | 'status' | 'createdAt' | 'reviewedAt'>): PrismSupplierApplicationStatusResult {
+export function mapSupplierApplicationStatus(row: Pick<OpsSupplierApplication, 'id' | 'companyName' | 'status' | 'createdAt' | 'reviewedAt' | 'declineReason'>): PrismSupplierApplicationStatusResult {
   if (!['pending', 'under_review', 'proposal_requested', 'meeting_scheduled', 'approved', 'declined'].includes(row.status)) {
     throw new Error(`Unexpected supplier application status: ${row.status}`);
   }
@@ -40,5 +40,6 @@ export function mapSupplierApplicationStatus(row: Pick<OpsSupplierApplication, '
     status: row.status as PrismSupplierApplicationStatusResult['status'],
     submittedAt: timestamp(row.createdAt),
     reviewedAt: row.reviewedAt ? timestamp(row.reviewedAt) : null,
+    declineReason: row.status === 'declined' ? row.declineReason?.trim() || null : null,
   };
 }

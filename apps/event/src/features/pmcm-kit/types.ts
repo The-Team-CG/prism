@@ -1,4 +1,4 @@
-import type { PrismSupplier, PrismSupplierQuoteRequest } from "@prism/types";
+import type { PrismSupplier, PrismSupplierQuoteRequest, PrismSupplierQuoteVersion } from "@prism/types";
 
 export type SupplierQuoteRow = {
   id: string;
@@ -17,6 +17,9 @@ export type SupplierQuoteRow = {
   status: string;
   selectedAt?: string | null;
   createdAt: string;
+  revisionNumber?: number;
+  /** Every saved version, oldest first; the row's own fields are the latest. */
+  versions?: PrismSupplierQuoteVersion[];
 };
 
 export type SupplierQuoteRequestRow = PrismSupplierQuoteRequest;

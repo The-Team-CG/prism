@@ -1,6 +1,6 @@
-import type { OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierSchedule } from '@prisma/client';
+import type { OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierQuoteVersion, OpsSupplierSchedule } from '@prisma/client';
 import { CONFIDENTIAL_EVENT_NAME, SupplierVerificationStatus, isSupplierBidIdentityHidden } from '@prism/kernel/event-core';
-import type { PrismSupplierQuoteRequest, PrismSupplierSchedule } from '@prism/types';
+import type { PrismSupplierQuoteRequest, PrismSupplierQuoteVersion, PrismSupplierSchedule } from '@prism/types';
 import { manilaCalendarDate } from '../../domain/supplier-quote-request.policy';
 import type { QuoteRequestTokenDetail } from './commercial-workflow.service';
 
@@ -66,10 +66,27 @@ export function mapSupplierQuoteRequestForSupplier(request: Parameters<typeof ma
   return omitPmcmReviewFields(mapSupplierQuoteRequest(request));
 }
 
-export function mapSupplierQuote(quote: OpsSupplierQuote) {
-  const inclusions = Array.isArray(quote.inclusions)
-    ? quote.inclusions.filter((value): value is string => typeof value === 'string')
-    : [];
+/** A quote row, optionally read with its stored versions. */
+export type SupplierQuoteRow = OpsSupplierQuote & { versions?: OpsSupplierQuoteVersion[] };
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function mapQuoteVersion(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
+  return {
+    versionNumber: version.versionNumber,
+    amount: version.amount,
+    inclusions: stringList(version.inclusions),
+    paymentTerms: version.paymentTerms,
+    notes: version.notes,
+    outsideAcceptableRange: version.outsideAcceptableRange,
+    savedAt: timestamp(version.createdAt),
+  };
+}
+
+export function mapSupplierQuote(quote: SupplierQuoteRow) {
+  const inclusions = stringList(quote.inclusions);
   return {
     id: quote.id,
     eventId: quote.eventId,
@@ -92,6 +109,9 @@ export function mapSupplierQuote(quote: OpsSupplierQuote) {
     lockedAt: quote.lockedAt ? timestamp(quote.lockedAt) : null,
     createdAt: timestamp(quote.createdAt),
     updatedAt: timestamp(quote.updatedAt),
+    ...(quote.versions
+      ? { versions: [...quote.versions].sort((left, right) => left.versionNumber - right.versionNumber).map(mapQuoteVersion) }
+      : {}),
   };
 }
 
@@ -111,9 +131,12 @@ export function mapSupplierSchedule(schedule: OpsSupplierSchedule, supplierName:
   };
 }
 
-export function mapSupplierQuoteForSupplier(quote: OpsSupplierQuote) {
-  const { acceptableMin, acceptableMax, outsideAcceptableRange, ...safeQuote } = mapSupplierQuote(quote);
-  return safeQuote;
+export function mapSupplierQuoteForSupplier(quote: SupplierQuoteRow) {
+  const { acceptableMin, acceptableMax, outsideAcceptableRange, versions, ...safeQuote } = mapSupplierQuote(quote);
+  return {
+    ...safeQuote,
+    ...(versions ? { versions: versions.map(({ outsideAcceptableRange: _pmcmOnly, ...version }) => version) } : {}),
+  };
 }
 
 export function mapQuoteRequestTokenDetail({ request, event, quote }: QuoteRequestTokenDetail) {

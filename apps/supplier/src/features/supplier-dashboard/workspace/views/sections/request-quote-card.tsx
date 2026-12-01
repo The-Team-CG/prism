@@ -5,6 +5,7 @@ import { LockKeyhole, Send } from "lucide-react";
 import type { PrismSupplierQuoteForSupplier } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
+import { formatPortalDateTime } from "@prism/ui/format-date";
 import { cn } from "@/app/components/ui/utils";
 import { closedRequestReason, formatMoney, isQuoteLocked, statusLabel } from "../../model/supplier-workspace-rules";
 import { COMMON_PAYMENT_TERMS } from "../../model/request-cards";
@@ -22,7 +23,7 @@ export function QuoteReadOnly({ quote }: { quote: PrismSupplierQuoteForSupplier 
   return (
     <dl className="grid gap-4 text-sm sm:grid-cols-3">
       <div><dt className="text-muted-foreground">Amount</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatMoney(quote.amount)}</dd></div>
-      <div><dt className="text-muted-foreground">Version</dt><dd className="mt-0.5 text-foreground">{(quote.revisionNumber ?? 1) > 1 ? "Revised" : "First quote"}</dd></div>
+      <div><dt className="text-muted-foreground">Version</dt><dd className="mt-0.5 tabular-nums text-foreground">{quote.revisionNumber ?? 1}</dd></div>
       <div><dt className="text-muted-foreground">Status</dt><dd className="mt-0.5 text-foreground">{statusLabel(quote.status)}</dd></div>
       <div className="sm:col-span-3"><dt className="text-muted-foreground">Payment terms</dt><dd className="mt-0.5 break-words text-foreground">{quote.paymentTerms || "—"}</dd></div>
       <div className="sm:col-span-3">
@@ -33,6 +34,58 @@ export function QuoteReadOnly({ quote }: { quote: PrismSupplierQuoteForSupplier 
       </div>
       {quote.notes ? <div className="sm:col-span-3"><dt className="text-muted-foreground">Notes</dt><dd className="mt-0.5 break-words text-foreground">{quote.notes}</dd></div> : null}
     </dl>
+  );
+}
+
+/** Earlier versions of a revised quote, newest first. Hidden until there is more than one. */
+export function QuoteVersionHistory({ quote }: { quote: PrismSupplierQuoteForSupplier }) {
+  const earlier = (quote.versions ?? []).filter((version) => version.versionNumber !== (quote.revisionNumber ?? 1)).reverse();
+  if (earlier.length === 0) return null;
+  return (
+    <details className="rounded-md border border-border px-3 py-2 text-sm">
+      <summary className="cursor-pointer text-muted-foreground">Earlier versions ({earlier.length})</summary>
+      <ol className="mt-2 grid gap-2">
+        {earlier.map((version) => (
+          <li key={version.versionNumber} className="grid gap-0.5 border-t border-border pt-2 first:border-t-0 first:pt-0">
+            <p className="text-foreground">
+              Version {version.versionNumber} · <span className="font-semibold tabular-nums">{formatMoney(version.amount)}</span>
+              <span className="text-muted-foreground"> · {formatPortalDateTime(version.savedAt, "—")}</span>
+            </p>
+            {version.paymentTerms ? <p className="break-words text-muted-foreground">{version.paymentTerms}</p> : null}
+            {version.inclusions.length ? <p className="break-words text-muted-foreground">{version.inclusions.join(" · ")}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+/** Quotes are final once the deadline passes; suppliers read this before they send or revise. */
+export const QUOTE_DEADLINE_DISCLAIMER = "Revisions close at the quote deadline. After it passes, your latest version is final and can no longer be changed.";
+
+/** The sent quote, read-only, once it can no longer change. */
+function LockedQuoteSection({ req, quote }: { req: PrismSupplierQuoteRequest; quote?: PrismSupplierQuote }) {
+  return (
+    <section aria-label="Your quote" className="grid gap-4 border-t border-border pt-5">
+      <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{closedRequestReason(req, quote)}</p>
+      {quote ? <QuoteReadOnly quote={quote} /> : null}
+      {quote ? <QuoteVersionHistory quote={quote} /> : null}
+    </section>
+  );
+}
+
+/** The form's heading: first quote or revision, what a revision does, and the deadline disclaimer. */
+function QuoteFormIntro({ quote }: { quote?: PrismSupplierQuote }) {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-foreground">{quote ? "Revise your quote" : "Your quote"}</h3>
+      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+        {quote
+          ? `You are on version ${quote.revisionNumber ?? 1}. Revise as often as you need before the deadline; each revision becomes the offer PMCM reviews, and earlier versions stay on record.`
+          : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
+      </p>
+      <p role="note" className="mt-1 text-xs font-medium leading-5 text-foreground">{QUOTE_DEADLINE_DISCLAIMER}</p>
+    </div>
   );
 }
 
@@ -76,21 +129,10 @@ export function RequestQuoteCard({
         {req.confidentialBid ? <p className="text-xs text-muted-foreground">Confidential bid: the client and event name are shared if PMCM selects your quote.</p> : null}
       </section>
 
-      {locked ? (
-        <section aria-label="Your quote" className="grid gap-4 border-t border-border pt-5">
-          <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{closedRequestReason(req, quote)}</p>
-          {quote ? <QuoteReadOnly quote={quote} /> : null}
-        </section>
-      ) : (
+      {locked ? <LockedQuoteSection req={req} quote={quote} /> : (
         <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4 border-t border-border pt-5">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground">{hasQuote ? "Revise your quote" : "Your quote"}</h3>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              {hasQuote
-                ? "You can revise once. The revision replaces your current offer as the one PMCM reviews; the first version stays on record."
-                : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
-            </p>
-          </div>
+          <QuoteFormIntro quote={quote} />
+          {quote ? <QuoteVersionHistory quote={quote} /> : null}
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
             Quote amount (PHP)
             <Input required value={form.amount} onChange={(e) => onUpdateForm(req.id, { amount: e.target.value })} type="number" min="1" step="1" inputMode="numeric" className="h-11 rounded-md" />

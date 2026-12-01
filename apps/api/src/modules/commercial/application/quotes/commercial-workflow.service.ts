@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { OpsSupplier, OpsSupplierCategory, OpsSupplierQuote, OpsSupplierQuoteRequest, Prisma } from '@prisma/client';
+import type { OpsSupplier, OpsSupplierCategory, OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierQuoteVersion, Prisma } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
 import { PRISM_PORTAL_URLS, type PrismPortalUrls } from '@prism/kernel/shared';
 import { toPrismaJson } from '@prism/kernel/database';
@@ -46,7 +46,7 @@ export type QuoteRequestTokenDetail = {
     inquiry: { eventType: string };
     briefings: Array<{ guestCount: number; venueType: string | null; serviceRequirements: unknown }>;
   };
-  quote: OpsSupplierQuote | null;
+  quote: (OpsSupplierQuote & { versions?: OpsSupplierQuoteVersion[] }) | null;
 };
 
 function parseDate(value: string) {
@@ -96,12 +96,25 @@ function assertExistingQuoteSaveAllowed(
   if (isSupplierQuoteLocked(quote.status)) {
     throw new BadRequestException('Supplier quote is already locked');
   }
-  // A retried identical request is a replay: it must not consume the single revision.
+  // A retried identical request is a replay: it must not save another version.
   if (isIdenticalQuoteResend(requestedMode, quote, input)) return 'replay';
-  if (quote.revisionNumber >= 2) {
-    throw new BadRequestException('Quote has already been revised and cannot be revised again.');
-  }
+  // There is no revision cap: a supplier keeps revising until PMCM selects or locks the quote.
   return 'revise';
+}
+
+/** The stored copy of one quote version; the id is stable so a replayed save never duplicates it. */
+function supplierQuoteVersionRow(quote: OpsSupplierQuote) {
+  return {
+    id: `qv_${quote.id}_${quote.revisionNumber}`,
+    quoteId: quote.id,
+    versionNumber: quote.revisionNumber,
+    amount: quote.amount,
+    inclusions: toPrismaJson(quote.inclusions ?? []),
+    paymentTerms: quote.paymentTerms,
+    notes: quote.notes,
+    outsideAcceptableRange: quote.outsideAcceptableRange,
+    createdAt: quote.revisedAt ?? quote.createdAt,
+  };
 }
 
 function assertQuoteSaveAllowed(
@@ -425,6 +438,7 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
       this.prisma.opsSupplierQuote.findFirst({
         where: { requestId: requestWithStatus.id },
         orderBy: { createdAt: 'desc' },
+        include: { versions: { orderBy: { versionNumber: 'asc' } } },
       }),
     ]);
     if (!event) throw new NotFoundException('Event not found');
@@ -653,13 +667,13 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
           // Transaction scope: DB reads/writes only. No external IO inside this callback.
           if (effectiveMode === 'revise') {
             if (!quote) throw new NotFoundException('Supplier quote not found');
-            // AC4 is re-asserted here as a compare-and-swap rather than trusting the
-            // validateState read: that read happens outside this transaction, so two
-            // concurrent revisions can both clear the guard. Scoping the write to
-            // `revisionNumber < 2` and incrementing atomically means the loser of the
-            // race matches no rows and is rejected instead of silently overwriting.
+            // The version being replaced is kept first, for quotes saved before versions were stored.
+            await tx.opsSupplierQuoteVersion.createMany({ data: [supplierQuoteVersionRow(quote)], skipDuplicates: true });
+            // A compare-and-swap on the version the supplier revised: the validateState read happens outside this
+            // transaction, so two concurrent revisions can both clear it. Only the first matches the row; the other
+            // is refused instead of silently overwriting the newer version.
             const { count } = await tx.opsSupplierQuote.updateMany({
-              where: { id: quote.id, revisionNumber: { lt: 2 }, status: { notIn: [SupplierQuoteStatus.Selected, SupplierQuoteStatus.Locked, SupplierQuoteStatus.NotSelected] } },
+              where: { id: quote.id, revisionNumber: quote.revisionNumber, status: { notIn: [SupplierQuoteStatus.Selected, SupplierQuoteStatus.Locked, SupplierQuoteStatus.NotSelected] } },
               data: {
                 amount,
                 ...(input.inclusions ? { inclusions: toPrismaJson(input.inclusions) } : {}),
@@ -674,9 +688,10 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
               },
             });
             if (count === 0) {
-              throw new BadRequestException('Quote has already been revised and cannot be revised again.');
+              throw new ConflictException('This quote changed while you were revising it. Refresh to see the latest version, then revise again.');
             }
             const saved = await tx.opsSupplierQuote.findUniqueOrThrow({ where: { id: quote.id } });
+            await tx.opsSupplierQuoteVersion.createMany({ data: [supplierQuoteVersionRow(saved)], skipDuplicates: true });
             await tx.opsSupplierQuoteRequest.update({
               where: { id: activeRequest.id },
               data: { status: SupplierQuoteRequestStatus.Revised },
@@ -718,6 +733,7 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
               revisionNumber: 1,
             },
           });
+          await tx.opsSupplierQuoteVersion.createMany({ data: [supplierQuoteVersionRow(saved)], skipDuplicates: true });
           return saved;
         });
       },

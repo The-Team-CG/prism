@@ -136,7 +136,7 @@ export class CommercialPrivacyRedactorService implements CommercialPrivacyRedact
       : [];
   }
 
-  /** Supplier profile and applications. PMCM performance notes and decline reasons are internal and stay out. */
+  /** Supplier profile and applications. PMCM performance notes are internal and stay out; decline reasons are shared with the applicant. */
   async exportSupplier(input: { email: string }, transaction: Prisma.TransactionClient): Promise<PrismPrivacyExportSection[]> {
     const suppliers = await transaction.opsSupplier.findMany({
       where: { email: { equals: input.email, mode: 'insensitive' } },
@@ -146,7 +146,7 @@ export class CommercialPrivacyRedactorService implements CommercialPrivacyRedact
       where: { OR: [{ email: { equals: input.email, mode: 'insensitive' } }, { normalizedEmail: input.email.trim().toLowerCase() }] },
       select: {
         id: true, companyName: true, contactName: true, email: true, phone: true, pastEvents: true, serviceInclusions: true,
-        certifications: true, priceRange: true, portfolioUrl: true, additionalNotes: true, status: true,
+        certifications: true, priceRange: true, portfolioUrl: true, additionalNotes: true, status: true, declineReason: true,
         privacyConsentAccepted: true, privacyNoticeVersion: true, createdAt: true, reviewedAt: true,
       },
     });
@@ -182,6 +182,7 @@ export class CommercialPrivacyRedactorService implements CommercialPrivacyRedact
           portfolioUrl: application.portfolioUrl,
           additionalNotes: application.additionalNotes,
           status: application.status,
+          declineReason: application.status === 'declined' ? application.declineReason ?? null : null,
           privacyConsentAccepted: application.privacyConsentAccepted,
           privacyNoticeVersion: application.privacyNoticeVersion,
           createdAt: application.createdAt.toISOString(),

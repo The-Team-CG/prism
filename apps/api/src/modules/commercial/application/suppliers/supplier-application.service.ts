@@ -34,6 +34,12 @@ function supplierApplicationStatusInstructions(origin: string) {
   return `Check your application at ${origin}/status.`;
 }
 
+/** The applicant's decline notice carries PMCM's reason, so the email and the status page say the same thing. */
+export function supplierApplicationDeclinedText(applicationId: string, reason: string | null, origin: string) {
+  const reasonLine = reason?.trim() ? ` Reason: ${reason.trim()}` : '';
+  return `PMCM has reviewed supplier application ${applicationId} and declined it.${reasonLine} ${supplierApplicationStatusInstructions(origin)}`;
+}
+
 type SupplierApplicationWithCategory = Prisma.OpsSupplierApplicationGetPayload<{ include: { category: true } }>;
 
 @Injectable()
@@ -85,7 +91,6 @@ export class SupplierApplicationService {
           serviceInclusions: input.serviceInclusions ?? '',
           certifications: input.certifications ?? '',
           priceRange: input.priceRange ?? '',
-          bniMember: Boolean(input.bniMember),
           portfolioUrl: input.portfolioUrl ?? '',
           additionalNotes: input.additionalNotes ?? '',
           privacyConsentAccepted: input.privacyConsentAccepted,
@@ -125,7 +130,7 @@ export class SupplierApplicationService {
   async getPublicStatus(input: SupplierApplicationStatusQuery) {
     const row = await this.prisma.opsSupplierApplication.findUnique({
       where: { id: input.applicationId },
-      select: { id: true, companyName: true, status: true, createdAt: true, reviewedAt: true, normalizedEmail: true, email: true },
+      select: { id: true, companyName: true, status: true, createdAt: true, reviewedAt: true, declineReason: true, normalizedEmail: true, email: true },
     });
     if (!row || normalizeEmail(row.normalizedEmail || row.email) !== normalizeEmail(input.email)) {
       throw new NotFoundException('Supplier application not found');
@@ -189,6 +194,18 @@ export class SupplierApplicationService {
         affectedType: 'supplier_application', affectedId: updated.id, affectedLabel: updated.companyName,
         metadata: { status: updated.status, action: input.action },
       }, { prisma: tx, correlationId: `supplier-application-review:${updated.id}`, actorId: actor.id ?? actor.name });
+      if (input.action === 'decline') {
+        const notificationKey = `supplier-application:${updated.id}:declined:v1`;
+        await writeNotification(
+          this.notificationOutboxWriter,
+          undefined,
+          updated.email,
+          supplierApplicationDeclinedText(updated.id, updated.declineReason, this.portalUrls.supplier),
+          'email',
+          { correlationId: notificationKey, idempotencyKey: notificationKey },
+          { prisma: tx, correlationId: notificationKey },
+        );
+      }
       return updated;
     });
     if (conversion.approved && approver) {

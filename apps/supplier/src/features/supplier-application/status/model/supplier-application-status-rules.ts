@@ -35,7 +35,7 @@ export function isTerminalSupplierApplicationStatus(status: SupplierApplicationS
 
 export function supplierApplicationStatusDescription(status: SupplierApplicationStatus): string {
   if (status === "approved") return "PMCM approved your application and will contact you with next steps.";
-  if (status === "declined") return "PMCM has completed its review. Please contact PMCM if you need clarification.";
+  if (status === "declined") return "PMCM has completed its review and declined this application. The reason is shown below.";
   if (status === "proposal_requested") return "PMCM requested a proposal. Watch your email for the next request.";
   if (status === "meeting_scheduled") return "PMCM scheduled a meeting. Check your email for the meeting details.";
   return "PMCM is reviewing your application. We will show the latest status here.";

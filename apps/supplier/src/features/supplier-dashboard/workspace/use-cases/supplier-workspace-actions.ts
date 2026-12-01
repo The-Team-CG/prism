@@ -4,6 +4,8 @@ import {
   eventStatusSuccessNotice,
   parseQuoteForm,
   quoteSubmitSuccessNotice,
+  supplierWithdrawalInput,
+  type SupplierWithdrawalForm,
 } from "../model/supplier-workspace-rules";
 import type { PrismAuthenticatedSession, PrismFileRequirementsMatrix, PrismSupplierQuote, PrismSupplierQuoteRequest } from "@prism/types";
 import { parseContract, setStorageObjectExpirySchema } from "@prism/types";
@@ -76,6 +78,21 @@ export async function confirmSupplierAssignment(
 ): Promise<{ notice: string }> {
   await supplierWorkspaceRepository.confirmAssignment(session, request.id);
   return { notice: "Assignment confirmed." };
+}
+
+export async function withdrawSupplierBooking(
+  session: PrismAuthenticatedSession,
+  request: PrismSupplierQuoteRequest,
+  form: SupplierWithdrawalForm,
+): Promise<{ notice: string }> {
+  const result = supplierWithdrawalInput(form);
+  if ("error" in result) throw new Error(result.error);
+  await supplierWorkspaceRepository.withdrawFromBooking(session, request.id, result.input);
+  return {
+    notice: result.input.referral
+      ? `You withdrew from this booking. PMCM has been alerted and will contact ${result.input.referral.supplierName}.`
+      : "You withdrew from this booking. PMCM has been alerted. Please refer an equivalent replacement at the same rate if you can.",
+  };
 }
 
 export async function confirmSupplierReadiness(

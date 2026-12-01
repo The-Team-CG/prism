@@ -100,7 +100,7 @@ export function SupplierDirectoryList({
           <p className="text-sm text-muted-foreground">Supplier Directory</p>
           <h2 className="mt-2 text-2xl font-semibold">PMCM supplier database</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Eight configurable categories, standing tags, BNI auto-trust, reviews, and reliability history.
+            PMCM's service categories, standing tags, BNI auto-trust, reviews, and reliability history.
           </p>
         </div>
         <div className="rounded-md border border-border bg-secondary px-3 py-2 text-sm font-semibold">

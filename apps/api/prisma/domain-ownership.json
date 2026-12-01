@@ -1,10 +1,10 @@
 {
   "summary": {
-    "totalTables": 162,
+    "totalTables": 163,
     "targetSchemas": 8,
     "tableMoves": 83,
     "currentCrossSchemaFks": 51,
-    "targetSameDomainFks": 135,
+    "targetSameDomainFks": 136,
     "crossDomainFksToDrop": 45,
     "crossDomainPairsToDrop": {
       "platform-ops → event-lifecycle": 8,
@@ -26,8 +26,8 @@
       {
         "domain": "commercial",
         "schema": "commercial",
-        "tables": 44,
-        "columns": 529
+        "tables": 45,
+        "columns": 538
       },
       {
         "domain": "operations",
@@ -407,6 +407,15 @@
       "domain": "commercial",
       "targetSchema": "commercial",
       "columnCount": 21
+    },
+    {
+      "model": "OpsSupplierQuoteVersion",
+      "currentSchema": "commercial",
+      "table": "quote_versions",
+      "domain": "commercial",
+      "targetSchema": "commercial",
+      "introducedAfterCutover": true,
+      "columnCount": 9
     },
     {
       "model": "OpsSupplierCategory",
@@ -2993,6 +3002,21 @@
       "targetDomain": "commercial",
       "targetCurrentSchema": "supplier_ops",
       "targetTable": "suppliers",
+      "sameDomain": true
+    },
+    {
+      "schema": "commercial",
+      "table": "quote_versions",
+      "name": "quote_versions_quote_id_fkey",
+      "kind": "f",
+      "definition": "FOREIGN KEY (quote_id) REFERENCES commercial.quotes(id) ON UPDATE CASCADE ON DELETE CASCADE",
+      "columns": [
+        "quote_id"
+      ],
+      "sourceDomain": "commercial",
+      "targetDomain": "commercial",
+      "targetCurrentSchema": "commercial",
+      "targetTable": "quotes",
       "sameDomain": true
     },
     {

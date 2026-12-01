@@ -540,7 +540,15 @@ function createRevisionCapScenario(revisionNumber: number | null) {
           updatedAt: new Date('2026-06-20T08:00:00.000Z'),
         };
   const created: Record<string, unknown>[] = [];
+  const versions: Array<Record<string, unknown> & { id: string; versionNumber: number; amount: number }> = [];
   const prisma = {
+    opsSupplierQuoteVersion: {
+      createMany: vi.fn(async ({ data }: { data: Array<Record<string, unknown> & { id: string; versionNumber: number; amount: number }>; skipDuplicates?: boolean }) => {
+        const fresh = data.filter((row) => !versions.some((existing) => existing.id === row.id));
+        versions.push(...fresh.map((row) => ({ ...row })));
+        return { count: fresh.length };
+      }),
+    },
     opsSupplierQuoteRequest: {
       // Each read is a snapshot, as Prisma returns: a later write to the row does not change what a caller already read.
       findUnique: vi.fn(async () => ({ ...request })),
@@ -553,22 +561,22 @@ function createRevisionCapScenario(revisionNumber: number | null) {
       }),
     },
     opsSupplierQuote: {
-      findFirst: vi.fn(async () => quote ?? (created[0] as unknown as RevisionCapQuote | undefined) ?? null),
+      // A read is a snapshot, so a caller keeps the version number it read even after another caller revises the row.
+      findFirst: vi.fn(async () => (quote ? { ...quote } : null) ?? (created[0] as unknown as RevisionCapQuote | undefined) ?? null),
       // Mirrors Prisma updateMany: the `where` predicate is re-evaluated at write
-      // time, so a caller holding a stale read matches zero rows once the cap is
-      // reached. This is what makes the concurrency assertion below meaningful.
+      // time, so a caller holding a stale version number matches zero rows. This
+      // is what makes the concurrency assertion below meaningful.
       updateMany: vi.fn(
         async ({
           where,
           data,
         }: {
-          where: { revisionNumber?: { lt: number }; status?: { notIn: string[] } };
+          where: { revisionNumber?: number; status?: { notIn: string[] } };
           data: Record<string, unknown> & { revisionNumber?: { increment: number } };
         }) => {
           if (!quote) return { count: 0 };
           if (where.status?.notIn.includes(quote.status)) return { count: 0 };
-          const cap = where.revisionNumber?.lt;
-          if (cap !== undefined && quote.revisionNumber >= cap) return { count: 0 };
+          if (where.revisionNumber !== undefined && quote.revisionNumber !== where.revisionNumber) return { count: 0 };
           const { revisionNumber: bump, ...rest } = data;
           Object.assign(quote, rest);
           if (bump?.increment) quote.revisionNumber += bump.increment;
@@ -594,10 +602,10 @@ function createRevisionCapScenario(revisionNumber: number | null) {
     new WorkflowCommandService(),
     {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' },
   );
-  return { service, prisma, request, quote, created };
+  return { service, prisma, request, quote, created, versions };
 }
 
-describe('CommercialWorkflowService revision cap (PA-268, EP-07-S02 AC4)', () => {
+describe('CommercialWorkflowService quote revisions (UAT 8.5: no cap, every version kept)', () => {
   it('does not revise a quote locked by selection after request validation', async () => {
     const { service, prisma, quote } = createRevisionCapScenario(1);
     prisma.$transaction.mockImplementationOnce(async (callback) => {
@@ -610,8 +618,8 @@ describe('CommercialWorkflowService revision cap (PA-268, EP-07-S02 AC4)', () =>
     expect(prisma.opsSupplierQuoteRequest.update).not.toHaveBeenCalled();
   });
 
-  it('allows a first submission when no quote row exists yet', async () => {
-    const { service, prisma, created, request } = createRevisionCapScenario(null);
+  it('allows a first submission when no quote row exists yet, and stores it as version 1', async () => {
+    const { service, prisma, created, request, versions } = createRevisionCapScenario(null);
 
     const result = await service.submitSupplierQuoteByToken('token-sample', { amount: 50000 });
 
@@ -620,24 +628,19 @@ describe('CommercialWorkflowService revision cap (PA-268, EP-07-S02 AC4)', () =>
     expect(created[0].revisionNumber).toBe(1);
     expect(result.revisionNumber).toBe(1);
     expect(request.status).toBe('submitted');
+    expect(versions.map((version) => [version.versionNumber, version.amount])).toEqual([[1, 50000]]);
   });
 
-  it('blocks a second revision via the revise-mode entry point once revisionNumber is already 2', async () => {
-    const { service, quote } = createRevisionCapScenario(2);
+  it('saves a third and fourth revision as v3 and v4 with v1 and v2 intact', async () => {
+    const { service, quote, versions } = createRevisionCapScenario(1);
 
-    await expect(service.reviseSupplierQuoteByToken('token-sample', { amount: 60000 })).rejects.toThrow(
-      'Quote has already been revised and cannot be revised again.',
-    );
-    expect(quote?.revisionNumber).toBe(2);
-  });
+    expect((await service.reviseSupplierQuoteByToken('token-sample', { amount: 48000 })).revisionNumber).toBe(2);
+    expect((await service.reviseSupplierQuoteByToken('token-sample', { amount: 46000 })).revisionNumber).toBe(3);
+    expect((await service.submitSupplierQuoteByToken('token-sample', { amount: 45000 })).revisionNumber).toBe(4);
 
-  it('blocks a second revision via the submit-mode entry point once revisionNumber is already 2', async () => {
-    const { service, quote } = createRevisionCapScenario(2);
-
-    await expect(service.submitSupplierQuoteByToken('token-sample', { amount: 60000 })).rejects.toThrow(
-      'Quote has already been revised and cannot be revised again.',
-    );
-    expect(quote?.revisionNumber).toBe(2);
+    expect(quote?.revisionNumber).toBe(4);
+    expect(quote?.amount).toBe(45000);
+    expect(versions.map((version) => [version.versionNumber, version.amount])).toEqual([[1, 50000], [2, 48000], [3, 46000], [4, 45000]]);
   });
 
   it('still allows the first revision when revisionNumber is 1', async () => {
@@ -668,7 +671,7 @@ describe('CommercialWorkflowService revision cap (PA-268, EP-07-S02 AC4)', () =>
     // loser; without it this test would pass even with a plain update().
     expect(prisma.opsSupplierQuote.updateMany).toHaveBeenCalledTimes(2);
     expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
-      message: 'Quote has already been revised and cannot be revised again.',
+      message: 'This quote changed while you were revising it. Refresh to see the latest version, then revise again.',
     });
   });
 
@@ -686,7 +689,7 @@ describe('CommercialWorkflowService revision cap (PA-268, EP-07-S02 AC4)', () =>
     expect(prisma.opsSupplierQuote.create).not.toHaveBeenCalled();
   });
 
-  it('keeps the single revision available after a retried identical submit, and still refuses a second real change', async () => {
+  it('saves no version for a retried identical submit, and a later real change becomes the next version', async () => {
     const { service, quote } = createRevisionCapScenario(1);
     if (quote) Object.assign(quote, { inclusions: ['6 kiosks'], paymentTerms: '30% down', notes: 'first offer' });
     const first = { amount: 50000, inclusions: ['6 kiosks'], paymentTerms: '30% down', notes: 'first offer' };
@@ -696,12 +699,10 @@ describe('CommercialWorkflowService revision cap (PA-268, EP-07-S02 AC4)', () =>
 
     const revised = await service.reviseSupplierQuoteByToken('token-sample', { amount: 48000 });
     expect(revised.revisionNumber).toBe(2);
-    // Re-sending the revised content is still a replay; a different body is refused.
+    // Re-sending the revised content is still a replay; a different body is the next version.
     expect((await service.reviseSupplierQuoteByToken('token-sample', { amount: 48000 })).revisionNumber).toBe(2);
-    await expect(service.reviseSupplierQuoteByToken('token-sample', { amount: 47000 })).rejects.toThrow(
-      'Quote has already been revised and cannot be revised again.',
-    );
-    expect(quote?.revisionNumber).toBe(2);
+    expect((await service.reviseSupplierQuoteByToken('token-sample', { amount: 47000 })).revisionNumber).toBe(3);
+    expect(quote?.revisionNumber).toBe(3);
   });
 
   it('rejects revise when the quote is already selected or locked', async () => {

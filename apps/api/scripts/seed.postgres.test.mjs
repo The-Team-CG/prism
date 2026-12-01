@@ -10,6 +10,10 @@ import { accountRows } from '../src/fixtures/seed-accounts.mjs';
 import { inspectMigrationHistory } from './db-migration-history.mjs';
 import { normalizeDatabaseConnection } from './db-connection-config.mjs';
 
+// The commercial_uat_supplier_categories migration already creates every supplier category, so on a freshly
+// migrated database the seed finds those rows present and inserts only the rest.
+const accountRowsToInsert = accountRows.filter(row => row.table !== 'commercial.supplier_categories');
+
 const connectionString = process.env.PRISM_SEED_TEST_URL;
 test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisions, and fixture access links', { skip: !connectionString }, async t => {
   const connection = normalizeDatabaseConnection(connectionString, { env: { DB_SSL: 'false' } });
@@ -34,7 +38,8 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
       await t.test('missing prerequisites and read-only previews do not insert', async () => {
         await assert.rejects(run({ profile: 'portal-uat' }), /prerequisites/);
         const preview = await run({ profile: 'accounts', mode: 'dry-run' });
-        assert.equal(preview.missing.length, accountRows.length);
+        assert.equal(preview.missing.length, accountRowsToInsert.length);
+        assert.equal(preview.existing, accountRows.length - accountRowsToInsert.length);
         assert.equal(await count('identity_access.users'), 0);
       });
       await t.test('a late constraint failure rolls back every earlier account insert', async () => {
@@ -47,7 +52,7 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         await client.query('DROP FUNCTION public.reject_test_coordinator()');
       });
       await t.test('accounts authenticate with the API password implementation and reruns preserve password/2FA', async () => {
-        assert.equal((await run({ profile: 'accounts', passwordFor: () => AuthSecurityService.hashPassword('test-only-password') })).inserted, accountRows.length);
+        assert.equal((await run({ profile: 'accounts', passwordFor: () => AuthSecurityService.hashPassword('test-only-password') })).inserted, accountRowsToInsert.length);
         const users = (await client.query('SELECT * FROM identity_access.users')).rows;
         assert.equal(users.length, 6);
         for (const user of users) assert.equal(await AuthSecurityService.verifyPassword(user.password, 'test-only-password'), true);

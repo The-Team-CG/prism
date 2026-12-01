@@ -155,7 +155,7 @@ function EventCommandMock() {
       <div className="mt-4 hidden gap-4 xl:grid xl:grid-cols-3">
         <div id="handoffs" className="rounded-md border border-border bg-background p-4">
           <p className="mb-3 text-sm font-black text-foreground">Supplier status</p>
-          {["Catering", "AV & Lighting", "Decor & Styling", "Transport & Logistics", "Security"].map((item, index) => (
+          {["Catering", "Production", "Venue Styling", "Logistics & Delivery", "Security"].map((item, index) => (
             <div key={item} className="flex items-center justify-between py-1.5">
               <span className="text-xs text-muted-foreground">{item}</span>
               <span className={cx("rounded-full px-2 py-1 text-3xs font-black", index === 2 || index === 4 ? "bg-brand-orange/10 text-brand-orange" : "bg-success/10 text-success")}>{index === 2 || index === 4 ? "In progress" : "Confirmed"}</span>

@@ -311,6 +311,28 @@ describe('SupplierNetworkWorkflowService', () => {
     expect(reliabilityNotes).toHaveLength(1);
   });
 
+  it('lets a supplier withdraw from their own booking with a reason, and alerts PMCM (UAT 8.9)', async () => {
+    const { service, request, reliabilityNotes, audit, notify } = createService();
+    Object.assign(request, { status: 'selected', assignmentStatus: 'confirmed', supplier: { email: 'supplier@example.com' } });
+    const supplier = { name: 'Sonic Line Events', role: OpsUserRole.Supplier, supplierId: 'sup_sonicline', email: 'supplier@example.com', explicit: true, verified: true };
+    const otherSupplier = { ...supplier, name: 'Other Supplier', supplierId: 'sup_other', email: 'other@example.com' };
+
+    // A supplier account that does not own the booking is refused (here it is not in the directory at all).
+    await expect(service.withdrawSupplier('qr_sonic', 'Not mine', otherSupplier)).rejects.toThrow('Supplier profile not found');
+    expect(request.assignmentStatus).toBe('confirmed');
+
+    const withdrawn = await service.withdrawSupplier('qr_sonic', 'Our only truck broke down', supplier);
+
+    expect(withdrawn.assignmentStatus).toBe('withdrawn');
+    expect(reliabilityNotes).toHaveLength(1);
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ actor: 'Sonic Line Events', metadata: { withdrawnBy: 'supplier' } }), undefined);
+    const notices = (notify.mock.calls as unknown as Array<[{ recipient: string; message: string }]>).map(([notice]) => notice);
+    expect(notices).toEqual(expect.arrayContaining([
+      expect.objectContaining({ recipient: 'PMCM Admin', message: expect.stringContaining('from their supplier account. Reason: Our only truck broke down') }),
+      expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringContaining('PMCM received your withdrawal') }),
+    ]));
+  });
+
   it('keeps the replacement the withdrawing supplier referred, and thanks them for it (UAT 7.8)', async () => {
     const { service, request, reliabilityNotes, notify } = createService();
     Object.assign(request, { status: 'selected', assignmentStatus: 'confirmed', supplier: { email: 'supplier@example.com' } });

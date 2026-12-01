@@ -2,6 +2,7 @@ import {
   pmcmSupplierDirectoryQuerySchema,
   type PmcmSupplierDirectoryQuery,
   type PrismSupplierCategory,
+  type PrismSupplierQuoteVersion,
 } from "@prism/types";
 
 /** Pure supplier directory rules. */
@@ -10,10 +11,10 @@ import {
 const SUPPLIER_VIEW_CATEGORY_SLUGS: Record<string, string> = {
   venues: "venues",
   catering: "catering",
-  "photography-videography": "photo-and-video",
-  "lights-sounds": "lights-and-sound",
-  decorations: "decorations",
-  transportation: "transportation",
+  "photography-videography": "photo-video",
+  "lights-sounds": "production",
+  decorations: "venue-styling",
+  transportation: "transport",
 };
 
 const KNOWN_SUPPLIER_VIEWS = new Set([
@@ -204,4 +205,10 @@ export function loggedQuoteInput(request: { id: string; supplierId?: string; cat
     notes: draft.notes.trim() || undefined,
     status: "received" as const,
   };
+}
+
+/** A quote's versions before the current one, newest first. */
+export function earlierQuoteVersions(quote: { revisionNumber?: number; versions?: PrismSupplierQuoteVersion[] }) {
+  const current = quote.revisionNumber ?? 1;
+  return (quote.versions ?? []).filter((version) => version.versionNumber < current).sort((left, right) => right.versionNumber - left.versionNumber);
 }

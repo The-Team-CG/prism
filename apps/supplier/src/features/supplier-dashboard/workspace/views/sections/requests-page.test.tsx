@@ -56,7 +56,7 @@ describe("supplier requests as cards", () => {
     expect(within(toQuote).getByText("Due in 8 days")).toBeTruthy();
     expect(within(toQuote).getByRole("button", { name: "Prepare quote" })).toBeTruthy();
     const sent = section(/Sent to PMCM/);
-    expect(within(sent).getByText("1 revision left")).toBeTruthy();
+    expect(within(sent).getByText(/^Version \d+$/)).toBeTruthy();
     expect(within(sent).getByText("₱420,000")).toBeTruthy();
     expect(within(section(/^Closed/)).getByText("Not selected")).toBeTruthy();
   });
@@ -66,6 +66,8 @@ describe("supplier requests as cards", () => {
     fireEvent.click(within(section(/Needs your quote/)).getByRole("button", { name: "Prepare quote" }));
     const panel = screen.getByRole("dialog", { name: "Harbor Bank Product Launch" });
     expect(within(panel).getByText("Brief for open")).toBeTruthy();
+    // Quotes are final once the deadline passes, and the form says so before anything is sent.
+    expect(within(panel).getByRole("note").textContent).toBe("Revisions close at the quote deadline. After it passes, your latest version is final and can no longer be changed.");
     expect(window.location.hash).toBe("#supplier-work-open");
     fireEvent.click(within(panel).getByRole("button", { name: "Full payment after the event" }));
     expect(onUpdateForm).toHaveBeenCalledWith("open", { paymentTerms: "Full payment after the event" });

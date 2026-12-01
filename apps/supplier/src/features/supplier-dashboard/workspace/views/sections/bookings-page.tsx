@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { BadgeCheck, CheckCircle2, Circle, Clock3, FileText, LockKeyhole, PackageCheck, Truck, Wallet } from "lucide-react";
 import type { PrismAuthenticatedSession, PrismSupplierReadinessItem, PrismSupplierWorkflowWorkspace } from "@prism/types";
 import { formatPortalDate, formatPortalDateTime, manilaDateKey } from "@prism/ui/format-date";
@@ -15,7 +15,8 @@ import { Button } from "@prism/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { Input } from "@prism/ui/components/input";
 import { StatusBadge } from "@prism/ui/components/status-badge";
-import { EVENT_STATUS_ACTIONS, buildBookingSteps, canReportSupplierEventDayStatus, isEventStatusStepAllowed, statusLabel } from "../../model/supplier-workspace-rules";
+import { EVENT_STATUS_ACTIONS, buildBookingSteps, canReportSupplierEventDayStatus, canWithdrawFromBooking, isEventStatusStepAllowed, statusLabel, supplierWithdrawalInput, type SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
+
 import type { PrismSupplierQuoteRequest, PrismSupplierReadinessBoard } from "../../model/supplier-workspace-types";
 import { Card, CardBody, Disclosure } from "./shell-ui";
 
@@ -28,6 +29,7 @@ type BookingHandlers = {
   onReadinessNoteChange: (id: string, v: string) => void;
   onStatusNoteChange: (id: string, v: string) => void;
   onConfirmAssignment: (req: PrismSupplierQuoteRequest) => void;
+  onWithdraw: (req: PrismSupplierQuoteRequest, form: SupplierWithdrawalForm) => void;
   onConfirmReadiness: (req: PrismSupplierQuoteRequest) => void;
   onSaveContract: (req: PrismSupplierQuoteRequest, file: File, contractTotal: number) => void;
   onUpdateStatus: (req: PrismSupplierQuoteRequest, status: string, photo?: File) => void;
@@ -212,6 +214,75 @@ function EventDayStep({ req, note, busy, onStatusNoteChange, onUpdateStatus }: {
   );
 }
 
+const EMPTY_WITHDRAWAL: SupplierWithdrawalForm = { reason: "", referralName: "", referralContact: "", sameRate: true };
+
+/**
+ * UAT 8.9: the supplier withdraws from their own booking. A reason is required; PMCM is alerted at once, and the
+ * supplier can refer an equivalent replacement at the same rate.
+ */
+function WithdrawFromBooking({ req, busy, onWithdraw }: { req: PrismSupplierQuoteRequest; busy: string | null; onWithdraw: BookingHandlers["onWithdraw"] }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<SupplierWithdrawalForm>(EMPTY_WITHDRAWAL);
+  const [error, setError] = useState<string | null>(null);
+  const sending = busy === `${req.id}:withdraw`;
+  if (!open) {
+    return (
+      <div className="flex justify-end pt-1">
+        <Button type="button" variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => setOpen(true)}>
+          Withdraw from this event
+        </Button>
+      </div>
+    );
+  }
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const result = supplierWithdrawalInput(form);
+    if ("error" in result) {
+      setError(result.error ?? null);
+      return;
+    }
+    setError(null);
+    onWithdraw(req, form);
+  };
+  return (
+    <form onSubmit={submit} aria-label="Withdraw from this event" className="grid gap-3 rounded-lg border border-danger/30 bg-danger/5 p-4">
+      <div>
+        <h3 className="text-sm font-semibold text-foreground">Withdraw from this event</h3>
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">PMCM is alerted right away. If you can, refer a supplier who can serve the event at the same rate.</p>
+      </div>
+      <label className="grid gap-1.5 text-sm font-medium text-foreground">
+        Reason for withdrawing
+        <textarea required value={form.reason} onChange={(e) => setForm((c) => ({ ...c, reason: e.target.value }))} rows={3} maxLength={500} className="rounded-md border border-border bg-card px-3 py-2 text-sm" />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1.5 text-sm font-medium text-foreground">
+          Replacement supplier (optional)
+          <Input value={form.referralName} onChange={(e) => setForm((c) => ({ ...c, referralName: e.target.value }))} maxLength={160} className="h-10 rounded-md" />
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium text-foreground">
+          Their contact number or email
+          <Input value={form.referralContact} onChange={(e) => setForm((c) => ({ ...c, referralContact: e.target.value }))} maxLength={200} className="h-10 rounded-md" />
+        </label>
+      </div>
+      {form.referralName.trim() ? (
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" checked={form.sameRate} onChange={(e) => setForm((c) => ({ ...c, sameRate: e.target.checked }))} className="size-4" />
+          They will serve at the rate I agreed with PMCM
+        </label>
+      ) : null}
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" disabled={sending} onClick={() => { setOpen(false); setForm(EMPTY_WITHDRAWAL); setError(null); }}>
+          Keep booking
+        </Button>
+        <Button type="submit" variant="destructive" size="sm" disabled={sending}>
+          {sending ? "Sending…" : "Withdraw and alert PMCM"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function BookingDetail({ req, workflowWorkspace, readinessNote, statusNote, busy, handlers }: {
   req: PrismSupplierQuoteRequest;
   workflowWorkspace: PrismSupplierWorkflowWorkspace | null;
@@ -240,6 +311,7 @@ function BookingDetail({ req, workflowWorkspace, readinessNote, statusNote, busy
         ))}
         <ReadinessStep req={req} note={readinessNote} busy={busy} onReadinessNoteChange={handlers.onReadinessNoteChange} onConfirmReadiness={handlers.onConfirmReadiness} />
         <EventDayStep req={req} note={statusNote} busy={busy} onStatusNoteChange={handlers.onStatusNoteChange} onUpdateStatus={handlers.onUpdateStatus} />
+        {canWithdrawFromBooking(req) ? <WithdrawFromBooking req={req} busy={busy} onWithdraw={handlers.onWithdraw} /> : null}
       </div>
     </div>
   );

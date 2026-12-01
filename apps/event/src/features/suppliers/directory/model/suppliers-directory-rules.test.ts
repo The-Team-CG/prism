@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  earlierQuoteVersions,
   isQuoteClosed,
   loggedQuoteInput,
   requestsAwaitingQuote,
@@ -22,8 +23,8 @@ describe("suppliers-directory-rules", () => {
   it("maps each supplier category route to its seeded category and keeps missing presets empty", () => {
     const categories = [
       { id: "cat-catering", slug: "catering", name: "Catering", sortOrder: 1, active: true, reviewDimensions: [] },
-      { id: "cat-photo", slug: "photo-and-video", name: "Photo and Video", sortOrder: 2, active: true, reviewDimensions: [] },
-      { id: "cat-lights", slug: "lights-and-sound", name: "Lights and Sound", sortOrder: 3, active: true, reviewDimensions: [] },
+      { id: "cat-photo", slug: "photo-video", name: "Photo & Video", sortOrder: 2, active: true, reviewDimensions: [] },
+      { id: "cat-lights", slug: "production", name: "Production", sortOrder: 3, active: true, reviewDimensions: [] },
     ];
     const categoryFor = (view: string) => normalizeSupplierDirectoryRoute(view, new URLSearchParams(), categories).query.categoryId;
     expect(categoryFor("catering")).toBe("cat-catering");
@@ -100,5 +101,15 @@ describe("quotes PMCM logs by hand", () => {
       amount: 45000, inclusions: ["Two kiosks", "On-site tech"], paymentTerms: "50% down", notes: undefined, status: "received",
     });
     expect(loggedQuoteInput(requests[0], { amount: "about 40k", inclusions: "", paymentTerms: "", notes: "" }).amount).toBeNaN();
+  });
+});
+
+describe("revised supplier quotes", () => {
+  it("lists every version before the current one, newest first", () => {
+    const version = (versionNumber: number, amount: number) => ({ versionNumber, amount, inclusions: [], paymentTerms: "", notes: "", savedAt: "2026-11-30T00:00:00.000Z" });
+    const versions = [version(1, 400_000), version(2, 380_000), version(3, 360_000), version(4, 350_000)];
+    expect(earlierQuoteVersions({ revisionNumber: 4, versions }).map((item) => item.versionNumber)).toEqual([3, 2, 1]);
+    expect(earlierQuoteVersions({ revisionNumber: 1, versions: [version(1, 400_000)] })).toEqual([]);
+    expect(earlierQuoteVersions({})).toEqual([]);
   });
 });

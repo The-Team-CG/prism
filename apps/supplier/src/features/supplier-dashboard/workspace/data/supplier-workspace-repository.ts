@@ -5,6 +5,7 @@ import {
   type PrismAuthenticatedSession,
   type PrismFileRequirementsMatrix,
   type SubmitSupplierQuoteInput,
+  type SupplierWithdrawalInput,
 } from "@prism/types";
 import { prismApi } from "@/lib/prism-api";
 import type { PrismSupplierReadinessBoard, SupplierWorkspace } from "../model/supplier-workspace-types";
@@ -49,6 +50,10 @@ export const supplierWorkspaceRepository = {
 
   confirmAssignment(session: PrismAuthenticatedSession, requestId: string) {
     return prismApi.confirmAssignment(session, requestId);
+  },
+
+  withdrawFromBooking(session: PrismAuthenticatedSession, requestId: string, input: SupplierWithdrawalInput) {
+    return prismApi.withdrawFromBooking(session, requestId, input);
   },
 
   confirmReadiness(session: PrismAuthenticatedSession, requestId: string, notes: string) {

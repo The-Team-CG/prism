@@ -671,6 +671,18 @@ describe("event-ops write schemas", () => {
     ).toBe(false);
   });
 
+  it("drops a self-declared BNI flag from a supplier application; PMCM sets it in the directory (UAT 8.2)", () => {
+    const parsed = createSupplierApplicationSchema.parse({
+      companyName: "Northstar Events",
+      contactName: "Ava Cruz",
+      email: "ava@northstar.test",
+      bniMember: true,
+      privacyConsentAccepted: true,
+      privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION,
+    });
+    expect(parsed).not.toHaveProperty("bniMember");
+  });
+
   it("accepts affected area without accepting a caller-supplied reporter", () => {
     const parsed = createUrgentIssueSchema.parse({
       title: "Power outage",

@@ -63,6 +63,11 @@ export function createWorkspacesClient(
           `/supplier/quote-requests/${requestId}/assignment/confirm`,
           withBase(options, { method: "PATCH" }),
         ),
+      withdraw: (requestId, input) =>
+        prismRequest<PrismSupplierQuoteRequest>(
+          `/supplier/quote-requests/${requestId}/withdraw`,
+          withBase(options, { method: "PATCH", body: input }),
+        ),
       confirmReadiness: (requestId, input) =>
         prismRequest<PrismSupplierQuoteRequest>(
           `/supplier/quote-requests/${requestId}/readiness/confirm`,

@@ -36,9 +36,9 @@ describe("request cards", () => {
     expect(requestCardFacts(request("a", { dueDate: "2026-11-20" }), quote(), undefined, nextMorning)).toMatchObject({ canRevise: false, action: "View quote" });
   });
 
-  it("offers the one revision on a sent quote, and only a view once it is used", () => {
-    expect(requestCardFacts(request("a"), quote(), undefined, NOW)).toMatchObject({ stage: "sent", canRevise: true, action: "Revise quote", status: { title: "1 revision left" } });
-    expect(requestCardFacts(request("a"), quote({ revisionNumber: 2 }), undefined, NOW)).toMatchObject({ stage: "sent", canRevise: false, action: "View quote" });
+  it("keeps offering a revision on a sent quote at every version", () => {
+    expect(requestCardFacts(request("a"), quote(), undefined, NOW)).toMatchObject({ stage: "sent", canRevise: true, action: "Revise quote", status: { title: "Version 1" } });
+    expect(requestCardFacts(request("a"), quote({ revisionNumber: 3 }), undefined, NOW)).toMatchObject({ stage: "sent", canRevise: true, action: "Revise quote", status: { title: "Version 3" } });
   });
 
   it("closes a request PMCM did not select or that expired, with no deadline left to show", () => {
