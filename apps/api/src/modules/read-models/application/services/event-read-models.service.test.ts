@@ -81,6 +81,7 @@ function createSupplierWorkspaceService() {
     opsSupplierQuote: {
       findMany: vi.fn(async () => quotes),
     },
+    opsCoordinatorAssignment: { findMany: vi.fn(async () => []) },
     opsEvent: {
       findMany: vi.fn(async () => [
         { id: 'evt_visible', eventName: 'Gala', eventDate: new Date('2026-08-01T00:00:00.000Z'), clientName: 'Ana Reyes', clientPortalStatus: 'unlocked', archived: false },
@@ -409,7 +410,7 @@ describe('EventReadModelsService', () => {
         [],
       ]),
       clientEventTimelineForEvents: vi.fn(async () => []),
-      clientPmcmContactsForEvents: vi.fn(async () => [{ eventId: event.id, coordinatorName: 'Marco Santos' }]),
+      pmcmContactsForEvents: vi.fn(async () => [{ eventId: event.id, coordinatorName: 'Marco Santos' }]),
       clientNotificationsForEvents: vi.fn(async () => [{ id: 'notif_client', eventId: event.id, recipient: 'Client', message: 'Layout approved', channel: 'email', status: 'queued', createdAt: new Date('2026-10-20T00:00:00.000Z'), acknowledgedAt: null }]),
       archivedClientEvents: vi.fn(async () => [{ ...event, id: 'evt_archived_history', archived: true }]),
     };
@@ -598,6 +599,21 @@ describe('EventReadModelsService', () => {
       }),
     ]);
     expect(board.counts.warning).toBe(1);
+  });
+
+  it('names the coordinators a supplier meets only on the bookings PMCM selected them for', async () => {
+    const { service, policy, prisma } = createSupplierWorkspaceService();
+    const assignments = prisma.opsCoordinatorAssignment;
+    assignments.findMany.mockImplementation(async () => [{ eventId: 'evt_visible', coordinatorName: 'Marco Santos' }] as never);
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.Supplier, supplierId: 'sup_sonicline', actorEmail: 'supplier@example.com' });
+
+    // Still quoting: the supplier learns nothing about PMCM's staff.
+    expect((await service.supplierReadinessBoard(actor)).pmcmContacts).toEqual([]);
+    expect(assignments.findMany).not.toHaveBeenCalled();
+
+    (await prisma.opsSupplierQuoteRequest.findMany())[0].status = 'selected';
+    expect((await service.supplierReadinessBoard(actor)).pmcmContacts).toEqual([{ eventId: 'evt_visible', coordinatorName: 'Marco Santos' }]);
+    expect(assignments.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ eventId: { in: ['evt_visible'] } }) }));
   });
 
   it.each(['missing', 'submitted', 'changes_requested', 'accepted'])(
@@ -1399,7 +1415,7 @@ describe('EventReadModelsService', () => {
         [],
         [],
       ]),
-      clientPmcmContactsForEvents: vi.fn(async () => []),
+      pmcmContactsForEvents: vi.fn(async () => []),
       clientEventTimelineForEvents: vi.fn(async (eventIds: string[]) => {
         expect(eventIds).toEqual(['evt_ready', 'evt_pending', 'evt_completed']);
         return milestoneRows;

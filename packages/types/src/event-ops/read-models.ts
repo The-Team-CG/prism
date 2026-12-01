@@ -147,8 +147,8 @@ export interface PrismPmcmOcularVisit extends PrismClientOcularVisit {
   waivedBy: string | null;
 }
 
-/** A coordinator a client can name and message about one event. */
-export interface PrismClientPmcmContact {
+/** A PMCM coordinator on one event, by name only: who the client or a booked supplier meets onsite. */
+export interface PrismEventPmcmContact {
   eventId: string;
   coordinatorName: string;
 }
@@ -180,7 +180,7 @@ export type PrismClientWorkspace = {
    * Who at PMCM coordinates each of the client's events: the name only, for assignments still in force. Staff records,
    * attendance and replacement details stay internal.
    */
-  pmcmContacts?: PrismClientPmcmContact[];
+  pmcmContacts?: PrismEventPmcmContact[];
 };
 
 export interface PrismBillingWorkspace {
@@ -267,6 +267,8 @@ export interface PrismSupplierReadinessBoard {
   supplier: PrismSupplier;
   counts: Record<PrismCommandInboxSeverity, number>;
   items: PrismSupplierReadinessItem[];
+  /** The coordinators on the supplier's selected bookings, by name only; none for a bid still kept confidential. */
+  pmcmContacts: PrismEventPmcmContact[];
 }
 
 /** PMCM-only review detail; never part of the supplier projection. */

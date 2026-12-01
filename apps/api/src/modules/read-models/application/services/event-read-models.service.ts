@@ -35,7 +35,7 @@ import {
 import { FLOORPLAN_READER, type FloorplanReader } from '@prism/contexts/floorplan';
 import { isClientVisibleFloorPlanDraft } from '@prism/contexts/floorplan/event-drafts';
 import { mapClientBillingStatement, resolveQuoteRequestStatus } from '@prism/contexts/commercial';
-import { OpsUserRole, SupplierQuoteRequestStatus, isOpsConstantValue } from '@prism/kernel/event-core';
+import { OpsUserRole, SupplierQuoteRequestStatus, isOpsConstantValue, isSupplierBidIdentityHidden } from '@prism/kernel/event-core';
 import { derivePrismLifecycleStage, supplierFacingAssignmentStatus, type PrismEventStageChecklist } from '@prism/types';
 import type {
   PrismClientEventTimeline,
@@ -453,7 +453,7 @@ export class EventReadModelsService {
       this.queries.clientWorkspaceForEvents(eventIds),
       this.queries.clientEventTimelineForEvents(eventIds),
       this.queries.clientNotificationsForEvents(eventIds),
-      this.queries.clientPmcmContactsForEvents(eventIds),
+      this.queries.pmcmContactsForEvents(eventIds),
     ]);
     const visibleMilestoneIds = new Set(paymentMilestones.map((payment) => payment.id));
     const paymentRecords = allPaymentRecords.filter((record) => visibleMilestoneIds.has(record.milestoneId));
@@ -638,9 +638,12 @@ export class EventReadModelsService {
     const eventsById = new Map(visibleEvents.map((event) => [event.id, event]));
     const clock = this.readinessClock();
 
+    const visibleRequests = requests.filter((request) => eventsById.has(request.eventId));
+    // Who the supplier meets onsite: only on bookings PMCM selected them for, and never while the bid stays confidential.
+    const bookedEventIds = Array.from(new Set(visibleRequests.filter((request) => request.status === 'selected' && !isSupplierBidIdentityHidden(request)).map((request) => request.eventId)));
+    const pmcmContacts = bookedEventIds.length > 0 ? await this.queries.pmcmContactsForEvents(bookedEventIds) : [];
     const items = sortSupplierReadinessItems(
-      requests
-        .filter((request) => eventsById.has(request.eventId))
+      visibleRequests
         .map((request) => buildSupplierReadinessItem({ ...request, assignmentStatus: supplierFacingAssignmentStatus({ status: request.status, assignmentStatus: request.assignmentStatus ?? 'pending_confirmation' }, eventsById.get(request.eventId)?.clientPortalStatus) }, supplierFacingEventRef(request, eventsById.get(request.eventId)), clock)),
     );
 
@@ -649,6 +652,7 @@ export class EventReadModelsService {
       supplier: this.sanitizeSupplierForSupplier(supplier),
       counts: countByPriority(items),
       items,
+      pmcmContacts: pmcmContacts.map((contact) => ({ eventId: contact.eventId, coordinatorName: contact.coordinatorName })),
     };
   }
 

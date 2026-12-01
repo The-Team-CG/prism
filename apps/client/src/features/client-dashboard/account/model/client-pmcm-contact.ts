@@ -1,4 +1,4 @@
-import type { PrismClientPmcmContact, PrismEvent } from "@prism/types";
+import type { PrismEventPmcmContact, PrismEvent } from "@prism/types";
 
 export type ClientPmcmContact = { name: string; detail: string };
 
@@ -8,7 +8,7 @@ export type ClientPmcmContact = { name: string; detail: string };
  */
 export function clientPmcmContact(
   /** Coordinators on the client's events; the API sends only assignments still in force. */
-  assignments: PrismClientPmcmContact[],
+  assignments: PrismEventPmcmContact[],
   events: Pick<PrismEvent, "id" | "eventName" | "eventDate">[],
   today: string,
 ): ClientPmcmContact | null {

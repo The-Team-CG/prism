@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- A supplier's readiness board names the PMCM coordinators on each booking they were selected for (`pmcmContacts`, names only), so the supplier knows who to meet onsite. Requests still being quoted name no one. `PrismClientPmcmContact` is now `PrismEventPmcmContact`.
+
 - The client's event sidebar follows the journey. Before the conforme: Overview, Briefing, Proposal and Messages, with Payments, Floor plan and Guests drawn quietly under After the conforme. After it: Overview, Proposal & conforme (the proposal and briefing as tabs, with a link to the conforme), Payments, Floor plan, Guests, Files and Messages, with Feedback waiting quietly under After the event until the event ends. Billing is named Payments, Guest access is Guests, and the walk-in guest policy moves from the briefing to Guests. Addresses are unchanged.
 
 - The client's Files page starts with what PMCM needs from them across upcoming events (each request with its drop zone, Upload and Use existing), then what PMCM sent across every event with shelf filters, search and download, then each event's library one line away. The page of event cards is gone.
