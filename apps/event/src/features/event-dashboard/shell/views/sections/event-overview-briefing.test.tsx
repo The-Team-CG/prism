@@ -45,7 +45,7 @@ describe("EventWorkspaceOverview", () => {
     expect(within(list).getByRole("link", { name: "Build run sheet" }).getAttribute("href")).toBe("/dashboard/events/evt_1/live-ops");
     expect(within(list).getByLabelText("Done")).toBeTruthy();
     expect(within(list).getByText(/on the event day/)).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Stage 4 of 6: Pre-planning" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Where this event is" })).getAllByRole("listitem").find((item) => item.getAttribute("aria-current") === "step")?.textContent).toContain("Pre-planning");
     expect(screen.getByText("₱604,800")).toBeTruthy();
     expect(screen.getByText("Balance ₱604,800 due Dec 4, 2099")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy guest code HIMAP-YEAR-REND" })).toBeTruthy();

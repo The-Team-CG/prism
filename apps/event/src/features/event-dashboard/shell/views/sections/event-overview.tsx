@@ -2,18 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 import {
-  Archive, Banknote, Check, ChevronRight, CircleCheck, CircleDot, ClipboardList, Copy, FilePen, FileSignature, Files, Hourglass, ListChecks, Map, MapPin,
+  Archive, Check, ChevronRight, CircleCheck, CircleDot, ClipboardList, Copy, FilePen, FileSignature, Files, Hourglass, ListChecks, Map, MapPin,
   Package, PackageCheck, ReceiptText, ScanLine, Send, Star, ThumbsUp, Ticket, TriangleAlert, Truck, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import {
-  derivePrismLifecycleStage, isPrismCloseOutOwed, prismCalendarDateKey, type PrismBriefing, type PrismDefenseReadiness, type PrismEvent,
+  PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, isPrismCloseOutOwed, prismCalendarDateKey, type PrismBriefing, type PrismDefenseReadiness, type PrismEvent,
   type PrismLifecycleStage, type PrismPaymentMilestone, type PrismStageChecklistItem, type PrismStageChecklistStatus,
 } from "@prism/types";
 import Link from "next/link";
-import { AttentionList, EventCover, StageTimeline, eventCountdown } from "@prism/ui/event-cards";
+import { AttentionList, eventCountdown } from "@prism/ui/event-cards";
+import { ChecklistRow, EventPageCard, EventPageHeader, JourneyTrack, PaymentProgressCard, nextPaymentLine, type JourneyTrackStep } from "@prism/ui/event-page";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { OverlayIcon, type OverlayTone } from "@prism/ui/overlay";
-import { formatPeso } from "@prism/ui/payment-track";
 import { RouteLink, cx, label } from "@/features/pmcm-kit";
 import { clientActivityLine, type EventOverviewGlance } from "@/features/pmcm-overview";
 import { EVENT_TAB_ROUTES, eventWorkspaceHref, type DetailTab } from "../../model/event-dashboard-routing";
@@ -55,14 +55,9 @@ function AlsoWaiting({ glance }: { glance?: EventOverviewGlance }) {
   if (!attention || attention.top.length === 0) return null;
   const lines = attentionLines(attention.top, glance.todayKey).slice(0, ALSO_WAITING_SHOWN);
   return (
-    <section aria-labelledby="overview-also-waiting" className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
-      <div className="flex items-baseline gap-3">
-        <h2 id="overview-also-waiting" className="text-base font-semibold text-foreground">Also waiting on you</h2>
-        <span className="text-xs text-muted-foreground">{attention.total}</span>
-        <Link href="/dashboard" className="ml-auto text-xs font-medium text-primary hover:underline">Open in Inbox</Link>
-      </div>
-      <div className="mt-3"><AttentionList lines={lines} more={attention.total - lines.length} link={Link} /></div>
-    </section>
+    <EventPageCard id="overview-also-waiting" title="Also waiting on you" aside={attention.total} action={<Link href="/dashboard" className="text-xs font-medium text-primary hover:underline">Open in Inbox</Link>}>
+      <AttentionList lines={lines} more={attention.total - lines.length} link={Link} />
+    </EventPageCard>
   );
 }
 
@@ -108,6 +103,12 @@ const CHECKLIST_TITLE: Record<PrismLifecycleStage, string> = {
 const shortDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Manila" }) : undefined);
 
 /** Under each stage on the track: when it finished, how far the current one is, or when it starts. */
+/** The six lifecycle stages as track steps: finished, the current one, and the rest, each with its note. */
+function lifecycleSteps(stage: PrismLifecycleStage, notes: Partial<Record<PrismLifecycleStage, string>>): JourneyTrackStep[] {
+  const current = PRISM_LIFECYCLE_STAGES.indexOf(stage);
+  return PRISM_LIFECYCLE_STAGES.map((step, index) => ({ id: step, label: PRISM_LIFECYCLE_STAGE_LABELS[step], state: index < current ? "done" : index === current ? "current" : "next", note: notes[step] }));
+}
+
 export function stageNotes(stage: PrismLifecycleStage, readiness: PrismDefenseReadiness | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
   const track = readiness?.track;
   const checklist = readiness?.checklist ?? [];
@@ -165,15 +166,15 @@ function StepRow({ item, eventId, primary, onOpenTab, onOpenConforme, onRemindCo
       ? <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} aria-label={`Open ${item.label}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><ChevronRight aria-hidden className="size-4" /></RouteLink>
       : null;
   return (
-    <li className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
-      <OverlayIcon icon={icon} tone={STATUS_TONE[item.status]} className="size-9 rounded-lg [&>svg]:size-4" />
-      <div className="min-w-0 flex-1">
-        <p className={cx("truncate text-sm font-semibold", item.status === "later" ? "text-muted-foreground" : "text-foreground")}>{item.label}</p>
-        <p className={cx("truncate text-xs", item.status === "late" ? "font-semibold text-danger" : "text-muted-foreground")}>{item.detail}</p>
-      </div>
-      {action}
-      {trailing}
-    </li>
+    <ChecklistRow
+      icon={icon}
+      tone={STATUS_TONE[item.status]}
+      title={item.label}
+      detail={item.detail}
+      detailTone={item.status === "late" ? "danger" : undefined}
+      muted={item.status === "later"}
+      trailing={<>{action}{trailing}</>}
+    />
   );
 }
 
@@ -200,24 +201,21 @@ function StageChecklist({ event, stage, readiness, busy, canStartEventDay, onSta
     footerAction = <RouteLink href={eventWorkspaceHref(event.id, "closure")} onNavigate={() => onOpenTab("closure")} className={footerButton}>{stage === "event_day" ? "Record the end" : "Open close-out"}</RouteLink>;
   }
   return (
-    <section aria-labelledby="overview-stage-checklist" className="flex flex-col rounded-2xl border border-border bg-card">
-      <div className="flex items-baseline gap-3 px-5 pt-4 max-sm:px-4">
-        <h2 id="overview-stage-checklist" className="text-base font-semibold text-foreground">{CHECKLIST_TITLE[stage]}</h2>
-        <span className="ml-auto text-xs text-muted-foreground">{items.length ? `${done} of ${items.length} ${stage === "closure_archive" ? "gates" : "done"}` : ""}</span>
-        <button type="button" disabled={busy} onClick={onRunCompliance} className="text-xs font-medium text-primary hover:underline disabled:opacity-50">Check again</button>
-      </div>
-      {readiness === null ? <p className="px-5 py-4 text-sm text-muted-foreground max-sm:px-4">Checking where this event stands…</p> : null}
-      {readiness && items.length === 0 ? <p className="flex items-center gap-2 px-5 py-4 text-sm text-muted-foreground max-sm:px-4"><Check aria-hidden className="size-4 text-success" />Nothing left in this stage.</p> : null}
+    <EventPageCard
+      id="overview-stage-checklist"
+      title={CHECKLIST_TITLE[stage]}
+      aside={items.length ? `${done} of ${items.length} ${stage === "closure_archive" ? "gates" : "done"}` : undefined}
+      action={<button type="button" disabled={busy} onClick={onRunCompliance} className="text-xs font-medium text-primary hover:underline disabled:opacity-50">Check again</button>}
+      footer={<><p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOVES_ON[stage]}</p>{footerAction}</>}
+    >
+      {readiness === null ? <p className="py-2 text-sm text-muted-foreground">Checking where this event stands…</p> : null}
+      {readiness && items.length === 0 ? <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><Check aria-hidden className="size-4 text-success" />Nothing left in this stage.</p> : null}
       {items.length > 0 ? (
-        <ul className="px-5 max-sm:px-4">
+        <ul>
           {items.map((item, index) => <StepRow key={item.key} item={item} eventId={event.id} primary={index === firstAction} onOpenTab={onOpenTab} onOpenConforme={onOpenConforme} onRemindConforme={onRemindConforme} />)}
         </ul>
       ) : null}
-      <div className="mt-auto flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-border bg-background/60 px-5 py-3 max-sm:px-4">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOVES_ON[stage]}</p>
-        {footerAction}
-      </div>
-    </section>
+    </EventPageCard>
   );
 }
 
@@ -266,39 +264,26 @@ function OverviewHeader({ event, stage, readiness, briefing, glance, coverUrl, t
   todayKey: string;
   invitation?: PortalInvitationAction;
 }) {
-  const date = new Date(`${event.eventDate.slice(0, 10)}T00:00:00+08:00`);
   const venue = briefing?.venue || event.venue || "Venue to be confirmed";
-  const figure = headerFigure(event, stage, readiness, todayKey);
   const activity = glance?.clientActivity ? clientActivityLine(event.clientName, glance.clientActivity, todayKey) : null;
   return (
-    <header>
-      <div className="h-28 overflow-hidden rounded-2xl max-sm:h-24"><EventCover eventType={event.eventType} imageUrl={coverUrl} className="h-full" /></div>
-      <div className="flex items-start gap-4 px-5 max-sm:px-1">
-        <span className="relative z-10 -mt-8 grid size-16 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-md ring-1 ring-black/5 max-sm:size-14">
-          <span className="leading-none">
-            <span className="block text-[11px] font-bold text-primary">{date.toLocaleString("en-US", { month: "short", timeZone: "Asia/Manila" }).toUpperCase()}</span>
-            <span className="mt-0.5 block font-heading text-2xl font-bold text-foreground">{date.toLocaleString("en-US", { day: "numeric", timeZone: "Asia/Manila" })}</span>
-          </span>
-        </span>
-        <div className="min-w-0 flex-1 pt-3">
-          <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-foreground max-sm:text-xl">{event.eventName}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{event.clientName} · {formatPortalDate(event.eventDate)} · {venue}{briefing?.guestCount ? ` · ${briefing.guestCount} guests` : ""}</p>
-          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span>Client portal <b className="font-semibold text-foreground">{label(event.clientPortalStatus).toLowerCase()}</b></span>
-            {activity ? <span className={activity.quiet ? "font-medium text-attention" : undefined}>{activity.text}</span> : null}
-            {invitation ? <button type="button" disabled={invitation.busy} onClick={invitation.onResend} className="font-semibold text-primary hover:underline disabled:opacity-50">{invitation.busy ? "Sending…" : "Resend invitation"}</button> : null}
-            {invitation?.feedback ? <span role="status" className={invitation.feedback.tone === "error" ? "text-danger" : "text-success"}>{invitation.feedback.text}</span> : null}
-            {event.guestAccessCode ? <span className="inline-flex items-center gap-1.5">Guest code <GuestCode code={event.guestAccessCode} /></span> : null}
-          </p>
-        </div>
-        {figure ? (
-          <div className="shrink-0 pt-3 text-right max-sm:hidden">
-            <p className="font-heading text-2xl font-bold leading-none text-foreground">{figure.value}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{figure.label}</p>
-          </div>
-        ) : null}
-      </div>
-    </header>
+    <EventPageHeader
+      eventName={event.eventName}
+      eventDate={event.eventDate}
+      eventType={event.eventType}
+      coverUrl={coverUrl}
+      facts={`${event.clientName} · ${formatPortalDate(event.eventDate)} · ${venue}${briefing?.guestCount ? ` · ${briefing.guestCount} guests` : ""}`}
+      extra={
+        <>
+          <span>Client portal <b className="font-semibold text-foreground">{label(event.clientPortalStatus).toLowerCase()}</b></span>
+          {activity ? <span className={activity.quiet ? "font-medium text-attention" : undefined}>{activity.text}</span> : null}
+          {invitation ? <button type="button" disabled={invitation.busy} onClick={invitation.onResend} className="font-semibold text-primary hover:underline disabled:opacity-50">{invitation.busy ? "Sending…" : "Resend invitation"}</button> : null}
+          {invitation?.feedback ? <span role="status" className={invitation.feedback.tone === "error" ? "text-danger" : "text-success"}>{invitation.feedback.text}</span> : null}
+          {event.guestAccessCode ? <span className="inline-flex items-center gap-1.5">Guest code <GuestCode code={event.guestAccessCode} /></span> : null}
+        </>
+      }
+      figure={headerFigure(event, stage, readiness, todayKey)}
+    />
   );
 }
 
@@ -306,21 +291,9 @@ function OverviewHeader({ event, stage, readiness, briefing, glance, coverUrl, t
 function MoneyCard({ eventId, milestones, onOpenTab }: { eventId: string; milestones: PrismPaymentMilestone[]; onOpenTab: (tab: DetailTab) => void }) {
   const current = milestones.filter((milestone) => !milestone.supersededAt);
   const total = current.reduce((sum, milestone) => sum + milestone.amount, 0);
-  if (total <= 0) return null;
   const paid = current.reduce((sum, milestone) => sum + milestone.amountPaid, 0);
   const next = current.filter((milestone) => milestone.remainingBalance > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-  return (
-    <section aria-labelledby="overview-money" className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
-      <div className="flex items-center gap-3">
-        <OverlayIcon icon={Banknote} tone="success" className="size-9 rounded-lg [&>svg]:size-4" />
-        <h2 id="overview-money" className="text-base font-semibold text-foreground">Money</h2>
-        <RouteLink href={eventWorkspaceHref(eventId, "billing")} onNavigate={() => onOpenTab("billing")} className="ml-auto text-xs font-medium text-primary hover:underline">Billing</RouteLink>
-      </div>
-      <p className="mt-3 font-heading text-2xl font-bold tabular-nums text-foreground">{formatPeso(paid)} <span className="text-sm font-normal text-muted-foreground">of {formatPeso(total)} paid</span></p>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, (paid / total) * 100)}%` }} /></div>
-      <p className="mt-2 text-xs text-muted-foreground">{next ? `${next.label} ${formatPeso(next.remainingBalance)} due ${formatPortalDate(next.dueDate)}` : "Paid in full"}</p>
-    </section>
-  );
+  return <PaymentProgressCard paid={paid} total={total} nextLine={nextPaymentLine(next)} action={<RouteLink href={eventWorkspaceHref(eventId, "billing")} onNavigate={() => onOpenTab("billing")} className="text-xs font-medium text-primary hover:underline">Billing</RouteLink>} />;
 }
 
 /**
@@ -355,12 +328,10 @@ export function EventWorkspaceOverview({
 }) {
   const todayKey = glance?.todayKey ?? prismCalendarDateKey();
   const stage = readiness?.lifecycleStage ?? derivePrismLifecycleStage(event);
-  const items = readiness?.checklist ?? [];
-  const progress = items.length ? items.filter((item) => item.status === "done").length / items.length : 0;
   return (
     <div className="space-y-4">
       <OverviewHeader event={event} stage={stage} readiness={readiness} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
-      <StageTimeline stage={stage} progress={progress} notes={stageNotes(stage, readiness, event.eventDate)} />
+      <JourneyTrack steps={lifecycleSteps(stage, stageNotes(stage, readiness, event.eventDate))} />
       {isPrismCloseOutOwed(event, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">

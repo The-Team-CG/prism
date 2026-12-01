@@ -3,4 +3,3 @@ export { dateTileParts, eventCountdown, stagePosition, type CountdownTone } from
 export { EventCover, coverLook } from "./event-cover";
 export { AgendaList, AttentionSummary, ProgressRing, attentionTally, type AgendaItem, type RingTone } from "./overview-blocks";
 export { NextStepHero, dueFigure } from "./next-step-hero";
-export { StageTimeline } from "./stage-timeline";

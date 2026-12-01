@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- One event page look across portals: `@prism/ui/event-page` holds the event header (cover, date tile, name, facts, countdown), the journey track, the page card, the checklist row and the payments card. Event Command's overview and the client's event page both use them, so an event looks the same to PMCM and the client; `StageTimeline` is removed.
+
 - The client's Home is one to-do list across their events (most urgent first, each with its event and one button), their upcoming events as cards with each one's next step, and how to reach PMCM. The dark banner, the Waiting on PMCM and New to read lists (billing statements and notices are in Notifications) and the Review conforme button are gone; Plan a new event is the page's one filled button.
 
 - The client's event page follows their journey: the event with what is new since their last visit, seven steps (Request, Briefing, Proposal, Conforme, Planning, Event day, After) with when each finished, the one next step, what is left before the event (floor plan, suppliers and balance once planning starts, and when change requests close), payments, what PMCM is working on and what is dated next. The Planning page's Progress folds into it; To do and Changes stay one link away, and Planning leaves the sidebar.
