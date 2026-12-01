@@ -1,3 +1,2 @@
-export { EventProgressView } from "./views/event-progress-view";
-export { useEventProgressView } from "./view-models/use-event-progress-view";
+export { computeEventProgress, deriveMilestones } from "./model/event-progress-rules";
 export type { EventProgressSnapshot, ProgressMilestone } from "./model/event-progress-types";

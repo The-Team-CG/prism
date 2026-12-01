@@ -15,7 +15,6 @@ import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { ClientRouteTabs } from "../../shared/client-route-tabs";
 import { ClientOverviewTab } from "./client-overview-tab";
 import { ClientOcularVisitPanel } from "./client-ocular-visit-panel";
-import { ClientProgressView } from "./client-progress-view";
 import { ClientGuestsView } from "./client-guests-view";
 import { ClientFloorPlanView } from "./client-floorplan-view";
 import { ClientMessagesView } from "../../messages";
@@ -95,7 +94,8 @@ function renderChanges(ctx: ClientWorkspaceValue) {
 
 const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWorkspaceValue) => ReactNode>> = {
   overview: renderOverview,
-  progress: () => <ClientProgressView />,
+  // Progress folded into the overview's journey; old links land there.
+  progress: renderOverview,
   guests: () => <ClientGuestsView />,
   actions: renderActions,
   briefing: (ctx) => ctx.selectedEvent ? (
@@ -128,10 +128,9 @@ function OpensAfterConforme({ eventId }: { eventId?: string }) {
   );
 }
 
-/** Planning is one sidebar item with three views; the tabs are the way between them. */
+/** Everything the client owes and their change requests, opened from the overview; the tabs are the way between them. */
 const PLANNING_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
-  { route: "progress", label: "Progress" },
-  { route: "actions", label: "Actions" },
+  { route: "actions", label: "To do" },
   { route: "changes", label: "Changes" },
 ];
 
@@ -146,7 +145,7 @@ export function ClientEventRouteBody() {
   return (
     <div className="space-y-4">
       <ClientRouteTabs
-        label="Planning views"
+        label="To do and changes"
         activeId={ctx.route}
         tabs={PLANNING_TABS.map((tab) => ({ id: tab.route, label: tab.label, href: dashboardHref(tab.route, selectedEvent.id) }))}
       />

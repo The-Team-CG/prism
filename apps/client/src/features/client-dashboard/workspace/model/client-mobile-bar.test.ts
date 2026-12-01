@@ -29,12 +29,12 @@ describe("client phone bars", () => {
     expect(bar.more).toEqual([]);
   });
 
-  it("inside an event keeps Overview, Planning, Proposal and Billing, with the rest of the workspace under More", () => {
+  it("inside an event keeps Overview, Proposal, Billing and Floor plan, with the rest of the workspace under More", () => {
     const bar = resolveMobileBar(CLIENT_EVENT_MOBILE_BAR, clientEventSidebarItems("evt_a", { actualEndedAt: "2099-03-02T00:00:00Z", archived: false }));
 
-    expect(labels(bar.tabs)).toEqual(["Overview", "Planning", "Proposal", "Billing"]);
+    expect(labels(bar.tabs)).toEqual(["Overview", "Proposal", "Billing", "Floor plan"]);
     expect(bar.header.map((item) => item.id)).toEqual(["event-messages"]);
-    expect(bar.more.map((item) => item.label)).toEqual(["Briefing", "Guest access", "Floor plan", "Files", "Closeout & feedback"]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Briefing", "Guest access", "Files", "Closeout & feedback"]);
   });
 });
 

@@ -103,7 +103,7 @@ export const CLIENT_PORTAL_MOBILE_BAR: PrismMobileBar = {
  * of the workspace under More. The event switch in the top bar is the way back to all events.
  */
 export const CLIENT_EVENT_MOBILE_BAR: PrismMobileBar = {
-  tabs: ["event-overview", "event-progress", "event-proposal", "event-billing"],
+  tabs: ["event-overview", "event-proposal", "event-billing", "event-floorplan"],
   header: ["event-messages"],
 };
 
@@ -126,7 +126,6 @@ export const CLIENT_LIMITED_EVENT_MOBILE_BAR: PrismMobileBar = {
 
 export const EVENT_WORKSPACE_NAV_ITEMS: ClientSidebarSubItem[] = [
   { id: "event-overview", label: "Overview", route: "overview", requiresEvent: true, eventScoped: true },
-  { id: "event-progress", label: "Planning", route: "progress", requiresEvent: true, eventScoped: true },
   { id: "event-briefing", label: "Briefing", route: "briefing", requiresEvent: true, eventScoped: true },
   { id: "event-proposal", label: "Proposal", route: "proposal", requiresEvent: true, eventScoped: true },
   { id: "event-guests", label: "Guest access", route: "guests", requiresEvent: true, eventScoped: true },
@@ -139,7 +138,6 @@ export const EVENT_WORKSPACE_NAV_ITEMS: ClientSidebarSubItem[] = [
 
 const EVENT_NAV_ICONS: Record<string, LucideIcon> = {
   "event-overview": LayoutGrid,
-  "event-progress": ClipboardList,
   "event-briefing": PRISM_NAV_ICONS.Briefing,
   "event-guests": TicketCheck,
   "event-floorplan": MapPinned,
@@ -230,8 +228,8 @@ export const CLIENT_ACCOUNT_MENU_ITEMS: PrismAccountMenuItem[] = [
 
 export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, string>> = {
   overview: "event-overview",
-  actions: "event-progress",
-  progress: "event-progress",
+  actions: "event-overview",
+  progress: "event-overview",
   guests: "event-guests",
   briefing: "event-briefing",
   floorplan: "event-floorplan",
@@ -241,7 +239,7 @@ export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, strin
   payments: "event-billing",
   messages: "event-messages",
   files: "event-files",
-  changes: "event-progress",
+  changes: "event-overview",
   summary: "event-closeout",
 };
 

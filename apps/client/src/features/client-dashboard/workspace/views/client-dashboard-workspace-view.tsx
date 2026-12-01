@@ -150,7 +150,7 @@ function needsYouCounts(actionCenter: { items: Array<{ stage: string; eventId: s
 }
 
 function eventNavItemBadge<T extends { id: string }>(item: T, unreadMessages?: number, overduePayments?: number, needsYou?: number): T {
-  if (item.id === "event-progress") return { ...item, ...countNavBadge(needsYou, "thing needs you", "things need you") };
+  if (item.id === "event-overview") return { ...item, ...countNavBadge(needsYou, "thing needs you", "things need you") };
   if (item.id === "event-messages") return { ...item, ...unreadNavBadge(unreadMessages) };
   if (item.id === "event-billing") return { ...item, ...countNavBadge(overduePayments, "overdue payment") };
   return item;
