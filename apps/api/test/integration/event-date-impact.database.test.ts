@@ -62,7 +62,7 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     // The event has a signed conforme, an approved proposal and floor plan, and a billing statement the client was sent.
     await prisma.opsConformeExecution.create({ data: {
       id: id('conforme'), inquiryId: id('inquiry_a'), eventId: id('event_a'), templateVersion: 1, templateContent: 't', templateSha256: 'a'.repeat(64),
-      documentContent: 'd', documentSha256: 'b'.repeat(64), status: 'completed', completedAt: new Date(),
+      document: { kind: 'text', text: 'd' }, documentContent: 'd', documentSha256: 'b'.repeat(64), status: 'completed', completedAt: new Date(),
     } });
     await prisma.opsEvent.update({ where: { id: id('event_a') }, data: { proposalClientStatus: 'approved', floorPlanStatus: 'approved' } });
     await prisma.opsBillingStatement.create({ data: { id: id('statement'), eventId: id('event_a'), number: `IMP-${suffix}`, totalAmount: 150000, status: 'sent', sentAt: new Date() } });

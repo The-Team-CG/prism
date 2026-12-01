@@ -230,9 +230,9 @@ async function seedUpgradeCheckpoint(connection) {
       [fixture.supplierId, fixture.categoryId, 'Upgrade checkpoint supplier', suffix + '@supplier.test'],
     );
     await client.query(
-      'INSERT INTO commercial.quote_requests (id, event_id, supplier_id, category_id, supplier_name, category, access_token) '
-      + 'VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [fixture.requestId, fixture.eventId, fixture.supplierId, fixture.categoryId, 'Upgrade checkpoint supplier', 'Upgrade checkpoint category', fixture.requestId + '-token'],
+      'INSERT INTO commercial.quote_requests (id, event_id, supplier_id, category_id, supplier_name, category) '
+      + 'VALUES ($1, $2, $3, $4, $5, $6)',
+      [fixture.requestId, fixture.eventId, fixture.supplierId, fixture.categoryId, 'Upgrade checkpoint supplier', 'Upgrade checkpoint category'],
     );
     await client.query(
       'INSERT INTO commercial.quotes (id, event_id, request_id, supplier_id, category_id, supplier_name, category, amount) '

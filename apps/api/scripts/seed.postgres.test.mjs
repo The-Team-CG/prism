@@ -2,13 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { AuthSecurityService } from '../src/modules/identity-access/application/auth/auth-security.service.ts';
 import { seedProfile } from './seed-data.mjs';
+import { showcaseStorage } from '../src/fixtures/showcase/showcase-storage.mjs';
 import { accountRows } from '../src/fixtures/seed-accounts.mjs';
 import { inspectMigrationHistory } from './db-migration-history.mjs';
 import { normalizeDatabaseConnection } from './db-connection-config.mjs';
+import { conformeDocumentSchema } from '@prism/types';
 
 const connectionString = process.env.PRISM_SEED_TEST_URL;
 test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisions, and fixture access links', { skip: !connectionString }, async t => {
@@ -55,16 +60,14 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         assert.equal((await run({ profile: 'accounts' })).inserted, 0);
         assert.equal((await client.query("SELECT two_factor_secret FROM identity_access.users WHERE id='usr_pmcm'")).rows[0].two_factor_secret, 'tester-2fa');
       });
-      await t.test('all scenario rows insert and a rerun preserves tester edits and bearer tokens', async () => {
+      await t.test('all scenario rows insert and a rerun preserves tester edits', async () => {
         assert.equal((await run({ profile: 'portal-uat', mode: 'dry-run' })).missing.length, 175);
         assert.equal((await run({ profile: 'portal-uat' })).inserted, 175);
-        const token = (await client.query("SELECT access_token FROM commercial.quote_requests WHERE id='rq_uat_xperto_submit'")).rows[0].access_token;
         await client.query("UPDATE live_ops.event_day_tasks SET notes='tester changed this', status='done' WHERE id='task_uat_live_registration'");
         assert.equal((await run({ profile: 'portal-uat' })).inserted, 0);
         assert.equal((await run({ profile: 'portal-uat', mode: 'verify' })).missing.length, 0);
         const task = (await client.query("SELECT notes,status FROM live_ops.event_day_tasks WHERE id='task_uat_live_registration'")).rows[0];
         assert.deepEqual(task, { notes: 'tester changed this', status: 'done' });
-        assert.equal((await client.query("SELECT access_token FROM commercial.quote_requests WHERE id='rq_uat_xperto_submit'")).rows[0].access_token, token);
         assert.equal(await count('event_lifecycle.events'), 6);
       });
       await t.test('Manila schedule and account/event access links match the chosen scenario', async () => {
@@ -81,6 +84,51 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         await client.query("UPDATE commercial.quote_requests SET supplier_id='sup_bloom' WHERE id='rq_uat_xperto_submit'");
         await assert.rejects(run({ profile: 'portal-uat' }), /identity collision/);
         assert.equal((await client.query("SELECT supplier_id FROM commercial.quote_requests WHERE id='rq_uat_xperto_submit'")).rows[0].supplier_id, 'sup_bloom');
+      });
+      await t.test('showcase creates its accounts once and a rerun rebuilds its records from the catalog only', async () => {
+        const otherEvents = await count('event_lifecycle.events');
+        const storageRoot = mkdtempSync(join(tmpdir(), 'prism-showcase-files-'));
+        const storage = showcaseStorage({ PRISM_STORAGE_PROVIDER: 'local', PRISM_STORAGE_LOCAL_DIRECTORY: storageRoot });
+        const showcase = (options) => run({ profile: 'showcase', scenarioDate: '2027-03-12', storage, ...options });
+        const first = await showcase({ passwordFor: () => AuthSecurityService.hashPassword('test-only-password') });
+        // A file the client uploaded to a showcase event after the seed ran.
+        const appFile = 'events/shw_evt_himap_year_end/objects/client_document/app_upload.pdf';
+        mkdirSync(join(storageRoot, 'events/shw_evt_himap_year_end/objects/client_document'), { recursive: true });
+        writeFileSync(join(storageRoot, appFile), '%PDF-1.4');
+        await client.query(`INSERT INTO platform_ops.stored_objects (id, event_id, owner_record_type, owner_record_id, usage, logical_target, original_file_name, content_type, declared_byte_size, checksum_sha256, uploader_actor_id, uploader_actor_role, lifecycle_state, provider_object_key)
+          VALUES ('app_upload', 'shw_evt_himap_year_end', 'event', 'shw_evt_himap_year_end', 'client_document', 'client-upload:x', 'seating.pdf', 'application/pdf', 8, repeat('a', 64), 'u', 'client', 'stored', $1)`, [appFile]);
+        assert.equal(first.created.filter((label) => label.startsWith('identity_access.users/')).length, 4);
+        await client.query("UPDATE identity_access.users SET two_factor_secret='tester-2fa' WHERE email='antoneeeeetorres@gmail.com'");
+        // A tester's edit, and records the app attached to showcase events (one behind a restrict foreign key).
+        await client.query("UPDATE live_ops.event_day_tasks SET status='done' WHERE id='shw_ons_late_task_2'");
+        await client.query("INSERT INTO operations.check_ins (id, event_id, guest_name) VALUES ('app_checkin', 'shw_evt_ons_program', 'Walk-in')");
+        await client.query("INSERT INTO commercial.payment_refunds (id, receipt_id, amount, refunded_date, method, reference_number, reason, recorded_by) SELECT 'app_refund', id, 1000, now(), 'Bank Transfer', 'REF-1', 'Overpaid', 'PMCM' FROM commercial.payment_receipts WHERE id='shw_pst_closeout_receipt_balance'");
+        const again = await showcase({});
+        assert.deepEqual(again.created, []);
+        assert.equal(again.inserted, first.inserted);
+        assert.equal((await showcase({ mode: 'verify' })).missing.length, 0);
+        // The refresh removed the app's file with its record and left every seeded file in place.
+        assert.equal(again.removedFiles, 1);
+        assert.equal(existsSync(join(storageRoot, appFile)), false);
+        const seededKeys = (await client.query("SELECT provider_object_key FROM platform_ops.stored_objects WHERE event_id LIKE 'shw\\_%'")).rows.map((row) => row.provider_object_key);
+        assert.equal(seededKeys.length, again.stored);
+        assert.ok(seededKeys.every((key) => readFileSync(join(storageRoot, key)).subarray(0, 5).toString() === '%PDF-'));
+        rmSync(storageRoot, { recursive: true, force: true });
+        assert.equal((await client.query("SELECT status FROM live_ops.event_day_tasks WHERE id='shw_ons_late_task_2'")).rows[0].status, 'blocked');
+        assert.equal(await count("operations.check_ins WHERE id='app_checkin'"), 0);
+        assert.equal(await count("commercial.payment_refunds WHERE id='app_refund'"), 0);
+        const pmcm = (await client.query("SELECT password, two_factor_secret FROM identity_access.users WHERE email='antoneeeeetorres@gmail.com'")).rows[0];
+        assert.equal(pmcm.two_factor_secret, 'tester-2fa');
+        assert.equal(await AuthSecurityService.verifyPassword(pmcm.password, 'test-only-password'), true);
+        assert.equal(await count("event_lifecycle.events WHERE id NOT LIKE 'shw\_%'"), otherEvents, 'other fixtures are untouched');
+        // A signed conforme is a valid quotation, and billing issues exactly its total.
+        const signed = (await client.query(`SELECT x.document, e.contract_total, s.total_amount FROM event_lifecycle.conforme_executions x
+          JOIN event_lifecycle.events e ON e.id = x.event_id JOIN commercial.billing_statements s ON s.event_id = e.id WHERE x.status = 'completed' AND e.id LIKE 'shw\_%'`)).rows;
+        assert.equal(signed.length, 15, 'pre-planning, onsite and post-event events have signed conformes');
+        for (const item of signed) {
+          assert.equal(conformeDocumentSchema.parse(item.document).total, item.contract_total);
+          assert.equal(item.total_amount, item.contract_total);
+        }
       });
     } finally { client.release(); }
   } finally {
