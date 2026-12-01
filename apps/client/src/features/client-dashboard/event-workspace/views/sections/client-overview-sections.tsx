@@ -47,7 +47,7 @@ export function OverviewNextDecision({
   since?: ReactNode;
 }) {
   const daysToGo = clientEventDaysToGo(selectedEvent, manilaDateKey());
-  const backdrop = <EventCover eventType={selectedEvent.eventType} imageUrl={coverUrl} tag={false} className="h-full" />;
+  const backdrop = <EventCover eventType={selectedEvent.eventType} imageUrl={coverUrl} className="h-full" />;
   return (
     <ClientEventHero event={selectedEvent} daysToGo={daysToGo} backdrop={backdrop} extra={since} label={daysToGo !== null && daysToGo >= 0 ? "Your event" : "Your event · date passed"}>
       {nextAction ? (

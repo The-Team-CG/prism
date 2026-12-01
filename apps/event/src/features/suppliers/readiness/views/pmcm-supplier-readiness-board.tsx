@@ -30,7 +30,7 @@ export function PmcmSupplierReadinessBoard({ eventId, refreshKey }: { eventId: s
           The same readiness the supplier sees: quote lock, assignment, contract, ingress, concerns, and setup. PMCM review notes stay off the supplier portal.
         </p>
         {vm.gapCopy ? (
-          <p className="mt-3 rounded-lg border border-attention/30 bg-attention/8 px-3 py-2 text-xs font-semibold text-attention">
+          <p className="border-t border-border pt-2 mt-3 border-attention/30 bg-attention/8 text-xs font-semibold text-attention">
             {vm.gapCopy}
           </p>
         ) : null}

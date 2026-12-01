@@ -3,10 +3,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@pris
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@prism/ui/components/empty';
 import { LiveOpsRunSheet } from './live-ops-run-sheet';
 
-function timerStatusLine(timer: PrismLiveOpsTimer) {
-  if (timer.status === 'active') return `${timer.secondsRemaining ?? 0}s remaining`;
+/** "45 min", "2 h 5 min", "less than a minute": how long, the way a coordinator reads a clock. */
+export function formatTimerDuration(seconds: number) {
+  const minutes = Math.floor(Math.max(0, seconds) / 60);
+  if (minutes < 1) return 'less than a minute';
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+export function timerStatusLine(timer: PrismLiveOpsTimer) {
   if (timer.status === 'complete') return 'Schedule complete';
-  return `${timer.secondsRemaining ?? 0}s until next segment`;
+  const duration = formatTimerDuration(timer.secondsRemaining ?? 0);
+  return timer.status === 'active' ? `${duration} remaining` : `${duration} until the next segment`;
 }
 
 export function LiveOpsControlSurface({ eventId, schedule, timer }: { eventId: string; schedule: PrismEventSchedule; timer?: PrismLiveOpsTimer }) {

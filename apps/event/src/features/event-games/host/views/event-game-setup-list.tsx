@@ -1,12 +1,12 @@
 "use client";
+import { Archive, Gamepad2 } from "lucide-react";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
 import { useEffect, useState } from "react";
 import type { PrismEventGameDefinition, PrismUpdateEventGameInput } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { ConfirmDialog, FocusPage, OverlaySection } from "@prism/ui/overlay";
 import { Input } from "@prism/ui/components/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { eventGameModeLabel, eventGameOption } from "../model/event-game-catalog";
 import { EventGameTemplateConfigurationEditor, hasPublishableTemplateConfiguration } from "./event-game-template-configuration-editor";
@@ -152,42 +152,38 @@ function GameEditSheet({
   const titleId = "edit-game-" + game.id;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
-        <SheetHeader>
-          <SheetTitle>Edit {game.title}</SheetTitle>
-          <SheetDescription>Change the title and the game's questions or settings. Changes apply before the first session starts.</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-6">
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-            event.preventDefault();
-            const title = editedTitle.trim();
-            if (title) void onUpdate(game.id, { title });
-          }}>
-            <label className="grid min-w-48 flex-1 gap-1.5 text-sm font-semibold text-foreground" htmlFor={titleId}>
-              Game title
-              <Input id={titleId} value={editedTitle} maxLength={120} onChange={(event) => setEditedTitle(event.target.value)} />
-            </label>
-            <Button type="submit" disabled={!editedTitle.trim() || editedTitle.trim() === game.title || busy}>Save title</Button>
-          </form>
-          {editableBeforeStart(game) ? (
-            <EventGameTemplateConfigurationEditor
-              game={game}
-              busy={busy}
-              onSave={(configuration) => onUpdate(game.id, { configuration })}
-              onUploadMedia={(file) => onUploadMedia(game.id, file)}
-            />
-          ) : null}
-          {game.instructions ? (
-            <details className="mt-4 text-xs text-muted-foreground">
-              <summary className="cursor-pointer font-semibold">Game instructions</summary>
-              <p className="mt-2 whitespace-pre-wrap">{game.instructions}</p>
-            </details>
-          ) : null}
-          <InlineError message={error} />
-        </div>
-      </SheetContent>
-    </Sheet>
+    <FocusPage icon={Gamepad2} open={open} onClose={() => onOpenChange(false)} title={`Edit ${game.title}`} context="Changes apply before the first session starts">
+      <OverlaySection title="Title">
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          const title = editedTitle.trim();
+          if (title) void onUpdate(game.id, { title });
+        }}>
+          <label className="grid min-w-48 flex-1 gap-1.5 text-sm font-semibold text-foreground" htmlFor={titleId}>
+            Game title
+            <Input id={titleId} value={editedTitle} maxLength={120} onChange={(event) => setEditedTitle(event.target.value)} />
+          </label>
+          <Button type="submit" disabled={!editedTitle.trim() || editedTitle.trim() === game.title || busy}>Save title</Button>
+        </form>
+      </OverlaySection>
+      {editableBeforeStart(game) ? (
+        <OverlaySection>
+          <EventGameTemplateConfigurationEditor
+            game={game}
+            busy={busy}
+            onSave={(configuration) => onUpdate(game.id, { configuration })}
+            onUploadMedia={(file) => onUploadMedia(game.id, file)}
+          />
+        </OverlaySection>
+      ) : null}
+      {game.instructions ? (
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer font-semibold">Game instructions</summary>
+          <p className="mt-2 whitespace-pre-wrap">{game.instructions}</p>
+        </details>
+      ) : null}
+      <InlineError message={error} />
+    </FocusPage>
   );
 }
 
@@ -205,17 +201,15 @@ function ArchiveGameDialog({
   onConfirm: () => void;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Archive {game.title}?</DialogTitle>
-          <DialogDescription>Guests and hosts can no longer use this game, and it cannot be scheduled again.</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="button" variant="destructive" disabled={busy} onClick={onConfirm}>Archive game</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog icon={Archive}
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Archive ${game.title}?`}
+      description="Guests and hosts can't use it, and it can't be scheduled again."
+      actionLabel="Archive game"
+      tone="danger"
+      busy={busy}
+      onAction={onConfirm}
+    />
   );
 }

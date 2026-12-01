@@ -15,8 +15,11 @@ export * from "./privacy-notice.js";
 export * from "./session.js";
 export * from "./schemas/index.js";
 export * from "./routes/index.js";
+export * from "./supplier-quote-revisions.js";
 export * from "./storage.js";
 export * from "./file-expiry.js";
+export * from "./proposal-document.js";
+export * from "./conforme-quotation.js";
 
 export type PrismRole = "pmcm" | "client" | "supplier" | "guest" | "coordinator";
 

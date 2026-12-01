@@ -109,6 +109,13 @@ export class PdfDocument {
     this.ops.push(`${colour(color)} RG ${num(width)} w ${num(x1)} ${num(A4.height - y1)} m ${num(x2)} ${num(A4.height - y2)} l S`);
   }
 
+  /** A pen stroke through `points`, with round ends and joins: a drawn signature prints from these. */
+  polyline(points: ReadonlyArray<readonly [number, number]>, color: Rgb, width = 1.2) {
+    if (points.length < 2) return;
+    const path = points.map(([x, y], index) => `${num(x)} ${num(A4.height - y)} ${index ? 'l' : 'm'}`).join(' ');
+    this.ops.push(`q ${colour(color)} RG ${num(width)} w 1 J 1 j ${path} S Q`);
+  }
+
   /** Outlined text turned by `degrees` around its centre, like a rubber stamp. */
   stamp(centerX: number, centerY: number, text: string, color: Rgb, size = 44, degrees = 18) {
     const radians = (degrees * Math.PI) / 180;

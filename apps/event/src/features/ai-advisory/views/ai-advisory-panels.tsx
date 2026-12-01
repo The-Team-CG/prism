@@ -50,7 +50,7 @@ export function ThemeSuggestionsPanel({ eventId }: { eventId: string }) {
       {vm.error ? <p role="alert" className="mt-2 text-destructive">{vm.error}</p> : null}
       <div className="mt-3 grid gap-3 md:grid-cols-3">
         {vm.result?.concepts.map((concept) => (
-          <article key={concept.name} className="rounded-md border border-border p-3">
+          <article key={concept.name} className="border-t border-border pt-3">
             <p className="font-semibold">{concept.name}</p>
             <div className="mt-2 flex gap-1" aria-label={`Palette ${concept.palette.join(", ")}`}>{concept.palette.map((color) => <span key={color} title={color} className="h-6 w-6 rounded-full border border-border" style={{ backgroundColor: color }} />)}</div>
             <p className="mt-2 text-xs">{concept.moodboardDescription}</p>

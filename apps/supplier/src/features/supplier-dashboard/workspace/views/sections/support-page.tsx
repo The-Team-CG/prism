@@ -19,7 +19,7 @@ const STAGES: Stage[] = [
 ];
 
 const QUESTIONS: Array<{ question: string; answer: string; section?: SupplierDashboardSection; link?: string }> = [
-  { question: "Can I change a quote after sending it?", answer: "Yes, once. Open the request and send a revision before the deadline; it replaces your first quote as the one PMCM reviews. After the deadline, or once PMCM selects or closes the request, the quote is final.", section: "requests", link: "Open Requests & quotes" },
+  { question: "Can I change a quote after sending it?", answer: "Yes, as often as you need until the deadline: open the request and send the update. PMCM compares the latest version, and every version stays on record. After the deadline, PMCM may ask you for a revised quote, which you answer from the same request. Once PMCM selects or closes the request, the quote is final.", section: "requests", link: "Open Requests & quotes" },
   { question: "Does sending a quote mean I'm booked?", answer: "No. A quote is an offer. You are booked only when PMCM selects it; the request then moves to Bookings, where you confirm it.", section: "bookings", link: "Open Bookings" },
   { question: "What happens if I'm running late on the event day?", answer: "Your booking shows a late arrival once the arrival time passes. Mark Arrived as soon as you are on site, and message PMCM so the coordinator knows.", section: "bookings", link: "Open Bookings" },
   { question: "When will I be paid?", answer: "Each booking shows its payments once PMCM sets the schedule, with due dates. Bookings still waiting for a schedule show what was agreed. If a payment should have arrived but has not, message PMCM from Payments.", section: "payments", link: "Open Payments" },

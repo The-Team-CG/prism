@@ -84,6 +84,31 @@ coordinators neither request nor display these receipts. This is portal reading,
 Acknowledging receipt is not a business decision. Approvals, contract uploads and schedule confirmations still need their own action
 in the event workspace; the inbox says so.
 
+## Email or in-app only
+
+A notice is written on a channel. `email` (the default) emails each recipient and lists it in their Notifications;
+`viber` does the same through Viber for linked accounts; `in_app` only lists it in their Notifications and sends nothing.
+Use `in_app` for updates the reader acts on inside P.R.I.S.M and would otherwise get in bulk: PMCM's notices about a client's
+layout preference or floor plan note, a supplier's quote, a file waiting for review, a supplier confirming a payout, a
+flagged walk-in, an overdue event-day task and a payment at risk. The end-of-day recap still counts them. Do not email
+people about their own actions, and send one email per occurrence: a billing statement carries its payment schedule, and
+a new inquiry email to PMCM carries its duplicate and high-fit flags.
+
+## What an email looks like
+
+Every email, notices and account mail alike, is rendered by `BrandedMailTransport` in `kernel/mail` from structured `MailContent`:
+the P.R.I.S.M mark and wordmark, a card with the event name above the heading, the notice's first sentence as the heading, the rest
+as paragraphs and bullet lists, and one button. The button opens the conversation for a message notice; otherwise it opens the
+reader's own portal (Notifications for clients, suppliers and PMCM, `/coordinator` for coordinators). An address with no approved
+account gets no button. The logo is `${PRISM_CLIENT_PORTAL_URL}/email/prism-mark.png`; mail clients block it until the reader allows
+images, and the wordmark stands in.
+
+To send from your own domain, verify it in Resend (add the DNS records Resend lists), then set `PRISM_MAIL_TRANSPORT=resend`,
+`RESEND_API_KEY` and `PRISM_MAIL_FROM="P.R.I.S.M <no-reply@your-domain>"` in the host's secret store and restart the API.
+
+The end-of-day recap goes to every PMCM admin at 18:00 Philippine time on a day with activity. A PMCM admin can also email
+themselves the recap so far from Notifications › Notification settings › End-of-day recap.
+
 ## What "accepted" does and does not mean
 
 `accepted` means the provider took the message. It does not mean the person received or read it. Delivery evidence is recorded

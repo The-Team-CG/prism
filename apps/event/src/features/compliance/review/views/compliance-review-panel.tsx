@@ -51,7 +51,7 @@ export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId:
       <h3 className="mt-5 text-sm font-semibold text-foreground">Readiness</h3>
       <p role="status" className="mt-1 text-sm text-foreground">{readiness.headline}</p>
       {readiness.layers.length > 0 ? (
-        <div className="mt-2 overflow-hidden rounded-md border border-border">
+        <div className="border-t border-border pt-3 mt-2">
           <Table>
             <TableHeader>
               <TableRow>
@@ -86,7 +86,7 @@ export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId:
       {vm.risks.length === 0 ? (
         <p className="mt-1 text-sm text-muted-foreground">No risks recorded for this event.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+        <ul className="border-t border-border pt-3 mt-2 divide-y divide-border">
           {vm.risks.map((risk) => (
             <li key={risk.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
@@ -102,7 +102,7 @@ export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId:
         </ul>
       )}
 
-      <details className="mt-3 rounded-md border border-border bg-background p-4">
+      <details className="border-t border-border pt-4 mt-3">
         <summary className="cursor-pointer text-sm font-semibold">Record a risk</summary>
         <div className="mt-3 grid gap-2">
           <label htmlFor="compliance-risk-title" className="text-sm font-medium">Risk</label>

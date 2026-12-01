@@ -247,6 +247,7 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
     findApprovedTrustRecipientEmail: async () => null,
     findApprovedPmcmOperator: async () => null,
     findInquiryTriageSource: async () => null,
+    findNewInquiryIdsSince: async () => [],
     findProposalDraftEventSource: async () => null,
     findClientMessageTriggerFacts: async () => null,
     findAiAdvisoryFacts: async () => null,

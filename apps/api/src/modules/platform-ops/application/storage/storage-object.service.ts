@@ -47,6 +47,8 @@ import {
   type StoredCommunicationAttachment,
   type StoredCommunicationAttachmentReader,
   type StoredCommunicationAttachmentRecord,
+  type QuoteRequestFile,
+  type QuoteRequestFileStore,
 } from '../../contracts/storage/storage.port';
 import { StorageValidationService } from './storage-validation.service';
 
@@ -58,7 +60,8 @@ const STORAGE_OWNER_USAGE_REGISTRY: Readonly<Record<string, readonly StorageUsag
   billing_statement: ['event_deliverable'],
   client_review_item: ['event_deliverable'],
   // event_deliverable: a file PMCM shares from the event's Files library. Only PMCM may upload it.
-  event: ['client_document', 'signed_conforme', 'guest_feedback_media', 'event_deliverable'],
+  // quote_request_attachment: a file PMCM uploads only for the suppliers on a quote request (UAT PRO-4).
+  event: ['client_document', 'signed_conforme', 'guest_feedback_media', 'event_deliverable', 'quote_request_attachment'],
   event_game_definition: ['event_game_media'],
   event_game_lobby: ['event_game_branding'],
   payment_receipt: ['payment_receipt_evidence'],
@@ -82,6 +85,18 @@ function isConfirmedSupplierUpload(object: OpsStoredObject | null, input: Stored
   return object.eventId === input.eventId && object.usage === 'supplier_document' &&
     object.ownerRecordType === 'supplier' && object.ownerRecordId === input.supplierId &&
     object.lifecycleState === 'stored' && validTarget && validChecksum;
+}
+
+/**
+ * UAT PRO-4: files PMCM can send with a quote request: the event's library (PMCM's shared files and the client's
+ * documents) and files uploaded only for suppliers. Stored and not deleted.
+ */
+function eventLibraryFile(eventId: string) {
+  return { eventId, ownerRecordType: 'event', ownerRecordId: eventId, usage: { in: ['event_deliverable', 'client_document', 'quote_request_attachment'] }, lifecycleState: 'stored', deletedAt: null };
+}
+
+function quoteRequestFileOf(object: OpsStoredObject): QuoteRequestFile {
+  return { id: object.id, fileName: object.originalFileName, contentType: object.contentType, byteSize: object.declaredByteSize };
 }
 
 function isSupportedStorageOwner(ownerRecordType: string, usage: string) {
@@ -129,7 +144,7 @@ const ABANDONED_UPLOAD_CLEANUP_ACTOR: ResolvedEventOpsActor = {
 };
 
 @Injectable()
-export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore {
+export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessPolicy: EventAccessPolicyService,
@@ -206,6 +221,21 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
       take: objectIds.length,
     });
     return new Map(rows.map((row) => [row.id, { id: row.id, fileName: row.originalFileName, contentType: row.contentType, byteSize: row.declaredByteSize }]));
+  }
+
+  async describeEventLibraryFiles(eventId: string, objectIds: string[]): Promise<Map<string, QuoteRequestFile>> {
+    if (!objectIds.length) return new Map();
+    const rows = await this.prisma.opsStoredObject.findMany({
+      where: { id: { in: objectIds }, ...eventLibraryFile(eventId) },
+      // QUERY_AUDIT_ALLOW_BOUNDED_TAKE: one row per requested id; a quote request carries at most QUOTE_REQUEST_FILE_LIMIT.
+      take: objectIds.length,
+    });
+    return new Map(rows.map((row) => [row.id, quoteRequestFileOf(row)]));
+  }
+
+  async readEventLibraryFile(eventId: string, objectId: string): Promise<{ file: QuoteRequestFile; bytes: Uint8Array } | null> {
+    const object = await this.prisma.opsStoredObject.findFirst({ where: { id: objectId, ...eventLibraryFile(eventId) } });
+    return object ? { file: quoteRequestFileOf(object), bytes: await this.readProviderBytes(object) } : null;
   }
 
   async requestUpload(input: StorageServiceRequest): Promise<StorageRequestResult> {
@@ -1187,6 +1217,9 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     if (object.ownerRecordType === 'supplier' && object.usage === 'supplier_document') {
       throw new ConflictException('Supplier workflow evidence is immutable; submit a new version instead');
     }
+    if (object.ownerRecordType === 'billing_statement') {
+      throw new ConflictException("This is an issued billing statement's PDF and part of the billing record. Issue a corrected statement instead.");
+    }
     if (object.lifecycleState !== 'stored') throw new ConflictException('Only a stored object can be deleted');
     if (!this.adapter) throw new ServiceUnavailableException('Storage provider is not configured');
     await this.adapter.deleteObject({ objectId: object.id, providerObjectKey: object.providerObjectKey ?? '' });
@@ -1239,6 +1272,7 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
       payment_receipt_evidence: [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client],
       // Anyone in a conversation may attach to it; membership of that conversation is the real gate.
       communication_attachment: [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client, OpsUserRole.Supplier, OpsUserRole.Coordinator],
+      quote_request_attachment: [OpsUserRole.PmcmAdmin],
     };
     await this.accessPolicy.requireActorRole(actor, roles[usage], resource, eventId);
   }

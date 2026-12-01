@@ -174,7 +174,7 @@ export function Phase4ComplianceSection({
           <>
             {/* Open checks need a decision, grouped by phase; settled ones stay one click away. */}
             {groupChecksByPhase(checks.filter((check) => check.status === "open")).map((group) => (
-              <section key={group.phase} aria-label={`${group.label} checks`} className="overflow-hidden rounded-md border border-border bg-background">
+              <section key={group.phase} aria-label={`${group.label} checks`} className="border-t border-border pt-3">
                 <h4 className="flex items-baseline gap-2 border-b border-border bg-muted/40 px-4 py-2 text-sm font-semibold text-foreground">
                   {group.label}
                   <span className="text-xs font-normal tabular-nums text-muted-foreground">{group.checks.length} open</span>
@@ -187,7 +187,7 @@ export function Phase4ComplianceSection({
               </section>
             ))}
             {checks.some((check) => check.status !== "open") ? (
-              <details className="overflow-hidden rounded-md border border-border bg-background">
+              <details className="border-t border-border pt-3">
                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
                   {checks.filter((check) => check.status !== "open").length} resolved or overridden
                 </summary>
@@ -347,7 +347,7 @@ export function Phase4CloseGatesSection({
         {closeGates?.gates.map((gate) => {
           const destination = closeGateDestination(gate.key);
           return (
-            <div key={gate.key} className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-border bg-background p-3 text-sm">
+            <div key={gate.key} className="border-t border-border pt-3 flex flex-wrap items-start justify-between gap-3 text-sm">
               <div className="flex min-w-0 items-start gap-3">
                 {gate.passed ? <BadgeCheck className="mt-0.5 size-4 text-success" /> : <XCircle className="mt-0.5 size-4 text-danger" />}
                 <div>
@@ -364,12 +364,12 @@ export function Phase4CloseGatesSection({
           );
         })}
         {!closeGates && (
-          <div className="rounded-md bg-muted/40 p-5 text-sm text-muted-foreground">
+          <div className="border-t border-border pt-5 text-sm text-muted-foreground">
             Loading close-gate status for this selected event.
           </div>
         )}
         {closeGates?.ready && (
-          <div className="flex items-start gap-3 rounded-md border border-success/25 bg-success-soft p-3 text-sm text-success">
+          <div className="border-t border-border pt-3 flex items-start gap-3 border-success/25 bg-success-soft text-sm text-success">
             <CheckCircle2 className="mt-0.5 size-4" />
             <div>
               <p className="font-semibold">All close gates passed</p>
@@ -419,20 +419,20 @@ export function Phase4InsightsSection({
       </div>
       {latestInsight ? (
         <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="rounded-md border border-border bg-background p-4">
+          <div className="border-t border-border pt-4">
             <p className="font-semibold">{latestInsight.summary}</p>
             <div className="mt-3 space-y-2 text-sm text-muted-foreground">
               {latestInsight.highlights.map((item) => <p key={item}>{item}</p>)}
             </div>
           </div>
-          <div className="rounded-md border border-border bg-background p-4 text-sm">
+          <div className="border-t border-border pt-4 text-sm">
             <p className="font-semibold">Financial snapshot</p>
             <p className="mt-2 text-muted-foreground">Billed: {money.format(latestInsight.financialSummary.totalBilled ?? 0)}</p>
             <p className="text-muted-foreground">Outstanding: {money.format(latestInsight.financialSummary.outstandingAmount ?? 0)}</p>
             <p className="mt-3 text-xs text-muted-foreground">PMCM-only notes. These never appear on client, supplier, or guest portals.</p>
             <p className="mt-3 text-xs text-muted-foreground">{latestInsight.privateNotes}</p>
           </div>
-          <div className="rounded-md border border-border bg-background p-4 text-sm lg:col-span-2">
+          <div className="border-t border-border pt-4 text-sm lg:col-span-2">
             <p className="font-semibold">Coordinator staffing</p>
             {latestInsight.dimensions?.coordinators ? (
               <>

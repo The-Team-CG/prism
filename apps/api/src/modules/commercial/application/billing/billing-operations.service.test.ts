@@ -365,7 +365,7 @@ describe('BillingOperationsService', () => {
       await expect(service.approveBillingSource('evt_sample', 'bsrc_sample', {}, billingActor)).resolves.toMatchObject({ status: 'approved' });
     });
 
-    it('refuses approval that would take approved sources above the latest issued proposal total', async () => {
+    it('refuses approval that would take approved sources above the signed conforme total, or before it the latest issued proposal', async () => {
       const { service, prisma } = createPaymentService();
       prisma.opsProposalVersion.findFirst.mockResolvedValue({ versionNumber: 2, totalAmount: 500000 });
       prisma.opsBillingSource.findMany.mockResolvedValue([{ totalAmount: 450000, billingStatements: [{ status: 'sent' }] }]);
@@ -374,6 +374,12 @@ describe('BillingOperationsService', () => {
       await expect(refused).rejects.toBeInstanceOf(BadRequestException);
       await expect(refused).rejects.toThrow(/550000.*Proposal v2 total of 500000.*additional billing/);
       expect(prisma.opsBillingSource.updateMany).not.toHaveBeenCalled();
+
+      // Once the client signs the conforme (Option B with VAT here), its total is the cap instead.
+      prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample', contractTotal: 540000 });
+      await expect(service.approveBillingSource('evt_sample', 'bsrc_sample', {}, billingActor)).rejects.toThrow(/550000.*signed conforme total of 540000/);
+      prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample', contractTotal: 560000 });
+      await expect(service.approveBillingSource('evt_sample', 'bsrc_sample', {}, billingActor)).resolves.toMatchObject({ status: 'approved' });
     });
 
     it('takes the per-event approval lock before reading approved totals and approving, so simultaneous approvals cannot both fit', async () => {
@@ -403,7 +409,7 @@ describe('BillingOperationsService', () => {
     });
   });
 
-  it('tells the client nothing at generate time and queues the milestone notices when PMCM sends the statement', async () => {
+  it('tells the client nothing at generate time and sends one statement notice with the payment schedule when PMCM sends it', async () => {
     const { service, prisma, notifications, issued } = createBillingStatementService([]);
     await service.generateBillingStatement('evt_billing_sequence', 'bsrc_billing_sequence', billingActor, verifiedBillingActor);
     expect(notifications.write).not.toHaveBeenCalled();
@@ -413,8 +419,9 @@ describe('BillingOperationsService', () => {
     prisma.opsBillingStatement.update = vi.fn(async () => ({ ...row, status: 'sent', sentAt: new Date('2026-08-02T00:00:00.000Z') }));
     await service.sendBillingStatement('evt_billing_sequence', row.id, billingActor);
 
-    const keys = notifications.write.mock.calls.map((call) => (call[0] as { idempotencyKey: string }).idempotencyKey);
-    expect(keys).toEqual([`billing-send:${row.id}:email`, `billing-send:${row.id}:viber`, `billing-reminder:${row.id}:0`]);
+    const sent = notifications.write.mock.calls.map((call) => call[0] as { idempotencyKey: string; message: string });
+    expect(sent.map((notice) => notice.idempotencyKey)).toEqual([`billing-send:${row.id}:email`, `billing-send:${row.id}:viber`]);
+    expect(sent[0]!.message).toMatch(/^Your billing statement \S+ is ready\.\n\nPayment schedule:\n- /);
   });
 
   it('answers a second statement for the same source with a billing conflict while a keyed retry still replays', async () => {
@@ -451,14 +458,16 @@ describe('BillingOperationsService', () => {
     await paymentService.runPaymentRiskSweep();
 
     expect(milestone.status).toBe('at_risk');
-    // The reminder is queue-only and enqueued once, with the same transition that makes the audit row.
-    const atRiskReminders = notifications.write.mock.calls.filter((call) =>
-      (call[0] as { idempotencyKey?: string }).idempotencyKey === 'payment-risk-reminder:pay_downpayment');
-    expect(atRiskReminders).toHaveLength(1);
-    expect(atRiskReminders[0]).toEqual([expect.objectContaining({
+    // PMCM gets one in-app alert with the transition that makes the audit row; the client keeps only the due-date reminders.
+    const atRiskAlerts = notifications.write.mock.calls.filter((call) =>
+      (call[0] as { idempotencyKey?: string }).idempotencyKey === 'payment-risk-alert:pay_downpayment');
+    expect(atRiskAlerts).toHaveLength(1);
+    expect(atRiskAlerts[0]).toEqual([expect.objectContaining({
       eventId: 'evt_sample',
-      recipient: 'Client',
+      recipient: 'PMCM Admin',
+      channel: 'in_app',
     }), undefined]);
+    expect(notifications.write.mock.calls.some((call) => (call[0] as { idempotencyKey?: string }).idempotencyKey?.startsWith('payment-risk-reminder:'))).toBe(false);
     expect(prisma.opsPaymentMilestone.updateMany).toHaveBeenCalledTimes(2);
     expect(prisma.opsPaymentMilestone.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({

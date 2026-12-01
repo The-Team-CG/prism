@@ -147,6 +147,8 @@ export const AccountApprovalStatus = {
 export const NotificationChannel = {
   Email: 'email',
   Viber: 'viber',
+  /** Shown in the recipient's P.R.I.S.M notifications only; nothing is sent. For updates the reader acts on in the app. */
+  InApp: 'in_app',
 } as const;
 
 export const LoginHistoryStatus = {

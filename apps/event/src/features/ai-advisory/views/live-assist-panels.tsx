@@ -7,8 +7,8 @@ import { aiAdvisoryRepository } from "../data/ai-advisory-repository";
 
 const COPILOT_POLL_MS = 60_000;
 const PRIORITY_CLASS: Record<PrismEventDayCopilot["alerts"][number]["priority"], string> = {
-  critical: "border-destructive/60 bg-destructive/10",
-  high: "border-attention/60 bg-attention/10",
+  critical: "border-destructive",
+  high: "border-attention",
   medium: "border-border",
 };
 const AREA_LABEL: Record<PrismEventDayCopilot["alerts"][number]["area"], string> = {
@@ -45,7 +45,7 @@ export function EventDayCopilotPanel({ eventId }: { eventId: string }) {
           <p>{advice.summary}</p>
           <ul className="space-y-2">
             {advice.alerts.map((alert, index) => (
-              <li key={`${alert.area}-${index}`} className={`rounded-md border p-2 ${PRIORITY_CLASS[alert.priority]}`}>
+              <li key={`${alert.area}-${index}`} className={`border-l-2 py-1 pl-3 ${PRIORITY_CLASS[alert.priority]}`}>
                 <p className="font-semibold">{AREA_LABEL[alert.area]} · {alert.priority}: {alert.alert}</p>
                 <p className="text-xs">{alert.recommendation}</p>
               </li>

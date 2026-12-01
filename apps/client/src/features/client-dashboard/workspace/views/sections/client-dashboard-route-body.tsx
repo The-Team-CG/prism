@@ -2,6 +2,7 @@
 
 import type { ReactElement } from "react";
 import { ClientHomeView } from "../../../home";
+import { ClientTwoStepSuggestion } from "../../../account";
 import { ClientEventsView } from "../../../events";
 import { ClientRequestView } from "../../../request";
 import { ClientCalendarView } from "../../../calendar";
@@ -16,7 +17,7 @@ import { ClientNotificationsView } from "../../../notifications";
 import type { ClientDashboardRoute } from "../../model/client-dashboard-types";
 
 const PORTAL_ROUTE_VIEWS: Partial<Record<ClientDashboardRoute, () => ReactElement>> = {
-  home: () => <ClientHomeView />,
+  home: () => <div className="space-y-5"><ClientTwoStepSuggestion /><ClientHomeView /></div>,
   "shared-floorplans": () => <ClientSharedFloorplansView />,
   request: () => <ClientRequestView />,
   events: () => <ClientEventsView />,

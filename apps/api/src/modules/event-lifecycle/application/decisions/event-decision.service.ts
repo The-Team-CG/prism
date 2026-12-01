@@ -14,11 +14,29 @@ import { CANCELLATION_FEE_POLICY, cancellationFeeBounds, derivePrismLifecycleSta
 import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/contexts/read-models/commercial-facts-reader';
 import { STAFFING_COMMANDS, type StaffingCommands } from '@prism/contexts/operations';
 import { CONFIRMED_CANCELLATION_FEE_WRITER, type ConfirmedCancellationFeeWriter, EVENT_DECISION_SUPPLIER_OWNER, type EventDecisionSupplierOwner } from '@prism/contexts/commercial';
+import { moveFileRequestDueDates } from '../files/file-request-due-dates';
 
 const DATE_TO_BE_CONFIRMED = 'date_to_be_confirmed';
 /** "postponed" is the status the older rule left on a postponed event; a postponement now keeps the status. */
 const PAUSED_STATUSES = new Set([DATE_TO_BE_CONFIRMED, 'postponed']);
 const TERMINAL_STATUSES = new Set(['cancelled', 'archived']);
+
+function longDate(dateKey: string) {
+  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${dateKey}T00:00:00.000Z`));
+}
+
+/** What a supplier kept on a rescheduled event is told: the new date, or that the date is to be confirmed. */
+export function rescheduleSupplierNotice(eventName: string, newEventDate: string | null) {
+  if (!newEventDate) return `${eventName} is on hold: the event date is to be confirmed. PMCM will message you once the new date is set.`;
+  return `${eventName} has moved to ${longDate(newEventDate)}. PMCM will confirm any change to your schedule for the new date.`;
+}
+
+/** What the client is told about a decision on their event, in plain words. The internal reason is not included. */
+export function eventDecisionClientNotice(eventName: string, decision: EventDecisionInput['decision'], newEventDate: string | null) {
+  if (decision === 'cancelled') return `${eventName} has been cancelled. PMCM will contact you about the next steps.`;
+  if (decision === 'postponed' && newEventDate) return `${eventName} has moved to ${longDate(newEventDate)}. PMCM is confirming the venue for the new date.`;
+  return `${eventName} is on hold while the new date is confirmed. PMCM will tell you once the date is set.`;
+}
 
 @Injectable()
 export class EventDecisionService {
@@ -129,6 +147,14 @@ export class EventDecisionService {
           for (const supplier of impacts.supplierRows) {
             const recipient = supplier.supplierEmail?.trim().toLowerCase();
             if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM released your supplier assignment for ${event.eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`, 'email', { idempotencyKey: `supplier-release:${decision.id}:${supplier.id}` }, { prisma: tx, correlationId: decision.id });
+          }
+        } else {
+          // UAT 7.7: suppliers kept on a rescheduled event hear the new date (or that it is to be confirmed), once each.
+          const message = rescheduleSupplierNotice(event.eventName, input.newEventDate ?? null);
+          const recipients = new Set(impacts.supplierRows.map((supplier) => supplier.supplierEmail?.trim().toLowerCase()).filter((email): email is string => Boolean(email)));
+          // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one durable notice per supplier address on the event.
+          for (const recipient of recipients) {
+            await writeNotification(this.notificationWriter, eventId, recipient, message, 'email', { idempotencyKey: `supplier-reschedule:${decision.id}:${recipient}` }, { prisma: tx, correlationId: decision.id });
           }
         }
         await this.recordAudit(tx, eventId, input, actor, decision.id, priorState, impacts);
@@ -266,6 +292,7 @@ export class EventDecisionService {
 
   private async applyTransition(tx: Prisma.TransactionClient, eventId: string, input: EventDecisionInput, nextStatus: string, nextDate: Date) {
     await tx.opsEvent.update({ where: { id: eventId }, data: { status: nextStatus, eventDate: nextDate } });
+    await moveFileRequestDueDates(tx, eventId, nextDate);
     if (input.decision === 'cancelled' || input.supplierImpact === 'release_obligations') {
       await this.supplierDecisionOwner.releaseEventSupplierObligations(eventId, {
         prisma: tx,
@@ -276,7 +303,7 @@ export class EventDecisionService {
 
   private async queueNotification(tx: Prisma.TransactionClient, event: Awaited<ReturnType<EventDecisionService['requireEvent']>>, eventId: string, input: EventDecisionInput, decisionId: string) {
     const recipient = event.inquiry?.email?.trim().toLowerCase();
-    if (recipient && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return writeNotification(this.notificationWriter, eventId, recipient, `Event ${event.eventName} decision recorded: ${input.decision}`, 'email', { idempotencyKey: `event-decision:${decisionId}` }, { prisma: tx, correlationId: decisionId });
+    if (recipient && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return writeNotification(this.notificationWriter, eventId, recipient, eventDecisionClientNotice(event.eventName, input.decision, input.newEventDate ?? null), 'email', { idempotencyKey: `event-decision:${decisionId}` }, { prisma: tx, correlationId: decisionId });
     await tx.opsEventDecision.update({ where: { id: decisionId }, data: { notificationIntent: 'not_queued', notificationReason: 'missing_verified_recipient' } });
   }
 

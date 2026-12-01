@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePrefetch } from "@prism/portal-query";
-import { clientEventAddendaResource } from "../../addenda";
+import { clientEventAddendaResource, clientPostEventAddendaResource } from "../../addenda";
 import { clientEventChangeRequestsResource } from "../../change-requests";
 import { clientStatementOfAccount } from "../../billing";
 import { clientEventFileRequirements, clientEventStoredFiles } from "../../files";
@@ -107,6 +107,7 @@ export function useClientDashboardViewModel({
     if (route === "overview") {
       prefetch(clientEventChangeRequestsResource, eventId);
       prefetch(clientEventAddendaResource, eventId);
+      prefetch(clientPostEventAddendaResource, eventId);
       prefetch(clientEventStoredFiles, eventId);
     }
     if (route === "billing") prefetch(clientStatementOfAccount, eventId);

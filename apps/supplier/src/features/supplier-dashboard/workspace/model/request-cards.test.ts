@@ -6,8 +6,8 @@ import type { PrismSupplierQuote, PrismSupplierQuoteRequest } from "./supplier-w
 const NOW = new Date("2026-11-20T04:00:00.000Z");
 
 const request = (id: string, over: Partial<PrismSupplierQuoteRequest> = {}) => ({
-  id, eventId: `evt_${id}`, supplierName: "XPERTO", category: "Digital Registration", message: "", accessToken: "t",
-  confidentialBid: false, status: "sent", createdAt: "2026-11-01T00:00:00.000Z", dueDate: "2026-11-28T09:00:00.000Z", ...over,
+  id, eventId: `evt_${id}`, supplierName: "XPERTO", category: "Digital Registration", message: "",
+  confidentialBid: false, status: "submitted", createdAt: "2026-11-01T00:00:00.000Z", dueDate: "2026-11-28T09:00:00.000Z", ...over,
 }) as PrismSupplierQuoteRequest;
 const quote = (over: Partial<PrismSupplierQuote> = {}) => ({
   id: "q", eventId: "evt", requestId: "r", supplierName: "XPERTO", category: "Digital Registration", amount: 420000, inclusions: [],
@@ -36,9 +36,24 @@ describe("request cards", () => {
     expect(requestCardFacts(request("a", { dueDate: "2026-11-20" }), quote(), undefined, nextMorning)).toMatchObject({ canRevise: false, action: "View quote" });
   });
 
-  it("offers the one revision on a sent quote, and only a view once it is used", () => {
-    expect(requestCardFacts(request("a"), quote(), undefined, NOW)).toMatchObject({ stage: "sent", canRevise: true, action: "Revise quote", status: { title: "1 revision left" } });
-    expect(requestCardFacts(request("a"), quote({ revisionNumber: 2 }), undefined, NOW)).toMatchObject({ stage: "sent", canRevise: false, action: "View quote" });
+  it("lets the supplier update a sent quote as often as they like until the deadline, then waits for PMCM", () => {
+    expect(requestCardFacts(request("a"), quote({ revisionNumber: 3 }), undefined, NOW)).toMatchObject({
+      stage: "sent", canRevise: true, action: "Update quote", status: { title: "You can update it until the deadline" }, deadline: { label: "Due in 8 days" },
+    });
+    expect(requestCardFacts(request("a", { dueDate: "2026-11-18" }), quote(), undefined, NOW)).toMatchObject({
+      stage: "sent", canRevise: false, action: "View quote", status: { title: "PMCM is comparing quotes" }, deadline: null,
+    });
+  });
+
+  it("puts PMCM's ask for a revised quote back on the supplier's list, counting down to the ask's due date", () => {
+    const asked = request("a", { status: "revision_requested", dueDate: "2026-11-18", revisionNote: "Drop the LED wall.", revisionDueAt: "2026-11-22T15:59:59.999Z" });
+    expect(requestCardFacts(asked, quote(), undefined, NOW)).toMatchObject({
+      stage: "to-quote", asked: true, canRevise: true, action: "Revise quote",
+      status: { owner: "PMCM asked for a revised quote" }, deadline: { label: "Due in 2 days", tone: "soon" },
+    });
+    // Unanswered past its due date, the ask lapses and the quote stands.
+    const lapsed = { ...asked, revisionDueAt: "2026-11-19T15:59:59.999Z" };
+    expect(requestCardFacts(lapsed, quote(), undefined, NOW)).toMatchObject({ stage: "sent", asked: false, canRevise: false });
   });
 
   it("closes a request PMCM did not select or that expired, with no deadline left to show", () => {

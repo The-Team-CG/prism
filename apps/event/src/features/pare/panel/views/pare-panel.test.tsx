@@ -32,7 +32,6 @@ const assigned: PrismSupplierQuoteRequest = {
   supplierName: "Harvest Table Catering",
   category: "Food and Beverages",
   message: "",
-  accessToken: "token",
   confidentialBid: false,
   status: "selected",
   assignmentStatus: "confirmed",

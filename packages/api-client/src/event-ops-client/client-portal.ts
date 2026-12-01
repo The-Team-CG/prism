@@ -5,7 +5,6 @@ import type {
   PrismClientFloorPlanReview,
   PrismClientOcularVisit,
   PrismClientSharedFloorplanEntry,
-  PrismConformeExecution,
   PrismFloorPlanDraft,
   PrismInquiryDraft,
   PrismPublicInquiryEdit,
@@ -45,10 +44,6 @@ export function createClientPortalClient(options: EventOpsClientOptions): Pick<E
         prismRequest<TSnapshot>(`/events/${encodeURIComponent(eventId)}/floorplans/${encodeURIComponent(draftId)}/snapshot?type=${type}`, withBase(options)),
       sharedFloorplans: () =>
         prismRequest<PrismClientSharedFloorplanEntry[]>("/client/shared-floorplans", withBase(options)),
-      conformeExecutions: () =>
-        prismRequest<{ executions: PrismConformeExecution[] }>("/client/conforme-execution", withBase(options)),
-      signConforme: (input) =>
-        prismRequest<PrismConformeExecution>("/client/conforme-execution/sign", withBase(options, { method: "POST", body: input })),
       saveInquiryDraft: (draftToken, input) =>
         prismRequest<PrismInquiryDraft>(`/public-inquiries/drafts/${token(draftToken)}`, withBase(options, { method: "PUT", body: input })),
       inquiryDraft: (draftToken) =>

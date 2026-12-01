@@ -11,8 +11,6 @@ import type {
   PrismStoredObject,
   PrismAddendum,
   PrismStatementOfAccount,
-  PrismAddendumConformeExecution,
-  SignAddendumConformeExecutionInput,
   PrismEventFreezeException,
   UpsertFileRequirementTemplateInput,
   PrismEventDecision,
@@ -63,7 +61,7 @@ export interface EventOpsEventsContract {
     sendFileRequirementReminders(eventId: string): Promise<{ reminders: PrismFileRequirementReminder[] }>;
     listFileRequirementTemplates(): Promise<PrismFileRequirementTemplate[]>;
     upsertFileRequirementTemplate(input: UpsertFileRequirementTemplateInput): Promise<PrismFileRequirementTemplate>;
-    applyFileRequirementTemplate(eventId: string): Promise<{ eventId: string; eventType: string; templateId: string; createdKeys: string[]; skippedExistingCount: number }>;
+    applyFileRequirementTemplate(eventId: string, input?: import("@prism/types").ApplyFileRequirementTemplateInput): Promise<{ eventId: string; eventType: string; templateId: string; createdKeys: string[]; skippedExistingCount: number }>;
     bindFileRequirementUpload(eventId: string, key: string, input: import("@prism/types").BindFileRequirementUploadInput): Promise<import("@prism/types").PrismFileRequirementItem>;
     reviewRequirementFile(eventId: string, key: string, input: import("@prism/types").ReviewRequirementFileInput): Promise<import("@prism/types").PrismFileRequirementItem>;
     reviewProposal(
@@ -106,20 +104,6 @@ export interface EventOpsEventsContract {
       eventId: string,
       input: import("@prism/types").IssueAddendumInput,
     ): Promise<PrismAddendum>;
-    requestAddendumConforme(
-      eventId: string,
-      addendumId: string,
-    ): Promise<PrismAddendumConformeExecution>;
-    acknowledgeAddendumConforme(
-      eventId: string,
-      addendumId: string,
-      input: SignAddendumConformeExecutionInput,
-    ): Promise<PrismAddendumConformeExecution>;
-    countersignAddendumConforme(
-      eventId: string,
-      addendumId: string,
-      input: SignAddendumConformeExecutionInput,
-    ): Promise<PrismAddendumConformeExecution>;
     withdrawAddendum(
       eventId: string,
       addendumId: string,

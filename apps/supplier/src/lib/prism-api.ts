@@ -10,7 +10,7 @@ export type {
   SubmitSupplierQuoteInput as SubmitQuoteInput,
 } from "@prism/types";
 
-import { createEventOpsClient, enablePrismSessionCookies, prismRequest } from "@prism/api-client";
+import { createEventOpsClient, createSupplierClient, enablePrismSessionCookies, prismRequest } from "@prism/api-client";
 import { PRISM_SESSION_STORAGE_KEYS, clearPrismSession, isPrismAuthenticatedSession, privacyNoticePath } from "@prism/types";
 import { portalAppPath, portalHref } from "@prism/ui/portal-path";
 
@@ -73,6 +73,13 @@ export const eventOpsClient = createEventOpsClient({
   onPrivacyNoticeRequired: showSupplierPrivacyNotice,
 });
 
+/** Supplier routes that have moved to shared route contracts (ADR-0011): only routes a supplier may call, with checked answers. */
+export const supplierRoutesApi = createSupplierClient({
+  getAuthToken: storedSupplierAccessToken,
+  onUnauthorized: expireSupplierSession,
+  onPrivacyNoticeRequired: showSupplierPrivacyNotice,
+});
+
 /** Authenticated, role-scoped API client for feature data adapters. Feature operations stay in the feature data folders. */
 export const supplierApi = eventOpsClient;
 
@@ -94,8 +101,6 @@ export const prismApi = {
   supplierWorkspace: (_session: PrismAuthenticatedSession) => eventOpsClient.supplierWorkspace.detail(),
   supplierReadinessBoard: (_session: PrismAuthenticatedSession): Promise<PrismSupplierReadinessBoard> =>
     eventOpsClient.supplierWorkspace.readinessBoard(),
-  submitQuote: (token: string, input: SubmitSupplierQuoteInput) => eventOpsClient.supplierWorkspace.submitQuoteByLink(token, input),
-  reviseQuote: (token: string, input: SubmitSupplierQuoteInput) => eventOpsClient.supplierWorkspace.reviseQuoteByLink(token, input),
   confirmAssignment: (_session: PrismAuthenticatedSession, requestId: string) =>
     eventOpsClient.supplierWorkspace.confirmAssignment(requestId),
   confirmReadiness: (_session: PrismAuthenticatedSession, requestId: string, notes: string) =>

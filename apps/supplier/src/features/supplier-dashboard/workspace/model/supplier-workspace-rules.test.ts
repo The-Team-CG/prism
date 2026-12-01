@@ -42,7 +42,6 @@ function makeRequest(
   overrides: Partial<PrismSupplierQuoteRequest> & { id: string },
 ): PrismSupplierQuoteRequest {
   return {
-    accessToken: "tok",
     eventId: "e1",
     category: "Lighting",
     message: "Need lights",
@@ -313,14 +312,18 @@ describe("supplier-workspace-rules", () => {
     expect(requestsForQuoting(requests, new Map()).map((request) => request.id)).toEqual(["sooner", "later", "closed"]);
   });
 
-  it("locks a quote after selection or its one revision, and says why", () => {
-    const open = makeRequest({ id: "r", status: "open" });
-    expect(isQuoteLocked(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 1 }))).toBe(false);
-    const revised = makeQuote({ id: "q", requestId: "r", revisionNumber: 2 });
-    expect(isQuoteLocked(open, revised)).toBe(true);
-    expect(closedRequestReason(open, revised)).toMatch(/one revision/);
-    expect(isQuoteLocked(makeRequest({ id: "r", status: "selected" }), makeQuote({ id: "q", requestId: "r" }))).toBe(true);
-    expect(isQuoteLocked(open, null)).toBe(false);
+  it("locks a quote once the deadline passes or PMCM selects it, opens it again for PMCM's ask, and says why", () => {
+    const beforeDeadline = new Date("2026-05-14T12:00:00+08:00");
+    const afterDeadline = new Date("2026-05-15T12:00:00+08:00");
+    const sent = makeRequest({ id: "r", status: "submitted" });
+    const quote = makeQuote({ id: "q", requestId: "r", revisionNumber: 4 });
+    expect(isQuoteLocked(sent, quote, beforeDeadline)).toBe(false);
+    expect(isQuoteLocked(sent, quote, afterDeadline)).toBe(true);
+    expect(closedRequestReason(sent, quote)).toMatch(/may ask you to revise/);
+    const asked = makeRequest({ id: "r", status: "revision_requested", revisionNote: "Lower it.", revisionDueAt: "2026-05-17T15:59:59.999Z" });
+    expect(isQuoteLocked(asked, quote, afterDeadline)).toBe(false);
+    expect(isQuoteLocked(makeRequest({ id: "r", status: "selected" }), makeQuote({ id: "q", requestId: "r" }), beforeDeadline)).toBe(true);
+    expect(isQuoteLocked(makeRequest({ id: "r", status: "open" }), null, beforeDeadline)).toBe(false);
   });
 
   it("counts events this month", () => {

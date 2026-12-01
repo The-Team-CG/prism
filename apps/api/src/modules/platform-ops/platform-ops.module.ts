@@ -5,6 +5,7 @@ import { NotificationInboxController, NotificationProviderOutcomeController } fr
 import { NotificationInboxService } from './application/notifications/notification-inbox.service';
 import { EndOfDayRecapService } from './application/notifications/end-of-day-recap.service';
 import { EndOfDayRecapScheduler } from './application/notifications/end-of-day-recap.scheduler';
+import { InquiryAutoTriageScheduler } from './application/ai-governance/inquiry-auto-triage.scheduler';
 import { NotificationProviderOutcomeService } from './application/notifications/notification-provider-outcome.service';
 import { NotificationEscalationService } from './application/notifications/notification-escalation.service';
 import { EMAIL_OUTCOME_READER } from './contracts/notifications/email-outcome-reader.port';
@@ -17,6 +18,7 @@ import { ConformeReminderWindowModule } from '@prism/contexts/event-lifecycle/co
 import { AccountContactReadModelModule } from '../read-models/account-contact-read-model.module';
 import { OpsAuditController } from './api/trust/audit-privacy.controller';
 import { OpsNotificationsController } from './api/notifications/notifications.controller';
+import { EndOfDayRecapController } from './api/notifications/end-of-day-recap.controller';
 import { OpsAiGovernanceController } from './api/ai-governance/ai-governance.controller';
 import { AuditWriterAdapter } from './infrastructure/trust/audit-writer.adapter';
 import { AUDIT_WRITER } from './contracts/trust/trust-ops.tokens';
@@ -64,7 +66,7 @@ import { PareDispatchOutboxService } from './application/ai-governance/pare/pare
 import { PARE_APPROVAL_GOVERNANCE, PARE_DISPATCH_WRITER } from './contracts/ai-governance/pare-ops.tokens';
 import { StorageObjectService } from './application/storage/storage-object.service';
 import { AbandonedUploadCleanupScheduler } from './application/storage/abandoned-upload-cleanup.scheduler';
-import { STORED_COMMUNICATION_ATTACHMENT_READER, STORED_RECEIPT_EVIDENCE_READER, STORED_REQUIREMENT_UPLOAD_READER } from './contracts/storage/storage.port';
+import { QUOTE_REQUEST_FILE_STORE, STORED_COMMUNICATION_ATTACHMENT_READER, STORED_RECEIPT_EVIDENCE_READER, STORED_REQUIREMENT_UPLOAD_READER } from './contracts/storage/storage.port';
 import { StorageValidationService } from './application/storage/storage-validation.service';
 import { GUEST_FEEDBACK_MEDIA_STORE, STORAGE_ADAPTER, STORED_SUPPLIER_UPLOAD_READER } from './contracts/storage/storage.port';
 import { LocalFileSystemStorageAdapter } from './infrastructure/storage/local-filesystem-storage.adapter';
@@ -162,7 +164,7 @@ export function createAiProviderAdapters(
  */
 @Module({
   imports: [DatabaseModule, EventSessionModule, ConfigModule, AccessControlModule, ConformeReminderWindowModule, AccountContactReadModelModule, MailModule, PortalUrlsModule],
-  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, NotificationPreferencesController, ViberWebhookController, CanvaController],
+  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
   providers: [
     PlatformAccountEmailRelinkerService,
     { provide: PLATFORM_ACCOUNT_EMAIL_RELINKER, useExisting: PlatformAccountEmailRelinkerService },
@@ -230,10 +232,12 @@ export function createAiProviderAdapters(
     AbandonedUploadCleanupScheduler,
     EndOfDayRecapService,
     EndOfDayRecapScheduler,
+    InquiryAutoTriageScheduler,
     { provide: STORED_SUPPLIER_UPLOAD_READER, useExisting: StorageObjectService },
     { provide: STORED_REQUIREMENT_UPLOAD_READER, useExisting: StorageObjectService },
     { provide: STORED_RECEIPT_EVIDENCE_READER, useExisting: StorageObjectService },
     { provide: STORED_COMMUNICATION_ATTACHMENT_READER, useExisting: StorageObjectService },
+    { provide: QUOTE_REQUEST_FILE_STORE, useExisting: StorageObjectService },
     { provide: GUEST_FEEDBACK_MEDIA_STORE, useExisting: StorageObjectService },
     storageAdapterProvider,
   ],
@@ -261,6 +265,7 @@ export function createAiProviderAdapters(
     STORED_REQUIREMENT_UPLOAD_READER,
     STORED_RECEIPT_EVIDENCE_READER,
     STORED_COMMUNICATION_ATTACHMENT_READER,
+    QUOTE_REQUEST_FILE_STORE,
     GUEST_FEEDBACK_MEDIA_STORE,
     STORAGE_ADAPTER,
     CANVA_DESIGNS,

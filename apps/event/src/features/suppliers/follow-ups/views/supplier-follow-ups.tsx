@@ -18,7 +18,7 @@ export function UnresponsiveSuppliersPanel({ eventId }: { eventId: string }) {
       <p className="mt-1 text-xs text-muted-foreground">No quote after {SUPPLIER_RESPONSE_WINDOW_HOURS} hours. Backup (Tier 2) suppliers are suggested after a second window.</p>
       <ul className="mt-3 space-y-2">
         {items.map((item) => (
-          <li key={item.requestId} className="rounded-md border border-border bg-card p-3">
+          <li key={item.requestId} className="border-t border-border pt-3">
             <p className="font-semibold">{item.supplierName} · {item.category} · {item.hoursWaiting} hours</p>
             <div className="mt-1 flex flex-wrap gap-3 text-xs font-semibold">
               <a href={`viber://forward?text=${encodeURIComponent(item.draftMessage)}`} className="text-primary">Contact via Viber</a>
@@ -60,7 +60,7 @@ export function ClientOwnedSuppliersPanel({ eventId }: { eventId: string }) {
       {error ? <p role="alert" className="mt-2 text-destructive">{error}</p> : null}
       <ul className="mt-3 space-y-2">
         {items.map((item) => (
-          <li key={item.id} className="rounded-md border border-border p-3">
+          <li key={item.id} className="border-t border-border pt-3">
             <p className="font-semibold">{item.supplierName} · {item.category} · {item.status === "confirmed" ? "confirmed by client" : "not confirmed"}</p>
             {item.operationalNotes ? <p className="text-xs text-muted-foreground">{item.operationalNotes}</p> : null}
             {item.riskWarning ? <p className="text-xs text-destructive">Risk: {item.riskWarning} ({item.riskRaisedBy})</p> : null}

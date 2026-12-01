@@ -12,6 +12,8 @@ import type { SupplierDashboardSection } from "../model/supplier-workspace-types
 import { SupplierWorkspaceBanners, SupplierWorkspaceLoading, SupplierWorkspaceSkeleton, SupplierWrongPortalView } from "./sections/supplier-workspace-states";
 import { SupplierWorkspaceSection } from "./sections/supplier-workspace-section";
 
+const ACCOUNT_MENU_SECTIONS: ReadonlySet<string> = new Set(["support", "account", "privacy"]);
+
 export function SupplierWorkspaceView({ section: routeSection }: { section: SupplierDashboardSection }) {
   const vm = useSupplierWorkspaceViewModel(routeSection);
   const { session, workspace, readinessBoard, section, setSection, error, notice, busy, derived, meta } = vm;
@@ -41,7 +43,8 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
       roleLabel="Supplier portal"
       title={meta.title}
       description={meta.description}
-      breadcrumb={section === "support" ? [meta.title] : undefined}
+      // Pages reached from the account menu are not in the sidebar, so they name themselves in the breadcrumb.
+      breadcrumb={ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined}
       activeItemId={supplierActiveNavId(section)}
       navItems={supplierNavItems({
         needsActionCount,

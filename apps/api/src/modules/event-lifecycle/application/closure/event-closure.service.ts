@@ -15,6 +15,10 @@ import { mapArchiveComparisonRow, mapArchivedEventSearchHit, mapLogisticsComplet
 import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/contexts/read-models/commercial-facts-reader';
 import { LIFECYCLE_FACTS_READER, type LifecycleFactsReader } from '@prism/contexts/read-models/lifecycle-facts';
 
+import { countNoun } from '@prism/kernel/shared';
+
+/** The notification inbox every PMCM admin reads. */
+const PMCM_RECIPIENT = 'PMCM Admin';
 export type ArchiveEventInput = EventOpsActorInput & {
   overrideReason?: string;
   actorName?: string;
@@ -177,7 +181,7 @@ export class EventClosureService {
         actualEndedAt: { not: null }, archived: false,
         wrapUpRecords: { some: { status: 'pending', deadlineAt: { gte: now }, OR: [{ twelveHourReminderAt: null }, { twentyFourHourReminderAt: null }] } },
       },
-      select: { id: true, clientName: true, actualEndedAt: true, inquiry: { select: { email: true } }, wrapUpRecords: { take: 1 } },
+      select: { id: true, eventName: true, actualEndedAt: true, wrapUpRecords: { take: 1 } },
       take: 100,
     });
     const reminders: Array<{ eventId: string; hours: number }> = [];
@@ -196,7 +200,7 @@ export class EventClosureService {
           const update = hours === 12 ? { twelveHourReminderAt: now } : { twentyFourHourReminderAt: now };
           const claimed = await tx.opsEventWrapUp.updateMany({ where: { eventId: event.id, ...(hours === 12 ? { twelveHourReminderAt: null } : { twentyFourHourReminderAt: null }) }, data: update });
           if (claimed.count !== 1) continue;
-          await this.queueWrapUpReminder(event.id, event.inquiry?.email, hours, tx);
+          await this.queueWrapUpReminder(event.id, event.eventName, hours, tx);
           await writeAudit(this.auditWriter, event.id, 'System', `Sent ${hours}-hour wrap-up reminder`, { actorRole: OpsUserRole.System, actionType: AuditActionType.Update, category: AuditCategory.Events, affectedType: 'event_wrap_up', affectedId: current.id, metadata: { hours, dueAt: new Date(event.actualEndedAt!.getTime() + hours * 60 * 60 * 1000).toISOString() } }, { prisma: tx, correlationId: `wrap-up-reminder:${event.id}:${hours}` });
           reminders.push({ eventId: event.id, hours });
         }
@@ -502,11 +506,12 @@ export class EventClosureService {
     } });
   }
 
-  private queueWrapUpReminder(eventId: string, email: string | null | undefined, hours: number, tx: Prisma.TransactionClient) {
-    const recipient = email?.trim();
-    return recipient
-      ? writeNotification(this.notificationOutboxWriter, eventId, recipient, `Event wrap-up remains open after ${hours} hours.`, 'email', { idempotencyKey: `wrap-up-reminder:${eventId}:${hours}` }, { prisma: tx, correlationId: `wrap-up-reminder:${eventId}:${hours}` })
-      : writeAudit(this.auditWriter, eventId, 'System', 'Wrap-up reminder not queued: client has no verified email address', { actorRole: OpsUserRole.System, actionType: AuditActionType.Update, category: AuditCategory.Events, affectedType: 'event_wrap_up', affectedId: eventId, metadata: { hours, reason: 'missing_verified_recipient' } }, { prisma: tx, correlationId: `wrap-up-reminder-unroutable:${eventId}:${hours}` });
+  /** The event team finishes the wrap-up, so PMCM is reminded; the client only confirms receipt once it is done. */
+  private queueWrapUpReminder(eventId: string, eventName: string, hours: number, tx: Prisma.TransactionClient) {
+    const idempotencyKey = `wrap-up-reminder:${eventId}:${hours}`;
+    return writeNotification(this.notificationOutboxWriter, eventId, PMCM_RECIPIENT, `The wrap-up for ${eventName} is still open ${hours} hours after the event.`, 'in_app',
+      { idempotencyKey, correlationId: idempotencyKey, action: { kind: 'event_section', eventId, section: 'overview' } },
+      { prisma: tx, correlationId: idempotencyKey });
   }
 
   private syncWrapUpAtActualEnd(
@@ -569,10 +574,10 @@ export class EventClosureService {
     const dimensions = buildInsightDimensions({ billingStatements, outstandingAmount, documents, postEventDocuments, submittedDocuments, supplierReviews, guestFeedback, feedbackDocuments, approvedGuestFeedback, complianceChecks, openChecks, logisticsCompletion, issues, segments, lateSegments, coordinatorFacts });
 
     return {
-      summary: `Event Insights for ${event.eventName}: ${supplierReviews.length} supplier review(s), ${openChecks.length} open compliance issue(s), ${totalBilled} total billed.`,
+      summary: `Event Insights for ${event.eventName}: ${countNoun(supplierReviews.length, 'supplier review')}, ${countNoun(openChecks.length, 'open compliance issue')}, ${totalBilled} total billed.`,
       highlights: [
-        supplierReviews.length > 0 ? `${supplierReviews.length} supplier review(s) captured` : 'No supplier reviews captured',
-        submittedDocuments.length > 0 ? `${submittedDocuments.length} submitted/generated document(s)` : 'No close documents submitted',
+        supplierReviews.length > 0 ? `${countNoun(supplierReviews.length, 'supplier review')} captured` : 'No supplier reviews captured',
+        submittedDocuments.length > 0 ? `${countNoun(submittedDocuments.length, 'submitted/generated document')}` : 'No close documents submitted',
         outstandingAmount === 0 ? 'Payment schedule closed' : `${outstandingAmount} outstanding payment balance`,
       ],
       risks: openChecks.map((check) => ({
@@ -669,19 +674,19 @@ export function buildInsightDimensions(input: {
     `reliability-notes:${coordinatorFacts.reliabilityNotes}`,
   ];
   return {
-    finance: dimension(input.billingStatements.length > 0, `${input.billingStatements.length} billing statement(s), ${input.outstandingAmount} outstanding`, input.billingStatements.map(item => item.id)),
-    documents: dimension(input.documents.length + input.postEventDocuments.length > 0, `${input.submittedDocuments.length} submitted document(s)`, [...input.documents, ...input.postEventDocuments].map(item => item.id)),
-    suppliers: dimension(input.supplierReviews.length > 0, `${input.supplierReviews.length} supplier review(s) captured`, input.supplierReviews.map(item => item.id)),
-    feedback: dimension(input.guestFeedback.length > 0 || input.feedbackDocuments.length > 0, `${input.approvedGuestFeedback.length} approved guest feedback item(s); ${input.feedbackDocuments.length} client feedback document(s)`, input.guestFeedback.map(item => item.id)),
-    compliance: dimension(input.complianceChecks.length > 0, `${input.openChecks.length} open compliance check(s)`, input.complianceChecks.map(item => item.id)),
+    finance: dimension(input.billingStatements.length > 0, `${countNoun(input.billingStatements.length, 'billing statement')}, ${input.outstandingAmount} outstanding`, input.billingStatements.map(item => item.id)),
+    documents: dimension(input.documents.length + input.postEventDocuments.length > 0, `${countNoun(input.submittedDocuments.length, 'submitted document')}`, [...input.documents, ...input.postEventDocuments].map(item => item.id)),
+    suppliers: dimension(input.supplierReviews.length > 0, `${countNoun(input.supplierReviews.length, 'supplier review')} captured`, input.supplierReviews.map(item => item.id)),
+    feedback: dimension(input.guestFeedback.length > 0 || input.feedbackDocuments.length > 0, `${countNoun(input.approvedGuestFeedback.length, 'approved guest feedback item')}; ${countNoun(input.feedbackDocuments.length, 'client feedback document')}`, input.guestFeedback.map(item => item.id)),
+    compliance: dimension(input.complianceChecks.length > 0, `${countNoun(input.openChecks.length, 'open compliance check')}`, input.complianceChecks.map(item => item.id)),
     logistics: logisticsRecorded
       ? { status: 'evidence', summary: 'Logistics completion recorded by PMCM; asset returns verified', evidence: input.logisticsCompletion ? [input.logisticsCompletion.id] : [] }
       : { status: 'blocked', summary: 'No authoritative logistics completion record', evidence: [] },
-    issues: dimension(input.issues.length > 0, `${input.issues.length} unresolved urgent issue(s)`, input.issues.map(item => item.id)),
-    schedule: dimension(input.segments.length > 0, `${input.lateSegments.length} schedule segment(s) ended late`, input.lateSegments.map(item => item.id)),
+    issues: dimension(input.issues.length > 0, `${countNoun(input.issues.length, 'unresolved urgent issue')}`, input.issues.map(item => item.id)),
+    schedule: dimension(input.segments.length > 0, `${countNoun(input.lateSegments.length, 'schedule segment')} ended late`, input.lateSegments.map(item => item.id)),
     coordinators: dimension(
       coordinatorFacts.assignments > 0 || coordinatorFacts.reliabilityNotes > 0,
-      `${coordinatorFacts.assignments} assignment(s); ${coordinatorFacts.awaitingAcknowledgement} awaiting acknowledgement; ${coordinatorFacts.lateAttendance} late; ${coordinatorFacts.absentAttendance} absent; ${coordinatorFacts.replacedAssignments} replaced; ${coordinatorFacts.cancelledAssignments} cancelled or released; ${coordinatorFacts.reliabilityNotes} reliability note(s)`,
+      `${countNoun(coordinatorFacts.assignments, 'assignment')}; ${coordinatorFacts.awaitingAcknowledgement} awaiting acknowledgement; ${coordinatorFacts.lateAttendance} late; ${coordinatorFacts.absentAttendance} absent; ${coordinatorFacts.replacedAssignments} replaced; ${coordinatorFacts.cancelledAssignments} cancelled or released; ${countNoun(coordinatorFacts.reliabilityNotes, 'reliability note')}`,
       coordinatorEvidence,
     ),
   };

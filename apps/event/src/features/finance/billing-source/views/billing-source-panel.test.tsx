@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PrismBillingStatement } from "@prism/types";
+import type { PrismBillingSource, PrismBillingStatement } from "@prism/types";
 import { BillingSourcePanel } from "./billing-source-panel";
 
 afterEach(cleanup);
@@ -20,7 +20,7 @@ function renderPanel(onCreate: (input: unknown) => Promise<boolean>) {
   );
   return {
     amount: screen.getByLabelText("Amount (PHP)") as HTMLInputElement,
-    create: screen.getByRole("button", { name: "Create billing source" }),
+    create: screen.getByRole("button", { name: "Add to bill" }),
   };
 }
 
@@ -121,27 +121,33 @@ describe("BillingSourcePanel", () => {
     })));
   });
 
-  it("tells PMCM a statement was issued without a source instead of asking them to create one first", () => {
+  it("lists only what is still to be billed: a source already on a statement shows as that statement instead", () => {
+    const billed = { id: "src_billed", eventId: "evt_1", sourceLabel: "Signed conforme · proposal v1", status: "approved", totalAmount: 246400, lineItems: [] } as unknown as PrismBillingSource;
+    const draft = { id: "src_draft", eventId: "evt_1", sourceLabel: "Extra AV rental", status: "draft", totalAmount: 12000, lineItems: [{ label: "AV", amount: 12000 }] } as unknown as PrismBillingSource;
     const issued: PrismBillingStatement = {
-      id: "bill_1", eventId: "evt_1", number: "BS-2026-0001", clientName: "Ana", clientContact: "ana@example.test",
-      eventName: "Gala", lineItems: [], paymentSchedule: [], paymentMethods: [], totalAmount: 520000,
+      id: "bill_1", eventId: "evt_1", sourceId: "src_billed", number: "BS-2026-0001", clientName: "Ana", clientContact: "ana@example.test",
+      eventName: "Gala", lineItems: [], paymentSchedule: [], paymentMethods: [], totalAmount: 246400,
       pdfUrl: "", status: "issued", generatedAt: "2026-05-01T00:00:00.000Z",
     };
+    const onApprove = vi.fn(async () => undefined);
     render(
       <BillingSourcePanel
         eventName="Gala"
-        billingSources={[]}
+        billingSources={[billed, draft]}
         statements={[issued]}
         proposalDocuments={[]}
         busy={false}
         onCreate={vi.fn()}
-        onApprove={vi.fn()}
+        onApprove={onApprove}
         onGenerate={vi.fn()}
       />,
     );
 
-    const sources = screen.getByRole("list", { name: "Billing sources" }).textContent ?? "";
-    expect(sources).toContain("BS-2026-0001 was issued without a linked billing source");
-    expect(sources).not.toContain("Create one from the issued proposal");
+    const waiting = screen.getByRole("list", { name: "Waiting to be billed" });
+    expect(waiting.textContent).toContain("Extra AV rental");
+    expect(waiting.textContent).toContain("Waiting for approval");
+    expect(waiting.textContent).not.toContain("Signed conforme");
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onApprove).toHaveBeenCalledWith("src_draft");
   });
 });

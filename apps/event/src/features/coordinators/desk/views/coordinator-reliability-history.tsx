@@ -84,7 +84,7 @@ export function CoordinatorReliabilityHistory({
           <p role="status" className="text-sm text-muted-foreground">No reliability history recorded.</p>
         )}
         {entries.length > 0 && (
-          <ol aria-label="Reliability notes" className="divide-y divide-border rounded-lg border border-border">
+          <ol aria-label="Reliability notes" className="border-t border-border pt-3 divide-y divide-border">
             {entries.map((entry) => (
               <li key={entry.id} className="space-y-1.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

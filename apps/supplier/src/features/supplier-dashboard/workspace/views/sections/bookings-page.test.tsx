@@ -64,6 +64,25 @@ describe("supplier bookings as cards", () => {
     expect(within(others).getByText("Waiting for PMCM")).toBeTruthy();
   });
 
+  it("treats a booking whose event day has passed as finished, not as one to keep PMCM updated on", async () => {
+    const { supplierNextStep, splitSupplierNextSteps } = await import("../../model/supplier-next-step");
+    const done = { ...readiness("past", "2026-10-26", { assignmentStatus: "confirmed", readinessStatus: "confirmed", contractStatus: "accepted" }), id: "r_past" };
+    const coming = { ...readiness("later", "2026-12-12", { assignmentStatus: "confirmed", readinessStatus: "confirmed", contractStatus: "accepted" }), id: "r_later" };
+    expect(supplierNextStep(done as never, true)).toMatchObject({ title: "Event finished", owner: "Done" });
+    expect(supplierNextStep(coming as never, true)).toMatchObject({ title: "Keep PMCM updated" });
+    const steps = splitSupplierNextSteps([done, coming] as never, () => true);
+    expect([...steps.yourTurn, ...steps.waiting].map((item) => item.requestId)).toEqual(["later"]);
+  });
+
+  it("waits on the client instead of asking for confirmation while the conforme is unsigned", () => {
+    const pending = request("pending", { assignmentStatus: "awaiting_conforme" });
+    const board = { items: [readiness("pending", "2027-01-20", { assignmentStatus: "awaiting_conforme" })] };
+    render(<BookingsPage selectedRequests={[pending] as never} readinessBoard={board as never} session={{} as never} readinessNotes={{}} statusNotes={{}} workflowWorkspace={workflow} busy={null} {...handlers} />);
+    expect(screen.getByText("Selected, waiting on the client")).toBeTruthy();
+    expect(screen.queryByText("Confirm your booking")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Confirm booking|Confirm assignment/ })).toBeNull();
+  });
+
   it("opens the full checklist in a panel from the card, and closes it again", () => {
     renderPage();
     fireEvent.click(within(section(/Needs you/)).getByRole("link", { name: "Event soon" }));

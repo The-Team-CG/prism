@@ -160,7 +160,7 @@ These catalog areas should not be implemented literally without redesign:
 | AI features | Treat as reviewed recommendations, not autonomous actions. Gate behind ZDR, sanitizer, audit, and PMCM approval. |
 | QR scanning | Gate behind HTTPS/camera constraints and masterlist reconciliation. |
 | Public supplier registration | Make it a complete application workflow, not just a form. |
-| Proposal integration | Treat Canva/PowerPoint/Zoom as adapters behind PMCM-controlled workflow state. |
+| Proposal integration | Treat Canva/PowerPoint as adapters behind PMCM-controlled workflow state. |
 | Event archive | Make it searchable operational knowledge, not just storage. |
 | Security/privacy | Treat as PMCM-operated workflows, not passive compliance pages. |
 

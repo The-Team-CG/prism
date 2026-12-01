@@ -125,7 +125,7 @@ export function ComplianceRulesSettings({
           </section>
         ) : null}
         {builtIns.length ? (
-          <details className="group rounded-lg border border-border">
+          <details className="border-t border-border pt-3 group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
               <span>Built-in checks <span className="font-normal tabular-nums text-muted-foreground">{builtIns.length}</span></span>
               <span className="text-xs font-normal text-muted-foreground group-open:hidden">Run for every event</span>

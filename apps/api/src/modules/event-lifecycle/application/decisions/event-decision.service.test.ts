@@ -56,6 +56,11 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       update: vi.fn().mockResolvedValue({ ...event, status: 'postponed' }),
     },
     opsEventFreezeException: exceptionStore,
+    // One file asked for 7 days before the event; it follows the event when the date moves.
+    opsFileRequirement: {
+      findMany: vi.fn().mockResolvedValue([{ id: 'freq-permit', dueOffsetDays: 7 }]),
+      update: vi.fn().mockResolvedValue({}),
+    },
     opsEventDecision: {
       create: vi.fn().mockResolvedValue({ id: 'decision-1', eventId: 'evt-1' }),
       update: vi.fn().mockResolvedValue({}),
@@ -183,6 +188,38 @@ describe('EventDecisionService', () => {
     expect(tx.opsVenueConfirmationTask.create).toHaveBeenCalledWith({ data: expect.objectContaining({ eventId: 'evt-1', decision: 'date_to_be_confirmed', newEventDate: null }) });
   });
 
+  it('tells each supplier kept on a rescheduled event the new date or that it is to be confirmed, and released suppliers only of the release', async () => {
+    const supplierRows = [
+      { id: 'q-1', supplierName: 'Lights Co', assignmentStatus: 'selected', supplier: { email: 'Lights@Example.test' } },
+      { id: 'q-2', supplierName: 'Lights Co', assignmentStatus: 'requested', supplier: { email: 'lights@example.test' } },
+      { id: 'q-3', supplierName: 'No email', assignmentStatus: 'selected', supplier: null },
+    ];
+    const supplierNotices = (notification: ReturnType<typeof setup>['notification']) => notification.mock.calls
+      .map(([input]) => input as { recipient: string; message: string })
+      .filter((input) => input.recipient.startsWith('lights'));
+
+    const moved = setup({ eventOverrides: { inquiry: { email: 'client@example.test' } } });
+    moved.tx.opsSupplierQuoteRequest.findMany.mockResolvedValue(supplierRows);
+    await moved.service.decide('evt-1', postpone('preserve_obligations'), actor);
+    // The client is told in plain words, never the stored decision value.
+    expect(moved.notification.mock.calls.map(([input]) => input as { recipient: string; message: string }).find((input) => input.recipient === 'client@example.test'))
+      .toMatchObject({ message: expect.stringMatching(/has moved to December 10, 2026\. PMCM is confirming the venue/) });
+    expect(supplierNotices(moved.notification)).toEqual([expect.objectContaining({ recipient: 'lights@example.test', message: expect.stringContaining('has moved to December 10, 2026') })]);
+
+    const paused = setup();
+    paused.tx.opsSupplierQuoteRequest.findMany.mockResolvedValue(supplierRows);
+    await paused.service.decide('evt-1', { ...postpone('pending_review'), decision: 'date_to_be_confirmed', newEventDate: undefined }, actor);
+    expect(supplierNotices(paused.notification)).toEqual([expect.objectContaining({ message: expect.stringContaining('the event date is to be confirmed') })]);
+
+    const released = setup();
+    released.tx.opsSupplierQuoteRequest.findMany.mockResolvedValue(supplierRows);
+    await released.service.decide('evt-1', postpone('release_obligations'), actor);
+    expect(supplierNotices(released.notification).map((input) => input.message)).toEqual([
+      expect.stringContaining('released your supplier assignment'),
+      expect.stringContaining('released your supplier assignment'),
+    ]);
+  });
+
   it('does not record or notify a decision when Operations cannot apply its assignment transition', async () => {
     const { service, tx, notification, audit, staffingCommands } = setup();
     staffingCommands.applyEventDecisionAssignments.mockRejectedValue(new Error('assignment owner unavailable'));
@@ -199,6 +236,8 @@ describe('EventDecisionService', () => {
     const postponed = setup();
     await postponed.service.decide('evt-1', postpone('preserve_obligations'), actor);
     expect(postponed.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'planning', eventDate: NEXT_DATE } });
+    // A file due 7 days before the event is now due 7 days before the new date (end of 3 Dec in Manila).
+    expect(postponed.tx.opsFileRequirement.update).toHaveBeenCalledWith({ where: { id: 'freq-permit' }, data: { dueAt: new Date('2026-12-03T15:59:59.000Z') } });
 
     const paused = setup({ eventOverrides: { status: 'briefing', proposalClientStatus: 'pending' } });
     await paused.service.decide('evt-1', { ...postpone('preserve_obligations'), decision: 'date_to_be_confirmed', newEventDate: undefined }, actor);

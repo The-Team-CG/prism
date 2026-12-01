@@ -16,7 +16,7 @@ export function ClientPreview({ methods }: { methods: PaymentMethod[] }) {
         <h2 className="text-sm font-semibold text-foreground">What the client sees</h2>
         <p className="text-xs text-muted-foreground">Under How to pay on their billing page.</p>
       </div>
-      <p className="rounded-md bg-primary-soft/60 p-2.5 text-xs text-muted-foreground">
+      <p className="border-t border-border pt-2.5 bg-primary-soft/60 text-xs text-muted-foreground">
         Amount to send<span className="block text-base font-semibold tabular-nums text-foreground">{formatPeso(SAMPLE_AMOUNT)}</span>
       </p>
       {shown.length === 0 ? (
@@ -28,7 +28,7 @@ export function ClientPreview({ methods }: { methods: PaymentMethod[] }) {
           {shown.map((method) => {
             const line = paymentMethodLine(method);
             return (
-              <li key={method.id} className="flex items-start justify-between gap-3 rounded-md bg-muted/50 p-3">
+              <li key={method.id} className="border-t border-border pt-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground">{line.label}</p>
                   <p className="mt-0.5 whitespace-pre-line break-words text-xs text-muted-foreground">{line.details}</p>

@@ -444,7 +444,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
       {draft.kind === "live-trivia" ? (
         <div className="mt-3 space-y-3">
           {draft.rounds.map((round, index) => (
-            <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 md:grid-cols-2">
+            <fieldset key={round.key} className="border-t border-border pt-3 grid gap-3 md:grid-cols-2">
               <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
               <label className="grid gap-1 text-xs font-semibold md:col-span-2">Prompt
                 <Input value={round.prompt} maxLength={500} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
@@ -506,7 +506,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
         <label className="grid gap-1 text-xs font-semibold">Accepted answers (comma-separated)
           <Input value={draft.acceptedAnswers} onChange={(event) => setDraft({ ...draft, acceptedAnswers: event.target.value })} />
         </label>
-        {draft.stages.map((stage, index) => <fieldset key={index} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-3">
+        {draft.stages.map((stage, index) => <fieldset key={index} className="border-t border-border pt-3 grid gap-3 sm:grid-cols-3">
           <legend className="px-1 text-xs font-semibold">Reveal stage {index + 1}</legend>
           <label className="grid gap-1 text-xs font-semibold">After seconds<Input type="number" min={0} max={3600} value={stage.afterSeconds} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, afterSeconds: event.target.value } : item) })} /></label>
           <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Hint<Input value={stage.hint} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, hint: event.target.value } : item) })} /></label>
@@ -517,7 +517,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
       </div> : null}
 
       {draft.kind === "spin-wheel" ? <div className="mt-3 space-y-3">
-        {draft.outcomes.map((outcome, index) => <fieldset key={outcome.id} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
+        {draft.outcomes.map((outcome, index) => <fieldset key={outcome.id} className="border-t border-border pt-3 grid gap-3 sm:grid-cols-2">
           <legend className="px-1 text-xs font-semibold">Outcome {index + 1}</legend>
           <label className="grid gap-1 text-xs font-semibold">Outcome ID<Input value={outcome.id} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, id: event.target.value } : item) })} /></label>
           <label className="grid gap-1 text-xs font-semibold">Label<Input value={outcome.label} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) })} /></label>

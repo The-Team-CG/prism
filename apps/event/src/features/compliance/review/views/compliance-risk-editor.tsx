@@ -1,11 +1,12 @@
 "use client";
 
+import { ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import type { PrismComplianceRisk, UpdateComplianceRiskInput } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { FormDialog } from "@prism/ui/overlay";
 import { Textarea } from "@prism/ui/components/textarea";
 import { SegmentedControl } from "@/features/pmcm-kit";
 
@@ -50,38 +51,35 @@ export function ComplianceRiskUpdate({ risk, busy, onSave }: { risk: PrismCompli
   return (
     <>
       <Button type="button" size="sm" variant="outline" onClick={start} aria-label={`Update ${risk.title}`}>Update</Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>Update risk</SheetTitle>
-            <SheetDescription>{risk.title}</SheetDescription>
-          </SheetHeader>
-          <form aria-label={`Update ${risk.title}`} className="grid min-w-0 content-start gap-4 px-4 pb-6" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-            <Field>
-              <FieldLabel id={`${id}-status`}>Status</FieldLabel>
-              <SegmentedControl label="Status" options={STATUSES} value={status} onChange={(value) => setStatus(value as RiskStatus)} />
-              <FieldDescription>{STATUS_HINT[status]}</FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-owner`}>Owner</FieldLabel>
-              <Input id={`${id}-owner`} value={owner} onChange={(event) => setOwner(event.target.value)} placeholder="Who follows it up" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-mitigation`}>Mitigation</FieldLabel>
-              <Textarea id={`${id}-mitigation`} value={mitigation} onChange={(event) => setMitigation(event.target.value)} className="min-h-20" />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-reason`}>Why it changed (optional)</FieldLabel>
-              <Input id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Backup generator confirmed on site" />
-              <FieldDescription>Kept with the risk's history for the audit trail.</FieldDescription>
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save risk"}</Button>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            </div>
-          </form>
-        </SheetContent>
-      </Sheet>
+      <FormDialog icon={ShieldAlert} iconTone="warning"
+        open={open}
+        onOpenChange={setOpen}
+        title="Update risk"
+        description={risk.title}
+        submitLabel="Save risk"
+        busyLabel="Saving…"
+        busy={busy}
+        onSubmit={(event) => { event.preventDefault(); void save(); }}
+      >
+        <Field>
+          <FieldLabel id={`${id}-status`}>Status</FieldLabel>
+          <SegmentedControl label="Status" options={STATUSES} value={status} onChange={(value) => setStatus(value as RiskStatus)} />
+          <FieldDescription>{STATUS_HINT[status]}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-owner`}>Owner</FieldLabel>
+          <Input id={`${id}-owner`} value={owner} onChange={(event) => setOwner(event.target.value)} placeholder="Who follows it up" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-mitigation`}>Mitigation</FieldLabel>
+          <Textarea id={`${id}-mitigation`} value={mitigation} onChange={(event) => setMitigation(event.target.value)} className="min-h-20" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-reason`}>Why it changed (optional)</FieldLabel>
+          <Input id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Backup generator confirmed on site" />
+          <FieldDescription>Kept with the risk's history for the audit trail.</FieldDescription>
+        </Field>
+      </FormDialog>
     </>
   );
 }

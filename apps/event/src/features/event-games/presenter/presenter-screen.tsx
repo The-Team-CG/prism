@@ -122,7 +122,7 @@ function JoinChip(props: JoinProps) {
   const { joinUrl, pin, pinError } = props;
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-white/[0.08] px-4 py-3 ring-1 ring-white/10">
-      {joinUrl ? <div className="rounded-lg bg-white p-1.5"><QRCodeSVG value={joinUrl} size={64} level="M" aria-label="QR code to join the game" /></div> : null}
+      {joinUrl ? <div className="border-t border-border pt-1.5"><QRCodeSVG value={joinUrl} size={64} level="M" aria-label="QR code to join the game" /></div> : null}
       <div className="grid gap-1">
         <p className="text-sm text-white/60">Join with PIN</p>
         {pin ? <p className="font-mono text-3xl font-black tracking-[0.15em] tabular-nums" aria-label={`Game PIN ${pin.split("").join(" ")}`}>{pin}</p> : null}

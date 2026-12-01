@@ -8,7 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { mapAddendum, presentAddendumFor } from './addendum.mappers';
 import { COMMERCIAL_ADDENDUM_IMPACT_WRITER, type CommercialAddendumImpactWriter } from '@prism/contexts/commercial';
 import { consumeApprovedFreezeException } from './freeze-exception-consumption';
-import { PRISM_BUSINESS_UTC_OFFSET_HOURS } from '@prism/types';
+import { PRISM_BUSINESS_UTC_OFFSET_HOURS, vatOn } from '@prism/types';
+import { eventVatRate } from '../../domain/conforme-document.policy';
 import { AUTO_FREEZE_DAYS_BEFORE_EVENT, isDueForAutomaticFreeze } from '../../domain/auto-freeze.policy';
 import { planningWriteRefusal } from '../../domain/planning-write.policy';
 import { CLIENT_CHANGE_REQUEST_SELECT, toClientChangeRequest } from '../../domain/client-change-request.projection';
@@ -204,27 +205,29 @@ export class ChangeManagementService {
 
   /**
    * Issuing stores the addendum as pending together with its planned commercial effect. Billing lines, quote amounts,
-   * and impact rows change only when PMCM countersignature makes the addendum effective.
+   * and impact rows change only when the client's signature on its conforme makes the addendum effective.
    */
   async issueAddendum(eventId: string, input: IssueAddendumInput, actor: ResolvedEventOpsActor): Promise<PrismAddendum> {
     await this.requireOperator(actor, eventId, 'issue addendum');
     return this.prisma.$transaction(async (tx) => {
       // One pending addendum per event: a second one would be planned against billing the first has not changed yet.
       const pending = await tx.opsAddendum.findFirst({ where: { eventId, status: 'pending' }, select: { versionNumber: true } });
-      if (pending) throw new ConflictException(`Addendum v${pending.versionNumber} is still pending countersignature. Countersign or withdraw it before issuing another.`);
+      if (pending) throw new ConflictException(`Addendum v${pending.versionNumber} is still waiting for the client's signature. Wait for it, or withdraw it, before issuing another.`);
       const { document, exception } = await this.resolveAddendumContext(tx, eventId, input);
       const latest = await tx.opsAddendum.findFirst({ where: { eventId }, orderBy: { versionNumber: 'desc' }, select: { versionNumber: true } });
       // Comparisons run against the latest effective version; a withdrawn addendum never changed the contract or the quotes.
       const baseline = await tx.opsAddendum.findFirst({ where: { eventId, status: 'effective' }, orderBy: { versionNumber: 'desc' } });
       const comparison = { contract: compareSnapshots((baseline?.contractSnapshot ?? []) as SnapshotEntry[], input.contractSnapshot), quotes: compareSnapshots((baseline?.quoteSnapshot ?? []) as SnapshotEntry[], input.quoteSnapshot) };
       const versionNumber = (latest?.versionNumber ?? 0) + 1;
+      // The billing line carries the change with VAT when the signed conforme carried VAT (UAT CON-3).
+      const vat = await tx.opsEvent.findUnique({ where: { id: eventId }, select: { contractVatAmount: true } });
       const plannedImpacts = await this.commercialAddendumImpactWriter.preview({
         eventId,
-        financialDelta: input.financialDelta,
+        financialDelta: input.financialDelta + vatOn(input.financialDelta, eventVatRate({ contractVatAmount: vat?.contractVatAmount ?? null })),
         quotePriceChanges: quotePriceChangesOf(comparison.quotes),
       }, { prisma: tx, correlationId: eventId });
       const addendum = await tx.opsAddendum.create({ data: { id: `addendum_${randomUUID()}`, eventId, versionNumber, title: input.title.trim(), summary: input.summary?.trim() ?? '', status: 'pending', documentId: document.id, contractSnapshot: toPrismaJson(input.contractSnapshot), quoteSnapshot: toPrismaJson(input.quoteSnapshot), comparison: toPrismaJson(comparison), financialDelta: input.financialDelta, plannedImpacts: toPrismaJson(plannedImpacts), freezeExceptionId: exception?.id ?? null } });
-      await writeAudit(this.audit, eventId, actor.name, 'Issued immutable addendum', { actorRole: actor.role, actionType: 'create', category: 'events', affectedType: 'addendum', affectedId: addendum.id, metadata: { versionNumber, documentId: document.id, documentState: 'pending', signatureMethod: 'scanned_document', comparison: { contract: comparison.contract, quoteChangeCount: comparison.quotes.length }, financialDelta: input.financialDelta, freezeExceptionId: exception?.id ?? null, commercialEffect: 'pending_countersignature' } }, { prisma: tx, correlationId: addendum.id, actorId: actor.id });
+      await writeAudit(this.audit, eventId, actor.name, 'Issued immutable addendum', { actorRole: actor.role, actionType: 'create', category: 'events', affectedType: 'addendum', affectedId: addendum.id, metadata: { versionNumber, documentId: document.id, documentState: 'pending', signatureMethod: 'scanned_document', comparison: { contract: comparison.contract, quoteChangeCount: comparison.quotes.length }, financialDelta: input.financialDelta, freezeExceptionId: exception?.id ?? null, commercialEffect: 'pending_client_signature' } }, { prisma: tx, correlationId: addendum.id, actorId: actor.id });
       return mapAddendum(addendum);
     }, { isolationLevel: 'Serializable' });
   }

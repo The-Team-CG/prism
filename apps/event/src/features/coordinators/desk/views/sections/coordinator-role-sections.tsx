@@ -2,10 +2,10 @@
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 
-import { AlertTriangle, CheckCircle2, CircleCheck, Radio, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleCheck, ListPlus, Radio, ShieldCheck } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "@prism/ui/components/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { FormDialog } from "@prism/ui/overlay";
 import { PrismListRow } from "@prism/ui/action-list";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { CoordinatorEmpty } from "./coordinator-blocks";
@@ -13,7 +13,6 @@ import { label } from "@/features/pmcm-kit";
 import {
   coordinatorAttendanceControlCopy,
   coordinatorAttendanceRecordLine,
-  coordinatorIssueFormCopy,
   coordinatorTaskFormCopy,
 } from "../../model/coordinator-view-copy";
 import { recordedAttendanceLabel, type CoordinatorAttendanceChoice } from "../../model/coordinators-desk-rules";
@@ -161,12 +160,10 @@ export type CoordinatorIssueFormModel = {
   submit: (quick?: { title: string; severity: string; affectedArea: string; description: string }) => Promise<boolean>;
 };
 
-export function CoordinatorTaskFormFields({ taskForm, onDone }: { taskForm: CoordinatorTaskFormModel; onDone: () => void }) {
+/** The Log a task fields; the Form around them sends it. */
+export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorTaskFormModel }) {
   const copy = coordinatorTaskFormCopy(taskForm.busy, taskForm.routesAway);
   const fieldId = useId();
-  async function submit() {
-    if (await taskForm.submit()) onDone();
-  }
   return (
     <div className="space-y-3">
       <label className="grid gap-1.5">
@@ -208,21 +205,13 @@ export function CoordinatorTaskFormFields({ taskForm, onDone }: { taskForm: Coor
         <span className={FIELD_LABEL}>Assign to me</span>
       </label>
       {copy.routesAwayNotice ? <p className="rounded-md bg-attention/10 px-3 py-2 text-xs text-attention">{copy.routesAwayNotice}</p> : null}
-      {taskForm.error ? <p role="alert" className={FORM_ALERT}>{taskForm.error}</p> : null}
-      <button type="button" disabled={taskForm.busy || !taskForm.title.trim()} onClick={() => void submit()} className={FORM_SUBMIT}>
-        {copy.submitLabel}
-      </button>
     </div>
   );
 }
 
-/** The full issue form, behind "More details" in the quick report. */
-export function CoordinatorIssueFormFields({ issueForm, onDone }: { issueForm: CoordinatorIssueFormModel; onDone: () => void }) {
-  const copy = coordinatorIssueFormCopy(issueForm.busy);
+/** The full issue fields, behind "More details" in the quick report; the report's Form sends them. */
+export function CoordinatorIssueFormFields({ issueForm }: { issueForm: CoordinatorIssueFormModel }) {
   const fieldId = useId();
-  async function submit() {
-    if (await issueForm.submit()) onDone();
-  }
   return (
     <div className="space-y-3">
       <label className="grid gap-1.5">
@@ -259,10 +248,6 @@ export function CoordinatorIssueFormFields({ issueForm, onDone }: { issueForm: C
         <input type="checkbox" checked={issueForm.assignToMe} onChange={(e) => issueForm.setAssignToMe(e.target.checked)} className="size-4" />
         <span className={FIELD_LABEL}>I&apos;ll handle it</span>
       </label>
-      {issueForm.error ? <p role="alert" className={FORM_ALERT}>{issueForm.error}</p> : null}
-      <button type="button" disabled={issueForm.busy || !issueForm.title.trim()} onClick={() => void submit()} className={FORM_SUBMIT}>
-        {copy.submitLabel}
-      </button>
     </div>
   );
 }
@@ -303,18 +288,25 @@ export function CoordinatorRoleError({ message }: { message: string }) {
   );
 }
 
-/** The Log a task form in a side panel, opened from Tasks or from More. It closes once the task is saved. */
-export function CoordinatorTaskSheet({ taskForm, open, onOpenChange, side = "right" }: { taskForm: CoordinatorTaskFormModel; open: boolean; onOpenChange: (open: boolean) => void; side?: "right" | "bottom" }) {
+/** Log a task, as a Form, opened from Tasks or from More. It closes once the task is saved. */
+export function CoordinatorTaskSheet({ taskForm, open, onOpenChange }: { taskForm: CoordinatorTaskFormModel; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const copy = coordinatorTaskFormCopy(taskForm.busy, taskForm.routesAway);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side={side} className={side === "bottom" ? "max-h-[92dvh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}>
-        <SheetHeader>
-          <SheetTitle>Log a task</SheetTitle>
-          <SheetDescription>Something that needs doing on the day. It goes to the queue of the role you choose.</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-6"><CoordinatorTaskFormFields taskForm={taskForm} onDone={() => onOpenChange(false)} /></div>
-      </SheetContent>
-    </Sheet>
+    <FormDialog icon={ListPlus}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Log a task"
+      description="It goes to the queue of the role you choose."
+      submitLabel={copy.submitLabel}
+      success={{ title: "Task logged", description: "It's in that role's queue now." }}
+      busy={taskForm.busy}
+      canSubmit={Boolean(taskForm.title.trim())}
+      error={taskForm.error}
+      dirty={Boolean(taskForm.title.trim() || taskForm.notes.trim())}
+      onSubmit={(event) => { event.preventDefault(); void taskForm.submit().then((saved) => { if (saved) onOpenChange(false); }); }}
+    >
+      <CoordinatorTaskFormFields taskForm={taskForm} />
+    </FormDialog>
   );
 }
 

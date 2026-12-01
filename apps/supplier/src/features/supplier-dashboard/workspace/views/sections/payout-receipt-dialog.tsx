@@ -1,10 +1,8 @@
 "use client";
 
-import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
-import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field";
-import { Input } from "@prism/ui/components/input";
+import { Wallet } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
+import { AmountHero, FileDrop, FormDialog } from "@prism/ui/overlay";
 import { formatPeso } from "@prism/ui/payment-track";
 import type { PayoutReceiptViewModel } from "../../view-models/use-payout-receipt";
 
@@ -15,26 +13,27 @@ export function PayoutReceiptDialog({ vm }: { vm: PayoutReceiptViewModel }) {
   const target = vm.target;
   const addingReceipt = Boolean(target?.alreadyConfirmed);
   return (
-    <Dialog open={target !== null} onOpenChange={(open) => { if (!open) vm.close(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{addingReceipt ? "Send your official receipt" : "I received this payment"}</DialogTitle>
-          <DialogDescription>
-            {target ? `${formatPeso(target.record.amount)} for ${target.label}, sent ${formatPortalDate(target.record.paymentDate)} by ${target.record.method}${target.record.referenceNumber ? ` (ref ${target.record.referenceNumber})` : ""}.` : null}
-            {addingReceipt ? "" : " PMCM is told it reached you."}
-          </DialogDescription>
-        </DialogHeader>
-        <Field>
-          <FieldLabel htmlFor="payout-official-receipt">Your official receipt{addingReceipt ? "" : " (optional)"}</FieldLabel>
-          <Input id="payout-official-receipt" type="file" accept={RECEIPT_ACCEPT} onChange={(event) => vm.setFile(event.target.files?.[0] ?? null)} />
-          <FieldDescription>A PDF or photo of the official receipt you issued PMCM. You can also send it later.</FieldDescription>
-        </Field>
-        {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={vm.close}>Cancel</Button>
-          <Button type="button" disabled={vm.busy} onClick={() => void vm.submit()}>{vm.busy ? "Sending…" : addingReceipt ? "Send receipt" : "Confirm received"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={Wallet} iconTone="success"
+      open={target !== null}
+      onOpenChange={(open) => { if (!open) vm.close(); }}
+      title={addingReceipt ? "Send your official receipt" : "I received this payment"}
+      description={target?.label}
+      hero={target ? <AmountHero amount={formatPeso(target.record.amount)} label={`sent ${formatPortalDate(target.record.paymentDate)}`} caption={target.record.referenceNumber ? `Ref ${target.record.referenceNumber}` : undefined} /> : undefined}
+      success={addingReceipt ? { title: "Receipt sent", description: "PMCM files it with this payment." } : { title: "Payment confirmed", description: "PMCM sees it's in your account." }}
+      submitLabel={addingReceipt ? "Send receipt" : "Confirm received"}
+      busyLabel="Sending…"
+      busy={vm.busy}
+      error={vm.error}
+      onSubmit={(event) => { event.preventDefault(); void vm.submit(); }}
+    >
+      <FileDrop
+        id="payout-official-receipt"
+        label={`Your official receipt${addingReceipt ? "" : " (optional)"}`}
+        accept={RECEIPT_ACCEPT}
+        file={vm.file}
+        onFile={vm.setFile}
+        hint={addingReceipt ? "PDF or photo of the receipt you issued PMCM." : "PDF or photo, now or later."}
+      />
+    </FormDialog>
   );
 }

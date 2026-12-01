@@ -198,7 +198,7 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
       sideEffects: async (draft) => {
         await Promise.all([
           this.auditFloorPlan(eventId, actor, `Submitted layout preference: ${input.name}`, draft),
-          writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Client submitted a layout preference: ${input.name}`, undefined, { action: eventSectionAction(eventId, 'floorplans') }),
+          writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Client submitted a layout preference: ${input.name}`, 'in_app', { action: eventSectionAction(eventId, 'floorplans') }),
         ]);
       },
       project: (draft) => this.mapFloorPlanDraft(draft),

@@ -101,7 +101,8 @@ const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWo
   briefing: (ctx) => ctx.selectedEvent ? (
     <ClientBriefingTab
       eventId={ctx.selectedEvent.id}
-      ownSuppliersEnabled={isEventModuleEnabled(ctx.selectedEvent, "client_owned_suppliers")}
+      // The client lists its own suppliers once the conforme opens the full portal, as the API allows.
+      ownSuppliersEnabled={ctx.selectedEvent.clientPortalStatus === "unlocked" && isEventModuleEnabled(ctx.selectedEvent, "client_owned_suppliers")}
       briefing={ctx.briefing}
       busy={ctx.busy === "briefing"}
       onSubmit={ctx.submitBriefing}

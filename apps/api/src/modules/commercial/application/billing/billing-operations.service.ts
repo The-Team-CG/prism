@@ -61,6 +61,17 @@ async function createIdempotently<T extends { payloadHash: string | null }>(
   }
 }
 
+/** The client's notice for a sent billing statement, with each payment and its due date. */
+export function billingStatementNotice(number: string, schedule: Array<{ label: string; dueDate?: string }>) {
+  const due = (date?: string) => (date && /^\d{4}-\d{2}-\d{2}/.test(date)
+    ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date.slice(0, 10)}T00:00:00.000Z`))
+    : 'on the agreed date');
+  return [
+    `Your billing statement ${number} is ready.`,
+    ...(schedule.length ? ['', 'Payment schedule:', ...schedule.map((item) => `- ${item.label}: due ${due(item.dueDate)}`)] : []),
+  ].join('\n');
+}
+
 @Injectable()
 export class BillingOperationsService {
   constructor(
@@ -430,10 +441,10 @@ export class BillingOperationsService {
       affectedLabel: billing.number,
       metadata: auditMetadata(actor, { notificationStatus: recipient ? 'queued' : 'not_queued', notificationReason: recipient ? undefined : 'No verified client email address is configured' }),
     }, context);
-    if (recipient) for (const channel of ['email', 'viber'] as const) await writeNotification(this.notificationOutboxWriter, billing.eventId, recipient, `Billing statement ${billing.number} sent`, channel, { idempotencyKey: `billing-send:${billing.id}:${channel}`, action: { kind: 'event_section', eventId: billing.eventId, section: 'billing' } }, context);
-    // Milestone due notices go out with the statement: a client is told nothing about a statement they cannot see yet.
+    // One notice carries the statement and its payment schedule; the due-date reminders follow nearer each date.
     const schedule = Array.isArray(billing.paymentSchedule) ? (billing.paymentSchedule as Array<{ label: string; dueDate?: string }>) : [];
-    if (recipient) for (const [index, item] of schedule.entries()) await writeNotification(this.notificationOutboxWriter, billing.eventId, recipient, `${item.label} payment milestone for billing statement ${billing.number} is due ${item.dueDate ?? 'on the agreed date'}`, 'email', { idempotencyKey: `billing-reminder:${billing.id}:${index}`, action: { kind: 'event_section', eventId: billing.eventId, section: 'billing' } }, context);
+    const message = billingStatementNotice(billing.number, schedule);
+    if (recipient) for (const channel of ['email', 'viber'] as const) await writeNotification(this.notificationOutboxWriter, billing.eventId, recipient, message, channel, { idempotencyKey: `billing-send:${billing.id}:${channel}`, action: { kind: 'event_section', eventId: billing.eventId, section: 'billing' } }, context);
   }
 
   private async executeBillingCommand<TWrite, TResult>(
@@ -499,7 +510,7 @@ export class BillingOperationsService {
     }
   }
 
-  /** Approved sources together may not exceed the latest issued proposal; later changes go through additional billing. */
+  /** Approved sources together may not exceed the signed conforme, or before it the latest issued proposal; later changes go through additional billing. */
   private async assertWithinIssuedProposalTotal(eventId: string, source: OpsBillingSource, db: Prisma.TransactionClient | PrismaService) {
     // QUERY_AUDIT_RAW_SQL: serialize source approvals per event so the cap sees every committed approval.
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('prism.billing_source_cap'), hashtext(${eventId}))`;
@@ -509,8 +520,15 @@ export class BillingOperationsService {
       select: { versionNumber: true, totalAmount: true },
     });
     if (!proposal) return;
+    // A post-event addendum bills charges outside the conforme; the client signed those separately (UAT CON-4).
+    if (source.sourceType === 'post_event_addendum') return;
+    // Once the client signs the conforme, its total (the chosen package, with VAT when it carried it) is the cap.
+    const signed = await db.opsEvent.findUnique({ where: { id: eventId }, select: { contractTotal: true } });
+    const cap = signed?.contractTotal != null
+      ? { amount: signed.contractTotal, label: 'signed conforme' }
+      : { amount: proposal.totalAmount, label: `Proposal v${proposal.versionNumber}` };
     const approved = await db.opsBillingSource.findMany({
-      where: { eventId, status: 'approved', id: { not: source.id } },
+      where: { eventId, status: 'approved', id: { not: source.id }, sourceType: { not: 'post_event_addendum' } },
       select: { totalAmount: true, billingStatements: { select: { status: true } } },
     });
     // A source whose every statement was replaced by a correction no longer counts toward the cap.
@@ -518,8 +536,8 @@ export class BillingOperationsService {
       .filter((other) => other.billingStatements.length === 0 || other.billingStatements.some((statement) => statement.status !== 'superseded'))
       .reduce((sum, other) => sum + other.totalAmount, 0);
     const total = committed + source.totalAmount;
-    if (total > proposal.totalAmount) {
-      throw new BadRequestException(`Approving this source would bring approved billing to ${total}, above the Proposal v${proposal.versionNumber} total of ${proposal.totalAmount}. Changes after approval belong in additional billing.`);
+    if (total > cap.amount) {
+      throw new BadRequestException(`Approving this source would bring approved billing to ${total}, above the ${cap.label} total of ${cap.amount}. Changes after approval belong in additional billing.`);
     }
   }
 

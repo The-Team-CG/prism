@@ -13,6 +13,8 @@ export const storageUsageSchema = z.enum([
   "payment_receipt_evidence",
   /** A file attached to a conversation message. Owned by the conversation; only its active members may read it. */
   "communication_attachment",
+  /** UAT PRO-4: a file PMCM uploads only for the suppliers on a quote request. The client never sees it. */
+  "quote_request_attachment",
 ]);
 export type StorageUsage = z.infer<typeof storageUsageSchema>;
 

@@ -13,7 +13,7 @@ import {
 import { AUDIT_WRITER, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
 import { EventAccessPolicyService, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { DOCUMENT_VAULT, type DocumentVault, type ValidatedUploadMetadata } from '@prism/contexts/event-lifecycle';
-import type { SupplierReplacementReferral } from '@prism/types';
+import { SUPPLIER_AWAITING_CONFORME, supplierFacingAssignmentStatus, type SupplierReplacementReferral } from '@prism/types';
 import {
   type ChangeSupplierTierInput,
   type CreateSupplierCertificationInput,
@@ -210,6 +210,11 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
         if (request.status !== 'selected' || request.assignmentStatus !== 'pending_confirmation' || !request.supplierId) {
           throw new BadRequestException('Only a selected supplier assignment can be confirmed');
         }
+        // PMCM prices the proposal with selected quotes; the supplier is booked once the client signs the conforme.
+        const event = await this.prisma.opsEvent.findUnique({ where: { id: request.eventId }, select: { clientPortalStatus: true } });
+        if (supplierFacingAssignmentStatus(request, event?.clientPortalStatus) === SUPPLIER_AWAITING_CONFORME) {
+          throw new BadRequestException('You can confirm this booking once the client signs the conforme');
+        }
       },
       write: async (transactionContext) => {
         if (!request) throw new NotFoundException('Supplier quote request not found');
@@ -304,7 +309,7 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
             status: 'selected',
             assignmentStatus: expectedAssignmentStatus,
           },
-          data: { assignmentStatus: 'withdrawn', accessTokenRevokedAt: new Date() },
+          data: { assignmentStatus: 'withdrawn' },
         });
         if (changed.count !== 1) throw new BadRequestException('Supplier assignment changed before withdrawal');
         const sourceUpdatedAt = new Date();
@@ -789,6 +794,11 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
       resource,
       eventId,
     );
+  }
+
+  /** A request of the signed-in supplier; another supplier's request is refused and recorded. */
+  async requireOwnQuoteRequest(requestId: string, actor: ResolvedEventOpsActor) {
+    return this.requireSupplierQuoteRequestForActor(requestId, actor);
   }
 
   private async requireSupplierQuoteRequestForActor(requestId: string, actor: ResolvedEventOpsActor) {

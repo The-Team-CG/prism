@@ -17,7 +17,7 @@ describe("quick issue report", () => {
   it("sends a kind, a place and a note in a few taps, titled by its kind", async () => {
     const form = issueForm();
     const onDone = vi.fn();
-    render(<CoordinatorQuickReport issueForm={form} areas={["Main Hall", "Kitchen"]} onDone={onDone} />);
+    render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={["Main Hall", "Kitchen"]} onDone={onDone} />);
 
     expect(screen.getByRole("button", { name: "Pick what kind first" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Supplier" }));
@@ -32,7 +32,7 @@ describe("quick issue report", () => {
   it("stays open with what was chosen when sending fails", async () => {
     const form = issueForm({ submit: vi.fn(async () => false), error: "No signal. Your report was not sent." });
     const onDone = vi.fn();
-    render(<CoordinatorQuickReport issueForm={form} areas={[]} onDone={onDone} />);
+    render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={[]} onDone={onDone} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Equipment" }));
     fireEvent.click(screen.getByRole("button", { name: "Send to PMCM" }));
@@ -45,7 +45,7 @@ describe("quick issue report", () => {
 
   it("carries what was picked into the full form behind More details", () => {
     const form = issueForm();
-    render(<CoordinatorQuickReport issueForm={form} areas={["Stage"]} onDone={vi.fn()} />);
+    render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={["Stage"]} onDone={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Guest" }));
     fireEvent.click(screen.getByRole("button", { name: "Stage" }));

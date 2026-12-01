@@ -36,7 +36,7 @@ export function VenueScoutingPanel({ eventId }: { eventId: string }) {
       {vm.error && <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p>}
       <ul className="mt-4 grid gap-3 md:grid-cols-3">
         {vm.options.map((option) => (
-          <li key={option.id} className={`rounded-md border p-3 text-sm ${option.clientPreferredAt ? "border-primary" : "border-border"}`}>
+          <li key={option.id} className={`border-t-2 pt-3 text-sm ${option.clientPreferredAt ? "border-primary" : "border-border"}`}>
             <p className="font-semibold">{option.name}</p>
             <p className="text-xs text-muted-foreground">{option.location} · {option.capacity} guests · {option.priceRange}</p>
             <p className="mt-1 text-xs">Available: {option.availableDates.join(", ")}</p>

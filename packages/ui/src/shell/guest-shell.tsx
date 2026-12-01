@@ -9,7 +9,6 @@ import { useDocumentTitle } from "../document-title";
 import { portalHref } from "../portal-path";
 import type { ResolvedMobileBar } from "./nav-model";
 import { PhoneTabBar } from "./phone-bar";
-import { portalBackgroundStyle } from "./portal-background";
 
 /** One guest destination: a tab in the shared phone bar, and a pill in the header on wider screens. */
 export interface PrismGuestTab {
@@ -111,7 +110,7 @@ export function PrismGuestShell({ eventName, detail, lead, actions, tabs, layout
   const hasTabs = Boolean(tabs?.length);
   const split = layout === "split";
   return (
-    <div className={cn("prism-shell min-h-screen bg-background text-foreground", className)} data-portal="guest" style={portalBackgroundStyle}>
+    <div className={cn("prism-shell min-h-screen bg-background text-foreground", className)} data-portal="guest">
       <GuestHeader eventName={eventName} tabs={tabs} actions={actions} />
       {hasTabs ? <PhoneTabBar bar={guestPhoneBar(tabs!)} activeId={tabs!.find((tab) => tab.current)?.href ?? ""} onSelect={openGuestTab} /> : null}
       <main

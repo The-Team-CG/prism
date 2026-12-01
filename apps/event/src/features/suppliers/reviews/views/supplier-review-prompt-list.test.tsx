@@ -33,7 +33,6 @@ const request = {
   supplierName: "Acme AV",
   category: "Audio Visual",
   message: "Support the event",
-  accessToken: "token",
   confidentialBid: true,
   status: "selected",
   assignmentStatus: "confirmed",

@@ -132,7 +132,7 @@ export class FinanceDeskService {
       disputes: disputes.map((dispute) => ({ id: dispute.id, eventId: dispute.eventId, amount: dispute.amount, reason: dispute.reason, payment: dispute.milestoneId ? labels.get(dispute.milestoneId) ?? null : null, raisedOn: isoDate(dispute.createdAt) })),
       corrections: corrections.map((correction) => ({ id: correction.id, eventId: correction.eventId, reason: correction.reason, requestedOn: isoDate(correction.createdAt) })),
       draftSources: draftSources.map((source) => ({ id: source.id, eventId: source.eventId, label: source.sourceLabel, amount: source.totalAmount })),
-      unsentStatements: [...latest.values()].filter((statement) => statement.sentAt === null).map((statement) => ({ id: statement.id, eventId: statement.eventId, number: statement.number, amount: statement.totalAmount })),
+      unsentStatements: statements.filter((statement) => statement.sentAt === null).map((statement) => ({ id: statement.id, eventId: statement.eventId, number: statement.number, amount: statement.totalAmount })),
       payouts: payables.map((payable): PrismFinanceDeskPayout => ({
         id: payable.id, eventId: payable.eventId, eventName: names.get(payable.eventId) ?? '', supplierName: payable.supplier.name, label: payable.label,
         amount: payable.amount, released: payable.payouts.reduce((total, payout) => total + (payout.kind === 'release' ? payout.amount : -payout.amount), 0),

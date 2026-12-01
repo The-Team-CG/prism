@@ -92,12 +92,12 @@ function adjustmentItems(facts: FinanceDeskFacts): PrismFinanceDeskItem[] {
   const disputes = facts.disputes.map((dispute) => ({
     id: `dispute:${dispute.id}`, kind: 'dispute' as const, severity: 'warning' as const, eventId: dispute.eventId, eventName: eventName(facts, dispute.eventId),
     title: `Answer a ${peso(dispute.amount)} dispute`, detail: `${dispute.payment ?? 'Whole statement'} · raised ${shortDate(dispute.raisedOn)} · “${dispute.reason}”`,
-    amount: dispute.amount, date: dispute.raisedOn, href: `/dashboard/events/${dispute.eventId}/billing?part=adjustments`, arrivedAt: dispute.raisedOn,
+    amount: dispute.amount, date: dispute.raisedOn, href: `/dashboard/events/${dispute.eventId}/billing`, arrivedAt: dispute.raisedOn,
   }));
   const corrections = facts.corrections.map((correction) => ({
     id: `correction:${correction.id}`, kind: 'correction' as const, severity: 'warning' as const, eventId: correction.eventId, eventName: eventName(facts, correction.eventId),
     title: 'Review a billing correction', detail: `${correction.reason} · requested ${shortDate(correction.requestedOn)}`,
-    amount: 0, date: correction.requestedOn, href: `/dashboard/events/${correction.eventId}/billing?part=adjustments`, arrivedAt: correction.requestedOn,
+    amount: 0, date: correction.requestedOn, href: `/dashboard/events/${correction.eventId}/billing`, arrivedAt: correction.requestedOn,
   }));
   return [...disputes, ...corrections];
 }
@@ -121,10 +121,10 @@ function payoutItems(facts: FinanceDeskFacts): PrismFinanceDeskItem[] {
 function setupItems(facts: FinanceDeskFacts): PrismFinanceDeskItem[] {
   const sources = facts.draftSources.map((source) => ({
     id: `source:${source.id}`, kind: 'approve_source' as const, severity: 'info' as const, eventId: source.eventId, eventName: eventName(facts, source.eventId),
-    title: 'Approve a billing source', detail: `${source.label} · ${peso(source.amount)}`, amount: source.amount, date: null, href: `/dashboard/events/${source.eventId}/billing?part=sources`, arrivedAt: null,
+    title: 'Approve something to bill', detail: `${source.label} · ${peso(source.amount)}`, amount: source.amount, date: null, href: `/dashboard/events/${source.eventId}/billing`, arrivedAt: null,
   }));
   const unsent = facts.unsentStatements.map((statement) => ({
-    id: `send:${statement.id}`, kind: 'send_statement' as const, severity: 'info' as const, eventId: statement.eventId, eventName: eventName(facts, statement.eventId),
+    id: `send:${statement.id}`, kind: 'send_statement' as const, severity: 'warning' as const, eventId: statement.eventId, eventName: eventName(facts, statement.eventId),
     title: `Send statement ${statement.number}`, detail: `${peso(statement.amount)} · the client cannot see it or pay against it yet`, amount: statement.amount, date: null, href: `/dashboard/events/${statement.eventId}/billing`, arrivedAt: null,
   }));
   return [...sources, ...unsent];

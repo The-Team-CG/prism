@@ -1,9 +1,10 @@
 "use client";
 
+import { LayoutList } from "lucide-react";
 import { useState } from "react";
 import type { PrismPlanPreview } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { FormDialog } from "@prism/ui/overlay";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { KEPT_REASON_LABELS, changeLabel, previewIsEmpty, previewSummary } from "../model/plan-rules";
@@ -76,7 +77,7 @@ function TemplatePicker({ vm }: { vm: EventPlanViewModel }) {
           {chosen ? "Preview shows what would change. Nothing is applied until you confirm." : "Applying the same template again is safe: finished and edited tasks are left alone."}
         </span>
       </div>
-      <Button variant="outline" className="justify-self-start" disabled={!chosen || vm.busy} onClick={() => void vm.showPreview(templateId)}>
+      <Button type="button" variant="outline" className="justify-self-start" disabled={!chosen || vm.busy} onClick={() => void vm.showPreview(templateId)}>
         {vm.preview ? "Preview again" : "Preview"}
       </Button>
     </div>
@@ -88,24 +89,21 @@ export function ApplyTemplateDialog({ vm }: { vm: EventPlanViewModel }) {
   const { preview } = vm;
   const nothingToDo = preview ? previewIsEmpty(preview) : false;
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) vm.closeDialog(); }}>
-      <DialogContent className="max-h-[90vh] max-w-2xl gap-0 overflow-y-auto p-0">
-        <DialogHeader className="gap-1 border-b border-border px-6 py-4 pr-12 text-left">
-          <DialogDescription>Tasks, dates and owners only</DialogDescription>
-          <DialogTitle className="text-base font-semibold">Apply a planning template</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-5 px-6 py-5">
-          <TemplatePicker vm={vm} />
-          {preview ? <PreviewBody preview={preview} /> : null}
-          {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
-        </div>
-        <DialogFooter className="border-t border-border px-6 py-4">
-          <Button variant="outline" className="rounded-lg font-semibold" onClick={vm.closeDialog}>Cancel</Button>
-          <Button disabled={!preview || nothingToDo || vm.busy} onClick={() => void vm.apply()} className="rounded-lg font-semibold">
-            {vm.busy ? "Working…" : "Apply to the plan"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={LayoutList}
+      open
+      onOpenChange={(open) => { if (!open) vm.closeDialog(); }}
+      size="lg"
+      title="Apply a planning template"
+      description="Adds tasks, dates and owners to the plan."
+      submitLabel="Apply to the plan"
+      busyLabel="Working…"
+      busy={vm.busy}
+      canSubmit={Boolean(preview) && !nothingToDo}
+      error={vm.error}
+      onSubmit={(event) => { event.preventDefault(); void vm.apply(); }}
+    >
+      <TemplatePicker vm={vm} />
+      {preview ? <PreviewBody preview={preview} /> : null}
+    </FormDialog>
   );
 }

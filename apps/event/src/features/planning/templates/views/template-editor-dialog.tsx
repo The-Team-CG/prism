@@ -1,41 +1,36 @@
 "use client";
 
+import { LayoutTemplate } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useResource } from "@prism/portal-query";
 import type { PrismPlanningTemplate } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { FocusPage } from "@prism/ui/overlay";
 import { Input } from "@prism/ui/components/input";
 import { planningTemplate } from "../data/templates-repository";
 import { draftFromItems, emptyDraft, type TemplateDraft } from "../model/template-draft";
 import type { PlanningTemplatesViewModel } from "../view-models/use-planning-templates-view-model";
 import { TemplateItemRows } from "./template-item-rows";
 
-function Frame({ vm, eyebrow, title, submitLabel, onSubmit, children }: {
+function Frame({ vm, context, title, submitLabel, onSubmit, children }: {
   vm: PlanningTemplatesViewModel;
-  eyebrow: string;
+  context: string;
   title: string;
   submitLabel?: string;
   onSubmit?: () => void;
   children: ReactNode;
 }) {
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) vm.closeDialog(); }}>
-      <DialogContent className="max-h-[90vh] max-w-3xl gap-0 overflow-y-auto p-0">
-        <DialogHeader className="gap-1 border-b border-border px-6 py-4 pr-12 text-left">
-          <DialogDescription>{eyebrow}</DialogDescription>
-          <DialogTitle className="truncate text-base font-semibold">{title}</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 px-6 py-5">
-          {children}
-          {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
-        </div>
-        <DialogFooter className="border-t border-border px-6 py-4">
-          <Button variant="outline" className="rounded-lg font-semibold" onClick={vm.closeDialog}>Cancel</Button>
-          {onSubmit ? <Button disabled={vm.busy} onClick={onSubmit} className="rounded-lg font-semibold">{vm.busy ? "Saving…" : submitLabel}</Button> : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FocusPage icon={LayoutTemplate}
+      open
+      onClose={vm.closeDialog}
+      title={title}
+      context={context}
+      primaryAction={onSubmit ? <Button type="button" disabled={vm.busy} onClick={onSubmit}>{vm.busy ? "Saving…" : submitLabel}</Button> : undefined}
+    >
+      {children}
+      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+    </FocusPage>
   );
 }
 
@@ -54,7 +49,7 @@ const TASKS_HINT = "Each task has an owner and falls a number of days before or 
 function NewTemplate({ vm }: { vm: PlanningTemplatesViewModel }) {
   const [draft, setDraft] = useState<TemplateDraft>(emptyDraft);
   return (
-    <Frame vm={vm} eyebrow="Tasks, dates and owners only" title="New planning template" submitLabel="Create template" onSubmit={() => void vm.create(draft)}>
+    <Frame vm={vm} context="Tasks, dates and owners" title="New planning template" submitLabel="Create template" onSubmit={() => void vm.create(draft)}>
       <Labelled label="Name">
         <Input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Corporate event" />
       </Labelled>
@@ -73,7 +68,7 @@ function EditForm({ vm, template }: { vm: PlanningTemplatesViewModel; template: 
   return (
     <Frame
       vm={vm}
-      eyebrow={`Version ${template.currentVersion} is current. Publishing creates version ${template.currentVersion + 1}`}
+      context={`Version ${template.currentVersion} is current`}
       title={template.name}
       submitLabel={`Publish version ${template.currentVersion + 1}`}
       onSubmit={() => void vm.publish(template.id, draft)}
@@ -94,7 +89,7 @@ function EditTemplate({ vm, templateId }: { vm: PlanningTemplatesViewModel; temp
   const loaded = useResource(planningTemplate, templateId);
   if (loaded.status === "ready") return <EditForm vm={vm} template={loaded.data} />;
   const message = loaded.status === "error" ? loaded.error.message : "Loading the template…";
-  return <Frame vm={vm} eyebrow="Planning template" title="Edit template"><p className="text-sm text-muted-foreground">{message}</p></Frame>;
+  return <Frame vm={vm} context="Planning template" title="Edit template"><p className="text-sm text-muted-foreground">{message}</p></Frame>;
 }
 
 /** Renders whichever dialog the catalogue has open. Each remounts when opened, so its fields start fresh. */

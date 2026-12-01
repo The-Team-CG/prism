@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { FilePen } from "lucide-react";
+import { FilePen, FilePlus } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { DetailsPanel, FormDialog } from "@prism/ui/overlay";
 import { Field, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
@@ -108,32 +108,26 @@ function ChangeRequestDialog({ request, busy, error, onClose, onWithdraw }: {
   onWithdraw: (id: string) => Promise<void>;
 }) {
   return (
-    <Dialog open={request !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <DetailsPanel icon={FilePen}
+      open={request !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title={request?.requestedChange ?? "Change request"}
+      description={request ? `${clientChangeRequestStatusLabel(request.status)} · Updated ${formatPortalDate(request.updatedAt)}` : undefined}
+      footer={request && canWithdrawClientChangeRequest(request) ? (
+        <Button type="button" variant="outline" disabled={busy} onClick={() => void onWithdraw(request.id)}>
+          {busy ? "Withdrawing…" : "Withdraw request"}
+        </Button>
+      ) : undefined}
+    >
       {request ? (
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{request.requestedChange}</DialogTitle>
-            <DialogDescription>
-              {clientChangeRequestStatusLabel(request.status)} · Updated {formatPortalDate(request.updatedAt)}
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm text-foreground">
-            {request.clientResponse
-              ? <><span className="font-semibold">PMCM&apos;s answer:</span> {request.clientResponse}</>
-              : request.status === "under_review" ? "PMCM is reviewing this request and will answer here." : "PMCM closed this request without a note."}
-          </p>
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-          <DialogFooter>
-            {canWithdrawClientChangeRequest(request) ? (
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void onWithdraw(request.id)}>
-                {busy ? "Withdrawing…" : "Withdraw request"}
-              </Button>
-            ) : null}
-            <Button type="button" onClick={onClose}>Close</Button>
-          </DialogFooter>
-        </DialogContent>
+        <p className="text-sm text-foreground">
+          {request.clientResponse
+            ? <><span className="font-semibold">PMCM&apos;s answer:</span> {request.clientResponse}</>
+            : request.status === "under_review" ? "PMCM is reviewing this request and will answer here." : "PMCM closed this request without a note."}
+        </p>
       ) : null}
-    </Dialog>
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+    </DetailsPanel>
   );
 }
 
@@ -156,45 +150,45 @@ function ScopeChangeDialog({ open, busy, error, onSubmit, onClose }: {
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Request a change</DialogTitle>
-          <DialogDescription>PMCM reviews it and tells you whether it changes the price or the plan.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          <Field>
-            <FieldLabel htmlFor={`${ids}-title`}>What would you like to change?</FieldLabel>
-            <Input id={`${ids}-title`} required value={title} onChange={(event) => setTitle(event.target.value)} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${ids}-details`}>Details</FieldLabel>
-            <Textarea id={`${ids}-details`} required value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${ids}-area`}>Area</FieldLabel>
-            <Select
-              value={category}
-              onValueChange={(value) => {
-                const option = scopeChangeCategoryOptions.find((candidate) => candidate.value === value);
-                if (option) setCategory(option.value);
-              }}
-            >
-              <SelectTrigger id={`${ids}-area`} className="w-full min-w-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {scopeChangeCategoryOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={busy || !title.trim() || !description.trim()}>{busy ? "Sending…" : "Send request"}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={FilePlus}
+      open={open}
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      title="Request a change"
+      description="PMCM tells you if it changes the price or the plan."
+      submitLabel="Send request"
+      success={{ title: "Request sent", description: "PMCM replies here and says if it changes the price." }}
+      busyLabel="Sending…"
+      busy={busy}
+      canSubmit={Boolean(title.trim() && description.trim())}
+      error={error}
+      dirty={Boolean(title.trim() || description.trim())}
+      onSubmit={(event) => void submit(event)}
+    >
+      <Field>
+        <FieldLabel htmlFor={`${ids}-title`}>What would you like to change?</FieldLabel>
+        <Input id={`${ids}-title`} value={title} onChange={(event) => setTitle(event.target.value)} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${ids}-details`}>Details</FieldLabel>
+        <Textarea id={`${ids}-details`} value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${ids}-area`}>Area</FieldLabel>
+        <Select
+          value={category}
+          onValueChange={(value) => {
+            const option = scopeChangeCategoryOptions.find((candidate) => candidate.value === value);
+            if (option) setCategory(option.value);
+          }}
+        >
+          <SelectTrigger id={`${ids}-area`} className="w-full min-w-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {scopeChangeCategoryOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Field>
+    </FormDialog>
   );
 }

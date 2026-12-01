@@ -5,11 +5,11 @@ import type { PrismAddendum, PrismEventFreezeException } from "@prism/types";
 import type { RecordDecisionDraft } from "../model/change-register-rules";
 import { useChangeRegisterViewModel } from "./use-change-register-view-model";
 
-const { load, recordDecision, requestAddendumConforme, countersignAddendumConforme } = vi.hoisted(() => ({
-  load: vi.fn(), recordDecision: vi.fn(), requestAddendumConforme: vi.fn(), countersignAddendumConforme: vi.fn(),
+const { load, recordDecision, sendAddendum } = vi.hoisted(() => ({
+  load: vi.fn(), recordDecision: vi.fn(), sendAddendum: vi.fn(),
 }));
 vi.mock("../data/change-register-repository", () => ({
-  changeRegisterRepository: { load, recordDecision, requestAddendumConforme, countersignAddendumConforme, freeze: vi.fn(), requestException: vi.fn(), decideException: vi.fn() },
+  changeRegisterRepository: { load, recordDecision, sendAddendum, freeze: vi.fn(), requestException: vi.fn(), decideException: vi.fn() },
 }));
 
 afterEach(() => {
@@ -55,10 +55,11 @@ const addendumVersion2 = {
   effectiveAt: null, withdrawnAt: null, withdrawalReason: null, plannedImpacts: null,
   conforme: null,
 } as PrismAddendum;
-const conformeAwaitingPmcm = {
-  id: "acx_1", addendumId: "addendum_1", eventId: "evt_1", versionNumber: 2, documentContent: "ADDENDUM CONFORME", documentSha256: "a".repeat(64),
-  status: "awaiting_pmcm", createdAt: "2026-10-19T09:00:00.000Z", completedAt: null, signatures: [],
+const conformeAwaitingClient = {
+  id: "acx_1", addendumId: "addendum_1", eventId: "evt_1", versionNumber: 2, document: { kind: "text", text: "ADDENDUM" }, documentSha256: "a".repeat(64),
+  status: "awaiting_client", createdAt: "2026-10-19T09:00:00.000Z", completedAt: null, signatures: [],
 } as NonNullable<PrismAddendum["conforme"]>;
+const approver = { mark: { kind: "typed" as const, name: "Mys Sandico" }, title: "CEO & Founder" };
 
 describe("useChangeRegisterViewModel recordDecision", () => {
   it("refuses a cancellation on a frozen event without an approved exception and sends nothing", async () => {
@@ -143,34 +144,27 @@ describe("useChangeRegisterViewModel recordDecision", () => {
 });
 
 describe("useChangeRegisterViewModel addendum conforme", () => {
-  it("requests the conforme for an addendum and refreshes the register", async () => {
-    requestAddendumConforme.mockResolvedValue(conformeAwaitingPmcm);
+  it("signs and sends the addendum with PMCM's approval, then refreshes the register", async () => {
+    sendAddendum.mockResolvedValue(conformeAwaitingClient);
     const { result } = renderRegister(true, [], [addendumVersion2]);
     await waitFor(() => expect(result.current.status).toBe("ready"));
     const loadsBefore = load.mock.calls.length;
 
     let saved = false;
-    await act(async () => { saved = await result.current.requestAddendumConforme("addendum_1"); });
+    await act(async () => { saved = await result.current.sendAddendum("addendum_1", approver); });
 
     expect(saved).toBe(true);
-    expect(requestAddendumConforme).toHaveBeenCalledWith("evt_1", "addendum_1");
+    expect(sendAddendum).toHaveBeenCalledWith("evt_1", "addendum_1", approver);
     expect(load.mock.calls.length).toBeGreaterThan(loadsBefore);
   });
 
-  it("countersigns the exact version that was requested and never sends a countersignature without one", async () => {
-    countersignAddendumConforme.mockResolvedValue({ ...conformeAwaitingPmcm, status: "completed" });
-    const { result } = renderRegister(true, [], [{ ...addendumVersion2, conforme: conformeAwaitingPmcm }]);
+  it("sends nothing without a title on the approval", async () => {
+    const { result } = renderRegister(true, [], [addendumVersion2]);
     await waitFor(() => expect(result.current.status).toBe("ready"));
 
-    await act(async () => { await result.current.countersignAddendumConforme({ ...addendumVersion2, conforme: conformeAwaitingPmcm }); });
-    expect(countersignAddendumConforme).toHaveBeenCalledWith("evt_1", "addendum_1", {
-      executionId: "acx_1", versionNumber: 2, documentSha256: "a".repeat(64), consentAccepted: true,
-    });
-
     let saved = true;
-    await act(async () => { saved = await result.current.countersignAddendumConforme(addendumVersion2); });
+    await act(async () => { saved = await result.current.sendAddendum("addendum_1", { ...approver, title: " " }); });
     expect(saved).toBe(false);
-    expect(result.current.error).toBe("Request the addendum conforme before countersigning it.");
-    expect(countersignAddendumConforme).toHaveBeenCalledTimes(1);
+    expect(sendAddendum).not.toHaveBeenCalled();
   });
 });

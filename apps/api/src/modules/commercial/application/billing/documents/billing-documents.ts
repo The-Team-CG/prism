@@ -1,6 +1,6 @@
 import type { PrismStatementOfAccount } from '@prism/types';
 import { documentMethodLine } from './document-method-line';
-import { A4, PdfDocument, fit, measure, wrap, type Rgb } from './pdf-writer';
+import { A4, PdfDocument, fit, measure, wrap, type Rgb } from '@prism/kernel/shared';
 
 /** P.R.I.S.M brand colours, as in the design tokens. */
 const C = {

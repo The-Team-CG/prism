@@ -1,5 +1,6 @@
 import { EVENT_TYPE_COMPLIANCE_RULES } from './compliance-event-type-rules';
-
+
+import { countNoun } from '@prism/kernel/shared';
 export type ComplianceEvaluationStatus = 'satisfied' | 'not_satisfied' | 'not_applicable';
 
 export type ComplianceEvaluation = {
@@ -74,7 +75,7 @@ const CORE_RULES: readonly ComplianceRuleDefinition[] = [
       const conforme = context.documents.filter((document) => document.type.toLowerCase().includes('conforme'));
       return conforme.some((document) => ['submitted', 'approved', 'accepted', 'complete'].includes(document.status.toLowerCase()))
         ? satisfied([`Document ${conforme.find((document) => ['submitted', 'approved', 'accepted', 'complete'].includes(document.status.toLowerCase()))?.id} is recorded with an accepted status.`])
-        : failed([`No accepted conforme document found among ${context.documents.length} event document(s).`]);
+        : failed([`No accepted conforme document found among ${countNoun(context.documents.length, 'event document')}.`]);
     },
   },
   {
@@ -98,7 +99,7 @@ const CORE_RULES: readonly ComplianceRuleDefinition[] = [
         !['confirmed', 'ready'].includes(supplier.readinessStatus.toLowerCase()),
       );
       return unready.length === 0
-        ? satisfied([`All ${context.suppliers.length} persisted supplier assignment(s) are confirmed and ready.`])
+        ? satisfied([`All ${countNoun(context.suppliers.length, 'persisted supplier assignment')} are confirmed and ready.`])
         : failed(unready.map((supplier) => `${supplier.supplierName || supplier.id}: assignment=${supplier.assignmentStatus}, readiness=${supplier.readinessStatus}.`));
     },
   },
@@ -115,8 +116,8 @@ const CORE_RULES: readonly ComplianceRuleDefinition[] = [
         return { requirement, acknowledged };
       }).filter(({ requirement, acknowledged }) => acknowledged < requirement.required);
       return deficits.length === 0
-        ? satisfied(context.coverageRequirements.map((requirement) => `${requirement.role}: ${requirement.required} required coordinator(s) acknowledged.`))
-        : failed(deficits.map(({ requirement, acknowledged }) => `${requirement.role}: ${acknowledged}/${requirement.required} acknowledged coordinator(s).`));
+        ? satisfied(context.coverageRequirements.map((requirement) => `${requirement.role}: ${countNoun(requirement.required, 'required coordinator')} acknowledged.`))
+        : failed(deficits.map(({ requirement, acknowledged }) => `${requirement.role}: ${acknowledged}/${countNoun(requirement.required, 'acknowledged coordinator')}.`));
     },
   },
   {
@@ -141,7 +142,7 @@ const CORE_RULES: readonly ComplianceRuleDefinition[] = [
       if (context.fileRequirements.length === 0) return notApplicable(['The file requirements matrix returned no applicable items.']);
       const incomplete = context.fileRequirements.filter((item) => !['submitted', 'generated', 'approved', 'complete'].includes(item.status));
       return incomplete.length === 0
-        ? satisfied([`All ${context.fileRequirements.length} file requirement item(s) are complete.`])
+        ? satisfied([`All ${countNoun(context.fileRequirements.length, 'file requirement item')} are complete.`])
         : failed(incomplete.map((item) => `${item.key}: ${item.status} (${item.detail}).`));
     },
   },

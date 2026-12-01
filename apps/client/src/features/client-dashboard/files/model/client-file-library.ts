@@ -124,7 +124,8 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
         kind: fileKind(object.originalFileName, object.contentType),
         contentType: object.contentType,
         size: object.declaredByteSize || null,
-        category: clientFileCategory(`${object.originalFileName} ${label} ${kind}`),
+        // What the file belongs to (a billing statement, a proposal) decides its shelf as well as its name: "SHW-019.pdf" is a statement.
+        category: clientFileCategory(`${object.originalFileName} ${label} ${kind} ${object.ownerRecordType.replaceAll("_", " ")}`),
         addedBy: uploaderLabel(object.uploaderActorRole),
         addedAt: object.storedAt ?? object.createdAt,
         ...storedFileStatus(object, requirement),

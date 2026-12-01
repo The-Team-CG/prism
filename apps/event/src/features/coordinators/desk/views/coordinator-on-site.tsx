@@ -6,7 +6,6 @@ import type { PrismCoordinatorRoleView } from "@prism/types";
 import type { PrismMobileBar, PrismShellNavItem as PrismNavItem } from "@prism/ui";
 import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@prism/ui/components/dropdown-menu";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { isOpenTask, issueAreaOptions, openIssues } from "../model/coordinator-shift";
 import { COORDINATOR_VIEW_LABELS, type CoordinatorViewId } from "../model/coordinator-portal-routes";
@@ -133,28 +132,16 @@ export function PageStatusLine({ roleView, loading, onRefresh, summary, action }
   );
 }
 
-/** The quick report in a panel: from the bottom on a phone, from the side on a larger screen. */
-export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, side, onOpenChange, onReported }: {
+/** The quick report, as a Form: a bottom sheet on a phone, centered on a larger screen. */
+export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, onOpenChange, onReported }: {
   issueForm: CoordinatorIssueFormModel;
   roleView: PrismCoordinatorRoleView | null;
   venue?: string;
   eventName?: string;
   open: boolean;
-  side: "right" | "bottom";
   onOpenChange: (open: boolean) => void;
   onReported: () => void;
 }) {
   const areas = roleView ? issueAreaOptions(roleView, venue) : [];
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side={side} className={side === "bottom" ? "max-h-[92dvh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}>
-        <SheetHeader>
-          <SheetTitle>Report an issue</SheetTitle>
-          <SheetDescription>{eventName ? `${eventName}. PMCM sees it as soon as you send it.` : "PMCM sees it as soon as you send it."}</SheetDescription>
-        </SheetHeader>
-        {/* Rendered only while open, so each report starts fresh. */}
-        <div className="px-4 pb-6">{open ? <CoordinatorQuickReport issueForm={issueForm} areas={areas} onDone={onReported} /> : null}</div>
-      </SheetContent>
-    </Sheet>
-  );
+  return <CoordinatorQuickReport issueForm={issueForm} areas={areas} eventName={eventName} open={open} onOpenChange={onOpenChange} onDone={onReported} />;
 }

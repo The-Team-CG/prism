@@ -78,8 +78,8 @@ export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = nu
             <PmcmAddendaStatus
               addenda={vm.addenda}
               busy={vm.busy}
-              onRequestConforme={(addendumId) => vm.requestAddendumConforme(addendumId)}
-              onCountersign={(addendum) => vm.countersignAddendumConforme(addendum)}
+              onSend={(addendumId, approver) => vm.sendAddendum(addendumId, approver)}
+              pdfUrl={vm.addendumPdfUrl}
               onWithdraw={(addendum, reason) => vm.withdrawAddendum(addendum, reason)}
             />
           </RegisterGroup>

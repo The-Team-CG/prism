@@ -697,8 +697,8 @@ export class GuestWorkflowService implements GuestCommands {
         affectedLabel: roster.guestName,
         metadata: { previousStatus: roster.verificationStatus, status: 'pending', flagged: true, actorId: actor.id },
       }, { prisma: tx, correlationId, actorId: actor.id });
-      // PMCM is alerted at once so an unauthorized walk-in is reviewed while the guest is still at the desk.
-      await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Walk-in flagged for verification at ${event.eventName}: ${roster.guestName}`, undefined, {
+      // PMCM sees it in the app at once (and on the event-day dashboard) so the walk-in is reviewed while the guest is at the desk.
+      await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Walk-in flagged for verification at ${event.eventName}: ${roster.guestName}`, 'in_app', {
         idempotencyKey: `walk-in-flag:${rosterEntryId}:${updated.verificationFlaggedAt?.toISOString()}`,
       }, { prisma: tx, correlationId, actorId: actor.id });
       return this.mapCoordinatorRegistrationEntry(updated);

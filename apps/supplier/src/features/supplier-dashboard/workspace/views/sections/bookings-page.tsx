@@ -1,12 +1,11 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { BadgeCheck, CheckCircle2, Circle, Clock3, FileText, LockKeyhole, PackageCheck, Truck, Wallet } from "lucide-react";
-import type { PrismAuthenticatedSession, PrismSupplierReadinessItem, PrismSupplierWorkflowWorkspace } from "@prism/types";
+import { BadgeCheck, CalendarDays, CheckCircle2, Circle, Clock3, FileText, LockKeyhole, PackageCheck, Truck, Wallet } from "lucide-react";
+import { SUPPLIER_AWAITING_CONFORME, type PrismAuthenticatedSession, type PrismSupplierReadinessItem, type PrismSupplierWorkflowWorkspace } from "@prism/types";
 import { formatPortalDate, formatPortalDateTime, manilaDateKey } from "@prism/ui/format-date";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
-import { CountdownPill, EventCard, EventCardFooter, EventCardGrid, EventCardHeader, EventCover, MoneyBar, StepProgress, eventCountdown } from "@prism/ui/event-cards";
-import { PrismHero } from "@prism/ui/page-blocks";
+import { DateTile, DetailsPanel } from "@prism/ui/overlay";
+import { CountdownPill, EventCard, EventCardFooter, EventCardGrid, EventCardHeader, EventCover, MoneyBar, StepProgress } from "@prism/ui/event-cards";
 import { formatPeso } from "@prism/ui/payment-track";
 import { useEventCoverUrl } from "../../view-models/use-event-cover-url";
 import { supplierWorkTargetHash, useSupplierWorkTarget } from "../../view-models/use-supplier-work-target";
@@ -65,9 +64,13 @@ function BookingStepPanel({ title, state, summary, children }: { title: string; 
 
 function AssignmentStep({ req, busy, onConfirmAssignment }: { req: PrismSupplierQuoteRequest; busy: string | null; onConfirmAssignment: BookingHandlers["onConfirmAssignment"] }) {
   const confirmed = req.assignmentStatus === "confirmed";
+  const awaitingClient = req.assignmentStatus === SUPPLIER_AWAITING_CONFORME;
+  const summary = confirmed
+    ? `Confirmed ${buildBookingSteps(req)[0].meta}`
+    : awaitingClient ? "PMCM priced the proposal with your quote. You confirm once the client signs the conforme." : "Acknowledge that you accept this assignment from PMCM.";
   return (
-    <BookingStepPanel title="Confirm assignment" state={confirmed ? "done" : "current"} summary={confirmed ? `Confirmed ${buildBookingSteps(req)[0].meta}` : "Acknowledge that you accept this assignment from PMCM."}>
-      {confirmed ? null : (
+    <BookingStepPanel title="Confirm assignment" state={confirmed ? "done" : awaitingClient ? "locked" : "current"} summary={summary}>
+      {confirmed || awaitingClient ? null : (
         <Button type="button" size="sm" disabled={busy === `${req.id}:assignment`} onClick={() => onConfirmAssignment(req)} className="rounded-md font-semibold">
           <CheckCircle2 className="size-4" /> Confirm assignment
         </Button>
@@ -245,48 +248,23 @@ function BookingDetail({ req, workflowWorkspace, readinessNote, statusNote, busy
   );
 }
 
-/** "7 / days to go", "Today / Event day"; nothing once the event has passed. */
-function daysToGoFigure(eventDate: string | null, todayKey: string) {
-  const countdown = eventDate ? eventCountdown(eventDate, todayKey) : null;
-  if (!countdown || countdown.days < 0) return undefined;
-  if (countdown.days === 0) return { value: "Today", label: "Event day" };
-  return { value: String(countdown.days), label: countdown.days === 1 ? "day to go" : "days to go" };
-}
-
-/**
- * An opened booking's lead, the same dark card over the event's cover that clients and PMCM see on an event's
- * overview: the event, the service and date, how far away it is, how far the booking has come, and its next step
- * with the one-tap action when there is one. Arrival and payout sit under it.
- */
-function BookingLead({ card, todayKey, onQuick }: { card: BookingCardFacts; todayKey: string; onQuick: (card: BookingCardFacts) => void }) {
-  const coverUrl = useEventCoverUrl(card.request.eventId, card.coverObjectId);
+/** The top of an open booking: the next step and its one-tap action, the booking's facts and the money so far. */
+function BookingLead({ card, onQuick }: { card: BookingCardFacts; onQuick: (card: BookingCardFacts) => void }) {
   const quick = card.quickAction;
   return (
-    <div className="grid gap-3 px-4 pb-4 pt-12 sm:px-5 sm:pb-5">
-      <PrismHero
-        label={`${card.request.category} booking`}
-        title={card.eventName}
-        meta={
-          <>
-            <p>{[card.eventDate ? formatPortalDate(card.eventDate) : "Date to be confirmed", card.arrival?.location].filter(Boolean).join(" · ")}</p>
-            <div className="mt-4 max-w-sm"><StepProgress done={card.steps.done} total={card.steps.total} onInk /></div>
-          </>
-        }
-        figure={daysToGoFigure(card.eventDate, todayKey)}
-        backdrop={<EventCover eventType={card.eventType} imageUrl={coverUrl} tag={false} className="h-full" />}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0 flex-1 basis-48">
-            <p className="text-sm text-ink-foreground/70">{card.done ? "Done" : card.next.owner}</p>
-            <p className="mt-0.5 text-base font-semibold">{card.done ? "This booking is complete" : card.next.title}</p>
-          </div>
-          {quick && !card.done ? (
-            <Button type="button" className="shrink-0" onClick={() => onQuick(card)}>
-              {quick.kind === "confirm-assignment" ? "Confirm booking" : "Acknowledge schedule"}
-            </Button>
-          ) : null}
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl bg-primary-soft px-4 py-3">
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-sm text-muted-foreground">{card.done ? "Done" : card.next.owner}</p>
+          <p className="mt-0.5 text-base font-semibold text-foreground">{card.done ? "This booking is complete" : card.next.title}</p>
         </div>
-      </PrismHero>
+        {quick && !card.done ? (
+          <Button type="button" className="shrink-0" onClick={() => onQuick(card)}>
+            {quick.kind === "confirm-assignment" ? "Confirm booking" : "Acknowledge schedule"}
+          </Button>
+        ) : null}
+      </div>
+      <StepProgress done={card.steps.done} total={card.steps.total} />
       <BookingFacts card={card} />
       {card.money ? <MoneyBar billed={card.money.billed} paid={card.money.released} verb="released" /> : null}
     </div>
@@ -338,6 +316,12 @@ function CoverWithCountdown({ card, coverUrl, todayKey }: { card: BookingCardFac
       {card.eventDate && !card.done ? <span className="absolute right-3 top-3"><CountdownPill date={card.eventDate} todayKey={todayKey} /></span> : null}
     </div>
   );
+}
+
+/** The event's picture across the top of an open booking. */
+function BookingCover({ card }: { card: BookingCardFacts }) {
+  const coverUrl = useEventCoverUrl(card.request.eventId, card.coverObjectId);
+  return <EventCover eventType={card.eventType} imageUrl={coverUrl} />;
 }
 
 function BookingCard({ card, todayKey, onOpen, onQuick }: { card: BookingCardFacts; todayKey: string; onOpen: () => void; onQuick: (card: BookingCardFacts) => void }) {
@@ -420,20 +404,22 @@ export function BookingsPage({ selectedRequests, readinessBoard, readinessNotes,
       <BookingSection id="bookings-yours" title="Needs you" cards={yours} todayKey={todayKey} onOpen={target.open} onQuick={quick} />
       <BookingSection id="bookings-others" title={yours.length ? "Other bookings" : "Bookings"} cards={others} todayKey={todayKey} onOpen={target.open} onQuick={quick} />
       <BookingSection id="bookings-done" title="Done" cards={done} todayKey={todayKey} onOpen={target.open} onQuick={quick} />
-      <Sheet open={Boolean(open)} onOpenChange={(next) => { if (!next) target.open(null); }}>
-        <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
-          {open ? (
-            <>
-              <SheetHeader className="sr-only">
-                <SheetTitle>{open.eventName}</SheetTitle>
-                <SheetDescription>{open.request.category}{open.eventDate ? ` · ${formatPortalDate(open.eventDate)}` : ""} · {open.steps.done} of {open.steps.total} steps done</SheetDescription>
-              </SheetHeader>
-              <BookingLead card={open} todayKey={todayKey} onQuick={quick} />
-              <BookingDetail req={open.request} workflowWorkspace={workflowWorkspace} readinessNote={readinessNotes[open.request.id]} statusNote={statusNotes[open.request.id]} busy={busy} handlers={handlers} />
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+      <DetailsPanel icon={CalendarDays}
+        open={Boolean(open)}
+        onOpenChange={(next) => { if (!next) target.open(null); }}
+        size="lg"
+        cover={open ? <BookingCover card={open} /> : undefined}
+        coverBadge={open?.eventDate ? <DateTile date={open.eventDate} /> : undefined}
+        title={open?.eventName ?? "Booking"}
+        description={open ? [`${open.request.category} booking`, open.eventDate ? formatPortalDate(open.eventDate) : "Date to be confirmed", open.arrival?.location].filter(Boolean).join(" · ") : undefined}
+      >
+        {open ? (
+          <>
+            <BookingLead card={open} onQuick={quick} />
+            <BookingDetail req={open.request} workflowWorkspace={workflowWorkspace} readinessNote={readinessNotes[open.request.id]} statusNote={statusNotes[open.request.id]} busy={busy} handlers={handlers} />
+          </>
+        ) : null}
+      </DetailsPanel>
     </div>
   );
 }

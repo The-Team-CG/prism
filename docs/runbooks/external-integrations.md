@@ -1,30 +1,27 @@
 ---
 type: "Playbook"
-title: "Viber, Zoom and Canva integrations"
-description: "Turn on the optional Viber, Zoom and Canva integrations, what each one needs, and how to check it works."
-tags: [runbook, integrations, viber, zoom, canva, notifications]
+title: "Viber and Canva integrations"
+description: "Turn on the optional Viber and Canva integrations, what each one needs, and how to check it works."
+tags: [runbook, integrations, viber, canva, notifications]
 status: canonical
 updated: "2026-11-18"
 authority: operational
 audience: [developers, reviewers, agents]
-scope: "Configuration, provider-side setup and verification for the Viber bot, Zoom meetings and Canva templates"
+scope: "Configuration, provider-side setup and verification for the Viber bot and Canva templates"
 last_verified: "2026-11-18 notification and Workspace settings paths re-checked in the portals; 2026-11-11; configuration rules, webhook signature checks, token handling and failure states covered by unit tests; no live provider call has been made from this checkout"
 sources:
   - id: viber
     resource: "apps/api/src/modules/platform-ops/application/notifications/notification-preference.service.ts"
     title: "Viber linking, webhook and delivery"
-  - id: zoom
-    resource: "apps/api/src/modules/commercial/application/quotes/presentation-meeting.service.ts"
-    title: "Presentation meetings and Zoom creation"
   - id: canva
     resource: "apps/api/src/modules/platform-ops/application/integrations/canva-connection.service.ts"
     title: "Canva connection and template fill"
 ---
-# Viber, Zoom and Canva integrations
+# Viber and Canva integrations
 
 ## At a glance
 
-- **Purpose:** Turn on the optional provider integrations behind FR-13, FR-25, FR-34, FR-59, FR-61, FR-64, FR-75 and New-P3.
+- **Purpose:** Turn on the optional provider integrations behind FR-13, FR-25, FR-34, FR-59, FR-64, FR-75 and New-P3.
 - **Authority:** Operational guide; the feature ledger owns the product decisions.
 - **Scope:** Environment variables, provider-side setup, and how to verify each integration.
 - **Use when:** Setting up a deployment, rotating a provider credential, or debugging a refused integration call.
@@ -63,38 +60,11 @@ How it works:
 Verify: `notification-preference.service.test.ts` covers linking, signature refusal, single use, unsubscribe and
 delivery. On a deployment, link one account, trigger a billing statement send, and check the outbox row is `sent`.
 
-## Zoom (FR-61, UAT 7.6)
+## Presentation meetings (FR-61, UAT 7.6)
 
-| Variable | Value |
-| --- | --- |
-| `ZOOM_ACCOUNT_ID` | Server-to-Server OAuth app account ID. |
-| `ZOOM_CLIENT_ID` | App client ID. |
-| `ZOOM_CLIENT_SECRET` | App client secret. Secret. |
-| `ZOOM_HOST_USER` | Optional. The Zoom user (email) who hosts the meetings. Empty: the app owner hosts them. |
-
-Set all three required variables or none; a partial set stops the API at start-up with the missing names.
-
-Provider setup, once, by a Zoom account admin:
-
-1. Zoom web portal > User Management > Roles: the role of the person building the app needs **Server-to-Server
-   OAuth app: View and Edit** under Advanced features (and View/Edit Users, which Zoom requires for meeting scopes).
-2. Zoom App Marketplace > Develop > Build App > **Server-to-Server OAuth App**. Name it "P.R.I.S.M".
-3. Scopes: create and delete meetings: `meeting:write:meeting:admin` and `meeting:delete:meeting:admin` (older apps
-   list them as `meeting:write:admin`). Activate the app.
-4. Copy the Account ID, Client ID and Client Secret into the API's environment and restart the API.
-
-How it works: PMCM opens the event's presentation meeting, picks **Zoom, Google Meet or Microsoft Teams**, and offers
-two to four times. With Zoom connected, **Create the Zoom meeting when the client books a time** is ticked by default;
-without it, PMCM pastes a link (Meet and Teams are always pasted). The client picks a time in the portal. P.R.I.S.M then
-creates the Zoom meeting for that slot (Asia/Manila, waiting room on, host joins first), and emails the time and join
-link to the client and the PMCM admins. Both can download a calendar file. If PMCM offers new times, the replaced Zoom
-meeting is deleted; if Zoom refuses, the audit log tells PMCM to delete it in Zoom. If Zoom refuses to create the meeting
-(wrong secret, missing scope), the client's booking is refused with Zoom's HTTP status and nothing is saved.
-
-Verify: `zoom-meetings.client.test.ts` covers sign-in, creation, deletion and Zoom's refusals against a fake Zoom;
-`presentation-meeting.service.test.ts` covers booking, emails and reschedule; `presentation-meetings-panel.test.tsx`
-covers the PMCM form with and without Zoom. On a deployment: offer two times with Zoom, book one as the client, and
-check the meeting appears in the host's Zoom account and the join link is in both emails.
+No integration is needed. PMCM picks Zoom, Google Meet or Microsoft Teams and pastes the meeting link; the client books
+a time, and both get the time and the link by email and can download a calendar file. The Zoom API integration was
+removed because PMCM only needs the link; remove any `ZOOM_*` variables left in a deployment.
 
 ## Canva (FR-59, New-P3)
 

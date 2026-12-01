@@ -3,10 +3,11 @@ import type { PARERisk, PARERiskLevel, PAREContext, PARECandidate } from '../par
 import { assertPareExecutionAllowed } from '../pare-execution.policy';
 import { maskPareInput, runPareAiUseCase, type PareAgentRunResult } from '../pare-ai-gateway';
 import { createPareRiskToolHandlers } from '../pare-ai-use-cases';
-
+
+import { countNoun } from '@prism/kernel/shared';
 function timelineRisk(daysUntilEvent: number) {
   if (daysUntilEvent <= 7) {
-    return { factor: `Critical timeline: event is in ${daysUntilEvent} day(s)`, score: 3 };
+    return { factor: `Critical timeline: event is in ${countNoun(daysUntilEvent, 'day')}`, score: 3 };
   }
   if (daysUntilEvent <= 21) {
     return { factor: `Short timeline: event is in ${daysUntilEvent} days`, score: 2 };

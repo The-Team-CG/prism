@@ -27,7 +27,7 @@ function createW14Service(withReceipts = false, withPaidHistory = false) {
     ['bsrc_pending_w14', { id: 'bsrc_pending_w14', eventId: event.id, status: 'pending' }],
     ['bsrc_foreign_w14', { id: 'bsrc_foreign_w14', eventId: 'evt_other', status: 'approved' }],
   ]);
-  const additional = { id: 'addbill_w14', eventId: event.id, urgentIssueId: 'issue_w14', description: 'Overtime equipment', amount: 5000, status: 'issued', createdBy: actor.name, waiverReason: null, waivedBy: null, createdAt: new Date('2026-08-03T00:00:00.000Z'), waivedAt: null };
+  const additional = { id: 'addbill_w14', eventId: event.id, urgentIssueId: 'issue_w14', description: 'Overtime equipment', amount: 5000, status: 'pending', addendumId: null as string | null, createdBy: actor.name, waiverReason: null, waivedBy: null, createdAt: new Date('2026-08-03T00:00:00.000Z'), waivedAt: null };
   let correctionCreated = false;
   let disputeCreated = false;
   let additionalCreated = false;
@@ -247,21 +247,15 @@ describe('W14 billing operations', () => {
     await expect(service.resolveBillingDispute('evt_w14', dispute.id, { action: 'reject', resolutionNotes: 'Too late' }, actor)).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('traces additional billing to an approved same-event source and refuses pending or foreign sources', async () => {
-    const { service, prisma } = createW14Service();
-    const base = { urgentIssueId: 'issue_w14', description: 'Approved overtime', amount: 5000 };
-    expect(() => createAdditionalBillingSchema.parse({ ...base, idempotencyKey: 'no-source' })).toThrow();
+  it('records an extra charge, with or without an urgent issue, as pending for the next post-event addendum (UAT CON-4)', async () => {
+    const withoutIssue = createW14Service();
+    const input = createAdditionalBillingSchema.parse({ description: 'Extra hour of sound', amount: 5000, idempotencyKey: 'no-issue' });
+    await expect(withoutIssue.service.createAdditionalBilling('evt_w14', input, actor)).resolves.toMatchObject({ urgentIssueId: null, addendumId: null, status: 'pending', amount: 5000 });
+    expect(withoutIssue.urgentIssueReferenceReader.findUrgentIssueForEvent).not.toHaveBeenCalled();
 
-    for (const billingSourceId of ['bsrc_pending_w14', 'bsrc_foreign_w14', 'bsrc_missing_w14']) {
-      const input = createAdditionalBillingSchema.parse({ ...base, billingSourceId, idempotencyKey: `untraced-${billingSourceId}` });
-      await expect(service.createAdditionalBilling('evt_w14', input, actor)).rejects.toThrow(/[Bb]illing source/);
-    }
-    expect(prisma.opsAdditionalBilling.create).not.toHaveBeenCalled();
-
-    const approved = createAdditionalBillingSchema.parse({ ...base, billingSourceId: 'bsrc_w14', idempotencyKey: 'traced-approved' });
-    const created = await service.createAdditionalBilling('evt_w14', approved, actor);
-    expect(created).toMatchObject({ billingSourceId: 'bsrc_w14', amount: 5000 });
-    expect(prisma.opsAdditionalBilling.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ billingSourceId: 'bsrc_w14' }) }));
+    const withIssue = createW14Service();
+    const linked = createAdditionalBillingSchema.parse({ urgentIssueId: 'issue_w14', description: 'Approved overtime', amount: 5000, idempotencyKey: 'with-issue' });
+    await expect(withIssue.service.createAdditionalBilling('evt_w14', linked, actor)).resolves.toMatchObject({ urgentIssueId: 'issue_w14', status: 'pending' });
   });
 
   it('rejects additional billing when Lifecycle has no recorded event end', async () => {
@@ -339,12 +333,16 @@ describe('W14 billing operations', () => {
     expect(prisma.opsAdditionalBilling.create).not.toHaveBeenCalled();
   });
 
-  it('requires a reason for waiver and only waives issued additional billing', async () => {
+  it('requires a reason for waiver and only waives a charge not yet on a post-event addendum', async () => {
     const { service, additional } = createW14Service();
     expect(() => waiveAdditionalBillingSchema.parse({ reason: '   ' })).toThrow();
     const input = waiveAdditionalBillingSchema.parse({ reason: 'PMCM goodwill approved by finance owner' });
     await service.waiveAdditionalBilling('evt_w14', additional.id, input, actor);
     expect(additional.status).toBe('waived');
+    await expect(service.waiveAdditionalBilling('evt_w14', additional.id, input, actor)).rejects.toBeInstanceOf(BadRequestException);
+
+    // A charge on an addendum the client is reading is fixed.
+    Object.assign(additional, { status: 'pending', addendumId: 'pea_1' });
     await expect(service.waiveAdditionalBilling('evt_w14', additional.id, input, actor)).rejects.toBeInstanceOf(BadRequestException);
   });
 

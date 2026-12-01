@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent } from "react";
-import { ArrowRight, ChevronRight, QrCode, TicketCheck } from "lucide-react";
+import { ArrowRight, ChevronRight, TicketCheck } from "lucide-react";
 import { portalHref } from "@prism/ui/portal-path";
-import { PrismGuestShell } from "@prism/ui";
+import { PrismAuthShell, prismAuthSubmitClassName } from "@prism/ui/auth-shell";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
@@ -12,16 +12,11 @@ import { useGuestAccessOpenViewModel } from "../view-models/use-guest-access-ope
 
 type OpenVm = ReturnType<typeof useGuestAccessOpenViewModel>;
 
-const WAYS_IN = [
-  ["Scan the event QR", "On your invitation, table card or at the entrance. Your pass opens with nothing to type."],
-  ["Or type the event code", "It is on your invitation."],
-  ["Then check in on the day", "One name and one tap, on the phone you bring."],
-] as const;
 
 /** Shown while a scanned link opens the pass, so the guest sees the event is on its way instead of an empty form. */
 function OpeningPass() {
   return (
-    <section role="status" aria-live="polite" className="grid justify-items-center gap-3 rounded-2xl border border-border bg-card px-5 py-8 text-center">
+    <section role="status" aria-live="polite" className="grid justify-items-center gap-3 rounded-lg border border-border bg-card px-5 py-8 text-center">
       <span aria-hidden="true" className="size-7 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary" />
       <p className="font-semibold text-foreground">Opening your pass…</p>
       <p className="text-sm text-muted-foreground">No code to type.</p>
@@ -35,7 +30,7 @@ function OpenForm({ vm }: { vm: OpenVm }) {
     void vm.submit();
   }
   return (
-    <form className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5" onSubmit={onSubmit}>
+    <form className="grid gap-5" onSubmit={onSubmit}>
       <div className="grid gap-1.5">
         <Label htmlFor="event-code">Event code</Label>
         <Input
@@ -46,7 +41,7 @@ function OpenForm({ vm }: { vm: OpenVm }) {
           autoComplete="off"
           spellCheck={false}
           placeholder="From your invitation"
-          className="h-12 bg-background text-base uppercase placeholder:normal-case placeholder:text-muted-foreground"
+          className="h-11 rounded-lg border-foreground/[0.46] bg-card text-base uppercase placeholder:normal-case placeholder:text-muted-foreground sm:text-sm"
         />
       </div>
       {vm.error ? (
@@ -54,7 +49,7 @@ function OpenForm({ vm }: { vm: OpenVm }) {
           <AlertDescription>{vm.error}</AlertDescription>
         </Alert>
       ) : null}
-      <Button type="submit" disabled={!vm.canSubmit} className="h-12 w-full text-base">
+      <Button type="submit" disabled={!vm.canSubmit} className={prismAuthSubmitClassName("guest")}>
         {vm.busy ? "Opening…" : "Open my pass"} {vm.busy ? null : <ArrowRight className="size-4" aria-hidden="true" />}
       </Button>
     </form>
@@ -69,46 +64,36 @@ export function GuestAccessOpenView() {
   const vm = useGuestAccessOpenViewModel();
 
   return (
-    <PrismGuestShell
-      eventName="Open your event pass"
-      layout="split"
-      lead={
-        <div className="grid gap-1.5 pt-2 lg:gap-4 lg:pt-6">
-          <h1 className="font-heading text-2xl font-semibold leading-tight text-foreground lg:text-4xl">Open your event pass</h1>
-          <p className="text-sm leading-6 text-muted-foreground lg:text-base">Scan the QR on your invitation or at the entrance with your phone camera, or type the event code.</p>
-          <ol className="hidden gap-3 lg:grid">
-            {WAYS_IN.map(([title, detail], index) => (
-              <li key={title} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">{index + 1}</span>
-                <span><span className="block font-semibold text-foreground">{title}</span><span className="block text-sm text-muted-foreground">{detail}</span></span>
-              </li>
-            ))}
-          </ol>
+    <PrismAuthShell
+      portal="guest"
+      portalName="Guest pass"
+      statement="Your pass to the event."
+      title="Open your event pass"
+      description="Scan the QR on your invitation, or type the event code."
+      footer={
+        <div className="space-y-2">
+          <p>No QR or code? Ask the registration team at the entrance.</p>
+          <p className="text-xs">
+            The code opens only this event. Read the{" "}
+            <a href={portalHref("/privacy")} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:text-primary">privacy notice</a>{" "}
+            before you check in or leave feedback.
+          </p>
         </div>
       }
     >
-      <div className="grid gap-3">
+      <div className="grid gap-4">
         {vm.existing && !vm.autoOpening ? (
-          <a href={portalHref("/dashboard")} className="flex min-h-16 items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-ink-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <TicketCheck className="size-5 shrink-0" aria-hidden="true" />
+          <a href={portalHref("/dashboard")} className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-foreground transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <TicketCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm text-ink-foreground/70">Your open pass</span>
+              <span className="block text-sm text-muted-foreground">Your open pass</span>
               <span className="block truncate font-semibold">{vm.existing.eventName}</span>
             </span>
-            <ChevronRight className="size-5 shrink-0 text-ink-foreground/70" aria-hidden="true" />
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </a>
         ) : null}
         {vm.autoOpening ? <OpeningPass /> : <OpenForm vm={vm} />}
-        <p className="flex items-start gap-2 px-1 text-sm leading-5 text-muted-foreground">
-          <QrCode className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>No QR or code? Ask the registration team at the entrance.</span>
-        </p>
-        <p className="px-1 text-xs leading-5 text-muted-foreground">
-          The code opens only this event. Read the{" "}
-          <a href={portalHref("/privacy")} className="font-semibold text-primary hover:text-primary/80">privacy notice</a>{" "}
-          before you check in or leave feedback.
-        </p>
       </div>
-    </PrismGuestShell>
+    </PrismAuthShell>
   );
 }

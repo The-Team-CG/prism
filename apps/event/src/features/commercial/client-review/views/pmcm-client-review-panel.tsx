@@ -15,7 +15,7 @@ export function PmcmClientReviewPanel({ eventId }: { eventId: string }) {
       {vm.error && <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p>}
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {vm.latestByKind.map((item) => item ? (
-          <article key={item.id} className="rounded-md border border-border p-3">
+          <article key={item.id} className="border-t border-border pt-3">
             <p className="text-xs font-semibold capitalize text-muted-foreground">{item.kind} · version {item.version}</p>
             <h3 className="mt-1 font-semibold">{item.title}</h3>
             <p className="mt-1 whitespace-pre-wrap text-sm">{item.summary}</p>

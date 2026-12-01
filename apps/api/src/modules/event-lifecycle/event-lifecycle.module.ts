@@ -23,7 +23,7 @@ import { EventAutoFreezeScheduler } from './application/change/event-auto-freeze
 import { CLOSURE_COMMANDS, CLOSURE_READINESS_READER } from './contracts/closure-ops.tokens';
 import { EventClosureService } from './application/closure/event-closure.service';
 import { EventWrapUpReminderScheduler } from './application/closure/event-wrap-up-reminder.scheduler';
-import { FileRequirementTemplatesController, OpsEventFileRequirementsController } from './api/files/event-file-requirements.controller';
+import { FileRequestsController, FileRequirementTemplatesController, OpsEventFileRequirementsController } from './api/files/event-file-requirements.controller';
 import { FILE_REQUIREMENT_COMMANDS, FILE_REQUIREMENT_READER } from './contracts/file-ops.tokens';
 import { DocumentVaultService } from './application/files/document-vault.service';
 import { DOCUMENT_VAULT } from './contracts/document-vault.port';
@@ -68,7 +68,7 @@ import { LIFECYCLE_PRIVACY_REDACTOR } from './contracts/privacy-redaction.port';
 import { EventLifecycleReferenceModule } from './event-lifecycle-reference.module';
 import { OperationsEventReferenceModule } from './operations-reference.module';
 import { CommercialAddendumImpactModule } from '@prism/contexts/commercial';
-import { ConfirmedCancellationFeeModule, EventDecisionSupplierOwnerModule } from '@prism/contexts/commercial';
+import { ConfirmedCancellationFeeModule, ConformeCommercialSourceModule, EventDecisionSupplierOwnerModule } from '@prism/contexts/commercial';
 import { EventLifecycleProjectionModule } from './event-lifecycle-projection.module';
 import { FloorplanReferenceModule } from './floorplan-reference.module';
 import { ClientFloorplanAccessModule } from './client-floorplan-access.module';
@@ -101,6 +101,7 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     CommercialAddendumImpactModule,
     EventDecisionSupplierOwnerModule,
     ConfirmedCancellationFeeModule,
+    ConformeCommercialSourceModule,
     EventLifecycleProjectionModule,
     FloorplanReferenceModule,
     ClientFloorplanAccessModule,
@@ -118,6 +119,7 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     OpsComplianceController,
     OpsEventComplianceController,
     OpsEventFileRequirementsController,
+    FileRequestsController,
     FileRequirementTemplatesController,
     EventDecisionController,
     ChangeManagementController,

@@ -34,15 +34,6 @@ export type InquirySubmitStatus = "idle" | "loading" | "submitted" | "error";
 export const INQUIRY_WIZARD_STEPS = ["Your event", "Venue and budget", "Your details", "Review and send"] as const;
 
 export const INQUIRY_CLIENT_TYPES = INQUIRY_CLIENT_CATEGORIES;
-export const INQUIRY_EVENT_TYPES = [
-  "Corporate event",
-  "Conference",
-  "Gala",
-  "Product launch",
-  "Private celebration",
-  "Training or workshop",
-  "Other",
-] as const;
 export const INQUIRY_DATE_OPTIONS = [
   "Fixed date",
   "Flexible by a few days",

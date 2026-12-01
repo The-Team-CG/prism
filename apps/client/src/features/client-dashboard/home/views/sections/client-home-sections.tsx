@@ -39,7 +39,7 @@ export function ClientHomeHero({
 }) {
   const { event, action, daysToGo } = lead;
   const coverUrl = useEventCoverUrl(event.id, event.coverObjectId);
-  const cover = <EventCover eventType={event.eventType} imageUrl={coverUrl} tag={false} className="h-full" />;
+  const cover = <EventCover eventType={event.eventType} imageUrl={coverUrl} className="h-full" />;
   if (action) {
     return (
       <NextStepHero

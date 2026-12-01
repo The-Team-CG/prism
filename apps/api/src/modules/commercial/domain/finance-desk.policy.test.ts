@@ -45,7 +45,7 @@ describe('finance desk', () => {
       ['supplier_overdue', 'critical', 'Pay Bloom Florals ₱90,000'],
       ['verify_payment', 'warning', 'Check ₱60,000 GCash payment'],
       ['dispute', 'warning', 'Answer a ₱30,000 dispute'],
-      ['approve_source', 'info', 'Approve a billing source'],
+      ['approve_source', 'info', 'Approve something to bill'],
     ]);
     expect(desk.queue[2]).toMatchObject({ detail: 'Reported by the client · Ref GC-1 · for Balance · proof attached', href: '/dashboard/finance/receipts?receipt=r1', receiptId: 'r1', arrivedAt: '2026-11-10T03:00:00.000Z' });
     // An overdue client payment carries the payment to remind about, and arrived when it fell due.
@@ -81,6 +81,6 @@ describe('finance desk', () => {
       ],
     }), 'now');
 
-    expect(desk.queue.map((item) => item.id)).toEqual(['send:st']);
+    expect(desk.queue.map((item) => [item.id, item.severity])).toEqual([['send:st', 'warning']]);
   });
 });

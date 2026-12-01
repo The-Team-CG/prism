@@ -7,8 +7,9 @@ export function GuestPrivacyNoticeView() {
     <PrismAuthShell
       portal="guest"
       portalName="Guest pass"
-      statement="Your event pass"
+      statement="Your pass to the event."
       homeHref="/"
+      wide
       title={PRISM_PRIVACY_NOTICE.title}
     >
       <PrismPrivacyNoticeContent notice={PRISM_PRIVACY_NOTICE} />

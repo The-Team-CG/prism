@@ -52,7 +52,7 @@ function createService(overrides: {
     $queryRaw: vi.fn(async () => []),
     opsSupplier: { findUnique: vi.fn(async () => ({ email: 'supplier@example.com' })) },
     opsEvent: {
-      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === 'evt_sample' ? { id: 'evt_sample', eventName: 'Summit', archived: false } : null)),
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === 'evt_sample' ? { id: 'evt_sample', eventName: 'Summit', archived: false, clientPortalStatus: 'unlocked' } : null)),
     },
     opsSupplierReliabilityNote: {
       upsert: vi.fn(async ({ where, create }: { where: { idempotencyKey: string }; create: Record<string, unknown> }) => {
@@ -445,6 +445,16 @@ describe('SupplierNetworkWorkflowService', () => {
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.opsSupplierQuoteRequest.update).not.toHaveBeenCalled();
     request.status = 'selected';
+  });
+
+  it('lets a selected supplier confirm only once the client has signed the conforme', async () => {
+    const { service, request, prisma } = createService();
+    request.status = 'selected';
+    (prisma.opsEvent.findUnique as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => ({ id: 'evt_sample', clientPortalStatus: 'limited' }));
+    await expect(service.confirmSupplierAssignment('qr_sonic', {
+      name: 'Sonic Line Events', role: OpsUserRole.Supplier, supplierId: 'sup_sonicline', explicit: true,
+    })).rejects.toThrow(/once the client signs the conforme/);
+    expect(prisma.opsSupplierQuoteRequest.updateMany).not.toHaveBeenCalled();
   });
 
   it('rejects confirmation when the selected state changes after validation', async () => {

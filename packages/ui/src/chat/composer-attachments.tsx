@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "../components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../components/ui/dialog";
+import { FormDialog } from "../overlay";
+import { cn } from "../utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
 import { formatAttachmentSize, type ChatStoredFile } from "./chat-display";
 import type { ComposerAttachment } from "./composer";
@@ -67,11 +68,13 @@ export function AttachmentChips({ attachments, onRemove }: { attachments: Compos
 
 type PickerState = { status: "loading" } | { status: "ready"; files: ChatStoredFile[] } | { status: "error" };
 
-/** The event's stored files, listed when opened. Picking one copies it into the conversation. */
+/** The event's stored files, listed when opened. The chosen one is copied into the conversation on Attach. */
 function StoredFilePicker({ open, onOpenChange, onList, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onList: () => Promise<ChatStoredFile[]>; onPick: (file: ChatStoredFile) => void }) {
   const [state, setState] = useState<PickerState>({ status: "loading" });
+  const [selected, setSelected] = useState<ChatStoredFile | null>(null);
   useEffect(() => {
     if (!open) return;
+    setSelected(null);
     let current = true;
     setState({ status: "loading" });
     onList().then(
@@ -85,35 +88,41 @@ function StoredFilePicker({ open, onOpenChange, onList, onPick }: { open: boolea
   }, [open]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Choose from Files</DialogTitle>
-          <DialogDescription>A copy of the file joins this conversation. The original stays in Files.</DialogDescription>
-        </DialogHeader>
-        {state.status === "loading" ? <p className="text-sm text-muted-foreground">Loading files…</p> : null}
-        {state.status === "error" ? <p role="alert" className="text-sm text-danger">Unable to load the event's files</p> : null}
-        {state.status === "ready" && state.files.length === 0 ? <p className="text-sm text-muted-foreground">No files for this event yet.</p> : null}
-        {state.status === "ready" && state.files.length ? (
-          <ul className="max-h-80 space-y-1 overflow-y-auto">
-            {state.files.map((file) => (
-              <li key={file.id}>
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
-                  onClick={() => {
-                    onPick(file);
-                    onOpenChange(false);
-                  }}
-                >
-                  <span className="truncate">{file.originalFileName}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{formatAttachmentSize(file.declaredByteSize)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={Paperclip}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Choose from Files"
+      description="A copy joins this conversation; the original stays in Files."
+      submitLabel="Attach"
+      canSubmit={Boolean(selected)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!selected) return;
+        onPick(selected);
+        onOpenChange(false);
+      }}
+    >
+      {state.status === "loading" ? <p className="text-sm text-muted-foreground">Loading files…</p> : null}
+      {state.status === "error" ? <p role="alert" className="text-sm text-danger">Unable to load the event's files</p> : null}
+      {state.status === "ready" && state.files.length === 0 ? <p className="text-sm text-muted-foreground">No files for this event yet.</p> : null}
+      {state.status === "ready" && state.files.length ? (
+        <ul role="radiogroup" aria-label="Event files" className="-mx-2 space-y-0.5">
+          {state.files.map((file) => (
+            <li key={file.id}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selected?.id === file.id}
+                className={cn("flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted", selected?.id === file.id && "bg-primary-soft hover:bg-primary-soft")}
+                onClick={() => setSelected(file)}
+              >
+                <span className="truncate">{file.originalFileName}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{formatAttachmentSize(file.declaredByteSize)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </FormDialog>
   );
 }

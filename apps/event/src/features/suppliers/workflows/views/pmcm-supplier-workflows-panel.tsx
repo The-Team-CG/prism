@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Truck } from "lucide-react";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { prismCalendarDateKey, type PrismSupplierQuote, type PrismSupplierQuoteRequest } from "@prism/types";
@@ -8,7 +8,7 @@ import { DatePicker } from "@prism/ui/components/date-picker";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { DetailsPanel } from "@prism/ui/overlay";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
@@ -77,25 +77,23 @@ export function PmcmSupplierWorkflowsPanel({ eventId, eventDate, requests, quote
           </ul>
         </div>
       ) : null}
-      <Sheet open={Boolean(open)} onOpenChange={(next) => { if (!next) setOpenId(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
-          {open ? (
-            <>
-              <SheetHeader>
-                <SheetTitle>{open.supplierName}</SheetTitle>
-                <SheetDescription>{[categoryFor(open), `assignment ${open.assignmentStatus}`, quoteFor(open) ? money(quoteFor(open)!.amount) : null].filter(Boolean).join(" · ")}</SheetDescription>
-              </SheetHeader>
-              <div className="divide-y divide-border px-4 pb-6">
-                <ScheduleSection row={open} vm={vm} />
-                <ContractSection contracts={open.contracts} vm={vm} />
-                <DeliverablesSection row={open} vm={vm} />
-                <PayablesSection row={open} quote={quoteFor(open)} vm={vm} />
-                {eventDayReached ? <StatusCorrection row={open} vm={vm} /> : <p className="py-4 text-xs text-muted-foreground">Onsite status corrections open on the event day.</p>}
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+      <DetailsPanel icon={Truck}
+        open={Boolean(open)}
+        onOpenChange={(next) => { if (!next) setOpenId(null); }}
+        size="lg"
+        title={open?.supplierName ?? "Supplier"}
+        description={open ? [categoryFor(open), `assignment ${open.assignmentStatus}`, quoteFor(open) ? money(quoteFor(open)!.amount) : null].filter(Boolean).join(" · ") : undefined}
+      >
+        {open ? (
+          <div className="divide-y divide-border [&>*:first-child]:pt-0">
+            <ScheduleSection row={open} vm={vm} />
+            <ContractSection contracts={open.contracts} vm={vm} />
+            <DeliverablesSection row={open} vm={vm} />
+            <PayablesSection row={open} quote={quoteFor(open)} vm={vm} />
+            {eventDayReached ? <StatusCorrection row={open} vm={vm} /> : <p className="py-4 text-xs text-muted-foreground">Onsite status corrections open on the event day.</p>}
+          </div>
+        ) : null}
+      </DetailsPanel>
     </div>
   );
 }

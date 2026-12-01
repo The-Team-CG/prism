@@ -1,5 +1,6 @@
 "use client";
 
+import { INQUIRY_EVENT_TYPES } from "@prism/types";
 import { Checkbox } from "@prism/ui/components/checkbox";
 import { FieldLabel } from "@prism/ui/components/field";
 import {
@@ -32,7 +33,6 @@ import {
   INQUIRY_BUDGET_RANGES,
   INQUIRY_CLIENT_TYPES,
   INQUIRY_DATE_OPTIONS,
-  INQUIRY_EVENT_TYPES,
   INQUIRY_OTHER_OPTION,
   INQUIRY_PRIORITY_OPTIONS,
   INQUIRY_REFERRAL_SOURCES,

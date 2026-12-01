@@ -70,6 +70,7 @@ function NeededRow({ row, vm }: { row: ClientDocumentChecklistRow; vm: ClientFil
       label={requirement.label}
       detail={`${clientRequirementReviewLabel(row)} · ${fileRequirementDueSummary(requirement)}`}
       urgent={requirement.validationStatus === "rejected" || Boolean(requirement.overdue)}
+      instructions={requirement.instructions}
       note={requirement.validationStatus === "rejected" ? requirement.reviewReason : undefined}
       drop={drop}
       actions={vm.canUpload ? <NeededRowActions row={row} vm={vm} /> : undefined}

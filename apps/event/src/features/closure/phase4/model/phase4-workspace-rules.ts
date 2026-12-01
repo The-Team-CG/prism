@@ -43,7 +43,7 @@ export type ClosureTabId = (typeof CLOSURE_TABS)[number]["id"];
 /** Where a close gate is resolved: a closure tab, or another event tab. */
 export type CloseGateDestination =
   | { kind: "closure-tab"; tabId: ClosureTabId; label: string }
-  | { kind: "event-tab"; tab: "billing" | "live-ops"; label: string };
+  | { kind: "event-tab"; tab: "billing" | "live-ops" | "files"; label: string };
 
 const CLOSE_GATE_DESTINATIONS: Record<string, CloseGateDestination> = {
   documents: { kind: "closure-tab", tabId: "deliverables", label: "Open Deliverables" },
@@ -51,6 +51,7 @@ const CLOSE_GATE_DESTINATIONS: Record<string, CloseGateDestination> = {
   logistics: { kind: "closure-tab", tabId: "wrap-up", label: "Open Wrap up" },
   issues: { kind: "event-tab", tab: "live-ops", label: "Open Live ops" },
   feedback: { kind: "closure-tab", tabId: "feedback", label: "Open Feedback & reviews" },
+  requested_files: { kind: "event-tab", tab: "files", label: "Open Files" },
 };
 
 export function closeGateDestination(gateKey: string): CloseGateDestination | null {

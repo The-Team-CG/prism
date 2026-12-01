@@ -39,7 +39,7 @@ export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: strin
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-border p-3 text-xs">
+    <div className="space-y-2 py-3 text-xs">
       <p className="font-semibold text-foreground">Company name</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="grow">Name<input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" /></label>

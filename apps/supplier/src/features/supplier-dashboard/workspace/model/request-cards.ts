@@ -1,9 +1,9 @@
 import type { PrismSupplierReadinessItem } from "@prism/types";
 import { daysUntil, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
-import { isQuoteLocked, isRequestClosed } from "./supplier-workspace-rules";
+import { isRequestClosed, quoteWindow } from "./supplier-workspace-rules";
 import type { PrismSupplierQuote, PrismSupplierQuoteRequest } from "./supplier-workspace-types";
 
-/** Where one request stands for the supplier: theirs to price, sent and with PMCM, or over. */
+/** Where one request stands for the supplier: theirs to price (or to revise, when PMCM asked), sent and with PMCM, or over. */
 export type RequestStage = "to-quote" | "sent" | "closed";
 
 /** How loud a deadline is: past it or within three days is worth the eye. */
@@ -24,9 +24,11 @@ export type RequestCardFacts = {
   /** The one-line state under the card's title. */
   status: { owner: string; title: string };
   /** What the card's button does. */
-  action: "Prepare quote" | "Revise quote" | "View quote" | "View request";
-  /** The supplier can still send a revision. */
+  action: "Prepare quote" | "Revise quote" | "Update quote" | "View quote" | "View request";
+  /** The supplier can still change their quote: before the deadline, or while PMCM's ask is open. */
   canRevise: boolean;
+  /** PMCM asked for a revised quote and the ask is still open. */
+  asked: boolean;
 };
 
 const dayWord = (days: number) => (days === 1 ? "1 day" : `${days} days`);
@@ -37,7 +39,7 @@ function daysToDeadline(dueDate: string | null | undefined, now: Date): number |
 }
 
 function deadline(dueDate: string | null | undefined, stage: RequestStage, now: Date): RequestCardFacts["deadline"] {
-  if (stage === "closed") return null;
+  if (stage === "closed" || !dueDate) return null;
   const days = daysToDeadline(dueDate, now);
   if (days === null) return null;
   if (days < 0) return { label: `Overdue ${dayWord(-days)}`, tone: "overdue", days };
@@ -59,9 +61,13 @@ export function requestCardFacts(
   now = new Date(),
 ): RequestCardFacts {
   const closed = isRequestClosed(request, quote);
-  const stage: RequestStage = closed ? "closed" : quote ? "sent" : "to-quote";
-  // PMCM refuses a revision once the deadline day is over, so the card stops offering one then too.
-  const canRevise = stage === "sent" && !isQuoteLocked(request, quote) && (daysToDeadline(request.dueDate, now) ?? 0) >= 0;
+  const window = quoteWindow(request, quote, now);
+  const asked = !closed && window === "asked";
+  // A request PMCM asked to revise is the supplier's turn again, like one not quoted yet.
+  const stage: RequestStage = closed ? "closed" : asked || !quote ? "to-quote" : "sent";
+  const canRevise = Boolean(quote) && window !== "closed";
+  // The card counts down to what the supplier has to meet: PMCM's revision due date, or the quote deadline while it is open.
+  const dueDate = asked ? request.revisionDueAt : quote && window === "closed" ? null : request.dueDate;
   return {
     request,
     quote,
@@ -70,25 +76,27 @@ export function requestCardFacts(
     eventDate: readiness?.eventDate ?? null,
     eventType: readiness?.eventType ?? null,
     coverObjectId: readiness?.coverObjectId ?? null,
-    deadline: deadline(request.dueDate, stage, now),
+    deadline: deadline(dueDate, stage, now),
     canRevise,
-    ...stageCopy(stage, canRevise, request, quote),
+    asked,
+    ...stageCopy(stage, canRevise, asked, request, quote),
   };
 }
 
 /** The card's state line and button for each stage. */
-function stageCopy(stage: RequestStage, canRevise: boolean, request: PrismSupplierQuoteRequest, quote: PrismSupplierQuote | undefined): Pick<RequestCardFacts, "status" | "action"> {
+function stageCopy(stage: RequestStage, canRevise: boolean, asked: boolean, request: PrismSupplierQuoteRequest, quote: PrismSupplierQuote | undefined): Pick<RequestCardFacts, "status" | "action"> {
+  if (asked) return { status: { owner: "PMCM asked for a revised quote", title: "Send your revision" }, action: "Revise quote" };
   if (stage === "to-quote") return { status: { owner: "Your next step", title: "Not quoted yet" }, action: "Prepare quote" };
   if (stage === "sent") {
     return {
-      status: { owner: "Sent · waiting for PMCM", title: canRevise ? "1 revision left" : "Final version" },
-      action: canRevise ? "Revise quote" : "View quote",
+      status: { owner: "Sent · waiting for PMCM", title: canRevise ? "You can update it until the deadline" : "PMCM is comparing quotes" },
+      action: canRevise ? "Update quote" : "View quote",
     };
   }
   return { status: { owner: "Closed", title: closedTitle(request, quote) }, action: quote ? "View quote" : "View request" };
 }
 
-const dueOf = (card: RequestCardFacts) => card.request.dueDate ?? "9999";
+const dueOf = (card: RequestCardFacts) => (card.asked ? card.request.revisionDueAt : card.request.dueDate) ?? "9999";
 
 /**
  * Requests to price first (soonest deadline first), then quotes PMCM is reviewing (soonest deadline first), then

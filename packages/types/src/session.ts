@@ -28,6 +28,8 @@ export const PRISM_SESSION_STORAGE_KEYS = {
   trustedDevices: "prism:trusted-devices",
   /** When PMCM last opened the finance desk, to mark work that arrived since. A per-browser convenience. */
   pmcmFinanceLastSeen: "prism:pmcm-finance-last-seen",
+  /** Accounts whose owner dismissed the suggestion to turn on two-step sign-in, by account id. A per-browser convenience. */
+  twoStepSuggestionDismissed: "prism:two-step-suggestion-dismissed",
 } as const;
 
 export type PrismSessionStorageKey =

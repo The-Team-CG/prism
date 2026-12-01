@@ -9,21 +9,21 @@ datasource db {
 }
 
 model FloorPlan {
-  id             String   @id
-  name           String
-  venue          String   @default("")
-  width          Int      @default(1400)
-  height         Int      @default(900)
-  gridSize       Int      @default(20) @map("grid_size")
-  pax            Int      @default(0)
-  ownerId        String   @map("owner_id")
-  templateId     String?  @map("template_id")
-  eventId        String?  @map("event_id")
+  id          String   @id
+  name        String
+  venue       String   @default("")
+  width       Int      @default(1400)
+  height      Int      @default(900)
+  gridSize    Int      @default(20) @map("grid_size")
+  pax         Int      @default(0)
+  ownerId     String   @map("owner_id")
+  templateId  String?  @map("template_id")
+  eventId     String?  @map("event_id")
   /// The Pascal editor's scene graph, written by every plan save and every converted legacy plan.
-  scene          Json
+  scene       Json
   /// The scene's storage format ("pascal-v1").
-  sceneFormat    String   @map("scene_format")
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+  sceneFormat String   @map("scene_format")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 
   asTemplate VenueTemplate?     @relation("TemplateBaseLayout")
   opsDraft   OpsFloorPlanDraft? @relation("OpsDraftLayout")
@@ -294,7 +294,6 @@ model OpsInquiry {
   portalInvitationOpenedAt  DateTime? @map("portal_invitation_opened_at")
   portalInvitationExpiresAt DateTime? @map("portal_invitation_expires_at")
   /// FR-55: "en" or "fil", the language of this client's automated messages.
-  preferredLanguage         String    @default("en") @map("preferred_language")
   /// FR-50: sha256 of the submitter's edit link token; the link works for 24 hours while the inquiry is new.
   editTokenHash             String?   @unique(map: "inquiries_edit_token_hash_key") @map("edit_token_hash")
   /// FR-02: "standard" or "bidding"; a bid carries its own status and due date.
@@ -439,6 +438,10 @@ model OpsEvent {
   actualStartedAt            DateTime? @map("actual_started_at")
   /// UAT 5.3: when the signed conforme activated the portal; commercial issues the billing statement from the approved proposal.
   billingRequestedAt         DateTime? @map("billing_requested_at")
+  /// The signed conforme's amounts: billing issues exactly these. Null until a conforme is signed.
+  contractSubtotal           Int?      @map("contract_subtotal")
+  contractVatAmount          Int?      @map("contract_vat_amount")
+  contractTotal              Int?      @map("contract_total")
   actualEndedAt              DateTime? @map("actual_ended_at")
   actualEndedBy              String?   @map("actual_ended_by")
   status                     String    @default("planning")
@@ -590,32 +593,32 @@ model OpsEventDecision {
 }
 
 model OpsPrivacyRequest {
-  id             String    @id
-  eventId        String?   @map("event_id")
-  subjectType    String    @map("subject_type")
-  subjectEmail   String    @default("") @map("subject_email")
-  subjectName    String    @default("") @map("subject_name")
-  requestType    String    @map("request_type")
-  status         String    @default("submitted")
-  requestNotes   String    @default("") @map("request_notes")
-  reviewReason   String    @default("") @map("review_reason")
-  executionNotes String    @default("") @map("execution_notes")
-  createdBy      String    @map("created_by")
-  reviewedBy     String?   @map("reviewed_by")
-  reviewedAt     DateTime? @map("reviewed_at")
-  executedBy     String?   @map("executed_by")
-  executedAt     DateTime? @map("executed_at")
+  id                  String    @id
+  eventId             String?   @map("event_id")
+  subjectType         String    @map("subject_type")
+  subjectEmail        String    @default("") @map("subject_email")
+  subjectName         String    @default("") @map("subject_name")
+  requestType         String    @map("request_type")
+  status              String    @default("submitted")
+  requestNotes        String    @default("") @map("request_notes")
+  reviewReason        String    @default("") @map("review_reason")
+  executionNotes      String    @default("") @map("execution_notes")
+  createdBy           String    @map("created_by")
+  reviewedBy          String?   @map("reviewed_by")
+  reviewedAt          DateTime? @map("reviewed_at")
+  executedBy          String?   @map("executed_by")
+  executedAt          DateTime? @map("executed_at")
   /// SLA deadline set when the request is logged (30 days from submission).
-  dueAt          DateTime  @map("due_at")
+  dueAt               DateTime  @map("due_at")
   /// PMCM operator user id that owns the request; null while unassigned.
-  assignedTo     String?   @map("assigned_to")
+  assignedTo          String?   @map("assigned_to")
   /// Who filed the request: `pmcm_logged` (PMCM logged it) or `self_service` (the client or supplier filed it).
-  source         String    @default("pmcm_logged")
+  source              String    @default("pmcm_logged")
   /// When the requester confirmed who they are, and how (`account_password`); null when nobody confirmed it.
   identityConfirmedAt DateTime? @map("identity_confirmed_at")
   identityMethod      String?   @map("identity_method")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
 
   @@index([status, createdAt], map: "privacy_requests_status_created_at_idx")
   @@index([status, dueAt], map: "privacy_requests_status_due_at_idx")
@@ -648,20 +651,19 @@ model OpsPrivacyLegalHold {
   @@schema("platform_ops")
 }
 
-
 model OpsRetentionPolicy {
-  category   String   @id
-  label      String
-  description String  @default("")
-  periodDays Int      @map("period_days")
-  anchor     String
-  action     String   @default("review_anonymize")
-  enabled    Boolean  @default(false)
-  revision   Int      @default(1)
-  updatedBy  String   @default("") @map("updated_by")
-  history    Json     @default("[]")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+  category    String   @id
+  label       String
+  description String   @default("")
+  periodDays  Int      @map("period_days")
+  anchor      String
+  action      String   @default("review_anonymize")
+  enabled     Boolean  @default(false)
+  revision    Int      @default(1)
+  updatedBy   String   @default("") @map("updated_by")
+  history     Json     @default("[]")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("retention_policies")
   @@schema("platform_ops")
@@ -777,22 +779,22 @@ model OpsDocument {
 }
 
 model OpsBriefing {
-  id                  String    @id
-  eventId             String    @map("event_id")
-  venue               String
-  venueType           String?   @map("venue_type")
-  guestCount          Int       @map("guest_count")
-  budgetRange         String    @map("budget_range")
-  serviceRequirements Json      @default("[]") @map("service_requirements")
-  notes               String    @default("")
-  confirmedDate       DateTime? @map("confirmed_date")
-  confirmedStartTime  String?   @map("confirmed_start_time")
-  confirmedEndTime    String?   @map("confirmed_end_time")
-  program             Json      @default("[]")
-  moodAndStyling      String    @default("") @map("mood_and_styling")
-  stylingBudget       Int?      @map("styling_budget")
+  id                       String    @id
+  eventId                  String    @map("event_id")
+  venue                    String
+  venueType                String?   @map("venue_type")
+  guestCount               Int       @map("guest_count")
+  budgetRange              String    @map("budget_range")
+  serviceRequirements      Json      @default("[]") @map("service_requirements")
+  notes                    String    @default("")
+  confirmedDate            DateTime? @map("confirmed_date")
+  confirmedStartTime       String?   @map("confirmed_start_time")
+  confirmedEndTime         String?   @map("confirmed_end_time")
+  program                  Json      @default("[]")
+  moodAndStyling           String    @default("") @map("mood_and_styling")
+  stylingBudget            Int?      @map("styling_budget")
   stylingBudgetConfirmedAt DateTime? @map("styling_budget_confirmed_at")
-  submittedAt         DateTime  @default(now()) @map("submitted_at")
+  submittedAt              DateTime  @default(now()) @map("submitted_at")
 
   event OpsEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
@@ -828,6 +830,8 @@ model OpsCostEstimateLine {
   unitAmount   Int             @map("unit_amount")
   totalAmount  Int             @map("total_amount")
   sourceLineId String?         @map("source_line_id")
+  /// The order PMCM entered the line in; the proposal lists lines and categories in this order.
+  position     Int             @default(0)
   estimate     OpsCostEstimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
 
   @@index([estimateId, category], map: "cost_estimate_lines_estimate_id_category_idx")
@@ -836,44 +840,28 @@ model OpsCostEstimateLine {
 }
 
 model OpsProposalVersion {
-  id             String          @id
-  eventId        String          @map("event_id")
-  costEstimateId String          @map("cost_estimate_id")
+  id                        String          @id
+  eventId                   String          @map("event_id")
+  costEstimateId            String          @map("cost_estimate_id")
   /// FR-62: Option B when the proposal offers two packages.
-  alternativeCostEstimateId String? @map("alternative_cost_estimate_id")
-  alternativeTotalAmount    Int?    @map("alternative_total_amount")
-  packageOverrideReason     String? @map("package_override_reason")
-  versionNumber  Int             @map("version_number")
-  title          String
-  summary        String          @default("")
-  totalAmount    Int             @map("total_amount")
-  status         String          @default("draft")
-  revisionNote   String          @default("") @map("revision_note")
-  issuedAt       DateTime?       @map("issued_at")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  costEstimate   OpsCostEstimate @relation(fields: [costEstimateId, eventId], references: [id, eventId], onDelete: Restrict, map: "proposal_versions_cost_estimate_event_fkey")
-  comments       OpsProposalComment[]
+  alternativeCostEstimateId String?         @map("alternative_cost_estimate_id")
+  /// The package the client approved, A or B; null until approved.
+  approvedOption            String?         @map("approved_option")
+  alternativeTotalAmount    Int?            @map("alternative_total_amount")
+  packageOverrideReason     String?         @map("package_override_reason")
+  versionNumber             Int             @map("version_number")
+  title                     String
+  summary                   String          @default("")
+  totalAmount               Int             @map("total_amount")
+  status                    String          @default("draft")
+  revisionNote              String          @default("") @map("revision_note")
+  issuedAt                  DateTime?       @map("issued_at")
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  costEstimate              OpsCostEstimate @relation(fields: [costEstimateId, eventId], references: [id, eventId], onDelete: Restrict, map: "proposal_versions_cost_estimate_event_fkey")
 
   @@unique([eventId, versionNumber], map: "proposal_versions_event_version_key")
   @@index([eventId, status], map: "proposal_versions_event_id_status_idx")
   @@map("proposal_versions")
-  @@schema("commercial")
-}
-
-model OpsProposalComment {
-  id                String             @id
-  eventId           String             @map("event_id")
-  proposalVersionId String             @map("proposal_version_id")
-  authorId          String?            @map("author_id")
-  authorName        String             @map("author_name")
-  authorRole        String             @map("author_role")
-  body              String
-  idempotencyKey    String             @unique @map("idempotency_key")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  proposalVersion   OpsProposalVersion @relation(fields: [proposalVersionId], references: [id], onDelete: Cascade, map: "proposal_comments_proposal_version_fkey")
-
-  @@index([eventId, createdAt], map: "proposal_comments_event_id_created_at_idx")
-  @@map("proposal_comments")
   @@schema("commercial")
 }
 
@@ -900,34 +888,34 @@ model OpsEventFreezeException {
 }
 
 model OpsAddendum {
-  id                String                        @id
-  eventId           String                        @map("event_id")
-  versionNumber     Int                           @map("version_number")
-  title             String
-  summary           String                        @default("")
+  id                  String                        @id
+  eventId             String                        @map("event_id")
+  versionNumber       Int                           @map("version_number")
+  title               String
+  summary             String                        @default("")
   // pending: issued, commercial effect not applied. effective: applied at countersignature. withdrawn: closed by PMCM.
-  status            String                        @default("pending")
-  documentId        String?                       @map("document_id")
-  documentState     String                        @default("pending") @map("document_state")
-  signatureMethod   String                        @default("scanned_document") @map("signature_method")
-  contractSnapshot  Json                          @map("contract_snapshot")
-  quoteSnapshot     Json                          @map("quote_snapshot")
-  comparison        Json                          @default("{}")
-  financialDelta    Int                           @default(0) @map("financial_delta")
+  status              String                        @default("pending")
+  documentId          String?                       @map("document_id")
+  documentState       String                        @default("pending") @map("document_state")
+  signatureMethod     String                        @default("scanned_document") @map("signature_method")
+  contractSnapshot    Json                          @map("contract_snapshot")
+  quoteSnapshot       Json                          @map("quote_snapshot")
+  comparison          Json                          @default("{}")
+  financialDelta      Int                           @default(0) @map("financial_delta")
   // Commercial effect stored at issue and applied only when countersignature moves the addendum to effective.
-  plannedImpacts    Json?                         @map("planned_impacts")
-  issuedAt          DateTime                      @default(now()) @map("issued_at")
-  effectiveAt       DateTime?                     @map("effective_at")
-  withdrawnAt       DateTime?                     @map("withdrawn_at")
-  withdrawnBy       String?                       @map("withdrawn_by")
-  withdrawalReason  String?                       @map("withdrawal_reason")
-  createdAt         DateTime                      @default(now()) @map("created_at")
-  freezeExceptionId String?                       @map("freeze_exception_id")
-  event             OpsEvent                      @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  freezeException   OpsEventFreezeException?      @relation(fields: [freezeExceptionId], references: [id], onDelete: SetNull)
-  impacts           OpsAddendumImpact[]
+  plannedImpacts      Json?                         @map("planned_impacts")
+  issuedAt            DateTime                      @default(now()) @map("issued_at")
+  effectiveAt         DateTime?                     @map("effective_at")
+  withdrawnAt         DateTime?                     @map("withdrawn_at")
+  withdrawnBy         String?                       @map("withdrawn_by")
+  withdrawalReason    String?                       @map("withdrawal_reason")
+  createdAt           DateTime                      @default(now()) @map("created_at")
+  freezeExceptionId   String?                       @map("freeze_exception_id")
+  event               OpsEvent                      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  freezeException     OpsEventFreezeException?      @relation(fields: [freezeExceptionId], references: [id], onDelete: SetNull)
+  impacts             OpsAddendumImpact[]
   scopeChangeRequests OpsScopeChangeRequest[]
-  conformeExecution OpsAddendumConformeExecution?
+  conformeExecution   OpsAddendumConformeExecution?
 
   @@unique([eventId, versionNumber], map: "addenda_event_version_key")
   // At most one addendum awaits its commercial effect per event; a second issue is refused until the first is effective or withdrawn.
@@ -964,11 +952,12 @@ model OpsSupplierQuoteRequest {
   category                   String
   message                    String    @default("")
   dueDate                    DateTime? @map("due_date")
-  accessToken                String    @unique(map: "quote_requests_access_token_key") @map("access_token")
-  accessTokenExpiresAt       DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
-  accessTokenRevokedAt       DateTime? @map("access_token_revoked_at") @db.Timestamptz(6)
   confidentialBid            Boolean   @default(false) @map("confidential_bid")
   status                     String    @default("open")
+  /// What PMCM asked the supplier to change while its ask for a revised quote is open (status revision_requested).
+  revisionNote               String?   @map("revision_note")
+  /// When that ask is due: the end of a Philippine day. Unanswered by then, the supplier's last quote stands.
+  revisionDueAt              DateTime? @map("revision_due_at") @db.Timestamptz(6)
   assignmentStatus           String    @default("pending_confirmation") @map("assignment_status")
   assignmentConfirmedAt      DateTime? @map("assignment_confirmed_at")
   readinessStatus            String    @default("not_requested") @map("readiness_status")
@@ -1034,13 +1023,15 @@ model OpsSupplierSchedule {
 }
 
 model OpsSupplierQuoteRound {
-  id          String    @id
-  eventId     String    @map("event_id")
-  categoryId  String    @map("category_id")
-  roundNumber Int       @map("round_number")
-  status      String    @default("open")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  closedAt    DateTime? @map("closed_at")
+  id            String    @id
+  eventId       String    @map("event_id")
+  categoryId    String    @map("category_id")
+  roundNumber   Int       @map("round_number")
+  status        String    @default("open")
+  /// UAT PRO-4: event files PMCM attached for every supplier in this round. Storage objects on the same event.
+  fileObjectIds String[]  @default([]) @map("file_object_ids")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  closedAt      DateTime? @map("closed_at")
 
   category OpsSupplierCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   requests OpsSupplierQuoteRequest[]
@@ -1068,6 +1059,8 @@ model OpsSupplierQuote {
   outsideAcceptableRange Boolean   @default(false) @map("outside_acceptable_range")
   status                 String    @default("requested")
   revisionNumber         Int       @default(1) @map("revision_number")
+  /// The amount of the version before the current one; null for a first version.
+  previousAmount         Int?      @map("previous_amount")
   revisedAt              DateTime? @map("revised_at")
   selectedAt             DateTime? @map("selected_at")
   lockedAt               DateTime? @map("locked_at")
@@ -1080,6 +1073,7 @@ model OpsSupplierQuote {
 
   payableMilestones OpsSupplierPayableMilestone[]
   payoutRecords     OpsSupplierPayoutRecord[]
+  versions          OpsSupplierQuoteVersion[]
 
   @@index([eventId, status], map: "quotes_event_id_status_idx")
   @@index([eventId, requestId, status], map: "quotes_event_request_status_idx")
@@ -1087,6 +1081,26 @@ model OpsSupplierQuote {
   @@index([requestId], map: "quotes_request_id_idx")
   @@index([categoryId], map: "quotes_category_id_idx")
   @@map("quotes")
+  @@schema("commercial")
+}
+
+/// Every version of a supplier's quote: the first one and each update, oldest first. The quote row holds the latest.
+model OpsSupplierQuoteVersion {
+  id            String   @id
+  quoteId       String   @map("quote_id")
+  versionNumber Int      @map("version_number")
+  amount        Int
+  inclusions    Json     @default("[]")
+  paymentTerms  String   @default("") @map("payment_terms")
+  notes         String   @default("")
+  /// What PMCM asked for when this version answered its ask; null for a version the supplier sent on their own.
+  askedNote     String?  @map("asked_note")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  quote OpsSupplierQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([quoteId, versionNumber], map: "quote_versions_quote_version_key")
+  @@map("quote_versions")
   @@schema("commercial")
 }
 
@@ -1290,29 +1304,29 @@ model OpsPmcmPaymentQrImage {
 }
 
 model OpsSupplierPayoutRecord {
-  id               String   @id
-  eventId          String   @map("event_id")
-  milestoneId      String   @map("milestone_id")
-  requestId        String   @map("request_id")
-  quoteId          String   @map("quote_id")
-  supplierId       String   @map("supplier_id")
-  kind             String
-  amount           Int
-  paymentDate      DateTime @map("payment_date")
-  method           String
-  referenceNumber  String   @map("reference_number")
-  notes            String?
-  reversesRecordId String?  @map("reverses_record_id")
-  idempotencyKey   String?  @unique(map: "supplier_payout_records_idempotency_key") @map("idempotency_key")
-  payloadHash      String?  @map("payload_hash")
-  recordedBy       String   @map("recorded_by")
-  recordedAt       DateTime @default(now()) @map("recorded_at")
+  id                      String    @id
+  eventId                 String    @map("event_id")
+  milestoneId             String    @map("milestone_id")
+  requestId               String    @map("request_id")
+  quoteId                 String    @map("quote_id")
+  supplierId              String    @map("supplier_id")
+  kind                    String
+  amount                  Int
+  paymentDate             DateTime  @map("payment_date")
+  method                  String
+  referenceNumber         String    @map("reference_number")
+  notes                   String?
+  reversesRecordId        String?   @map("reverses_record_id")
+  idempotencyKey          String?   @unique(map: "supplier_payout_records_idempotency_key") @map("idempotency_key")
+  payloadHash             String?   @map("payload_hash")
+  recordedBy              String    @map("recorded_by")
+  recordedAt              DateTime  @default(now()) @map("recorded_at")
   /// The supplier confirmed the money reached them.
-  receivedAt       DateTime? @map("received_at")
-  receivedBy       String?   @map("received_by")
+  receivedAt              DateTime? @map("received_at")
+  receivedBy              String?   @map("received_by")
   /// The supplier's official receipt for this payout, a stored supplier document.
-  officialReceiptObjectId String? @map("official_receipt_object_id")
-  officialReceiptFileName String? @map("official_receipt_file_name")
+  officialReceiptObjectId String?   @map("official_receipt_object_id")
+  officialReceiptFileName String?   @map("official_receipt_file_name")
 
   milestone      OpsSupplierPayableMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
   request        OpsSupplierQuoteRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -1336,8 +1350,12 @@ model OpsConformeExecution {
   inquiryId       String    @map("inquiry_id")
   eventId         String?   @map("event_id")
   templateVersion Int       @map("template_version")
+  /// What PMCM chose when preparing this version (VAT and notes), as canonical JSON.
   templateContent String    @map("template_content")
   templateSha256  String    @map("template_sha256")
+  /// The conforme as signed, validated by `conformeDocumentSchema` in @prism/types.
+  document        Json
+  /// The canonical text of `document`; its SHA-256 is what both parties sign.
   documentContent String    @map("document_content")
   documentSha256  String    @map("document_sha256")
   status          String    @default("awaiting_client")
@@ -1363,6 +1381,14 @@ model OpsConformeSignature {
   actorEmail         String?  @map("actor_email")
   consentTextVersion String   @map("consent_text_version")
   consentText        String   @map("consent_text")
+  /// The signature as drawn or typed (`signatureMarkSchema`); null for an acknowledgment recorded before signatures.
+  mark               Json?
+  /// PMCM's title on "Approved by", or the client representative's designation.
+  title              String?
+  /// PMCM's phone on "Approved by".
+  phone              String?
+  /// The client's company address on the conforme page.
+  companyAddress     String?  @map("company_address")
   signedAt           DateTime @default(now()) @map("signed_at")
   ipHash             String?  @map("ip_hash")
   userAgentHash      String?  @map("user_agent_hash")
@@ -1381,8 +1407,12 @@ model OpsAddendumConformeExecution {
   eventId         String    @map("event_id")
   versionNumber   Int       @map("version_number")
   snapshot        Json
+  /// The addendum as signed, validated by `addendumConformeDocumentSchema` in @prism/types.
+  document        Json
+  /// The canonical text of `document`; its SHA-256 is what both parties sign.
   documentContent String    @map("document_content")
   documentSha256  String    @map("document_sha256")
+  /// PMCM signs when it sends the addendum, so a version waits only for the client.
   status          String    @default("awaiting_client")
   billingSourceId String?   @map("billing_source_id")
   createdAt       DateTime  @default(now()) @map("created_at")
@@ -1406,6 +1436,12 @@ model OpsAddendumConformeSignature {
   actorEmail         String?  @map("actor_email")
   consentTextVersion String   @map("consent_text_version")
   consentText        String   @map("consent_text")
+  /// The signature as drawn or typed (`signatureMarkSchema`); null for an acknowledgment recorded before signatures.
+  mark               Json?
+  /// PMCM's title on "Approved by", or the client representative's designation.
+  title              String?
+  phone              String?
+  companyAddress     String?  @map("company_address")
   signedAt           DateTime @default(now()) @map("signed_at")
   ipHash             String?  @map("ip_hash")
   userAgentHash      String?  @map("user_agent_hash")
@@ -1418,7 +1454,7 @@ model OpsAddendumConformeSignature {
   @@schema("event_lifecycle")
 }
 
-// FR-61: a proposal presentation meeting; PMCM offers slots, the client picks one, and attendance is recorded.
+// FR-61: a proposal presentation meeting; PMCM offers slots with a pasted link, the client picks one, and attendance is recorded.
 model OpsPresentationMeeting {
   id            String    @id
   eventId       String    @map("event_id")
@@ -1427,8 +1463,6 @@ model OpsPresentationMeeting {
   chosenStartAt DateTime? @map("chosen_start_at")
   chosenEndAt   DateTime? @map("chosen_end_at")
   meetingLink   String?   @map("meeting_link")
-  createZoomMeeting Boolean @default(false) @map("create_zoom_meeting")
-  zoomMeetingId String?   @map("zoom_meeting_id")
   status        String    @default("proposed")
   createdBy     String    @map("created_by")
   createdAt     DateTime  @default(now()) @map("created_at")
@@ -1766,7 +1800,6 @@ model OpsSupplierApplication {
   serviceInclusions        String    @default("") @map("service_inclusions")
   certifications           String    @default("")
   priceRange               String    @default("") @map("price_range")
-  bniMember                Boolean   @default(false) @map("bni_member")
   portfolioUrl             String    @default("") @map("portfolio_url")
   additionalNotes          String    @default("") @map("additional_notes")
   status                   String    @default("pending")
@@ -2100,19 +2133,19 @@ model OpsEventHandoff {
 }
 
 model OpsEventEodReport {
-  id               String   @id
-  eventId          String   @map("event_id")
-  dayId            String   @map("day_id")
-  authoredBy       String   @map("authored_by")
-  authoredByRole   String   @map("authored_by_role")
-  progress         Json     @default("[]")
-  issues           Json     @default("[]")
-  risksForTomorrow Json     @default("[]") @map("risks_for_tomorrow")
-  submittedAt      DateTime @map("submitted_at")
+  id                       String    @id
+  eventId                  String    @map("event_id")
+  dayId                    String    @map("day_id")
+  authoredBy               String    @map("authored_by")
+  authoredByRole           String    @map("authored_by_role")
+  progress                 Json      @default("[]")
+  issues                   Json      @default("[]")
+  risksForTomorrow         Json      @default("[]") @map("risks_for_tomorrow")
+  submittedAt              DateTime  @map("submitted_at")
   incompleteTasksFlaggedAt DateTime? @map("incomplete_tasks_flagged_at")
   incompleteTasksFlaggedBy String?   @map("incomplete_tasks_flagged_by")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+  createdAt                DateTime  @default(now()) @map("created_at")
+  updatedAt                DateTime  @default(now()) @updatedAt @map("updated_at")
 
   day     OpsEventScheduleDay @relation(fields: [dayId, eventId], references: [id, eventId], onDelete: Restrict, map: "event_eod_reports_day_event_fkey")
   replies OpsEventEodReply[]
@@ -2469,45 +2502,45 @@ model OpsBillingSource {
 }
 
 model OpsBillingStatement {
-  id              String    @id
-  eventId         String    @map("event_id")
-  sourceId        String?   @map("source_id")
-  number          String    @unique(map: "billing_statements_number_key")
-  clientName      String    @default("") @map("client_name")
-  clientContact   String    @default("") @map("client_contact")
-  eventName       String    @default("") @map("event_name")
-  eventDate       DateTime? @map("event_date")
-  lineItems       Json      @default("[]") @map("line_items")
-  paymentSchedule Json      @default("[]") @map("payment_schedule")
-  paymentMethods  Json      @default("[]") @map("payment_methods")
+  id                     String    @id
+  eventId                String    @map("event_id")
+  sourceId               String?   @map("source_id")
+  number                 String    @unique(map: "billing_statements_number_key")
+  clientName             String    @default("") @map("client_name")
+  clientContact          String    @default("") @map("client_contact")
+  eventName              String    @default("") @map("event_name")
+  eventDate              DateTime? @map("event_date")
+  lineItems              Json      @default("[]") @map("line_items")
+  paymentSchedule        Json      @default("[]") @map("payment_schedule")
+  paymentMethods         Json      @default("[]") @map("payment_methods")
   /// The revision of PMCM's payment details the statement was issued with; null before payment details existed.
-  paymentDetailsRevision Int? @map("payment_details_revision")
-  totalAmount     Int       @map("total_amount")
-  documentId      String?   @map("document_id")
-  pdfUrl          String    @default("") @map("pdf_url")
-  storageKey      String    @default("") @map("storage_key")
-  storageObjectId String?   @map("storage_object_id")
-  storageState    String    @default("pending") @map("storage_state")
-  idempotencyKey  String?   @unique(map: "billing_statements_idempotency_key_key") @map("idempotency_key")
-  payloadHash     String?   @map("payload_hash")
-  status          String    @default("issued")
-  sentAt          DateTime? @map("sent_at")
-  generatedAt     DateTime  @default(now()) @map("generated_at")
-  supersedesStatementId String? @map("supersedes_statement_id")
+  paymentDetailsRevision Int?      @map("payment_details_revision")
+  totalAmount            Int       @map("total_amount")
+  documentId             String?   @map("document_id")
+  pdfUrl                 String    @default("") @map("pdf_url")
+  storageKey             String    @default("") @map("storage_key")
+  storageObjectId        String?   @map("storage_object_id")
+  storageState           String    @default("pending") @map("storage_state")
+  idempotencyKey         String?   @unique(map: "billing_statements_idempotency_key_key") @map("idempotency_key")
+  payloadHash            String?   @map("payload_hash")
+  status                 String    @default("issued")
+  sentAt                 DateTime? @map("sent_at")
+  generatedAt            DateTime  @default(now()) @map("generated_at")
+  supersedesStatementId  String?   @map("supersedes_statement_id")
 
-  source OpsBillingSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  supersedes OpsBillingStatement? @relation("BillingStatementRevisions", fields: [supersedesStatementId, eventId], references: [id, eventId], onDelete: Restrict, map: "billing_statements_supersedes_statement_event_fkey")
-  revisions OpsBillingStatement[] @relation("BillingStatementRevisions")
+  source            OpsBillingSource?     @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  supersedes        OpsBillingStatement?  @relation("BillingStatementRevisions", fields: [supersedesStatementId, eventId], references: [id, eventId], onDelete: Restrict, map: "billing_statements_supersedes_statement_event_fkey")
+  revisions         OpsBillingStatement[] @relation("BillingStatementRevisions")
   paymentMilestones OpsPaymentMilestone[]
 
-  corrections OpsBillingCorrection[] @relation("BillingCorrectionOriginalStatement")
+  corrections            OpsBillingCorrection[] @relation("BillingCorrectionOriginalStatement")
   replacementCorrections OpsBillingCorrection[] @relation("BillingCorrectionReplacementStatement")
-  disputes    OpsBillingDispute[]
+  disputes               OpsBillingDispute[]
 
   @@unique([id, eventId], map: "billing_statements_id_event_id_key")
+  @@unique([supersedesStatementId], map: "billing_statements_supersedes_statement_id_key")
   @@index([eventId, generatedAt], map: "billing_statements_event_id_generated_at_idx")
   @@index([sourceId], map: "billing_statements_source_id_idx")
-  @@unique([supersedesStatementId], map: "billing_statements_supersedes_statement_id_key")
   @@map("billing_statements")
   @@schema("commercial")
 }
@@ -2521,22 +2554,22 @@ model OpsBillingStatementSequence {
 }
 
 model OpsPaymentMilestone {
-  id               String   @id
-  eventId          String   @map("event_id")
+  id               String    @id
+  eventId          String    @map("event_id")
   label            String
-  percentage       Int      @default(50)
+  percentage       Int       @default(50)
   amount           Int
-  amountPaid       Int      @default(0) @map("amount_paid")
-  creditApplied    Int      @default(0) @map("credit_applied")
-  remainingBalance Int      @default(0) @map("remaining_balance")
-  dueDate          DateTime @map("due_date")
-  status           String   @default("pending")
-  statementId      String?  @map("statement_id")
+  amountPaid       Int       @default(0) @map("amount_paid")
+  creditApplied    Int       @default(0) @map("credit_applied")
+  remainingBalance Int       @default(0) @map("remaining_balance")
+  dueDate          DateTime  @map("due_date")
+  status           String    @default("pending")
+  statementId      String?   @map("statement_id")
   supersededAt     DateTime? @map("superseded_at")
-  createdAt        DateTime @default(now()) @map("created_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
 
-  records  OpsPaymentRecord[]
-  disputes OpsBillingDispute[]
+  records   OpsPaymentRecord[]
+  disputes  OpsBillingDispute[]
   statement OpsBillingStatement? @relation(fields: [statementId, eventId], references: [id, eventId], onDelete: Restrict, map: "payment_milestones_statement_event_fkey")
 
   @@unique([id, eventId], map: "payment_milestones_id_event_id_key")
@@ -2548,27 +2581,27 @@ model OpsPaymentMilestone {
 }
 
 model OpsPaymentRecord {
-  id              String   @id
-  eventId         String   @map("event_id")
-  milestoneId     String   @map("milestone_id")
-  amountReceived  Int      @map("amount_received")
-  paymentDate     DateTime @map("payment_date")
-  paymentMethod   String   @map("payment_method")
-  referenceNumber String   @default("") @map("reference_number")
-  idempotencyKey  String?  @unique(map: "payment_records_idempotency_key_key") @map("idempotency_key")
-  payloadHash     String?  @map("payload_hash")
-  recordedAt      DateTime @default(now()) @map("recorded_at")
+  id               String   @id
+  eventId          String   @map("event_id")
+  milestoneId      String   @map("milestone_id")
+  amountReceived   Int      @map("amount_received")
+  paymentDate      DateTime @map("payment_date")
+  paymentMethod    String   @map("payment_method")
+  referenceNumber  String   @default("") @map("reference_number")
+  idempotencyKey   String?  @unique(map: "payment_records_idempotency_key_key") @map("idempotency_key")
+  payloadHash      String?  @map("payload_hash")
+  recordedAt       DateTime @default(now()) @map("recorded_at")
   /// The receipt this applied amount came from. Null only for records that predate the receipt ledger.
-  receiptId       String?  @map("receipt_id")
+  receiptId        String?  @map("receipt_id")
   /// Set on a reversal: the record it undoes. A reversal carries a negative amount, so every sum over records stays correct.
-  reversesRecordId String? @unique(map: "payment_records_reverses_record_id_key") @map("reverses_record_id")
-  reversalReason  String?  @map("reversal_reason")
-  recordedBy      String?  @map("recorded_by")
+  reversesRecordId String?  @unique(map: "payment_records_reverses_record_id_key") @map("reverses_record_id")
+  reversalReason   String?  @map("reversal_reason")
+  recordedBy       String?  @map("recorded_by")
 
-  milestone OpsPaymentMilestone @relation(fields: [milestoneId, eventId], references: [id, eventId], onDelete: Restrict, map: "payment_records_milestone_event_fkey")
-  receipt   OpsPaymentReceipt?  @relation(fields: [receiptId], references: [id], onDelete: Restrict, map: "payment_records_receipt_fkey")
-  reverses  OpsPaymentRecord?   @relation("PaymentRecordReversal", fields: [reversesRecordId], references: [id], onDelete: Restrict, map: "payment_records_reverses_record_fkey")
-  reversedBy OpsPaymentRecord?  @relation("PaymentRecordReversal")
+  milestone  OpsPaymentMilestone @relation(fields: [milestoneId, eventId], references: [id, eventId], onDelete: Restrict, map: "payment_records_milestone_event_fkey")
+  receipt    OpsPaymentReceipt?  @relation(fields: [receiptId], references: [id], onDelete: Restrict, map: "payment_records_receipt_fkey")
+  reverses   OpsPaymentRecord?   @relation("PaymentRecordReversal", fields: [reversesRecordId], references: [id], onDelete: Restrict, map: "payment_records_reverses_record_fkey")
+  reversedBy OpsPaymentRecord?   @relation("PaymentRecordReversal")
 
   @@index([eventId, recordedAt], map: "payment_records_event_id_recorded_at_idx")
   @@index([milestoneId, recordedAt], map: "payment_records_milestone_id_recorded_at_idx")
@@ -2618,9 +2651,9 @@ model OpsPaymentReceipt {
   records OpsPaymentRecord[]
   refunds OpsPaymentRefund[]
 
+  @@unique([method, referenceKey], map: "payment_receipts_method_reference_key_key")
   @@index([status, receivedDate], map: "payment_receipts_status_received_date_idx")
   @@index([eventId, receivedDate], map: "payment_receipts_event_id_received_date_idx")
-  @@unique([method, referenceKey], map: "payment_receipts_method_reference_key_key")
   @@map("payment_receipts")
   @@schema("commercial")
 }
@@ -2648,24 +2681,24 @@ model OpsPaymentRefund {
 }
 
 model OpsBillingCorrection {
-  id                   String    @id
-  eventId              String    @map("event_id")
-  statementId          String    @map("statement_id")
-  reason               String
-  severity             String
-  correctedTotalAmount Int?      @map("corrected_total_amount")
-  status               String    @default("pending")
-  requestedBy          String    @map("requested_by")
-  requestedById        String?   @map("requested_by_id")
-  resolvedBy           String?   @map("resolved_by")
-  resolutionNotes      String?   @map("resolution_notes")
-  idempotencyKey       String    @unique(map: "billing_corrections_idempotency_key_key") @map("idempotency_key")
-  payloadHash          String    @map("payload_hash")
-  createdAt            DateTime  @default(now()) @map("created_at")
-  resolvedAt           DateTime? @map("resolved_at")
-  replacementStatementId String?  @unique(map: "billing_corrections_replacement_statement_id_key") @map("replacement_statement_id")
+  id                     String    @id
+  eventId                String    @map("event_id")
+  statementId            String    @map("statement_id")
+  reason                 String
+  severity               String
+  correctedTotalAmount   Int?      @map("corrected_total_amount")
+  status                 String    @default("pending")
+  requestedBy            String    @map("requested_by")
+  requestedById          String?   @map("requested_by_id")
+  resolvedBy             String?   @map("resolved_by")
+  resolutionNotes        String?   @map("resolution_notes")
+  idempotencyKey         String    @unique(map: "billing_corrections_idempotency_key_key") @map("idempotency_key")
+  payloadHash            String    @map("payload_hash")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  resolvedAt             DateTime? @map("resolved_at")
+  replacementStatementId String?   @unique(map: "billing_corrections_replacement_statement_id_key") @map("replacement_statement_id")
 
-  statement OpsBillingStatement @relation("BillingCorrectionOriginalStatement", fields: [statementId, eventId], references: [id, eventId], onDelete: Restrict, map: "billing_corrections_statement_event_fkey")
+  statement            OpsBillingStatement  @relation("BillingCorrectionOriginalStatement", fields: [statementId, eventId], references: [id, eventId], onDelete: Restrict, map: "billing_corrections_statement_event_fkey")
   replacementStatement OpsBillingStatement? @relation("BillingCorrectionReplacementStatement", fields: [replacementStatementId, eventId], references: [id, eventId], onDelete: Restrict, map: "billing_corrections_replacement_statement_event_fkey")
 
   @@index([eventId, status], map: "billing_corrections_event_id_status_idx")
@@ -2700,11 +2733,15 @@ model OpsBillingDispute {
   @@schema("commercial")
 }
 
+/// UAT CON-4: an extra charge after the event. pending and waived items go on the next post-event addendum; the client's
+/// signature on it bills the pending ones (billed).
 model OpsAdditionalBilling {
   id              String    @id
   eventId         String    @map("event_id")
-  urgentIssueId   String    @map("urgent_issue_id")
+  urgentIssueId   String?   @map("urgent_issue_id")
+  /// The billing source it was issued against before post-event addenda; new charges are billed by their addendum.
   billingSourceId String?   @map("billing_source_id")
+  addendumId      String?   @map("addendum_id")
   description     String
   amount          Int
   status          String
@@ -2716,12 +2753,40 @@ model OpsAdditionalBilling {
   createdAt       DateTime  @default(now()) @map("created_at")
   waivedAt        DateTime? @map("waived_at")
 
-  billingSource OpsBillingSource? @relation(fields: [billingSourceId], references: [id], onDelete: Restrict, map: "additional_billings_billing_source_fkey")
+  billingSource OpsBillingSource?     @relation(fields: [billingSourceId], references: [id], onDelete: Restrict, map: "additional_billings_billing_source_fkey")
+  addendum      OpsPostEventAddendum? @relation(fields: [addendumId], references: [id], onDelete: SetNull)
 
   @@index([eventId, status], map: "additional_billings_event_id_status_idx")
+  @@index([addendumId], map: "additional_billings_addendum_id_idx")
   @@index([urgentIssueId], map: "additional_billings_urgent_issue_id_idx")
   @@index([billingSourceId], map: "additional_billings_billing_source_id_idx")
   @@map("additional_billings")
+  @@schema("commercial")
+}
+
+/// UAT CON-4: the extra charges and waivers after the event on one addendum to the conforme. PMCM signs it when sending
+/// it; the client's signature completes it and issues the supplementary billing statement.
+model OpsPostEventAddendum {
+  id              String    @id
+  eventId         String    @map("event_id")
+  versionNumber   Int       @map("version_number")
+  /// awaiting_client, completed, or withdrawn (replaced by a newer version before the client signed).
+  status          String    @default("awaiting_client")
+  /// Validated by `addendumDocumentSchema` in @prism/types.
+  document        Json
+  documentContent String    @map("document_content")
+  documentSha256  String    @map("document_sha256")
+  /// The PMCM and client signatures, as `conformeSignatureSchema` rows with the signer's account id.
+  signatures      Json      @default("[]")
+  billingSourceId String?   @map("billing_source_id")
+  statementId     String?   @map("statement_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  completedAt     DateTime? @map("completed_at")
+
+  charges OpsAdditionalBilling[]
+
+  @@unique([eventId, versionNumber], map: "post_event_addenda_event_version_key")
+  @@map("post_event_addenda")
   @@schema("commercial")
 }
 
@@ -2792,22 +2857,30 @@ model OpsLogisticsCompletion {
 /// PMCM-managed file requirement: a custom requirement, or an override of a
 /// derived matrix item (owner, visibility, required state, due date).
 model OpsFileRequirement {
-  id             String    @id
-  eventId        String    @map("event_id")
-  key            String
-  label          String
-  ownerRole      String    @map("owner_role")
-  visibleToRoles String[]  @default([]) @map("visible_to_roles")
-  targetSupplierIds String[] @default([]) @map("target_supplier_ids")
-  required       Boolean   @default(true)
-  dueAt          DateTime? @map("due_at")
-  sourceWorkflow String    @map("source_workflow")
-  isCustom       Boolean   @default(false) @map("is_custom")
-  notes          String?
-  revision       Int       @default(1)
-  updatedBy      String    @map("updated_by")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+  id                String    @id
+  eventId           String    @map("event_id")
+  key               String
+  label             String
+  ownerRole         String    @map("owner_role")
+  visibleToRoles    String[]  @default([]) @map("visible_to_roles")
+  targetSupplierIds String[]  @default([]) @map("target_supplier_ids")
+  required          Boolean   @default(true)
+  dueAt             DateTime? @map("due_at")
+  sourceWorkflow    String    @map("source_workflow")
+  isCustom          Boolean   @default(false) @map("is_custom")
+  notes             String?
+  /// What the sender should send, shown to them; `notes` stays PMCM-only.
+  instructions      String?
+  /// The event type whose file checklist added this request; null when PMCM asked by hand.
+  fromChecklist     String?   @map("from_checklist")
+  /// Due this many days before the event; the due date moves when the event is postponed. Null for a fixed date.
+  dueOffsetDays     Int?      @map("due_offset_days")
+  /// Who has been told about the request: "client", "coordinator" or "supplier:<id>".
+  announcedTo       String[]  @default([]) @map("announced_to")
+  revision          Int       @default(1)
+  updatedBy         String    @map("updated_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at")
 
   event OpsEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
@@ -2818,13 +2891,13 @@ model OpsFileRequirement {
 }
 
 model OpsFileRequirementTemplate {
-  id          String   @id
-  eventType   String   @unique(map: "file_requirement_templates_event_type_key") @map("event_type")
+  id           String   @id
+  eventType    String   @unique(map: "file_requirement_templates_event_type_key") @map("event_type")
   requirements Json
-  revision    Int      @default(1)
-  updatedBy   String   @map("updated_by")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+  revision     Int      @default(1)
+  updatedBy    String   @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("file_requirement_templates")
   @@schema("event_lifecycle")
@@ -3034,23 +3107,23 @@ model OpsNotificationLog {
 
 /// A provider attempt for one resolved recipient of an outbox notification.
 model OpsNotificationDelivery {
-  id               String   @id
-  notificationId   String   @map("notification_id")
-  recipient        String
-  status           String   @default("pending")
-  attempts         Int      @default(0)
-  providerReceipt  String?  @map("provider_receipt")
-  failureReason    String?  @map("failure_reason")
-  acceptedAt       DateTime? @map("accepted_at")
-  readAt           DateTime? @map("read_at")
-  acknowledgedAt   DateTime? @map("acknowledged_at")
-  providerOutcome  String? @map("provider_outcome")
+  id                  String    @id
+  notificationId      String    @map("notification_id")
+  recipient           String
+  status              String    @default("pending")
+  attempts            Int       @default(0)
+  providerReceipt     String?   @map("provider_receipt")
+  failureReason       String?   @map("failure_reason")
+  acceptedAt          DateTime? @map("accepted_at")
+  readAt              DateTime? @map("read_at")
+  acknowledgedAt      DateTime? @map("acknowledged_at")
+  providerOutcome     String?   @map("provider_outcome")
   acknowledgmentDueAt DateTime? @map("acknowledgment_due_at")
-  escalatedAt DateTime? @map("escalated_at")
+  escalatedAt         DateTime? @map("escalated_at")
   /// Set when a recipient still unacknowledged after the first escalation was chased once more (PMCM and the event's coordinators).
-  secondEscalatedAt DateTime? @map("second_escalated_at")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at")
+  secondEscalatedAt   DateTime? @map("second_escalated_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
 
   notification OpsNotificationLog @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
@@ -3065,9 +3138,10 @@ model OpsNotificationDelivery {
 }
 
 model OpsNotificationProviderOutcome {
-  receipt String @id
-  outcome String
+  receipt   String   @id
+  outcome   String
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
   @@index([updatedAt], map: "notification_provider_outcomes_updated_idx")
   @@map("notification_provider_outcomes")
   @@schema("platform_ops")
@@ -3459,6 +3533,8 @@ model OpsCommunicationThread {
   id        String   @id
   eventId   String   @map("event_id")
   subject   String
+  /// A conversation the system keeps for one purpose of an event, such as "proposal"; null for ordinary conversations.
+  topic     String?
   status    String   @default("open")
   createdBy String   @map("created_by")
   createdAt DateTime @default(now()) @map("created_at")
@@ -3467,6 +3543,7 @@ model OpsCommunicationThread {
   participants OpsCommunicationParticipant[]
   messages     OpsCommunicationMessage[]
 
+  @@unique([eventId, topic], map: "communication_threads_event_id_topic_key")
   @@index([eventId, updatedAt], map: "communication_threads_event_id_updated_at_idx")
   @@map("communication_threads")
   @@schema("commercial")
@@ -3501,7 +3578,7 @@ model OpsCommunicationMessage {
   idempotencyKey String   @map("idempotency_key")
   createdAt      DateTime @default(now()) @map("created_at")
 
-  thread      OpsCommunicationThread            @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  thread      OpsCommunicationThread              @relation(fields: [threadId], references: [id], onDelete: Cascade)
   attachments OpsCommunicationMessageAttachment[]
 
   @@unique([threadId, idempotencyKey], map: "communication_messages_thread_id_idempotency_key_key")

@@ -35,7 +35,7 @@ export function GuestFeedbackQr({ accessCode }: { accessCode: string | null | un
       </CardHeader>
       <CardContent>
         <FieldGroup className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
-          <div className="rounded-md border border-border bg-white p-3">
+          <div className="border-t border-border pt-3">
             <QRCodeSVG value={link} size={160} aria-label="Guest feedback QR code" />
           </div>
           <div className="grid min-w-0 content-start gap-3 text-sm">

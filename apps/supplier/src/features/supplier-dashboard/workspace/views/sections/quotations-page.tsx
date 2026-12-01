@@ -6,7 +6,7 @@ import { ArrowRight, BadgeCheck, CircleSlash, FileText, Send, type LucideIcon } 
 import { Button } from "@prism/ui/components/button";
 import { Card, CardContent } from "@prism/ui/components/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { DetailsPanel, OverlaySection } from "@prism/ui/overlay";
 import { PrismListRow, type PrismListTone } from "@prism/ui/action-list";
 import { PrismSection, PrismStatRow } from "@prism/ui/page-blocks";
 import { formatMoney } from "../../model/supplier-workspace-rules";
@@ -84,32 +84,30 @@ export function QuotationsPage({ workspace, readinessBoard }: { workspace: Suppl
         </ul>
       </PrismSection>
 
-      <Sheet open={openRow !== null} onOpenChange={(open) => { if (!open) setOpenQuoteId(null); }}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-          {openRow ? (
-            <>
-              <SheetHeader>
-                <SheetTitle className="break-words">{openRow.eventName}</SheetTitle>
-                <SheetDescription>{openRow.quote.category} · {OUTCOME_LOOK[quoteOutcome(openRow.quote, openRow.request)].label} · sent {formatPortalDate(openRow.quote.createdAt)}</SheetDescription>
-              </SheetHeader>
-              <div className="grid gap-5 px-4 pb-6">
-                {openRow.request?.message ? (
-                  <section aria-label="What PMCM asked for" className="rounded-lg bg-muted/50 px-3 py-2.5 text-sm">
-                    <p className="text-xs text-muted-foreground">What PMCM asked for</p>
-                    <p className="mt-0.5 whitespace-pre-wrap text-foreground">{openRow.request.message}</p>
-                  </section>
-                ) : null}
-                <QuoteReadOnly quote={openRow.quote} />
-                {openRow.outcome === "pending" && openRow.quote.requestId ? (
-                  <Button asChild variant="outline" className="w-fit">
-                    <Link href={supplierWorkTargetHref("requests", openRow.quote.requestId)}>Open the request<ArrowRight className="size-4" /></Link>
-                  </Button>
-                ) : null}
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+      <DetailsPanel icon={FileText}
+        open={openRow !== null}
+        onOpenChange={(open) => { if (!open) setOpenQuoteId(null); }}
+        title={openRow?.eventName ?? "Quote"}
+        description={openRow ? `${openRow.quote.category} · ${OUTCOME_LOOK[quoteOutcome(openRow.quote, openRow.request)].label} · sent ${formatPortalDate(openRow.quote.createdAt)}` : undefined}
+        footer={openRow && openRow.outcome === "pending" && openRow.quote.requestId ? (
+          <Button asChild variant="outline">
+            <Link href={supplierWorkTargetHref("requests", openRow.quote.requestId)}>Open the request<ArrowRight className="size-4" /></Link>
+          </Button>
+        ) : undefined}
+      >
+        {openRow ? (
+          <>
+            {openRow.request?.message ? (
+              <OverlaySection title="What PMCM asked for">
+                <p className="whitespace-pre-wrap text-sm text-foreground">{openRow.request.message}</p>
+              </OverlaySection>
+            ) : null}
+            <OverlaySection title={openRow.request?.message ? "Your quote" : undefined}>
+              <QuoteReadOnly quote={openRow.quote} />
+            </OverlaySection>
+          </>
+        ) : null}
+      </DetailsPanel>
     </div>
   );
 }

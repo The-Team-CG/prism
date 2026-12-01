@@ -8,8 +8,8 @@ import { RequestsPage } from "./requests-page";
 const render = (ui: ReactElement) => renderPlain(<PortalQueryProvider actorKey="ops@xperto.test">{ui}</PortalQueryProvider>);
 
 const request = (id: string, over: Record<string, unknown> = {}) => ({
-  id, eventId: `evt_${id}`, supplierName: "XPERTO", category: "Digital Registration", message: `Brief for ${id}`, accessToken: "t",
-  confidentialBid: false, status: "sent", createdAt: "2026-11-01T00:00:00.000Z", dueDate: "2026-11-28T09:00:00.000Z", ...over,
+  id, eventId: `evt_${id}`, supplierName: "XPERTO", category: "Digital Registration", message: `Brief for ${id}`,
+  confidentialBid: false, status: "submitted", createdAt: "2026-11-01T00:00:00.000Z", dueDate: "2026-11-28T09:00:00.000Z", ...over,
 });
 const quote = (requestId: string, over: Record<string, unknown> = {}) => ({
   id: `q_${requestId}`, eventId: `evt_${requestId}`, requestId, supplierName: "XPERTO", category: "Digital Registration", amount: 420000, inclusions: [],
@@ -56,15 +56,16 @@ describe("supplier requests as cards", () => {
     expect(within(toQuote).getByText("Due in 8 days")).toBeTruthy();
     expect(within(toQuote).getByRole("button", { name: "Prepare quote" })).toBeTruthy();
     const sent = section(/Sent to PMCM/);
-    expect(within(sent).getByText("1 revision left")).toBeTruthy();
+    expect(within(sent).getByText("You can update it until the deadline")).toBeTruthy();
     expect(within(sent).getByText("₱420,000")).toBeTruthy();
     expect(within(section(/^Closed/)).getByText("Not selected")).toBeTruthy();
   });
 
-  it("opens the request's brief and quote form in a panel, fills common terms in one tap, and sends the quote", () => {
+  it("opens the request's brief and quote form full screen, fills common terms in one tap, and sends the quote", () => {
     renderPage();
     fireEvent.click(within(section(/Needs your quote/)).getByRole("button", { name: "Prepare quote" }));
-    const panel = screen.getByRole("dialog", { name: "Harbor Bank Product Launch" });
+    const panel = screen.getByRole("dialog", { name: /quote$/ });
+    expect(within(panel).getByText(/Harbor Bank Product Launch/)).toBeTruthy();
     expect(within(panel).getByText("Brief for open")).toBeTruthy();
     expect(window.location.hash).toBe("#supplier-work-open");
     fireEvent.click(within(panel).getByRole("button", { name: "Full payment after the event" }));
@@ -77,7 +78,8 @@ describe("supplier requests as cards", () => {
   it("opens the request a work link names, as the Today page sends", () => {
     window.history.replaceState(null, "", "/dashboard/requests#supplier-work-sent");
     renderPage();
-    const panel = screen.getByRole("dialog", { name: "UAT Operations Supplier Booking" });
-    expect(within(panel).getByRole("button", { name: "Send revision to PMCM" })).toBeTruthy();
+    const panel = screen.getByRole("dialog", { name: /quote$/ });
+    expect(within(panel).getByText(/UAT Operations Supplier Booking/)).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Send update to PMCM" })).toBeTruthy();
   });
 });

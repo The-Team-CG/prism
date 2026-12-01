@@ -31,6 +31,8 @@ describe("client-dashboard navigation", () => {
     expect(activeNavItemId("home", false)).toBe("client-dashboard");
     expect(activeNavItemId("events", false)).toBe("my-events");
     expect(activeNavItemId("shared-floorplans", false)).toBe("my-events");
+    // A new event request and its drafts highlight Events, not Home.
+    expect(activeNavItemId("request", false)).toBe("my-events");
     expect(activeNavItemId("floorplan", true)).toBe("event-floorplan");
     expect(sidebarActiveItemId("floorplan", true)).toBe("my-events");
     expect(activeNavItemId("proposal", true)).toBe("event-proposal");

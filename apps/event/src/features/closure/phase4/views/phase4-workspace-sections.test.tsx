@@ -18,7 +18,7 @@ describe("Phase4CloseGatesSection", () => {
           missingKeys: ["documents", "billing"],
           gates: [
             { key: "documents", label: "Deliverables", passed: false, detail: "2 deliverables pending" },
-            { key: "billing", label: "Billing and payment schedule", passed: false, detail: "No approved statement" },
+            { key: "billing", label: "Billing and payments", passed: false, detail: "No approved statement" },
             { key: "logistics", label: "Logistics", passed: true, detail: "Returns verified" },
           ],
         }}

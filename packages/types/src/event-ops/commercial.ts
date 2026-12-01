@@ -14,7 +14,10 @@ export interface PrismSupplierQuote {
   acceptableMax?: number | null;
   outsideAcceptableRange: boolean;
   status: string;
+  /** The current version: 1 for the first quote, one more for each update. */
   revisionNumber?: number;
+  /** The amount of the version before this one, so PMCM sees what changed; null for a first version. */
+  previousAmount?: number | null;
   revisedAt?: string | null;
   selectedAt?: string | null;
   lockedAt?: string | null;
@@ -30,6 +33,7 @@ export interface PrismSupplierQuoteRoundComparison {
   status: string;
   bids: Array<{
     id: string;
+    requestId: string;
     supplierId?: string | null;
     supplierName: string;
     amount: number;
@@ -38,6 +42,8 @@ export interface PrismSupplierQuoteRoundComparison {
     notes: string;
     outsideAcceptableRange: boolean;
     status: string;
+    revisionNumber: number;
+    previousAmount: number | null;
   }>;
 }
 
@@ -45,21 +51,6 @@ export type PrismSupplierQuoteForSupplier = Omit<
   PrismSupplierQuote,
   "acceptableMin" | "acceptableMax" | "outsideAcceptableRange"
 >;
-
-export interface PrismSupplierQuoteRequestTokenDetail {
-  request: Pick<PrismSupplierQuoteRequest, 'id' | 'category' | 'status' | 'dueDate' | 'message'>;
-  quote: PrismSupplierQuoteForSupplier | null;
-  eventId: string;
-  eventName: string;
-  clientName: string | null;
-  eventDate: string | null;
-  /** Scale and requirements for pricing; shown on confidential bids too, since they identify no client. */
-  eventType: string;
-  guestCount: number | null;
-  /** Venue kind only; the venue name stays hidden on confidential bids. */
-  venueType: string | null;
-  serviceRequirements: string[];
-}
 
 export interface PrismSupplierSchedule {
   id: string;
@@ -92,9 +83,12 @@ export interface PrismSupplierQuoteRequest {
   category: string;
   message: string;
   dueDate?: string | null;
-  accessToken: string;
   confidentialBid: boolean;
   status: string;
+  /** What PMCM asked the supplier to change, while its ask for a revised quote is open. */
+  revisionNote?: string | null;
+  /** When that ask is due; the supplier's last quote stands after it. */
+  revisionDueAt?: string | null;
   assignmentStatus?: string;
   assignmentConfirmedAt?: string | null;
   readinessStatus?: string;
@@ -249,7 +243,6 @@ export interface PrismSupplierApplication {
   serviceInclusions: string;
   certifications: string;
   priceRange: string;
-  bniMember: boolean;
   portfolioUrl: string;
   additionalNotes: string;
   status: PrismSupplierApplicationStatus;

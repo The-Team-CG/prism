@@ -25,7 +25,7 @@ export function FamilyFeudAdjudicationQueue({
     <h4 className="font-bold">Review answers awaiting a score</h4>
     <p className="mt-1 text-xs text-muted-foreground">Choose the matching configured board answer to award its points, or choose No award. Points come from the saved board.</p>
     {answers.length ? <ul className="mt-3 grid gap-3">
-      {answers.map((submission) => <li key={submission.id} className="rounded-md border border-border p-3">
+      {answers.map((submission) => <li key={submission.id} className="border-t border-border pt-3">
         <p className="text-sm font-semibold">{submission.answer}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {answerBoard.map((boardAnswer) => <Button

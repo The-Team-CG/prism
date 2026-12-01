@@ -24,6 +24,8 @@ const threadFields = { id: true, eventId: true, subject: true, status: true, cre
 const readerRoles = [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client, OpsUserRole.Supplier, OpsUserRole.Coordinator];
 const ROLE_LABELS: Record<string, string> = { [OpsUserRole.PmcmAdmin]: 'PMCM', [OpsUserRole.System]: 'PMCM', [OpsUserRole.Client]: 'Client', [OpsUserRole.Supplier]: 'Supplier', [OpsUserRole.Coordinator]: 'Coordinator' };
 const PREVIEW_LENGTH = 140;
+/** The topic of the conversation each event keeps for its proposal. */
+const PROPOSAL_TOPIC = 'proposal';
 /** The only roles that may change who is in a conversation or whether it is closed. */
 const PMCM_ROLES: readonly string[] = [OpsUserRole.PmcmAdmin, OpsUserRole.System];
 
@@ -113,6 +115,40 @@ export class CommunicationService {
   }
 
   listEligibleParticipants(eventId: string, actor: ResolvedEventOpsActor) { return this.participants.listEligibleForEvent(eventId, actor); }
+
+  /**
+   * UAT 4.7: the one conversation where the client and PMCM talk about an event's proposal. It is created the first
+   * time either side opens it, and each opening adds whoever should be in it and is not yet: the PMCM admins and the
+   * event's client contacts. Someone PMCM removed is not added back.
+   */
+  async openProposalConversation(eventId: string, actor: ResolvedEventOpsActor): Promise<{ threadId: string }> {
+    await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client], 'proposal conversation', eventId);
+    const opener = await this.participants.resolveForEvent(actor.id ?? '', eventId);
+    const system = { id: 'system', name: 'P.R.I.S.M', role: OpsUserRole.System, explicit: true, verified: true } as ResolvedEventOpsActor;
+    const [admins, eligible] = await Promise.all([this.participants.listPmcmAdmins(), this.participants.listEligibleForEvent(eventId, system)]);
+    const members = new Map([opener, ...admins, ...eligible.filter((person) => person.role === OpsUserRole.Client)].map((person) => [person.id!, person]));
+    const threadId = await this.proposalThreadId(eventId, opener);
+    await this.prisma.opsCommunicationParticipant.createMany({
+      data: [...members.values()].map((member) => ({ id: `participant_${randomUUID()}`, threadId, actorId: member.id!, actorRole: member.role, actorEmail: member.email ?? null })),
+      skipDuplicates: true,
+    });
+    return { threadId };
+  }
+
+  private async proposalThreadId(eventId: string, opener: ResolvedEventOpsActor) {
+    const existing = await this.prisma.opsCommunicationThread.findUnique({ where: { eventId_topic: { eventId, topic: PROPOSAL_TOPIC } }, select: { id: true } });
+    if (existing) return existing.id;
+    try {
+      const thread = await this.prisma.opsCommunicationThread.create({ data: { id: `thread_${randomUUID()}`, eventId, subject: 'Proposal', topic: PROPOSAL_TOPIC, createdBy: opener.id! }, select: { id: true } });
+      await writeAudit(this.auditWriter, eventId, opener.name, `Created communication thread: ${thread.id}`, { actorRole: opener.role, actorEmail: opener.email, actionType: 'create', category: 'communication', affectedType: 'communication_thread', affectedId: thread.id, affectedLabel: 'Proposal' }, { prisma: this.prisma, actorId: opener.id, correlationId: `communication-thread:${thread.id}` });
+      return thread.id;
+    } catch (error) {
+      // Both sides opened it at once; the other request created it.
+      if ((error as { code?: string }).code !== 'P2002') throw error;
+      const created = await this.prisma.opsCommunicationThread.findUniqueOrThrow({ where: { eventId_topic: { eventId, topic: PROPOSAL_TOPIC } }, select: { id: true } });
+      return created.id;
+    }
+  }
 
   /** One page of the conversations in one event, most recent activity first, optionally filtered by status and search. */
   async listThreads(query: CommunicationThreadsQuery, actor: ResolvedEventOpsActor) {

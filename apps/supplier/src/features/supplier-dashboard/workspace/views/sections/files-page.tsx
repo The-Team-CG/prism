@@ -88,6 +88,7 @@ function NeededRow({ item, vm }: { item: SupplierNeededFile; vm: SupplierFileLib
       label={item.label}
       detail={neededDetail(item)}
       urgent={item.overdue || Boolean(item.reviewReason)}
+      instructions={item.instructions}
       note={item.reviewReason}
       drop={drop}
       actions={action}

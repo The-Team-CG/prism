@@ -210,7 +210,8 @@ export function findClientEventNavItem(id: string) {
 export const PORTAL_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, string>> = {
   home: "client-dashboard",
   "shared-floorplans": "my-events",
-  request: "client-dashboard",
+  // A new event request, and the drafts of one, belong with the events.
+  request: "my-events",
   events: "my-events",
   calendar: "calendar",
   files: "files",

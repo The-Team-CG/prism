@@ -23,8 +23,6 @@ export const PUBLIC_RATE_LIMITS = {
   publicSubmission: { limit: 10, ttl: MINUTE_MS },
   /** FR-50: inquiry draft autosave and the submitter's edit link. */
   inquiryDraft: { limit: 40, ttl: MINUTE_MS },
-  /** Supplier quote-request token links (read, submit, revise). */
-  quoteRequestToken: { limit: 60, ttl: MINUTE_MS },
 } as const;
 
 export type PublicRateLimitPolicy = keyof typeof PUBLIC_RATE_LIMITS;

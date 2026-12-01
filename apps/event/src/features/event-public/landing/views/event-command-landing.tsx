@@ -2,7 +2,7 @@
 
 import { portalHref } from "@prism/ui/portal-path";
 
-import { FormEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   ArchiveRestore,
@@ -10,20 +10,14 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileCheck2,
-  KeyRound,
   LayoutGrid,
   Radio,
   ShieldCheck,
 } from "lucide-react";
 import { PrismBrandLogo } from "@prism/ui";
 
-import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Badge } from "@prism/ui/components/badge";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@prism/ui/components/dialog";
-import { Input } from "@prism/ui/components/input";
-import type { EventSession } from "@/app/lib/session";
-import { useEventCommandLandingViewModel } from "../view-models/use-event-command-landing-view-model";
 
 function cx(...classes: Array<string | false | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -185,14 +179,8 @@ function EventCommandMock() {
   );
 }
 
-export function EventCommandLanding({ onSignedIn }: { onSignedIn: (session: EventSession) => void }) {
-  const vm = useEventCommandLandingViewModel({ onSignedIn });
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await vm.submit();
-  }
-
+/** The public page of the PMCM portal; its Sign in buttons go to the shared sign-in page. */
+export function EventCommandLanding() {
   return (
     <main className="h-full overflow-y-auto bg-background text-foreground">
       <section className="relative min-h-screen overflow-hidden border-b border-primary/10 px-5 py-5 sm:px-8 lg:px-10">
@@ -440,39 +428,6 @@ export function EventCommandLanding({ onSignedIn }: { onSignedIn: (session: Even
           <Button asChild className="h-11 rounded-md font-black"><a href={portalHref("/sign-in")}>Sign in</a></Button>
         </div>
       </footer>
-
-      {vm.accessOpen && (
-        <Dialog open onOpenChange={(open) => { if (!open) vm.setAccessOpen(false); }}>
-          <DialogContent className="max-w-md border-0 bg-transparent p-0 shadow-none" showCloseButton={false}>
-            <DialogTitle className="sr-only">Sign in</DialogTitle>
-            <DialogDescription className="sr-only">Use an approved PMCM or coordinator account.</DialogDescription>
-          <section id="event-sign-in" className="w-full rounded-lg border border-border bg-card p-5 text-foreground shadow-[0_28px_90px_rgba(0,0,0,0.28)]">
-            <form onSubmit={submit}>
-              <div className="flex items-start justify-between gap-4">
-                <span className="grid size-11 place-items-center rounded-md bg-secondary text-primary">
-                  <KeyRound className="size-5" />
-                </span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => vm.setAccessOpen(false)} className="rounded-md font-black">Close</Button>
-              </div>
-              <h2 className="mt-4 text-2xl font-black text-foreground">Sign in</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">Use an approved PMCM or coordinator account.</p>
-              <div className="mt-5 flex flex-col gap-3">
-                <Input value={vm.email} onChange={(ev) => vm.setEmail(ev.target.value)} className="h-11" placeholder="Email" />
-                <Input value={vm.password} onChange={(ev) => vm.setPassword(ev.target.value)} type="password" className="h-11" placeholder="Password" />
-                {vm.error && (
-                  <Alert variant="destructive" className="rounded-md">
-                    <AlertDescription>{vm.error}</AlertDescription>
-                  </Alert>
-                )}
-                <Button disabled={vm.busy} className="h-11 w-full rounded-md font-black">
-                  {vm.busy ? "Signing in..." : "Sign in"} <ArrowRight className="size-4" />
-                </Button>
-              </div>
-            </form>
-          </section>
-          </DialogContent>
-        </Dialog>
-      )}
     </main>
   );
 }

@@ -41,6 +41,7 @@ import { coordinatorMobileBar, CoordinatorPhoneTitle, PageStatusLine, ReportIssu
 import { issuesSummary, tasksSummary } from "../model/coordinator-shift";
 import { CoordinatorAssignmentsPage } from "./sections/coordinator-assignments-page";
 import { AccountNotificationsView } from "@/features/account-notifications/views/account-notifications-view";
+import { CoordinatorTwoStepSuggestion } from "@/features/account";
 
 type CoordinatorVm = ReturnType<typeof useCoordinatorViewModel>;
 type NavigateTo = (view: CoordinatorViewId) => void;
@@ -159,7 +160,7 @@ function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }:
     );
     case "registration": return <CoordinatorRegistrationSection vm={vm} />;
     case "games": return <EventGamesHostView key={vm.event.id} eventId={vm.event.id} role={session.role} eventStatus={vm.event.status} archived={vm.event.archived} actualEndedAt={vm.event.actualEndedAt} />;
-    default: return <CoordinatorNowSection vm={vm} event={vm.event} onNavigate={onNavigate} />;
+    default: return <div className="space-y-4"><CoordinatorTwoStepSuggestion /><CoordinatorNowSection vm={vm} event={vm.event} onNavigate={onNavigate} /></div>;
   }
 }
 
@@ -285,12 +286,12 @@ function PageNotices({ vm, view, panels, outsideNotice, onDismiss, live }: { vm:
   );
 }
 
-function CoordinatorPanels({ vm, panelState, compact }: { vm: CoordinatorVm; panelState: ReturnType<typeof useCoordinatorPanels>; compact: boolean }) {
-  const side = compact ? "bottom" : "right";
+/** Report an issue and Log a task: Forms that are bottom sheets on a phone and centered on a larger screen. */
+function CoordinatorPanels({ vm, panelState }: { vm: CoordinatorVm; panelState: ReturnType<typeof useCoordinatorPanels> }) {
   return (
     <>
-      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} side={side} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} />
-      <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} side={side} onOpenChange={panelState.setLogging} />
+      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} />
+      <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} onOpenChange={panelState.setLogging} />
     </>
   );
 }
@@ -367,7 +368,7 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
             onOpenItem={openEventView}
           />
         </fieldset>
-        <CoordinatorPanels vm={vm} panelState={panelState} compact={compact} />
+        <CoordinatorPanels vm={vm} panelState={panelState} />
       </div>
     </PrismDashboardShell>
   );

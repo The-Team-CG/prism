@@ -110,7 +110,7 @@ Configure real deployment inputs through Vercel environment settings:
   without all three. Guests sign in with event codes and need no origin here.
 - Resend carries account mail (password reset, invitations, email-change links)
   and workflow notices, one delivery per recipient; see
-  [operational communications](operational-communications.md). Viber, Zoom and
+  [operational communications](operational-communications.md). Viber and
   Canva are optional and configured as in [external integrations](external-integrations.md).
 - Configure an AI provider only for intended capabilities. With none configured,
   every AI call is blocked (there is no mock provider); see the

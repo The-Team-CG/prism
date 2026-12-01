@@ -1,6 +1,7 @@
 import type { PARECandidate } from '../pare.types';
 import type { PareSupplierCandidateSource } from '@prism/contexts/read-models';
-
+
+import { countNoun } from '@prism/kernel/shared';
 export class SupplierFinderAgent {
   async findPareSupplierCandidates(suppliers: PareSupplierCandidateSource[], signal?: AbortSignal): Promise<PARECandidate[]> {
     throwIfAborted(signal);
@@ -66,7 +67,7 @@ export class SupplierFinderAgent {
     parts.push(`Tier ${supplier.tier.replace('tier_', '')}`);
     parts.push(`reliability score ${score}`);
     if (halal) parts.push('halal-certified');
-    if (supplier.reviewRatings.length > 0) parts.push(`${supplier.reviewRatings.length} prior PMCM event(s)`);
+    if (supplier.reviewRatings.length > 0) parts.push(`${countNoun(supplier.reviewRatings.length, 'prior PMCM event')}`);
     if (quoteAmount !== null) parts.push(`quote on file: ₱${quoteAmount.toLocaleString()}`);
     else parts.push('no quote on file for this event');
     return parts.join(', ');

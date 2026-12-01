@@ -53,7 +53,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-border p-3 text-xs">
+    <div className="space-y-2 py-3 text-xs">
       <p className="font-semibold text-foreground">Pre-conforme notes</p>
       <ContextNoteList notes={notes} />
       <div className="flex flex-wrap items-end gap-2">

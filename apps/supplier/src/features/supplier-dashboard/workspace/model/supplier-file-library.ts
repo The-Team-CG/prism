@@ -41,6 +41,8 @@ export type SupplierNeededFile = {
   key: string;
   label: string;
   reviewReason?: string;
+  /** What PMCM asked to be sent. */
+  instructions?: string;
   dueDate?: string | null;
   overdue: boolean;
   /** Contracts are sent from the booking; other requirements take a file here. */
@@ -84,6 +86,7 @@ export function buildSupplierNeededFiles(rows: SupplierFileRequirementRow[], eve
       key: row.item.key,
       label: isContractRow(row) ? "Signed contract" : row.item.label,
       ...(row.item.reviewReason ? { reviewReason: row.item.reviewReason } : {}),
+      ...(row.item.instructions ? { instructions: row.item.instructions } : {}),
       dueDate: row.item.dueDate,
       overdue: Boolean(row.item.overdue),
       ...(isContractRow(row) ? { bookingRequestId: row.requestIds[0] } : {}),

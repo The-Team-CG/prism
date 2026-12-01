@@ -211,14 +211,19 @@ export interface PrismClientBillingDispute {
   resolvedAt?: string | null;
 }
 
+/**
+ * UAT CON-4: an extra charge after the event. `pending` and `waived` items go on the next post-event addendum; the
+ * client's signature on it bills the pending ones (`billed`). A waived charge is shown on the addendum and never billed.
+ */
 export interface PrismAdditionalBilling {
   id: string;
   eventId: string;
-  urgentIssueId: string;
-  billingSourceId?: string | null;
+  urgentIssueId: string | null;
+  /** The post-event addendum it is on; null until PMCM sends one. */
+  addendumId: string | null;
   description: string;
   amount: number;
-  status: string;
+  status: "pending" | "waived" | "billed";
   createdBy: string;
   waiverReason?: string | null;
   waivedBy?: string | null;

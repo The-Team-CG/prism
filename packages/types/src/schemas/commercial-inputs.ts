@@ -14,6 +14,8 @@ export type ProposalRevisionArea = z.infer<typeof proposalRevisionAreaSchema>;
 
 export const reviewEventProposalSchema = z.object({
   action: z.enum(["approve", "request_revision"]),
+  /** The package the client approves when the proposal offers Option A and Option B; the conforme and billing follow it. */
+  option: z.enum(["A", "B"]).optional(),
   revisionNote: optionalTrimmedStringSchema,
   revisionAreas: z.array(proposalRevisionAreaSchema).max(7).optional(),
   idempotencyKey: optionalTrimmedStringSchema,
@@ -27,13 +29,6 @@ export const reviewEventProposalSchema = z.object({
   }
 });
 export type ReviewEventProposalInput = z.infer<typeof reviewEventProposalSchema>;
-
-/** A comment on the issued proposal. Any client contact of the event may comment; only the primary contact decides. */
-export const createProposalCommentSchema = z.object({
-  body: z.string().trim().min(1).max(2000),
-  idempotencyKey: nonEmptyStringSchema,
-});
-export type CreateProposalCommentInput = z.infer<typeof createProposalCommentSchema>;
 
 export const costEstimateLineSchema = z.object({
   category: nonEmptyStringSchema,
@@ -106,7 +101,6 @@ export const createSupplierApplicationSchema = z.object({
   serviceInclusions: optionalTrimmedStringSchema,
   certifications: optionalTrimmedStringSchema,
   priceRange: optionalTrimmedStringSchema,
-  bniMember: z.boolean().optional(),
   portfolioUrl: optionalTrimmedStringSchema,
   additionalNotes: optionalTrimmedStringSchema,
 }).extend(privacyConsentSchema.shape);

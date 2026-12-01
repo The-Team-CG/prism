@@ -11,12 +11,10 @@ import type {
   PrismClientFloorplanSnapshotType,
   PrismClientOcularVisit,
   PrismClientSharedFloorplanEntry,
-  PrismConformeExecution,
   PrismFloorPlanDraft,
   PrismInquiryDraft,
   PrismPublicInquiryEdit,
   SaveInquiryDraftInput,
-  SignConformeExecutionInput,
   SubmitBriefingInput,
   SubmitClientCloseoutResponseInput,
   SubmitClientOcularVisitInput,
@@ -39,8 +37,6 @@ export interface EventOpsClientPortalContract {
     /** A submitted or approved floorplan snapshot as the API returns it; the editor maps it to its own project shape. */
     floorplanSnapshot<TSnapshot = unknown>(eventId: string, draftId: string, type: PrismClientFloorplanSnapshotType): Promise<TSnapshot>;
     sharedFloorplans(): Promise<PrismClientSharedFloorplanEntry[]>;
-    conformeExecutions(): Promise<{ executions: PrismConformeExecution[] }>;
-    signConforme(input: SignConformeExecutionInput): Promise<PrismConformeExecution>;
     saveInquiryDraft(draftToken: string, input: SaveInquiryDraftInput): Promise<PrismInquiryDraft>;
     inquiryDraft(draftToken: string): Promise<PrismInquiryDraft>;
     discardInquiryDraft(draftToken: string): Promise<void>;

@@ -1,8 +1,8 @@
 "use client";
 
-import { Plus, WalletCards } from "lucide-react";
+import { Landmark, Plus, WalletCards } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { ConfirmDialog } from "@prism/ui/overlay";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@prism/ui/components/dropdown-menu";
 import { PrismEmptyLine } from "@prism/ui/page-blocks";
 import { KIND_LABEL } from "../model/payment-details-draft";
@@ -50,21 +50,15 @@ function SaveBar({ vm }: { vm: PaymentDetailsViewModel }) {
 function ConfirmNumberChange({ vm }: { vm: PaymentDetailsViewModel }) {
   const names = vm.confirmNumbers ?? [];
   return (
-    <Dialog open={names.length > 0} onOpenChange={(open) => { if (!open) vm.cancelConfirm(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Change the account number?</DialogTitle>
-          <DialogDescription>
-            Clients will be told to pay the new {names.length === 1 ? `${names[0]} account number` : `account numbers for ${names.join(", ")}`} as soon as you save,
-            including clients who already have a statement. Check it is right before you continue.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={vm.cancelConfirm}>Keep editing</Button>
-          <Button type="button" onClick={() => void vm.save(true)}>Save the change</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog icon={Landmark} iconTone="warning"
+      open={names.length > 0}
+      onOpenChange={(open) => { if (!open) vm.cancelConfirm(); }}
+      title="Change the account number?"
+      description={`Clients are told to pay the new ${names.length === 1 ? `${names[0]} account number` : `account numbers for ${names.join(", ")}`} as soon as you save, including those who already have a statement.`}
+      actionLabel="Save the change"
+      cancelLabel="Keep editing"
+      onAction={() => void vm.save(true)}
+    />
   );
 }
 

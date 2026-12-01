@@ -119,9 +119,9 @@ export class PaymentOperationsService implements PaymentStatusReader {
             affectedLabel: balance.label,
             severity: 'warning',
           }, transactionContext);
-          // Reminders are queue-only: enqueue in the notification outbox; no external provider is called here.
-          await writeNotification(this.notificationOutboxWriter, event.id, 'Client', `Balance payment due soon for ${event.eventName}`, undefined, {
-            idempotencyKey: `payment-risk-reminder:${balance.id}`, action: eventSectionAction(event.id, 'billing'),
+          // "At risk" is PMCM's flag, so PMCM sees it in the app. The client already has the due-date reminders.
+          await writeNotification(this.notificationOutboxWriter, event.id, 'PMCM Admin', `Payment at risk: the ${balance.label} for ${event.eventName} is still unpaid close to the event`, 'in_app', {
+            idempotencyKey: `payment-risk-alert:${balance.id}`, action: eventSectionAction(event.id, 'billing'),
           }, transactionContext);
         },
       });
@@ -151,7 +151,10 @@ export class PaymentOperationsService implements PaymentStatusReader {
       const event = eventById.get(milestone.eventId);
       const threshold = reachedReminderThreshold(milestone.dueDate, now, daysBefore);
       if (!event || threshold === null) continue;
-      await writeNotification(this.notificationOutboxWriter, event.id, 'Client', `${milestone.label} of PHP ${milestone.remainingBalance.toLocaleString('en-PH')} for ${event.eventName} is due ${milestone.dueDate.toISOString().slice(0, 10)}`, undefined, {
+      // Written the way the portals show money and dates: "₱626,080" and "Dec 4, 2026".
+      const amount = `₱${Math.round(milestone.remainingBalance).toLocaleString('en-PH')}`;
+      const due = milestone.dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
+      await writeNotification(this.notificationOutboxWriter, event.id, 'Client', `${milestone.label} of ${amount} for ${event.eventName} is due ${due}.`, undefined, {
         idempotencyKey: `payment-upcoming-reminder:${milestone.id}:${threshold}`, action: eventSectionAction(event.id, 'billing'),
       });
     }
@@ -239,21 +242,18 @@ export class PaymentOperationsService implements PaymentStatusReader {
         if (!saved) throw new NotFoundException('Payment milestone not found');
         return saved;
       },
+      // A PMCM admin made this change, so it is audited and nobody is notified of it.
       sideEffects: async (payment) => {
-        await Promise.all([
-          writeAudit(this.auditWriter, eventId, actor.name, `Marked ${payment.label} as ${status}`, {
-            actorRole: actor.role,
-            actorEmail: actor.email,
-            category: AuditCategory.Finance,
-            actionType: AuditActionType.Update,
-            affectedType: 'payment_milestone',
-            affectedId: payment.id,
-            affectedLabel: payment.label,
-            metadata: auditMetadata(actor),
-          }),
-          // No finance role exists yet; payment status goes to the PMCM Admin inbox.
-          writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `${payment.label} ${status}`, undefined, { action: eventSectionAction(eventId, 'billing') }),
-        ]);
+        await writeAudit(this.auditWriter, eventId, actor.name, `Marked ${payment.label} as ${status}`, {
+          actorRole: actor.role,
+          actorEmail: actor.email,
+          category: AuditCategory.Finance,
+          actionType: AuditActionType.Update,
+          affectedType: 'payment_milestone',
+          affectedId: payment.id,
+          affectedLabel: payment.label,
+          metadata: auditMetadata(actor),
+        });
       },
       project: (payment) => mapPaymentMilestone(payment),
     });

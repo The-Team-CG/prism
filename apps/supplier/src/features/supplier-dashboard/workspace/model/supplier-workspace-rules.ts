@@ -1,3 +1,4 @@
+import { supplierQuoteWindow, type SupplierQuoteWindow } from "@prism/types";
 import type {
   PrismAuthenticatedSession,
   PrismFileRequirementItem,
@@ -268,14 +269,24 @@ export function requestsForQuoting(
     .sort((left, right) => closed(left) - closed(right) || (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999"));
 }
 
-/** A supplier gets one revision after the first submission (the API rejects a third version). */
-const MAX_QUOTE_VERSIONS = 2;
+/**
+ * When the supplier can change their quote, by the same rule the API applies: freely until the deadline, after it only
+ * while PMCM's ask for a revised quote is open, and never once the request is decided.
+ */
+export function quoteWindow(
+  req: Pick<PrismSupplierQuoteRequest, "status" | "dueDate" | "revisionDueAt">,
+  quote?: Pick<PrismSupplierQuote, "status"> | null,
+  now: Date = new Date(),
+): SupplierQuoteWindow {
+  return supplierQuoteWindow({ status: req.status, dueDate: req.dueDate, revisionDueAt: req.revisionDueAt, quoteStatus: quote?.status }, now);
+}
 
 export function isQuoteLocked(
-  req: Pick<PrismSupplierQuoteRequest, "status">,
-  quote?: Pick<PrismSupplierQuote, "status" | "revisionNumber"> | null,
+  req: Pick<PrismSupplierQuoteRequest, "status" | "dueDate" | "revisionDueAt">,
+  quote?: Pick<PrismSupplierQuote, "status"> | null,
+  now: Date = new Date(),
 ): boolean {
-  return isRequestClosed(req, quote) || (quote?.revisionNumber ?? 1) >= MAX_QUOTE_VERSIONS;
+  return isRequestClosed(req, quote) || quoteWindow(req, quote, now) === "closed";
 }
 
 export function isRequestClosed(
@@ -305,7 +316,7 @@ export function closedRequestReason(
     return "PMCM did not select this quote.";
   }
   if (!isRequestClosed(req, quote)) {
-    return "You have used your one revision. PMCM is reviewing this quote.";
+    return "The deadline has passed. PMCM is comparing quotes and may ask you to revise yours.";
   }
   return "PMCM closed this request.";
 }

@@ -43,7 +43,7 @@ export function PendingAcknowledgmentsPanel({ assignments, busy, onSendReminders
       {open && (
         <CardContent className="space-y-1">
           {assignments.map((assignment) => (
-            <div key={assignment.id} className="flex items-center justify-between gap-4 rounded-lg bg-muted/30 px-4 py-2.5">
+            <div key={assignment.id} className="border-t border-border pt-2.5 flex items-center justify-between gap-4">
               <p className="text-sm font-semibold text-foreground">{assignment.coordinatorName}</p>
               <span className="rounded-full border border-attention/25 bg-attention/8 px-2 py-0.5 text-3xs font-semibold text-attention">{coordinatorRoleLabel(assignment.role)}</span>
             </div>

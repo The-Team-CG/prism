@@ -5,9 +5,8 @@ import { ClipboardList } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
 import { EventCard, EventCardFooter, EventCardGrid, EventCardHeader, EventCover } from "@prism/ui/event-cards";
-import { PrismHero } from "@prism/ui/page-blocks";
+import { FocusPage } from "@prism/ui/overlay";
 import { cn } from "@/app/components/ui/utils";
 import { formatMoney, initialForm, requestsForQuoting } from "../../model/supplier-workspace-rules";
 import { orderRequestCards, requestCardFacts, type DeadlineTone, type RequestCardFacts } from "../../model/request-cards";
@@ -98,28 +97,23 @@ function leadFigure(card: RequestCardFacts) {
   return { value: String(card.deadline.days), label: card.deadline.days === 1 ? "day left to quote" : "days left to quote" };
 }
 
-function RequestLead({ card }: { card: RequestCardFacts }) {
-  const coverUrl = useEventCoverUrl(card.request.eventId, card.coverObjectId);
+/** The facts above the quote form: where the request stands and its dates. */
+function RequestFacts({ card }: { card: RequestCardFacts }) {
   return (
-    <div className="px-4 pb-4 pt-12 sm:px-5">
-      <PrismHero
-        label={`${card.request.category} request`}
-        title={card.eventName}
-        meta={<p>{[card.eventDate ? `Event ${formatPortalDate(card.eventDate)}` : "Event date to be confirmed", card.request.dueDate ? `Quote due ${formatPortalDate(card.request.dueDate)}` : null].filter(Boolean).join(" · ")}</p>}
-        figure={card.stage === "to-quote" ? leadFigure(card) : undefined}
-        backdrop={<EventCover eventType={card.eventType} imageUrl={coverUrl} tag={false} className="h-full" />}
-      >
-        <p className="text-sm text-ink-foreground/70">{card.status.owner}</p>
-        <p className="mt-0.5 text-base font-semibold">{card.status.title}</p>
-      </PrismHero>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm text-muted-foreground">{card.status.owner}</p>
+        <p className="mt-0.5 text-base font-semibold text-foreground">{card.status.title}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{[card.eventDate ? `Event ${formatPortalDate(card.eventDate)}` : "Event date to be confirmed", card.request.dueDate ? `Quote due ${formatPortalDate(card.request.dueDate)}` : null].filter(Boolean).join(" · ")}</p>
+      </div>
+      {card.deadline && card.stage === "to-quote" ? <DeadlinePill deadline={card.deadline} /> : null}
     </div>
   );
 }
 
 /**
  * Every request PMCM sent, as cards in three groups: to price, sent and with PMCM, and closed. Each card leads with
- * the deadline and the next step; the request's brief and the quote form open in a side panel, full screen on a
- * phone. Requests PMCM selected move to Bookings.
+ * the deadline and the next step; the request's brief and the quote form open full screen. Requests PMCM selected move to Bookings.
  */
 export function RequestsPage({
   workspace, quoteByRequest, readinessBoard, forms, busy,
@@ -156,30 +150,27 @@ export function RequestsPage({
       <RequestSection id="requests-to-quote" title="Needs your quote" cards={groups["to-quote"]} onOpen={target.open} />
       <RequestSection id="requests-sent" title="Sent to PMCM" description="PMCM is reviewing these. Selected quotes move to Bookings." cards={groups.sent} onOpen={target.open} />
       <RequestSection id="requests-closed" title="Closed" cards={groups.closed} onOpen={target.open} />
-      <Sheet open={Boolean(open)} onOpenChange={(next) => { if (!next) target.open(null); }}>
-        <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
-          {open ? (
-            <>
-              <SheetHeader className="sr-only">
-                <SheetTitle>{open.eventName}</SheetTitle>
-                <SheetDescription>{open.request.category} · {open.status.title}</SheetDescription>
-              </SheetHeader>
-              <RequestLead card={open} />
-              <div className="px-4 pb-6 sm:px-6">
-                <RequestQuoteCard
-                  req={open.request}
-                  quote={open.quote}
-                  form={forms[open.request.id] ?? initialForm(open.quote)}
-                  busy={busy}
-                  deadline={open.deadline?.label}
-                  onUpdateForm={onUpdateForm}
-                  onSubmitQuote={onSubmitQuote}
-                />
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+      <FocusPage icon={ClipboardList}
+        open={Boolean(open)}
+        onClose={() => target.open(null)}
+        title={open ? `${open.request.category} quote` : "Quote"}
+        context={open?.eventName}
+      >
+        {open ? (
+          <>
+            <RequestFacts card={open} />
+            <RequestQuoteCard
+              req={open.request}
+              quote={open.quote}
+              form={forms[open.request.id] ?? initialForm(open.quote)}
+              busy={busy}
+              deadline={open.deadline?.label}
+              onUpdateForm={onUpdateForm}
+              onSubmitQuote={onSubmitQuote}
+            />
+          </>
+        ) : null}
+      </FocusPage>
     </div>
   );
 }

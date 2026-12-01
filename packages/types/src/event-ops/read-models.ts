@@ -436,6 +436,7 @@ export interface PrismClientActionItem {
   kind: Extract<
     PrismCommandInboxKind,
     "briefing"
+    | "conforme"
     | "billing"
     | "document"
     | "floorplan"

@@ -1,4 +1,4 @@
-import type { PrismSupplierPayableMilestone, PrismSupplierReadinessItem } from "@prism/types";
+import { SUPPLIER_AWAITING_CONFORME, type PrismSupplierPayableMilestone, type PrismSupplierReadinessItem } from "@prism/types";
 import { daysUntil, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
 import { supplierNextStep } from "./supplier-next-step";
 import { buildBookingSteps } from "./supplier-workspace-rules";
@@ -49,6 +49,7 @@ function nextPayout(payables: PrismSupplierPayableMilestone[]): BookingCardFacts
 /** The same order the next step follows: a late arrival or a contract to fix comes before a one-tap step. */
 function quickAction(readiness: PrismSupplierReadinessItem | undefined): BookingQuickAction | null {
   if (!readiness || readiness.quoteStatus !== "selected" || readiness.ingressLate) return null;
+  if (readiness.assignmentStatus === SUPPLIER_AWAITING_CONFORME) return null;
   if (readiness.assignmentStatus !== "confirmed") return { kind: "confirm-assignment" };
   if (readiness.contractStatus === "changes_requested" || readiness.contractStatus === "missing") return null;
   if (readiness.schedule && !readiness.schedule.acknowledged) return { kind: "acknowledge-schedule", revision: readiness.schedule.revision };

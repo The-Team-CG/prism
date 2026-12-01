@@ -11,6 +11,7 @@ import { PrismEmptyLine, PrismPageColumn } from "@prism/ui/page-blocks";
 import { PrismListCluster, PrismListRow, PrismListSection } from "@prism/ui/action-list";
 import { EventCover, NextStepHero } from "@prism/ui/event-cards";
 import { useEventCoverUrl } from "../../view-models/use-event-cover-url";
+import { SupplierTwoStepSuggestion } from "../../../account";
 
 const STEP_ICON: Record<SupplierStepKind, LucideIcon> = {
   quote: ReceiptText,
@@ -18,6 +19,8 @@ const STEP_ICON: Record<SupplierStepKind, LucideIcon> = {
   closed: Archive,
   arrival: Truck,
   confirm: CalendarCheck,
+  "awaiting-conforme": CalendarClock,
+  complete: Archive,
   "contract-fix": FileSignature,
   contract: FileSignature,
   schedule: CalendarClock,
@@ -89,7 +92,7 @@ function TodayLead({ item, hasQuote, count = 1 }: { item: PrismSupplierReadiness
       event={single ? <p><span className="font-medium text-ink-foreground">{item.eventName ?? "Assigned event"}</span> · {item.category}</p> : "Choose a booking below to continue."}
       detail={next.detail}
       figure={single ? supplierStepFigure(item) : undefined}
-      cover={single ? <EventCover eventType={item.eventType} imageUrl={coverUrl} tag={false} className="h-full" /> : undefined}
+      cover={single ? <EventCover eventType={item.eventType} imageUrl={coverUrl} className="h-full" /> : undefined}
       action={single ? (
         <Button asChild>
           <Link href={supplierWorkHref(item)}>{next.action}<ArrowRight className="size-4" /><span className="sr-only"> for {item.category} at {item.eventName}</span></Link>
@@ -140,6 +143,7 @@ export function DashboardPage({ readinessBoard, quoteByRequest, refreshing, onRe
           <TodayRefresh refreshing={refreshing} onRefresh={onRefresh} className="-my-1 md:hidden" />
         </p>
       </div>
+      <SupplierTwoStepSuggestion />
       {lead ? <TodayLead item={lead} hasQuote={hasQuote(lead)} count={leadGroup.items.length} /> : null}
       {leadGroup && leadGroup.items.length > 1 ? (
         <PrismListSection id="supplier-lead-choices" title="Choose a booking" count={leadGroup.items.length}>
