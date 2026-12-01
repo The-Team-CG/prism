@@ -1,20 +1,21 @@
 "use client";
 
 import { formatPortalDate } from "@prism/ui/format-date";
-import { MessageSquare, Package, Printer, ThumbsUp } from "lucide-react";
+import { CircleCheck, MessageCircle, MessageSquare, Printer, ThumbsUp } from "lucide-react";
 import type { PrismIssuedProposalSummary } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
-import { ChoiceCards, ConfirmDialog, FormDialog } from "@prism/ui/overlay";
+import { ConfirmDialog, FormDialog } from "@prism/ui/overlay";
 import { Label } from "@prism/ui/components/label";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Textarea } from "@prism/ui/components/textarea";
 import { ProposalDocument, printProposal } from "@prism/ui/proposal-document";
 import type { DetailTab } from "../../workspace/shared";
-import { CLIENT_PROPOSAL_REVISION_CAP, PROPOSAL_REVISION_AREA_OPTIONS, proposalClientStatus } from "../model/proposal-review-rules";
+import { cn } from "@/app/components/ui/utils";
+import { CLIENT_PROPOSAL_REVISION_CAP, PROPOSAL_REVISION_AREA_OPTIONS, proposalClientStatus, proposalOptionHighlights } from "../model/proposal-review-rules";
 import { useClientProposalTabViewModel, type ClientProposalTabViewModel } from "../view-models/use-client-proposal-tab-view-model";
-import { ProposalConversationCard } from "./proposal-conversation-card";
-import { ClientVenueStylingReview } from "./client-venue-styling-review";
+import { useProposalConversation } from "../view-models/use-proposal-conversation";
+import { ProposalReviewItems } from "./proposal-review-items";
 import { ClientVenueScouting } from "./client-venue-scouting";
 import { ClientPresentationMeeting } from "./client-presentation-meeting";
 
@@ -31,26 +32,88 @@ const changeRequestsLeft = (count: number) => (count === 1 ? "1 change request l
 
 type ProposalEvent = NonNullable<ClientProposalTabViewModel["selectedEvent"]>;
 
-/** Approve and Ask for changes, with how many change requests are left. Shown after the proposal, once it has been read. */
-function DecisionButtons({ vm, event }: { vm: ClientProposalTabViewModel; event: ProposalEvent }) {
+/** Option A and B as cards to pick from, each with its total and what sets it apart. */
+function OptionCards({ vm, proposal }: { vm: ClientProposalTabViewModel; proposal: PrismIssuedProposalSummary }) {
+  const highlights = proposalOptionHighlights(proposal.packages);
   return (
-    <section aria-labelledby="proposal-decision-heading" className="space-y-3 rounded-lg border border-border bg-card p-5">
-      <h2 id="proposal-decision-heading" className="text-lg font-semibold text-foreground">Your decision</h2>
-      <p className="text-sm text-muted-foreground">Approving moves {event.eventName} into planning with this proposal.</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" disabled={!vm.canApprove || vm.reviewing} onClick={() => vm.setDialog("approve")}>
-          <ThumbsUp className="size-4" /> Approve proposal
-        </Button>
-        <Button type="button" variant="outline" disabled={!vm.canRequestRevision || vm.reviewing} onClick={() => vm.setDialog("revise")}>
-          Ask for changes
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          {vm.canRequestRevision
-            ? `${vm.remainingRevisions} of ${CLIENT_PROPOSAL_REVISION_CAP} change requests left`
-            : `You've used all ${CLIENT_PROPOSAL_REVISION_CAP} change requests. Approve this version or message PMCM.`}
-        </span>
+    <div role="radiogroup" aria-label="Package" className="grid grid-cols-[minmax(0,1fr)] gap-2">
+      {proposal.packages.slice(0, 2).map((pkg, index) => {
+        const value = index === 0 ? "A" as const : "B" as const;
+        const selected = vm.option === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => vm.setOption(value)}
+            className={cn(
+              "grid gap-0.5 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+              selected ? "border-primary bg-primary-soft shadow-[inset_0_0_0_1px_var(--primary)]" : "border-border bg-card hover:bg-muted/50",
+            )}
+          >
+            <span className="flex items-center justify-between text-sm font-semibold text-foreground">Option {value}{selected ? <CircleCheck aria-hidden className="size-4 text-primary" /> : null}</span>
+            <span className="font-heading text-xl font-bold tabular-nums text-foreground">{peso.format(pkg.total)}</span>
+            {highlights[index] ? <span className="line-clamp-2 text-xs text-muted-foreground">{highlights[index]}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The client's answer, beside the proposal: pick a package, approve it or ask for changes. */
+function DecisionButtons({ vm, proposal }: { vm: ClientProposalTabViewModel; proposal: PrismIssuedProposalSummary }) {
+  const approveLabel = vm.hasOptions ? (vm.option ? `Approve Option ${vm.option}` : "Pick an option to approve") : "Approve proposal";
+  return (
+    <div className="grid gap-2">
+      {vm.hasOptions ? <OptionCards vm={vm} proposal={proposal} /> : null}
+      <Button type="button" className="mt-1 h-11" disabled={!vm.canApprove || !vm.canConfirmApproval || vm.reviewing} onClick={() => vm.setDialog("approve")}>
+        <ThumbsUp className="size-4" /> {approveLabel}
+      </Button>
+      <Button type="button" variant="outline" disabled={!vm.canRequestRevision || vm.reviewing} onClick={() => vm.setDialog("revise")}>
+        Ask for changes
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        {vm.canRequestRevision
+          ? `${changeRequestsLeft(vm.remainingRevisions)} · approving leads to the conforme`
+          : `You've used all ${CLIENT_PROPOSAL_REVISION_CAP} change requests. Approve this version or message PMCM.`}
+      </p>
+    </div>
+  );
+}
+
+/** Questions go to PMCM in Messages; asking never approves or uses a change request. */
+function AskPmcm({ eventId }: { eventId: string }) {
+  const conversation = useProposalConversation(eventId);
+  return (
+    <div className="flex items-center gap-3 border-t border-border pt-4">
+      <p className="min-w-0 flex-1 text-xs text-muted-foreground">Questions? Asking doesn&apos;t approve it or use a change request.</p>
+      <Button type="button" size="sm" variant="outline" disabled={conversation.opening} onClick={() => void conversation.open()}>
+        <MessageCircle className="size-4" /> {conversation.opening ? "Opening…" : "Ask PMCM"}
+      </Button>
+      {conversation.error ? <p role="alert" className="text-xs text-destructive">{conversation.error}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Beside the proposal on wide screens and after it on phones: the decision when it is the reader's turn, otherwise
+ * where the proposal stands, then questions and the venue and styling options to review.
+ */
+function DecisionPanel({ vm, event, proposal, onOpenBriefing }: { vm: ClientProposalTabViewModel; event: ProposalEvent; proposal: PrismIssuedProposalSummary; onOpenBriefing: () => void }) {
+  const status = proposalClientStatus(event);
+  const deciding = vm.packageReady && vm.isDecider && status === "pending";
+  return (
+    <aside id="proposal-decision" aria-labelledby="proposal-decision-heading" className="grid grid-cols-[minmax(0,1fr)] content-start gap-4 rounded-2xl border border-border bg-card p-5 @4xl:sticky @4xl:top-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id="proposal-decision-heading" className="text-lg font-semibold text-foreground">{deciding ? "Your decision" : "Where it stands"}</h2>
+        {deciding ? null : <StatusBadge {...proposalBadge(status, vm.packageReady)} />}
       </div>
-    </section>
+      {deciding ? <DecisionButtons vm={vm} proposal={proposal} /> : <ProposalStatusBody vm={vm} event={event} status={status} onOpenBriefing={onOpenBriefing} />}
+      <AskPmcm eventId={event.id} />
+      <ProposalReviewItems eventId={event.id} />
+    </aside>
   );
 }
 
@@ -87,7 +150,7 @@ function ProposalStatusBody({ vm, event, status, onOpenBriefing }: {
       </p>
     );
   }
-  return <p className="text-sm text-muted-foreground">Read it below, then approve it or ask for changes at the end.</p>;
+  return <p className="text-sm text-muted-foreground">Read it, then approve it or ask for changes.</p>;
 }
 
 /** One sentence on where the proposal stands and, when it is the reader's turn, the two ways to answer. */
@@ -113,58 +176,34 @@ function ProposalStatusHero({ vm, onOpenBriefing }: { vm: ClientProposalTabViewM
 function ProposalDetails({ proposal, eventName }: { proposal: PrismIssuedProposalSummary; eventName: string }) {
   const content = { title: proposal.title, versionNumber: proposal.versionNumber, issuedAt: proposal.issuedAt, revisionNote: proposal.revisionNote, summary: proposal.summary, packages: proposal.packages };
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-5 sm:p-6">
-      <div className="flex justify-end">
-        <Button type="button" variant="outline" size="sm" onClick={() => printProposal(content, eventName)}>
+    <div className="rounded-2xl bg-muted/60 p-6 max-sm:-mx-4 max-sm:rounded-none max-sm:p-3">
+      <div className="mb-3 flex justify-end">
+        <Button type="button" variant="outline" size="sm" className="bg-card" onClick={() => printProposal(content, eventName)}>
           <Printer className="size-4" /> Print or save as PDF
         </Button>
       </div>
-      <ProposalDocument content={content} />
+      <div className="rounded-lg bg-card p-8 shadow-[0_6px_24px_rgba(0,0,0,0.08)] max-sm:p-5">
+        <ProposalDocument content={content} />
+      </div>
     </div>
   );
 }
 
 function ApproveProposalDialog({ vm }: { vm: ClientProposalTabViewModel }) {
   if (!vm.proposal || !vm.selectedEvent) return null;
-  const open = vm.dialog === "approve";
-  const onOpenChange = (next: boolean) => vm.setDialog(next ? "approve" : null);
-  const title = `Approve proposal version ${vm.proposal.versionNumber}?`;
-  if (!vm.hasOptions) {
-    return (
-      <ConfirmDialog icon={ThumbsUp} iconTone="success"
-        open={open}
-        onOpenChange={onOpenChange}
-        title={title}
-        description={`${vm.selectedEvent.eventName} moves into planning; later changes go through a change request.`}
-        actionLabel="Approve proposal"
-        busyLabel="Approving…"
-        cancelLabel="Not yet"
-        busy={vm.reviewing}
-        onAction={() => void vm.approve()}
-      />
-    );
-  }
+  const pkg = vm.hasOptions && vm.option ? vm.proposal.packages[vm.option === "A" ? 0 : 1] : null;
   return (
-    <FormDialog icon={ThumbsUp} iconTone="success"
-      open={open}
-      onOpenChange={onOpenChange}
-      title={title}
-      description="Pick a package; PMCM then sends its conforme to sign."
-      submitLabel="Approve proposal"
+    <ConfirmDialog icon={ThumbsUp} iconTone="success"
+      open={vm.dialog === "approve"}
+      onOpenChange={(next) => vm.setDialog(next ? "approve" : null)}
+      title={pkg ? `Approve Option ${vm.option}, ${peso.format(pkg.total)}?` : `Approve proposal version ${vm.proposal.versionNumber}?`}
+      description={`${vm.selectedEvent.eventName} moves into planning and PMCM sends the conforme to sign. Later changes go through a change request.`}
+      actionLabel={vm.option ? `Approve Option ${vm.option}` : "Approve proposal"}
       busyLabel="Approving…"
       cancelLabel="Not yet"
       busy={vm.reviewing}
-      canSubmit={vm.canConfirmApproval}
-      onSubmit={(event) => { event.preventDefault(); void vm.approve(); }}
-    >
-      <ChoiceCards
-        label="Package"
-        columns={2}
-        value={vm.option}
-        onChange={vm.setOption}
-        options={vm.proposal.packages.slice(0, 2).map((pkg, index) => ({ value: index === 0 ? "A" as const : "B" as const, label: `Option ${index === 0 ? "A" : "B"}`, icon: Package, description: peso.format(pkg.total) }))}
-      />
-    </FormDialog>
+      onAction={() => void vm.approve()}
+    />
   );
 }
 
@@ -215,16 +254,36 @@ function RequestChangesDialog({ vm }: { vm: ClientProposalTabViewModel }) {
 export function ClientProposalTab({ setTab }: { setTab: (tab: DetailTab) => void }) {
   const vm = useClientProposalTabViewModel();
   if (!vm.selectedEvent) return null;
+  const event = vm.selectedEvent;
+
+  if (!vm.proposal) {
+    return (
+      <div className="space-y-5">
+        <ProposalStatusHero vm={vm} onOpenBriefing={() => setTab("briefing")} />
+        <ClientPresentationMeeting eventId={event.id} />
+        <ClientVenueScouting eventId={event.id} />
+        <div className="max-w-xl"><ProposalReviewItems eventId={event.id} /></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-5">
-      <ProposalStatusHero vm={vm} onOpenBriefing={() => setTab("briefing")} />
-      {vm.proposal ? <ProposalDetails proposal={vm.proposal} eventName={vm.selectedEvent.eventName} /> : null}
-      {vm.proposal && vm.packageReady && vm.isDecider && proposalClientStatus(vm.selectedEvent) === "pending" ? <DecisionButtons vm={vm} event={vm.selectedEvent} /> : null}
-      {vm.proposal ? <ProposalConversationCard eventId={vm.selectedEvent.id} /> : null}
-      <ClientPresentationMeeting eventId={vm.selectedEvent.id} />
-      <ClientVenueScouting eventId={vm.selectedEvent.id} />
-      <ClientVenueStylingReview eventId={vm.selectedEvent.id} />
+    <div className="@container">
+      <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-5">
+          {vm.packageReady && vm.isDecider && proposalClientStatus(event) === "pending" ? (
+            <a href="#proposal-decision" className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary-soft px-4 py-3 text-sm @4xl:hidden">
+              <ThumbsUp aria-hidden className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1 text-foreground">{vm.hasOptions ? `${vm.proposal.packages.length} options · ${vm.proposal.packages.map((pkg) => peso.format(pkg.total)).join(" or ")}` : peso.format(vm.proposal.packages[0]?.total ?? 0)}</span>
+              <span className="font-semibold text-primary">Decide</span>
+            </a>
+          ) : null}
+          <ProposalDetails proposal={vm.proposal} eventName={event.eventName} />
+          <ClientPresentationMeeting eventId={event.id} />
+          <ClientVenueScouting eventId={event.id} />
+        </div>
+        <DecisionPanel vm={vm} event={event} proposal={vm.proposal} onOpenBriefing={() => setTab("briefing")} />
+      </div>
       <ApproveProposalDialog vm={vm} />
       <RequestChangesDialog vm={vm} />
     </div>

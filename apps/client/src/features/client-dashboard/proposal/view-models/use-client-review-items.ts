@@ -31,7 +31,8 @@ export function useClientReviewItems(eventId: string) {
     void refresh();
   }, [refresh]);
 
-  const decide = useCallback(async (item: PrismClientReviewItem, action: DecideClientReviewItemInput["action"], comment: string, budgetExpectation?: DecideClientReviewItemInput["budgetExpectation"]) => {
+  /** Sends the client's answer on one option; true once PMCM has it. */
+  const decide = useCallback(async (item: PrismClientReviewItem, action: DecideClientReviewItemInput["action"], comment: string, budgetExpectation?: DecideClientReviewItemInput["budgetExpectation"]): Promise<boolean> => {
     const requestedEventId = eventId;
     setBusyItemId(item.id);
     setError(null);
@@ -45,8 +46,10 @@ export function useClientReviewItems(eventId: string) {
       }, "Venue or styling decision");
       await clientReviewRepository.decide(requestedEventId, item.id, payload);
       if (currentEventId.current === requestedEventId) await refresh();
+      return true;
     } catch (reason) {
       if (currentEventId.current === requestedEventId) setError(reason instanceof Error ? reason.message : "Unable to save your decision");
+      return false;
     } finally {
       if (currentEventId.current === requestedEventId) setBusyItemId(null);
     }

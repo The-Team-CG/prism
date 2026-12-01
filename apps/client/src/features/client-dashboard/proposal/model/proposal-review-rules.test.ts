@@ -3,6 +3,7 @@ import type { PrismEvent } from "@prism/types";
 import {
   canApproveProposal,
   canRequestProposalRevision,
+  proposalOptionHighlights,
   remainingProposalRevisions,
   retainProposalDecisionKey,
 } from "./proposal-review-rules";
@@ -58,5 +59,13 @@ describe("proposal-review-rules", () => {
   it("denies client actions after locking or archive", () => {
     expect(canApproveProposal(event({ archived: true }), true, true)).toBe(false);
     expect(canRequestProposalRevision(event({ clientPortalStatus: 'locked' }), true, true)).toBe(false);
+  });
+
+  it("names what sets each option apart, from its largest categories first", () => {
+    const pkg = (total: number, categories: Array<[string, number, string[]]>) => ({ total, categories: categories.map(([category, subtotal, items]) => ({ category, subtotal, items: items.map((description) => ({ description, quantity: 1 })) })) });
+    const optionA = pkg(956_000, [["Lights", 195_000, ["Speakers", "LED wall"]], ["Catering", 471_000, ["Plated dinner"]], ["Registration", 45_000, ["QR check-in"]]]);
+    const optionB = pkg(784_000, [["Lights", 160_000, ["Speakers", "Two LED screens"]], ["Catering", 386_000, ["Buffet"]], ["Registration", 37_000, ["QR check-in"]]]);
+    expect(proposalOptionHighlights([optionA, optionB])).toEqual(["Plated dinner · LED wall", "Buffet · Two LED screens"]);
+    expect(proposalOptionHighlights([optionA])).toEqual([""]);
   });
 });
