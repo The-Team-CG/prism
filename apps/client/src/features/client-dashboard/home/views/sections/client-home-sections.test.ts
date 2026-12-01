@@ -2,80 +2,31 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismClientActionCenter } from '@prism/types';
-import { selectClientAccountActions, selectClientDashboardActions } from '../../../workspace/model/client-dashboard-selectors';
-import { ClientHomeActionCenter } from './client-home-sections';
+import { selectClientAccountActions } from '../../../workspace/model/client-dashboard-selectors';
+import { ClientHomeTodo } from './client-home-sections';
 
-describe('ClientHomeActionCenter', () => {
-  const loaded: PrismClientActionCenter = {
-    generatedAt: '2026-10-19T00:00:00.000Z',
-    counts: { critical: 0, warning: 0, attention: 1, info: 0 },
-    items: [{ id: 'briefing:evt_other', stage: 'needs_client', kind: 'briefing', priority: 'attention', label: 'Complete event briefing', description: '', status: 'missing', eventId: 'evt_other', eventName: 'Other' }],
+describe('ClientHomeTodo', () => {
+  const base = { id: 'briefing:evt_two', stage: 'needs_client' as const, kind: 'briefing' as const, priority: 'attention' as const, label: 'Complete event briefing', description: '', status: 'missing', eventId: 'evt_two', eventName: 'Second event' };
+  const render = (items: PrismClientActionCenter['items']) => {
+    const center: PrismClientActionCenter = { generatedAt: '2026-10-19T00:00:00.000Z', counts: { critical: 0, warning: 0, attention: items.length, info: 0 }, items };
+    return renderToStaticMarkup(createElement(ClientHomeTodo, { actionCenter: center, actions: selectClientAccountActions(center), runClientAction: vi.fn(), todayKey: '2026-10-19' }));
   };
 
-  it('shows actions from each event with their event names and destinations', () => {
-    const center: PrismClientActionCenter = {
-      ...loaded,
-      items: [
-        { ...loaded.items[0], eventId: 'evt_one', eventName: 'First event', href: '/dashboard/events/evt_one/briefing' },
-        { ...loaded.items[0], id: 'briefing:evt_two', eventId: 'evt_two', eventName: 'Second event', href: '/dashboard/events/evt_two/briefing' },
-      ],
-    };
-    const actions = selectClientAccountActions(center);
-    const markup = renderToStaticMarkup(createElement(ClientHomeActionCenter, {
-      actionCenter: center, clientActions: actions, runClientAction: vi.fn(), todayKey: '2026-10-19',
-    }));
-    expect(markup).toContain('First event');
-    expect(markup).toContain('Second event');
-    expect(actions.map((action) => action.href)).toEqual([
-      '/dashboard/events/evt_one/briefing', '/dashboard/events/evt_two/briefing',
+  it('lists what the client owes across events, most urgent first, with each event and leaves out news', () => {
+    const markup = render([
+      { ...base, id: 'closure:evt_one', kind: 'closure', priority: 'info', label: 'Upload signed venue permit', eventId: 'evt_one', eventName: 'First event' },
+      { ...base, id: 'billing:evt_one', kind: 'billing', priority: 'critical', label: 'Pay the deposit', eventId: 'evt_one', eventName: 'First event' },
+      base,
+      { ...base, id: 'statement:evt_one', stage: 'to_review', kind: 'billing', priority: 'info', label: 'Billing statement available' },
     ]);
+    expect(markup).toContain('>To do<');
+    expect(markup.indexOf('Pay the deposit')).toBeLessThan(markup.indexOf('Complete event briefing'));
+    expect(markup.indexOf('Complete event briefing')).toBeLessThan(markup.indexOf('Upload signed venue permit'));
+    expect(markup).toContain('Second event');
+    expect(markup).not.toContain('Billing statement available');
   });
 
-  it('lists what is urgent first with its event, folds the rest under Later, and leaves out the step the hero shows', () => {
-    const base = loaded.items[0];
-    const center: PrismClientActionCenter = {
-      ...loaded,
-      items: [
-        { ...base, id: 'closure:evt_one', kind: 'closure', priority: 'info', label: 'Upload signed venue permit', eventId: 'evt_one', eventName: 'First event' },
-        { ...base, id: 'billing:evt_one', kind: 'billing', priority: 'critical', label: 'Pay the deposit', eventId: 'evt_one', eventName: 'First event' },
-        { ...base, id: 'briefing:evt_two', eventId: 'evt_two', eventName: 'Second event' },
-      ],
-    };
-    const props = { actionCenter: center, clientActions: selectClientAccountActions(center), runClientAction: vi.fn(), todayKey: '2026-10-19' };
-    const markup = renderToStaticMarkup(createElement(ClientHomeActionCenter, props));
-    // The blocker leads and names its event; undated, non-blocking work waits under Later.
-    expect(markup).toContain('>Needs you<');
-    expect(markup).toContain('>First event<');
-    expect(markup.indexOf('Pay the deposit')).toBeLessThan(markup.indexOf('Later · 2'));
-    expect(markup.indexOf('Later · 2')).toBeLessThan(markup.indexOf('Upload signed venue permit'));
-
-    const withoutLead = renderToStaticMarkup(createElement(ClientHomeActionCenter, { ...props, leadActionId: 'billing:evt_one' }));
-    expect(withoutLead).not.toContain('Pay the deposit');
-    expect(withoutLead).toContain('>Also needs you<');
-  });
-
-  it('renders the empty state when the loaded action center has nothing for the selected event', () => {
-    const markup = renderToStaticMarkup(createElement(ClientHomeActionCenter, {
-      actionCenter: loaded,
-      clientActions: selectClientDashboardActions(loaded, 'evt_selected'),
-      runClientAction: vi.fn(), todayKey: '2026-10-19',
-    }));
-
-    expect(markup).toContain('all caught up');
-    expect(markup).not.toContain('Needs you');
-  });
-
-  it('lists next required actions without the empty state or empty groups', () => {
-    const markup = renderToStaticMarkup(createElement(ClientHomeActionCenter, {
-      actionCenter: loaded,
-      clientActions: selectClientDashboardActions(loaded, 'evt_other'),
-      runClientAction: vi.fn(), todayKey: '2026-10-19',
-    }));
-
-    expect(markup).toContain('Complete event briefing');
-    expect(markup).toContain('>Needs you<');
-    expect(markup).not.toContain('Waiting for PMCM');
-    expect(markup).not.toContain('New to review');
-    expect(markup).not.toContain('all caught up');
+  it('says the client is all caught up when nothing waits on them', () => {
+    expect(render([{ ...base, stage: 'with_pmcm' }])).toContain('all caught up');
   });
 });

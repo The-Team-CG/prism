@@ -48,24 +48,6 @@ export function orderClientActionsByUrgency(actions: ClientDashboardAction[]): C
   return actions.map((action, index) => ({ action, index })).sort((a, b) => rank(a.action) - rank(b.action) || a.index - b.index).map((entry) => entry.action);
 }
 
-export type ClientHomeLead = { event: PrismEvent; action?: ClientDashboardAction; daysToGo: number | null };
-
-/**
- * The event the client home leads with and that event's most urgent step.
- * It is the next event still ahead on the calendar, so the page opens on what is coming up; a blocker
- * on another event takes the lead instead, because that is what the client must see first.
- */
-export function clientHomeLead(events: PrismEvent[], own: ClientDashboardAction[], todayKey: string): ClientHomeLead | null {
-  const ordered = orderClientActionsByUrgency(own);
-  const upcoming = orderClientEvents(events).filter((event) => !isPastClientEvent(event));
-  const daysTo = (event: PrismEvent) => (event.eventDate && isPrismEventDateConfirmed(event) ? daysUntil(manilaCalendarKey(event.eventDate), todayKey) : null);
-  const blocker = ordered.find((action) => action.priority === "critical");
-  const blocked = blocker ? events.find((event) => event.id === blocker.eventId) : undefined;
-  const event = blocked ?? upcoming.find((candidate) => (daysTo(candidate) ?? -1) >= 0) ?? upcoming[0];
-  if (!event) return null;
-  return { event, action: ordered.find((action) => action.eventId === event.id), daysToGo: daysTo(event) };
-}
-
 /** "Good morning" before noon, "Good afternoon" until six, "Good evening" after. */
 export function timeOfDayGreeting(hour: number): string {
   if (hour < 12) return "Good morning";
