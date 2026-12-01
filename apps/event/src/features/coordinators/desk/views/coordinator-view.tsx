@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { formatPortalDate } from "@prism/ui/format-date";
-import { Bell, BellRing, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Clock, Gamepad2, MessageSquare, Plus, Radio, UserRound, UsersRound } from "lucide-react";
+import { Bell, BellRing, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Clock, Gamepad2, MessageSquare, Plus, Radio, ScrollText, UserRound, UsersRound } from "lucide-react";
+import { CoordinatorScriptPage } from "@/features/coordinators/role-briefs/views/coordinator-role-brief-card";
 import { EventMessagesWorkspace } from '@/features/event-dashboard/messages/views/event-messages-workspace';
 import { EventAccountView } from '@/features/account';
 import { useEventUnreadMessages } from '@/features/event-dashboard/messages/view-models/use-event-unread-messages';
@@ -144,6 +145,7 @@ function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }:
     case "tasks": return <CoordinatorRoleSection vm={vm} section="tasks" />;
     case "issues": return <CoordinatorRoleSection vm={vm} section="issues" />;
     case "run-sheet": return <CoordinatorTimelineCard roleView={vm.roleView} readOnly={vm.readOnly} onCheckAgain={() => void vm.refreshRoleView()} />;
+    case "script": return <CoordinatorScriptPage eventId={vm.event.id} role={vm.assignment?.role} />;
     case "assignments": return (
       <CoordinatorAssignmentsPage
         event={vm.event}
@@ -222,6 +224,7 @@ function coordinatorSidebarItems(vm: CoordinatorVm, unreadMessages: number | und
     { id: "tasks", icon: PRISM_NAV_ICONS.Tasks, label: COORDINATOR_VIEW_LABELS.tasks, section: "Coordinator", badge: optionalNavBadge(vm.roleView?.tasks.length), href: viewHref("tasks", eventId) },
     { id: "issues", icon: BellRing, label: COORDINATOR_VIEW_LABELS.issues, section: "Coordinator", badge: optionalNavBadge(openIssues), href: viewHref("issues", eventId) },
     { id: "run-sheet", icon: PRISM_NAV_ICONS["Run sheet"], label: COORDINATOR_VIEW_LABELS["run-sheet"], section: "Coordinator", href: viewHref("run-sheet", eventId) },
+    { id: "script", icon: ScrollText, label: COORDINATOR_VIEW_LABELS.script, section: "Coordinator", href: viewHref("script", eventId) },
     { id: "calendar", icon: CalendarDays, label: COORDINATOR_VIEW_LABELS.calendar, section: "Coordinator", href: viewHref("calendar", eventId) },
     { id: "messages", icon: PRISM_NAV_ICONS.Messages, label: COORDINATOR_VIEW_LABELS.messages, section: "Coordinator", href: viewHref("messages"), ...unreadNavBadge(unreadMessages) },
     { id: "notifications", icon: Bell, label: COORDINATOR_VIEW_LABELS.notifications, section: "Coordinator", href: viewHref("notifications"), ...unreadNoticeBadge(unreadNotices) },
@@ -249,6 +252,10 @@ function useCoordinatorPanels(vm: CoordinatorVm, navigateTo: NavigateTo) {
       onLogTask: () => (writable ? setLogging(true) : navigateTo("tasks")),
     } satisfies Panels,
     issueReported: () => {
+      setReporting(false);
+      navigateTo("issues");
+    },
+    viewIssues: () => {
       setReporting(false);
       navigateTo("issues");
     },
@@ -289,7 +296,7 @@ function CoordinatorPanels({ vm, panelState, compact }: { vm: CoordinatorVm; pan
   const side = compact ? "bottom" : "right";
   return (
     <>
-      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} side={side} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} />
+      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} side={side} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} onViewIssues={panelState.viewIssues} />
       <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} side={side} onOpenChange={panelState.setLogging} />
     </>
   );

@@ -18,7 +18,7 @@ Operational journeys use synthetic prerequisites prepared through the API and dr
 | `venue-options.spec.mjs` | PMCM issues a venue option; the client approves it; PMCM sees the decision. |
 | `ocular-visit.spec.mjs` | Client asks for a venue visit; PMCM schedules it and marks it complete. |
 | `floorplan-review.spec.mjs` | Client annotates the submitted official layout and asks for a revision; PMCM resubmits; the client approves; PMCM approves officially. |
-| `coordinator-issues.spec.mjs` | A coordinator reports an event-day issue; PMCM resolves it in live ops; the coordinator sees it resolved. |
+| `coordinator-issues.spec.mjs` | A coordinator reports an event-day issue; PMCM resolves it in live ops with a resolution note; the coordinator sees it resolved with the note. |
 | `event-games.spec.mjs` | A guest joins a live poll with the host PIN and votes; the host dashboard shows the vote. |
 | `post-event-feedback.spec.mjs` | After the recorded end, a guest sends feedback and the client a testimonial; PMCM approves both. |
 | `privacy-requests.spec.mjs` | Client asks for a copy of its data; PMCM approves; the client sees it in progress. |

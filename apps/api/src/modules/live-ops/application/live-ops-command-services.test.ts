@@ -155,6 +155,14 @@ describe('LiveOpsTaskIssueCommandService - Urgent Issues & Attribution Security'
 
     expect(updated.affectedArea).toBe('Entire North Wing');
     expect(updated.status).toBe('assigned');
+
+    // UAT 10.3: resolving needs a note, given now or already on the issue.
+    await expect(service.updateUrgentIssue('evt_001', 'urg_test_1', { status: 'resolved' }, actor))
+      .rejects.toThrow('Add a resolution note before resolving the issue');
+    await expect(service.updateUrgentIssue('evt_001', 'urg_test_1', { status: 'resolved', resolution: '  ' }, actor))
+      .rejects.toThrow('Add a resolution note before resolving the issue');
+    const resolved = await service.updateUrgentIssue('evt_001', 'urg_test_1', { status: 'resolved', resolution: 'Reset the breaker; generator on standby' }, actor);
+    expect(resolved).toMatchObject({ status: 'resolved', resolution: 'Reset the breaker; generator on standby' });
   });
 
   it('creates a reassignment request with an approval deadline and queued PMCM notification', async () => {

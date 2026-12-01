@@ -976,6 +976,8 @@ model OpsSupplierQuoteRequest {
   readinessNotes             String    @default("") @map("readiness_notes")
   eventDayStatus             String    @default("not_started") @map("event_day_status")
   eventDayStatusAt           DateTime? @map("event_day_status_at")
+  /// Who reported the day's status: the supplier, the ingress and egress staff, the operator or PMCM.
+  eventDayStatusBy           String    @default("") @map("event_day_status_by")
   eventDayNotes              String    @default("") @map("event_day_notes")
   eventDayVerificationStatus String    @default("self_reported") @map("event_day_verification_status")
   eventDayVerifiedAt         DateTime? @map("event_day_verified_at")
@@ -1936,6 +1938,8 @@ model OpsCoordinatorAssignment {
   attendanceStatus       String    @default("pending") @map("attendance_status")
   attendanceMarkedAt     DateTime? @map("attendance_marked_at")
   attendanceNotes        String    @default("") @map("attendance_notes")
+  /// Who marked the attendance: the coordinator, the ingress and egress staff, the operator or PMCM.
+  attendanceMarkedBy     String    @default("") @map("attendance_marked_by")
   replacedByAssignmentId String?   @map("replaced_by_assignment_id")
   replacementReason      String    @default("") @map("replacement_reason")
   replacedAt             DateTime? @map("replaced_at")
@@ -2184,6 +2188,25 @@ model OpsUrgentIssue {
   @@index([eventId, severity], map: "urgent_issues_event_id_severity_idx")
   @@index([eventId, slaStatus], map: "urgent_issues_event_id_sla_status_idx")
   @@map("urgent_issues")
+  @@schema("live_ops")
+}
+
+/// UAT 10.4: an asset returned (raffle items, client property, PMCM gear) or a venue area cleared at egress, and who
+/// handled it. The ingress and egress staff, the event day operator or PMCM log it.
+model OpsEventClearanceLog {
+  id            String   @id
+  eventId       String   @map("event_id")
+  kind          String
+  item          String
+  belongsTo     String   @default("") @map("belongs_to")
+  status        String
+  notes         String   @default("")
+  handledBy     String   @map("handled_by")
+  handledByRole String   @default("") @map("handled_by_role")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([eventId, createdAt], map: "clearance_logs_event_id_created_at_idx")
+  @@map("clearance_logs")
   @@schema("live_ops")
 }
 

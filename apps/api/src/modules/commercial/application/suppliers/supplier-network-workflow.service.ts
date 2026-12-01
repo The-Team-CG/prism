@@ -546,6 +546,7 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
           data: {
             eventDayStatus: input.status,
             eventDayStatusAt: new Date(),
+            eventDayStatusBy: actor.name,
             eventDayNotes: input.notes?.trim() ?? '',
             statusPhotoFileName: photo?.originalFileName ?? null,
           },

@@ -37,6 +37,7 @@ export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { con
     readinessNotes: request.readinessNotes ?? '',
     eventDayStatus: request.eventDayStatus ?? 'not_started',
     eventDayStatusAt: request.eventDayStatusAt ? timestamp(request.eventDayStatusAt) : null,
+    eventDayStatusBy: request.eventDayStatusBy ?? '',
     eventDayNotes: request.eventDayNotes ?? '',
     eventDayVerificationStatus: request.eventDayVerificationStatus ?? SupplierVerificationStatus.SelfReported,
     eventDayVerifiedAt: request.eventDayVerifiedAt ? timestamp(request.eventDayVerifiedAt) : null,

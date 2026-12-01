@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { mapEventDayLog, mapEventDayTask, mapUrgentIssue } from '@prism/contexts/live-ops';
+import { mapClearanceLog, mapEventDayLog, mapEventDayTask, mapUrgentIssue } from '@prism/contexts/live-ops';
 import type { OpsEvent, OpsFloorPlanDraft, OpsSupplierQuoteRequest } from '@prisma/client';
 import type {
   PrismCoordinatorRoleView,
@@ -91,24 +91,16 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
       this.guestReader.countCheckInsForEvent(eventId),
     ]);
     if (!data.event) throw new NotFoundException('Event not found');
-    const coordinatorAssignments = coordinatorAssignment && !designatedOperator
-      ? [coordinatorAssignment]
-      : await this.staffingReader.listAssignmentsForEvent(eventId);
+    // UAT 9.7: the ingress and egress staff log the other coordinators' attendance, so they see the whole roster.
+    const ingressStaff = Boolean(coordinatorAssignment) && this.isIngressRole(coordinatorAssignment?.role);
+    // PMCM, the designated operator and the ingress and egress staff work across the event: the whole roster, and clearance.
+    const eventWide = !coordinatorAssignment || designatedOperator || ingressStaff;
+    const pmcmView = !coordinatorAssignment || designatedOperator;
+    const mappedAssignments = await this.eventDayRoster(eventId, coordinatorAssignment, eventWide);
 
-    const assignedCoordinator = coordinatorAssignment;
-    const tasks = this.visibleTasks(data.tasks, assignedCoordinator, designatedOperator);
-    const urgentIssues = this.visibleUrgentIssues(data.urgentIssues, assignedCoordinator, designatedOperator);
-    const supplierStatuses = data.supplierRequests.map((request) => ({
-      ...mapSupplierQuoteRequest(this.withExpiredQuoteRequestStatus(request)),
-      verificationStatus: request.eventDayVerificationStatus ?? SupplierVerificationStatus.SelfReported,
-      verifiedAt: request.eventDayVerifiedAt ? request.eventDayVerifiedAt.toISOString() : null,
-      verifiedBy: request.eventDayVerifiedBy ?? null,
-      verificationNotes: request.eventDayVerificationNotes ?? '',
-    }));
-
-    const mappedAssignments = coordinatorAssignments.map((assignment) =>
-      mapCoordinatorAssignmentForEventDay(assignment, this.staffingReader.mapCoordinatorAssignment(assignment)),
-    );
+    const tasks = this.visibleTasks(data.tasks, coordinatorAssignment, designatedOperator);
+    const urgentIssues = this.visibleUrgentIssues(data.urgentIssues, coordinatorAssignment, designatedOperator);
+    const supplierStatuses = this.liveSupplierStatuses(data.supplierRequests);
 
     const base: PrismLiveOps = {
       event: this.mapEvent(data.event),
@@ -121,16 +113,36 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
       guestCheckIns,
       eventDayLogs: data.eventDayLogs.map(mapEventDayLog),
       isDesignatedOperator: designatedOperator,
-      canMarkDelegatedAttendance: designatedOperator,
-      taskReassignmentRequests: (!coordinatorAssignment || designatedOperator)
-        ? reassignmentRequests.map((request) => this.mapReassignmentRequest(request))
-        : [],
+      canMarkDelegatedAttendance: designatedOperator || ingressStaff,
+      clearanceLogs: mapClearanceLogs(data.clearanceLogs),
+      canLogClearance: eventWide,
+      taskReassignmentRequests: pmcmView ? reassignmentRequests.map((request) => this.mapReassignmentRequest(request)) : [],
       schedule: { eventId, authored: scheduleDays.length > 0, days: scheduleDays.map(mapScheduleDay), serverTime: new Date().toISOString() },
       timer: deriveLiveOpsTimer({ eventId, authored: scheduleDays.length > 0, days: scheduleDays.map(mapScheduleDay), serverTime: new Date().toISOString() }, new Date()),
     };
 
     if (!coordinatorAssignment) return base;
     return this.mapCoordinatorLiveOps(base, coordinatorAssignment, designatedOperator);
+  }
+
+  /** The event-day roster: a coordinator working only their own role sees just their own assignment. */
+  private async eventDayRoster(
+    eventId: string,
+    coordinatorAssignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null,
+    eventWide: boolean,
+  ) {
+    const rows = coordinatorAssignment && !eventWide ? [coordinatorAssignment] : await this.staffingReader.listAssignmentsForEvent(eventId);
+    return rows.map((assignment) => mapCoordinatorAssignmentForEventDay(assignment, this.staffingReader.mapCoordinatorAssignment(assignment)));
+  }
+
+  private liveSupplierStatuses(requests: Awaited<ReturnType<EventReadModelQueries['liveOpsForEvent']>>['supplierRequests']) {
+    return requests.map((request) => ({
+      ...mapSupplierQuoteRequest(this.withExpiredQuoteRequestStatus(request)),
+      verificationStatus: request.eventDayVerificationStatus ?? SupplierVerificationStatus.SelfReported,
+      verifiedAt: request.eventDayVerifiedAt ? request.eventDayVerifiedAt.toISOString() : null,
+      verifiedBy: request.eventDayVerifiedBy ?? null,
+      verificationNotes: request.eventDayVerificationNotes ?? '',
+    }));
   }
 
   private mapCoordinatorLiveOps(
@@ -141,9 +153,13 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     if (!assignment) throw new ForbiddenException('Coordinator is not assigned to this event');
     return {
       ...base,
+      // UAT 9.5: money stays out of the coordinator view. The client's budget range is PMCM's to see.
+      briefing: base.briefing ? { ...base.briefing, budgetRange: '' } : base.briefing,
       role: assignment.role,
       isDesignatedOperator: designatedOperator,
-      canMarkDelegatedAttendance: designatedOperator,
+      canMarkDelegatedAttendance: designatedOperator || this.isIngressRole(assignment.role),
+      // UAT 10.4: asset returns and venue clearance belong to the ingress and egress staff and the operator.
+      clearanceLogs: designatedOperator || this.isIngressRole(assignment.role) ? base.clearanceLogs : [],
       supplierStatuses: designatedOperator || this.isIngressRole(assignment.role)
         ? base.supplierStatuses.map((status) => ({
             id: status.id,
@@ -154,6 +170,7 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
             assignmentStatus: status.assignmentStatus,
             readinessStatus: status.readinessStatus,
             eventDayStatus: status.eventDayStatus,
+            eventDayStatusBy: status.eventDayStatusBy,
             eventDayNotes: status.eventDayNotes,
             verificationStatus: status.verificationStatus,
             verifiedAt: status.verifiedAt,
@@ -190,13 +207,12 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     );
   }
 
-  private visibleUrgentIssues(issues: Awaited<ReturnType<EventReadModelQueries['liveOpsForEvent']>>['urgentIssues'], assignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null, designatedOperator: boolean) {
-    if (!assignment || designatedOperator) return issues;
-    return issues.filter((issue) => {
-      const roleMatches = Boolean(issue.ownerRole?.trim()) && this.eventAccessPolicyService.sameText(issue.ownerRole, assignment.role);
-      const ownerMatches = Boolean(issue.ownerName?.trim()) && this.eventAccessPolicyService.sameText(issue.ownerName, assignment.coordinatorName);
-      return roleMatches || ownerMatches;
-    });
+  /**
+   * UAT 10.2 and 10.3: every coordinator on the event sees all of its issues, so nothing is reported twice and anyone
+   * can see what is open. Acting on them follows the hierarchy in live-ops commands.
+   */
+  private visibleUrgentIssues(issues: Awaited<ReturnType<EventReadModelQueries['liveOpsForEvent']>>['urgentIssues'], _assignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null, _designatedOperator: boolean) {
+    return issues;
   }
 
   private mapReassignmentRequest(request: ReassignmentQueryRow) {
@@ -358,4 +374,9 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     }
     return request;
   }
+}
+
+/** Clearance logs, oldest readers included: a read without them (an older query shape) gives an empty list. */
+function mapClearanceLogs(logs: Parameters<typeof mapClearanceLog>[0][] | undefined) {
+  return (logs ?? []).map(mapClearanceLog);
 }

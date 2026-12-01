@@ -111,7 +111,13 @@ export function eventCountdown(eventDate: string | undefined, todayKey: string):
 /** Where the coordinator is relative to the event: preparing, on the day, or after it. */
 export type EventPhase = "before" | "day" | "after";
 
-export function eventPhase(eventDate: string | undefined, todayKey: string): EventPhase {
+/**
+ * The calendar decides, unless PMCM has already moved the event on: once PMCM starts the event day (ingress often
+ * begins the night before) the coordinator is on the day, and once the end is recorded they are after it.
+ */
+export function eventPhase(eventDate: string | undefined, todayKey: string, live: { status?: string; actualEndedAt?: string | null } = {}): EventPhase {
+  if (live.actualEndedAt) return "after";
+  if (live.status === "event_day") return "day";
   if (!eventDate) return "before";
   const days = dayNumber(eventDate) - dayNumber(todayKey);
   if (days > 0) return "before";

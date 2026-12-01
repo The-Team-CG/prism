@@ -94,6 +94,9 @@ function createService(assignment: unknown) {
     opsEventDayLog: {
       create: vi.fn(async () => ({})),
     },
+    opsEventClearanceLog: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...data, createdAt: new Date('2026-09-02T12:00:00.000Z') })),
+    },
   };
   const eventAccessPolicyService = {
     requireActorRole: vi.fn(async () => undefined),
@@ -398,6 +401,44 @@ describe('EventLiveOpsCommandService event scoping', () => {
     expect(liveOperationsService.escalateUrgentIssue).not.toHaveBeenCalled();
   });
 
+  it.each(['update', 'escalate'] as const)('lets a coordinator report issues but not %s them, even in their own queue (UAT 10.3 hierarchy)', async (operation) => {
+    const { service, liveOperationsService, prisma } = createService(coordinatorAssignmentRow());
+    prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample_ayala' } as never);
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue(urgentIssueRow() as never);
+    const action = operation === 'update'
+      ? service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Fixed the cable' }, coordinatorActor())
+      : service.escalateUrgentIssue('evt_sample_ayala', 'issue_1', { notes: 'Needs PMCM' }, coordinatorActor());
+
+    await expect(action).rejects.toThrow(/the event day operator or PMCM resolves or escalates them/);
+    expect(liveOperationsService.updateUrgentIssue).not.toHaveBeenCalled();
+    expect(liveOperationsService.escalateUrgentIssue).not.toHaveBeenCalled();
+
+    prisma.opsEventOperatorDesignation.findFirst.mockResolvedValue({ id: 'operator_designation_1' } as never);
+    if (operation === 'update') await service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Fixed the cable' }, coordinatorActor());
+    else await service.escalateUrgentIssue('evt_sample_ayala', 'issue_1', { notes: 'Needs PMCM' }, coordinatorActor());
+    expect(operation === 'update' ? liveOperationsService.updateUrgentIssue : liveOperationsService.escalateUrgentIssue).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a coordinator take an open issue in their own role, and nothing else (UAT 10.3)', async () => {
+    const { service, liveOperationsService, prisma } = createService(coordinatorAssignmentRow());
+    prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample_ayala' } as never);
+    const me = coordinatorAssignmentRow().coordinatorName;
+    const role = coordinatorAssignmentRow().role;
+
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: role, status: 'open' } as never);
+    await service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, coordinatorActor());
+    expect(liveOperationsService.updateUrgentIssue).toHaveBeenCalledWith('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, expect.anything());
+
+    // Not another role's issue, not for someone else, and not a resolve.
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: 'Stage Director', status: 'open' } as never);
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_2', { status: 'assigned', ownerName: me }, coordinatorActor())).rejects.toThrow('You can take only issues in your own role');
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: 'Someone Else' }, coordinatorActor())).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'resolved', resolution: 'Done', ownerName: me }, coordinatorActor())).rejects.toBeInstanceOf(ForbiddenException);
+    prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: role, status: 'resolved' } as never);
+    await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, coordinatorActor())).rejects.toThrow('This issue is already closed');
+    expect(liveOperationsService.updateUrgentIssue).toHaveBeenCalledTimes(1);
+  });
+
   it('does not let a coordinator reassign an urgent issue through update or escalation fields', async () => {
     const { service, liveOperationsService, prisma } = createService(coordinatorAssignmentRow());
     prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample_ayala' } as never);
@@ -582,6 +623,23 @@ describe('EventLiveOpsCommandService coordinator attendance self-scope', () => {
       actor,
       { allowAnotherAssignment: false },
     );
+  });
+
+  it('lets the ingress and egress staff mark another coordinator and log clearance, and refuses other roles (UAT 9.7, 10.4)', async () => {
+    const ingress = createService(coordinatorAssignmentRow({ role: 'Ingress and Egress Assistant' }));
+    const input = { status: 'present', notes: 'Signed in at the loading bay' };
+    await ingress.service.updateCoordinatorAttendance('evt_sample_ayala', 'coord_asg_ayala_rhea', input, coordinatorActor());
+    expect(ingress.coordinatorCommandService.updateCoordinatorAttendance).toHaveBeenCalledWith(
+      'evt_sample_ayala', 'coord_asg_ayala_rhea', input, expect.anything(), { allowAnotherAssignment: true },
+    );
+    const logged = await ingress.service.logClearance('evt_sample_ayala', { kind: 'asset_return', item: 'Raffle prizes (12 boxes)', belongsTo: 'Client', status: 'returned' }, coordinatorActor());
+    expect(logged).toMatchObject({ kind: 'asset_return', item: 'Raffle prizes (12 boxes)', belongsTo: 'Client', status: 'returned', handledBy: coordinatorActor().name, handledByRole: 'Ingress and Egress Assistant' });
+    expect(ingress.prisma.opsEventDayLog.create).toHaveBeenCalled();
+
+    const floor = createService(coordinatorAssignmentRow());
+    await expect(floor.service.logClearance('evt_sample_ayala', { kind: 'venue_clearance', item: 'Main Hall', status: 'cleared' }, coordinatorActor()))
+      .rejects.toThrow('Only the ingress and egress staff, the event day operator or PMCM log asset returns and venue clearance');
+    expect(floor.prisma.opsEventClearanceLog.create).not.toHaveBeenCalled();
   });
 
   it('allows the designated Event Day System Operator to mark another assignment', async () => {

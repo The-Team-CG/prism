@@ -87,6 +87,8 @@ export interface PrismCoordinatorAssignment {
   attendanceStatus?: string;
   attendanceMarkedAt?: string | null;
   attendanceNotes?: string;
+  /** Who marked the attendance (UAT 9.7). */
+  attendanceMarkedBy?: string;
   replacedByAssignmentId?: string | null;
   replacementReason?: string;
   replacedAt?: string | null;
@@ -492,6 +494,23 @@ export interface PrismLiveOps {
   isDesignatedOperator?: boolean;
   canMarkDelegatedAttendance?: boolean;
   taskReassignmentRequests?: PrismEventTaskReassignmentRequest[];
+  /** UAT 10.4: asset returns and venue clearance, newest first. Coordinators see them only as ingress and egress staff or operator. */
+  clearanceLogs?: PrismEventClearanceLog[];
+  /** The ingress and egress staff, the operator and PMCM log clearance. */
+  canLogClearance?: boolean;
+}
+
+export interface PrismEventClearanceLog {
+  id: string;
+  eventId: string;
+  kind: "asset_return" | "venue_clearance";
+  item: string;
+  belongsTo: string;
+  status: "returned" | "missing" | "damaged" | "cleared" | "needs_follow_up";
+  notes: string;
+  handledBy: string;
+  handledByRole: string;
+  createdAt: string;
 }
 
 export interface PrismEventDayStatusFeedItem {
@@ -723,6 +742,7 @@ export type PrismCoordinatorSupplierStatus = Pick<
   | "assignmentStatus"
   | "readinessStatus"
   | "eventDayStatus"
+  | "eventDayStatusBy"
   | "eventDayNotes"
   | "verificationStatus"
   | "verifiedAt"

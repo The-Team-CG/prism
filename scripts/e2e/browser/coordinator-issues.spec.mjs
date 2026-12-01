@@ -3,7 +3,7 @@ import { projectDevice } from './browser-devices.mjs';
 import { api, freshEvent, origins, persona } from './helpers.mjs';
 import { approvedOfficialPlan, approvedProposal, closeAll, tokenFor } from './journey-fixtures.mjs';
 
-test('a coordinator reports an issue on event day, PMCM resolves it in live ops, and the coordinator sees it resolved', async ({ browser }, info) => {
+test('a coordinator reports an issue on event day, PMCM resolves it in live ops with a note, and the coordinator sees it resolved', async ({ browser }, info) => {
   const device = projectDevice(info.project.name);
   // A coordinator cannot hold two events on one day, so each viewport's event gets its own date.
   const event = await freshEvent('Browser coordinator issue', { daysAhead: info.project.name === 'mobile' ? 202 : 201 });
@@ -31,9 +31,14 @@ test('a coordinator reports an issue on event day, PMCM resolves it in live ops,
     const issues = pmcm.page.getByRole('region', { name: 'Urgent issues' });
     await expect(issues).toContainText(note);
     await issues.getByRole('button', { name: 'Mark resolved', exact: true }).click();
+    // UAT 10.3: an issue is resolved only with a note.
+    await expect(issues.getByRole('button', { name: 'Resolve issue', exact: true })).toBeDisabled();
+    await issues.getByLabel('Resolution note').fill('Reseated the HDMI cable at the stage-left input');
+    await issues.getByRole('button', { name: 'Resolve issue', exact: true }).click();
     await expect(issues.getByRole('button', { name: 'Mark resolved', exact: true })).toHaveCount(0);
 
     await coordinator.page.reload();
     await expect(coordinator.page.getByRole('heading', { name: /^Resolved · 1/ })).toBeVisible();
+    await expect(coordinator.page.getByText('Reseated the HDMI cable at the stage-left input')).toBeVisible();
   } finally { await closeAll(contexts); }
 });

@@ -39,6 +39,7 @@ export function mapCoordinatorAssignment(assignment: OpsCoordinatorAssignment) {
       ? timestamp((assignment as OpsCoordinatorAssignment & { attendanceMarkedAt: Date }).attendanceMarkedAt)
       : null,
     attendanceNotes: (assignment as OpsCoordinatorAssignment & { attendanceNotes?: string }).attendanceNotes ?? '',
+    attendanceMarkedBy: (assignment as OpsCoordinatorAssignment & { attendanceMarkedBy?: string }).attendanceMarkedBy ?? '',
     replacedByAssignmentId:
       (assignment as OpsCoordinatorAssignment & { replacedByAssignmentId?: string | null }).replacedByAssignmentId ?? null,
     replacementReason:

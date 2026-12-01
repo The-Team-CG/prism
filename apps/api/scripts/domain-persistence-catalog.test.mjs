@@ -16,7 +16,9 @@ describe('domain persistence catalog', () => {
 
     assert.equal(current.tables.length, 92);
     assert.equal(current.schemas.length, 10);
-    assert.equal(target.tables.length, 163);
+    assert.equal(target.tables.length, 164);
+    // UAT 10.4: asset returns and venue clearance logged at egress.
+    assert.equal(target.tables.find(({ table }) => table === 'clearance_logs').schema, 'live_ops');
     // UAT 8.5: every saved version of a supplier quote.
     assert.equal(target.tables.find(({ table }) => table === 'quote_versions').schema, 'commercial');
     for (const retired of ['floor_plan_objects', 'event_instances', 'published_snapshots']) {

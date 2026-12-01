@@ -470,6 +470,12 @@ export class LiveOpsTaskIssueCommandService {
         if (status && !isOpsConstantValue(UrgentIssueStatus, status)) {
           throw new BadRequestException('Unsupported urgent issue status');
         }
+        // UAT 10.3: an issue is never resolved without a note, and a resolved issue keeps its note.
+        const resolution = input.resolution !== undefined ? input.resolution.trim() : current.resolution?.trim();
+        const resolving = status === UrgentIssueStatus.Resolved || (status === undefined && current.status === UrgentIssueStatus.Resolved);
+        if (resolving && !resolution) {
+          throw new BadRequestException('Add a resolution note before resolving the issue');
+        }
       },
       write: () => {
         if (!current) throw new NotFoundException('Urgent issue not found');
