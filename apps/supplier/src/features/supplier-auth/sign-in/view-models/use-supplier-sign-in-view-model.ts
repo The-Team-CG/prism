@@ -37,7 +37,6 @@ export function useSupplierSignInViewModel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [approvalConsentAccepted, setApprovalConsentAccepted] = useState(false);
-  const [showApproval, setShowApproval] = useState(false);
   const [status, setStatus] = useState<SupplierSignInStatus>("idle");
   const [existing, setExisting] = useState<PrismAuthenticatedSession | null>(null);
   /** Set once the password was right and the account wants a code from its authenticator app. */
@@ -192,7 +191,6 @@ export function useSupplierSignInViewModel() {
     try {
       await requestSupplierApproval(draft.email, approvalConsentAccepted);
       setNotice("Approval request saved for PMCM review in the event command portal.");
-      setShowApproval(false);
       setStatus("ready");
     } catch (err) {
       setStatus("error");
@@ -208,8 +206,6 @@ export function useSupplierSignInViewModel() {
     notice,
     approvalConsentAccepted,
     setApprovalConsentAccepted,
-    showApproval,
-    setShowApproval,
     existing,
     twoStepToken,
     code,

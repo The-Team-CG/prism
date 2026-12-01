@@ -15,6 +15,8 @@ vi.mock("../use-cases/event-sign-in", () => ({
 }));
 
 beforeEach(() => {
+  // "Trouble signing in?" links clients and suppliers to the shared sign-in page on the client portal.
+  vi.stubEnv("NEXT_PUBLIC_CLIENT_PORTAL_URL", "http://client.test");
   router.replace = vi.fn();
   vi.mocked(resumeEventCookieSession).mockResolvedValue(null);
   vi.mocked(signInToEventPortal).mockResolvedValue({ kind: "two_factor", token: "challenge-fixture", setupRequired: false });
@@ -109,11 +111,21 @@ describe("authenticator recovery (sign-in redesign)", () => {
     // Setting the authenticator up has no trust or backup-code options yet.
     expect(screen.queryByRole("checkbox", { name: "Trust this device for 30 days" })).toBeNull();
 
+    // A new PMCM account is secured in its own steps, not as more sign-in.
+    expect(screen.getByRole("heading", { name: "Secure your account" })).toBeTruthy();
+    expect(screen.getByText("Step 1 of 2 · Connect your authenticator app")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value: "012345" } });
-    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
 
     const list = await screen.findByRole("list", { name: "Backup codes" });
     expect(list.textContent).toContain("k7p2-9xqm");
-    expect(screen.getByRole("button", { name: "I saved them, continue" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Save your backup codes" })).toBeTruthy();
+    for (const name of ["Download", "Copy", "Print"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    // Going on waits until the codes are kept: downloaded, copied or printed.
+    const next = screen.getByRole("button", { name: "Continue to P.R.I.S.M." }) as HTMLButtonElement;
+    expect(next.disabled).toBe(true);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(next.disabled).toBe(false));
   });
 });

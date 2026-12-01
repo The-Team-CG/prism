@@ -41,7 +41,7 @@ export function NewPasswordFields({
             value={password}
             onChange={(e) => onPasswordChange(e.target.value)}
             aria-describedby="password-checklist"
-            className={`h-12 rounded-lg bg-card pr-12 text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+            className={`h-11 rounded-lg bg-card pr-12 text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
           />
           <button
             type="button"
@@ -66,7 +66,7 @@ export function NewPasswordFields({
           onChange={(e) => onConfirmPasswordChange(e.target.value)}
           aria-invalid={mismatch ? true : undefined}
           aria-describedby={mismatch ? "confirm-password-error" : undefined}
-          className={`h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+          className={`h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
         />
         {mismatch ? (
           <p id="confirm-password-error" className="text-sm text-destructive">

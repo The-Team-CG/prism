@@ -14,7 +14,7 @@ export function SupplierAccountView() {
       loading={vm.loading}
       error={vm.error}
       security={vm.security}
-      notifications={<NotificationPreferencesPanel actions={notificationPreferencesRepository} />}
+      notifications={<NotificationPreferencesPanel actions={notificationPreferencesRepository} bare />}
       privacy={vm.privacy}
       contact={vm.contact}
       links={vm.links}

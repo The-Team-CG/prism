@@ -34,7 +34,7 @@ describe("client first visit from an invitation (sign-in redesign)", () => {
     openLink();
 
     expect(await screen.findByRole("heading", { name: "Welcome, Ana" })).toBeTruthy();
-    expect(screen.getByText("Step 1 of 2: Confirm it's you")).toBeTruthy();
+    expect(screen.getByText("Step 1 of 2 · Confirm it's you")).toBeTruthy();
     expect(screen.getByText("ana@client.test")).toBeTruthy();
     expect(screen.queryByLabelText(/password/i)).toBeNull();
 

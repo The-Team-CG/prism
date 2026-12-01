@@ -1,11 +1,11 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import type { PrismOwnTwoFactorSetup } from "@prism/types";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { AuthenticatorCodeInput } from "./authenticator-code-input";
+import { AuthenticatorSetupKey, BackupCodesSheet } from "./authenticator-setup";
 import type { AccountChange } from "./account-security";
 
 /** Turning two-step sign-in on or off from the account page; each portal wires its own API calls. */
@@ -86,10 +86,6 @@ function TurnOn({ actions, onDone }: { actions: AccountTwoStepActions; onDone: (
   if (!setup) {
     return (
       <form onSubmit={(event) => void begin(event)} className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          After your password, you also enter a six-digit code from an authenticator app on your phone, such as Google
-          Authenticator or Microsoft Authenticator. Someone who learns your password still cannot sign in.
-        </p>
         <PasswordField value={password} onChange={setPassword} />
         <Problem text={problem} />
         <Button type="submit" disabled={busy || !password}>{busy ? "Checking…" : "Continue"}</Button>
@@ -98,12 +94,8 @@ function TurnOn({ actions, onDone }: { actions: AccountTwoStepActions; onDone: (
   }
   return (
     <form onSubmit={(event) => void confirm(event)} className="space-y-4">
-      <p className="text-sm text-foreground">1. In your authenticator app, add an account and scan this code.</p>
-      <div role="img" aria-label="QR code for your authenticator app" className="w-fit rounded-md bg-white p-2">
-        <QRCodeSVG value={setup.otpauthUri} size={168} />
-      </div>
-      <p className="text-xs text-muted-foreground">Can&apos;t scan? Enter this key instead: <code className="font-mono text-foreground">{setup.secret.match(/.{1,4}/g)?.join(" ") ?? setup.secret}</code></p>
-      <p className="text-sm text-foreground">2. Enter the six-digit code the app shows.</p>
+      <AuthenticatorSetupKey secret={setup.secret} otpauthUri={setup.otpauthUri} />
+      <p className="border-t border-border pt-4 text-sm font-medium text-foreground">Code from the app</p>
       <AuthenticatorCodeInput value={code} onChange={setCode} disabled={busy} invalid={Boolean(problem)} />
       <Problem text={problem} />
       <Button type="submit" disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Turn on"}</Button>
@@ -125,7 +117,7 @@ function TurnOff({ disable, onDone }: { disable: AccountChange<string>; onDone: 
   };
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-4">
-      <p className="text-sm text-muted-foreground">Two-step sign-in is on: each time you sign in, you also enter a code from your authenticator app. Turning it off means your password alone signs you in.</p>
+      <p className="text-sm text-muted-foreground">Turning it off means your password alone signs you in.</p>
       <PasswordField value={password} onChange={setPassword} />
       <Problem text={problem} />
       <Button type="submit" variant="outline" disabled={busy || !password}>{busy ? "Checking…" : "Turn off"}</Button>
@@ -152,17 +144,17 @@ function BackupCodes({ make }: { make: NonNullable<AccountTwoStepActions["makeBa
   if (codes) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-foreground">Save these backup codes now; they are not shown again. Each signs you in once if you lose your phone.</p>
-        <ul aria-label="Backup codes" className="grid w-fit grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-muted p-3 font-mono text-sm">
-          {codes.map((code) => <li key={code}>{code}</li>)}
-        </ul>
-        <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(codes.join("\n"))}>Copy codes</Button>
+        <p className="text-sm text-foreground">Save these now. They&apos;re shown only once.</p>
+        <BackupCodesSheet codes={codes} />
       </div>
     );
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-3">
-      <p className="text-sm text-muted-foreground">Backup codes sign you in once each if you lose your phone. Making new ones ends the old set.</p>
+      <div>
+        <p className="text-sm font-medium text-foreground">Backup codes</p>
+        <p className="text-sm text-muted-foreground">For a lost phone. New codes replace the old ones.</p>
+      </div>
       <PasswordField value={password} onChange={setPassword} />
       <Problem text={problem} />
       <Button type="submit" variant="outline" disabled={busy || !password}>{busy ? "Making…" : "Make new backup codes"}</Button>
@@ -181,7 +173,7 @@ export function TwoStepPanel({ enabled, required, actions, onDone }: {
   if (required) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">PMCM staff always sign in with a code from their authenticator app. If you lose your phone, use a backup code, or another PMCM admin can reset it so you set it up again at your next sign-in.</p>
+        <p className="text-sm text-muted-foreground">Always on for PMCM accounts. Lost your phone? Use a backup code or ask another PMCM admin.</p>
         {backup}
       </div>
     );

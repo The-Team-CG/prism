@@ -9,7 +9,7 @@ import { Field } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Label } from "@prism/ui/components/label";
 import { SupplierNewPasswordFields } from "../../new-password/views/new-password-fields";
-import { SUPPLIER_PORTAL_POINTS, SUPPLIER_PORTAL_STATEMENT } from "../../sign-in/model/supplier-portal-copy";
+import { SUPPLIER_PORTAL_STATEMENT } from "../../sign-in/model/supplier-portal-copy";
 import {
   PASSWORD_RESET_DONE_LABEL,
   passwordResetProgress,
@@ -47,7 +47,6 @@ export function SupplierPasswordResetView() {
       portal="supplier"
       portalName="Supplier portal"
       statement={SUPPLIER_PORTAL_STATEMENT}
-      points={SUPPLIER_PORTAL_POINTS}
       homeHref={portalHref("/")}
       steps={vm.view === "loading" ? undefined : passwordResetProgress(vm.view)}
       title={TITLES[vm.view]}
@@ -116,7 +115,7 @@ function ResetForm({ vm, onSubmit }: { vm: PasswordResetVm; onSubmit: (event: Fo
             value={vm.email}
             onChange={(e) => vm.setEmail(e.target.value)}
             placeholder="name@company.com"
-            className={`h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+            className={`h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
           />
         </Field>
       )}

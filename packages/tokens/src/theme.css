@@ -18,10 +18,10 @@
   /* Brand */
   --prism-orange: #f06030;
   --prism-orange-soft: #fff0e6;
-  --prism-magenta: #c01867;
-  --prism-magenta-strong: #a81459;
-  --prism-magenta-deep: #8b0f48;
-  --prism-magenta-soft: #fdf0f6;
+  --prism-magenta: #a3175a;
+  --prism-magenta-strong: #8c124d;
+  --prism-magenta-deep: #730e3f;
+  --prism-magenta-soft: #faf0f4;
   --prism-blue: #40a0d0;
   --prism-blue-soft: #e9f7fb;
   --prism-teal: #1c7a70;
@@ -33,20 +33,20 @@
   --prism-portal-guest: var(--prism-orange-deep);
   --prism-portal-event: var(--prism-ink);
 
-  /* Neutrals */
+  /* Neutrals: warm greys, so the one brand accent carries the colour. */
   --prism-ink: #171216;
   --prism-ink-soft: #3a2f37;
   --prism-ink-raised: #2a1f29;
   --prism-ink-line: #4a3945;
-  --prism-page: #fff8f2;
-  --prism-page-strong: #f8ebe1;
+  --prism-page: #f6f5f3;
+  --prism-page-strong: #ecebe8;
   --prism-surface: #ffffff;
-  --prism-surface-raised: #fff4ec;
-  --prism-muted: #62535c;
-  --prism-muted-soft: #9a8a93;
-  --prism-line: #ead5ce;
-  --prism-line-strong: #d8c0b8;
-  --prism-tint: #f4e5e0;
+  --prism-surface-raised: #f3f2ef;
+  --prism-muted: #5d5853;
+  --prism-muted-soft: #99938d;
+  --prism-line: #e4e1dc;
+  --prism-line-strong: #d0ccc6;
+  --prism-tint: #efede9;
 
   /* Status. Text-safe shades: each passes 4.5:1 on its own soft fill and on the page. */
   --prism-success: #1f7a4b;

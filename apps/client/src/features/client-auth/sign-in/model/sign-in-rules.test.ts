@@ -50,6 +50,6 @@ describe("sign-in-rules", () => {
   });
 
   it("maps invalid credentials without identifying a seeded account", () => {
-    expect(mapSignInFailure({ message: "Invalid credentials" })).toContain("approved client account");
+    expect(mapSignInFailure({ message: "Invalid credentials" })).toBe("That email and password don't match. Try again, or get a code by email instead.");
   });
 });

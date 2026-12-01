@@ -85,7 +85,7 @@ describe("AccountScreen panels", () => {
     const changePassword = vi.fn(async () => "That password is not right.");
     render(<AccountScreen {...base} actions={{ changePassword }} />);
     fireEvent.click(screen.getByRole("button", { name: /^Password:/ }));
-    expect(dialog().getByText(/This signs you out everywhere/)).toBeTruthy();
+    expect(dialog().getByText(/sign in again everywhere/)).toBeTruthy();
     const submit = () => dialog().getByRole("button", { name: "Change and sign out" }) as HTMLButtonElement;
     fireEvent.change(dialog().getByLabelText("Current password"), { target: { value: "old-password-123" } });
     fireEvent.change(dialog().getByLabelText("New password"), { target: { value: "brand-new-password-1" } });
@@ -162,7 +162,7 @@ describe("AccountScreen panels", () => {
 
     render(<AccountScreen {...base} security={{ ...security, twoFactorEnabled: true, twoFactorRequired: true }} actions={{ twoStep }} />);
     fireEvent.click(screen.getByRole("button", { name: "Two-step sign-in: On, required for PMCM staff" }));
-    expect(dialog().getByText(/PMCM staff always sign in with a code/)).toBeTruthy();
+    expect(dialog().getByText(/Always on for PMCM accounts/)).toBeTruthy();
     expect(dialog().queryByRole("button", { name: "Turn off" })).toBeNull();
   });
 
@@ -194,7 +194,7 @@ describe("AccountScreen panels", () => {
     const pendingEmail = { email: "ana@reyes.test", expiresAt: "2026-11-19T02:00:00.000Z" };
     render(<AccountScreen {...base} identity={{ ...identity, pendingEmail }} actions={{ changeEmail }} />);
     fireEvent.click(screen.getByRole("button", { name: "Email: ana@ayala.test · changing to ana@reyes.test" }));
-    expect(dialog().getByText(/Open it to switch; until then you sign in with ana@ayala.test/)).toBeTruthy();
+    expect(dialog().getByText(/to switch; until then you sign in with ana@ayala.test/)).toBeTruthy();
     fireEvent.click(dialog().getByRole("button", { name: "Withdraw" }));
     await waitFor(() => expect(changeEmail.cancel).toHaveBeenCalledTimes(1));
     expect((await screen.findByRole("status")).textContent).toMatch(/^Email change withdrawn/);

@@ -9,8 +9,8 @@ import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { PrismAuthEmailField, PrismAuthError, PrismAuthSubmit } from "@prism/ui/auth-form";
 import { Button } from "@prism/ui/components/button";
 import { SupplierNewPasswordFields } from "../../new-password/views/new-password-fields";
-import { SUPPLIER_PORTAL_POINTS, SUPPLIER_PORTAL_STATEMENT } from "../../sign-in/model/supplier-portal-copy";
-import { ACTIVATION_INVALID_COPY, activationProgress, type ActivateView } from "../model/activate-model";
+import { SUPPLIER_PORTAL_STATEMENT } from "../../sign-in/model/supplier-portal-copy";
+import { ACTIVATION_INVALID_COPY, ACTIVATION_MISSING_COPY, activationProgress, type ActivateView } from "../model/activate-model";
 import { useSupplierActivateViewModel } from "../view-models/use-activate-view-model";
 
 const TITLES: Record<ActivateView, string> = {
@@ -34,10 +34,9 @@ export function SupplierActivateView() {
       portal="supplier"
       portalName="Supplier portal"
       statement={SUPPLIER_PORTAL_STATEMENT}
-      points={SUPPLIER_PORTAL_POINTS}
       homeHref={portalHref("/")}
       steps={vm.view === "confirm" || vm.view === "set" || vm.view === "done" ? activationProgress(vm.view) : undefined}
-      title={TITLES[vm.view]}
+      title={vm.view === "invalid" && vm.linkMissing ? "Open the link from your email" : TITLES[vm.view]}
       description={DESCRIPTIONS[vm.view]}
     >
       {vm.view === "loading" ? null : vm.view === "done" ? (
@@ -47,7 +46,7 @@ export function SupplierActivateView() {
       ) : vm.view === "invalid" ? (
         <form className="flex flex-col gap-5" onSubmit={(event) => void vm.emailFreshCode(event)}>
           <p role="status" className="text-sm text-foreground">
-            {ACTIVATION_INVALID_COPY}
+            {vm.linkMissing ? ACTIVATION_MISSING_COPY : ACTIVATION_INVALID_COPY}
           </p>
           <PrismAuthEmailField value={vm.email} onChange={vm.setEmail} placeholder="supplier@example.com" errorId={vm.error ? "activate-error" : undefined} />
           <PrismAuthError id="activate-error" message={vm.error} />

@@ -8,7 +8,7 @@ import { Button } from "@prism/ui/components/button";
 import { Field } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Label } from "@prism/ui/components/label";
-import { EVENT_PORTAL_POINTS, EVENT_PORTAL_STATEMENT } from "../../sign-in/model/event-portal-copy";
+import { EVENT_PORTAL_STATEMENT } from "../../sign-in/model/event-portal-copy";
 import { NewPasswordFields } from "../../password-setup/views/new-password-fields";
 import {
   PASSWORD_RESET_DONE_LABEL,
@@ -45,9 +45,8 @@ export function EventPasswordResetView() {
   return (
     <PrismAuthShell
       portal="event"
-      portalName="Event Command Portal"
+      portalName="Event command"
       statement={EVENT_PORTAL_STATEMENT}
-      points={EVENT_PORTAL_POINTS}
       homeHref={portalHref("/")}
       steps={vm.view === "loading" ? undefined : passwordResetProgress(vm.view)}
       title={TITLES[vm.view]}
@@ -117,7 +116,7 @@ function ResetForm({ vm, onSubmit }: { vm: PasswordResetVm; onSubmit: (event: Fo
             value={vm.email}
             onChange={(e) => vm.setEmail(e.target.value)}
             placeholder="name@company.com"
-            className={`h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+            className={`h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
           />
         </Field>
       )}

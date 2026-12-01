@@ -119,6 +119,8 @@ export function useClientActivateViewModel() {
 
   return {
     view,
+    /** No link at all, as opposed to one that expired or was used. */
+    linkMissing: token === "",
     preview,
     password,
     confirmPassword,

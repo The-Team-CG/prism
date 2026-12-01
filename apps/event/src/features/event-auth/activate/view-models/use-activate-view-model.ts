@@ -52,6 +52,8 @@ export function useEventActivateViewModel() {
 
   return {
     view,
+    /** No link at all, as opposed to one that expired or was used. */
+    linkMissing: token === "",
     password,
     confirmPassword,
     showPassword,
