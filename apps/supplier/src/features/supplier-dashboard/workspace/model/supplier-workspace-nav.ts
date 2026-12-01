@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { supplierSectionHref, type SupplierDashboardSection } from "../model/supplier-workspace-types";
 
+const WORK = "Workspace";
+/** Money and the records PMCM keeps on the supplier, apart from the day's work. */
+const RECORDS = "Money and records";
+
 export function supplierNavItems(input: {
   needsActionCount: number;
   quoteNeedingSubmission: number;
@@ -30,16 +34,16 @@ export function supplierNavItems(input: {
   newPayouts?: number;
 }) {
   const items = [
-    { id: "dashboard", label: "Today", icon: Warehouse, badge: input.needsActionCount || undefined },
-    { id: "requests", label: "Requests & quotes", shortLabel: "Requests", icon: PRISM_NAV_ICONS.Requests, badge: input.quoteNeedingSubmission || undefined },
-    { id: "bookings", label: "Bookings", icon: BadgeCheck, badge: input.handoffPending || undefined },
-    { id: "calendar", label: "Calendar", icon: CalendarDays },
-    { id: "messages", label: "Messages", icon: PRISM_NAV_ICONS.Messages, ...unreadNavBadge(input.messagesUnread) },
-    { id: "notifications", label: "Notifications", icon: Bell, ...unreadNoticeBadge(input.noticesUnread) },
-    { id: "files", label: "Files", icon: PRISM_NAV_ICONS.Files },
-    { id: "payments", label: "Payments", icon: Wallet, ...countNavBadge(input.newPayouts, "new payment") },
-    { id: "profile", label: "Services & profile", icon: User },
-  ] as Array<{ id: SupplierDashboardSection; label: string; shortLabel?: string; icon: LucideIcon; badge?: string | number; badgeLabel?: string }>;
+    { id: "dashboard", label: "Today", icon: Warehouse, badge: input.needsActionCount || undefined, section: WORK },
+    { id: "requests", label: "Requests & quotes", shortLabel: "Requests", icon: PRISM_NAV_ICONS.Requests, badge: input.quoteNeedingSubmission || undefined, section: WORK },
+    { id: "bookings", label: "Bookings", icon: BadgeCheck, badge: input.handoffPending || undefined, section: WORK },
+    { id: "calendar", label: "Calendar", icon: CalendarDays, section: WORK },
+    { id: "messages", label: "Messages", icon: PRISM_NAV_ICONS.Messages, ...unreadNavBadge(input.messagesUnread), section: WORK },
+    { id: "notifications", label: "Notifications", icon: Bell, ...unreadNoticeBadge(input.noticesUnread), section: WORK },
+    { id: "payments", label: "Payments", icon: Wallet, ...countNavBadge(input.newPayouts, "new payment"), section: RECORDS },
+    { id: "files", label: "Files", icon: PRISM_NAV_ICONS.Files, section: RECORDS },
+    { id: "profile", label: "Services & profile", icon: User, section: RECORDS },
+  ] as Array<{ id: SupplierDashboardSection; label: string; shortLabel?: string; icon: LucideIcon; badge?: string | number; badgeLabel?: string; section: string }>;
   return items.map((item) => ({ ...item, href: supplierSectionHref(item.id) }));
 }
 
@@ -94,6 +98,6 @@ export function supplierCommandActions(input: {
  * payments, files and the profile under More.
  */
 export const SUPPLIER_MOBILE_BAR: PrismMobileBar = {
-  tabs: ["dashboard", "requests", "bookings", "calendar"],
+  tabs: ["dashboard", "requests", "bookings", "payments"],
   header: ["messages", "notifications"],
 };
