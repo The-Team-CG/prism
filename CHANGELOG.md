@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The event track every portal shares (`JourneyTrack`) is a row of bars: finished steps green with a check and when, the current step in the brand colour filled as far as it has got (PMCM's from its stage checklist), later steps grey, each name and note under its bar. It replaces the numbered dots.
+
 - The supplier sidebar splits the day's work (Today, Requests & quotes, Bookings, Calendar, Messages, Notifications) from Money and records (Payments, Files, Services & profile); on phones Payments takes Calendar's tab. Services & profile puts the four figures in its dark header and What you offer first.
 
 - One Files start page for every portal: `@prism/ui/file-library` gains `FileStartNeeded` (what PMCM needs, the first events with the rest one tap away), `FileStartList` (a filterable, searchable file list with Show more) and `FileEventList` (each event's library one line away). The client's Files uses them, and the supplier's Files now starts the same way: what PMCM needs across bookings with drop zones, the supplier record with expiry, what they sent PMCM, then each booking. The supplier's booking cards are gone.

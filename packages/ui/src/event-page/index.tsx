@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Banknote, Check, type LucideIcon } from "lucide-react";
+import { Banknote, Circle, CircleCheck, CircleDot, type LucideIcon } from "lucide-react";
 import { formatPortalDate } from "../format-date";
 import { EventCover } from "../event-cards/event-cover";
 import { OverlayIcon, type OverlayTone } from "../overlay/overlay-visuals";
@@ -55,37 +55,57 @@ export function EventPageHeader({ eventName, eventDate, eventType, coverUrl, fac
 }
 
 export type JourneyStepState = "done" | "current" | "next";
-export type JourneyTrackStep = { id: string; label: string; state: JourneyStepState; note?: string };
+export type JourneyTrackStep = {
+  id: string;
+  label: string;
+  state: JourneyStepState;
+  note?: string;
+  /** How far the current step is, from 0 to 1, when it is known; its bar fills that far. */
+  progress?: number;
+};
+
+const STEP_ICON = { done: CircleCheck, current: CircleDot, next: Circle } as const;
 
 /**
- * An event's steps as a track: finished ones ticked green with when, the current one in the brand colour with how
- * far along, later ones grey. Phones show bars and the current step. PMCM sees the six lifecycle stages; the client
- * sees the same track in their words.
+ * An event's steps as a row of bars: finished steps green with when, the current one in the brand colour filled as far
+ * as it has got, later ones grey. Each step's name and note sit under its bar. Phones show the bars and the current
+ * step. PMCM sees the six lifecycle stages; the client and supplier see their own steps in their words.
  */
 export function JourneyTrack({ steps, label = "Where this event is" }: { steps: JourneyTrackStep[]; label?: string }) {
   const currentIndex = steps.findIndex((step) => step.state === "current");
   const current = steps[currentIndex];
   const next = steps[currentIndex + 1];
+  const fill = (step: JourneyTrackStep) => (step.state === "done" ? 100 : step.state === "current" ? Math.round(Math.min(1, Math.max(0.08, step.progress ?? 1)) * 100) : 0);
   return (
     <section aria-label={label} className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
-      <ol className="grid max-sm:hidden" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-        {steps.map((step, index) => (
-          <li key={step.id} aria-current={step.state === "current" ? "step" : undefined} className="relative grid justify-items-center gap-1.5 px-1 text-center">
-            {index > 0 ? <span aria-hidden className={cn("absolute top-4 right-1/2 h-0.5 w-full -translate-y-1/2", step.state === "next" ? "bg-border" : "bg-success")} /> : null}
-            <span className={cn(
-              "relative z-10 grid size-8 place-items-center rounded-full border-[3px] border-card",
-              step.state === "done" ? "bg-success text-white" : step.state === "current" ? "bg-primary text-primary-foreground shadow-[0_0_0_4px_var(--primary-soft)]" : "bg-muted text-muted-foreground",
-            )}>
-              {step.state === "done" ? <Check aria-hidden className="size-4" /> : <span className="text-xs font-bold">{index + 1}</span>}
-            </span>
-            <span className={cn("text-xs font-semibold", step.state === "current" ? "text-primary" : step.state === "next" ? "text-muted-foreground" : "text-foreground")}>{step.label}</span>
-            <span className="truncate text-[11px] text-muted-foreground">{step.note ?? " "}</span>
-          </li>
-        ))}
+      <ol className="grid gap-3 max-sm:hidden" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((step) => {
+          const Icon = STEP_ICON[step.state];
+          return (
+            <li key={step.id} aria-current={step.state === "current" ? "step" : undefined} className="grid min-w-0 content-start gap-2">
+              <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <span className={cn("block h-full rounded-full", step.state === "current" ? "bg-primary" : "bg-success")} style={{ width: `${fill(step)}%` }} />
+              </span>
+              <span className="grid gap-0.5">
+                <span className={cn("flex min-w-0 items-center gap-1.5 text-xs font-semibold", step.state === "current" ? "text-primary" : step.state === "next" ? "text-muted-foreground" : "text-foreground")}>
+                  <Icon aria-hidden className={cn("size-3.5 shrink-0", step.state === "done" ? "text-success" : step.state === "current" ? "text-primary" : "text-muted-foreground")} />
+                  <span className="truncate">{step.label}</span>
+                </span>
+                <span className="truncate pl-5 text-[11px] text-muted-foreground">{step.note ?? " "}</span>
+              </span>
+            </li>
+          );
+        })}
       </ol>
       <div className="sm:hidden">
-        <div aria-hidden className="flex gap-1">{steps.map((step) => <span key={step.id} className={cn("h-1.5 flex-1 rounded-full", step.state === "done" ? "bg-success" : step.state === "current" ? "bg-primary" : "bg-muted")} />)}</div>
-        <p className="mt-2 flex justify-between gap-3 text-xs"><span className="font-semibold text-primary">{current?.label}</span>{next ? <span className="truncate text-muted-foreground">Next: {next.label}{next.note ? ` · ${next.note}` : ""}</span> : null}</p>
+        <div aria-hidden className="flex gap-1">
+          {steps.map((step) => (
+            <span key={step.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <span className={cn("block h-full rounded-full", step.state === "current" ? "bg-primary" : "bg-success")} style={{ width: `${fill(step)}%` }} />
+            </span>
+          ))}
+        </div>
+        <p className="mt-2 flex justify-between gap-3 text-xs"><span className="font-semibold text-primary">{current?.label}{current?.note ? ` · ${current.note}` : ""}</span>{next ? <span className="truncate text-muted-foreground">Next: {next.label}{next.note ? ` · ${next.note}` : ""}</span> : null}</p>
       </div>
     </section>
   );

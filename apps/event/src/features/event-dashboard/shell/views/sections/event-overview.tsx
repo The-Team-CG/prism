@@ -104,9 +104,15 @@ const shortDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
 
 /** Under each stage on the track: when it finished, how far the current one is, or when it starts. */
 /** The six lifecycle stages as track steps: finished, the current one, and the rest, each with its note. */
-function lifecycleSteps(stage: PrismLifecycleStage, notes: Partial<Record<PrismLifecycleStage, string>>): JourneyTrackStep[] {
+function lifecycleSteps(stage: PrismLifecycleStage, notes: Partial<Record<PrismLifecycleStage, string>>, progress?: number): JourneyTrackStep[] {
   const current = PRISM_LIFECYCLE_STAGES.indexOf(stage);
-  return PRISM_LIFECYCLE_STAGES.map((step, index) => ({ id: step, label: PRISM_LIFECYCLE_STAGE_LABELS[step], state: index < current ? "done" : index === current ? "current" : "next", note: notes[step] }));
+  return PRISM_LIFECYCLE_STAGES.map((step, index) => ({ id: step, label: PRISM_LIFECYCLE_STAGE_LABELS[step], state: index < current ? "done" : index === current ? "current" : "next", note: notes[step], ...(index === current && progress !== undefined ? { progress } : {}) }));
+}
+
+/** How much of the current stage's checklist is done, for its bar on the track. */
+function stageProgress(stageChecklist: PrismEventStageChecklist | null): number | undefined {
+  const items = stageChecklist?.checklist ?? [];
+  return items.length ? items.filter((item) => item.status === "done").length / items.length : undefined;
 }
 
 export function stageNotes(stage: PrismLifecycleStage, stageChecklist: PrismEventStageChecklist | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
@@ -331,7 +337,7 @@ export function EventWorkspaceOverview({
   return (
     <div className="space-y-4">
       <OverviewHeader event={event} stage={stage} stageChecklist={stageChecklist} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
-      <JourneyTrack steps={lifecycleSteps(stage, stageNotes(stage, stageChecklist, event.eventDate))} />
+      <JourneyTrack steps={lifecycleSteps(stage, stageNotes(stage, stageChecklist, event.eventDate), stageProgress(stageChecklist))} />
       {isPrismCloseOutOwed(event, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
