@@ -7,7 +7,7 @@ import { useSupplierWorkspaceViewModel } from "../view-models/use-supplier-works
 import { useSupplierUnreadMessages } from "../view-models/use-supplier-unread-messages";
 import { useSupplierUnreadNotices } from "../../notifications/view-models/use-supplier-unread-notices";
 import { useNewPayouts } from "../view-models/use-new-payouts";
-import { SUPPLIER_MOBILE_BAR, supplierAccountMenuItems, supplierActiveNavId, supplierCommandActions, supplierNavItems } from "../model/supplier-workspace-nav";
+import { SUPPLIER_MOBILE_BAR, supplierAccountMenuItems, supplierCommandActions, supplierNavItems } from "../model/supplier-workspace-nav";
 import type { SupplierDashboardSection } from "../model/supplier-workspace-types";
 import { SupplierWorkspaceBanners, SupplierWorkspaceLoading, SupplierWorkspaceSkeleton, SupplierWrongPortalView } from "./sections/supplier-workspace-states";
 import { SupplierWorkspaceSection } from "./sections/supplier-workspace-section";
@@ -48,7 +48,7 @@ export function SupplierWorkspaceView({ section: routeSection, bookingId }: { se
       titleClassName={bookingName ? "sr-only" : undefined}
       // Pages reached from the account menu are not in the sidebar, so they name themselves in the breadcrumb.
       breadcrumb={bookingName ? ["Bookings", bookingName] : ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined}
-      activeItemId={supplierActiveNavId(section)}
+      activeItemId={section}
       navItems={supplierNavItems({
         needsActionCount,
         quoteNeedingSubmission,

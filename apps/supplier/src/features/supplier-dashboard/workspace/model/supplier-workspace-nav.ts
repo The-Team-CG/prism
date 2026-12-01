@@ -43,11 +43,6 @@ export function supplierNavItems(input: {
   return items.map((item) => ({ ...item, href: supplierSectionHref(item.id) }));
 }
 
-/** Quotations are a view of Requests & quotes, so that sidebar item stays active on either. */
-export function supplierActiveNavId(section: SupplierDashboardSection): SupplierDashboardSection {
-  return section === "quotations" ? "requests" : section;
-}
-
 /** Account, privacy and help live in the account menu, out of the way of daily work. */
 export function supplierAccountMenuItems(onNavigate: (section: SupplierDashboardSection) => void) {
   return [

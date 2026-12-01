@@ -16,7 +16,6 @@ export const SUPPLIER_DASHBOARD_SECTIONS = [
   "requests",
   "bookings",
   "calendar",
-  "quotations",
   "messages",
   "files",
   "payments",

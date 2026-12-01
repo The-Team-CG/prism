@@ -419,10 +419,6 @@ export function sectionMeta(
       title: "Calendar",
       description: "Event days, quote deadlines, arrivals, deliverables and payments.",
     },
-    quotations: {
-      title: "Requests & quotes",
-      description: "Every quote you have sent and what PMCM decided.",
-    },
     messages: {
       title: "Messages",
       description: "Direct communication with the PMCM team.",

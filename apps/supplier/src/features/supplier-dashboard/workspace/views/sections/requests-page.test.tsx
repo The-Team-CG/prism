@@ -43,27 +43,31 @@ function renderPage() {
   );
 }
 
-const section = (name: RegExp) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
-
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-20T04:00:00.000Z")); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); window.history.replaceState(null, "", "/"); });
 
-describe("supplier requests as cards", () => {
-  it("groups requests into ones to price, quotes with PMCM and closed ones, each with its deadline and next step", () => {
+describe("supplier requests and quotes", () => {
+  it("leads with what PMCM picked, then one list filtered to what needs a quote, what is with PMCM, and what PMCM decided", () => {
     renderPage();
-    const toQuote = section(/Needs your quote/);
-    expect(within(toQuote).getByText("Harbor Bank Product Launch")).toBeTruthy();
-    expect(within(toQuote).getByText("Due in 8 days")).toBeTruthy();
-    expect(within(toQuote).getByRole("button", { name: "Prepare quote" })).toBeTruthy();
-    const sent = section(/Sent to PMCM/);
-    expect(within(sent).getByText("You can update it until the deadline")).toBeTruthy();
-    expect(within(sent).getByText("₱420,000")).toBeTruthy();
-    expect(within(section(/^Closed/)).getByText("Not selected")).toBeTruthy();
+    expect(screen.getByText("Selected by PMCM").nextElementSibling?.textContent).toBe("0 of 2 0%");
+    const panel = () => screen.getByRole("tabpanel");
+    expect(screen.getByRole("tab", { name: "To quote 1" }).getAttribute("aria-selected")).toBe("true");
+    expect(within(panel()).getByText("Harbor Bank Product Launch")).toBeTruthy();
+    expect(within(panel()).getByText("Due in 8 days")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "With PMCM 1" }));
+    expect(within(panel()).getByText("Version 1 sent · ₱420,000")).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: "Update quote" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Decided 1" }));
+    expect(within(panel()).getByText(/^Not selected ·/)).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole("button", { name: "View quote" }));
+    expect(screen.getByRole("dialog", { name: "Digital Registration" })).toBeTruthy();
   });
 
   it("opens the request's brief and quote form full screen, fills common terms in one tap, and sends the quote", () => {
     renderPage();
-    fireEvent.click(within(section(/Needs your quote/)).getByRole("button", { name: "Prepare quote" }));
+    fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Prepare quote" }));
     const panel = screen.getByRole("dialog", { name: /quote$/ });
     expect(within(panel).getByText(/Harbor Bank Product Launch/)).toBeTruthy();
     expect(within(panel).getByText("Brief for open")).toBeTruthy();
