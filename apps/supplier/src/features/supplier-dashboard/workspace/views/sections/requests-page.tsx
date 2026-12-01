@@ -13,7 +13,7 @@ import { orderRequestCards, requestCardFacts, type DeadlineTone, type RequestCar
 import { quoteHistory, type QuoteHistoryRow } from "../../model/quote-history";
 import { supplierBookingPageHref, type PrismSupplierQuote, type PrismSupplierQuoteRequest, type PrismSupplierReadinessBoard, type QuoteFormState, type SupplierWorkspace } from "../../model/supplier-workspace-types";
 import { useSupplierWorkTarget } from "../../view-models/use-supplier-work-target";
-import { QuoteReadOnly, RequestQuoteCard } from "./request-quote-card";
+import { QuoteReadOnly, RequestBrief, RequestQuoteCard } from "./request-quote-card";
 
 type View = "to-quote" | "sent" | "decided";
 const DECIDED_SHOWN = 8;
@@ -157,6 +157,9 @@ export function RequestsPage({
         onClose={() => target.open(null)}
         title={open ? `${open.request.category} quote` : "Quote"}
         context={open?.eventName}
+        editLabel="Your quote"
+        previewLabel="The request"
+        preview={open ? <RequestBrief req={open.request} quote={open.quote} /> : undefined}
       >
         {open ? (
           <>

@@ -84,6 +84,6 @@ describe("supplier requests and quotes", () => {
     renderPage();
     const panel = screen.getByRole("dialog", { name: /quote$/ });
     expect(within(panel).getByText(/UAT Operations Supplier Booking/)).toBeTruthy();
-    expect(within(panel).getByRole("button", { name: "Send update to PMCM" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Send version 2" })).toBeTruthy();
   });
 });

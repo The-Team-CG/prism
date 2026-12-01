@@ -13,10 +13,10 @@ import type { PrismSupplierQuote, PrismSupplierQuoteRequest, QuoteFormState } fr
 import { QuoteRequestFiles } from "./quote-request-files";
 import { QuoteVersionHistory } from "./quote-version-history";
 
-function quoteSubmitLabel(sending: boolean, hasQuote: boolean, asked: boolean) {
+function quoteSubmitLabel(sending: boolean, nextVersion: number | null, asked: boolean) {
   if (sending) return "Sending…";
   if (asked) return "Send revised quote";
-  return hasQuote ? "Send update to PMCM" : "Send quote to PMCM";
+  return nextVersion ? `Send version ${nextVersion}` : "Send quote to PMCM";
 }
 
 const TEXTAREA = "rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
@@ -47,8 +47,34 @@ function amountEcho(amount: string) {
 }
 
 /**
- * The quote itself: what PMCM asked for, then the form (or the sent quote once it can no longer change). Common
- * payment terms fill in with one tap, the amount reads back in pesos, and the deadline sits beside the send button.
+ * What PMCM asked for, read beside the quote: the brief, PMCM's ask for a revision when there is one, the files PMCM
+ * attached and every version already sent.
+ */
+export function RequestBrief({ req, quote }: { req: PrismSupplierQuoteRequest; quote?: PrismSupplierQuote }) {
+  const asked = quoteWindow(req, quote) === "asked";
+  return (
+    <div className="grid gap-5">
+      <section aria-labelledby={`brief-${req.id}`} className="grid gap-1.5">
+        <h3 id={`brief-${req.id}`} className="text-sm font-semibold text-foreground">What PMCM asked for</h3>
+        <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{req.message || `A quote for ${req.category}. PMCM did not add a note.`}</p>
+        {req.confidentialBid ? <p className="text-xs text-muted-foreground">Confidential bid: the client and event name are shared if PMCM selects your quote.</p> : null}
+      </section>
+      {asked ? (
+        <section aria-labelledby={`ask-${req.id}`} className="grid gap-1.5 border-l-2 border-primary pl-3">
+          <h3 id={`ask-${req.id}`} className="text-sm font-semibold text-foreground">PMCM asked for a revised quote</h3>
+          <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{req.revisionNote}</p>
+          <p className="text-xs text-muted-foreground">Send it by {formatPortalDateTime(req.revisionDueAt ?? null, "the due date")}. If you don't, your current quote stands.</p>
+        </section>
+      ) : null}
+      <QuoteRequestFiles requestId={req.id} />
+      {quote ? <QuoteVersionHistory requestId={req.id} versionCount={quote.revisionNumber ?? 1} /> : null}
+    </div>
+  );
+}
+
+/**
+ * The quote itself: the form, or the sent quote once it can no longer change. Common payment terms fill in with one
+ * tap, the amount reads back in pesos, and the button says which version it sends.
  */
 export function RequestQuoteCard({
   req,
@@ -70,47 +96,36 @@ export function RequestQuoteCard({
 }) {
   const locked = isQuoteLocked(req, quote);
   const hasQuote = Boolean(quote);
+  const nextVersion = quote ? (quote.revisionNumber ?? 1) + 1 : null;
   const asked = quoteWindow(req, quote) === "asked";
   const echo = amountEcho(form.amount);
 
   return (
     <div className="grid gap-5">
-      <section aria-labelledby={`brief-${req.id}`} className="grid gap-1.5">
-        <h3 id={`brief-${req.id}`} className="text-sm font-semibold text-foreground">What PMCM asked for</h3>
-        <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{req.message || `A quote for ${req.category}. PMCM did not add a note.`}</p>
-        {req.confidentialBid ? <p className="text-xs text-muted-foreground">Confidential bid: the client and event name are shared if PMCM selects your quote.</p> : null}
-      </section>
-      {asked ? (
-        <section aria-labelledby={`ask-${req.id}`} className="grid gap-1.5 border-l-2 border-primary pl-3">
-          <h3 id={`ask-${req.id}`} className="text-sm font-semibold text-foreground">PMCM asked for a revised quote</h3>
-          <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{req.revisionNote}</p>
-          <p className="text-xs text-muted-foreground">Send it by {formatPortalDateTime(req.revisionDueAt ?? null, "the due date")}. If you don't, your current quote stands.</p>
-        </section>
-      ) : null}
-      <QuoteRequestFiles requestId={req.id} />
 
       {locked ? (
         <section aria-label="Your quote" className="grid gap-4 border-t border-border pt-5">
           <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{closedRequestReason(req, quote)}</p>
           {quote ? <QuoteReadOnly quote={quote} /> : null}
-          {quote ? <QuoteVersionHistory requestId={req.id} versionCount={quote.revisionNumber ?? 1} /> : null}
         </section>
       ) : (
-        <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4 border-t border-border pt-5">
+        <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">{asked ? "Your revised quote" : hasQuote ? `Update your quote · now version ${quote?.revisionNumber ?? 1}` : "Your quote"}</h3>
+            <h3 className="text-base font-semibold text-foreground">{asked ? "Your revised quote" : nextVersion ? `Version ${nextVersion}` : "Your quote"}</h3>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
               {asked
                 ? "Change what PMCM asked about and send it. It becomes your quote; every earlier version stays on record."
                 : hasQuote
-                  ? "You can update it as often as you need until the deadline. PMCM compares the latest version; every earlier version stays on record."
+                  ? `Version ${quote?.revisionNumber ?? 1} is with PMCM. Update it until the deadline; PMCM compares your latest version.`
                   : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
             </p>
-            {quote ? <div className="mt-2"><QuoteVersionHistory requestId={req.id} versionCount={quote.revisionNumber ?? 1} /></div> : null}
           </div>
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Quote amount (PHP)
-            <Input required value={form.amount} onChange={(e) => onUpdateForm(req.id, { amount: e.target.value })} type="number" min="1" step="1" inputMode="numeric" className="h-11 rounded-md" />
+            Quote amount
+            <span className="relative">
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-lg font-semibold text-muted-foreground">₱</span>
+              <Input required value={form.amount} onChange={(e) => onUpdateForm(req.id, { amount: e.target.value })} type="number" min="1" step="1" inputMode="numeric" aria-label="Quote amount in pesos" className="h-12 rounded-md pl-8 text-lg font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+            </span>
             <span aria-live="polite" className="text-xs font-normal tabular-nums text-muted-foreground">{echo ? `PMCM will see ${echo}` : "Whole pesos, VAT included if you charge it."}</span>
           </label>
           <div className="grid gap-1.5">
@@ -143,7 +158,7 @@ export function RequestQuoteCard({
           </label>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button type="submit" disabled={busy === req.id} className="h-11 rounded-md font-semibold">
-              <Send className="size-4" />{quoteSubmitLabel(busy === req.id, hasQuote, asked)}
+              <Send className="size-4" />{quoteSubmitLabel(busy === req.id, nextVersion, asked)}
             </Button>
             {deadline ? <span className="text-sm text-muted-foreground">{deadline}</span> : null}
           </div>

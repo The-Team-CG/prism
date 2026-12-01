@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The supplier's quote form shows what PMCM asked for (the brief, any ask to revise, the files PMCM attached and earlier versions) beside the form on wide screens and as its own tab on phones. The amount reads in pesos and the button names the version it sends ("Send version 2").
+
 - The supplier's Requests & quotes is one page: how many quotes PMCM selected (and the rate), what they booked and how many wait on PMCM, then one list filtered To quote, With PMCM or Decided. Each open request shows its deadline, the version sent and one button; a selected quote opens its booking. The Submitted quotes tab and the `/dashboard/quotations` page are removed.
 
 - The supplier's Bookings page is a strip of six stages (Waiting on the client, To confirm, Getting ready, Event day, Getting paid, Done) with counts and what each needs; picking one narrows the list. Below it, one list grouped Needs you, This week, Later and After the event (folded), each row with its date, arrival, next step, its seven steps and what PMCM has paid. The card grid is gone.
