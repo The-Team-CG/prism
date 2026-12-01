@@ -92,13 +92,6 @@ function CompanyFields({ form, update }: { form: SupplierApplicationForm; update
         </FieldLabel>
         <Input id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} className={controlClass} />
       </Field>
-      <Field>
-        <label htmlFor="bniMember" className="flex min-h-11 items-center gap-3 text-sm text-foreground">
-          <input id="bniMember" type="checkbox" checked={form.bniMember} onChange={(event) => update("bniMember", event.target.checked)} aria-describedby="bniMember-help" className="size-5 accent-primary" />
-          <span>BNI member</span>
-        </label>
-        <FieldDescription id="bniMember-help">Check this if your business belongs to BNI.</FieldDescription>
-      </Field>
     </FieldGroup>
   );
 }

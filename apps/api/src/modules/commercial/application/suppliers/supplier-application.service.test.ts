@@ -181,7 +181,6 @@ describe('SupplierApplicationService inbox', () => {
       companyName: 'Northstar Events',
       contactName: 'Ava',
       email: 'ava@northstar.test',
-      bniMember: false,
       privacyConsentAccepted: true,
       privacyNoticeVersion: '2026-05-01',
     });

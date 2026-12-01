@@ -32,7 +32,6 @@ export function buildSupplierApplicationPayload(form: SupplierApplicationForm): 
     certifications: form.certifications.trim() || undefined,
     portfolioUrl: form.portfolioUrl.trim() || undefined,
     additionalNotes: form.additionalNotes.trim() || undefined,
-    bniMember: form.bniMember,
     privacyConsentAccepted: true,
     privacyNoticeVersion: form.privacyNoticeVersion,
   };

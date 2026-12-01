@@ -12,7 +12,6 @@ export type SupplierApplicationForm = {
   certifications: string;
   portfolioUrl: string;
   additionalNotes: string;
-  bniMember: boolean;
   privacyConsentAccepted: boolean;
   privacyNoticeVersion: string;
 };
@@ -40,7 +39,6 @@ export const INITIAL_SUPPLIER_APPLICATION_FORM: SupplierApplicationForm = {
   certifications: "",
   portfolioUrl: "",
   additionalNotes: "",
-  bniMember: false,
   privacyConsentAccepted: false,
   privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION,
 };
