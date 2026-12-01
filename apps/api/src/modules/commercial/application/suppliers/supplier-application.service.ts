@@ -91,7 +91,6 @@ export class SupplierApplicationService {
           serviceInclusions: input.serviceInclusions ?? '',
           certifications: input.certifications ?? '',
           priceRange: input.priceRange ?? '',
-          bniMember: Boolean(input.bniMember),
           portfolioUrl: input.portfolioUrl ?? '',
           additionalNotes: input.additionalNotes ?? '',
           privacyConsentAccepted: input.privacyConsentAccepted,
