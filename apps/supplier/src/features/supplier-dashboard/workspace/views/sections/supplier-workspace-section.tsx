@@ -16,6 +16,7 @@ import type {
 } from "../../model/supplier-workspace-types";
 import { supplierSectionHref } from "../../model/supplier-workspace-types";
 import { BookingsPage } from "./bookings-page";
+import { BookingPage } from "./booking-page";
 import { CalendarPage } from "./calendar-page";
 import { DashboardPage } from "./dashboard-page";
 import { FilesPage } from "./files-page";
@@ -32,6 +33,8 @@ import { Card, CardBody } from "./shell-ui";
 
 export type SupplierWorkspaceSectionProps = {
   section: SupplierDashboardSection;
+  /** One booking's own page, inside Bookings. */
+  bookingId?: string;
   session: PrismAuthenticatedSession;
   workspace: SupplierWorkspace | null;
   workflowWorkspace: PrismSupplierWorkflowWorkspace | null;
@@ -90,7 +93,29 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
       onSubmitQuote={p.onSubmitQuote}
     />
   ),
-  bookings: (p) => (
+  bookings: (p) => p.bookingId ? (
+    <BookingPage
+      bookingId={p.bookingId}
+      selectedRequests={p.selectedRequests}
+      quoteByRequest={p.quoteByRequest}
+      readinessBoard={p.readinessBoard}
+      readinessNotes={p.readinessNotes}
+      workflowWorkspace={p.workflowWorkspace}
+      statusNotes={p.statusNotes}
+      busy={p.busy}
+      onReadinessNoteChange={p.onReadinessNoteChange}
+      onStatusNoteChange={p.onStatusNoteChange}
+      onConfirmAssignment={p.onConfirmAssignment}
+      onConfirmReadiness={p.onConfirmReadiness}
+      onSaveContract={p.onSaveContract}
+      onUpdateStatus={p.onUpdateStatus}
+      onAcknowledgeSchedule={p.onAcknowledgeSchedule}
+      onRequestScheduleChange={p.onRequestScheduleChange}
+      onUpdateProgress={p.onUpdateProgress}
+      onSubmitCreativeTask={p.onSubmitCreativeTask}
+      onDownloadObject={p.onDownloadObject}
+    />
+  ) : (
     <BookingsPage
       selectedRequests={p.selectedRequests}
       session={p.session}

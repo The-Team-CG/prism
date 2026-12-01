@@ -23,8 +23,8 @@ export type BookingCardFacts = {
   /** The event day has passed: the booking moves to Done. */
   done: boolean;
   steps: { done: number; total: number };
-  /** When and where to arrive, once PMCM has set a schedule. */
-  arrival: { at: string; location: string } | null;
+  /** When and where to arrive, and when to leave, once PMCM has set a schedule. */
+  arrival: { at: string; leaveAt: string; location: string } | null;
   quickAction: BookingQuickAction | null;
   /** What PMCM agreed to pay on this booking and has released so far; null before a payment schedule exists. */
   money: { billed: number; released: number } | null;
@@ -83,7 +83,7 @@ export function bookingCardFacts(
     urgent: Boolean(readiness?.ingressLate) || (yourTurn && days !== null && days <= URGENT_WITHIN_DAYS),
     done: days !== null && days < 0,
     steps: { done: steps.filter((step) => step.done).length, total: steps.length },
-    arrival: readiness?.schedule ? { at: readiness.schedule.ingressAt, location: readiness.schedule.location } : null,
+    arrival: readiness?.schedule ? { at: readiness.schedule.ingressAt, leaveAt: readiness.schedule.egressAt, location: readiness.schedule.location } : null,
     quickAction: quickAction(readiness),
     money: money(own),
     nextPayout: nextPayout(own),

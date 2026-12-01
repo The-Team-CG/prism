@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- A supplier's booking opens as its own page at `/dashboard/bookings/<requestId>`, built from the shared event page: the event's header and countdown, seven steps (Quote, Selected, Confirmed, Contract, Ready, Event day, Paid) as a track, the next step, every step of the booking as one checklist (confirm, contract, schedule, tasks, readiness, onsite status), the call time with the coordinators to meet, and what PMCM has paid. It replaces the side panel; notices, the calendar and Today link to the page.
+
 - A supplier's readiness board names the PMCM coordinators on each booking they were selected for (`pmcmContacts`, names only), so the supplier knows who to meet onsite. Requests still being quoted name no one. `PrismClientPmcmContact` is now `PrismEventPmcmContact`.
 
 - The client's event sidebar follows the journey. Before the conforme: Overview, Briefing, Proposal and Messages, with Payments, Floor plan and Guests drawn quietly under After the conforme. After it: Overview, Proposal & conforme (the proposal and briefing as tabs, with a link to the conforme), Payments, Floor plan, Guests, Files and Messages, with Feedback waiting quietly under After the event until the event ends. Billing is named Payments, Guest access is Guests, and the walk-in guest policy moves from the briefing to Guests. Addresses are unchanged.

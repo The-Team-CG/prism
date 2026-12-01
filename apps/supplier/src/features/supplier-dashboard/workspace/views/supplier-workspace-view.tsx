@@ -14,7 +14,7 @@ import { SupplierWorkspaceSection } from "./sections/supplier-workspace-section"
 
 const ACCOUNT_MENU_SECTIONS: ReadonlySet<string> = new Set(["support", "account", "privacy"]);
 
-export function SupplierWorkspaceView({ section: routeSection }: { section: SupplierDashboardSection }) {
+export function SupplierWorkspaceView({ section: routeSection, bookingId }: { section: SupplierDashboardSection; bookingId?: string }) {
   const vm = useSupplierWorkspaceViewModel(routeSection);
   const { session, workspace, readinessBoard, section, setSection, error, notice, busy, derived, meta } = vm;
   const messagesUnread = useSupplierUnreadMessages(session);
@@ -25,6 +25,8 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
   if (session.role !== "supplier") return <SupplierWrongPortalView onSignIn={vm.goToSignIn} />;
   if (!meta) return <SupplierWorkspaceLoading />;
   const loading = !workspace && !error;
+  // A booking's page leads with the event itself, so its title is kept for screen readers and the breadcrumb.
+  const bookingName = bookingId ? readinessBoard?.items.find((item) => item.requestId === bookingId)?.eventName ?? "Booking" : null;
 
   const {
     quoteByRequest,
@@ -41,10 +43,11 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
     <PrismDashboardShell
       portal="supplier"
       roleLabel="Supplier portal"
-      title={meta.title}
-      description={meta.description}
+      title={bookingName ?? meta.title}
+      description={bookingName ? undefined : meta.description}
+      titleClassName={bookingName ? "sr-only" : undefined}
       // Pages reached from the account menu are not in the sidebar, so they name themselves in the breadcrumb.
-      breadcrumb={ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined}
+      breadcrumb={bookingName ? ["Bookings", bookingName] : ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined}
       activeItemId={supplierActiveNavId(section)}
       navItems={supplierNavItems({
         needsActionCount,
@@ -79,10 +82,11 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
       {loading ? (
         <SupplierWorkspaceSkeleton />
       ) : (
-      <div className={section === "calendar" || section === "messages" ? "space-y-5" : "max-w-5xl space-y-5"}>
+      <div className={section === "calendar" || section === "messages" || bookingName ? "space-y-5" : "max-w-5xl space-y-5"}>
         <SupplierWorkspaceBanners error={error} notice={notice} />
         <SupplierWorkspaceSection
           section={section}
+          bookingId={bookingId}
           session={session}
           workspace={workspace}
           workflowWorkspace={vm.workflowWorkspace}

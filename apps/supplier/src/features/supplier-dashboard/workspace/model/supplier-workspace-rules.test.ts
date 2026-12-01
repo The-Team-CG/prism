@@ -225,9 +225,9 @@ describe("supplier-workspace-rules", () => {
       ["supplier_insurance", "event_selected", ["booking_selected"]],
     ]);
     expect(rows[0]?.item).toMatchObject({ dueDate: "2026-10-01T00:00:00.000Z", overdue: true });
-    expect(supplierBookingHref("booking_selected")).toBe("/dashboard/bookings#supplier-work-booking_selected");
+    expect(supplierBookingHref("booking_selected")).toBe("/dashboard/bookings/booking_selected");
     expect(supplierWorkHref({ quoteStatus: "open", requestId: "request_open" })).toBe("/dashboard/requests#supplier-work-request_open");
-    expect(supplierWorkHref({ quoteStatus: "selected", requestId: "booking_selected" })).toBe("/dashboard/bookings#supplier-work-booking_selected");
+    expect(supplierWorkHref({ quoteStatus: "selected", requestId: "booking_selected" })).toBe("/dashboard/bookings/booking_selected");
   });
 
   it("routes every readiness item to the section where it is actioned", () => {
