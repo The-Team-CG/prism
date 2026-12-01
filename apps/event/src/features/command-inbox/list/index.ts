@@ -1,14 +1,5 @@
 export { EventCommandInbox } from "./views/event-command-inbox";
-export {
-  buildEventWorkflowTabs,
-  DefenseControlPanel,
-  EventQueuePanel,
-  EventWorkflowTabs,
-  SelectedEventCockpit,
-  SelectedEventStatusSummary,
-  type PmcmDetailTab,
-  type PmcmWorkflowTabItem,
-} from "./views/event-command-cockpit";
+export { SelectedEventStatusSummary, type PmcmDetailTab } from "./views/event-command-cockpit";
 export { usePmcmCommandInbox } from "./view-models/use-pmcm-command-inbox";
 export {
   selectCommandInboxCount,

@@ -1,11 +1,9 @@
 export { usePmcmSelectedEventWorkspace } from "./view-models/use-pmcm-selected-event-workspace";
-export { usePmcmEventReadiness } from "./view-models/use-pmcm-event-readiness";
 export { usePmcmApprovalRequests } from "./view-models/use-pmcm-approval-requests";
 export {
   getCachedApprovalRequests,
   getCachedEventCommandData,
   loadApprovalRequests,
-  loadDefenseReadiness,
   loadEventCommandData,
   eventCommandPartsFor,
   loadEventWorkspace,

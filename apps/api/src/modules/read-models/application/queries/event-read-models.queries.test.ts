@@ -659,7 +659,7 @@ describe('EventReadModelQueries collection limits', () => {
     );
     const queries = new EventReadModelQueries(prisma as unknown as PrismaService);
 
-    const result = await queries.defenseReadiness('evt_high_volume');
+    const result = await queries.stageChecklistEvent('evt_high_volume');
 
     expect(result).toHaveLength(2);
     expect(result[1]).toEqual({
@@ -671,8 +671,6 @@ describe('EventReadModelQueries collection limits', () => {
       eventDayTasks: 0,
       urgentIssues: 0,
       billingStatements: 0,
-      paymentMilestones: 0,
-      unpaidPaymentMilestones: 0,
     });
     expect((prisma as typeof prisma).opsEvent).toBe(opsEvent);
   });
@@ -693,7 +691,7 @@ describe('EventReadModelQueries collection limits', () => {
     );
     const queries = new EventReadModelQueries(prisma as unknown as PrismaService);
 
-    const result = await queries.defenseReadiness('evt_suppliers');
+    const result = await queries.stageChecklistEvent('evt_suppliers');
 
     expect(result[1].quoteRequests).toBe(5);
     expect(result[1].selectedSupplierRequests).toBe(2);

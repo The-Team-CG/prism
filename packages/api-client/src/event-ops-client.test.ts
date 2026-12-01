@@ -450,7 +450,6 @@ describe("prismRequest", () => {
     await client.compliance.runs("e1");
     await client.compliance.risks("e1");
     await client.compliance.createRisk("e1", any);
-    await client.lifecycle.defenseReadiness("e1");
     await client.lifecycle.eventDayStatusFeed("e1");
     await client.lifecycle.cancellationSummary("e1");
     await client.lifecycle.venueConfirmations("e1");
@@ -469,7 +468,6 @@ describe("prismRequest", () => {
       "GET /events/e1/compliance/runs",
       "GET /events/e1/compliance/risks",
       "POST /events/e1/compliance/risks",
-      "GET /events/e1/defense-readiness",
       "GET /events/e1/event-day/status-feed",
       "GET /events/e1/decisions/cancellation-summary",
       "GET /events/e1/decisions/venue-confirmations",

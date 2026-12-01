@@ -18,7 +18,6 @@ import type {
   PrismClientCloseoutResponse,
   PrismComplianceRisk,
   PrismComplianceRun,
-  PrismDefenseReadiness,
   PrismEventDayStatusFeed,
   PrismFloorPlanSnapshotVersion,
   PrismLogisticsCompletion,
@@ -65,7 +64,6 @@ export interface EventOpsLifecycleContract {
     recordActualEnd(eventId: string, input: RecordActualEventEndInput): Promise<PrismEvent>;
     /** Starts the event day; the API takes an empty body. */
     startEventDay(eventId: string): Promise<StartEventDayResult>;
-    defenseReadiness(eventId: string): Promise<PrismDefenseReadiness>;
     eventDayStatusFeed(eventId: string): Promise<PrismEventDayStatusFeed>;
     cancellationSummary(eventId: string): Promise<PrismCancellationSummary>;
     venueConfirmations(eventId: string): Promise<PrismVenueConfirmationTask[]>;

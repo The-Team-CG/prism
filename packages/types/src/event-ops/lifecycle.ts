@@ -1,5 +1,4 @@
 import type { PrismAccountInvitationOutcome, PrismProjectLike, PrismUserRole } from "./core.js";
-import type { PrismLifecycleStage } from "../lifecycle.js";
 import type { FloorplanSceneDocument } from "../schemas/floorplan-scene.js";
 
 /** A client portal invitation re-sent for an inquiry, with the inquiry as it now stands. */
@@ -271,66 +270,6 @@ export interface PrismArchiveComparisonRow extends PrismArchivedEventSearchHit {
   averageGuestRating: number | null;
   urgentIssueCount: number;
   topSuppliers: Array<{ category: string; supplierName: string; rating: number }>;
-}
-
-export interface PrismDefenseReadinessAction {
-  key: string;
-  label: string;
-  detail: string;
-  status: "done" | "attention" | "blocked";
-  targetTab: string;
-}
-
-/**
- * Where one step of the event's current stage stands. `todo`: PMCM acts now. `late`: overdue or critical. `waiting`:
- * on the client or a supplier, PMCM can only nudge. `later`: not possible until an earlier step is done.
- */
-export type PrismStageChecklistStatus = "done" | "todo" | "late" | "waiting" | "later";
-
-/** One step that finishes the event's current lifecycle stage, opening the workspace tab that owns it. */
-export interface PrismStageChecklistItem {
-  key: string;
-  label: string;
-  detail: string;
-  status: PrismStageChecklistStatus;
-  targetTab: string;
-}
-
-/** When the event passed each lifecycle gate, for the stage track; null until it has. */
-export interface PrismStageTrackDates {
-  acceptedAt: string | null;
-  proposalApprovedAt: string | null;
-  conformeSignedAt: string | null;
-  endedAt: string | null;
-}
-
-export interface PrismDefenseReadiness {
-  /** The steps that finish the current lifecycle stage, in the order the work happens. */
-  checklist: PrismStageChecklistItem[];
-  track: PrismStageTrackDates;
-  eventId: string;
-  eventName: string;
-  overallStatus: "ready" | "attention" | "blocked";
-  lifecycleStage: PrismLifecycleStage;
-  score: number;
-  summary: {
-    briefingSubmitted: boolean;
-    officialFloorplanApproved: boolean;
-    quoteRequests: number;
-    selectedSuppliers: number;
-    coordinatorAssignments: number;
-    pendingCoordinatorAcknowledgments: number;
-    openLiveOpsItems: number;
-    billingStatements: number;
-    unpaidMilestones: number;
-    guestAttendanceCount: number;
-    pendingFeedbackModeration: number;
-    closureReady: boolean;
-  };
-  nextActions: PrismDefenseReadinessAction[];
-  liveAiBlocked: boolean;
-  deferredScope: string[];
-  generatedAt: string;
 }
 
 export interface PrismDocument {

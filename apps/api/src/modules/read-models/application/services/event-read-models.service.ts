@@ -36,7 +36,7 @@ import { FLOORPLAN_READER, type FloorplanReader } from '@prism/contexts/floorpla
 import { isClientVisibleFloorPlanDraft } from '@prism/contexts/floorplan/event-drafts';
 import { mapClientBillingStatement, resolveQuoteRequestStatus } from '@prism/contexts/commercial';
 import { OpsUserRole, SupplierQuoteRequestStatus, isOpsConstantValue } from '@prism/kernel/event-core';
-import { derivePrismLifecycleStage, supplierFacingAssignmentStatus } from '@prism/types';
+import { derivePrismLifecycleStage, supplierFacingAssignmentStatus, type PrismEventStageChecklist } from '@prism/types';
 import type {
   PrismClientEventTimeline,
   PrismClientSharedFloorplanEntry,
@@ -60,11 +60,6 @@ import {
 import { EventReadModelQueries, MAX_EVENT_FLOORPLAN_DRAFTS, MAX_PMCM_COMMAND_INBOX_PAGE_SIZE } from '../queries/event-read-models.queries';
 import { buildStageChecklist } from './event-read-models.stage-checklist';
 import { manilaDateKeyOf } from '../mappers/pmcm-overview.mappers';
-import {
-  buildDefenseActions,
-  defenseSummary,
-  overallDefenseStatus,
-} from './event-read-models.defense';
 import {
   CLIENT_CHANGE_DECISION_REVIEW_DAYS,
   collectClientActionItems,
@@ -278,54 +273,28 @@ export class EventReadModelsService {
     return { ...event, floorPlanDrafts: (event.floorPlanDrafts ?? []).filter(isClientVisibleFloorPlanDraft) };
   }
 
-  async defenseReadiness(actor: ResolvedEventOpsActor, eventId: string) {
-    await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'defense readiness', eventId);
+  /** The event's lifecycle stage, the steps that finish it and when each earlier gate passed. PMCM only. */
+  async stageChecklist(actor: ResolvedEventOpsActor, eventId: string): Promise<PrismEventStageChecklist> {
+    await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'stage checklist', eventId);
     if (!this.closureReadinessReader) throw new Error('Closure readiness reader is not configured');
 
-    // One wave: every count and the close gates start together. A missing event is reported after the wave;
-    // only counts are read, and nothing is returned before the event is confirmed to exist.
+    // Two waves: the event, its counts and the close gates together, then the facts that need the event's inquiry.
+    // A missing event is reported after the first wave, before anything else is read.
     const [
       [event, counts],
       closeGatesResult,
       coordinatorAssignmentsCount,
       pendingCoordinatorCount,
       guestCheckInsCount,
-      pendingFeedbackCount,
     ] = await Promise.all([
-      this.queries.defenseReadiness(eventId),
+      this.queries.stageChecklistEvent(eventId),
       this.closureReadinessReader.closeGates(eventId),
       this.staffingReader.countAssignmentsForEvent(eventId),
       this.staffingReader.countPendingAssignmentsForEvent(eventId),
       this.guestReader.countCheckInsForEvent(eventId),
-      this.guestReader.countPendingFeedbackForEvent(eventId),
     ]);
     if (!event) throw new NotFoundException('Event not found');
-    const gates = closeGatesResult as { ready: boolean; missingKeys: string[]; gates?: Array<{ key: string; label: string; passed: boolean; detail?: string }> };
-    const closeGates = {
-      ready: gates.ready,
-      missingKeys: gates.missingKeys,
-      missing: (gates.gates ?? []).filter((gate) => !gate.passed).map((gate) => gate.label),
-    };
-    const input = {
-      eventName: event.eventName,
-      archived: event.archived,
-      briefingsCount: counts.briefings,
-      floorPlanDraftsCount: counts.floorPlanDrafts,
-      approvedFloorplan: counts.approvedFloorplan > 0,
-      quoteRequestsCount: counts.quoteRequests,
-      selectedSupplierCount: counts.selectedSupplierRequests,
-      coordinatorAssignmentsCount,
-      pendingCoordinatorCount,
-      billingStatementsCount: counts.billingStatements,
-      unpaidMilestoneCount: counts.unpaidPaymentMilestones,
-      openTaskCount: counts.eventDayTasks,
-      openIssueCount: counts.urgentIssues,
-      guestCheckInsCount,
-      pendingFeedbackCount,
-      closeGates,
-    };
-    const nextActions = buildDefenseActions(input);
-    const doneCount = nextActions.filter((action) => action.status === 'done').length;
+    const gates = closeGatesResult as { gates?: Array<{ key: string; label: string; passed: boolean; detail?: string }> };
     const stage = derivePrismLifecycleStage(event);
     const facts = await this.queries.stageChecklistFacts(eventId, event.inquiryId);
     const iso = (value: Date | null | undefined) => (value ? value.toISOString() : null);
@@ -365,7 +334,7 @@ export class EventReadModelsService {
 
     return {
       eventId,
-      eventName: event.eventName,
+      lifecycleStage: stage,
       checklist,
       track: {
         acceptedAt: event.createdAt.toISOString(),
@@ -373,20 +342,6 @@ export class EventReadModelsService {
         conformeSignedAt: facts.conforme?.status === 'completed' ? iso(facts.conforme.completedAt) : null,
         endedAt: iso(event.actualEndedAt),
       },
-      overallStatus: overallDefenseStatus(nextActions),
-      lifecycleStage: stage,
-      score: Math.round((doneCount / nextActions.length) * 100),
-      summary: defenseSummary(input),
-      nextActions,
-      liveAiBlocked: true,
-      deferredScope: [
-        'Live AI calls',
-        'QR scanning',
-        'Production notification adapters',
-        'External auth',
-        'Canva integration',
-      ],
-      generatedAt: new Date().toISOString(),
     };
   }
 

@@ -163,7 +163,7 @@ function clientVisibleEventsWhere(actor: ResolvedEventOpsActor, archived = false
   return { id: { in: [] } };
 }
 
-type DefenseReadModelCounts = {
+type StageChecklistCounts = {
   briefings: number;
   floorPlanDrafts: number;
   approvedFloorplan: number;
@@ -172,8 +172,6 @@ type DefenseReadModelCounts = {
   eventDayTasks: number;
   urgentIssues: number;
   billingStatements: number;
-  paymentMilestones: number;
-  unpaidPaymentMilestones: number;
 };
 
 function isoDate(value: Date) {
@@ -568,12 +566,11 @@ export class EventReadModelQueries {
     };
   }
 
-  // Query budget: one selected event query plus seven event-scoped readiness queries, no per-row Prisma loop.
-  // Query budget: the event row and ten counts in one parallel wave. Readiness needs counts, never rows.
-  defenseReadiness(eventId: string) {
+  // Query budget: the event row and eight counts in one parallel wave. The stage checklist needs counts, never rows.
+  stageChecklistEvent(eventId: string) {
     return Promise.all([
       this.prisma.opsEvent.findUnique({ where: { id: eventId } }),
-      this.defenseReadinessCounts(eventId),
+      this.stageChecklistCounts(eventId),
     ]);
   }
 
@@ -601,7 +598,7 @@ export class EventReadModelQueries {
     return { ocularVisit, issuedProposals, openQuoteRequests, quotesReceived, conforme, nextUnpaidMilestone, runSheetSegments, guestRoster, inquiry };
   }
 
-  private defenseReadinessCounts(eventId: string): Promise<DefenseReadModelCounts> {
+  private stageChecklistCounts(eventId: string): Promise<StageChecklistCounts> {
     return Promise.all([
       this.prisma.opsBriefing.count({ where: { eventId } }),
       this.prisma.opsFloorPlanDraft.count({ where: { eventId } }),
@@ -611,9 +608,7 @@ export class EventReadModelQueries {
       this.prisma.opsEventDayTask.count({ where: { eventId, status: { notIn: ['done', 'cancelled'] } } }),
       this.prisma.opsUrgentIssue.count({ where: { eventId, status: { notIn: ['resolved', 'closed'] } } }),
       this.prisma.opsBillingStatement.count({ where: { eventId } }),
-      this.prisma.opsPaymentMilestone.count({ where: { eventId } }),
-      this.prisma.opsPaymentMilestone.count({ where: { eventId, OR: [{ status: { not: 'paid' } }, { remainingBalance: { gt: 0 } }] } }),
-    ]).then(([briefings, floorPlanDrafts, approvedFloorplan, quoteRequests, selectedSupplierRequests, eventDayTasks, urgentIssues, billingStatements, paymentMilestones, unpaidPaymentMilestones]) => ({
+    ]).then(([briefings, floorPlanDrafts, approvedFloorplan, quoteRequests, selectedSupplierRequests, eventDayTasks, urgentIssues, billingStatements]) => ({
       briefings,
       floorPlanDrafts,
       approvedFloorplan,
@@ -622,8 +617,6 @@ export class EventReadModelQueries {
       eventDayTasks,
       urgentIssues,
       billingStatements,
-      paymentMilestones,
-      unpaidPaymentMilestones,
     }));
   }
 

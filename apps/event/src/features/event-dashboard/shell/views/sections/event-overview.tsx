@@ -6,7 +6,7 @@ import {
   Package, PackageCheck, ReceiptText, ScanLine, Send, Star, ThumbsUp, Ticket, TriangleAlert, Truck, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import {
-  PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, isPrismCloseOutOwed, prismCalendarDateKey, type PrismBriefing, type PrismDefenseReadiness, type PrismEvent,
+  PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, isPrismCloseOutOwed, prismCalendarDateKey, type PrismBriefing, type PrismEventStageChecklist, type PrismEvent,
   type PrismLifecycleStage, type PrismPaymentMilestone, type PrismStageChecklistItem, type PrismStageChecklistStatus,
 } from "@prism/types";
 import Link from "next/link";
@@ -109,9 +109,9 @@ function lifecycleSteps(stage: PrismLifecycleStage, notes: Partial<Record<PrismL
   return PRISM_LIFECYCLE_STAGES.map((step, index) => ({ id: step, label: PRISM_LIFECYCLE_STAGE_LABELS[step], state: index < current ? "done" : index === current ? "current" : "next", note: notes[step] }));
 }
 
-export function stageNotes(stage: PrismLifecycleStage, readiness: PrismDefenseReadiness | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
-  const track = readiness?.track;
-  const checklist = readiness?.checklist ?? [];
+export function stageNotes(stage: PrismLifecycleStage, stageChecklist: PrismEventStageChecklist | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
+  const track = stageChecklist?.track;
+  const checklist = stageChecklist?.checklist ?? [];
   const done = checklist.filter((item) => item.status === "done").length;
   const progress = checklist.length ? (stage === "closure_archive" ? `${done} of ${checklist.length} gates` : `${done} of ${checklist.length} done`) : undefined;
   const accepted = shortDay(track?.acceptedAt);
@@ -178,10 +178,10 @@ function StepRow({ item, eventId, primary, onOpenTab, onOpenConforme, onRemindCo
   );
 }
 
-function StageChecklist({ event, stage, readiness, busy, canStartEventDay, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme }: {
+function StageChecklist({ event, stage, stageChecklist, busy, canStartEventDay, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme }: {
   event: PrismEvent;
   stage: PrismLifecycleStage;
-  readiness: PrismDefenseReadiness | null;
+  stageChecklist: PrismEventStageChecklist | null;
   busy: boolean;
   canStartEventDay: boolean;
   onStartEventDay: () => void;
@@ -190,7 +190,7 @@ function StageChecklist({ event, stage, readiness, busy, canStartEventDay, onSta
   onOpenConforme?: () => void;
   onRemindConforme?: () => void;
 }) {
-  const items = readiness?.checklist ?? [];
+  const items = stageChecklist?.checklist ?? [];
   const done = items.filter((item) => item.status === "done").length;
   const firstAction = items.findIndex((item) => item.status === "late" || item.status === "todo");
   const footerButton = "inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted";
@@ -208,8 +208,8 @@ function StageChecklist({ event, stage, readiness, busy, canStartEventDay, onSta
       action={<button type="button" disabled={busy} onClick={onRunCompliance} className="text-xs font-medium text-primary hover:underline disabled:opacity-50">Check again</button>}
       footer={<><p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOVES_ON[stage]}</p>{footerAction}</>}
     >
-      {readiness === null ? <p className="py-2 text-sm text-muted-foreground">Checking where this event stands…</p> : null}
-      {readiness && items.length === 0 ? <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><Check aria-hidden className="size-4 text-success" />Nothing left in this stage.</p> : null}
+      {stageChecklist === null ? <p className="py-2 text-sm text-muted-foreground">Checking where this event stands…</p> : null}
+      {stageChecklist && items.length === 0 ? <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><Check aria-hidden className="size-4 text-success" />Nothing left in this stage.</p> : null}
       {items.length > 0 ? (
         <ul>
           {items.map((item, index) => <StepRow key={item.key} item={item} eventId={event.id} primary={index === firstAction} onOpenTab={onOpenTab} onOpenConforme={onOpenConforme} onRemindConforme={onRemindConforme} />)}
@@ -240,10 +240,10 @@ function GuestCode({ code }: { code: string }) {
 }
 
 /** The big figure at the header's right: days to go, live, or how many close gates passed. */
-function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, readiness: PrismDefenseReadiness | null, todayKey: string) {
+function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, stageChecklist: PrismEventStageChecklist | null, todayKey: string) {
   if (stage === "event_day") return { value: "Live", label: "today" };
   if (stage === "closure_archive") {
-    const items = readiness?.checklist ?? [];
+    const items = stageChecklist?.checklist ?? [];
     return items.length ? { value: `${items.filter((item) => item.status === "done").length} of ${items.length}`, label: "close gates passed" } : undefined;
   }
   const countdown = eventCountdown(event.eventDate, todayKey);
@@ -254,10 +254,10 @@ function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, readiness: 
 
 export type PortalInvitationAction = { busy: boolean; onResend: () => void; feedback?: { tone: "success" | "error" | string; text: string } | null };
 
-function OverviewHeader({ event, stage, readiness, briefing, glance, coverUrl, todayKey, invitation }: {
+function OverviewHeader({ event, stage, stageChecklist, briefing, glance, coverUrl, todayKey, invitation }: {
   event: PrismEvent;
   stage: PrismLifecycleStage;
-  readiness: PrismDefenseReadiness | null;
+  stageChecklist: PrismEventStageChecklist | null;
   briefing?: Pick<PrismBriefing, "venue" | "guestCount"> | null;
   glance?: EventOverviewGlance;
   coverUrl?: string;
@@ -282,7 +282,7 @@ function OverviewHeader({ event, stage, readiness, briefing, glance, coverUrl, t
           {event.guestAccessCode ? <span className="inline-flex items-center gap-1.5">Guest code <GuestCode code={event.guestAccessCode} /></span> : null}
         </>
       }
-      figure={headerFigure(event, stage, readiness, todayKey)}
+      figure={headerFigure(event, stage, stageChecklist, todayKey)}
     />
   );
 }
@@ -302,10 +302,10 @@ function MoneyCard({ eventId, milestones, onOpenTab }: { eventId: string; milest
  * what is dated next. It replaces four lists of the same work: the next step, Needs you, Readiness and At a glance.
  */
 export function EventWorkspaceOverview({
-  event, readiness, canStartEventDay, busy, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme, invitation, followUp, ocularVisit, briefing, milestones, glance, coverUrl,
+  event, stageChecklist, canStartEventDay, busy, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme, invitation, followUp, ocularVisit, briefing, milestones, glance, coverUrl,
 }: {
   event: PrismEvent;
-  readiness: PrismDefenseReadiness | null;
+  stageChecklist: PrismEventStageChecklist | null;
   canStartEventDay: boolean;
   busy: boolean;
   onStartEventDay: () => void;
@@ -327,18 +327,18 @@ export function EventWorkspaceOverview({
   coverUrl?: string;
 }) {
   const todayKey = glance?.todayKey ?? prismCalendarDateKey();
-  const stage = readiness?.lifecycleStage ?? derivePrismLifecycleStage(event);
+  const stage = stageChecklist?.lifecycleStage ?? derivePrismLifecycleStage(event);
   return (
     <div className="space-y-4">
-      <OverviewHeader event={event} stage={stage} readiness={readiness} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
-      <JourneyTrack steps={lifecycleSteps(stage, stageNotes(stage, readiness, event.eventDate))} />
+      <OverviewHeader event={event} stage={stage} stageChecklist={stageChecklist} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
+      <JourneyTrack steps={lifecycleSteps(stage, stageNotes(stage, stageChecklist, event.eventDate))} />
       {isPrismCloseOutOwed(event, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
         <StageChecklist
           event={event}
           stage={stage}
-          readiness={readiness}
+          stageChecklist={stageChecklist}
           busy={busy}
           canStartEventDay={canStartEventDay}
           onStartEventDay={onStartEventDay}

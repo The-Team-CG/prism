@@ -10,7 +10,6 @@ import type {
   PrismClientCloseoutResponse,
   PrismComplianceRisk,
   PrismComplianceRun,
-  PrismDefenseReadiness,
   PrismEventDayStatusFeed,
   PrismFloorPlanSnapshotVersion,
   PrismLogisticsCompletion,
@@ -56,8 +55,6 @@ export function createLifecycleClient(options: EventOpsClientOptions): Pick<Even
         prismRequest<PrismEvent>(event(eventId, "/actual-end"), withBase(options, { method: "POST", body: input })),
       startEventDay: (eventId) =>
         prismRequest<StartEventDayResult>(event(eventId, "/start-event-day"), withBase(options, { method: "POST", body: {} })),
-      defenseReadiness: (eventId) =>
-        prismRequest<PrismDefenseReadiness>(event(eventId, "/defense-readiness"), withBase(options)),
       eventDayStatusFeed: (eventId) =>
         prismRequest<PrismEventDayStatusFeed>(event(eventId, "/event-day/status-feed"), withBase(options)),
       cancellationSummary: (eventId) =>

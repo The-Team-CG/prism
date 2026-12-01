@@ -7,6 +7,7 @@ import {
   addendumConformeRoutes,
   postEventAddendumRoutes,
   fileRequestRoutes,
+  eventStageRoutes,
   supplierQuoteRequestRoutes,
   prismRoutePath,
   type PrismRole,
@@ -94,6 +95,7 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
     addendumConforme: bindRoutes("pmcm", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("pmcm", postEventAddendumRoutes, options),
     fileRequests: bindRoutes("pmcm", fileRequestRoutes, options),
+    eventStage: bindRoutes("pmcm", eventStageRoutes, options),
   };
 }
 

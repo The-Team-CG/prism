@@ -592,6 +592,7 @@ export * from "./planning-inputs.js";
 export * from "./date-change-inputs.js";
 export { spotifyPlaylistUrlSchema, spotifyPlaylistLinks } from "./portal-music.js";
 export * from "./proposal-reads.js";
+export * from "./stage-checklist.js";
 export * from "./quote-request-files.js";
 export * from "./quote-revisions.js";
 export * from "./conforme-document.js";

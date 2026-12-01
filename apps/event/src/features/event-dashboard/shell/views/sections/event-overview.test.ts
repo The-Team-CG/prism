@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PrismDefenseReadiness } from "@prism/types";
+import type { PrismEventStageChecklist } from "@prism/types";
 import { isEventDayClose, stageNotes } from "./event-overview";
 
 describe("event overview", () => {
@@ -17,7 +17,7 @@ describe("event overview", () => {
       checklist: [
         { key: "billing", status: "late" }, { key: "suppliers", status: "done" }, { key: "run-sheet", status: "todo" },
       ],
-    } as unknown as PrismDefenseReadiness;
+    } as unknown as PrismEventStageChecklist;
     expect(stageNotes("planning", readiness, "2026-12-11")).toEqual({
       inquiry: "Accepted Sep 2",
       briefing_proposal: "Approved Sep 30",

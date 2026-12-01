@@ -184,10 +184,6 @@ export class GuestWorkflowService implements GuestCommands {
     return feedback.map((item) => this.mapGuestFeedback(item));
   }
 
-  countPendingFeedbackForEvent(eventId: string) {
-    return this.prisma.opsGuestFeedback.count({ where: { eventId, moderationStatus: 'pending_review' } });
-  }
-
   listPendingFeedbackForEvent(eventId: string) {
     return this.prisma.opsGuestFeedback.findMany({
       where: { eventId, moderationStatus: 'pending_review' },

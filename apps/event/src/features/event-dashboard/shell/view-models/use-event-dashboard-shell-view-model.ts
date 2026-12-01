@@ -113,7 +113,7 @@ export function useEventDashboardShellViewModel({
     approvalRequests,
     liveOps,
     statusFeed,
-    defenseReadiness,
+    stageChecklist,
     registrationPlatform,
     guestPrivacyClassification,
     commandDataErrors,
@@ -135,7 +135,7 @@ export function useEventDashboardShellViewModel({
     loadCommandReference,
     setLiveOps,
     setStatusFeed,
-    setDefenseReadiness,
+    setStageChecklist,
     setFloorPlanTemplates,
     refreshCommandInbox,
     changeCommandInboxPage,
@@ -363,7 +363,6 @@ export function useEventDashboardShellViewModel({
     signOut,
   } = navigation;
   const openCheckCount = checks.filter((item) => item.status === "open").length;
-  const openActionCount = defenseReadiness?.nextActions.length ?? pendingApprovals.length + unreviewedInquiries;
   const eventWorkspaceDisabled = !selectedEvent;
   const activeSidebarItemId = activeSidebarItemFromRoute(routeState);
   const inEventWorkspace = Boolean(routeState.eventId) && !eventWorkspaceDisabled;
@@ -409,7 +408,7 @@ export function useEventDashboardShellViewModel({
     approvalRequests,
     liveOps,
     statusFeed,
-    defenseReadiness,
+    stageChecklist,
     registrationPlatform,
     guestPrivacyClassification,
     commandDataErrors,
@@ -453,7 +452,6 @@ export function useEventDashboardShellViewModel({
     eventListView,
     eventsForView,
     openCheckCount,
-    openActionCount,
     eventWorkspaceDisabled,
     activeSidebarItemId,
     shellNavItems,
@@ -491,7 +489,7 @@ export function useEventDashboardShellViewModel({
     setReference,
     setLiveOps,
     setStatusFeed,
-    setDefenseReadiness,
+    setStageChecklist,
     setBusy,
     setFloorPlanTemplates,
     acceptInquiry: (inquiry: PrismInquiry) => run("accept inquiry", () => commands.acceptInquiry(inquiry.id)),

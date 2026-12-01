@@ -82,11 +82,11 @@ export function EventWorkspaceOverviewTab() {
   const visitOpen = !isOcularVisitCleared(visit?.status);
   const found = vm.inquiries.find((candidate) => candidate.id === vm.selectedEvent?.inquiryId);
   const inquiry = found ? invitations.trackedInquiry(found) : undefined;
-  const stage = vm.defenseReadiness?.lifecycleStage;
+  const stage = vm.stageChecklist?.lifecycleStage;
   return (
     <EventWorkspaceOverview
       event={vm.selectedEvent}
-      readiness={vm.defenseReadiness}
+      stageChecklist={vm.stageChecklist}
       canStartEventDay={isPmcmAdmin(vm.session.role) && canStartEventDay(vm.selectedEvent)}
       busy={Boolean(vm.busy)}
       onStartEventDay={() => void vm.startEventDay()}

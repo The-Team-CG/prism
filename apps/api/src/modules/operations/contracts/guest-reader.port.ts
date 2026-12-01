@@ -8,6 +8,5 @@ export interface GuestReader {
   listCheckInsForEvents(eventIds: string[]): Promise<PrismGuestCheckIn[]>;
   listFeedbackForEvent(eventId: string): Promise<PrismGuestFeedback[]>;
   listFeedbackForEvents(eventIds: string[]): Promise<PrismGuestFeedback[]>;
-  countPendingFeedbackForEvent(eventId: string): Promise<number>;
   guestAccessCode(event: Pick<PrismEvent, 'id' | 'eventName'>): string;
 }

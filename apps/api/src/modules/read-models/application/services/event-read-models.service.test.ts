@@ -9,7 +9,6 @@ function createGuestReader() {
     countCheckInsForEvent: vi.fn(async () => 0),
     listCheckInsForEvent: vi.fn(async () => []),
     listFeedbackForEvent: vi.fn(async () => []),
-    countPendingFeedbackForEvent: vi.fn(async () => 0),
   };
 }
 
@@ -688,7 +687,7 @@ describe('EventReadModelsService', () => {
     expect(prisma.opsSupplierQuoteRequest.findMany).not.toHaveBeenCalled();
   });
 
-  it('builds a PMCM-only defense readiness checklist through reader ports', async () => {
+  it('builds the PMCM stage checklist from counts and reader ports', async () => {
     const policy = new EventAccessPolicyService({ write: vi.fn() } as any);
     const event = {
       id: 'evt_sample',
@@ -715,7 +714,7 @@ describe('EventReadModelsService', () => {
         guestRoster: 0,
         inquiry: { portalInvitationStatus: 'opened', portalInvitationSentAt: null, portalInvitationOpenedAt: null, lastConformeReminderAt: null },
       })),
-      defenseReadiness: vi.fn(async () => [
+      stageChecklistEvent: vi.fn(async () => [
         event,
          {
            briefings: 501,
@@ -726,8 +725,6 @@ describe('EventReadModelsService', () => {
            eventDayTasks: 501,
            urgentIssues: 501,
            billingStatements: 501,
-           paymentMilestones: 501,
-           unpaidPaymentMilestones: 500,
          },
       ]),
     };
@@ -735,7 +732,6 @@ describe('EventReadModelsService', () => {
       ...createGuestReader(),
       countCheckInsForEvent: vi.fn(async () => 1),
       listCheckInsForEvent: vi.fn(async () => [{ id: 'checkin_1' }]),
-      countPendingFeedbackForEvent: vi.fn(async () => 1),
       listFeedbackForEvent: vi.fn(async () => [{ id: 'feedback_1', moderationStatus: 'pending_review' }]),
     };
     const staffingReader = {
@@ -758,48 +754,10 @@ describe('EventReadModelsService', () => {
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Maxine' });
 
-    const readiness = await service.defenseReadiness(actor, 'evt_sample');
+    const readiness = await service.stageChecklist(actor, 'evt_sample');
 
-    expect(readiness).toMatchObject({
-      eventId: 'evt_sample',
-      eventName: 'Ayala Summit',
-      overallStatus: 'attention',
-      lifecycleStage: 'planning',
-      liveAiBlocked: true,
-      summary: expect.objectContaining({
-        briefingSubmitted: true,
-        officialFloorplanApproved: true,
-         quoteRequests: 501,
-         selectedSuppliers: 500,
-        pendingCoordinatorAcknowledgments: 1,
-        guestAttendanceCount: 1,
-        pendingFeedbackModeration: 1,
-        closureReady: false,
-      }),
-    });
-    expect(readiness.liveAiBlocked).toBe(true);
-    expect(readiness.deferredScope).toEqual(
-      expect.arrayContaining([
-        'Live AI calls',
-        'QR scanning',
-        'Production notification adapters',
-        'External auth',
-      ]),
-    );
-    expect(readiness.nextActions.map((action: any) => action.key)).toEqual([
-      'briefing',
-      'floorplan',
-      'suppliers',
-      'coordinators',
-      'billing',
-      'live-ops',
-      'closure',
-    ]);
-    // PMCM reads the open gates by name, and counts in plain words, never keys or "(s)".
-    const closure = readiness.nextActions.find((action: any) => action.key === 'closure');
-    expect(closure?.detail).toBe('Still open: requested files.');
-    expect(readiness.nextActions.map((action: any) => action.detail).join(' ')).not.toContain('(s)');
-    expect(queries.defenseReadiness).toHaveBeenCalledWith('evt_sample');
+    expect(readiness.lifecycleStage).toBe('planning');
+    expect(queries.stageChecklistEvent).toHaveBeenCalledWith('evt_sample');
     // In pre-planning the overview lists what is left before onsite: a late balance first, then each area by state.
     expect(readiness.checklist.map((item: any) => [item.key, item.status])).toEqual([
       ['billing', 'late'],
@@ -817,16 +775,16 @@ describe('EventReadModelsService', () => {
       endedAt: null,
     });
     expect(queries.stageChecklistFacts).toHaveBeenCalledWith('evt_sample', 'inq_sample');
-    // Readiness reads counts only; it never lists assignments, check-ins or feedback.
+    // The checklist reads counts only; it never lists assignments, check-ins or feedback.
     expect(staffingReader.listAssignmentsForEvent).not.toHaveBeenCalled();
     expect(guestReader.listCheckInsForEvent).not.toHaveBeenCalled();
     expect(guestReader.listFeedbackForEvent).not.toHaveBeenCalled();
     expect(closureReadinessReader.closeGates).toHaveBeenCalledWith('evt_sample');
   });
 
-  it('denies non-PMCM actors from defense readiness before querying', async () => {
+  it('denies non-PMCM actors the stage checklist before querying', async () => {
     const policy = new EventAccessPolicyService({ write: vi.fn() } as any);
-    const queries = { defenseReadiness: vi.fn() };
+    const queries = { stageChecklistEvent: vi.fn() };
     const service = new EventReadModelsService(
       queries as any,
       policy,
@@ -838,12 +796,12 @@ describe('EventReadModelsService', () => {
     );
 
     await expect(
-      service.defenseReadiness(policy.resolveActor({ actorRole: OpsUserRole.Client, clientName: 'Ana Reyes' }), 'evt_sample'),
-    ).rejects.toThrow('client cannot access defense readiness');
+      service.stageChecklist(policy.resolveActor({ actorRole: OpsUserRole.Client, clientName: 'Ana Reyes' }), 'evt_sample'),
+    ).rejects.toThrow('client cannot access stage checklist');
     await expect(
-      service.defenseReadiness(policy.resolveActor({ actorRole: OpsUserRole.Guest, actorName: 'Guest User' }), 'evt_sample'),
-    ).rejects.toThrow('guest cannot access defense readiness');
-    expect(queries.defenseReadiness).not.toHaveBeenCalled();
+      service.stageChecklist(policy.resolveActor({ actorRole: OpsUserRole.Guest, actorName: 'Guest User' }), 'evt_sample'),
+    ).rejects.toThrow('guest cannot access stage checklist');
+    expect(queries.stageChecklistEvent).not.toHaveBeenCalled();
   });
   it('builds a PMCM command inbox ordered by operational severity', async () => {
     const { service, policy, prisma } = createPmcmReadModelService();

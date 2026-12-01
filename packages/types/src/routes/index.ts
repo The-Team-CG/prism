@@ -13,6 +13,7 @@ export {
 export { paymentReceiptRoutes } from "./payment-receipts.js";
 export { endOfDayRecapRoutes } from "./notification-recaps.js";
 export { proposalRoutes } from "./proposals.js";
+export { eventStageRoutes } from "./event-stage.js";
 export { supplierQuoteRequestRoutes } from "./supplier-quote-requests.js";
 export { quoteRevisionRoutes } from "./quote-revisions.js";
 export { conformeRoutes } from "./conforme.js";

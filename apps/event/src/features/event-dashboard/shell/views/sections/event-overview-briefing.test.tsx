@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PrismDefenseReadiness, PrismEvent, PrismPaymentMilestone } from "@prism/types";
+import type { PrismEventStageChecklist, PrismEvent, PrismPaymentMilestone } from "@prism/types";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/events/evt_1",
@@ -13,12 +13,12 @@ import { EventWorkspaceOverview } from "./event-overview";
 
 const event = { id: "evt_1", inquiryId: "inq_1", eventName: "HIMAP Year End Party", clientName: "Ana Reyes", eventDate: "2099-12-11", status: "planning", clientPortalStatus: "unlocked", guestAccessCode: "HIMAP-YEAR-REND" } as PrismEvent;
 
-const readinessAt = (lifecycleStage: PrismDefenseReadiness["lifecycleStage"], checklist: PrismDefenseReadiness["checklist"]) => ({
+const readinessAt = (lifecycleStage: PrismEventStageChecklist["lifecycleStage"], checklist: PrismEventStageChecklist["checklist"]): PrismEventStageChecklist => ({
+  eventId: "evt_1",
   lifecycleStage,
   checklist,
   track: { acceptedAt: "2099-09-02T02:00:00.000Z", proposalApprovedAt: "2099-09-30T02:00:00.000Z", conformeSignedAt: null, endedAt: null },
-  nextActions: [],
-}) as unknown as PrismDefenseReadiness;
+});
 
 const handlers = { onStartEventDay: vi.fn(), onRunCompliance: vi.fn(), onOpenTab: vi.fn() };
 const checklist = () => screen.getByRole("heading", { level: 2, name: /Before onsite|To get the conforme signed/ }).closest("section") as HTMLElement;
@@ -36,7 +36,7 @@ describe("EventWorkspaceOverview", () => {
       { id: "m1", label: "Downpayment", amount: 604_800, amountPaid: 604_800, remainingBalance: 0, dueDate: "2099-10-19" },
       { id: "m2", label: "Balance", amount: 604_800, amountPaid: 0, remainingBalance: 604_800, dueDate: "2099-12-04" },
     ] as PrismPaymentMilestone[];
-    render(<EventWorkspaceOverview event={event} readiness={readiness} canStartEventDay={false} busy={false} milestones={milestones} {...handlers} />);
+    render(<EventWorkspaceOverview event={event} stageChecklist={readiness} canStartEventDay={false} busy={false} milestones={milestones} {...handlers} />);
 
     const list = checklist();
     expect(within(list).getByText("1 of 3 done")).toBeTruthy();
@@ -60,7 +60,7 @@ describe("EventWorkspaceOverview", () => {
       { key: "conforme-sent", label: "Conforme", detail: "Prepare it from the approved proposal, sign it and send it", status: "todo", targetTab: "overview" },
       { key: "client-signature", label: "Client signature", detail: "After you send the conforme", status: "later", targetTab: "overview" },
     ]);
-    render(<EventWorkspaceOverview event={event} readiness={readiness} canStartEventDay={false} busy={false} onOpenConforme={onOpenConforme} {...handlers} />);
+    render(<EventWorkspaceOverview event={event} stageChecklist={readiness} canStartEventDay={false} busy={false} onOpenConforme={onOpenConforme} {...handlers} />);
 
     fireEvent.click(within(checklist()).getByRole("button", { name: "Prepare conforme" }));
     expect(onOpenConforme).toHaveBeenCalledTimes(1);
@@ -73,7 +73,7 @@ describe("EventWorkspaceOverview", () => {
       { key: "conforme-sent", label: "Conforme signed and sent", detail: "Sent Nov 20", status: "done", targetTab: "overview" },
       { key: "client-signature", label: "Client signature", detail: "Waiting 6 days", status: "late", targetTab: "overview" },
     ]);
-    render(<EventWorkspaceOverview event={event} readiness={readiness} canStartEventDay={false} busy={false} onOpenConforme={vi.fn()} onRemindConforme={onRemindConforme} {...handlers} />);
+    render(<EventWorkspaceOverview event={event} stageChecklist={readiness} canStartEventDay={false} busy={false} onOpenConforme={vi.fn()} onRemindConforme={onRemindConforme} {...handlers} />);
 
     const remind = within(checklist()).getByRole("button", { name: "Remind client" });
     expect(remind.className).toContain("bg-primary");
@@ -91,7 +91,7 @@ describe("EventWorkspaceOverview", () => {
         { id: "pay", kind: "billing", severity: "warning", label: "Check a ₱1,000 payment the client reported", description: "", status: "open", createdAt: "2099-12-18T02:00:00.000Z", href: "/dashboard/finance" },
       ] },
     } as never;
-    render(<EventWorkspaceOverview event={{ ...event, eventDate: "2099-12-11", archived: false }} readiness={readiness} canStartEventDay={false} busy={false} glance={glance} {...handlers} />);
+    render(<EventWorkspaceOverview event={{ ...event, eventDate: "2099-12-11", archived: false }} stageChecklist={readiness} canStartEventDay={false} busy={false} glance={glance} {...handlers} />);
 
     expect(screen.getByRole("heading", { name: "The event date has passed" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Start close-out" }).getAttribute("href")).toBe("/dashboard/events/evt_1/closure");

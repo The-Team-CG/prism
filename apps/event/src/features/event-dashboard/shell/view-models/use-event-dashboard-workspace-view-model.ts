@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
   PrismApprovalRequest,
-  PrismDefenseReadiness,
+  PrismEventStageChecklist,
   PrismEventDayStatusFeed,
   PrismGuestPrivacyClassification,
   PrismLiveOps,
@@ -59,7 +59,7 @@ export function useEventDashboardWorkspaceViewModel({
   const [approvalRequests, setApprovalRequests] = useState<PrismApprovalRequest[]>([]);
   const [liveOps, setLiveOps] = useState<PrismLiveOps | null>(null);
   const [statusFeed, setStatusFeed] = useState<PrismEventDayStatusFeed | null>(null);
-  const [defenseReadiness, setDefenseReadiness] = useState<PrismDefenseReadiness | null>(null);
+  const [stageChecklist, setStageChecklist] = useState<PrismEventStageChecklist | null>(null);
   const [registrationPlatform, setRegistrationPlatform] = useState<PrismRegistrationPlatform | null>(null);
   const [guestPrivacyClassification, setGuestPrivacyClassification] = useState<PrismGuestPrivacyClassification | null>(null);
   const [floorPlanTemplates, setFloorPlanTemplates] = useState<FloorPlanTemplate[]>([]);
@@ -228,7 +228,7 @@ export function useEventDashboardWorkspaceViewModel({
   const applyEventCommandData = useCallback((result: Awaited<ReturnType<typeof loadEventCommandData>>) => {
     setLiveOps(result.data.liveOps);
     setStatusFeed(result.data.statusFeed);
-    setDefenseReadiness(result.data.defenseReadiness);
+    setStageChecklist(result.data.stageChecklist);
     setRegistrationPlatform(result.data.registrationPlatform);
     setGuestPrivacyClassification(result.data.guestPrivacyClassification);
     setCommandDataErrors(result.errors);
@@ -238,7 +238,7 @@ export function useEventDashboardWorkspaceViewModel({
     if (!selectedEventId) {
       setLiveOps(null);
       setStatusFeed(null);
-      setDefenseReadiness(null);
+      setStageChecklist(null);
       setRegistrationPlatform(null);
       setGuestPrivacyClassification(null);
       setCommandDataErrors({});
@@ -268,7 +268,7 @@ export function useEventDashboardWorkspaceViewModel({
       eventCommandDataRequestIdRef.current += 1;
       setLiveOps(null);
       setStatusFeed(null);
-      setDefenseReadiness(null);
+      setStageChecklist(null);
       setRegistrationPlatform(null);
       setCommandDataErrors({});
       return () => {
@@ -279,7 +279,7 @@ export function useEventDashboardWorkspaceViewModel({
       eventCommandDataRequestIdRef.current += 1;
       setLiveOps(null);
       setStatusFeed(null);
-      setDefenseReadiness(null);
+      setStageChecklist(null);
       setRegistrationPlatform(null);
       setGuestPrivacyClassification(null);
       setCommandDataErrors({});
@@ -332,7 +332,7 @@ export function useEventDashboardWorkspaceViewModel({
     approvalRequests,
     liveOps,
     statusFeed,
-    defenseReadiness,
+    stageChecklist,
     registrationPlatform,
     guestPrivacyClassification,
     commandDataErrors,
@@ -355,7 +355,7 @@ export function useEventDashboardWorkspaceViewModel({
     loadCommandReference,
     setLiveOps,
     setStatusFeed,
-    setDefenseReadiness,
+    setStageChecklist,
     setFloorPlanTemplates,
   };
 }

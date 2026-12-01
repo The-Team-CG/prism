@@ -11,7 +11,7 @@ import { CommercialModule } from '../commercial/commercial.module';
 import { PlatformOpsModule } from '../platform-ops/platform-ops.module';
 import { OpsBillingController } from './api/billing.controller';
 import { OpsClientController } from './api/client-workspace.controller';
-import { OpsDefenseReadinessController } from './api/defense-readiness.controller';
+import { OpsStageChecklistController } from './api/stage-checklist.controller';
 import { OpsEventReadsController } from './api/events.controller';
 import { OpsDecisionLogController } from './api/decision-log.controller';
 import { DecisionLogReadModelsService } from './application/services/decision-log-read-models.service';
@@ -65,7 +65,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
   controllers: [
     OpsBillingController,
     OpsClientController,
-    OpsDefenseReadinessController,
+    OpsStageChecklistController,
     OpsEventReadsController,
     OpsDecisionLogController,
     OpsHandoffBriefController,
