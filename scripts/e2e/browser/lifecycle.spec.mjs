@@ -148,7 +148,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await applicant.getByLabel('Contact person', { exact: true }).fill('Browser Supplier Contact');
       await applicant.getByLabel('Email address', { exact: true }).fill(supplierEmail);
       await applicant.getByRole('combobox', { name: 'Service category', exact: true }).click();
-      await applicant.getByRole('option', { name: 'Digital Registration', exact: true }).click();
+      await applicant.getByRole('option', { name: 'Registration & Kiosks', exact: true }).click();
       await applicant.getByLabel(/Service inclusions/).fill('Registration equipment and on-site support');
       await applicant.getByRole('checkbox', { name: /These details are accurate/ }).check();
       await applicant.getByRole('button', { name: 'Submit application', exact: true }).click();
@@ -189,7 +189,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await pmcm.page.goto(path('suppliers'));
       await pmcm.page.getByRole('tab', { name: /^Services/ }).click();
       await pmcm.page.getByRole('combobox', { name: 'Supplier category', exact: true }).click();
-      await pmcm.page.getByRole('option', { name: 'Digital Registration', exact: true }).click();
+      await pmcm.page.getByRole('option', { name: 'Registration & Kiosks', exact: true }).click();
       await pmcm.page.getByRole('button', { name: 'Request quotes', exact: true }).click();
       // The dialog preselects every free Tier 1 supplier in the category, which grows when other journeys share this
       // database (the route sweep adds 26). Clear them all so the request goes only to the applicant under test.
