@@ -20,3 +20,13 @@ export function createFileRequirement(eventId: string, draft: FileRequirementDra
   const input = parseContract(createFileRequirementSchema, buildFileRequirementCreate(draft), "File requirement");
   return fileRequirementsMatrixRepository.create(eventId, input);
 }
+
+/** Takes back a file PMCM asked for. */
+export function removeFileRequest(eventId: string, key: string) {
+  return fileRequirementsMatrixRepository.remove(eventId, key);
+}
+
+/** Reminds whoever has not sent a requested file yet. */
+export function remindAboutFileRequest(eventId: string, key: string) {
+  return fileRequirementsMatrixRepository.remind(eventId, key);
+}

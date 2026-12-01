@@ -40,6 +40,7 @@ describe("PMCM file library", () => {
       stored("obj_permit_v1", { storedAt: "2026-11-02T00:00:00.000Z" }),
       stored("obj_atlas", { uploaderActorRole: "supplier", usage: "supplier_document" }),
       stored("obj_runsheet", { uploaderActorRole: "pmcm-admin", usage: "event_deliverable", logicalTarget: "event-file:evt_1:floor_plan:a1" }),
+      stored("obj_statement", { ownerRecordType: "billing_statement", ownerRecordId: "bs_1", uploaderActorRole: "pmcm-admin", usage: "event_deliverable", logicalTarget: "billing-statement:bs_1", storedAt: "2026-10-01T00:00:00.000Z" }),
       stored("obj_failed", { lifecycleState: "failed", failureReason: "Storage provider could not issue an upload location" }),
       stored("obj_gone", { lifecycleState: "deleted" }),
     ], [permit, insurance]);
@@ -49,9 +50,11 @@ describe("PMCM file library", () => {
       ["obj_permit_v1", "Client", "Venue permit", "Rejected"],
       ["obj_atlas", "Atlas Sound", "Insurance certificate", "Approved"],
       ["obj_runsheet", "PMCM", "Floor plan", "Shared with client"],
+      ["obj_statement", "PMCM", "Other", "Shared with client"],
     ]);
     expect(files[1]?.reviewReason).toBe("Unsigned");
-    // Only a file PMCM shared itself can be deleted; client and supplier files go through review instead.
+    // Only a file PMCM shared itself can be deleted: client and supplier files go through review instead, and an issued
+    // billing statement's PDF stays as part of the billing record.
     expect(files.filter((file) => file.deletable).map((file) => file.id)).toEqual(["obj_runsheet"]);
     expect(files[0]?.review).toMatchObject({ key: "venue_permit", documentId: "doc_2" });
     // Uploads that never finished are kept out of the library, and deleted ones are gone.

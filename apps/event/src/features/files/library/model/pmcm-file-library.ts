@@ -35,8 +35,9 @@ export type PmcmLibraryFile = {
   /** The last day the document is valid, when it has one. */
   expiresAt: string | null;
   /**
-   * PMCM can delete a file it shared itself. Client and supplier files are not deleted here: a wrong one is rejected
-   * and sent again, and supplier evidence cannot be deleted at all.
+   * PMCM can delete a file it shared itself from Files. Client and supplier files are not deleted here: a wrong one is
+   * rejected and sent again, and supplier evidence cannot be deleted at all. A file stored for a record, such as an
+   * issued billing statement's PDF, stays: a wrong statement is corrected by issuing a new one.
    */
   deletable: boolean;
 };
@@ -85,6 +86,7 @@ const SOURCE_LABEL: Record<PmcmFileSource, string> = { client: "Client", supplie
 function fileStatus(object: PrismStoredObject, sent: RequirementFile | undefined): { status: string; tone: FileTone } {
   if (sent) return VERSION_STATUS[sent.version.status] ?? { status: sent.version.status, tone: "neutral" };
   if (object.usage === "event_deliverable") return { status: "Shared with client", tone: "neutral" };
+  if (object.usage === "quote_request_attachment") return { status: "For suppliers only", tone: "neutral" };
   return { status: "Stored", tone: "neutral" };
 }
 
@@ -113,7 +115,7 @@ export function buildPmcmFileLibrary(objects: PrismStoredObject[], items: PrismF
       label: sent?.item.label ?? (object.usage === "event_deliverable" ? EVENT_FILE_CATEGORIES[eventFileCategoryOf(object.logicalTarget)] : null),
       addedAt: object.storedAt ?? object.createdAt,
       expiresAt: object.expiresAt ?? null,
-      deletable: source === "pmcm" && object.usage === "event_deliverable" && !sent,
+      deletable: source === "pmcm" && object.usage === "event_deliverable" && object.ownerRecordType === "event" && !sent,
       ...fileStatus(object, sent),
       ...(sent?.version.reviewReason ? { reviewReason: sent.version.reviewReason } : {}),
       ...(queue.has(object.id) ? { review: queue.get(object.id) } : {}),
@@ -139,4 +141,21 @@ export function filterPmcmFiles(files: PmcmLibraryFile[], filter: PmcmFileFilter
     const inFilter = filter === "all" || (filter === "review" ? Boolean(file.review) : file.source === filter);
     return inFilter && (!needle || `${file.name} ${file.from} ${file.label ?? ""}`.toLowerCase().includes(needle));
   });
+}
+
+/** UAT PRO-4: an event file PMCM can send with a quote request. */
+export type QuoteRequestFileChoice = { id: string; name: string; size: number; audience: string };
+
+const QUOTE_REQUEST_FILE_AUDIENCE: Partial<Record<PrismStoredObject["usage"], string>> = {
+  event_deliverable: "Shared with client",
+  client_document: "From the client",
+  quote_request_attachment: "For suppliers only",
+};
+
+/** The event's own files and supplier-only uploads, newest first. Other parties' uploads and receipts never go to suppliers. */
+export function quoteRequestFileChoices(objects: PrismStoredObject[]): QuoteRequestFileChoice[] {
+  return objects
+    .filter((object) => object.ownerRecordType === "event" && object.lifecycleState === "stored" && QUOTE_REQUEST_FILE_AUDIENCE[object.usage])
+    .sort((left, right) => (right.storedAt ?? right.createdAt).localeCompare(left.storedAt ?? left.createdAt))
+    .map((object) => ({ id: object.id, name: object.originalFileName, size: object.declaredByteSize, audience: QUOTE_REQUEST_FILE_AUDIENCE[object.usage]! }));
 }

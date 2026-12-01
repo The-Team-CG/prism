@@ -1,5 +1,6 @@
 import type { PrismFileRequirementItem, PrismFileRequirementStatus, PrismSupplierFileRequirementFulfilment, PrismSupplierRequirementVersion } from '@prism/types';
-
+
+import { countNoun } from '@prism/kernel/shared';
 /** A matrix item as derived from workflow records, before PMCM overrides are applied. */
 export type DerivedFileRequirementItem = Omit<PrismFileRequirementItem, 'required' | 'overdue' | 'origin' | 'revision' | 'validationStatus' | 'notes'>;
 
@@ -14,8 +15,20 @@ export type PersistedFileRequirement = {
   sourceWorkflow: string;
   isCustom: boolean;
   notes: string | null;
+  instructions?: string | null;
+  fromChecklist?: string | null;
+  dueOffsetDays?: number | null;
   revision: number;
 };
+
+/** What a request says beyond its status: what to send, which checklist added it, and its due rule. */
+function requestFields(row: PersistedFileRequirement | undefined) {
+  return {
+    ...(row?.instructions ? { instructions: row.instructions } : {}),
+    ...(row?.fromChecklist ? { fromChecklist: row.fromChecklist } : {}),
+    ...(typeof row?.dueOffsetDays === 'number' ? { dueOffsetDays: row.dueOffsetDays } : {}),
+  };
+}
 
 export type FileRequirementDocumentFact = {
   id: string;
@@ -102,7 +115,7 @@ function customItem(row: PersistedFileRequirement, documents: FileRequirementDoc
     auditCategory: 'documents',
     detail: rejected
       ? 'The latest upload was rejected; a replacement file is required.'
-      : latest ? `${count} file(s) submitted` : 'No file submitted yet.',
+      : latest ? `${countNoun(count, 'file')} submitted` : 'No file submitted yet.',
     ...customItemHistory(documents, row.key, rejected ? latest : undefined),
   };
 }
@@ -176,8 +189,9 @@ function supplierOwnedItem(
     auditCategory: 'documents',
     detail: fulfilments.length === 0
       ? 'No supplier is selected on this event.'
-      : `${satisfied} of ${fulfilments.length} selected supplier(s) submitted`,
+      : `${satisfied} of ${countNoun(fulfilments.length, 'selected supplier')} submitted`,
     ...(row.notes ? { notes: row.notes } : {}),
+    ...requestFields(row),
   };
   return { ...item, overdue: isFileRequirementOverdue(item, now) };
 }
@@ -213,6 +227,7 @@ export function mergeFileRequirementOverrides(
       revision: row?.revision ?? 0,
       validationStatus: validationOf(latestDocument(documents, base.key)),
       ...(row?.notes ? { notes: row.notes } : {}),
+      ...(origin === 'custom' ? requestFields(row) : {}),
     };
     return { ...item, overdue: isFileRequirementOverdue(item, now) };
   };

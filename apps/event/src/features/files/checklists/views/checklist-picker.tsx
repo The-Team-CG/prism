@@ -1,0 +1,75 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useResource } from "@prism/portal-query";
+import { Button } from "@prism/ui/components/button";
+import { toast } from "@prism/ui/components/sonner";
+import { fileChecklists, fileChecklistsRepository } from "../data/file-checklists-repository";
+import { checklistEventType, checklistItemSummary, checklistLabel } from "../model/file-checklist-rules";
+
+const SETTINGS_HREF = "/dashboard/settings?tab=templates#file-checklists";
+
+/**
+ * Adds a file checklist's files to one event, its own kind's checklist first, with a preview of what will be asked
+ * for. Files already asked for on the event are left as they are.
+ */
+export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { eventId: string; eventType?: string | null; onApplied: () => void; onClose?: () => void }) {
+  const templates = useResource(fileChecklists, "signed-in");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const available = (templates.data ?? []).filter((template) => template.requirements.length > 0);
+  const own = checklistEventType(eventType ?? "");
+  const current = picked ?? (available.some((template) => template.eventType === own) ? own : available[0]?.eventType ?? null);
+  const checklist = available.find((template) => template.eventType === current);
+
+  async function apply() {
+    if (!checklist) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await fileChecklistsRepository.apply(eventId, { eventType: checklist.eventType });
+      const added = result.createdKeys.length;
+      toast.success(added
+        ? `Asked for ${added} file${added === 1 ? "" : "s"} from the ${checklistLabel(checklist.eventType)} checklist${result.skippedExistingCount ? `; ${result.skippedExistingCount} were already asked for` : ""}.`
+        : "Every file on that checklist is already asked for.");
+      onApplied();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The checklist could not be added.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (templates.status === "pending") return <p role="status" className="text-sm text-muted-foreground">Loading checklists…</p>;
+  if (!available.length) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        There are no file checklists yet. <Link href={SETTINGS_HREF} className="font-semibold text-primary hover:underline">Make one in Settings</Link> to ask for the same files on every event of a kind.
+      </p>
+    );
+  }
+  return (
+    <div className="grid gap-3">
+      <label className="grid max-w-sm gap-1 text-xs font-medium text-muted-foreground">
+        Checklist
+        <select value={current ?? ""} onChange={(event) => setPicked(event.target.value)} className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground">
+          {available.map((template) => <option key={template.eventType} value={template.eventType}>{checklistLabel(template.eventType)}{template.eventType === own ? " (this kind of event)" : ""}</option>)}
+        </select>
+      </label>
+      {checklist ? (
+        <ul className="list-disc space-y-0.5 pl-5 text-sm text-foreground">
+          {checklist.requirements.map((item) => <li key={item.key}>{checklistItemSummary(item)}</li>)}
+        </ul>
+      ) : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" disabled={busy || !checklist} onClick={() => void apply()}>
+          {busy ? "Adding…" : `Ask for ${checklist?.requirements.length ?? 0} file${checklist?.requirements.length === 1 ? "" : "s"}`}
+        </Button>
+        {onClose ? <Button type="button" variant="outline" size="sm" onClick={onClose}>Cancel</Button> : null}
+      </div>
+    </div>
+  );
+}

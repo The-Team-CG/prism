@@ -17,7 +17,7 @@ export type FileAccessObject = {
 };
 
 /** Supported file kinds. Game media and lobby branding are outside this policy. */
-export type FileAccessKind = 'signed_conforme' | 'client_document' | 'pmcm_shared_file' | 'billing_statement' | 'proposal_deliverable' | 'styling_moodboard' | 'supplier_document' | 'guest_feedback_media' | 'payment_receipt_evidence' | 'communication_attachment';
+export type FileAccessKind = 'signed_conforme' | 'client_document' | 'pmcm_shared_file' | 'billing_statement' | 'proposal_deliverable' | 'styling_moodboard' | 'supplier_document' | 'guest_feedback_media' | 'payment_receipt_evidence' | 'communication_attachment' | 'quote_request_attachment';
 
 export type FileAccessActor = { role: string; supplierId?: string | null };
 
@@ -55,6 +55,8 @@ const KIND_BY_OWNER_USAGE: ReadonlyMap<string, FileAccessKind> = new Map<string,
   ['payment_receipt:payment_receipt_evidence', 'payment_receipt_evidence'],
   // A conversation file: membership of its thread is checked by storage, so the kind rule admits any event role.
   ['communication_thread:communication_attachment', 'communication_attachment'],
+  // UAT PRO-4: a file PMCM sends only to suppliers with a quote request; they download it through the request's link.
+  ['event:quote_request_attachment', 'quote_request_attachment'],
 ]);
 
 export function fileAccessKindOf(object: Pick<FileAccessObject, 'usage' | 'ownerRecordType'>): FileAccessKind | null {
@@ -73,6 +75,7 @@ const KIND_ACCESS: Record<FileAccessKind, (actor: FileAccessActor, object: FileA
   guest_feedback_media: () => false,
   payment_receipt_evidence: () => false,
   communication_attachment: () => true,
+  quote_request_attachment: () => false,
 };
 
 /**

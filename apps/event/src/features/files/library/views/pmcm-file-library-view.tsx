@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { LoaderCircle, Upload } from "lucide-react";
 import { EVENT_FILE_CATEGORIES, type EventFileCategory, type PrismStoredObject } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
@@ -120,8 +121,21 @@ function Messages({ vm }: { vm: PmcmFileLibraryViewModel }) {
 }
 
 /** One event's files for PMCM: what to review first, then every file from the client, suppliers and PMCM. */
-export function PmcmFileLibraryView({ eventId, coverObjectId = null, onCoverChange }: { eventId: string; coverObjectId?: string | null; onCoverChange?: () => void }) {
+export function PmcmFileLibraryView({ eventId, coverObjectId = null, onCoverChange, openFileId = null, onFileOpened }: {
+  eventId: string;
+  coverObjectId?: string | null;
+  onCoverChange?: () => void;
+  /** A file to open in the preview on arrival, such as one Requirements sent here for review. */
+  openFileId?: string | null;
+  onFileOpened?: () => void;
+}) {
   const vm = usePmcmFileLibraryViewModel(eventId, coverObjectId, onCoverChange);
+  const { openPreview } = vm;
+  useEffect(() => {
+    if (!openFileId) return;
+    openPreview(openFileId);
+    onFileOpened?.();
+  }, [openFileId, openPreview, onFileOpened]);
   return (
     <>
       <FileLibraryPanel
