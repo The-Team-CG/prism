@@ -7,11 +7,6 @@ const routerMock = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 const routeSearchMock = vi.hoisted(() => ({ value: "" }));
 const loadSupplierCategoriesMock = vi.hoisted(() => vi.fn());
 const loadSupplierDirectoryMock = vi.hoisted(() => vi.fn());
-const loadSupplierDetailMock = vi.hoisted(() => vi.fn());
-const loadSupplierReviewsMock = vi.hoisted(() => vi.fn());
-const loadSupplierCertificationsMock = vi.hoisted(() => vi.fn());
-const loadSupplierRecordsMock = vi.hoisted(() => vi.fn());
-const loadSupplierEngagementsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
@@ -21,13 +16,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("../use-cases/load-supplier-directory", () => ({
   loadSupplierCategories: loadSupplierCategoriesMock,
   loadSupplierDirectory: loadSupplierDirectoryMock,
-}));
-vi.mock("../use-cases/load-supplier-detail", () => ({
-  loadSupplierDetail: loadSupplierDetailMock,
-  loadSupplierReviews: loadSupplierReviewsMock,
-  loadSupplierCertifications: loadSupplierCertificationsMock,
-  loadSupplierRecords: loadSupplierRecordsMock,
-  loadSupplierEngagements: loadSupplierEngagementsMock,
 }));
 
 import { useSupplierDirectoryViewModel } from "./use-supplier-directory-view-model";
@@ -68,15 +56,10 @@ describe("useSupplierDirectoryViewModel", () => {
     routeSearchMock.value = "";
     loadSupplierCategoriesMock.mockReset().mockResolvedValue([]);
     loadSupplierDirectoryMock.mockReset().mockResolvedValue(directoryPage("Supplier A"));
-    loadSupplierDetailMock.mockReset();
-    loadSupplierReviewsMock.mockReset();
-    loadSupplierCertificationsMock.mockReset();
-    loadSupplierRecordsMock.mockReset();
-    loadSupplierEngagementsMock.mockReset();
   });
 
   it("does not call private supplier reads without a PMCM session", async () => {
-    const { result } = renderHook(() => useSupplierDirectoryViewModel({ view: "all", session: null }));
+    const { result } = renderHook(() => useSupplierDirectoryViewModel({ session: null }));
     await act(async () => { await Promise.resolve(); });
     expect(result.current.canRead).toBe(false);
     expect(loadSupplierCategoriesMock).not.toHaveBeenCalled();
@@ -87,7 +70,7 @@ describe("useSupplierDirectoryViewModel", () => {
     let resolveOld!: (value: ReturnType<typeof directoryPage>) => void;
     const oldRequest = new Promise<ReturnType<typeof directoryPage>>((resolve) => { resolveOld = resolve; });
     loadSupplierDirectoryMock.mockReturnValueOnce(oldRequest).mockResolvedValueOnce(directoryPage("Supplier B"));
-    const { result } = renderHook(() => useSupplierDirectoryViewModel({ view: "all", session: session("actor-a") }));
+    const { result } = renderHook(() => useSupplierDirectoryViewModel({ session: session("actor-a") }));
     await waitFor(() => expect(loadSupplierDirectoryMock).toHaveBeenCalledTimes(1));
 
     act(() => result.current.updateQuery({ q: "newer filter" }));
@@ -100,7 +83,7 @@ describe("useSupplierDirectoryViewModel", () => {
 
   it("keeps same-actor last-good rows after a transient request error and hides them on actor change", async () => {
     loadSupplierDirectoryMock.mockResolvedValueOnce(directoryPage("Supplier A")).mockRejectedValueOnce(new Error("temporary outage"));
-    const { result, rerender } = renderHook(({ actor }) => useSupplierDirectoryViewModel({ view: "all", session: session(actor) }), { initialProps: { actor: "actor-a" } });
+    const { result, rerender } = renderHook(({ actor }) => useSupplierDirectoryViewModel({ session: session(actor) }), { initialProps: { actor: "actor-a" } });
     await waitFor(() => expect(result.current.directory?.items[0]?.name).toBe("Supplier A"));
 
     act(() => result.current.updateQuery({ q: "retry this" }));
@@ -114,44 +97,17 @@ describe("useSupplierDirectoryViewModel", () => {
 
   it("clears private rows after an authorization failure", async () => {
     loadSupplierDirectoryMock.mockResolvedValueOnce(directoryPage("Supplier A")).mockRejectedValueOnce(new PrismApiError(403, { message: "Forbidden" }));
-    const { result } = renderHook(() => useSupplierDirectoryViewModel({ view: "all", session: session("actor-a") }));
+    const { result } = renderHook(() => useSupplierDirectoryViewModel({ session: session("actor-a") }));
     await waitFor(() => expect(result.current.directory?.items[0]?.name).toBe("Supplier A"));
 
     act(() => result.current.updateQuery({ q: "recheck access" }));
     await waitFor(() => expect(result.current.directory).toBeNull());
   });
 
-  it("pushes a selected supplier while retaining the list query and replaces it on close", async () => {
-    routeSearchMock.value = "q=harbor&page=2&pageSize=50";
-    loadSupplierDetailMock.mockResolvedValue({} as never);
-    loadSupplierEngagementsMock.mockResolvedValue({ items: [], totalCount: 0, page: 0, pageSize: 25, hasNextPage: false } as never);
-    loadSupplierReviewsMock.mockResolvedValue({ items: [], totalCount: 0, page: 0, pageSize: 25, hasNextPage: false } as never);
-    loadSupplierCertificationsMock.mockResolvedValue({ items: [], totalCount: 0, page: 0, pageSize: 25, hasNextPage: false } as never);
-    loadSupplierRecordsMock.mockResolvedValue({ items: [], totalCount: 0, page: 0, pageSize: 25, hasNextPage: false } as never);
-    const sessionValue = session("actor-a");
-    const { result, rerender } = renderHook(() => useSupplierDirectoryViewModel({ view: "all", session: sessionValue }));
-    await waitFor(() => expect(result.current.query).toMatchObject({ q: "harbor", page: 2, pageSize: 50 }));
-
-    act(() => result.current.openSupplier("supplier-1"));
-    const pushedUrl = new URL(routerMock.push.mock.lastCall?.[0] ?? "", "http://localhost");
-    expect(pushedUrl.searchParams.get("supplierId")).toBe("supplier-1");
-    expect(pushedUrl.searchParams.get("q")).toBe("harbor");
-    expect(pushedUrl.searchParams.get("page")).toBe("2");
-    expect(pushedUrl.searchParams.get("pageSize")).toBe("50");
-
-    routeSearchMock.value = "q=harbor&page=2&pageSize=50&supplierId=supplier-1";
-    rerender();
-    act(() => result.current.closeSupplier());
-    const replacedUrl = new URL(routerMock.replace.mock.lastCall?.[0] ?? "", "http://localhost");
-    expect(replacedUrl.searchParams.get("supplierId")).toBeNull();
-    expect(replacedUrl.searchParams.get("q")).toBe("harbor");
-    expect(replacedUrl.searchParams.get("page")).toBe("2");
-  });
-
   it("keeps a search typed while the next-page URL is committing and resets the page", async () => {
     routeSearchMock.value = "q=harbor&page=0";
     const sessionValue = session("actor-a");
-    const { result, rerender } = renderHook(() => useSupplierDirectoryViewModel({ view: "all", session: sessionValue }));
+    const { result, rerender } = renderHook(() => useSupplierDirectoryViewModel({ session: sessionValue }));
     await waitFor(() => expect(result.current.searchDraft).toBe("harbor"));
 
     act(() => result.current.updateQuery({ page: 1 }));
@@ -170,7 +126,7 @@ describe("useSupplierDirectoryViewModel", () => {
 
   it("keeps a page size chosen while the earlier search URL is still committing, and still follows outside navigation", async () => {
     const sessionValue = session("actor-a");
-    const { result, rerender } = renderHook(({ view }) => useSupplierDirectoryViewModel({ view, session: sessionValue }), { initialProps: { view: "all" } });
+    const { result, rerender } = renderHook(() => useSupplierDirectoryViewModel({ session: sessionValue }));
     await waitFor(() => expect(loadSupplierDirectoryMock).toHaveBeenCalled());
     const searchOf = (call: number) => new URL(routerMock.replace.mock.calls[call]?.[0] ?? "", "http://localhost").search.slice(1);
 
@@ -179,19 +135,15 @@ describe("useSupplierDirectoryViewModel", () => {
     act(() => result.current.updateQuery({ pageSize: 50 }));
 
     routeSearchMock.value = searchOf(firstWrite);
-    rerender({ view: "all" });
-    expect(result.current.query).toMatchObject({ q: "harbor", pageSize: 50 });
-
-    // The same stale URL seen again (the route object is rebuilt without the URL changing) is still stale.
-    rerender({ view: "unknown-view" });
+    rerender();
     expect(result.current.query).toMatchObject({ q: "harbor", pageSize: 50 });
 
     routeSearchMock.value = searchOf(firstWrite + 1);
-    rerender({ view: "all" });
+    rerender();
     expect(result.current.query).toMatchObject({ q: "harbor", pageSize: 50 });
 
     routeSearchMock.value = "q=harbor&page=0&pageSize=25";
-    rerender({ view: "all" });
+    rerender();
     await waitFor(() => expect(result.current.query).toMatchObject({ q: "harbor", pageSize: 25 }));
   });
 
@@ -200,7 +152,7 @@ describe("useSupplierDirectoryViewModel", () => {
     vi.setSystemTime(new Date("2026-10-07T00:00:00.000Z"));
     const originalVisibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-    const { unmount } = renderHook(() => useSupplierDirectoryViewModel({ view: "all", session: session("actor-a") }));
+    const { unmount } = renderHook(() => useSupplierDirectoryViewModel({ session: session("actor-a") }));
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(loadSupplierDirectoryMock).toHaveBeenCalledTimes(1);
 

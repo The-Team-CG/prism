@@ -1,15 +1,10 @@
 /** @vitest-environment jsdom */
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SupplierProfilePage } from "./supplier-detail-drawer";
+import { describe, expect, it, vi } from "vitest";
+import { SupplierProfilePage } from "./supplier-profile-page";
 
-const onClose = vi.fn();
 const noOp = vi.fn();
-
-beforeEach(() => {
-  onClose.mockReset();
-});
 
 function renderDrawer(props: Partial<ComponentProps<typeof SupplierProfilePage>> = {}) {
   return render(<SupplierProfilePage
@@ -33,7 +28,6 @@ function renderDrawer(props: Partial<ComponentProps<typeof SupplierProfilePage>>
     engagementPage={0}
     actionSaving={false}
     actionResult={null}
-    onClose={onClose}
     onRetry={noOp}
     onOpenEvent={noOp}
     onProfilePeriodChange={noOp}
@@ -49,8 +43,7 @@ describe("SupplierProfilePage", () => {
     renderDrawer();
 
     expect(screen.getByText("Supplier not found")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "All suppliers" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "All suppliers" }).getAttribute("href")).toBe("/dashboard/suppliers");
   });
 
   it("shows supplier assessment evidence, certification counts and written review details", () => {

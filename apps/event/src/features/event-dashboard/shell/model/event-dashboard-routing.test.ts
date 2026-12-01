@@ -115,7 +115,6 @@ describe("event-dashboard-routing", () => {
   it("resolves the sidebar entries that remain, and no retired sub-view entries", () => {
     expect(routeStateForSidebarItem("events-upcoming")).toEqual(eventListRouteState("upcoming"));
     expect(routeStateForSidebarItem("team-availability")).toEqual({ section: "team", tab: "overview", view: "availability" });
-    expect(routeStateForSidebarItem("suppliers-preferred")).toEqual({ section: "suppliers", tab: "overview", view: "preferred" });
     expect(routeStateForSidebarItem("clients")).toEqual({ section: "clients", tab: "overview", view: "all" });
     expect(routeStateForSidebarItem("finance")).toEqual({ section: "finance", tab: "billing", view: "overview" });
     // Receipts are money received outside any one event, so the desk has its own entry, route, highlight and header.
@@ -309,7 +308,7 @@ describe("event-dashboard-routing", () => {
       "/dashboard/clients/acme/contacts",
       "/dashboard/team/archived",
       "/dashboard/team/availability",
-      "/dashboard/suppliers/preferred",
+      "/dashboard/suppliers/sup_1",
       "/dashboard/events/upcoming",
       "/dashboard/events/evt-1/registration",
       "/dashboard/events/evt-1/decision-log",

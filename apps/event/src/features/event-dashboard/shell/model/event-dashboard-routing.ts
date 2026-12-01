@@ -130,16 +130,6 @@ export const SECTION_ROUTE_ITEMS: Record<string, Record<string, string>> = {
     availability: "team-availability",
     archived: "team-archived",
   },
-  suppliers: {
-    all: "suppliers-all",
-    preferred: "suppliers-preferred",
-    venues: "suppliers-venues",
-    catering: "suppliers-catering",
-    "photography-videography": "suppliers-media",
-    "lights-sounds": "suppliers-lights",
-    decorations: "suppliers-decor",
-    transportation: "suppliers-transport",
-  },
   finance: { receipts: "finance-receipts", "payment-details": "finance-payment-details" },
 };
 
@@ -170,14 +160,6 @@ export const SIDEBAR_STATIC_ROUTES: Record<string, string> = {
   "team-all": "/dashboard/team",
   "team-availability": "/dashboard/team/availability",
   "team-archived": "/dashboard/team/archived",
-  "suppliers-all": "/dashboard/suppliers",
-  "suppliers-preferred": "/dashboard/suppliers/preferred",
-  "suppliers-venues": "/dashboard/suppliers/venues",
-  "suppliers-catering": "/dashboard/suppliers/catering",
-  "suppliers-media": "/dashboard/suppliers/photography-videography",
-  "suppliers-lights": "/dashboard/suppliers/lights-sounds",
-  "suppliers-decor": "/dashboard/suppliers/decorations",
-  "suppliers-transport": "/dashboard/suppliers/transportation",
   "finance-receipts": "/dashboard/finance/receipts",
   "finance-payment-details": "/dashboard/finance/payment-details",
 };

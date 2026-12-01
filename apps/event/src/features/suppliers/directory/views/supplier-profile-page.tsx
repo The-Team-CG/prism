@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { formatPortalDate } from "@prism/ui/format-date";
 
 import { ArrowLeft, LockKeyhole, Mail, Phone } from "lucide-react";
@@ -22,9 +23,48 @@ import { RatingStars, SupplierAvatar, SupplierTags } from "./supplier-visuals";
 import styles from "./supplier-workspace.module.css";
 import { SupplierReliabilityScoreLine } from "@/features/ai-advisory/views/ai-advisory-panels";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import type { EventSession } from "@/app/lib/session";
+import { SUPPLIER_DIRECTORY_HREF } from "../model/supplier-routes";
+import { useSupplierProfileViewModel } from "../view-models/use-supplier-profile-view-model";
 
 function contactLine(value: string) {
   return value.trim() || "Not on file";
+}
+
+/** A supplier's own page, `/dashboard/suppliers/[supplierId]`. PMCM only. */
+export function SupplierProfile({ supplierId, session, onOpenEvent }: { supplierId: string; session: EventSession | null; onOpenEvent: (eventId: string) => void }) {
+  const vm = useSupplierProfileViewModel({ supplierId, session });
+  if (!vm.canRead) return null;
+  return (
+    <SupplierProfilePage
+      supplierId={supplierId}
+      profile={vm.profile}
+      profileLoading={vm.profileLoading}
+      profileError={vm.profileError}
+      categories={vm.categories}
+      engagements={vm.engagements}
+      engagementsLoading={vm.engagementsLoading}
+      engagementsError={vm.engagementsError}
+      reviews={vm.reviews}
+      reviewsLoading={vm.reviewsLoading}
+      certifications={vm.certifications}
+      certificationsLoading={vm.certificationsLoading}
+      records={vm.records}
+      recordsLoading={vm.recordsLoading}
+      recordsError={vm.recordsError}
+      profilePeriod={vm.profilePeriod}
+      recordsPeriod={vm.recordsPeriod}
+      engagementPage={vm.engagementPage}
+      actionSaving={vm.actionSaving}
+      actionResult={vm.actionResult}
+      onRetry={() => { void vm.refresh().catch(() => undefined); }}
+      onOpenEvent={onOpenEvent}
+      onProfilePeriodChange={vm.setProfilePeriod}
+      onRecordsPeriodChange={vm.setRecordsPeriod}
+      onEngagementPageChange={vm.setEngagementPage}
+      onSubmitAction={vm.submitAction}
+    />
+  );
 }
 
 export function SupplierProfilePage({
@@ -48,7 +88,6 @@ export function SupplierProfilePage({
   engagementPage,
   actionSaving,
   actionResult,
-  onClose,
   onRetry,
   onOpenEvent,
   onProfilePeriodChange,
@@ -76,7 +115,6 @@ export function SupplierProfilePage({
   engagementPage: number;
   actionSaving: boolean;
   actionResult: SupplierActionResult | null;
-  onClose: () => void;
   onRetry: () => void;
   onOpenEvent: (eventId: string) => void;
   onProfilePeriodChange: (period: PrismPmcmSupplierProfile["period"]) => void;
@@ -87,9 +125,9 @@ export function SupplierProfilePage({
   return (
     <div className="grid min-w-0 gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
+        <Link href={SUPPLIER_DIRECTORY_HREF} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
           <ArrowLeft aria-hidden className="size-4" />All suppliers
-        </button>
+        </Link>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><LockKeyhole className="size-3" />Private to PMCM</span>
           {profile ? <Button type="button" size="sm" onClick={() => document.getElementById("supplier-actions-heading")?.scrollIntoView({ block: "start", behavior: "smooth" })}>Supplier actions</Button> : null}

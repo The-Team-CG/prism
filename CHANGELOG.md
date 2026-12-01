@@ -24,7 +24,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Finance is one page: the four figures, then To do (the queue beside the cash outlook), Clients, Suppliers (paid payouts folded), Receipts and Payment details as tabs. Receipts and Payment details leave the sidebar.
 - The live desk puts the run sheet beside issues and tasks on wide screens; each task is a box to tick done with one next step, and blocking and escalating sit under More.
 - The proposal shows what the client reads beside the estimate on wide screens; venue scouting, theme ideas and the client's venue and styling decisions move to a Venue & styling tab. Supplier quotes compare as cards side by side.
-- A client's page opens with a profile row and balance due as its first figure, active events beside a count by stage; a supplier opens as a full page (its own address, with Supplier actions at the top) instead of a side drawer.
+- A client's page opens with a profile row and balance due as its first figure, active events beside a count by stage; a supplier opens as a full page at `/dashboard/suppliers/<supplierId>` (with Supplier actions at the top) instead of a side drawer; each directory card links to it.
 - Event covers no longer carry a type label: the colour and drawing say the type.
 
 - A rerunnable `showcase` seed profile (`db:seed -- --profile showcase --scenario-date <date>`) fills every portal for four real accounts (PMCM admin, coordinator, supplier, client) with 30 events, five at each lifecycle stage, each at a different step and carrying the records that step would have: briefing, competing quotes, proposal with Options A and B, a conforme built by the app's own builder, billing and payments, supplier bookings and payouts, coordinators, guests and check-ins, run of show, event-day issues, games, messages, wrap-up, feedback and notifications. The data lives in an editable catalog (`apps/api/src/fixtures/showcase/showcase-catalog.mjs`); each run replaces the showcase's own records and whatever the app attached to them, and reuses existing accounts, suppliers and coordinators without touching their passwords or 2FA. Floor plans follow each event's phase (the client's layout ideas, then PMCM's draft, client review and approved layout with guests seated), and the files are real PDFs in the API's storage: proposals and statements from the app's own renderers, supplier contracts, client documents and payment proof. Quotes are priced per event and guest count, Option B is a leaner package rather than a discount, each onsite event has its own coordinator team, and pre-planning events carry the file requests PMCM sent the client and suppliers. The run needs the API's `PRISM_STORAGE_*` settings in its env file.
@@ -154,6 +154,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Removed
 
+- The supplier directory's preset addresses (`/dashboard/suppliers/preferred`, `/venues`, `/catering` and the other categories); the directory's own category and standing filters do the same. The unused `supplier-directory-sections` view goes with them.
 - The defense readiness read (`GET events/:eventId/defense-readiness`, `PrismDefenseReadiness`) with its score, summary and next actions, and the unused Event Command cockpit, action center and readiness hook that showed them.
 
 ### Fixed
