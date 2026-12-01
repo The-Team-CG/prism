@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { readStoredEventSession, type EventSession } from "@/app/lib/session";
@@ -21,14 +21,5 @@ export function useEventCommandHomeViewModel() {
     router.replace("/dashboard");
   }, [router]);
 
-  const onSignedIn = useCallback(
-    (nextSession: EventSession) => {
-      setSession(nextSession);
-      setStatus("loading");
-      router.replace("/dashboard");
-    },
-    [router],
-  );
-
-  return { session, status, onSignedIn };
+  return { session, status };
 }

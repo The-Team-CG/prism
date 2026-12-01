@@ -1,8 +1,7 @@
 "use client";
 import { formatPortalDate } from "@prism/ui/format-date";
 
-import { useEffect, useRef } from "react";
-import { Handshake, LockKeyhole, Mail, Phone, X } from "lucide-react";
+import { ArrowLeft, LockKeyhole, Mail, Phone } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import type {
   PrismPmcmSupplierCertificationsPage,
@@ -28,7 +27,7 @@ function contactLine(value: string) {
   return value.trim() || "Not on file";
 }
 
-export function SupplierDetailDrawer({
+export function SupplierProfilePage({
   supplierId,
   profile,
   profileLoading,
@@ -85,74 +84,48 @@ export function SupplierDetailDrawer({
   onEngagementPageChange: (page: number) => void;
   onSubmitAction: (action: SupplierActionDraft) => Promise<SupplierActionResult>;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const previousOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-      document.documentElement.style.overflow = previousOverflow;
-    };
-  }, []);
-
-  function closeDialog() {
-    if (dialogRef.current?.open) dialogRef.current.close();
-    onClose();
-  }
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="supplier-drawer-title"
-      onCancel={(event) => { event.preventDefault(); closeDialog(); }}
-      className={`${styles.drawer} fixed inset-y-0 right-0 left-auto m-0 ml-auto h-dvh max-h-dvh max-w-none p-0`}
-    >
-      <div className="flex h-full min-h-0 flex-col">
-        <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
-          <p className="flex items-center gap-2 text-xs font-semibold"><Handshake className="size-3.5 text-muted-foreground" />Supplier details</p>
-          <h2 id="supplier-drawer-title" className="sr-only">{profile?.supplier.name ?? "Supplier"}</h2>
-          <Button type="button" variant="ghost" size="icon" className="size-7 rounded-full" aria-label="Close supplier details" onClick={closeDialog}><X className="size-4" /></Button>
-        </header>
-
-        <div className={`${styles.drawerBody} min-h-0 flex-1 overflow-y-auto`}>
-          <ProfileErrorBanner error={profileError} onRetry={onRetry} />
-          <ActionResultBanner result={actionResult} onRetry={onRetry} />
-          <ProfileLoadingBanner loading={!profile && profileLoading} />
-          {profile ? <SupplierProfileDetails
-            profile={profile}
-            categories={categories}
-            engagements={engagements}
-            engagementsLoading={engagementsLoading}
-            engagementsError={engagementsError}
-            reviews={reviews}
-            reviewsLoading={reviewsLoading}
-            certifications={certifications}
-            certificationsLoading={certificationsLoading}
-            records={records}
-            recordsLoading={recordsLoading}
-            recordsError={recordsError}
-            profilePeriod={profilePeriod}
-            recordsPeriod={recordsPeriod}
-            engagementPage={engagementPage}
-            actionSaving={actionSaving}
-            actionResult={actionResult}
-            onRetry={onRetry}
-            onOpenEvent={onOpenEvent}
-            onProfilePeriodChange={onProfilePeriodChange}
-            onRecordsPeriodChange={onRecordsPeriodChange}
-            onEngagementPageChange={onEngagementPageChange}
-            onSubmitAction={onSubmitAction}
-          /> : null}
-          <span className="sr-only">Supplier ID {supplierId}</span>
+    <div className="grid min-w-0 gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
+          <ArrowLeft aria-hidden className="size-4" />All suppliers
+        </button>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><LockKeyhole className="size-3" />Private to PMCM</span>
+          {profile ? <Button type="button" size="sm" onClick={() => document.getElementById("supplier-actions-heading")?.scrollIntoView({ block: "start", behavior: "smooth" })}>Supplier actions</Button> : null}
         </div>
-        <footer className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-t border-border px-5 py-2">
-          <span className="flex items-center gap-1.5 text-3xs text-muted-foreground"><LockKeyhole className="size-3" />Private to PMCM</span>
-          <div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={closeDialog}>Close</Button>{profile ? <Button type="button" size="sm" onClick={() => document.getElementById("supplier-actions-heading")?.scrollIntoView({ block: "start" })}>Supplier actions</Button> : null}</div>
-        </footer>
       </div>
-    </dialog>
+      <h2 id="supplier-drawer-title" className="sr-only">{profile?.supplier.name ?? "Supplier"}</h2>
+      <ProfileErrorBanner error={profileError} onRetry={onRetry} />
+      <ActionResultBanner result={actionResult} onRetry={onRetry} />
+      <ProfileLoadingBanner loading={!profile && profileLoading} />
+      {profile ? <SupplierProfileDetails
+        profile={profile}
+        categories={categories}
+        engagements={engagements}
+        engagementsLoading={engagementsLoading}
+        engagementsError={engagementsError}
+        reviews={reviews}
+        reviewsLoading={reviewsLoading}
+        certifications={certifications}
+        certificationsLoading={certificationsLoading}
+        records={records}
+        recordsLoading={recordsLoading}
+        recordsError={recordsError}
+        profilePeriod={profilePeriod}
+        recordsPeriod={recordsPeriod}
+        engagementPage={engagementPage}
+        actionSaving={actionSaving}
+        actionResult={actionResult}
+        onRetry={onRetry}
+        onOpenEvent={onOpenEvent}
+        onProfilePeriodChange={onProfilePeriodChange}
+        onRecordsPeriodChange={onRecordsPeriodChange}
+        onEngagementPageChange={onEngagementPageChange}
+        onSubmitAction={onSubmitAction}
+      /> : null}
+      <span className="sr-only">Supplier ID {supplierId}</span>
+    </div>
   );
 }
 
@@ -212,18 +185,28 @@ function ProfileLoadingBanner({ loading }: { loading: boolean }) {
   return <div aria-live="polite" className="space-y-3"><LoadingState label="Loading supplier details…" /><div className="h-24 animate-pulse rounded-lg bg-muted" /></div>;
 }
 
+/**
+ * The supplier's record with PMCM as a page: who they are and how to reach them, then their bookings and reviews
+ * beside how they perform, their certifications and PMCM's private notes, with PMCM's actions at the end.
+ */
 function SupplierProfileDetails(props: SupplierProfileDetailsProps) {
   return (
     <>
       <SupplierIdentitySummary profile={props.profile} categories={props.categories} />
-      <SupplierPerformanceSummary profile={props.profile} />
-      <SupplierRecentRecords records={props.records} period={props.recordsPeriod} loading={props.recordsLoading} error={props.recordsError} onPeriodChange={props.onRecordsPeriodChange} onRetry={props.onRetry} />
-      <SupplierPerformanceScorecards profile={props.profile} period={props.profilePeriod} onPeriodChange={props.onProfilePeriodChange} />
-      <SupplierReviewHistory reviews={props.reviews} loading={props.reviewsLoading} fallbackCount={props.profile.rating.count} />
-      <SupplierEngagementHistory engagements={props.engagements} loading={props.engagementsLoading} error={props.engagementsError} page={props.engagementPage} onPageChange={props.onEngagementPageChange} onRetry={props.onRetry} onOpenEvent={props.onOpenEvent} />
-      <SupplierCertificationHistory certifications={props.certifications} loading={props.certificationsLoading} fallbackCount={certificationCount(props.profile)} />
-      <SupplierRecordHistory records={props.records} />
-      <SupplierPrivateNotes profile={props.profile} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-6">
+          <SupplierEngagementHistory engagements={props.engagements} loading={props.engagementsLoading} error={props.engagementsError} page={props.engagementPage} onPageChange={props.onEngagementPageChange} onRetry={props.onRetry} onOpenEvent={props.onOpenEvent} />
+          <SupplierReviewHistory reviews={props.reviews} loading={props.reviewsLoading} fallbackCount={props.profile.rating.count} />
+          <SupplierRecordHistory records={props.records} />
+        </div>
+        <div className="grid min-w-0 gap-6 rounded-2xl border border-border bg-card p-5">
+          <SupplierPerformanceSummary profile={props.profile} />
+          <SupplierPerformanceScorecards profile={props.profile} period={props.profilePeriod} onPeriodChange={props.onProfilePeriodChange} />
+          <SupplierRecentRecords records={props.records} period={props.recordsPeriod} loading={props.recordsLoading} error={props.recordsError} onPeriodChange={props.onRecordsPeriodChange} onRetry={props.onRetry} />
+          <SupplierCertificationHistory certifications={props.certifications} loading={props.certificationsLoading} fallbackCount={certificationCount(props.profile)} />
+          <SupplierPrivateNotes profile={props.profile} />
+        </div>
+      </div>
       <SupplierProfileActions profile={props.profile} categories={props.categories} engagements={props.engagements} actionSaving={props.actionSaving} actionResult={props.actionResult} onSubmit={props.onSubmitAction} />
     </>
   );
@@ -232,23 +215,18 @@ function SupplierProfileDetails(props: SupplierProfileDetailsProps) {
 function SupplierIdentitySummary({ profile, categories }: { profile: PrismPmcmSupplierProfile; categories: PrismSupplierCategory[] }) {
   const categoryName = profile.supplier.categoryName ?? categories.find((category) => category.id === profile.supplier.categoryId)?.name;
   return (
-    <>
-      <section className="flex items-center gap-3">
-        <SupplierAvatar name={profile.supplier.name} identity />
-        <div className="min-w-0 flex-1">
-          <h3 className="mb-2 text-sm font-semibold">{profile.supplier.name}</h3>
-          <SupplierTags category={categoryName ?? "Category unavailable"} tier={profile.supplier.tier} bniMember={profile.supplier.bniMember} />
-        </div>
-      </section>
-      <section aria-labelledby="supplier-account-heading" className="space-y-3">
-        <h3 id="supplier-account-heading" className="text-xs font-semibold">Account summary</h3>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-2xs">
+    <section aria-labelledby="supplier-account-heading" className="flex flex-wrap items-center gap-4">
+      <SupplierAvatar name={profile.supplier.name} identity />
+      <div className="min-w-0 flex-1">
+        <h3 id="supplier-account-heading" className="font-heading text-2xl font-bold tracking-tight text-foreground">{profile.supplier.name}</h3>
+        <div className="mt-1"><SupplierTags category={categoryName ?? "Category unavailable"} tier={profile.supplier.tier} bniMember={profile.supplier.bniMember} /></div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5 font-medium"><SupplierAvatar name={profile.supplier.contactName} />{contactLine(profile.supplier.contactName)}</span>
           <span className="flex min-w-0 items-center gap-1.5"><Mail aria-hidden="true" className="size-3 text-muted-foreground" />{profile.supplier.email ? <a className="truncate hover:text-primary" href={`mailto:${profile.supplier.email}`}>{profile.supplier.email}</a> : "Email not on file"}</span>
           <span className="flex items-center gap-1.5"><Phone aria-hidden="true" className="size-3 text-muted-foreground" />{contactLine(profile.supplier.phone)}</span>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
 
@@ -347,7 +325,7 @@ function EngagementCard({ engagement, onOpenEvent }: { engagement: PrismPmcmSupp
         <Button type="button" variant="outline" size="sm" onClick={() => onOpenEvent(engagement.eventId)}>Open event</Button>
       </div>
       <div className="mt-3 space-y-2">
-        {engagement.requests.map((request) => <div key={request.id} className="rounded-md bg-muted/45 p-2 text-xs"><p className="font-medium">{request.category}</p><div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground"><span>Request: {request.status.replaceAll("_", " ")}</span><span>Assignment: {request.assignmentStatus.replaceAll("_", " ")}</span><span>Readiness: {request.readinessStatus.replaceAll("_", " ")}</span><span>Onsite: {request.eventDayStatus.replaceAll("_", " ")}</span></div></div>)}
+        {engagement.requests.map((request) => <div key={request.id} className="border-t border-border pt-2 text-xs"><p className="font-medium">{request.category}</p><div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground"><span>Request: {request.status.replaceAll("_", " ")}</span><span>Assignment: {request.assignmentStatus.replaceAll("_", " ")}</span><span>Readiness: {request.readinessStatus.replaceAll("_", " ")}</span><span>Onsite: {request.eventDayStatus.replaceAll("_", " ")}</span></div></div>)}
       </div>
       {engagement.hasMoreRequests ? <p className="mt-2 text-xs text-muted-foreground">Showing {engagement.requests.length} of {engagement.requestCount} request records.</p> : null}
       {engagement.canReview ? <p className="mt-2 text-xs text-success">Eligible for review{engagement.canPromote ? " and tier promotion" : ""}.</p> : null}

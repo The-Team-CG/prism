@@ -2,19 +2,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SupplierDetailDrawer } from "./supplier-detail-drawer";
+import { SupplierProfilePage } from "./supplier-detail-drawer";
 
 const onClose = vi.fn();
 const noOp = vi.fn();
 
 beforeEach(() => {
   onClose.mockReset();
-  Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value() { this.setAttribute("open", ""); } });
-  Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value() { this.removeAttribute("open"); } });
 });
 
-function renderDrawer(props: Partial<ComponentProps<typeof SupplierDetailDrawer>> = {}) {
-  return render(<SupplierDetailDrawer
+function renderDrawer(props: Partial<ComponentProps<typeof SupplierProfilePage>> = {}) {
+  return render(<SupplierProfilePage
     supplierId="supplier-1"
     profile={null}
     profileLoading={false}
@@ -46,29 +44,13 @@ function renderDrawer(props: Partial<ComponentProps<typeof SupplierDetailDrawer>
   />);
 }
 
-describe("SupplierDetailDrawer", () => {
-  it("opens an accessible modal drawer and keeps a missing supplier closable", () => {
+describe("SupplierProfilePage", () => {
+  it("opens as a page that always leads back to the directory, even for a missing supplier", () => {
     renderDrawer();
-    const dialog = screen.getByRole("dialog", { name: "Supplier" });
 
-    expect(dialog.hasAttribute("open")).toBe(true);
     expect(screen.getByText("Supplier not found")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Close supplier details" })).toBeTruthy();
-  });
-
-  it("closes through Escape and the explicit close control", () => {
-    const { unmount } = renderDrawer();
-    const dialog = screen.getByRole("dialog", { name: "Supplier" });
-    const cancel = new Event("cancel", { bubbles: false, cancelable: true });
-    dialog.dispatchEvent(cancel);
-
-    expect(cancel.defaultPrevented).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "All suppliers" }));
     expect(onClose).toHaveBeenCalledTimes(1);
-    unmount();
-
-    renderDrawer();
-    fireEvent.click(screen.getByRole("button", { name: "Close supplier details" }));
-    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("shows supplier assessment evidence, certification counts and written review details", () => {
@@ -86,7 +68,8 @@ describe("SupplierDetailDrawer", () => {
       reviews: { items: [{ id: "review-1", rating: 4, notes: "Setup completed before the agreed ingress time.", reviewedBy: "Francis Cruz", eventId: "event-1", eventName: "Annual launch", createdAt: "2026-10-01T00:00:00Z", dimensionRatings: [{ dimensionId: "quality", dimensionName: "Build quality", rating: 4 }] }], totalCount: 5, page: 0, pageSize: 25, hasNextPage: false },
     });
 
-    expect(within(screen.getByRole("region", { name: "Account summary" })).getByText("Mina Santos")).toBeTruthy();
+    expect(screen.getByText("Mina Santos")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Supplier actions" })).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Private PMCM notes" })).getByText("Stage fabrication and installation")).toBeTruthy();
     const performance = within(screen.getByRole("region", { name: "Supplier performance" }));
     expect(performance.getByText("2 / 3")).toBeTruthy();

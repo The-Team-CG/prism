@@ -221,6 +221,8 @@ describe('EventReadModelQueries collection limits', () => {
       where: { archived: false },
       include: {
         inquiry: { select: { email: true } },
+        // Cards show the venue from the latest briefing; one briefing per event, never the whole history.
+        briefings: { orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: 1, select: { venue: true } },
       },
       orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
       take: EVENT_READ_PAGE_SIZE + 1,
@@ -486,7 +488,7 @@ describe('EventReadModelQueries collection limits', () => {
       where: {
         eventId: { in: ['evt_client'] },
         OR: [
-          { conformeExecution: { is: { status: { in: ['awaiting_client', 'awaiting_pmcm'] } } } },
+          { conformeExecution: { is: { status: 'awaiting_client' } } },
           { conformeExecution: { is: { status: 'completed', completedAt: { gte: since } } } },
         ],
       },
@@ -498,7 +500,7 @@ describe('EventReadModelQueries collection limits', () => {
         title: true,
         financialDelta: true,
         issuedAt: true,
-        conformeExecution: { select: { status: true, completedAt: true } },
+        conformeExecution: { select: { status: true, completedAt: true, document: true } },
       },
       take: MAX_CLIENT_ACTION_CENTER_ROWS,
     }));
@@ -547,6 +549,7 @@ describe('EventReadModelQueries collection limits', () => {
     const opsBillingDispute = model();
     const opsBillingCorrection = model();
     const opsSupplierPayableMilestone = model();
+    const opsBillingStatement = model();
     const prisma = {
       opsInquiry,
       opsEvent,
@@ -562,6 +565,7 @@ describe('EventReadModelQueries collection limits', () => {
       opsBillingDispute,
       opsBillingCorrection,
       opsSupplierPayableMilestone,
+      opsBillingStatement,
     };
     const queries = new EventReadModelQueries(prisma as unknown as PrismaService);
     const now = new Date('2026-10-19T10:00:00.000Z');
@@ -577,6 +581,7 @@ describe('EventReadModelQueries collection limits', () => {
     expect(opsBillingDispute.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { status: 'open' } }));
     expect(opsBillingCorrection.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { status: 'pending' } }));
     expect(opsSupplierPayableMilestone.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { status: { in: ['scheduled', 'partially_released'] }, dueDate: { lt: now } } }));
+    expect(opsBillingStatement.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { sentAt: null, status: { not: 'superseded' } } }));
     expect(opsEventDayTask.findMany).toHaveBeenCalledWith(expect.objectContaining({
       ...page,
       where: expect.objectContaining({

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import type { CreateBillingSourceInput, PrismBillingSource, PrismBillingStatement, PrismDocument } from "@prism/types";
 import { BillingSourcePanel } from "@/features/finance/billing-source/views/billing-source-panel";
-import { BillingWordTemplate } from "@/features/finance/billing-template/views/billing-word-template";
 import { usePaymentDetailsReady } from "@/features/finance/payment-details";
 
 const MISSING = "Add your payment details first, so clients know where to pay.";
@@ -43,7 +42,6 @@ export function BillingSourcesTab({ eventId, eventName, billingSources, statemen
         onApprove={onApprove}
         onGenerate={onGenerate}
       />
-      <BillingWordTemplate statement={statements.find((statement) => statement.eventId === eventId && statement.status !== "superseded")} />
     </div>
   );
 }

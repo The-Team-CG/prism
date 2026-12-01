@@ -13,7 +13,7 @@ import { SupplierApplicationsInboxView, supplierApplicationsInbox } from "@/feat
 import { pmcmSupplierNextBookings } from "@/features/pmcm-overview";
 import { useSupplierDirectoryViewModel } from "../view-models/use-supplier-directory-view-model";
 import type { SupplierActionResult } from "../use-cases/save-supplier-action";
-import { SupplierDetailDrawer } from "./supplier-detail-drawer";
+import { SupplierProfilePage } from "./supplier-detail-drawer";
 import { SupplierDirectoryCards } from "./supplier-directory-table";
 import styles from "./supplier-workspace.module.css";
 
@@ -68,6 +68,42 @@ export function SupplierDirectory({
     return <Alert variant="destructive"><AlertDescription>Supplier workspace access requires a signed-in PMCM account.</AlertDescription></Alert>;
   }
 
+  // A supplier opens as its own page; All suppliers returns to the directory where it was.
+  if (directory.selectedSupplierId) {
+    return (
+        <SupplierProfilePage
+          key={`${session?.id ?? ""}:${directory.selectedSupplierId}`}
+          supplierId={directory.selectedSupplierId}
+          profile={directory.profile}
+          profileLoading={directory.profileLoading}
+          profileError={directory.profileError}
+          categories={directory.categories}
+          engagements={directory.engagements}
+          engagementsLoading={directory.engagementsLoading}
+          engagementsError={directory.engagementsError}
+          reviews={directory.reviews}
+          reviewsLoading={directory.reviewsLoading}
+          certifications={directory.certifications}
+          certificationsLoading={directory.certificationsLoading}
+          records={directory.records}
+          recordsLoading={directory.recordsLoading}
+          recordsError={directory.recordsError}
+          profilePeriod={directory.profilePeriod}
+          recordsPeriod={directory.recordsPeriod}
+          engagementPage={directory.engagementPage}
+          actionSaving={directory.actionSaving}
+          actionResult={directory.actionResult}
+          onClose={directory.closeSupplier}
+          onRetry={() => { void directory.refresh().catch(() => undefined); }}
+          onOpenEvent={onOpenEvent}
+          onProfilePeriodChange={directory.setProfilePeriod}
+          onRecordsPeriodChange={directory.setRecordsPeriod}
+          onEngagementPageChange={directory.setEngagementPage}
+          onSubmitAction={directory.submitAction}
+        />
+    );
+  }
+
   return (
     <div className={styles.workspace}>
       <SupplierDirectoryToolbar
@@ -102,38 +138,6 @@ export function SupplierDirectory({
         onRetry={() => { void directory.refresh().catch(() => undefined); }}
       />
 
-      {directory.selectedSupplierId ? (
-        <SupplierDetailDrawer
-          key={`${session?.id ?? ""}:${directory.selectedSupplierId}`}
-          supplierId={directory.selectedSupplierId}
-          profile={directory.profile}
-          profileLoading={directory.profileLoading}
-          profileError={directory.profileError}
-          categories={directory.categories}
-          engagements={directory.engagements}
-          engagementsLoading={directory.engagementsLoading}
-          engagementsError={directory.engagementsError}
-          reviews={directory.reviews}
-          reviewsLoading={directory.reviewsLoading}
-          certifications={directory.certifications}
-          certificationsLoading={directory.certificationsLoading}
-          records={directory.records}
-          recordsLoading={directory.recordsLoading}
-          recordsError={directory.recordsError}
-          profilePeriod={directory.profilePeriod}
-          recordsPeriod={directory.recordsPeriod}
-          engagementPage={directory.engagementPage}
-          actionSaving={directory.actionSaving}
-          actionResult={directory.actionResult}
-          onClose={directory.closeSupplier}
-          onRetry={() => { void directory.refresh().catch(() => undefined); }}
-          onOpenEvent={onOpenEvent}
-          onProfilePeriodChange={directory.setProfilePeriod}
-          onRecordsPeriodChange={directory.setRecordsPeriod}
-          onEngagementPageChange={directory.setEngagementPage}
-          onSubmitAction={directory.submitAction}
-        />
-      ) : null}
 
     </div>
   );

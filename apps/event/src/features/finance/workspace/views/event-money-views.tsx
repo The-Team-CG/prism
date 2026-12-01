@@ -36,6 +36,7 @@ export function EventMoneyHero({
   money,
   todayKey,
   busy,
+  label,
   onRecord,
   onSend,
   pdf,
@@ -43,6 +44,8 @@ export function EventMoneyHero({
   money: PrismFinanceDeskEvent;
   todayKey: string;
   busy: boolean;
+  /** Replaces the single statement's number when the event has several, e.g. "2 statements · 1 not sent". */
+  label?: string;
   onRecord?: () => void;
   onSend?: () => void;
   pdf?: { busy: boolean; download: () => void };
@@ -56,7 +59,7 @@ export function EventMoneyHero({
         <PaymentRing paid={money.paid} total={money.billed} label={`${formatPeso(money.paid)} of ${formatPeso(money.billed)} received`} />
         <div className="min-w-0 flex-1 basis-64">
           <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium", look.chip)}>
-            <Icon className="size-3.5" aria-hidden /> {money.statementNumber ? `Statement ${money.statementNumber}${money.statementSent ? "" : " · not sent"}` : "Billing"}
+            <Icon className="size-3.5" aria-hidden /> {label ?? (money.statementNumber ? `Statement ${money.statementNumber}${money.statementSent ? "" : " · not sent"}` : "Billing")}
           </span>
           <h2 className={cn("mt-1.5 text-2xl font-semibold tabular-nums", look.text)}>{headline.title}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{headline.detail}</p>
@@ -67,7 +70,7 @@ export function EventMoneyHero({
           <Figure label="Outstanding" value={formatPeso(money.balance)} detail={money.overdue > 0 ? `${formatPeso(money.overdue)} overdue` : undefined} />
         </div>
       </div>
-      <HeroActions sent={money.statementSent} busy={busy} onRecord={onRecord} onSend={onSend} pdf={pdf} />
+      {onRecord || onSend || pdf ? <HeroActions sent={money.statementSent} busy={busy} onRecord={onRecord} onSend={onSend} pdf={pdf} /> : null}
     </Card>
   );
 }

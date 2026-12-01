@@ -1,29 +1,22 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useResource } from "@prism/portal-query";
+import { useListFilter } from "@/features/pmcm-kit";
 import { FileRequirementsMatrixPanel } from "@/features/files/matrix";
 import { pmcmFileSummaries } from "@/features/pmcm-overview";
 import { PmcmFileLibraryView } from "@/features/files/library";
-import { EventFileHub } from "./event-file-hub";
+import { GeneratedDocumentsPanel } from "@/features/files/generated";
 import { EventDestinationPicker } from "./event-destination-picker";
 import { WorkspaceSubTabs } from "./workspace-sub-tabs";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 import { forgetPmcmReference } from "../../use-cases/load-dashboard-workspace";
 
 export function EventDashboardFilesSectionView() {
-  const {
-    selectedEvent,
-    documents,
-    drafts,
-    billingStatements,
-    quoteRequests,
-    briefing,
-    checks,
-    postEventDocuments,
-    navigateEventTab,
-    events,
-    navigateEvent,
-  } = useEventDashboardLoadedRouteViewModel();
+  const { selectedEvent, quoteRequests, events, navigateEvent } = useEventDashboardLoadedRouteViewModel();
+  const [part, setPart] = useListFilter("part", "library");
+  const [openFileId, setOpenFileId] = useState<string | null>(null);
+  const clearOpenFile = useCallback(() => setOpenFileId(null), []);
   const summaries = useResource(pmcmFileSummaries, selectedEvent ? null : "signed-in");
   const byEvent = new Map((summaries.data?.items ?? []).map((item) => [item.eventId, item]));
   return (
@@ -31,30 +24,20 @@ export function EventDashboardFilesSectionView() {
           selectedEvent ? (
             <WorkspaceSubTabs
               label="File sections"
+              selectedId={part}
+              onSelect={setPart}
               tabs={[
-                { id: "library", label: "Library", render: () => <PmcmFileLibraryView eventId={selectedEvent.id} coverObjectId={selectedEvent.coverObjectId ?? null} onCoverChange={forgetPmcmReference} /> },
-                { id: "required", label: "Requirements", render: () => <FileRequirementsMatrixPanel eventId={selectedEvent.id} suppliers={Array.from(new Map(quoteRequests.filter((request) => request.eventId === selectedEvent.id && request.status === "selected" && request.supplierId).map((request) => [request.supplierId!, { supplierId: request.supplierId!, supplierName: request.supplierName }])).values())} /> },
                 {
-                  id: "records",
-                  label: "Records by area",
+                  id: "library",
+                  label: "Library",
                   render: () => (
-                    <EventFileHub
-                      event={selectedEvent}
-                      documents={documents}
-                      drafts={drafts}
-                      billingStatements={billingStatements}
-                      quoteRequests={quoteRequests}
-                      briefing={briefing}
-                      checks={checks}
-                      postEventDocuments={postEventDocuments}
-                      onOpenFloorplans={() => navigateEventTab("floorplans")}
-                      onOpenBriefing={() => navigateEventTab("briefing")}
-                      onOpenSuppliers={() => navigateEventTab("suppliers")}
-                      onOpenBilling={() => navigateEventTab("billing")}
-                      onOpenClosure={() => navigateEventTab("closure")}
-                    />
+                    <div className="grid gap-6">
+                      <PmcmFileLibraryView eventId={selectedEvent.id} coverObjectId={selectedEvent.coverObjectId ?? null} onCoverChange={forgetPmcmReference} openFileId={openFileId} onFileOpened={clearOpenFile} />
+                      <GeneratedDocumentsPanel eventId={selectedEvent.id} inquiryId={selectedEvent.inquiryId} />
+                    </div>
                   ),
                 },
+                { id: "required", label: "Requirements", render: () => <FileRequirementsMatrixPanel eventId={selectedEvent.id} eventType={selectedEvent.eventType} onOpenFile={(objectId) => { setOpenFileId(objectId); setPart("library"); }} suppliers={Array.from(new Map(quoteRequests.filter((request) => request.eventId === selectedEvent.id && request.status === "selected" && request.supplierId).map((request) => [request.supplierId!, { supplierId: request.supplierId!, supplierName: request.supplierName }])).values())} /> },
               ]}
             />
           ) : (

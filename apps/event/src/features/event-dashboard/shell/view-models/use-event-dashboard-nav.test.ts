@@ -11,7 +11,7 @@ describe("PMCM phone bar", () => {
 
     expect(labels(bar.tabs)).toEqual(["Inbox", "Events", "Inquiries", "Calendar"]);
     expect(bar.header.map((item) => item.id)).toEqual(["notifications"]);
-    expect(bar.more.map((item) => item.label)).toEqual(["Clients", "Suppliers", "Team", "Finance", "Receipts", "Payment details", "Audit", "Privacy", "Settings"]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Clients", "Suppliers", "Team", "Finance", "Audit", "Privacy", "Settings"]);
   });
 
   it("inside an event keeps Overview, Planning, Suppliers and Live, with the way back to all events under More", () => {
@@ -19,7 +19,29 @@ describe("PMCM phone bar", () => {
 
     expect(labels(bar.tabs)).toEqual(["Overview", "Planning", "Suppliers", "Live"]);
     expect(bar.header.map((item) => item.id)).toEqual(["event-messages"]);
-    expect(bar.more.map((item) => item.label)).toEqual(["Floorplans", "Team & roles", "Billing", "Files", "Registration & games", "Post-event", "All events", "Inbox"]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Team & roles", "Floorplans", "Billing", "Registration & games", "Files", "Post-event", "All events", "Inbox"]);
+  });
+});
+
+describe("PMCM event sidebar by lifecycle stage", () => {
+  const groups = (stage: Parameters<typeof eventPortalNavItems>[0]["eventStage"]) => {
+    const nav = eventPortalNavItems({ inEventWorkspace: true, eventStage: stage, eventDate: "2026-12-11" });
+    return Object.fromEntries(["This stage", "Opens later", "Done"].map((section) => [section, nav.filter((item) => item.section === section).map((item) => [item.label, item.hint ?? (item.complete ? "done" : "")])]));
+  };
+
+  it("works the proposal first and keeps later tabs reachable but quiet, with when they open", () => {
+    const nav = groups("briefing_proposal");
+    expect(nav["This stage"].map(([label]) => label)).toEqual(["Overview", "Planning & decisions", "Suppliers"]);
+    expect(nav["Opens later"]).toContainEqual(["Live operations", "Dec 11"]);
+    const live = eventPortalNavItems({ inEventWorkspace: true, eventStage: "briefing_proposal", eventDate: "2026-12-11" }).find((item) => item.label === "Live operations");
+    expect(live).toMatchObject({ quiet: true });
+  });
+
+  it("after the event leads with close-out and marks the finished stages done", () => {
+    const nav = groups("closure_archive");
+    expect(nav["This stage"].map(([label]) => label)).toEqual(["Overview", "Post-event", "Billing", "Files"]);
+    expect(nav.Done).toContainEqual(["Live operations", "done"]);
+    expect(nav["Opens later"]).toEqual([]);
   });
 });
 

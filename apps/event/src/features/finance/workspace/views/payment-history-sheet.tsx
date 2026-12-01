@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import {
-  ArrowDownToLine, BadgeCheck, BellRing, CalendarPlus, CheckCircle2, CircleX, FilePen, MessageSquareWarning, Scale, Send, Undo2, type LucideIcon,
-} from "lucide-react";
+import { ArrowDownToLine, BadgeCheck, BellRing, CalendarPlus, CheckCircle2, CircleX, FilePen, History, MessageSquareWarning, Scale, Send, Undo2, type LucideIcon } from "lucide-react";
 import { useResource } from "@prism/portal-query";
 import type { PrismPaymentHistoryEntry, PrismPaymentHistoryKind } from "@prism/types";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { DetailsPanel } from "@prism/ui/overlay";
 import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { formatPeso } from "@prism/ui/payment-track";
 import { cn } from "@/app/components/ui/utils";
@@ -66,16 +64,13 @@ function Body({ eventId, milestoneId }: { eventId: string; milestoneId: string }
 /** Everything that happened to one client payment, oldest first. Full screen on a phone, a side panel on wider screens. */
 export function PaymentHistorySheet({ eventId, payment, onClose }: { eventId: string; payment: { id: string; label: string } | null; onClose: () => void }) {
   return (
-    <Sheet open={payment !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      {payment ? (
-        <SheetContent className="w-full gap-0 sm:max-w-md">
-          <SheetHeader className="border-b border-border pr-12">
-            <SheetTitle>{payment.label}</SheetTitle>
-            <SheetDescription>Everything that happened to this payment, oldest first.</SheetDescription>
-          </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col pt-4"><Body eventId={eventId} milestoneId={payment.id} /></div>
-        </SheetContent>
-      ) : null}
-    </Sheet>
+    <DetailsPanel icon={History}
+      open={payment !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title={payment?.label ?? "Payment"}
+      description="Everything that happened to it, oldest first."
+    >
+      {payment ? <Body eventId={eventId} milestoneId={payment.id} /> : null}
+    </DetailsPanel>
   );
 }

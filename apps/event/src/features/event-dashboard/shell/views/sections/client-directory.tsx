@@ -5,12 +5,14 @@ import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { ArrowLeft, ChevronRight, CircleUserRound, Search } from "lucide-react";
 import { PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, type PrismEvent, type PrismInquiry } from "@prism/types";
 import { dateTileParts } from "@prism/ui/event-cards";
-import { PrismEmptyLine, PrismHero, PrismSection, PrismStatRow } from "@prism/ui/page-blocks";
+import { PrismEmptyLine, PrismSection, PrismStatRow } from "@prism/ui/page-blocks";
+import { Avatar } from "@prism/ui/overlay";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { RouteLink, cx, label, useListFilter } from "@/features/pmcm-kit";
 import { isOpenClientEvent, summarizeClientDossier, type ClientDossierSummary, type ClientLifetime } from "../../model/client-dossier";
 import type { EventClientRecord } from "../../model/event-dashboard-selectors";
+import { EVENT_WORK_STAGES, eventWorkStage } from "../../model/event-card-groups";
 import { CLIENT_DOSSIER_VIEWS, clientDossierHref, eventWorkspaceHref, type DetailTab } from "../../model/event-dashboard-routing";
 import { WorkspaceRouteTabs } from "./workspace-sub-tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@prism/ui/components/tooltip";
@@ -252,29 +254,48 @@ function DossierInquiryRow({ inquiry }: { inquiry: PrismInquiry }) {
   );
 }
 
-/** What is going on with the client now: events still being worked, then inquiries waiting on a decision. */
+/** What is going on with the client now: events still being worked beside how many sit in each stage, then inquiries waiting on a decision. */
 function DossierOverview({ summary, clientId, onOpenEvent }: { summary: ClientDossierSummary; clientId: string; onOpenEvent: (id: string, tab?: DetailTab) => void }) {
   const earlier = summary.history.reduce((sum, year) => sum + year.events.length + year.inquiries.length, 0);
-  // A pinned column: a truncated event name must shorten, not widen the column past the screen.
+  const todayKey = manilaDateKey();
+  const byStage = EVENT_WORK_STAGES.map((stage) => ({ stage, count: summary.active.filter((event) => eventWorkStage(event, todayKey) === stage).length })).filter((entry) => entry.count > 0);
+  // Pinned columns: a truncated event name must shorten, not widen the column past the screen.
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <PrismSection id="client-active-events" title="Active and upcoming" count={summary.active.length} headerOutside flush>
-        {summary.active.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">Nothing in progress. An accepted inquiry with a signed conforme becomes an event.</p>
-        ) : (
-          <ul className="divide-y divide-border">{summary.active.map((event) => <DossierEventRow key={event.id} event={event} onOpenEvent={onOpenEvent} />)}</ul>
-        )}
-      </PrismSection>
-      {summary.openInquiries.length > 0 ? (
-        <PrismSection id="client-open-inquiries" title="Open inquiries" count={summary.openInquiries.length} headerOutside flush>
-          <ul className="divide-y divide-border">{summary.openInquiries.map((inquiry) => <DossierInquiryRow key={inquiry.id} inquiry={inquiry} />)}</ul>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 gap-6">
+        <PrismSection id="client-active-events" title="Active and upcoming" count={summary.active.length} headerOutside flush>
+          {summary.active.length === 0 ? (
+            <p className="px-5 py-4 text-sm text-muted-foreground">Nothing in progress. An accepted inquiry becomes an event.</p>
+          ) : (
+            <ul className="divide-y divide-border">{summary.active.map((event) => <DossierEventRow key={event.id} event={event} onOpenEvent={onOpenEvent} />)}</ul>
+          )}
         </PrismSection>
-      ) : null}
-      {earlier > 0 ? (
-        <Link href={clientDossierHref(clientId, "history")} className="justify-self-start text-sm font-medium text-primary hover:underline">
-          {earlier} earlier {earlier === 1 ? "event or inquiry" : "events and inquiries"} in History
-        </Link>
-      ) : null}
+        {earlier > 0 ? (
+          <Link href={clientDossierHref(clientId, "history")} className="justify-self-start text-sm font-medium text-primary hover:underline">
+            {earlier} earlier {earlier === 1 ? "event or inquiry" : "events and inquiries"} in History
+          </Link>
+        ) : null}
+      </div>
+      <div className="grid min-w-0 gap-6">
+        {byStage.length > 0 ? (
+          <section aria-labelledby="client-by-stage" className="rounded-2xl border border-border bg-card px-5 py-4">
+            <h2 id="client-by-stage" className="text-base font-semibold text-foreground">By stage</h2>
+            <dl className="mt-3 grid gap-2 text-sm">
+              {byStage.map(({ stage, count }) => (
+                <div key={stage} className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">{PRISM_LIFECYCLE_STAGE_LABELS[stage]}</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">{count}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+        {summary.openInquiries.length > 0 ? (
+          <PrismSection id="client-open-inquiries" title="Open inquiries" count={summary.openInquiries.length} headerOutside flush>
+            <ul className="divide-y divide-border">{summary.openInquiries.map((inquiry) => <DossierInquiryRow key={inquiry.id} inquiry={inquiry} />)}</ul>
+          </PrismSection>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -338,15 +359,16 @@ export function ClientDossier({
         <ArrowLeft aria-hidden="true" className="size-4" />
         All clients
       </button>
-      <PrismHero label={heroLabel} title={client.name} meta={dossierHeroMeta(summary.since, lifetime)} figure={{ value: balance, label: "balance due" }}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-ink-foreground/70">{clientStatusLine(client)}</p>
-          {email ? (
-            <a href={`mailto:${email}`} className="rounded-md bg-ink-foreground px-3 py-2 text-sm font-semibold text-ink hover:opacity-90">Email {contact ?? client.name}</a>
-          ) : null}
+      {/* The page title already names the client: the profile row says who they are, how they stand, and how to reach them. */}
+      <div className="flex flex-wrap items-center gap-4">
+        <Avatar name={client.name} className="size-16 text-xl" />
+        <div className="min-w-0 flex-1 text-sm">
+          <p className="font-medium text-foreground">{heroLabel}</p>
+          <p className="text-muted-foreground">{[dossierHeroMeta(summary.since, lifetime), clientStatusLine(client)].filter(Boolean).join(" · ")}</p>
         </div>
-      </PrismHero>
-      <PrismStatRow label="Client figures" stats={dossierFigures(summary.figures, lifetime)} />
+        {email ? <a href={`mailto:${email}`} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">Email {contact ?? client.name}</a> : null}
+      </div>
+      <PrismStatRow label="Client figures" stats={[{ label: "Balance due", value: balance }, ...dossierFigures(summary.figures, lifetime)]} />
       <WorkspaceRouteTabs
         label="Client views"
         tabs={CLIENT_DOSSIER_VIEWS.map((item) => ({ id: item.view, label: item.label, href: clientDossierHref(client.id, item.view) }))}

@@ -1,6 +1,8 @@
 "use client";
 
-import { FinanceDeskView } from "@/features/finance/desk";
+import { useSearchParams } from "next/navigation";
+import { FinanceDeskView, type FinanceDeskPart } from "@/features/finance/desk";
+import { FinanceTabs } from "./finance-tabs";
 import { FinancialWorkspace } from "@/features/finance/workspace";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 
@@ -17,7 +19,9 @@ export function EventDashboardFinanceSectionView() {
     sendBillingStatement,
     markPayment,
   } = useEventDashboardLoadedRouteViewModel();
-  if (!selectedEvent) return <FinanceDeskView />;
+  const part = useSearchParams().get("part");
+  const deskPart: FinanceDeskPart = part === "clients" || part === "suppliers" ? part : "todo";
+  if (!selectedEvent) return <FinanceDeskView part={deskPart} renderTabs={(counts) => <FinanceTabs active={deskPart} counts={counts} />} />;
   return (
     <FinancialWorkspace
       event={selectedEvent}

@@ -3,6 +3,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PortalQueryProvider } from "@prism/portal-query";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard/finance",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const { routeModel, communication } = vi.hoisted(() => ({
   communication: {
     listInbox: vi.fn(),

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AlertTriangle, ChevronDown, Download, Hourglass, Scale, Truck, WalletCards, type LucideIcon } from "lucide-react";
 import { useResource } from "@prism/portal-query";
 import type { PrismFinanceDesk, PrismFinanceDeskEvent, PrismFinanceDeskPayout } from "@prism/types";
@@ -84,7 +84,7 @@ function ClientBalances({ events, todayKey, onExport }: { events: PrismFinanceDe
       action={events.length ? <Button type="button" variant="outline" size="sm" onClick={onExport}><Download aria-hidden className="size-4" />Download spreadsheet</Button> : null}
     >
       {events.length === 0 ? (
-        <div className="px-5 py-4"><PrismEmptyLine icon={WalletCards}>No billing statements yet. Approve a billing source on an event to issue one.</PrismEmptyLine></div>
+        <div className="px-5 py-4"><PrismEmptyLine icon={WalletCards}>No billing statements yet. One is issued when a client signs the conforme.</PrismEmptyLine></div>
       ) : (
         <>
           <div aria-hidden className={cn(BALANCE_GRID, "hidden border-b border-border py-2 text-xs text-muted-foreground lg:grid")}>
@@ -128,44 +128,67 @@ function PayoutRow({ payout, todayKey }: { payout: PrismFinanceDeskPayout; today
   );
 }
 
+/** Open payouts first, soonest first; paid ones fold away until asked for. */
 function Payouts({ payouts, todayKey }: { payouts: PrismFinanceDeskPayout[]; todayKey: string }) {
+  const [showPaid, setShowPaid] = useState(false);
   const open = payouts.filter((payout) => payout.released < payout.amount);
+  const paid = payouts.filter((payout) => payout.released >= payout.amount);
   return (
     <PrismSection id="finance-payouts" title="Supplier payouts" count={open.length} description="What PMCM owes suppliers, soonest first." flush>
       {payouts.length === 0 ? (
         <div className="px-5 py-4"><PrismEmptyLine icon={Truck}>No supplier payment schedules yet.</PrismEmptyLine></div>
       ) : (
-        <ul className="divide-y divide-border">{payouts.map((payout) => <PayoutRow key={payout.id} payout={payout} todayKey={todayKey} />)}</ul>
+        <>
+          <ul className="divide-y divide-border">{open.map((payout) => <PayoutRow key={payout.id} payout={payout} todayKey={todayKey} />)}</ul>
+          {paid.length > 0 && !showPaid ? (
+            <button type="button" onClick={() => setShowPaid(true)} className="flex min-h-11 w-full items-center gap-1 border-t border-border px-5 text-sm font-medium text-primary hover:bg-surface-raised">
+              Show {paid.length} paid<ChevronDown aria-hidden className="size-4" />
+            </button>
+          ) : null}
+          {showPaid ? <ul className="divide-y divide-border border-t border-border">{paid.map((payout) => <PayoutRow key={payout.id} payout={payout} todayKey={todayKey} />)}</ul> : null}
+        </>
       )}
     </PrismSection>
   );
 }
 
-function FinanceDesk({ desk, todayKey }: { desk: PrismFinanceDesk; todayKey: string }) {
+/** The desk's own tabs; Receipts and Payment details sit beside them as their own pages. */
+export type FinanceDeskPart = "todo" | "clients" | "suppliers";
+export type FinanceTabCounts = Record<FinanceDeskPart, number>;
+
+function FinanceDesk({ desk, todayKey, part, renderTabs }: { desk: PrismFinanceDesk; todayKey: string; part: FinanceDeskPart; renderTabs: (counts: FinanceTabCounts) => ReactNode }) {
   const vm = useFinanceDeskViewModel(desk, todayKey);
   const { totals, queue, events, payouts } = desk;
+  const counts = { todo: queue.length, clients: events.length, suppliers: payouts.filter((payout) => payout.released < payout.amount).length };
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Tiles totals={totals} />
-      <FinanceQueue total={queue.length} vm={vm} />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <AgingChart buckets={agingBuckets(events, todayKey)} />
-        <CashOutlookChart weeks={cashOutlook(events, payouts, todayKey)} />
-      </div>
-      <ClientBalances events={events} todayKey={todayKey} onExport={vm.exportCsv} />
-      <Payouts payouts={payouts} todayKey={todayKey} />
+      {renderTabs(counts)}
+      {part === "todo" ? (
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <FinanceQueue total={queue.length} vm={vm} />
+          <CashOutlookChart weeks={cashOutlook(events, payouts, todayKey)} />
+        </div>
+      ) : null}
+      {part === "clients" ? (
+        <>
+          <AgingChart buckets={agingBuckets(events, todayKey)} />
+          <ClientBalances events={events} todayKey={todayKey} onExport={vm.exportCsv} />
+        </>
+      ) : null}
+      {part === "suppliers" ? <Payouts payouts={payouts} todayKey={todayKey} /> : null}
     </div>
   );
 }
 
 /**
- * Finance across every event, without choosing one first: totals that need attention, the work waiting on PMCM in
- * order of urgency with quick jobs done in place, what clients owe by lateness, the coming weeks of money in and out,
- * each event's payments as a bar, and what PMCM owes suppliers.
+ * Finance across every event, on one screen: the four figures that need attention, then tabs. To do is the work
+ * waiting on PMCM with quick jobs done in place beside the next weeks of money in and out; Clients is what each
+ * event owes by lateness; Suppliers is what PMCM owes. Long lists live in their own tab instead of one long page.
  */
-export function FinanceDeskView() {
+export function FinanceDeskView({ part, renderTabs }: { part: FinanceDeskPart; renderTabs: (counts: FinanceTabCounts) => ReactNode }) {
   const desk = useResource(financeDesk, "signed-in");
   if (desk.status === "error" && !desk.data) return <p role="alert" className="text-sm text-destructive">{desk.error.message}</p>;
   if (!desk.data) return <p className="text-sm text-muted-foreground">Loading finance…</p>;
-  return <FinanceDesk desk={desk.data} todayKey={manilaDateKey()} />;
+  return <FinanceDesk desk={desk.data} todayKey={manilaDateKey()} part={part} renderTabs={renderTabs} />;
 }

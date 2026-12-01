@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PrismHero } from "@prism/ui/page-blocks";
+import { CalendarClock, Radio } from "lucide-react";
 import { daysUntil, formatPortalDate } from "@prism/ui/format-date";
 import type { InboxLiveCounts, InboxToday } from "../model/inbox-today";
 
@@ -53,45 +53,38 @@ function upcomingCopy(lead: InboxLead, todayKey: string): HeroCopy {
 }
 
 /**
- * The Inbox's lead: the event on today (with the live desk one click away), or the next event and how long until it,
- * then the few events after it this week. Nothing renders while there is no event in the lookahead.
+ * The Inbox's lead as one strip above the work: the event on today (guests in, open issues, the live desk one click
+ * away), or the next event and how long until it, with the rest of this week's events after it. Nothing renders
+ * while there is no event in the lookahead.
  */
 export function InboxTodayHero({ today, todayKey, live }: { today: InboxToday; todayKey: string; live?: InboxLiveCounts }) {
   const { lead, week } = today;
   if (!lead) return null;
   const copy = lead.live ? liveCopy(lead, todayKey, live) : upcomingCopy(lead, todayKey);
+  const Icon = lead.live ? Radio : CalendarClock;
   return (
-    <div className="space-y-3">
-      <PrismHero
-        label={copy.label}
-        title={<Link href={eventHref(lead.eventId, "overview")} className="hover:underline">{copy.title}</Link>}
-        meta={copy.meta}
-        figure={copy.figure}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-ink-foreground/70">{copy.note}</p>
-          <Link
-            href={copy.href}
-            className="rounded-md bg-ink-foreground px-3 py-2 text-sm font-semibold text-ink outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {copy.action}
-          </Link>
-        </div>
-      </PrismHero>
+    <section aria-label={copy.label} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-ink px-4 py-3 text-ink-foreground">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-ink-foreground/10 text-[#ffb3d1]"><Icon className="size-4" /></span>
+      <div className="min-w-0 flex-1">
+        <Link href={eventHref(lead.eventId, "overview")} className="block truncate text-sm font-semibold hover:underline">{copy.title}</Link>
+        <p className="truncate text-xs text-ink-foreground/70">
+          {[copy.figure ? `${copy.figure.value} ${copy.figure.label}` : copy.meta, copy.note].filter(Boolean).join(" · ")}
+        </p>
+      </div>
       {week.length > 0 ? (
-        <nav aria-label="Events this week" className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">This week</span>
-          {week.map((item) => (
-            <Link
-              key={item.eventId}
-              href={eventHref(item.eventId, "overview")}
-              className="rounded-full border border-border bg-card px-3 py-1 text-foreground transition-colors hover:bg-surface-raised"
-            >
-              <span className="text-muted-foreground">{shortDay(item.date)}</span> · {item.eventName}
-            </Link>
+        <nav aria-label="Events this week" className="flex min-w-0 items-center gap-1 text-xs text-ink-foreground/70 max-md:hidden">
+          <span>Also this week:</span>
+          {week.map((item, index) => (
+            <span key={item.eventId} className="truncate">
+              <Link href={eventHref(item.eventId, "overview")} className="text-ink-foreground hover:underline">{item.eventName}</Link>
+              {index < week.length - 1 ? "," : ""}
+            </span>
           ))}
         </nav>
       ) : null}
-    </div>
+      <Link href={copy.href} className="shrink-0 rounded-lg bg-ink-foreground px-3 py-1.5 text-xs font-semibold text-ink outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring">
+        {copy.action}
+      </Link>
+    </section>
   );
 }

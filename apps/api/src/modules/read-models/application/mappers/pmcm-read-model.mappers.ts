@@ -1,13 +1,13 @@
 import type { PrismEvent } from '@prism/types';
 import type { OpsComplianceCheck, OpsComplianceRule, OpsEvent, OpsEventInsight, OpsFloorPlanDraft, OpsNotificationLog, OpsPostEventDocument, OpsUser } from '@prisma/client';
-import { mapBriefingSummary, mapDocument, mapInquirySummary } from '@prism/contexts/event-lifecycle';
+import { mapBriefing, mapDocument, mapInquirySummary } from '@prism/contexts/event-lifecycle';
 import { mapAuditLog } from '@prism/contexts/platform-ops';
 import { mapBillingSource, mapBillingStatement, mapPaymentMilestone, mapPaymentRecord, mapSupplierQuote, mapSupplierQuoteRequest } from '@prism/contexts/commercial';
 import type { FloorplanReader } from '@prism/contexts/floorplan';
 import type { GuestReader, RegistrationPlatformReader, StaffingReader } from '@prism/contexts/operations';
 import { createPmcmDashboardMappers } from './event-read-model.mappers';
 
-type EventWithDrafts = OpsEvent & { floorPlanDrafts?: OpsFloorPlanDraft[] };
+type EventWithDrafts = OpsEvent & { floorPlanDrafts?: OpsFloorPlanDraft[]; briefings?: Array<{ venue: string }> };
 
 function isoDate(value: Date) {
   return value.toISOString().slice(0, 10);
@@ -34,7 +34,7 @@ export function createPmcmReadModelMappers(dependencies: PmcmReadModelMapperDepe
     mapInquiry: mapInquirySummary,
     mapEvent: (event) => mapEvent(event as EventWithDrafts, dependencies),
     mapDocument,
-    mapBriefing: mapBriefingSummary,
+    mapBriefing,
     mapSupplierQuoteRequest,
     mapSupplierQuote,
     mapCoordinator: dependencies.staffingReader.mapCoordinator.bind(dependencies.staffingReader),
@@ -81,6 +81,7 @@ export function mapEvent(event: EventWithDrafts, dependencies: EventReadModelMap
     clientName: event.clientName,
     eventName: event.eventName,
     eventDate: isoDate(event.eventDate),
+    venue: event.briefings?.[0]?.venue,
     eventType: event.eventType,
     coverObjectId: event.coverObjectId,
     walkInPolicy: event.walkInPolicy as 'closed' | 'open' | 'threshold',

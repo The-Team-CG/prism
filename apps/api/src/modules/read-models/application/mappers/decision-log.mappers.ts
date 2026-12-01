@@ -8,7 +8,7 @@ type AddendumDecisionRow = { status: string; withdrawalReason: string | null; _c
 
 /** A pending addendum has no applied impacts yet, so its label says so instead of showing a zero count. */
 function addendumStateLabel(row: AddendumDecisionRow) {
-  if (row.status === 'pending') return 'pending countersignature';
+  if (row.status === 'pending') return "pending the client's signature";
   if (row.status === 'withdrawn') return row.withdrawalReason ? `withdrawn: ${row.withdrawalReason}` : 'withdrawn';
   return `effective, ${row._count.impacts} impact${row._count.impacts === 1 ? '' : 's'}`;
 }

@@ -34,9 +34,9 @@ import {
 } from '@prism/contexts/event-lifecycle';
 import { FLOORPLAN_READER, type FloorplanReader } from '@prism/contexts/floorplan';
 import { isClientVisibleFloorPlanDraft } from '@prism/contexts/floorplan/event-drafts';
-import { mapClientBillingStatement } from '@prism/contexts/commercial';
+import { mapClientBillingStatement, resolveQuoteRequestStatus } from '@prism/contexts/commercial';
 import { OpsUserRole, SupplierQuoteRequestStatus, isOpsConstantValue } from '@prism/kernel/event-core';
-import { derivePrismLifecycleStage } from '@prism/types';
+import { derivePrismLifecycleStage, supplierFacingAssignmentStatus } from '@prism/types';
 import type {
   PrismClientEventTimeline,
   PrismClientSharedFloorplanEntry,
@@ -58,6 +58,8 @@ import {
   type StaffingReader,
 } from '@prism/contexts/operations';
 import { EventReadModelQueries, MAX_EVENT_FLOORPLAN_DRAFTS, MAX_PMCM_COMMAND_INBOX_PAGE_SIZE } from '../queries/event-read-models.queries';
+import { buildStageChecklist } from './event-read-models.stage-checklist';
+import { manilaDateKeyOf } from '../mappers/pmcm-overview.mappers';
 import {
   buildDefenseActions,
   defenseSummary,
@@ -84,7 +86,7 @@ import {
   type SupplierReadinessClock,
 } from './event-read-models.supplier-readiness';
 
-type EventWithDrafts = OpsEvent & { floorPlanDrafts?: OpsFloorPlanDraft[] };
+type EventWithDrafts = OpsEvent & { floorPlanDrafts?: OpsFloorPlanDraft[]; briefings?: Array<{ venue: string }> };
 
 type ClientEventTimelineSource = Pick<
   OpsEvent,
@@ -298,7 +300,12 @@ export class EventReadModelsService {
       this.guestReader.countPendingFeedbackForEvent(eventId),
     ]);
     if (!event) throw new NotFoundException('Event not found');
-    const closeGates = closeGatesResult as { ready: boolean; missingKeys: string[] };
+    const gates = closeGatesResult as { ready: boolean; missingKeys: string[]; gates?: Array<{ key: string; label: string; passed: boolean; detail?: string }> };
+    const closeGates = {
+      ready: gates.ready,
+      missingKeys: gates.missingKeys,
+      missing: (gates.gates ?? []).filter((gate) => !gate.passed).map((gate) => gate.label),
+    };
     const input = {
       eventName: event.eventName,
       archived: event.archived,
@@ -319,12 +326,55 @@ export class EventReadModelsService {
     };
     const nextActions = buildDefenseActions(input);
     const doneCount = nextActions.filter((action) => action.status === 'done').length;
+    const stage = derivePrismLifecycleStage(event);
+    const facts = await this.queries.stageChecklistFacts(eventId, event.inquiryId);
+    const iso = (value: Date | null | undefined) => (value ? value.toISOString() : null);
+    const proposalApprovedAt = event.proposalClientStatus === 'approved' ? iso(event.proposalReviewedAt) : null;
+    const checklist = buildStageChecklist({
+      stage,
+      todayKey: manilaDateKeyOf(new Date()),
+      briefingsCount: counts.briefings,
+      ocularVisit: facts.ocularVisit ? { status: facts.ocularVisit.status, scheduledAt: iso(facts.ocularVisit.scheduledAt) } : null,
+      quoteRequestsCount: counts.quoteRequests,
+      openQuoteRequestsCount: facts.openQuoteRequests,
+      quotesReceivedCount: facts.quotesReceived,
+      selectedSupplierCount: counts.selectedSupplierRequests,
+      issuedProposalCount: facts.issuedProposals,
+      proposalClientStatus: event.proposalClientStatus ?? null,
+      proposalApprovedAt,
+      conforme: facts.conforme ? { status: facts.conforme.status, createdAt: facts.conforme.createdAt.toISOString(), completedAt: iso(facts.conforme.completedAt) } : null,
+      invitation: facts.inquiry
+        ? { status: facts.inquiry.portalInvitationStatus, sentAt: iso(facts.inquiry.portalInvitationSentAt), openedAt: iso(facts.inquiry.portalInvitationOpenedAt) }
+        : null,
+      lastConformeReminderAt: iso(facts.inquiry?.lastConformeReminderAt),
+      billingStatementsCount: counts.billingStatements,
+      nextUnpaidMilestone: facts.nextUnpaidMilestone
+        ? { label: facts.nextUnpaidMilestone.label, remainingBalance: facts.nextUnpaidMilestone.remainingBalance, dueDate: facts.nextUnpaidMilestone.dueDate.toISOString() }
+        : null,
+      coordinatorAssignmentsCount,
+      pendingCoordinatorCount,
+      approvedFloorplan: counts.approvedFloorplan > 0,
+      floorPlanDraftsCount: counts.floorPlanDrafts,
+      runSheetSegmentsCount: facts.runSheetSegments,
+      guestRosterCount: facts.guestRoster,
+      openTaskCount: counts.eventDayTasks,
+      openIssueCount: counts.urgentIssues,
+      guestCheckInsCount,
+      closeGates: gates.gates ?? [],
+    });
 
     return {
       eventId,
       eventName: event.eventName,
+      checklist,
+      track: {
+        acceptedAt: event.createdAt.toISOString(),
+        proposalApprovedAt,
+        conformeSignedAt: facts.conforme?.status === 'completed' ? iso(facts.conforme.completedAt) : null,
+        endedAt: iso(event.actualEndedAt),
+      },
       overallStatus: overallDefenseStatus(nextActions),
-      lifecycleStage: derivePrismLifecycleStage(event),
+      lifecycleStage: stage,
       score: Math.round((doneCount / nextActions.length) * 100),
       summary: defenseSummary(input),
       nextActions,
@@ -334,7 +384,7 @@ export class EventReadModelsService {
         'QR scanning',
         'Production notification adapters',
         'External auth',
-        'Canva/Zoom integrations',
+        'Canva integration',
       ],
       generatedAt: new Date().toISOString(),
     };
@@ -575,8 +625,10 @@ export class EventReadModelsService {
       proposalVersions.push(...batchProposalVersions);
       scopeChanges.push(...batchScopeChanges);
     }
+    const conformesAwaitingSignature = await this.queries.clientConformesAwaitingSignature(visibleEvents.flatMap((event) => (event.inquiryId ? [event.inquiryId] : [])));
     const items = collectClientActionItems({
       visibleEvents,
+      conformesAwaitingSignature,
       briefings,
       documents,
       floorPlanDrafts,
@@ -606,17 +658,15 @@ export class EventReadModelsService {
     const [requests, quotes] = await this.queries.supplierWorkspaceForSupplier(supplier.id);
     const supplierEventIds = Array.from(new Set([...requests, ...quotes].map((record) => record.eventId)));
     const events = await this.queries.supplierEvents(supplierEventIds);
-    const visibleEventIds = new Set(
-      this.policy
-        .filterEventsForActor(actor, events, { supplierEventIds })
-        .map((event) => event.id),
-    );
+    const visibleEvents = this.policy.filterEventsForActor(actor, events, { supplierEventIds });
+    const visibleEventIds = new Set(visibleEvents.map((event) => event.id));
+    const portalStatusById = new Map(visibleEvents.map((event) => [event.id, event.clientPortalStatus]));
 
     return {
       supplier: this.sanitizeSupplierForSupplier(supplier),
       quoteRequests: requests
         .filter((request) => visibleEventIds.has(request.eventId))
-        .map((request) => mappers.mapSupplierQuoteRequest(this.withExpiredQuoteRequestStatus(request))),
+        .map((request) => mappers.mapSupplierQuoteRequest(this.withExpiredQuoteRequestStatus({ ...request, assignmentStatus: supplierFacingAssignmentStatus(request, portalStatusById.get(request.eventId)) }))),
       supplierQuotes: quotes
         .filter((quote) => visibleEventIds.has(quote.eventId))
         .map((quote) => mappers.mapSupplierQuoteForSupplier(quote)),
@@ -636,7 +686,7 @@ export class EventReadModelsService {
     const items = sortSupplierReadinessItems(
       requests
         .filter((request) => eventsById.has(request.eventId))
-        .map((request) => buildSupplierReadinessItem(request, supplierFacingEventRef(request, eventsById.get(request.eventId)), clock)),
+        .map((request) => buildSupplierReadinessItem({ ...request, assignmentStatus: supplierFacingAssignmentStatus({ status: request.status, assignmentStatus: request.assignmentStatus ?? 'pending_confirmation' }, eventsById.get(request.eventId)?.clientPortalStatus) }, supplierFacingEventRef(request, eventsById.get(request.eventId)), clock)),
     );
 
     return {
@@ -719,6 +769,7 @@ export class EventReadModelsService {
       ...pageData.billingDisputes.map((row) => row.eventId),
       ...pageData.billingCorrections.map((row) => row.eventId),
       ...pageData.supplierPayouts.map((row) => row.eventId),
+      ...pageData.unsentStatements.map((row) => row.eventId),
     ])];
     const [events, summary, requirementLabels, superseded] = await Promise.all([
       this.queries.pmcmCommandInboxEventRefs(eventIds),
@@ -744,6 +795,7 @@ export class EventReadModelsService {
         disputes: pageData.billingDisputes,
         corrections: pageData.billingCorrections,
         supplierPayouts: pageData.supplierPayouts,
+        unsentStatements: pageData.unsentStatements,
       },
       clientDecisions,
       now,
@@ -903,15 +955,6 @@ export class EventReadModelsService {
   }
 
   private withExpiredQuoteRequestStatus(request: OpsSupplierQuoteRequest) {
-    if (
-      request.dueDate &&
-      request.dueDate.getTime() < Date.now() &&
-      isOpsConstantValue(SupplierQuoteRequestStatus, request.status) &&
-      (request.status === SupplierQuoteRequestStatus.Open ||
-        request.status === SupplierQuoteRequestStatus.RevisionRequested)
-    ) {
-      return { ...request, status: SupplierQuoteRequestStatus.Expired } as OpsSupplierQuoteRequest;
-    }
-    return request;
+    return resolveQuoteRequestStatus(request);
   }
 }

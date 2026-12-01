@@ -67,8 +67,6 @@ export interface PrismInquiry {
   portalInvitationSentAt?: string | null;
   portalInvitationOpenedAt?: string | null;
   portalInvitationExpiresAt?: string | null;
-  /** FR-55: the language of this client's automated messages. */
-  preferredLanguage?: "en" | "fil";
   /** FR-50: on the public receipt only. The submitter's edit link token and when the edit window closes. */
   editToken?: string;
   editableUntil?: string;
@@ -283,7 +281,33 @@ export interface PrismDefenseReadinessAction {
   targetTab: string;
 }
 
+/**
+ * Where one step of the event's current stage stands. `todo`: PMCM acts now. `late`: overdue or critical. `waiting`:
+ * on the client or a supplier, PMCM can only nudge. `later`: not possible until an earlier step is done.
+ */
+export type PrismStageChecklistStatus = "done" | "todo" | "late" | "waiting" | "later";
+
+/** One step that finishes the event's current lifecycle stage, opening the workspace tab that owns it. */
+export interface PrismStageChecklistItem {
+  key: string;
+  label: string;
+  detail: string;
+  status: PrismStageChecklistStatus;
+  targetTab: string;
+}
+
+/** When the event passed each lifecycle gate, for the stage track; null until it has. */
+export interface PrismStageTrackDates {
+  acceptedAt: string | null;
+  proposalApprovedAt: string | null;
+  conformeSignedAt: string | null;
+  endedAt: string | null;
+}
+
 export interface PrismDefenseReadiness {
+  /** The steps that finish the current lifecycle stage, in the order the work happens. */
+  checklist: PrismStageChecklistItem[];
+  track: PrismStageTrackDates;
   eventId: string;
   eventName: string;
   overallStatus: "ready" | "attention" | "blocked";
@@ -373,6 +397,12 @@ export interface PrismFileRequirementItem {
   validationStatus?: "accepted" | "rejected";
   /** PMCM-only notes; stripped for every other role. */
   notes?: string;
+  /** What the sender should send; shown to them. */
+  instructions?: string;
+  /** The event type whose file checklist added this request. */
+  fromChecklist?: string;
+  /** Due this many days before the event; the due date follows the event when it moves. */
+  dueOffsetDays?: number;
   uploadedAssetId?: string;
   /** Stored file that currently fulfils a custom requirement, so portals can show the upload beside its requirement. */
   uploadedObjectId?: string;

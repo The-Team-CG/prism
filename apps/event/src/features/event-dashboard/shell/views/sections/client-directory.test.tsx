@@ -36,12 +36,11 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new 
 const renderDossier = (ui: ReactElement) => render(<TooltipProvider>{ui}</TooltipProvider>);
 
 describe("client profile", () => {
-  it("leads with the client, what they owe and four figures, then Overview, History and Contacts", () => {
+  it("leads with how to reach the client and what they owe, then the figures, Overview, History and Contacts", () => {
     renderDossier(<ClientDossier client={client} balance="₱5,294,000" view="overview" onBack={vi.fn()} onOpenEvent={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { name: "Acme" })).toBeTruthy();
-    expect(screen.getByText("balance due")).toBeTruthy();
     const figures = screen.getByLabelText("Client figures").textContent ?? "";
+    expect(figures).toContain("Balance due₱5,294,000");
     expect(figures).toContain("Events with PMCM3");
     expect(figures).toContain("1 upcoming · 2 completed");
     expect(figures).toContain("Lifetime billed—");

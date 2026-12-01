@@ -231,6 +231,7 @@ function createPmcmReadModelService() {
     opsSupplierPayableMilestone: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsClientCloseoutResponse: { findMany: vi.fn(async (): Promise<Array<{ id: string; eventId: string }>> => []) },
     opsAddendum: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
+    opsPostEventAddendum: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsAddendumConformeExecution: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsProposalVersion: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsScopeChangeRequest: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
@@ -258,7 +259,7 @@ function createPmcmReadModelService() {
     opsComplianceRule: { findMany: vi.fn(async () => []) },
     opsComplianceCheck: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsBillingSource: { findMany: vi.fn(async () => [] as Array<{ id: string; eventId: string }>) },
-    opsBillingStatement: { findMany: vi.fn(async () => [] as Array<{ id: string; eventId: string }>) },
+    opsBillingStatement: { findMany: vi.fn(async (_query?: { where?: Record<string, unknown> }): Promise<Array<Record<string, unknown>>> => []) },
     opsBillingCorrection: { findMany: vi.fn(async () => [] as Array<{ id: string; eventId: string }>) },
     opsBillingDispute: { findMany: vi.fn(async () => [] as Array<{ id: string; eventId: string }>) },
     opsAdditionalBilling: { findMany: vi.fn(async () => [] as Array<{ id: string; eventId: string }>) },
@@ -697,9 +698,23 @@ describe('EventReadModelsService', () => {
       clientPortalStatus: 'unlocked',
       proposalClientStatus: 'approved',
       actualEndedAt: null,
+      inquiryId: 'inq_sample',
+      createdAt: new Date('2026-09-02T02:00:00.000Z'),
+      proposalReviewedAt: new Date('2026-09-30T02:00:00.000Z'),
       floorPlanDrafts: [{ id: 'fpd_approved', status: 'approved' }],
     };
     const queries = {
+      stageChecklistFacts: vi.fn(async () => ({
+        ocularVisit: { status: 'completed', scheduledAt: null },
+        issuedProposals: 1,
+        openQuoteRequests: 0,
+        quotesReceived: 5,
+        conforme: { status: 'completed', createdAt: new Date('2026-10-10T02:00:00.000Z'), completedAt: new Date('2026-10-13T02:00:00.000Z') },
+        nextUnpaidMilestone: { label: 'Balance', remainingBalance: 604_800, dueDate: new Date('2020-01-04T00:00:00.000Z') },
+        runSheetSegments: 0,
+        guestRoster: 0,
+        inquiry: { portalInvitationStatus: 'opened', portalInvitationSentAt: null, portalInvitationOpenedAt: null, lastConformeReminderAt: null },
+      })),
       defenseReadiness: vi.fn(async () => [
         event,
          {
@@ -730,7 +745,7 @@ describe('EventReadModelsService', () => {
       listAssignmentsForEvent: vi.fn(async () => [{ id: 'asg_1', status: 'pending_acknowledgement' }]),
     };
     const closureReadinessReader = {
-      closeGates: vi.fn(async () => ({ ready: false, missingKeys: ['post_event_report'] })),
+      closeGates: vi.fn(async () => ({ ready: false, missingKeys: ['requested_files'], gates: [{ key: 'requested_files', label: 'Requested files', passed: false }, { key: 'billing', label: 'Billing and payments', passed: true }] })),
     };
     const service = new EventReadModelsService(
       queries as any,
@@ -780,7 +795,28 @@ describe('EventReadModelsService', () => {
       'live-ops',
       'closure',
     ]);
+    // PMCM reads the open gates by name, and counts in plain words, never keys or "(s)".
+    const closure = readiness.nextActions.find((action: any) => action.key === 'closure');
+    expect(closure?.detail).toBe('Still open: requested files.');
+    expect(readiness.nextActions.map((action: any) => action.detail).join(' ')).not.toContain('(s)');
     expect(queries.defenseReadiness).toHaveBeenCalledWith('evt_sample');
+    // In pre-planning the overview lists what is left before onsite: a late balance first, then each area by state.
+    expect(readiness.checklist.map((item: any) => [item.key, item.status])).toEqual([
+      ['billing', 'late'],
+      ['suppliers', 'done'],
+      ['coordinators', 'waiting'],
+      ['floorplan', 'done'],
+      ['run-sheet', 'todo'],
+      ['guest-roster', 'todo'],
+    ]);
+    expect(readiness.checklist[0]).toMatchObject({ label: 'Balance ₱604,800', targetTab: 'billing' });
+    expect(readiness.track).toEqual({
+      acceptedAt: '2026-09-02T02:00:00.000Z',
+      proposalApprovedAt: '2026-09-30T02:00:00.000Z',
+      conformeSignedAt: '2026-10-13T02:00:00.000Z',
+      endedAt: null,
+    });
+    expect(queries.stageChecklistFacts).toHaveBeenCalledWith('evt_sample', 'inq_sample');
     // Readiness reads counts only; it never lists assignments, check-ins or feedback.
     expect(staffingReader.listAssignmentsForEvent).not.toHaveBeenCalled();
     expect(guestReader.listCheckInsForEvent).not.toHaveBeenCalled();
@@ -847,12 +883,15 @@ describe('EventReadModelsService', () => {
     expect(inbox.items.filter((item) => item.id.startsWith('file-review:')).map((item) => item.id).sort()).toEqual(['file-review:doc_atlas_new', 'file-review:doc_bright']);
   });
 
-  it('puts money waiting on PMCM in the inbox: payments to check, disputes, corrections and late supplier payouts', async () => {
+  it('puts money waiting on PMCM in the inbox: statements to send, payments to check, disputes, corrections and late supplier payouts', async () => {
     const { service, policy, prisma } = createPmcmReadModelService();
     prisma.opsPaymentReceipt.findMany.mockImplementation(async () => [{ id: 'prcp_1', eventId: 'evt_visible', amount: 66000, method: 'Bank Transfer', referenceNumber: 'BPI-1', source: 'client', receivedDate: new Date('2026-11-14T00:00:00.000Z'), evidenceObjectId: 'obj_1' }]);
     prisma.opsBillingDispute.findMany.mockImplementation(async () => [{ id: 'dsp_1', eventId: 'evt_visible', amount: 30000, createdAt: new Date('2026-11-14T00:00:00.000Z') }]);
     prisma.opsBillingCorrection.findMany.mockImplementation(async () => [{ id: 'cor_1', eventId: 'evt_visible', reason: 'Billing name should read Ayala Corporation.', createdAt: new Date('2026-11-14T00:00:00.000Z') }]);
     prisma.opsSupplierPayableMilestone.findMany.mockImplementation(async () => [{ id: 'pay_1', eventId: 'evt_visible', label: 'Floral deposit', amount: 90000, dueDate: new Date('2026-11-09T00:00:00.000Z'), supplier: { name: 'Bloom Florals' } }]);
+    prisma.opsBillingStatement.findMany.mockImplementation(async (query?: { where?: Record<string, unknown> }) => (query?.where && 'sentAt' in query.where
+      ? [{ id: 'bill_1', eventId: 'evt_visible', number: 'BS-2026-0006', totalAmount: 246400, generatedAt: new Date('2026-11-14T00:00:00.000Z') }]
+      : []));
     const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
 
     const inbox = await service.pmcmCommandInbox(actor);
@@ -860,6 +899,7 @@ describe('EventReadModelsService', () => {
     expect(inbox.items).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'receipt:prcp_1', label: 'Check a payment the client reported', description: '₱66,000 by Bank Transfer ref BPI-1 for Ayala Summit, proof attached.', href: '/dashboard/finance/receipts?receipt=prcp_1' }),
       expect.objectContaining({ id: 'billing-dispute:dsp_1', severity: 'warning', label: 'Answer a billing dispute' }),
+      expect.objectContaining({ id: 'send-statement:bill_1', severity: 'warning', label: 'Send statement BS-2026-0006', description: '₱246,400 for Ayala Summit. The client cannot see it or pay against it until it is sent.', href: '/dashboard/events/evt_visible/billing' }),
       expect.objectContaining({ id: 'billing-correction:cor_1', label: 'Review a billing correction', description: 'Billing name should read Ayala Corporation.' }),
       expect.objectContaining({ id: 'supplier-payout:pay_1', severity: 'critical', label: 'Supplier payment overdue', description: 'Bloom Florals: Floral deposit, ₱90,000, due Nov 9.' }),
     ]));
@@ -1247,6 +1287,7 @@ describe('EventReadModelsService', () => {
       opsPostEventDocument: { findMany: vi.fn(async () => []) },
       opsClientCloseoutResponse: { findMany: vi.fn(async () => []) },
       opsAddendum: { findMany: vi.fn(async () => []) },
+      opsPostEventAddendum: { findMany: vi.fn(async () => []) },
       opsProposalVersion: { findMany: vi.fn(async () => []) },
       opsScopeChangeRequest: { findMany: vi.fn(async () => []) },
       opsEventFreezeException: { findMany: vi.fn(async () => []) },

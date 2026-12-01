@@ -1,3 +1,5 @@
+import { countNoun } from '@prism/kernel/shared';
+
 type DefenseStatus = "done" | "attention" | "blocked";
 
 export type DefenseAction = {
@@ -24,7 +26,8 @@ export type DefenseInputs = {
   openIssueCount: number;
   guestCheckInsCount: number;
   pendingFeedbackCount: number;
-  closeGates: { ready: boolean; missingKeys: string[] };
+  /** `missing` names each open close gate as PMCM reads it. */
+  closeGates: { ready: boolean; missingKeys: string[]; missing: string[] };
 };
 
 function statusWhen(done: boolean, attention: boolean, blocked = false): DefenseStatus {
@@ -76,7 +79,7 @@ function supplierAction(input: DefenseInputs): DefenseAction {
     key: "suppliers",
     label: "Supplier selection",
     detail: done
-      ? `${input.selectedSupplierCount} supplier(s) selected.`
+      ? `${countNoun(input.selectedSupplierCount, "supplier")} selected.`
       : attention
         ? "Quote requests are out; select winning supplier quotes."
         : "Send scoped quote requests to Tier 1 or backup suppliers.",
@@ -94,7 +97,7 @@ function coordinatorAction(input: DefenseInputs): DefenseAction {
     detail: blocked
       ? "Assign onsite roles before the live run."
       : attention
-        ? `${input.pendingCoordinatorCount} coordinator assignment(s) still need acknowledgment.`
+        ? `${countNoun(input.pendingCoordinatorCount, "coordinator assignment")} still ${input.pendingCoordinatorCount === 1 ? "needs" : "need"} acknowledgment.`
         : "Coordinator assignments are acknowledged.",
     status: blocked ? "blocked" : attention ? "attention" : "done",
     targetTab: "coordinators",
@@ -110,7 +113,7 @@ function billingAction(input: DefenseInputs): DefenseAction {
     detail: missingStatement
       ? "Generate a billing statement from the approved CE/proposal source."
       : unpaid
-        ? `${input.unpaidMilestoneCount} payment milestone(s) still need recording.`
+        ? `${countNoun(input.unpaidMilestoneCount, "payment")} still to record.`
         : "Billing statement and payment schedule are closed.",
     status: missingStatement || unpaid ? "attention" : "done",
     targetTab: "billing",
@@ -124,7 +127,7 @@ function liveOpsAction(input: DefenseInputs): DefenseAction {
     label: "Onsite operations",
     detail:
       openItems > 0
-        ? `${input.openTaskCount} open task(s) and ${input.openIssueCount} urgent issue(s) need attention.`
+        ? `${countNoun(input.openTaskCount, "open task")} and ${countNoun(input.openIssueCount, "urgent issue")} need attention.`
         : "Live-ops board is ready for supplier, coordinator, and attendance signals.",
     status: input.openIssueCount > 0 ? "attention" : "done",
     targetTab: "live-ops",
@@ -137,7 +140,7 @@ function closureAction(input: DefenseInputs): DefenseAction {
     label: "Post-event and archive",
     detail: input.closeGates.ready
       ? "Close gates are complete; archive can proceed."
-      : `Close gate(s) still open: ${input.closeGates.missingKeys.join(", ") || "none"}.`,
+      : `Still open: ${input.closeGates.missing.join(", ").toLowerCase() || "none"}.`,
     status: input.closeGates.ready ? "done" : "attention",
     targetTab: "closure",
   };

@@ -1,12 +1,10 @@
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { formatPortalDate } from "@prism/ui/format-date";
-import { AlertTriangle, CheckCircle2, MailCheck } from "lucide-react";
+import { AlertTriangle, MailCheck, Wallet } from "lucide-react";
 
 import type { PrismBillingStatement, PrismEvent, PrismInquiry, PrismNotificationLog, PrismPaymentMilestone } from "@prism/types";
-import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
-import { FieldDescription } from "@prism/ui/components/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { AmountHero, FormDialog } from "@prism/ui/overlay";
+import { MethodField } from "@/features/finance/receipts/views/receipt-form-fields";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { label, money } from "@/features/pmcm-kit";
 import type { RecordPaymentInput } from "../model/finance-workspace-types";
@@ -61,7 +59,7 @@ export function NotificationEvidence({ logs }: { logs: PrismNotificationLog[] })
       <CardBody>
         <div className="grid gap-3 sm:grid-cols-2">
           {logs.slice(0, 4).map((n) => (
-            <div key={n.id} className="rounded-lg border border-border bg-muted/30 p-3.5">
+            <div key={n.id} className="border-t border-border pt-3.5">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold text-foreground">{label(n.channel)} to {n.recipient}</p>
                 <StatusBadge status={n.status} label={n.status === "sent" ? "Sent to provider" : label(n.status)} />
@@ -95,13 +93,13 @@ export function BillingStatementDetails({ event, inquiry, statement }: { event: 
       <div className="grid gap-4 border-t border-border px-5 py-5 lg:grid-cols-2">
         <dl className="grid grid-cols-2 gap-3">
           {details.map(({ label: lbl, value }) => (
-            <div key={lbl} className="rounded-lg bg-muted/40 p-3">
+            <div key={lbl} className="border-t border-border pt-3">
               <dt className="text-xs font-semibold text-muted-foreground">{lbl}</dt>
               <dd className="mt-0.5 text-sm font-semibold text-foreground">{value}</dd>
             </div>
           ))}
         </dl>
-        <div className="rounded-lg border border-border p-4">
+        <div className="border-t border-border pt-4">
           <p className="text-sm font-semibold text-foreground">Line items</p>
           <ul className="mt-3 space-y-2 text-sm">
             {statement.lineItems.map((item) => (
@@ -149,64 +147,44 @@ export function RecordPaymentModal({
   onSubmit: () => void;
 }) {
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg gap-0 p-0">
-        <DialogHeader className="gap-1 border-b border-border px-6 py-4 pr-12 text-left">
-          <DialogDescription>Record payment</DialogDescription>
-          <DialogTitle className="truncate text-base font-semibold">{activePayment.label}</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 px-6 py-5">
-          <label className="block text-sm font-semibold text-foreground">
-            Amount received
-            <input
-              type="number"
-              value={amountReceived}
-              onChange={(e) => onAmount(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal"
-            />
-          </label>
-          <label className="block text-sm font-semibold text-foreground">
-            Payment date
-            <span className="mt-1.5 block font-normal">
-              <DatePicker value={paymentDate} onValueChange={onDate} aria-label="Payment date" className="h-10" />
-            </span>
-          </label>
-          <div className="grid gap-1.5 text-sm font-semibold text-foreground">
-            <span id="payment-method-label">Payment method</span>
-            <Select value={paymentMethod} onValueChange={(value) => onMethod(value as RecordPaymentInput["paymentMethod"])}>
-              <SelectTrigger aria-labelledby="payment-method-label" className="h-10 w-full rounded-lg text-sm font-normal">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                <SelectItem value="GCash">GCash</SelectItem>
-                <SelectItem value="Cheque">Cheque</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <label className="block text-sm font-semibold text-foreground">
-            Reference number
-            <input
-              value={referenceNumber}
-              onChange={(e) => onReference(e.target.value)}
-              className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm"
-            />
-          </label>
-        </div>
-        <DialogFooter className="border-t border-border px-6 py-4 sm:justify-between">
-          {Number(amountReceived) <= 0 ? <FieldDescription className="mr-auto">Enter an amount above zero to save.</FieldDescription> : null}
-          <Button variant="outline" className="rounded-lg font-semibold" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={busy || Number(amountReceived) <= 0}
-            onClick={onSubmit}
-            className="rounded-lg font-semibold"
-          >
-            <CheckCircle2 className="size-4" /> Save payment
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={Wallet} iconTone="success"
+      open
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title="Record payment"
+      description={activePayment.label}
+      hero={<AmountHero amount={money.format(activePayment.remainingBalance)} label="still owed" progress={activePayment.amount > 0 ? activePayment.amountPaid / activePayment.amount : 0} caption={`${money.format(activePayment.amountPaid)} of ${money.format(activePayment.amount)} paid`} />}
+      submitLabel="Save payment"
+      busy={busy}
+      canSubmit={Number(amountReceived) > 0}
+      footerHint={Number(amountReceived) <= 0 ? "Enter an amount above zero to save." : undefined}
+      onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
+    >
+      <label className="block text-sm font-semibold text-foreground">
+        Amount received
+        <input
+          type="number"
+          value={amountReceived}
+          onChange={(e) => onAmount(e.target.value)}
+          className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal max-sm:text-base"
+        />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-semibold text-foreground">
+          Payment date
+          <span className="mt-1.5 block font-normal">
+            <DatePicker value={paymentDate} onValueChange={onDate} aria-label="Payment date" className="h-10" />
+          </span>
+        </label>
+        <MethodField label="Payment method" value={paymentMethod} onChange={onMethod} />
+      </div>
+      <label className="block text-sm font-semibold text-foreground">
+        Reference number
+        <input
+          value={referenceNumber}
+          onChange={(e) => onReference(e.target.value)}
+          className="mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm max-sm:text-base"
+        />
+      </label>
+    </FormDialog>
   );
 }

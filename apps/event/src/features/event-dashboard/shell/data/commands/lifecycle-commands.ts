@@ -25,14 +25,4 @@ logInquiryOnBehalf: (
   ) => eventOpsClient.inquiries.logOnBehalf(input),
 pendInquiry: (inquiryId: string) => eventOpsClient.inquiries.updateStatus(inquiryId, { status: "pending" }),
 sendConformeReminder: (inquiryId: string) => eventOpsClient.inquiries.sendConformeReminder(inquiryId),
-uploadConforme: (
-    inquiryId: string,
-    meta: { fileName: string; mimeType: string; sizeBytes: number },
-  ) =>
-    eventOpsClient.inquiries.uploadConforme(inquiryId, {
-      type: "signed_conforme",
-      fileName: meta.fileName,
-      mimeType: meta.mimeType,
-      sizeBytes: meta.sizeBytes,
-    }),
 };

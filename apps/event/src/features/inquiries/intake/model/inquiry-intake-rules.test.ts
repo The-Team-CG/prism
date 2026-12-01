@@ -8,7 +8,6 @@ import {
   inquiryHistoryCues,
   inquiryMatchesIntakeFilters,
   clientInquiryHistory,
-  inquiryFunnel,
   inquiryMergeCandidates,
   inquiryNextStep,
   inquiryLogMissingFields,
@@ -215,15 +214,6 @@ describe("inquiry funnel", () => {
     expect(inquiryWaitingAge({ status: "accepted", createdAt: "2026-11-14T01:00:00.000Z" }, now)).toBeNull();
   });
 
-  it("counts what is new, what waits for a signed conforme and what was signed this month", () => {
-    expect(inquiryFunnel([
-      { status: "new" },
-      { status: "accepted", acceptedAt: "2026-11-02" },
-      { status: "accepted", acceptedAt: "2026-11-01", conformeSignedAt: "2026-11-05T02:00:00.000Z" },
-      { status: "accepted", acceptedAt: "2026-09-01", conformeSignedAt: "2026-09-05T02:00:00.000Z" },
-      { status: "declined" },
-    ], now)).toEqual({ toReview: 1, waitingForConforme: 1, signedThisMonth: 1 });
-  });
 });
 
 describe("returning client", () => {

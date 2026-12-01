@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PrismDefenseReadiness, PrismEvent } from "@prism/types";
+import type { PrismDefenseReadiness, PrismEvent, PrismPaymentMilestone } from "@prism/types";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/events/evt_1",
@@ -11,105 +11,91 @@ vi.mock("next/navigation", () => ({
 
 import { EventWorkspaceOverview } from "./event-overview";
 
-const event = { id: "evt_1", eventName: "Ayala Summit", clientName: "Ayala", eventDate: "2099-06-18", status: "briefing", clientPortalStatus: "unlocked" } as PrismEvent;
-const readiness = {
-  overallStatus: "blocked",
-  lifecycleStage: "briefing_proposal",
-  score: 29,
+const event = { id: "evt_1", inquiryId: "inq_1", eventName: "HIMAP Year End Party", clientName: "Ana Reyes", eventDate: "2099-12-11", status: "planning", clientPortalStatus: "unlocked", guestAccessCode: "HIMAP-YEAR-REND" } as PrismEvent;
+
+const readinessAt = (lifecycleStage: PrismDefenseReadiness["lifecycleStage"], checklist: PrismDefenseReadiness["checklist"]) => ({
+  lifecycleStage,
+  checklist,
+  track: { acceptedAt: "2099-09-02T02:00:00.000Z", proposalApprovedAt: "2099-09-30T02:00:00.000Z", conformeSignedAt: null, endedAt: null },
   nextActions: [],
-  summary: { briefingSubmitted: false },
-} as unknown as PrismDefenseReadiness;
+}) as unknown as PrismDefenseReadiness;
+
+const handlers = { onStartEventDay: vi.fn(), onRunCompliance: vi.fn(), onOpenTab: vi.fn() };
+const checklist = () => screen.getByRole("heading", { level: 2, name: /Before onsite|To get the conforme signed/ }).closest("section") as HTMLElement;
 
 afterEach(() => cleanup());
 
-const handlers = { onStartEventDay: () => undefined, onRunCompliance: () => undefined, onOpenTab: () => undefined };
-const section = (name: string | RegExp) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
+describe("EventWorkspaceOverview", () => {
+  it("lists what finishes the stage, leads with the most urgent step, and says what moves the event on", () => {
+    const readiness = readinessAt("planning", [
+      { key: "billing", label: "Balance ₱604,800", detail: "Due Dec 4 · 2 days late", status: "late", targetTab: "billing" },
+      { key: "run-sheet", label: "Run sheet", detail: "Not started", status: "todo", targetTab: "live-ops" },
+      { key: "suppliers", label: "Suppliers booked", detail: "5 suppliers booked", status: "done", targetTab: "suppliers" },
+    ]);
+    const milestones = [
+      { id: "m1", label: "Downpayment", amount: 604_800, amountPaid: 604_800, remainingBalance: 0, dueDate: "2099-10-19" },
+      { id: "m2", label: "Balance", amount: 604_800, amountPaid: 0, remainingBalance: 604_800, dueDate: "2099-12-04" },
+    ] as PrismPaymentMilestone[];
+    render(<EventWorkspaceOverview event={event} readiness={readiness} canStartEventDay={false} busy={false} milestones={milestones} {...handlers} />);
 
-describe("EventWorkspaceOverview at a glance", () => {
-  it("says what waits on PMCM and for how long, whether the client is keeping up, what is coming, how each area stands, and why readiness is low", () => {
-    const withReasons = { ...readiness, nextActions: [{ key: "floorplan", label: "Official floorplan", detail: "Approve the official PMCM layout.", status: "blocked", targetTab: "floorplans" }] } as unknown as PrismDefenseReadiness;
-    render(
-      <EventWorkspaceOverview
-        event={event}
-        readiness={withReasons}
-        drafts={[]}
-        quoteRequestCount={0}
-        quoteCount={0}
-        openCheckCount={0}
-        canStartEventDay={false}
-        busy={false}
-        visitRequested
-        briefing={{ venue: "Function Room A", guestCount: 430 }}
-        glance={{
-          todayKey: "2099-06-01",
-          attention: { eventId: "evt_1", counts: { critical: 0, warning: 1, attention: 0, info: 0 }, total: 1, top: [
-            { id: "pay", kind: "payment", severity: "warning", label: "Record the downpayment", description: "", status: "open", createdAt: "2099-05-26T02:00:00.000Z", href: "/dashboard/finance" },
-          ] } as never,
-          clientActivity: { eventId: "evt_1", lastActiveAt: "2099-05-27T02:00:00.000Z", unreadNotices: 2 },
-          comingUp: [{ id: "q", kind: "quote_deadline", eventId: "evt_1", eventName: "Ayala Summit", date: "2099-06-05", detail: "XPERTO · Registration" }],
-          shortcuts: { billing: 1, messages: 3 },
-        }}
-        {...handlers}
-      />,
-    );
-
-    const needs = section("Needs you");
-    expect(within(needs).getByText("Schedule the venue visit Ayala asked for")).toBeTruthy();
-    expect(within(needs).getByRole("link", { name: "Record the downpayment" }).getAttribute("href")).toBe("/dashboard/finance");
-    expect(within(needs).getByText("waiting 6 days")).toBeTruthy();
-    expect(screen.getByText("Ayala last opened the portal 5 days ago · 2 notices unread")).toBeTruthy();
-    expect(within(section("Coming up")).getByRole("link", { name: /XPERTO · Registration/ }).getAttribute("href")).toBe("/dashboard/events/evt_1/suppliers");
-    expect(within(needs).getByRole("img", { name: "2 soon" })).toBeTruthy();
-    // The facts at a glance replace the tile grid that repeated the sidebar; each opens its page.
-    const glance = section("At a glance");
-    expect(within(glance).getByRole("link", { name: /Paid\s*1 payment overdue/ }).getAttribute("href")).toBe("/dashboard/events/evt_1/billing");
-    expect(within(glance).getByRole("link", { name: /Guests\s*430 expected/ }).getAttribute("href")).toBe("/dashboard/events/evt_1/registration");
-    expect(within(glance).queryByText(/unread/)).toBeNull();
-    expect(screen.getByRole("img", { name: "Readiness 29%" })).toBeTruthy();
-    expect(within(section("Readiness")).getByRole("link", { name: /Official floorplan/ }).getAttribute("href")).toBe("/dashboard/events/evt_1/floorplans");
-    // The requested venue visit is the one next step, with the page's only filled button.
-    const next = section(/Next:/);
-    expect(within(next).getByText("Schedule the venue visit Ayala asked for")).toBeTruthy();
-    expect(within(next).getByRole("link", { name: /Schedule visit/ }).getAttribute("href")).toBe("#overview-ocular-visit");
+    const list = checklist();
+    expect(within(list).getByText("1 of 3 done")).toBeTruthy();
+    // The late balance carries the one filled button; later steps get plain ones; finished steps just say done.
+    expect(within(list).getByRole("link", { name: "Open billing" }).className).toContain("bg-primary");
+    expect(within(list).getByRole("link", { name: "Build run sheet" }).getAttribute("href")).toBe("/dashboard/events/evt_1/live-ops");
+    expect(within(list).getByLabelText("Done")).toBeTruthy();
+    expect(within(list).getByText(/on the event day/)).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Stage 4 of 6: Pre-planning" })).toBeTruthy();
+    expect(screen.getByText("₱604,800")).toBeTruthy();
+    expect(screen.getByText("Balance ₱604,800 due Dec 4, 2099")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy guest code HIMAP-YEAR-REND" })).toBeTruthy();
+    // The client's briefing is theirs to send; PMCM is never offered to submit it.
+    expect(screen.queryByRole("button", { name: /submit briefing/i })).toBeNull();
   });
 
-  it("leads a past, unarchived event with its close-out", () => {
-    render(
-      <EventWorkspaceOverview
-        event={{ ...event, eventDate: "2020-06-18", archived: false }}
-        readiness={readiness}
-        drafts={[]}
-        quoteRequestCount={0}
-        quoteCount={0}
-        openCheckCount={0}
-        canStartEventDay={false}
-        busy={false}
-        {...handlers}
-      />,
-    );
-    expect(within(section(/Next:/)).getByRole("link", { name: /Start close-out/ }).getAttribute("href")).toBe("/dashboard/events/evt_1/closure");
+  it("opens the event's conforme from the conforme step", () => {
+    const onOpenConforme = vi.fn();
+    const readiness = readinessAt("conforme", [
+      { key: "proposal-approved", label: "Proposal approved", detail: "Approved Sep 30", status: "done", targetTab: "briefing" },
+      { key: "conforme-sent", label: "Conforme", detail: "Prepare it from the approved proposal, sign it and send it", status: "todo", targetTab: "overview" },
+      { key: "client-signature", label: "Client signature", detail: "After you send the conforme", status: "later", targetTab: "overview" },
+    ]);
+    render(<EventWorkspaceOverview event={event} readiness={readiness} canStartEventDay={false} busy={false} onOpenConforme={onOpenConforme} {...handlers} />);
+
+    fireEvent.click(within(checklist()).getByRole("button", { name: "Prepare conforme" }));
+    expect(onOpenConforme).toHaveBeenCalledTimes(1);
+    expect(within(checklist()).queryByRole("button", { name: "Open conforme" })).toBeNull();
   });
-});
 
-describe("EventWorkspaceOverview briefing", () => {
-  it("never offers PMCM a way to submit the briefing, even while the client has not", () => {
-    render(
-      <EventWorkspaceOverview
-        event={event}
-        readiness={readiness}
-        drafts={[]}
-        quoteRequestCount={0}
-        quoteCount={0}
-        openCheckCount={0}
-        canStartEventDay={false}
-        busy={false}
-        onStartEventDay={() => undefined}
-        onRunCompliance={() => undefined}
-        onOpenTab={() => undefined}
-      />,
-    );
+  it("reminds the client to sign once the conforme is out, loudest when it has waited too long", () => {
+    const onRemindConforme = vi.fn();
+    const readiness = readinessAt("conforme", [
+      { key: "conforme-sent", label: "Conforme signed and sent", detail: "Sent Nov 20", status: "done", targetTab: "overview" },
+      { key: "client-signature", label: "Client signature", detail: "Waiting 6 days", status: "late", targetTab: "overview" },
+    ]);
+    render(<EventWorkspaceOverview event={event} readiness={readiness} canStartEventDay={false} busy={false} onOpenConforme={vi.fn()} onRemindConforme={onRemindConforme} {...handlers} />);
 
-    expect(screen.getByRole("button", { name: "Run compliance check" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /submit briefing|resubmit briefing/i })).toBeNull();
+    const remind = within(checklist()).getByRole("button", { name: "Remind client" });
+    expect(remind.className).toContain("bg-primary");
+    fireEvent.click(remind);
+    expect(onRemindConforme).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the close-out when the date has passed without an end, and lists what else waits on the event", () => {
+    const readiness = readinessAt("planning", [
+      { key: "run-sheet", label: "Run sheet", detail: "Not started", status: "todo", targetTab: "live-ops" },
+    ]);
+    const glance = {
+      todayKey: "2099-12-20",
+      attention: { eventId: "evt_1", counts: { critical: 0, warning: 1, attention: 0, info: 0 }, total: 1, top: [
+        { id: "pay", kind: "billing", severity: "warning", label: "Check a ₱1,000 payment the client reported", description: "", status: "open", createdAt: "2099-12-18T02:00:00.000Z", href: "/dashboard/finance" },
+      ] },
+    } as never;
+    render(<EventWorkspaceOverview event={{ ...event, eventDate: "2099-12-11", archived: false }} readiness={readiness} canStartEventDay={false} busy={false} glance={glance} {...handlers} />);
+
+    expect(screen.getByRole("heading", { name: "The event date has passed" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Start close-out" }).getAttribute("href")).toBe("/dashboard/events/evt_1/closure");
+    const waiting = screen.getByRole("heading", { name: "Also waiting on you" }).closest("section") as HTMLElement;
+    expect(within(waiting).getByRole("link", { name: "Check a ₱1,000 payment the client reported" }).getAttribute("href")).toBe("/dashboard/finance");
   });
 });

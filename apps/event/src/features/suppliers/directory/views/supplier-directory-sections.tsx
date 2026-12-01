@@ -16,7 +16,6 @@ import {
   type SupplierReviewForm,
 } from "@/features/suppliers/reviews";
 import { supplierContactFallback } from "../model/suppliers-directory-rules";
-import { Card } from "@prism/ui/components/card";
 
 export type SupplierCreateForm = {
   categoryId: string;
@@ -103,7 +102,7 @@ export function SupplierDirectoryList({
             Eight configurable categories, standing tags, BNI auto-trust, reviews, and reliability history.
           </p>
         </div>
-        <div className="rounded-md border border-border bg-secondary px-3 py-2 text-sm font-semibold">
+        <div className="border-t border-border pt-2 text-sm font-semibold">
           {suppliers.length} suppliers
         </div>
         <button
@@ -168,7 +167,7 @@ export function SupplierDirectoryList({
         </Select>
       </div>
 
-      <Card className="gap-0 block mt-4 overflow-hidden rounded-lg border border-border bg-card">
+      <div className="mt-4 overflow-hidden border-y border-border">
         <div className="overflow-x-auto">
           <div className="grid min-w-[1040px] grid-cols-[minmax(260px,1.6fr)_minmax(160px,1fr)_9rem_7rem_10rem_8rem] gap-4 border-b border-border bg-secondary/45 px-4 py-3 text-xs font-medium text-muted-foreground">
             <span>Name</span>
@@ -194,7 +193,7 @@ export function SupplierDirectoryList({
             )}
           </div>
         </div>
-      </Card>
+      </div>
     </section>
   );
 }

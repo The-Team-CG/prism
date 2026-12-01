@@ -39,7 +39,7 @@ function desk(queue: PrismFinanceDeskItem[]): PrismFinanceDesk {
 
 function renderDesk(queue: PrismFinanceDeskItem[]) {
   deskFetch.mockResolvedValue(desk(queue));
-  render(<PortalQueryProvider actorKey="mys@pmcm.test"><FinanceDeskView /></PortalQueryProvider>);
+  render(<PortalQueryProvider actorKey="mys@pmcm.test"><FinanceDeskView part="todo" renderTabs={() => null} /></PortalQueryProvider>);
 }
 
 describe("finance desk queue", () => {
@@ -54,7 +54,7 @@ describe("finance desk queue", () => {
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select every payment to verify" }));
     fireEvent.click(screen.getByRole("button", { name: "Verify 2" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Total ₱100,000")).toBeTruthy();
+    expect(within(dialog).getByText("₱100,000")).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Verify 2" }));
     expect(within(dialog).getByRole("alert").textContent).toBe("Say what was checked");

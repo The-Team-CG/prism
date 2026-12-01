@@ -49,6 +49,12 @@ describe('PMCM mapEvent', () => {
     expect(mapBillingEvent({ ...event, status: 'cancelled', freezeStatus: 'open', freezeDeadlineAt: null } as never).freezeDeadlineAt).toBeNull();
   });
 
+  it('shows the venue from the latest briefing, and none before the client has sent one', () => {
+    const briefed = { ...event, briefings: [{ venue: 'Manila Hotel Fiesta Pavilion' }] } as never;
+    for (const mapped of [mapEvent(briefed, dependencies), mapBillingEvent(briefed)]) expect(mapped.venue).toBe('Manila Hotel Fiesta Pavilion');
+    expect(mapBillingEvent({ ...event, briefings: [] } as never).venue).toBeUndefined();
+  });
+
   it('exposes the recorded actual end so PMCM closure can correct it, without the recording staff id', () => {
     const mapped = mapEvent({ ...event, actualEndedAt: new Date('2026-09-08T22:00:00.000Z'), actualEndedBy: 'usr_pmcm' } as never, dependencies);
     expect(mapped).toMatchObject({ actualEndedAt: '2026-09-08T22:00:00.000Z' });

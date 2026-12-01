@@ -17,9 +17,10 @@ import { EventRegister } from "./event-register";
 const render = (ui: ReactElement) => renderPlain(<PortalQueryProvider actorKey="mys@pmcm.test">{ui}</PortalQueryProvider>);
 
 const events = [
-  { id: "evt_a", eventName: "Ayala Summit", clientName: "Ayala", venue: "Makati", eventDate: "2026-11-23", status: "planning", archived: false },
-  { id: "evt_b", eventName: "Bonifacio Gala", clientName: "BGC", eventDate: "2026-12-12", status: "planning", archived: false },
-  { id: "evt_c", eventName: "Cruz Reunion", clientName: "Cruz", eventDate: "2026-10-01", status: "completed", archived: false },
+  { id: "evt_a", eventName: "Ayala Summit", clientName: "Ayala", venue: "Makati", eventDate: "2026-11-23", status: "planning", archived: false, clientPortalStatus: "unlocked", proposalClientStatus: "approved" },
+  { id: "evt_b", eventName: "Bonifacio Gala", clientName: "BGC", eventDate: "2026-12-12", status: "planning", archived: false, clientPortalStatus: "unlocked", proposalClientStatus: "approved" },
+  { id: "evt_c", eventName: "Cruz Reunion", clientName: "Cruz", eventDate: "2026-10-01", status: "completed", archived: true },
+  { id: "evt_p", eventName: "Pilar Launch", clientName: "Pilar", eventDate: "2026-11-10", status: "planning", archived: false },
 ] as PrismEvent[];
 
 function item(id: string, severity: PrismCommandInboxItem["severity"], label: string): PrismCommandInboxItem {
@@ -31,13 +32,13 @@ const ayala: PrismPmcmEventAttention = {
   top: [item("i1", "critical", "Client payment overdue"), item("i2", "warning", "Review client file"), item("i3", "warning", "Answer a billing dispute")],
 };
 
-const section = (name: RegExp) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
+const group = (name: RegExp) => screen.getByRole("heading", { level: 2, name }).closest("section") as HTMLElement;
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-16T04:00:00.000Z")); });
 
-describe("PMCM events as cards", () => {
-  it("opens an event from its card title", () => {
+describe("PMCM events by lifecycle stage", () => {
+  it("opens an event from its row", () => {
     const onOpenEvent = vi.fn();
     render(<EventRegister events={events} onOpenEvent={onOpenEvent} />);
     const link = screen.getByRole("link", { name: "Ayala Summit" });
@@ -46,44 +47,53 @@ describe("PMCM events as cards", () => {
     expect(onOpenEvent).toHaveBeenCalledWith("evt_a");
   });
 
-  it("draws a card for what is on in the next two weeks and one row for each later event", () => {
-    const attention = new Map([["evt_a", ayala], ["evt_b", { ...ayala, eventId: "evt_b" }]]);
-    const money = new Map([["evt_a", { billed: 865_000, paid: 100_000, checking: 100_000 }], ["evt_b", { billed: 400_000, paid: 200_000, checking: 0 }]]);
-    const shortcuts = new Map([["evt_a", { billing: 0, files: 3, messages: 2 }]]);
-    render(<EventRegister events={events} data={{ attention, money, shortcuts, viewCounts: { "/dashboard/events": 3 } }} onOpenEvent={() => undefined} />);
-    expect(screen.getByRole("tab", { name: /^All events\s*3$/ })).toBeTruthy();
+  it("groups open events by stage with when, what is paid and the one thing each needs", () => {
+    const attention = new Map([["evt_a", ayala]]);
+    const money = new Map([["evt_a", { billed: 865_000, paid: 100_000, checking: 100_000 }], ["evt_b", { billed: 400_000, paid: 400_000, checking: 0 }]]);
+    const activity = new Map([["evt_a", { messages: 2, files: 3 }], ["evt_b", { messages: 0, files: 0 }]]);
+    render(<EventRegister events={events} data={{ attention, money, activity, viewCounts: { "/dashboard/events": 4 } }} onOpenEvent={() => undefined} />);
+    expect(screen.getByRole("tab", { name: /^All events\s*4$/ })).toBeTruthy();
 
-    // Ayala is in seven days: a full card with the Inbox's work as links.
-    const near = section(/Next 14 days/);
-    expect(within(near).getByRole("link", { name: "Ayala Summit" })).toBeTruthy();
-    expect(within(near).getByRole("link", { name: "Client payment overdue" }).getAttribute("href")).toBe("/dashboard/events/evt_a/billing#i1");
-    expect(within(near).getByText("in 7 days")).toBeTruthy();
-    expect(within(near).getByText("₱100,000 of ₱865,000 paid")).toBeTruthy();
-    expect(within(near).getByRole("link", { name: "Messages, 2 unread" }).getAttribute("href")).toBe("/dashboard/events/evt_a/messages");
+    // Pilar's date has passed but it is still open, so it is owed its close-out: post-event.
+    expect(within(group(/Post-event/)).getByRole("link", { name: "Pilar Launch" })).toBeTruthy();
+    expect(within(group(/Post-event/)).getByText("6 days ago")).toBeTruthy();
 
-    // Bonifacio is a month away: one row with its stage, the first thing waiting and how many more.
-    const later = section(/Later/);
-    expect(within(later).getByRole("link", { name: "Bonifacio Gala" }).getAttribute("href")).toBe("/dashboard/events/evt_b/overview");
-    expect(within(later).getByText("Client payment overdue")).toBeTruthy();
-    expect(within(later).getByText("+3")).toBeTruthy();
-    expect(within(later).getByText("₱200,000 of ₱400,000 paid")).toBeTruthy();
+    // Ayala needs PMCM: its most urgent item and how many more; Bonifacio is paid and has nothing waiting.
+    const planning = group(/Pre-planning/);
+    expect(within(planning).getByText("in 7 days")).toBeTruthy();
+    expect(within(planning).getAllByText("Client payment overdue").length).toBeGreaterThan(0);
+    expect(within(planning).getAllByText("+3").length).toBeGreaterThan(0);
+    expect(within(planning).getByText("₱100,000 of ₱865,000")).toBeTruthy();
+    expect(within(planning).getByText("Paid in full")).toBeTruthy();
+    expect(within(planning).getAllByText("On track").length).toBeGreaterThan(0);
+    // Unread messages and open file requirements show as small counts, and nothing when both are clear.
+    expect(within(planning).getAllByLabelText("2 unread messages").length).toBeGreaterThan(0);
+    expect(within(planning).getAllByLabelText("3 open file requirements").length).toBeGreaterThan(0);
+    expect(within(planning).queryByLabelText(/0 unread/)).toBeNull();
 
-    expect(within(section(/Done/)).getByRole("link", { name: "Cruz Reunion" })).toBeTruthy();
+    // The strip counts each stage and says what it needs.
+    const strip = screen.getByRole("group", { name: "Events by stage" });
+    expect(within(strip).getByRole("button", { name: /Pre-planning\s*2\s*1 urgent/ })).toBeTruthy();
+
+    // Archived and cancelled events sit folded at the end while open ones are listed.
+    const finished = group(/Archived and cancelled/);
+    expect(within(finished).queryByRole("link", { name: "Cruz Reunion" })).toBeNull();
+    fireEvent.click(within(finished).getByRole("button", { name: "Show 1 event" }));
+    expect(within(finished).getByRole("link", { name: "Cruz Reunion" })).toBeTruthy();
   });
 
-  it("narrows the cards and rows to one stage", () => {
-    const briefing = { ...events[1], id: "evt_d", eventName: "Dela Cruz Debut", clientPortalStatus: "unlocked" } as PrismEvent;
+  it("narrows the list to one stage from the strip", () => {
+    const briefing = { ...events[1], id: "evt_d", eventName: "Dela Cruz Debut", clientPortalStatus: "limited" } as PrismEvent;
     const planning = { ...events[1], clientPortalStatus: "unlocked", proposalClientStatus: "approved" } as PrismEvent;
     render(<EventRegister events={[planning, briefing]} onOpenEvent={() => undefined} />);
-    fireEvent.click(screen.getByRole("button", { name: /Pre-planning\s*1/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Events by stage" })).getByRole("button", { name: /Pre-planning/ }));
     expect(screen.getByRole("link", { name: "Bonifacio Gala" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Dela Cruz Debut" })).toBeNull();
   });
 
   it("claims nothing about what is waiting until the Inbox read arrives", () => {
     render(<EventRegister events={events} onOpenEvent={() => undefined} />);
-    expect(screen.queryByText("Nothing waiting on you")).toBeNull();
-    expect(screen.queryByText("Nothing waiting")).toBeNull();
-    expect(within(section(/Next 14 days/)).getByRole("link", { name: "Ayala Summit" })).toBeTruthy();
+    expect(screen.queryByText("On track")).toBeNull();
+    expect(within(group(/Pre-planning/)).getByRole("link", { name: "Ayala Summit" })).toBeTruthy();
   });
 });

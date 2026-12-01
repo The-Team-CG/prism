@@ -68,6 +68,17 @@ describe("event-dashboard-selectors", () => {
     expect(new Set(records.map((record) => record.id)).size).toBe(2);
   });
 
+  it("lists a contact who books for several companies under their own name, not one of the companies", () => {
+    const records = selectClientRecords(
+      [event({ id: "e1", clientName: "Anthony Torres", inquiryId: "i1" })],
+      [
+        inquiry({ id: "i1", clientName: "Anthony Torres", companyName: "Northwind Telecom", email: "anthony@example.test", status: "accepted" }),
+        inquiry({ id: "i2", clientName: "Anthony Torres", companyName: "HIMAP", email: "anthony@example.test", status: "accepted" }),
+      ],
+    );
+    expect(records.map((record) => [record.name, record.company, record.events.length, record.inquiries.length])).toEqual([["Anthony Torres", undefined, 1, 2]]);
+  });
+
   it("filters client records by view", () => {
     const records = selectClientRecords(
       [event({ id: "e1", clientName: "Active Co", status: "planning" })],

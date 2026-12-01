@@ -3,7 +3,7 @@ import type { OpsEvent, OpsFloorPlanDraft } from '@prisma/client';
 import { mapOnboardingFloorPlanDraft } from '@prism/contexts/event-lifecycle';
 import { guestAccessCode } from '@prism/contexts/operations';
 
-type EventWithDrafts = OpsEvent & { floorPlanDrafts?: OpsFloorPlanDraft[] };
+type EventWithDrafts = OpsEvent & { floorPlanDrafts?: OpsFloorPlanDraft[]; briefings?: Array<{ venue: string }> };
 
 function isoDate(value: Date) {
   return value.toISOString().slice(0, 10);
@@ -35,6 +35,7 @@ export function mapBillingEvent(event: EventWithDrafts) {
     clientName: event.clientName,
     eventName: event.eventName,
     eventDate: isoDate(event.eventDate),
+    venue: event.briefings?.[0]?.venue,
     eventType: event.eventType,
     coverObjectId: event.coverObjectId,
     walkInPolicy: event.walkInPolicy as 'closed' | 'open' | 'threshold',

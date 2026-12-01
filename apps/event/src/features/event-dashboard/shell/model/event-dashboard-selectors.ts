@@ -41,16 +41,19 @@ export function selectClientRecords(events: PrismEvent[], inquiries: PrismInquir
     return id;
   }
 
+  const grouped = new Map<string, PrismInquiry[]>();
   inquiries.forEach((inquiry) => {
     const key = contactKey(inquiry);
     contactByInquiry.set(inquiry.id, key);
-    const current = byContact.get(key);
-    if (current) {
-      current.inquiries.push(inquiry);
-      return;
-    }
-    const name = inquiry.companyName || inquiry.clientName;
-    byContact.set(key, { id: uniqueId(name), name, contact: inquiry.clientName, company: inquiry.companyName, events: [], inquiries: [inquiry] });
+    grouped.set(key, [...(grouped.get(key) ?? []), inquiry]);
+  });
+  // A contact who books for one company is listed under it; one who books for several is listed under their own name.
+  grouped.forEach((contactInquiries, key) => {
+    const [first] = contactInquiries;
+    const companies = new Set(contactInquiries.map((inquiry) => inquiry.companyName?.trim()).filter(Boolean));
+    const company = companies.size === 1 ? [...companies][0] : undefined;
+    const name = company || first.clientName;
+    byContact.set(key, { id: uniqueId(name), name, contact: first.clientName, company, events: [], inquiries: contactInquiries });
   });
 
   events.forEach((event) => {

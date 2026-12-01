@@ -284,9 +284,9 @@ export function routeStateForSidebarItem(id: string): RouteState | undefined {
 }
 
 export function activeSidebarItemFromRoute(routeState: RouteState): string | undefined {
-  // Receipts and payment details are not tied to an event, so each keeps its own highlight even if an event was selected before.
+  // Receipts and payment details are Finance tabs, not tied to an event: Finance stays lit even if an event was selected before.
   const financeItem = routeState.section === "finance" && routeState.view ? SECTION_ROUTE_ITEMS.finance[routeState.view] : undefined;
-  if (financeItem) return financeItem;
+  if (financeItem) return "finance";
   const eventScopedItem = EVENT_SCOPED_SIDEBAR_ITEM[routeState.section];
   if (eventScopedItem && routeState.eventId) return eventScopedItem;
   const sectionItem = SECTION_SIDEBAR_ITEM[routeState.section];
@@ -326,8 +326,8 @@ const ROUTE_DESCRIPTIONS: Partial<Record<DashboardSection, string>> = {
   finance: "What needs you across events: money overdue, to verify and to apply, disputes, and what PMCM owes suppliers.",
   account: "Who you are, how you sign in, and how PMCM reaches you.",
   settings: "The rules every event is checked against, reusable templates, who can sign in, and integrations.",
-  inquiries: "From first contact to a signed conforme. Each step opens its list.",
-  "events-list": "Every confirmed event. Open one to work inside it.",
+  inquiries: "New requests to accept or decline.",
+  "events-list": "Every event by stage. Open one to work inside it.",
   dashboard: "What needs PMCM, across every event. Every item opens the work it belongs to.",
 };
 

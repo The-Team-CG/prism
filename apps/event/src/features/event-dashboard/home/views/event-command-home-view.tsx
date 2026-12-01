@@ -5,8 +5,8 @@ import { EventCommandLanding } from "@/features/event-public/landing";
 import { useEventCommandHomeViewModel } from "../view-models/use-event-command-home-view-model";
 
 export function EventCommandHomeView() {
-  const { session, onSignedIn } = useEventCommandHomeViewModel();
+  const { session } = useEventCommandHomeViewModel();
 
-  if (!session) return <EventCommandLanding onSignedIn={onSignedIn} />;
+  if (!session) return <EventCommandLanding />;
   return <EventRoleLoadingState role={session.role} />;
 }

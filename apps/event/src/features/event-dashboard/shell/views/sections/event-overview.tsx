@@ -1,277 +1,27 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Copy, Gauge } from "lucide-react";
-import { derivePrismLifecycleStage, hasEventDatePassed, isBeforePrismEventDay, prismCalendarDateKey } from "@prism/types";
-import type { PrismBriefing, PrismDefenseReadiness, PrismDefenseReadinessAction, PrismEvent, PrismFloorPlanDraft, PrismPaymentMilestone, PrismPmcmEventAttention } from "@prism/types";
-import { ProgressRing, type AttentionLine, type RingTone } from "@prism/ui/event-cards";
-import { manilaDateKey } from "@prism/ui/format-date";
+import {
+  Archive, Banknote, Check, ChevronRight, CircleCheck, CircleDot, ClipboardList, Copy, FilePen, FileSignature, Files, Hourglass, ListChecks, Map, MapPin,
+  Package, PackageCheck, ReceiptText, ScanLine, Send, Star, ThumbsUp, Ticket, TriangleAlert, Truck, UsersRound, Wallet, type LucideIcon,
+} from "lucide-react";
+import {
+  derivePrismLifecycleStage, hasEventDatePassed, prismCalendarDateKey, type PrismBriefing, type PrismDefenseReadiness, type PrismEvent,
+  type PrismLifecycleStage, type PrismPaymentMilestone, type PrismStageChecklistItem, type PrismStageChecklistStatus,
+} from "@prism/types";
+import Link from "next/link";
+import { AttentionList, EventCover, StageTimeline, eventCountdown } from "@prism/ui/event-cards";
+import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
+import { OverlayIcon, type OverlayTone } from "@prism/ui/overlay";
 import { formatPeso } from "@prism/ui/payment-track";
-import { PrismPanel } from "@prism/ui/page-blocks";
-import { Button } from "@prism/ui/components/button";
-import { StatusBadge } from "@prism/ui/components/status-badge";
 import { RouteLink, cx, label } from "@/features/pmcm-kit";
-import type { EventOverviewGlance, EventShortcutCounts } from "@/features/pmcm-overview";
+import { clientActivityLine, type EventOverviewGlance } from "@/features/pmcm-overview";
 import { EVENT_TAB_ROUTES, eventWorkspaceHref, type DetailTab } from "../../model/event-dashboard-routing";
 import { attentionLines } from "../../model/event-card-groups";
-import { EventOverviewHero, OverviewAtAGlance, OverviewComingUp, OverviewNeedsYou, OverviewNextStepBar, type AreaTone, type GlanceFact } from "./event-overview-glance";
+import { OverviewComingUp } from "./event-overview-glance";
 
-function isDetailTab(value: string): value is DetailTab {
-  return Object.hasOwn(EVENT_TAB_ROUTES, value);
-}
-
-const ACTION_DOT: Record<PrismDefenseReadinessAction["status"], string> = { done: "bg-success", attention: "bg-attention", blocked: "bg-danger" };
-
-function plural(count: number, one: string, many = `${one}s`) {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-type Summary = PrismDefenseReadiness["summary"] | undefined;
-type AreaState = { status: string; tone: AreaTone };
-
-function floorplanArea(activeDraft: PrismFloorPlanDraft | undefined, draftCount: number): AreaState {
-  if (activeDraft) return { status: "Official layout approved", tone: "done" };
-  return { status: draftCount ? `${plural(draftCount, "draft")}, none approved` : "No layout started", tone: "attention" };
-}
-
-function supplierArea(summary: Summary, quoteCount: number, quoteRequestCount: number): AreaState {
-  if (summary?.selectedSuppliers) return { status: `${plural(summary.selectedSuppliers, "supplier")} selected`, tone: "done" };
-  if (quoteRequestCount) return { status: `${plural(quoteCount, "quote")} from ${plural(quoteRequestCount, "request")}`, tone: "attention" };
-  return { status: "No quote requests yet", tone: "idle" };
-}
-
-function teamArea(summary: Summary): AreaState {
-  if (!summary) return { status: "Coordinator assignments", tone: "idle" };
-  if (!summary.coordinatorAssignments) return { status: "Nobody assigned yet", tone: "attention" };
-  if (summary.pendingCoordinatorAcknowledgments) return { status: `${plural(summary.pendingCoordinatorAcknowledgments, "assignment")} awaiting confirmation`, tone: "attention" };
-  return { status: `${plural(summary.coordinatorAssignments, "coordinator")} confirmed`, tone: "done" };
-}
-
-function liveOpsArea(summary: Summary): AreaState {
-  return summary?.openLiveOpsItems ? { status: plural(summary.openLiveOpsItems, "open item"), tone: "attention" } : { status: "Nothing open on the onsite desk", tone: "idle" };
-}
-
-function billingArea(summary: Summary, overdue: number | undefined): AreaState {
-  if (overdue) return { status: `${plural(overdue, "payment")} overdue`, tone: "attention" };
-  if (!summary) return { status: "Statements and payments", tone: "idle" };
-  if (!summary.billingStatements) return { status: "No billing statement yet", tone: "attention" };
-  if (summary.unpaidMilestones) return { status: `${plural(summary.unpaidMilestones, "payment")} outstanding`, tone: "attention" };
-  return { status: "All payments settled", tone: "done" };
-}
-
-function closureArea(summary: Summary, openCheckCount: number, preEvent: boolean): AreaState {
-  if (preEvent) return { status: "Opens after the event", tone: "idle" };
-  if (summary?.closureReady) return { status: "Ready to close", tone: "done" };
-  if (openCheckCount) return { status: plural(openCheckCount, "open check"), tone: "attention" };
-  return { status: "Closes after the event", tone: "idle" };
-}
-
-/** What the client has paid against the current milestones, or the billing state while there are none. */
-function paidFact(milestones: PrismPaymentMilestone[] | undefined, summary: Summary, overdue: number | undefined): AreaState {
-  const current = (milestones ?? []).filter((milestone) => !milestone.supersededAt);
-  const total = current.reduce((sum, milestone) => sum + milestone.amount, 0);
-  if (total <= 0) return billingArea(summary, overdue);
-  const paid = current.reduce((sum, milestone) => sum + milestone.amountPaid, 0);
-  if (paid >= total) return { status: `${formatPeso(total)} paid in full`, tone: "done" };
-  return { status: `${formatPeso(paid)} of ${formatPeso(total)}`, tone: overdue ? "attention" : "idle" };
-}
-
-/**
- * The event's facts at a glance, each opening the page that owns it: where and how big it is, how suppliers, the
- * team, money and the floor plan stand, and after the event how close it is to closing. It replaces a grid of every
- * area, which repeated the sidebar.
- */
-export function overviewGlanceFacts({
-  event,
-  briefing,
-  milestones,
-  readiness,
-  activeDraft,
-  draftCount,
-  quoteCount,
-  quoteRequestCount,
-  openCheckCount,
-  preEvent,
-  counts,
-}: {
-  event: Pick<PrismEvent, "venue">;
-  briefing?: Pick<PrismBriefing, "venue" | "guestCount"> | null;
-  milestones?: PrismPaymentMilestone[];
-  readiness: PrismDefenseReadiness | null;
-  activeDraft?: PrismFloorPlanDraft;
-  draftCount: number;
-  quoteCount: number;
-  quoteRequestCount: number;
-  openCheckCount: number;
-  preEvent: boolean;
-  /** Overdue payments, once that read arrives. */
-  counts: EventShortcutCounts;
-}): GlanceFact[] {
-  const summary = readiness?.summary;
-  const venue = briefing?.venue || event.venue;
-  const facts: GlanceFact[] = [
-    { tab: "briefing", label: "Venue", ...(venue ? { status: venue, tone: "idle" as const } : { status: "To be confirmed", tone: "attention" as const }) },
-    { tab: "registration", label: "Guests", status: briefing?.guestCount ? `${briefing.guestCount} expected` : "Not in the briefing yet", tone: "idle" },
-    { tab: "suppliers", label: "Suppliers", ...supplierArea(summary, quoteCount, quoteRequestCount) },
-    { tab: "coordinators", label: "Team", ...teamArea(summary) },
-    { tab: "billing", label: "Paid", ...paidFact(milestones, summary, counts.billing) },
-    { tab: "floorplans", label: "Floor plan", ...floorplanArea(activeDraft, draftCount) },
-  ];
-  if (!preEvent) {
-    facts.push({ tab: "live-ops", label: "Onsite", ...liveOpsArea(summary) }, { tab: "closure", label: "Post-event", ...closureArea(summary, openCheckCount, preEvent) });
-  }
-  return facts;
-}
-
-export type OverviewNextStep = {
-  title: string;
-  detail?: string;
-  href?: string;
-  tab?: DetailTab;
-  actionLabel: string;
-  /** The step is starting the event day itself: a button rather than a link. */
-  startEventDay?: boolean;
-};
-
-/**
- * The one thing to do next on this event, under the hero with the page's only filled button: start the event day
- * when it is here, then a finished event's close-out, then anything blocking, then the venue visit the floor plan
- * waits on, then the first item waiting on PMCM, and otherwise the first thing holding readiness back.
- */
-export function overviewNextStep({ eventDay, lines, visitBlocksFloorplan, pending }: {
-  eventDay: boolean;
-  lines: AttentionLine[];
-  visitBlocksFloorplan: boolean;
-  pending: PrismDefenseReadinessAction[];
-}): OverviewNextStep | null {
-  if (eventDay) return { title: "Event day is here", detail: "Start live operations when the team is on site.", actionLabel: "Start onsite", startEventDay: true };
-  const closeOut = lines.find((line) => line.id === "close-out");
-  if (closeOut) return { title: closeOut.text, detail: closeOut.detail, href: closeOut.href, actionLabel: "Start close-out" };
-  const blocker = lines.find((line) => line.severity === "critical");
-  if (blocker) return { title: blocker.text, detail: blocker.detail, href: blocker.href, actionLabel: "Open" };
-  const visit = lines.find((line) => line.id === "ocular-visit");
-  if (visit) return { title: visit.text, detail: "The official floor plan starts once the visit is done.", href: visit.href, actionLabel: "Schedule visit" };
-  if (visitBlocksFloorplan) {
-    return { title: "Schedule or waive the ocular visit", detail: "The official floor plan can't start until the venue visit is done or waived.", href: `#${OCULAR_VISIT_ANCHOR}`, actionLabel: "Go to the visit" };
-  }
-  const first = lines[0];
-  if (first) return { title: first.text, detail: first.detail, href: first.href, actionLabel: "Open" };
-  const action = pending.find((item) => isDetailTab(item.targetTab));
-  if (action && isDetailTab(action.targetTab)) return { title: action.label, detail: action.detail, tab: action.targetTab, actionLabel: "Open" };
-  return null;
-}
-
-const CLOSE_OUT_ACTION: PrismDefenseReadinessAction = {
-  key: "close-out",
-  label: "This event has ended — close it out",
-  detail: "Work through the post-event checks and deliverables, then archive the event.",
-  status: "attention",
-  targetTab: "closure",
-};
-
-/** A past event that is not archived is owed its close-out, so it is the one next step. */
-export function needsCloseOut(event: Pick<PrismEvent, "eventDate" | "archived">, todayKey: string): boolean {
-  return !event.archived && hasEventDatePassed(event.eventDate, todayKey);
-}
-
-/** After the event only money and wrap-up work remain; planning, supplier and team readiness are over. */
-const AFTER_EVENT_ACTION_KEYS = new Set(["billing", "closure"]);
-
-/** Once the event date has passed, the close-out leads and only post-event work stays on the list. */
-export function overviewNextActions(pending: PrismDefenseReadinessAction[], closeOut: boolean): PrismDefenseReadinessAction[] {
-  if (!closeOut) return pending;
-  return [CLOSE_OUT_ACTION, ...pending.filter((action) => AFTER_EVENT_ACTION_KEYS.has(action.key))];
-}
-
-/** Where the overview's own lines point: the venue-visit panel on this page. */
+/** Where the overview's own visit controls sit, for the ocular-visit step. */
 export const OCULAR_VISIT_ANCHOR = "overview-ocular-visit";
-
-/**
- * What waits on PMCM for this event, in one list: a finished event's close-out first, then a venue visit the client
- * asked for (the Inbox does not track visits), then the Inbox's own items with how long each has waited.
- */
-export function overviewNeedsYouLines({ event, attention, closeOut, visitRequested, todayKey }: {
-  event: Pick<PrismEvent, "id" | "clientName">;
-  attention?: PrismPmcmEventAttention | null;
-  closeOut: boolean;
-  visitRequested: boolean;
-  todayKey: string;
-}): AttentionLine[] {
-  const own: AttentionLine[] = [];
-  if (closeOut) own.push({ id: "close-out", severity: "warning", text: CLOSE_OUT_ACTION.label, detail: CLOSE_OUT_ACTION.detail, href: eventWorkspaceHref(event.id, "closure") });
-  if (visitRequested) own.push({ id: "ocular-visit", severity: "warning", text: `Schedule the venue visit ${event.clientName} asked for`, href: `#${OCULAR_VISIT_ANCHOR}` });
-  return [...own, ...attentionLines(attention?.top ?? [], todayKey)];
-}
-
-/** The readiness reasons shown before "+N more": enough to explain the score without repeating the area tiles. */
-const READINESS_REASONS = 4;
-
-function ReadinessReasons({ eventId, pending, onOpenTab }: { eventId: string; pending: PrismDefenseReadinessAction[]; onOpenTab: (tab: DetailTab) => void }) {
-  if (pending.length === 0) return null;
-  return (
-    <ul className="mt-4 grid gap-2 border-t border-border pt-3">
-      {pending.slice(0, READINESS_REASONS).map((action) => {
-        const tab = isDetailTab(action.targetTab) ? action.targetTab : null;
-        const body = (
-          <>
-            <span aria-hidden className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", ACTION_DOT[action.status])} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-medium text-foreground">{action.label}</span>
-              <span className="block text-[11px] leading-snug text-muted-foreground">{action.detail}</span>
-            </span>
-          </>
-        );
-        return (
-          <li key={action.key}>
-            {tab ? <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} className="flex items-start gap-2 rounded-md hover:bg-surface-raised">{body}</RouteLink> : <div className="flex items-start gap-2">{body}</div>}
-          </li>
-        );
-      })}
-      {pending.length > READINESS_REASONS ? <li className="pl-3.5 text-[11px] text-muted-foreground">+{pending.length - READINESS_REASONS} more</li> : null}
-    </ul>
-  );
-}
-
-function readinessTone(readiness: PrismDefenseReadiness | null): RingTone {
-  const score = readiness?.score ?? null;
-  if (score === null) return "primary";
-  if (score >= 80) return "success";
-  return readiness?.overallStatus === "blocked" ? "danger" : "attention";
-}
-
-function readinessCaption(readiness: PrismDefenseReadiness | null, pending: number) {
-  if (!readiness) return "Run a compliance check to score this event.";
-  if (pending === 0) return "Nothing is holding the score back.";
-  return pending === 1 ? "1 thing holds the score back." : `${pending} things hold the score back.`;
-}
-
-function ReadinessSection({ eventId, readiness, pending, busy, onRunCompliance, onOpenTab, className }: {
-  eventId: string;
-  readiness: PrismDefenseReadiness | null;
-  pending: PrismDefenseReadinessAction[];
-  busy: boolean;
-  onRunCompliance: () => void;
-  onOpenTab: (tab: DetailTab) => void;
-  className?: string;
-}) {
-  const score = readiness?.score ?? null;
-  // The check runs from the footer, so the title keeps its full width beside the count.
-  const footer = <Button size="sm" variant="ghost" disabled={busy} onClick={onRunCompliance} className="-ml-2 h-7 px-2 text-xs">Run compliance check</Button>;
-  return (
-    <PrismPanel id="overview-readiness" title="Readiness" icon={Gauge} aside={pending.length ? `${pending.length} to clear` : undefined} footer={footer} className={className}>
-      <div className="flex items-center gap-4">
-        <ProgressRing value={score} label={score === null ? "Readiness not scored yet" : `Readiness ${score}%`} tone={readinessTone(readiness)}>
-          <span className="text-lg font-semibold tabular-nums text-foreground">{score === null ? "—" : `${score}%`}</span>
-        </ProgressRing>
-        <div className="min-w-0">
-          {readiness ? <StatusBadge status={readiness.overallStatus} label={label(readiness.overallStatus)} /> : null}
-          <p className="mt-1.5 text-xs text-muted-foreground">{readinessCaption(readiness, pending.length)}</p>
-        </div>
-      </div>
-      <ReadinessReasons eventId={eventId} pending={pending} onOpenTab={onOpenTab} />
-    </PrismPanel>
-  );
-}
 
 /** Event day starts tomorrow or has arrived, in Philippine calendar days. */
 export function isEventDayClose(eventDate: string, now = new Date()): boolean {
@@ -281,9 +31,207 @@ export function isEventDayClose(eventDate: string, now = new Date()): boolean {
   return day <= tomorrow;
 }
 
-function GuestCode({ code }: { code?: string | null }) {
+/**
+ * The event's date has passed but nobody recorded its end, so it is still in an earlier stage on paper: it is owed its
+ * close-out, which the overview asks for before anything else.
+ */
+export function needsCloseOut(event: Pick<PrismEvent, "eventDate" | "archived" | "actualEndedAt">, stage: PrismLifecycleStage, todayKey: string): boolean {
+  if (event.archived || event.actualEndedAt || stage === "event_day" || stage === "closure_archive") return false;
+  return hasEventDatePassed(event.eventDate, todayKey);
+}
+
+function CloseOutPrompt({ eventId, onOpenTab }: { eventId: string; onOpenTab: (tab: DetailTab) => void }) {
+  return (
+    <section aria-labelledby="overview-close-out" className="flex flex-wrap items-center gap-3 rounded-2xl border border-attention/30 bg-attention-soft px-5 py-4 max-sm:px-4">
+      <OverlayIcon icon={Archive} tone="warning" className="size-9 rounded-lg bg-card [&>svg]:size-4" />
+      <div className="min-w-0 flex-1">
+        <h2 id="overview-close-out" className="text-sm font-semibold text-foreground">The event date has passed</h2>
+        <p className="text-xs text-muted-foreground">Record when it ended to start the close-out.</p>
+      </div>
+      <RouteLink href={eventWorkspaceHref(eventId, "closure")} onNavigate={() => onOpenTab("closure")} className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
+        Start close-out
+      </RouteLink>
+    </section>
+  );
+}
+
+/** Lines shown before "Open in Inbox". */
+const ALSO_WAITING_SHOWN = 5;
+
+/** What else the Inbox has waiting on this event, such as a payment the client reported or a coordinator to confirm. */
+function AlsoWaiting({ glance }: { glance?: EventOverviewGlance }) {
+  const attention = glance?.attention;
+  if (!attention || attention.top.length === 0) return null;
+  const lines = attentionLines(attention.top, glance.todayKey).slice(0, ALSO_WAITING_SHOWN);
+  return (
+    <section aria-labelledby="overview-also-waiting" className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
+      <div className="flex items-baseline gap-3">
+        <h2 id="overview-also-waiting" className="text-base font-semibold text-foreground">Also waiting on you</h2>
+        <span className="text-xs text-muted-foreground">{attention.total}</span>
+        <Link href="/dashboard" className="ml-auto text-xs font-medium text-primary hover:underline">Open in Inbox</Link>
+      </div>
+      <div className="mt-3"><AttentionList lines={lines} more={attention.total - lines.length} link={Link} /></div>
+    </section>
+  );
+}
+
+function isDetailTab(value: string): value is DetailTab {
+  return Object.hasOwn(EVENT_TAB_ROUTES, value);
+}
+
+const STEP_ICON: Record<string, LucideIcon> = {
+  briefing: ClipboardList, "ocular-visit": MapPin, "supplier-quotes": Send, proposal: FilePen, "client-approval": ThumbsUp, "proposal-approved": ThumbsUp,
+  "conforme-sent": FileSignature, "client-signature": Hourglass, downpayment: ReceiptText, billing: Wallet, suppliers: Truck, coordinators: UsersRound,
+  floorplan: Map, "run-sheet": ListChecks, "guest-roster": Ticket, issues: TriangleAlert, tasks: ListChecks, "check-in": ScanLine,
+  logistics: PackageCheck, documents: Package, feedback: Star, requested_files: Files,
+};
+
+const STEP_ACTION: Record<string, string> = {
+  briefing: "Open briefing", "ocular-visit": "Schedule or waive", "supplier-quotes": "Request quotes", proposal: "Open proposal", "client-approval": "Open proposal",
+  "conforme-sent": "Prepare conforme", "client-signature": "Open conforme", billing: "Open billing", suppliers: "Open suppliers", coordinators: "Assign team",
+  floorplan: "Open floor plan", "run-sheet": "Build run sheet", "guest-roster": "Import guests", issues: "Open live desk", tasks: "Open tasks",
+  logistics: "Record returns", documents: "Open deliverables", feedback: "Open feedback",
+};
+
+const STATUS_TONE: Record<PrismStageChecklistStatus, OverlayTone> = { done: "success", todo: "warning", late: "danger", waiting: "info", later: "neutral" };
+
+/** What moves the event to its next stage, said under its checklist. */
+const MOVES_ON: Record<PrismLifecycleStage, ReactNode> = {
+  inquiry: <>Moves on when you <b className="text-foreground">accept the inquiry</b>.</>,
+  briefing_proposal: <>Moves on when the client <b className="text-foreground">approves the proposal</b>.</>,
+  conforme: <>Moves on when the client <b className="text-foreground">signs</b>: the full portal opens.</>,
+  planning: <>Moves on <b className="text-foreground">on the event day</b>: the live desk opens.</>,
+  event_day: <>Moves on when you <b className="text-foreground">record the actual end</b>.</>,
+  closure_archive: <>Archive opens when <b className="text-foreground">every gate passes</b>.</>,
+};
+
+const CHECKLIST_TITLE: Record<PrismLifecycleStage, string> = {
+  inquiry: "Before you decide",
+  briefing_proposal: "To get the proposal approved",
+  conforme: "To get the conforme signed",
+  planning: "Before onsite",
+  event_day: "Right now",
+  closure_archive: "To archive",
+};
+
+const shortDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Manila" }) : undefined);
+
+/** Under each stage on the track: when it finished, how far the current one is, or when it starts. */
+export function stageNotes(stage: PrismLifecycleStage, readiness: PrismDefenseReadiness | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
+  const track = readiness?.track;
+  const checklist = readiness?.checklist ?? [];
+  const done = checklist.filter((item) => item.status === "done").length;
+  const progress = checklist.length ? (stage === "closure_archive" ? `${done} of ${checklist.length} gates` : `${done} of ${checklist.length} done`) : undefined;
+  const accepted = shortDay(track?.acceptedAt);
+  const approved = shortDay(track?.proposalApprovedAt);
+  const signed = shortDay(track?.conformeSignedAt);
+  const ended = shortDay(track?.endedAt);
+  const notes: Partial<Record<PrismLifecycleStage, string>> = {
+    inquiry: accepted ? `Accepted ${accepted}` : undefined,
+    briefing_proposal: approved ? `Approved ${approved}` : undefined,
+    conforme: signed ? `Signed ${signed}` : undefined,
+    event_day: ended ? `Ended ${ended}` : shortDay(eventDate),
+  };
+  if (stage === "planning" || stage === "closure_archive") notes.planning = stage === "planning" ? progress : "Done";
+  notes[stage] = stage === "event_day" ? "Now" : progress ?? notes[stage];
+  return notes;
+}
+
+function StepRow({ item, eventId, primary, onOpenTab, onOpenConforme, onRemindConforme }: {
+  item: PrismStageChecklistItem;
+  eventId: string;
+  primary: boolean;
+  onOpenTab: (tab: DetailTab) => void;
+  onOpenConforme?: () => void;
+  onRemindConforme?: () => void;
+}) {
+  const icon = STEP_ICON[item.key] ?? CircleDot;
+  const tab = isDetailTab(item.targetTab) ? item.targetTab : null;
+  const actionable = item.status === "todo" || item.status === "late";
+  const actionClass = cx(
+    "inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-semibold transition-colors",
+    primary ? "bg-primary text-primary-foreground hover:opacity-90" : "border border-border bg-card text-foreground hover:bg-muted",
+  );
+  const actionLabel = STEP_ACTION[item.key] ?? "Open";
+  let action: ReactNode = null;
+  if (item.key === "client-signature" && (item.status === "waiting" || item.status === "late") && onRemindConforme) {
+    action = (
+      <>
+        {onOpenConforme ? <button type="button" onClick={onOpenConforme} className="h-8 shrink-0 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-muted">Open</button> : null}
+        <button type="button" onClick={onRemindConforme} className={cx(actionClass, item.status === "late" && "border-primary bg-primary text-primary-foreground hover:bg-primary")}>Remind client</button>
+      </>
+    );
+  } else if (actionable && (item.key === "conforme-sent" || item.key === "client-signature") && onOpenConforme) {
+    action = <button type="button" onClick={onOpenConforme} className={actionClass}>{actionLabel}</button>;
+  } else if (actionable && item.key === "ocular-visit") {
+    action = <a href={`#${OCULAR_VISIT_ANCHOR}`} className={actionClass}>{actionLabel}</a>;
+  } else if (actionable && tab && tab !== "overview") {
+    action = <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} className={actionClass}>{actionLabel}</RouteLink>;
+  }
+  const trailing = item.status === "done"
+    ? <CircleCheck aria-label="Done" className="size-5 shrink-0 text-success" />
+    : !action && tab && tab !== "overview"
+      ? <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} aria-label={`Open ${item.label}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><ChevronRight aria-hidden className="size-4" /></RouteLink>
+      : null;
+  return (
+    <li className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
+      <OverlayIcon icon={icon} tone={STATUS_TONE[item.status]} className="size-9 rounded-lg [&>svg]:size-4" />
+      <div className="min-w-0 flex-1">
+        <p className={cx("truncate text-sm font-semibold", item.status === "later" ? "text-muted-foreground" : "text-foreground")}>{item.label}</p>
+        <p className={cx("truncate text-xs", item.status === "late" ? "font-semibold text-danger" : "text-muted-foreground")}>{item.detail}</p>
+      </div>
+      {action}
+      {trailing}
+    </li>
+  );
+}
+
+function StageChecklist({ event, stage, readiness, busy, canStartEventDay, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme }: {
+  event: PrismEvent;
+  stage: PrismLifecycleStage;
+  readiness: PrismDefenseReadiness | null;
+  busy: boolean;
+  canStartEventDay: boolean;
+  onStartEventDay: () => void;
+  onRunCompliance: () => void;
+  onOpenTab: (tab: DetailTab) => void;
+  onOpenConforme?: () => void;
+  onRemindConforme?: () => void;
+}) {
+  const items = readiness?.checklist ?? [];
+  const done = items.filter((item) => item.status === "done").length;
+  const firstAction = items.findIndex((item) => item.status === "late" || item.status === "todo");
+  const footerButton = "inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted";
+  let footerAction: ReactNode = null;
+  if (stage === "planning" && canStartEventDay && isEventDayClose(event.eventDate)) {
+    footerAction = <button type="button" disabled={busy} onClick={onStartEventDay} className={cx(footerButton, "border-primary bg-primary text-primary-foreground hover:bg-primary")}>Start onsite</button>;
+  } else if (stage === "event_day" || stage === "closure_archive") {
+    footerAction = <RouteLink href={eventWorkspaceHref(event.id, "closure")} onNavigate={() => onOpenTab("closure")} className={footerButton}>{stage === "event_day" ? "Record the end" : "Open close-out"}</RouteLink>;
+  }
+  return (
+    <section aria-labelledby="overview-stage-checklist" className="flex flex-col rounded-2xl border border-border bg-card">
+      <div className="flex items-baseline gap-3 px-5 pt-4 max-sm:px-4">
+        <h2 id="overview-stage-checklist" className="text-base font-semibold text-foreground">{CHECKLIST_TITLE[stage]}</h2>
+        <span className="ml-auto text-xs text-muted-foreground">{items.length ? `${done} of ${items.length} ${stage === "closure_archive" ? "gates" : "done"}` : ""}</span>
+        <button type="button" disabled={busy} onClick={onRunCompliance} className="text-xs font-medium text-primary hover:underline disabled:opacity-50">Check again</button>
+      </div>
+      {readiness === null ? <p className="px-5 py-4 text-sm text-muted-foreground max-sm:px-4">Checking where this event stands…</p> : null}
+      {readiness && items.length === 0 ? <p className="flex items-center gap-2 px-5 py-4 text-sm text-muted-foreground max-sm:px-4"><Check aria-hidden className="size-4 text-success" />Nothing left in this stage.</p> : null}
+      {items.length > 0 ? (
+        <ul className="px-5 max-sm:px-4">
+          {items.map((item, index) => <StepRow key={item.key} item={item} eventId={event.id} primary={index === firstAction} onOpenTab={onOpenTab} onOpenConforme={onOpenConforme} onRemindConforme={onRemindConforme} />)}
+        </ul>
+      ) : null}
+      <div className="mt-auto flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-border bg-background/60 px-5 py-3 max-sm:px-4">
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOVES_ON[stage]}</p>
+        {footerAction}
+      </div>
+    </section>
+  );
+}
+
+function GuestCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
-  if (!code) return <span className="font-normal text-ink-foreground/70">Generated after setup</span>;
   return (
     <button
       type="button"
@@ -293,94 +241,160 @@ function GuestCode({ code }: { code?: string | null }) {
           window.setTimeout(() => setCopied(false), 1500);
         });
       }}
-      className="inline-flex items-center gap-1.5 font-mono text-sm font-semibold text-ink-foreground hover:underline"
+      className="inline-flex items-center gap-1 font-mono font-semibold text-foreground hover:underline"
       aria-label={`Copy guest code ${code}`}
     >
       {code}
-      {copied ? <Check className="size-3.5 text-success" aria-hidden /> : <Copy className="size-3.5 text-ink-foreground/60" aria-hidden />}
+      {copied ? <Check className="size-3.5 text-success" aria-hidden /> : <Copy className="size-3.5 text-muted-foreground" aria-hidden />}
     </button>
   );
 }
 
+/** The big figure at the header's right: days to go, live, or how many close gates passed. */
+function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, readiness: PrismDefenseReadiness | null, todayKey: string) {
+  if (stage === "event_day") return { value: "Live", label: "today" };
+  if (stage === "closure_archive") {
+    const items = readiness?.checklist ?? [];
+    return items.length ? { value: `${items.filter((item) => item.status === "done").length} of ${items.length}`, label: "close gates passed" } : undefined;
+  }
+  const countdown = eventCountdown(event.eventDate, todayKey);
+  if (!countdown || countdown.days < 0) return undefined;
+  if (countdown.days === 0) return { value: "Today", label: "event day" };
+  return { value: `${countdown.days} ${countdown.days === 1 ? "day" : "days"}`, label: "until the event" };
+}
+
+export type PortalInvitationAction = { busy: boolean; onResend: () => void; feedback?: { tone: "success" | "error" | string; text: string } | null };
+
+function OverviewHeader({ event, stage, readiness, briefing, glance, coverUrl, todayKey, invitation }: {
+  event: PrismEvent;
+  stage: PrismLifecycleStage;
+  readiness: PrismDefenseReadiness | null;
+  briefing?: Pick<PrismBriefing, "venue" | "guestCount"> | null;
+  glance?: EventOverviewGlance;
+  coverUrl?: string;
+  todayKey: string;
+  invitation?: PortalInvitationAction;
+}) {
+  const date = new Date(`${event.eventDate.slice(0, 10)}T00:00:00+08:00`);
+  const venue = briefing?.venue || event.venue || "Venue to be confirmed";
+  const figure = headerFigure(event, stage, readiness, todayKey);
+  const activity = glance?.clientActivity ? clientActivityLine(event.clientName, glance.clientActivity, todayKey) : null;
+  return (
+    <header>
+      <div className="h-28 overflow-hidden rounded-2xl max-sm:h-24"><EventCover eventType={event.eventType} imageUrl={coverUrl} className="h-full" /></div>
+      <div className="flex items-start gap-4 px-5 max-sm:px-1">
+        <span className="relative z-10 -mt-8 grid size-16 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-md ring-1 ring-black/5 max-sm:size-14">
+          <span className="leading-none">
+            <span className="block text-[11px] font-bold text-primary">{date.toLocaleString("en-US", { month: "short", timeZone: "Asia/Manila" }).toUpperCase()}</span>
+            <span className="mt-0.5 block font-heading text-2xl font-bold text-foreground">{date.toLocaleString("en-US", { day: "numeric", timeZone: "Asia/Manila" })}</span>
+          </span>
+        </span>
+        <div className="min-w-0 flex-1 pt-3">
+          <h1 className="truncate font-heading text-2xl font-bold tracking-tight text-foreground max-sm:text-xl">{event.eventName}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{event.clientName} · {formatPortalDate(event.eventDate)} · {venue}{briefing?.guestCount ? ` · ${briefing.guestCount} guests` : ""}</p>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span>Client portal <b className="font-semibold text-foreground">{label(event.clientPortalStatus).toLowerCase()}</b></span>
+            {activity ? <span className={activity.quiet ? "font-medium text-attention" : undefined}>{activity.text}</span> : null}
+            {invitation ? <button type="button" disabled={invitation.busy} onClick={invitation.onResend} className="font-semibold text-primary hover:underline disabled:opacity-50">{invitation.busy ? "Sending…" : "Resend invitation"}</button> : null}
+            {invitation?.feedback ? <span role="status" className={invitation.feedback.tone === "error" ? "text-danger" : "text-success"}>{invitation.feedback.text}</span> : null}
+            {event.guestAccessCode ? <span className="inline-flex items-center gap-1.5">Guest code <GuestCode code={event.guestAccessCode} /></span> : null}
+          </p>
+        </div>
+        {figure ? (
+          <div className="shrink-0 pt-3 text-right max-sm:hidden">
+            <p className="font-heading text-2xl font-bold leading-none text-foreground">{figure.value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{figure.label}</p>
+          </div>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+/** What the client has paid against the current milestones, and what is due next. */
+function MoneyCard({ eventId, milestones, onOpenTab }: { eventId: string; milestones: PrismPaymentMilestone[]; onOpenTab: (tab: DetailTab) => void }) {
+  const current = milestones.filter((milestone) => !milestone.supersededAt);
+  const total = current.reduce((sum, milestone) => sum + milestone.amount, 0);
+  if (total <= 0) return null;
+  const paid = current.reduce((sum, milestone) => sum + milestone.amountPaid, 0);
+  const next = current.filter((milestone) => milestone.remainingBalance > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+  return (
+    <section aria-labelledby="overview-money" className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
+      <div className="flex items-center gap-3">
+        <OverlayIcon icon={Banknote} tone="success" className="size-9 rounded-lg [&>svg]:size-4" />
+        <h2 id="overview-money" className="text-base font-semibold text-foreground">Money</h2>
+        <RouteLink href={eventWorkspaceHref(eventId, "billing")} onNavigate={() => onOpenTab("billing")} className="ml-auto text-xs font-medium text-primary hover:underline">Billing</RouteLink>
+      </div>
+      <p className="mt-3 font-heading text-2xl font-bold tabular-nums text-foreground">{formatPeso(paid)} <span className="text-sm font-normal text-muted-foreground">of {formatPeso(total)} paid</span></p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, (paid / total) * 100)}%` }} /></div>
+      <p className="mt-2 text-xs text-muted-foreground">{next ? `${next.label} ${formatPeso(next.remainingBalance)} due ${formatPortalDate(next.dueDate)}` : "Paid in full"}</p>
+    </section>
+  );
+}
+
+/**
+ * One event at a glance, the same at every lifecycle stage: what it is and when, where it stands on the six-stage
+ * track, the steps that finish this stage (each opening the page that owns it) and what moves it on, then money and
+ * what is dated next. It replaces four lists of the same work: the next step, Needs you, Readiness and At a glance.
+ */
 export function EventWorkspaceOverview({
-  event,
-  readiness,
-  drafts,
-  activeDraft,
-  quoteRequestCount,
-  quoteCount,
-  openCheckCount,
-  canStartEventDay,
-  busy,
-  onStartEventDay,
-  onRunCompliance,
-  onOpenTab,
-  ocularVisit,
-  visitRequested = false,
-  briefing,
-  milestones,
-  glance,
-  coverUrl,
+  event, readiness, canStartEventDay, busy, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme, invitation, followUp, ocularVisit, briefing, milestones, glance, coverUrl,
 }: {
   event: PrismEvent;
   readiness: PrismDefenseReadiness | null;
-  drafts: PrismFloorPlanDraft[];
-  activeDraft?: PrismFloorPlanDraft;
-  quoteRequestCount: number;
-  quoteCount: number;
-  openCheckCount: number;
   canStartEventDay: boolean;
   busy: boolean;
   onStartEventDay: () => void;
   onRunCompliance: () => void;
   onOpenTab: (tab: DetailTab) => void;
-  /** Ocular visit status and its collapsed controls; rendered under Readiness. */
+  /** Opens the conforme for this event's inquiry, for the conforme steps. */
+  onOpenConforme?: () => void;
+  /** Sends the client a reminder to sign the conforme. */
+  onRemindConforme?: () => void;
+  /** Re-sends the client's portal invitation while they have not opened it. */
+  invitation?: PortalInvitationAction;
+  /** Stage work that has its own controls, such as the conforme's follow-up drafts. */
+  followUp?: ReactNode;
+  /** The venue visit's controls while it is open; the visit step points here. */
   ocularVisit?: ReactNode;
-  /** The client asked for a venue visit that is not scheduled yet. */
-  visitRequested?: boolean;
-  /** The client's briefing, for the venue and guest count. */
   briefing?: Pick<PrismBriefing, "venue" | "guestCount"> | null;
-  /** The current payment milestones, for what the client has paid so far. */
   milestones?: PrismPaymentMilestone[];
-  /** The reads beside the workspace: Inbox items, client activity, dated work and the area counts. */
   glance?: EventOverviewGlance;
   coverUrl?: string;
 }) {
-  const todayKey = glance?.todayKey ?? manilaDateKey();
-  const closeOut = needsCloseOut(event, prismCalendarDateKey());
-  const pending = (readiness?.nextActions ?? []).filter((action) => action.status !== "done");
-  const reasons = closeOut ? overviewNextActions(pending, true).slice(1) : pending;
-  const stage = derivePrismLifecycleStage(event);
-  const facts = overviewGlanceFacts({ event, briefing, milestones, readiness, activeDraft, draftCount: drafts.length, quoteCount, quoteRequestCount, openCheckCount, preEvent: isBeforePrismEventDay(stage), counts: glance?.shortcuts ?? {} });
-  const eventDay = canStartEventDay && isEventDayClose(event.eventDate) && !closeOut;
-  const lines = overviewNeedsYouLines({ event, attention: glance?.attention, closeOut, visitRequested, todayKey });
-  const nextStep = overviewNextStep({ eventDay, lines, visitBlocksFloorplan: Boolean(ocularVisit) && !activeDraft, pending: reasons });
-  const heroFacts = [
-    { label: "Client portal", value: label(event.clientPortalStatus) },
-    { label: "Guest code", value: <GuestCode code={event.guestAccessCode} /> },
-  ];
-
+  const todayKey = glance?.todayKey ?? prismCalendarDateKey();
+  const stage = readiness?.lifecycleStage ?? derivePrismLifecycleStage(event);
+  const items = readiness?.checklist ?? [];
+  const progress = items.length ? items.filter((item) => item.status === "done").length / items.length : 0;
   return (
     <div className="space-y-4">
-      <EventOverviewHero event={event} coverUrl={coverUrl} clientActivity={glance?.clientActivity} todayKey={todayKey} facts={heroFacts} />
-
-      {nextStep ? <OverviewNextStepBar step={nextStep} eventId={event.id} busy={busy} onStartEventDay={onStartEventDay} onOpenTab={onOpenTab} /> : null}
-
-      {/* Needs you and Readiness side by side at one height; the venue visit sits under them while it is open. */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="min-w-0">
-          <OverviewNeedsYou lines={lines} loading={glance !== undefined && glance.attention === undefined} />
+      <OverviewHeader event={event} stage={stage} readiness={readiness} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
+      <StageTimeline stage={stage} progress={progress} notes={stageNotes(stage, readiness, event.eventDate)} />
+      {needsCloseOut(event, stage, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-4">
+        <StageChecklist
+          event={event}
+          stage={stage}
+          readiness={readiness}
+          busy={busy}
+          canStartEventDay={canStartEventDay}
+          onStartEventDay={onStartEventDay}
+          onRunCompliance={onRunCompliance}
+          onOpenTab={onOpenTab}
+          onOpenConforme={onOpenConforme}
+          onRemindConforme={onRemindConforme}
+        />
+        <AlsoWaiting glance={glance} />
         </div>
-        <ReadinessSection eventId={event.id} readiness={readiness} pending={reasons} busy={busy} onRunCompliance={onRunCompliance} onOpenTab={onOpenTab} />
+        <div className="grid min-w-0 gap-4">
+          {milestones ? <MoneyCard eventId={event.id} milestones={milestones} onOpenTab={onOpenTab} /> : null}
+          <OverviewComingUp eventId={event.id} items={glance?.comingUp} todayKey={todayKey} />
+        </div>
       </div>
+      {followUp}
       {ocularVisit ? <div id={OCULAR_VISIT_ANCHOR} className="scroll-mt-20">{ocularVisit}</div> : null}
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <OverviewComingUp eventId={event.id} items={glance?.comingUp} todayKey={todayKey} />
-        <div className="min-w-0 lg:col-span-2">
-          <OverviewAtAGlance eventId={event.id} facts={facts} onOpenTab={onOpenTab} />
-        </div>
-      </div>
     </div>
   );
 }
+

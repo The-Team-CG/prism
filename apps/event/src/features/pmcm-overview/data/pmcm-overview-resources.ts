@@ -18,11 +18,6 @@ export const pmcmEventAttention = defineResource({
   fetch: (_actor: "signed-in") => eventApi.pmcm.eventAttention(),
 });
 
-export const pmcmEventSummaries = defineResource({
-  name: "pmcm.event-summaries",
-  fetch: (_actor: "signed-in") => eventApi.pmcm.eventSummaries(),
-});
-
 /** Open and overdue file requirements per event, for the Files event list. Covers the events still in play. */
 export const pmcmFileSummaries = defineResource({
   name: "pmcm.file-summaries",
@@ -35,11 +30,17 @@ export const pmcmCalendar = defineResource({
   fetch: (window: PmcmCalendarQuery) => eventApi.pmcm.calendar(window),
 });
 
-/** Everything the Inbox has waiting on one event, for that event's overview. */
+/** What the Inbox has waiting on one event, for that event's overview. */
 export const pmcmOneEventAttention = defineResource({
   name: "pmcm.event-attention.one",
   staleMs: 15_000,
   fetch: (eventId: string) => eventApi.pmcm.eventAttention(eventId),
+});
+
+/** Per-event money and message counts across the events in play, for the Events list. */
+export const pmcmEventSummaries = defineResource({
+  name: "pmcm.event-summaries",
+  fetch: (_actor: "signed-in") => eventApi.pmcm.eventSummaries(),
 });
 
 /** When the event's client last signed in and the notices about the event they have not opened. */
