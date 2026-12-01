@@ -6,7 +6,7 @@ import {
   Package, PackageCheck, ReceiptText, ScanLine, Send, Star, ThumbsUp, Ticket, TriangleAlert, Truck, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import {
-  derivePrismLifecycleStage, hasEventDatePassed, prismCalendarDateKey, type PrismBriefing, type PrismDefenseReadiness, type PrismEvent,
+  derivePrismLifecycleStage, isPrismCloseOutOwed, prismCalendarDateKey, type PrismBriefing, type PrismDefenseReadiness, type PrismEvent,
   type PrismLifecycleStage, type PrismPaymentMilestone, type PrismStageChecklistItem, type PrismStageChecklistStatus,
 } from "@prism/types";
 import Link from "next/link";
@@ -29,15 +29,6 @@ export function isEventDayClose(eventDate: string, now = new Date()): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   const tomorrow = manilaDateKey(new Date(now.getTime() + 24 * 60 * 60 * 1000));
   return day <= tomorrow;
-}
-
-/**
- * The event's date has passed but nobody recorded its end, so it is still in an earlier stage on paper: it is owed its
- * close-out, which the overview asks for before anything else.
- */
-export function needsCloseOut(event: Pick<PrismEvent, "eventDate" | "archived" | "actualEndedAt">, stage: PrismLifecycleStage, todayKey: string): boolean {
-  if (event.archived || event.actualEndedAt || stage === "event_day" || stage === "closure_archive") return false;
-  return hasEventDatePassed(event.eventDate, todayKey);
 }
 
 function CloseOutPrompt({ eventId, onOpenTab }: { eventId: string; onOpenTab: (tab: DetailTab) => void }) {
@@ -370,7 +361,7 @@ export function EventWorkspaceOverview({
     <div className="space-y-4">
       <OverviewHeader event={event} stage={stage} readiness={readiness} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
       <StageTimeline stage={stage} progress={progress} notes={stageNotes(stage, readiness, event.eventDate)} />
-      {needsCloseOut(event, stage, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
+      {isPrismCloseOutOwed(event, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 gap-4">
         <StageChecklist

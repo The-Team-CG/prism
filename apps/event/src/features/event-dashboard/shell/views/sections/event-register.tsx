@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Archive, CalendarDays, ChevronRight, CircleCheck, CircleDot, Clock3, FilePen, FileSignature, FileText, ListChecks, MessageSquareText, Radio, Search, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cx, useListFilter, RouteLink } from "@/features/pmcm-kit";
-import { PRISM_LIFECYCLE_STAGE_LABELS, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
+import { PRISM_LIFECYCLE_STAGE_LABELS, isPrismCloseOutOwed, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { EventCover, eventCountdown } from "@prism/ui/event-cards";
@@ -165,7 +165,9 @@ function ActivityCounts({ activity }: { activity?: EventActivity }) {
   );
 }
 
-function EventSignal({ attention, loaded, todayKey }: { attention?: PrismPmcmEventAttention; loaded: boolean; todayKey: string }) {
+function EventSignal({ event, attention, loaded, todayKey }: { event: PrismEvent; attention?: PrismPmcmEventAttention; loaded: boolean; todayKey: string }) {
+  // A past date with no recorded end outranks everything: the event is owed its close-out.
+  if (isPrismCloseOutOwed(event, todayKey)) return <span className="flex items-center gap-1.5 text-xs font-semibold text-danger"><Archive aria-hidden className="size-3.5 shrink-0" />Date passed · start the close-out</span>;
   if (!loaded) return null;
   if (!attention || !needsPmcm(attention)) {
     return <span className="flex items-center gap-1.5 text-xs font-semibold text-success"><CircleCheck aria-hidden className="size-3.5" />On track</span>;
@@ -214,14 +216,14 @@ function EventRow({ event, data, todayKey, muted, onOpenEvent }: { event: PrismE
         </RouteLink>
         <span className="block truncate text-xs text-muted-foreground">{[event.clientName, event.venue].filter(Boolean).join(" · ")}</span>
         <span className="block truncate text-xs text-muted-foreground sm:hidden">{formatPortalDate(event.eventDate)} · {when}</span>
-        <span className="mt-1 hidden gap-3 max-lg:flex max-lg:flex-wrap max-lg:items-center"><EventSignal attention={data.attention?.get(event.id)} loaded={data.attention !== undefined} todayKey={todayKey} /><ActivityCounts activity={data.activity?.get(event.id)} /></span>
+        <span className="mt-1 hidden gap-3 max-lg:flex max-lg:flex-wrap max-lg:items-center"><EventSignal event={event} attention={data.attention?.get(event.id)} loaded={data.attention !== undefined} todayKey={todayKey} /><ActivityCounts activity={data.activity?.get(event.id)} /></span>
       </span>
       <span className="min-w-0 max-sm:hidden">
         <span className="block text-sm font-medium text-foreground">{formatPortalDate(event.eventDate)}</span>
         <span className="block text-xs text-muted-foreground">{when}</span>
       </span>
       <span className="max-lg:hidden"><PaidCell money={data.money?.get(event.id)} /></span>
-      <span className="grid min-w-0 gap-1 max-lg:hidden"><EventSignal attention={data.attention?.get(event.id)} loaded={data.attention !== undefined} todayKey={todayKey} /><ActivityCounts activity={data.activity?.get(event.id)} /></span>
+      <span className="grid min-w-0 gap-1 max-lg:hidden"><EventSignal event={event} attention={data.attention?.get(event.id)} loaded={data.attention !== undefined} todayKey={todayKey} /><ActivityCounts activity={data.activity?.get(event.id)} /></span>
       <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
     </li>
   );

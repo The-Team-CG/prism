@@ -1,3 +1,4 @@
+import { calendarDayNumber } from "./coordinator-focus.js";
 /** PMCM's event flow (UAT 4.1): the briefing and proposal come before the conforme, and planning follows it. */
 export const PRISM_LIFECYCLE_STAGES = [
   "inquiry",
@@ -74,6 +75,16 @@ export function derivePrismLifecycleStage(event: PrismLifecycleStageFacts): Pris
  */
 export function isPrismEventDateConfirmed(event: Pick<PrismLifecycleStageFacts, "status">): boolean {
   return event.status !== "date_to_be_confirmed";
+}
+
+/**
+ * The event date has passed but nobody recorded the event's end, so it is still in an earlier stage on paper and is
+ * owed its close-out. Every portal uses this one rule, so an event never reads as two different stages.
+ */
+export function isPrismCloseOutOwed(event: PrismLifecycleStageFacts & { eventDate: string }, todayKey: string): boolean {
+  const stage = derivePrismLifecycleStage(event);
+  if (stage === "event_day" || stage === "closure_archive") return false;
+  return calendarDayNumber(todayKey) - calendarDayNumber(event.eventDate) > 0;
 }
 
 export function isBeforePrismEventDay(stage: PrismLifecycleStage): boolean {

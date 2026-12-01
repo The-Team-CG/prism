@@ -30,16 +30,17 @@ const shortDay = (value: string) => new Date(value.length === 10 ? `${value}T00:
  * The seven steps with what is done, the current one, and a short note under each: when a finished step happened,
  * how much is left in the current one, and when the event day is.
  */
-export function clientJourney({ event, briefingAt, proposalAt, conformeAt, leftForYou }: {
+export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conformeAt, leftForYou }: {
   event: Parameters<typeof derivePrismLifecycleStage>[0] & Pick<PrismEvent, "eventDate">;
-  /** When the client sent the briefing: null before they have, empty when the time was not kept. */
-  briefingAt: string | null;
+  hasBriefing: boolean;
+  /** When the client sent the briefing, when that was kept. */
+  briefingAt?: string | null;
   proposalAt: string | null;
   conformeAt: string | null;
   /** What the client still owes on this event, for the current step's note. */
   leftForYou: number;
 }): JourneyStep[] {
-  const current = JOURNEY.findIndex((step) => step.id === journeyPosition(derivePrismLifecycleStage(event), briefingAt !== null));
+  const current = JOURNEY.findIndex((step) => step.id === journeyPosition(derivePrismLifecycleStage(event), hasBriefing));
   const done: Partial<Record<JourneyStepId, string | undefined>> = {
     briefing: briefingAt ? shortDay(briefingAt) : undefined,
     proposal: proposalAt ? `Approved ${shortDay(proposalAt)}` : undefined,

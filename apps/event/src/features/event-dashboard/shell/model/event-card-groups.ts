@@ -1,4 +1,4 @@
-import { derivePrismLifecycleStage, type PrismCommandInboxItem, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
+import { derivePrismLifecycleStage, isPrismCloseOutOwed, type PrismCommandInboxItem, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
 import type { AttentionLine } from "@prism/ui/event-cards";
 import { daysUntil, manilaCalendarKey } from "@prism/ui/format-date";
 
@@ -25,21 +25,14 @@ export function isFinishedEvent(event: PrismEvent): boolean {
   return event.archived || /^cancelled$/i.test(event.status);
 }
 
-/**
- * Where an event sits on the Events page. A pre-conforme record counts with briefing and proposal; an event still
- * open after its date is owed its close-out, so it counts as post-event.
- */
-export function eventWorkStage(event: PrismEvent, todayKey: string): PrismLifecycleStage {
+/** Where an event sits on the Events page: its lifecycle stage, with a pre-conforme record counted under briefing and proposal. */
+export function eventWorkStage(event: PrismEvent): PrismLifecycleStage {
   const stage = derivePrismLifecycleStage(event);
-  if (stage !== "event_day" && stage !== "closure_archive") {
-    const days = daysUntil(event.eventDate.slice(0, 10), todayKey);
-    if (days !== null && days < 0) return "closure_archive";
-  }
   return stage === "inquiry" ? "briefing_proposal" : stage;
 }
 
-function urgency(attention: PrismPmcmEventAttention | undefined): number {
-  if (attention?.counts.critical) return 0;
+function urgency(event: PrismEvent, attention: PrismPmcmEventAttention | undefined, todayKey: string): number {
+  if (attention?.counts.critical || isPrismCloseOutOwed(event, todayKey)) return 0;
   return needsPmcm(attention) ? 1 : 2;
 }
 
@@ -64,7 +57,7 @@ export function planEventStages(events: PrismEvent[], todayKey: string, attentio
       finished.push(event);
       continue;
     }
-    const stage = eventWorkStage(event, todayKey);
+    const stage = eventWorkStage(event);
     byStage.set(stage, [...(byStage.get(stage) ?? []), event]);
   }
   const counts = Object.fromEntries(EVENT_WORK_STAGES.map((stage) => [stage, byStage.get(stage)?.length ?? 0])) as Record<PrismLifecycleStage, number>;
@@ -72,7 +65,7 @@ export function planEventStages(events: PrismEvent[], todayKey: string, attentio
     const list = byStage.get(stage);
     if (!list?.length) return [];
     const after = stage === "closure_archive";
-    list.sort((a, b) => urgency(attention?.get(a.id)) - urgency(attention?.get(b.id)) || (after ? byDate(b, a) : byDate(a, b)));
+    list.sort((a, b) => urgency(a, attention?.get(a.id), todayKey) - urgency(b, attention?.get(b.id), todayKey) || (after ? byDate(b, a) : byDate(a, b)));
     return [{ stage, events: list }];
   });
   finished.sort((a, b) => byDate(b, a));

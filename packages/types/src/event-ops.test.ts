@@ -7,6 +7,7 @@ import {
   canClientAccessPortal,
   canCreateEventWorkspace,
   derivePrismLifecycleStage,
+  isPrismCloseOutOwed,
   isClientPortalOpen,
   supplierStandingLabel,
   prismCalendarDateKey,
@@ -209,5 +210,15 @@ describe("P.R.I.S.M lifecycle contract", () => {
     expect(page.items[0]?.id).toBe("item_1");
     expect(matrix.items[0]?.visibleToRoles).toContain("client");
     expect(result.problem?.emptyReason).toBe("blocked_by_gate");
+  });
+});
+
+describe("isPrismCloseOutOwed", () => {
+  it("asks for the close-out once the date has passed without a recorded end, and never during or after the event", () => {
+    const planning = { status: "planning", clientPortalStatus: "unlocked", proposalClientStatus: "approved", eventDate: "2026-11-10" } as const;
+    expect(isPrismCloseOutOwed(planning, "2026-11-10")).toBe(false);
+    expect(isPrismCloseOutOwed(planning, "2026-11-11")).toBe(true);
+    expect(isPrismCloseOutOwed({ ...planning, status: "event_day" }, "2026-11-11")).toBe(false);
+    expect(isPrismCloseOutOwed({ ...planning, actualEndedAt: "2026-11-10T14:00:00.000Z" }, "2026-11-11")).toBe(false);
   });
 });

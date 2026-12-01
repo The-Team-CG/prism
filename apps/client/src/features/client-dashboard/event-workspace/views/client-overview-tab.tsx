@@ -266,7 +266,8 @@ export function ClientOverviewTab({
   };
   const journey = clientJourney({
     event: selectedEvent,
-    briefingAt: briefing ? briefing.submittedAt ?? "" : null,
+    hasBriefing: Boolean(briefing),
+    briefingAt: briefing?.submittedAt,
     proposalAt: dateOf("proposal"),
     conformeAt: dateOf("conforme"),
     leftForYou: owed.length,

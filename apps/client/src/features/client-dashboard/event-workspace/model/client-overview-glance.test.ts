@@ -4,7 +4,7 @@ import { clientJourney, ocularVisitLine, sinceLastVisitItems, stageReachedMessag
 describe("client overview at a glance", () => {
   it("walks the client's seven steps: finished ones with when, the current one with what is left, then the event day", () => {
     const planning = { status: "planning", archived: false, clientPortalStatus: "unlocked" as const, proposalClientStatus: "approved" as const, eventDate: "2026-12-11" };
-    const steps = clientJourney({ event: planning, briefingAt: "2026-09-14T02:00:00.000Z", proposalAt: "2026-10-02", conformeAt: "2026-10-12", leftForYou: 2 });
+    const steps = clientJourney({ event: planning, hasBriefing: true, briefingAt: "2026-09-14T02:00:00.000Z", proposalAt: "2026-10-02", conformeAt: "2026-10-12", leftForYou: 2 });
     expect(steps.map((step) => [step.label, step.state, step.note])).toEqual([
       ["Request", "done", undefined],
       ["Briefing", "done", "Sep 14"],
@@ -16,8 +16,8 @@ describe("client overview at a glance", () => {
     ]);
     // Before the proposal is approved, the briefing comes first until the client sends it.
     const early = { ...planning, status: "briefing", clientPortalStatus: "limited" as const, proposalClientStatus: "pending" as const };
-    expect(clientJourney({ event: early, briefingAt: null, proposalAt: null, conformeAt: null, leftForYou: 1 }).find((step) => step.state === "current")?.id).toBe("briefing");
-    expect(clientJourney({ event: early, briefingAt: "2026-11-22", proposalAt: null, conformeAt: null, leftForYou: 0 }).find((step) => step.state === "current")).toMatchObject({ id: "proposal", note: "Nothing waiting on you" });
+    expect(clientJourney({ event: early, hasBriefing: false, proposalAt: null, conformeAt: null, leftForYou: 1 }).find((step) => step.state === "current")?.id).toBe("briefing");
+    expect(clientJourney({ event: early, hasBriefing: true, briefingAt: "2026-11-22", proposalAt: null, conformeAt: null, leftForYou: 0 }).find((step) => step.state === "current")).toMatchObject({ id: "proposal", note: "Nothing waiting on you" });
   });
 
   it("says what is new since the last visit, leaving out zeros and counts still loading", () => {

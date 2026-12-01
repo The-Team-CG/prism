@@ -258,7 +258,7 @@ function DossierInquiryRow({ inquiry }: { inquiry: PrismInquiry }) {
 function DossierOverview({ summary, clientId, onOpenEvent }: { summary: ClientDossierSummary; clientId: string; onOpenEvent: (id: string, tab?: DetailTab) => void }) {
   const earlier = summary.history.reduce((sum, year) => sum + year.events.length + year.inquiries.length, 0);
   const todayKey = manilaDateKey();
-  const byStage = EVENT_WORK_STAGES.map((stage) => ({ stage, count: summary.active.filter((event) => eventWorkStage(event, todayKey) === stage).length })).filter((entry) => entry.count > 0);
+  const byStage = EVENT_WORK_STAGES.map((stage) => ({ stage, count: summary.active.filter((event) => eventWorkStage(event) === stage).length })).filter((entry) => entry.count > 0);
   // Pinned columns: a truncated event name must shorten, not widen the column past the screen.
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

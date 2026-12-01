@@ -54,9 +54,11 @@ describe("PMCM events by lifecycle stage", () => {
     render(<EventRegister events={events} data={{ attention, money, activity, viewCounts: { "/dashboard/events": 4 } }} onOpenEvent={() => undefined} />);
     expect(screen.getByRole("tab", { name: /^All events\s*4$/ })).toBeTruthy();
 
-    // Pilar's date has passed but it is still open, so it is owed its close-out: post-event.
-    expect(within(group(/Post-event/)).getByRole("link", { name: "Pilar Launch" })).toBeTruthy();
-    expect(within(group(/Post-event/)).getByText("6 days ago")).toBeTruthy();
+    // Pilar's date has passed but nobody recorded its end: it stays in its stage, first, asking for the close-out.
+    const pilar = group(/Briefing & proposal/);
+    expect(within(pilar).getByRole("link", { name: "Pilar Launch" })).toBeTruthy();
+    expect(within(pilar).getByText("6 days ago")).toBeTruthy();
+    expect(within(pilar).getAllByText("Date passed · start the close-out").length).toBeGreaterThan(0);
 
     // Ayala needs PMCM: its most urgent item and how many more; Bonifacio is paid and has nothing waiting.
     const planning = group(/Pre-planning/);
