@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   BadgeCheck, Building2, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Clock3, FileSignature, FileText, Inbox, LayoutGrid,
@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import type { PrismCommandInboxItem, PrismCommandInboxKind, PrismPmcmCommandInbox } from "@prism/types";
 import { daysUntil, dueLabel, formatPortalDate, formatPortalDateTime, formatPortalTime, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
-import { DetailsPanel, FactGrid, OverlayIcon, type OverlayTone } from "@prism/ui/overlay";
+import { BesideDetailsPanel, DetailsPanel, FactGrid, OverlayIcon, type OverlayTone } from "@prism/ui/overlay";
 import { Button } from "@prism/ui/components/button";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
@@ -256,8 +256,10 @@ function InboxPager({ inbox, onPageChange }: { inbox: PrismPmcmCommandInbox | nu
  * its red, amber or blue tile saying how urgent it is, and the item opening beside the list so the next one is one
  * click away. Filters narrow to blockers or money, or regroup by event; updates stay folded at the end.
  */
-export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed }: {
+export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, lead }: {
   inbox: PrismPmcmCommandInbox | null;
+  /** Shown above the list, such as what is on today; it makes room for an open item like the list does. */
+  lead?: ReactNode;
   onRefresh: () => void;
   onPageChange: (page: number) => void;
   loadFailed: boolean;
@@ -307,8 +309,8 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed }
   }
 
   return (
-    // On wide screens the open item sits beside the list, so the list makes room for it rather than hide under it.
-    <div className={cx("space-y-4", selected ? "lg:pr-[468px]" : undefined)}>
+    <BesideDetailsPanel open={selected !== null} className="space-y-4">
+      {lead}
       <InboxToolbar
         inbox={inbox}
         loadFailed={loadFailed}
@@ -325,6 +327,6 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed }
       {body}
       <InboxPager inbox={inbox} onPageChange={onPageChange} />
       <InboxItemPanel item={selected} todayKey={todayKey} onClose={() => setSelectedId(null)} />
-    </div>
+    </BesideDetailsPanel>
   );
 }

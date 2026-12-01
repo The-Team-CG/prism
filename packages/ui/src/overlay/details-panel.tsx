@@ -33,6 +33,18 @@ export type DetailsPanelProps = {
   children: ReactNode;
 };
 
+/** The panel's width, and the matching room a page leaves for it, from one place. */
+const PANEL_WIDTH = { md: "sm:max-w-[480px]", lg: "sm:max-w-[640px]" } as const;
+const PANEL_ROOM = { md: "lg:pr-[480px]", lg: "lg:pr-[640px]" } as const;
+
+/**
+ * The page behind an open details panel. On desktop it keeps the panel's width free so the list stays readable beside
+ * the record instead of under it; pass the same `size` as the panel.
+ */
+export function BesideDetailsPanel({ open, size = "md", className, children }: { open: boolean; size?: DetailsPanelProps["size"]; className?: string; children: ReactNode }) {
+  return <div className={cn(className, open && PANEL_ROOM[size])}>{children}</div>;
+}
+
 /**
  * One record, looked at without leaving the list. On wide screens it sits at the right and the page stays usable, so
  * opening another record just swaps it; on phones it covers the screen.
@@ -50,7 +62,7 @@ export function DetailsPanel({ open, onOpenChange, title, description, status, f
             "max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-[max(0.75rem,env(safe-area-inset-top))] max-sm:rounded-t-2xl max-sm:shadow-2xl",
             "max-sm:data-[state=open]:animate-in max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:animate-out max-sm:data-[state=closed]:slide-out-to-bottom",
             "sm:inset-y-0 sm:right-0 sm:w-full sm:border-l sm:border-border sm:shadow-[-16px_0_48px_rgba(0,0,0,0.1)]",
-            size === "lg" ? "sm:max-w-[640px]" : "sm:max-w-[480px]",
+            PANEL_WIDTH[size],
             "sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right sm:data-[state=closed]:animate-out sm:data-[state=closed]:slide-out-to-right",
           )}
           // The panel takes focus so Esc and screen readers reach it, without jumping into its fields.
