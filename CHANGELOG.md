@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- One Files start page for every portal: `@prism/ui/file-library` gains `FileStartNeeded` (what PMCM needs, the first events with the rest one tap away), `FileStartList` (a filterable, searchable file list with Show more) and `FileEventList` (each event's library one line away). The client's Files uses them, and the supplier's Files now starts the same way: what PMCM needs across bookings with drop zones, the supplier record with expiry, what they sent PMCM, then each booking. The supplier's booking cards are gone.
+
 - The supplier's Payments leads with money PMCM is late on (or the next payment), with Ask PMCM, beside what has been paid so far. Below, one row per booking: what is paid of what was scheduled, what is next, and the one thing to do (confirm a transfer, send its receipt, or ask about a late one); each row opens to its payouts. Bookings without a schedule fold into one line.
 
 - The supplier's Today greets them and leads with their events today as call times (arrive when, where), with Update onsite status. Then one To do list, a payout PMCM is late on first and each step that is theirs after, with what is dated this week beside it, one line per day. What waits on PMCM folds into one line. The one-booking banner is gone.

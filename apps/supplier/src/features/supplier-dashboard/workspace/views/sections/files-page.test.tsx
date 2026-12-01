@@ -24,7 +24,7 @@ function viewModel() {
   return {
     status: "ready", error: null, uploading: null, upload: vi.fn(), needed: [insurance, contract], events: [gala], event: gala,
     files: [], counts: { all: 0, booking: 0, contract: 0, certification: 0 }, filter: "all", setFilter: vi.fn(), query: "", setQuery: vi.fn(),
-    preview: null, openPreview: vi.fn(), closePreview: vi.fn(),
+    preview: null, openPreview: vi.fn(), closePreview: vi.fn(), record: [],
   };
 }
 
@@ -33,16 +33,21 @@ function renderPage() {
 }
 
 describe("supplier Files page", () => {
-  it("starts on a card for each booked event saying how many asked-for files are in, with the supplier record below", () => {
-    useViewModel.mockReturnValue({ ...viewModel(), event: null });
+  it("starts with what PMCM needs across bookings, the supplier record, what was sent, and each booking one line away", () => {
+    const cert = { id: "cert_1", name: "Mayor's permit.pdf", kind: "pdf", group: "certification", context: "Mayor's permit · City of Makati", addedAt: "2026-08-04T00:00:00.000Z", status: "Expires Dec 31", tone: "attention" };
+    useViewModel.mockReturnValue({ ...viewModel(), event: null, record: [cert] });
     renderPage();
 
-    const open = screen.getByRole("link", { name: "Open files: Founders Gala" });
+    const needed = screen.getByRole("heading", { name: /PMCM needs from you/ }).closest("section") as HTMLElement;
+    expect(needed.textContent).toContain("Founders Gala");
+    expect(needed.textContent).toContain("Insurance certificate");
+    const record = screen.getByRole("heading", { name: "Your supplier record" }).closest("section") as HTMLElement;
+    expect(record.textContent).toContain("Mayor's permit.pdf");
+    expect(record.textContent).toContain("Expires Dec 31");
+    expect(screen.getByRole("heading", { name: "What you sent PMCM" })).toBeTruthy();
+    const open = screen.getByRole("link", { name: /Founders Gala/ });
     expect(open.getAttribute("href")).toBe("?event=evt_gala");
-    expect(screen.getByText("1 of 3 files in")).toBeTruthy();
-    expect(screen.getByText("2 still needed · 1 overdue")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Your supplier record" })).toBeTruthy();
-    expect(screen.queryByText("Insurance certificate")).toBeNull();
+    expect(open.textContent).toContain("Catering · 2 still needed");
   });
 
   it("lets the supplier date a booking document they sent, from its preview", () => {

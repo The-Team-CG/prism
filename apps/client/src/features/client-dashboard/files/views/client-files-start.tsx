@@ -1,13 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, ChevronRight, LoaderCircle, Upload } from "lucide-react";
+import { LoaderCircle, Upload } from "lucide-react";
 import type { PrismEvent } from "@prism/types";
 import { useResource } from "@prism/portal-query";
 import { Button } from "@prism/ui/components/button";
-import { FileDownloadButton, FileFilterBar, FileNeededList, FileNeededRow, FileTable, FileTableRow, fileEventHref, useFileDrop } from "@prism/ui/file-library";
-import { LoadingState } from "@prism/ui/components/loading-state";
-import { formatPortalDate } from "@prism/ui/format-date";
+import { FileDownloadButton, FileEventList, FileNeededList, FileNeededRow, FileStartList, FileStartNeeded, FileTableRow, useFileDrop } from "@prism/ui/file-library";
 import { useClientWorkspace } from "../../workspace/shared";
 import { isPastClientEvent } from "../../home/model/client-home-summary";
 import { clientAccountFileRequirements, clientAccountStoredFiles } from "../data/client-file-library-resources";
@@ -20,14 +18,6 @@ import { downloadClientStoredFile } from "../use-cases/client-stored-file-action
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
 
 export const ACCEPTED_FILES = ".pdf,.docx,.xlsx,.jpg,.jpeg,.png";
-const PMCM_FILES_SHOWN = 8;
-const ASKING_EVENTS_SHOWN = 2;
-const EVENTS_SHOWN = 6;
-
-function ShowMore({ hidden, open, onToggle, noun }: { hidden: number; open: boolean; onToggle: () => void; noun: string }) {
-  if (hidden <= 0) return null;
-  return <button type="button" className="justify-self-start text-sm font-semibold text-primary hover:underline" onClick={onToggle}>{open ? "Show fewer" : `Show ${hidden} more ${noun}`}</button>;
-}
 
 function NeededRowActions({ row, vm }: { row: ClientDocumentChecklistRow; vm: ClientFileLibraryViewModel }) {
   const { requirement } = row;
@@ -114,18 +104,7 @@ function NeededFromYou({ events, onOpen }: { events: PrismEvent[]; onOpen: (even
   const open = useMemo(() => new Map((requirements.data ?? []).map((entry) => [entry.eventId, clientFileTally(entry.items).open])), [requirements.data]);
   const asking = events.filter((event) => (open.get(event.id) ?? 0) > 0);
   const total = asking.reduce((sum, event) => sum + (open.get(event.id) ?? 0), 0);
-  const [all, setAll] = useState(false);
-  return (
-    <section aria-labelledby="client-files-needed" className="grid gap-3">
-      <h2 id="client-files-needed" className="flex items-baseline gap-2 text-base font-semibold text-foreground">PMCM needs from you{total > 0 ? <span className="text-sm font-normal tabular-nums text-muted-foreground">{total}</span> : null}</h2>
-      {requirements.status === "pending" ? <LoadingState label="Checking what PMCM asked for…" /> : null}
-      {requirements.data && asking.length === 0 ? (
-        <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden="true" />Nothing needed from you right now.</p>
-      ) : null}
-      {(all ? asking : asking.slice(0, ASKING_EVENTS_SHOWN)).map((event) => <EventNeeds key={event.id} event={event} onOpen={onOpen} />)}
-      <ShowMore hidden={asking.length - ASKING_EVENTS_SHOWN} open={all} onToggle={() => setAll((value) => !value)} noun={asking.length - ASKING_EVENTS_SHOWN === 1 ? "event" : "events"} />
-    </section>
-  );
+  return <FileStartNeeded id="client-files-needed" count={total} loading={requirements.status === "pending"} groups={asking.map((event) => <EventNeeds key={event.id} event={event} onOpen={onOpen} />)} />;
 }
 
 const FILTERS: ReadonlyArray<{ id: ClientFileFilter; label: string }> = [
@@ -140,7 +119,6 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
   const stored = useResource(clientAccountStoredFiles, events.map((event) => event.id).sort().join(",") || null);
   const [filter, setFilter] = useState<ClientFileFilter>("all");
   const [query, setQuery] = useState("");
-  const [all, setAll] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const files = useMemo(
@@ -149,7 +127,6 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
   );
   const counts = countClientFiles(files);
   const shown = filterClientLibrary(files, filter, query);
-  const visible = all ? shown : shown.slice(0, PMCM_FILES_SHOWN);
 
   async function download(objectId: string) {
     setDownloading(objectId);
@@ -164,71 +141,34 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
   }
 
   return (
-    <section aria-labelledby="client-files-from-pmcm" className="grid gap-3">
-      <h2 id="client-files-from-pmcm" className="text-base font-semibold text-foreground">From PMCM</h2>
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        <FileFilterBar
-          label="File categories"
-          filters={FILTERS.filter((entry) => entry.id === "all" || counts[entry.id] > 0).map((entry) => ({ ...entry, count: counts[entry.id] }))}
-          value={filter}
-          onChange={setFilter}
-          query={query}
-          onQuery={setQuery}
-          searchLabel="Search what PMCM sent"
-        />
-        {error ? <p role="alert" className="border-b border-border bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p> : null}
-        {stored.status === "pending" ? <LoadingState label="Loading files…" className="px-4 py-4" /> : null}
-        {stored.status !== "pending" && shown.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">{query || filter !== "all" ? "Nothing matches." : "PMCM hasn't sent you any files yet."}</p> : null}
-        {visible.length > 0 ? (
-          <FileTable fromLabel="Event">
-            {visible.map((file) => (
-              <FileTableRow
-                key={`${file.eventId}:${file.id}`}
-                kind={file.kind}
-                name={file.name}
-                from={file.eventName}
-                addedAt={file.addedAt}
-                size={file.size}
-                status={{ label: file.status, tone: file.tone }}
-                onOpen={() => onOpen(file.eventId!)}
-                action={file.objectId ? <FileDownloadButton label={`Download ${file.name}`} busy={downloading === file.objectId} disabled={downloading !== null} onClick={() => void download(file.objectId!)} /> : null}
-              />
-            ))}
-          </FileTable>
-        ) : null}
-        {shown.length > PMCM_FILES_SHOWN ? (
-          <button type="button" className="w-full border-t border-border px-4 py-3 text-left text-sm font-semibold text-primary hover:bg-muted/50" onClick={() => setAll((value) => !value)}>
-            {all ? "Show fewer" : `Show all ${shown.length}`}
-          </button>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-/** Every event, one line each, to open its whole library. */
-function ByEvent({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: string) => void }) {
-  const [all, setAll] = useState(false);
-  return (
-    <section aria-labelledby="client-files-by-event" className="grid gap-3">
-      <h2 id="client-files-by-event" className="text-base font-semibold text-foreground">Every file, by event</h2>
-      <ul className="overflow-hidden rounded-2xl border border-border bg-card">
-        {(all ? events : events.slice(0, EVENTS_SHOWN)).map((event) => (
-          <li key={event.id} className="border-b border-border last:border-b-0">
-            <a
-              href={fileEventHref(event.id)}
-              onClick={(click) => { if (click.metaKey || click.ctrlKey) return; click.preventDefault(); onOpen(event.id); }}
-              className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/50"
-            >
-              <span className="min-w-0 flex-1 truncate font-medium text-foreground">{event.eventName}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{event.eventDate ? formatPortalDate(event.eventDate) : "Date to be set"}</span>
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            </a>
-          </li>
+    <>
+      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <FileStartList
+        id="client-files-from-pmcm"
+        title="From PMCM"
+        filters={FILTERS.filter((entry) => entry.id === "all" || counts[entry.id] > 0).map((entry) => ({ ...entry, count: counts[entry.id] }))}
+        filter={filter}
+        onFilter={setFilter}
+        query={query}
+        onQuery={setQuery}
+        searchLabel="Search what PMCM sent"
+        loading={stored.status === "pending"}
+        empty={query || filter !== "all" ? "Nothing matches." : "PMCM hasn't sent you any files yet."}
+        rows={shown.map((file) => (
+          <FileTableRow
+            key={`${file.eventId}:${file.id}`}
+            kind={file.kind}
+            name={file.name}
+            from={file.eventName}
+            addedAt={file.addedAt}
+            size={file.size}
+            status={{ label: file.status, tone: file.tone }}
+            onOpen={() => onOpen(file.eventId!)}
+            action={file.objectId ? <FileDownloadButton label={`Download ${file.name}`} busy={downloading === file.objectId} disabled={downloading !== null} onClick={() => void download(file.objectId!)} /> : null}
+          />
         ))}
-      </ul>
-      <ShowMore hidden={events.length - EVENTS_SHOWN} open={all} onToggle={() => setAll((value) => !value)} noun="events" />
-    </section>
+      />
+    </>
   );
 }
 
@@ -241,7 +181,7 @@ export function ClientFilesStart({ events, onOpen }: { events: PrismEvent[]; onO
     <div className="grid gap-8">
       <NeededFromYou events={events.filter((event) => !isPastClientEvent(event))} onOpen={onOpen} />
       <FromPmcm events={events} onOpen={onOpen} />
-      <ByEvent events={events} onOpen={onOpen} />
+      <FileEventList events={events.map((event) => ({ id: event.id, name: event.eventName, date: event.eventDate ?? null }))} onOpen={onOpen} />
     </div>
   );
 }
