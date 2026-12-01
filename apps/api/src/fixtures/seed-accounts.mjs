@@ -25,7 +25,7 @@ export const accountRows = [
   ...fixtureAccounts.map(([id, name, email, role, organization, passwordKey]) => row('identity_access.users', {
     id, name, email, role, organization, password: '$password', approval_status: 'approved',
   }, ['email', 'role'], passwordKey)),
-  row('commercial.supplier_categories', { id: 'supcat_digital_registration', slug: 'digital-registration', name: 'Digital Registration' }, ['slug']),
+  row('commercial.supplier_categories', { id: 'supcat_digital_registration', slug: 'digital-registration', name: 'Registration & Kiosks' }, ['slug']),
   row('commercial.supplier_categories', { id: 'supcat_production', slug: 'production', name: 'Production' }, ['slug']),
   row('commercial.suppliers', { id: 'sup_xperto', category_id: 'supcat_digital_registration', name: 'XPERTO Registration', email: 'ops@xperto.test', tier: 'tier_1' }, ['email', 'category_id']),
   row('commercial.suppliers', { id: 'sup_bloom', category_id: 'supcat_production', name: 'Bloom Florals', email: 'flowers@bloom.test', tier: 'tier_2' }, ['email', 'category_id']),

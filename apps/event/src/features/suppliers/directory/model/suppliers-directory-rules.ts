@@ -11,10 +11,10 @@ import {
 const SUPPLIER_VIEW_CATEGORY_SLUGS: Record<string, string> = {
   venues: "venues",
   catering: "catering",
-  "photography-videography": "photo-and-video",
-  "lights-sounds": "lights-and-sound",
-  decorations: "decorations",
-  transportation: "transportation",
+  "photography-videography": "photo-video",
+  "lights-sounds": "production",
+  decorations: "venue-styling",
+  transportation: "transport",
 };
 
 const KNOWN_SUPPLIER_VIEWS = new Set([

@@ -23,8 +23,8 @@ describe("suppliers-directory-rules", () => {
   it("maps each supplier category route to its seeded category and keeps missing presets empty", () => {
     const categories = [
       { id: "cat-catering", slug: "catering", name: "Catering", sortOrder: 1, active: true, reviewDimensions: [] },
-      { id: "cat-photo", slug: "photo-and-video", name: "Photo and Video", sortOrder: 2, active: true, reviewDimensions: [] },
-      { id: "cat-lights", slug: "lights-and-sound", name: "Lights and Sound", sortOrder: 3, active: true, reviewDimensions: [] },
+      { id: "cat-photo", slug: "photo-video", name: "Photo & Video", sortOrder: 2, active: true, reviewDimensions: [] },
+      { id: "cat-lights", slug: "production", name: "Production", sortOrder: 3, active: true, reviewDimensions: [] },
     ];
     const categoryFor = (view: string) => normalizeSupplierDirectoryRoute(view, new URLSearchParams(), categories).query.categoryId;
     expect(categoryFor("catering")).toBe("cat-catering");
