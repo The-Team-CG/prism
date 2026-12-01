@@ -16,6 +16,21 @@ describe("findBoundaryViolations", () => {
   });
 
 
+  it("sends new overlays through @prism/ui/overlay instead of the raw dialog and sheet primitives", () => {
+    const violations = findBoundaryViolations({
+      "apps/client/src/features/billing/views/new-dialog.tsx": 'import { Dialog } from "@prism/ui/components/dialog";',
+      "packages/ui/src/new-panel.tsx": 'import { Sheet } from "./components/ui/sheet";',
+      "apps/event/src/features/finance/views/ok.tsx": 'import { FormDialog } from "@prism/ui/overlay";',
+      "packages/ui/src/overlay/form-dialog.tsx": 'import { Dialog } from "../components/ui/dialog";',
+      "packages/ui/src/shell/phone-bar.tsx": 'import { Sheet } from "../components/ui/sheet";',
+    });
+
+    assert.deepEqual(violations.map((violation) => violation.split(":")[0]), [
+      "apps/client/src/features/billing/views/new-dialog.tsx",
+      "packages/ui/src/new-panel.tsx",
+    ]);
+  });
+
   it("allows the shared floorplan canvas to import only neutral shared packages", () => {
     assert.deepEqual(findBoundaryViolations({
       "packages/floorplan-canvas/src/index.ts": 'import type { CreatePrismInquiryInput } from "@prism/types";',

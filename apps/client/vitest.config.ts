@@ -15,6 +15,7 @@ export default defineConfig({
     maxWorkers: 2,
     globals: true,
     environment: "node",
+    setupFiles: [path.resolve(__dirname, "../../packages/ui/test-setup/match-media.ts")],
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     clearMocks: true,
     restoreMocks: true,
