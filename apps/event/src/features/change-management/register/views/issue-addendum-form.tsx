@@ -8,15 +8,31 @@ import { Button } from "@prism/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { FocusPage } from "@prism/ui/overlay";
 import { Textarea } from "@prism/ui/components/textarea";
 import { formatPeso } from "@prism/ui/payment-track";
 import { emptyIssueAddendumDraft, issueAddendumProblems, signedWholePesos, type IssueAddendumDraft } from "../model/change-register-rules";
 
+/** What the client will sign, as it reads while PMCM types: the title, the change in their words, the terms and the price. */
+function AddendumPreview({ draft, contractTotal, delta, problem }: { draft: IssueAddendumDraft; contractTotal: number | null; delta: number; problem?: string }) {
+  const terms = draft.contractTerms.split("\n").map((term) => term.trim()).filter(Boolean);
+  return (
+    <article className="space-y-4 rounded-xl bg-card p-5 text-sm shadow-sm ring-1 ring-border">
+      <h3 className="font-heading text-base font-semibold text-foreground">{draft.title.trim() || "Untitled addendum"}</h3>
+      {draft.summary.trim() ? <p className="whitespace-pre-wrap text-foreground">{draft.summary.trim()}</p> : null}
+      {terms.length ? (
+        <ul className="list-disc space-y-1 pl-5 text-foreground">{terms.map((term) => <li key={term}>{term}</li>)}</ul>
+      ) : <p className="text-muted-foreground">The contract terms appear here.</p>}
+      <p className="border-t border-border pt-3 text-foreground">{contractTotalLine(contractTotal, delta)}</p>
+      {problem ? <p className="text-muted-foreground">{problem}</p> : null}
+    </article>
+  );
+}
+
 /**
- * "Issue addendum" and the side panel it opens. PMCM writes what the client signs (title, what changes, the contract
+ * "Issue addendum" and the full-screen page it opens. PMCM writes what the client signs (title, what changes, the contract
  * terms and the signed document) and what it costs (the price change and any supplier amount that moves with it).
- * Issuing records it as pending; the client then signs it and PMCM countersigns.
+ * Issuing records it as pending; PMCM then signs and sends it, and the client's signature completes it.
  */
 export function IssueAddendumAction({
   eventId,
@@ -47,7 +63,7 @@ export function IssueAddendumAction({
   const delta = signedWholePesos(draft.financialDeltaPesos);
 
   if (pendingAddendum) {
-    return <p className="text-sm text-muted-foreground">Addendum v{pendingAddendum.versionNumber} is waiting to be signed. Countersign or withdraw it before issuing another.</p>;
+    return <p className="text-sm text-muted-foreground">Addendum v{pendingAddendum.versionNumber} is waiting for the client's signature. Wait for it, or withdraw it, before issuing another.</p>;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -62,13 +78,17 @@ export function IssueAddendumAction({
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}><FilePlus2 aria-hidden /> Issue addendum</Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>Issue addendum</SheetTitle>
-            <SheetDescription>The client signs it, then you countersign. Billing and supplier amounts change only after both.</SheetDescription>
-          </SheetHeader>
-          <form aria-label="Issue addendum" onSubmit={submit} className="grid min-w-0 content-start gap-6 px-4 pb-6">
+      <FocusPage icon={FilePlus2}
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Issue addendum"
+        context="You sign it and send it; amounts change once the client signs"
+        dirty={Boolean(draft.title.trim() || draft.summary.trim() || draft.contractTerms.trim())}
+        primaryAction={<Button type="submit" form="issue-addendum-form" disabled={busy || problems.length > 0}>{busy ? "Issuing…" : "Issue addendum"}</Button>}
+        preview={<AddendumPreview draft={draft} contractTotal={contractTotal} delta={delta} problem={problems[0]} />}
+        previewLabel="What the client signs"
+      >
+          <form id="issue-addendum-form" aria-label="Issue addendum" onSubmit={submit} className="grid min-w-0 content-start gap-6">
             <FormPart title="What the client signs">
               <Field>
                 <FieldLabel htmlFor="addendum-title">Title</FieldLabel>
@@ -108,7 +128,7 @@ export function IssueAddendumAction({
                 <fieldset className="grid gap-2">
                   <legend className="mb-1 text-sm font-medium text-foreground">Booked supplier amounts</legend>
                   <p className="text-xs text-muted-foreground">Change only the suppliers this addendum changes.</p>
-                  <ul className="divide-y divide-border rounded-lg border border-border">
+                  <ul className="border-t border-border pt-3 divide-y divide-border">
                     {bookedQuotes.map((quote) => (
                       <li key={quote.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm">
                         <span className="min-w-0 flex-1">
@@ -142,16 +162,8 @@ export function IssueAddendumAction({
               ) : null}
             </FormPart>
 
-            <Field>
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={busy || problems.length > 0}>{busy ? "Issuing…" : "Issue addendum"}</Button>
-                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-              </div>
-              {problems.length ? <FieldDescription>{problems[0]}</FieldDescription> : null}
-            </Field>
           </form>
-        </SheetContent>
-      </Sheet>
+      </FocusPage>
     </>
   );
 }
@@ -165,10 +177,10 @@ function FormPart({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** "Contract total ₱100,000 → ₱115,000 once countersigned." Says nothing about a total that is not known yet. */
+/** "Contract total ₱100,000 → ₱115,000 once the client signs." Says nothing about a total that is not known yet. */
 function contractTotalLine(contractTotal: number | null, delta: number): string {
   if (Number.isNaN(delta)) return "Whole pesos; put a minus sign in front to take money off.";
   if (contractTotal === null) return "Whole pesos; put a minus sign in front to take money off. A price change needs an approved billing source.";
   if (delta === 0) return `Contract total stays ${formatPeso(contractTotal)}.`;
-  return `Contract total ${formatPeso(contractTotal)} → ${formatPeso(contractTotal + delta)} once countersigned.`;
+  return `Contract total ${formatPeso(contractTotal)} → ${formatPeso(contractTotal + delta)} once the client signs.`;
 }

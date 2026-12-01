@@ -8,6 +8,7 @@ import { Button } from "@prism/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { BILLING_DISCREPANCY_SEVERITIES, BILLING_DISCREPANCY_SEVERITY_LABELS, type BillingDiscrepancySeverity } from "@prism/types";
 import { useBillingAdjustmentsPanel } from "../view-models/use-billing-adjustments-panel";
+import { PostEventChargesSection } from "./post-event-charges-section";
 
 const fieldClass = "mt-1 block w-full rounded-md border border-border bg-white px-3 py-2 text-sm";
 const actionButtonClass = "bg-ink font-semibold text-ink-foreground hover:bg-ink/90";
@@ -15,7 +16,10 @@ const toggleClass = "h-9 rounded-md border border-border bg-background px-4 text
 
 type BillingAdjustmentsVm = ReturnType<typeof useBillingAdjustmentsPanel>;
 
-/** Lists come first; each creation flow opens from its own button so the page is not three forms over empty lists. */
+/**
+ * The work after billing: charges and waivers after the event, then disputes and corrections. Lists come first; each
+ * form opens from its own button.
+ */
 export function BillingAdjustmentsPanel({
   eventId,
   statements,
@@ -32,21 +36,22 @@ export function BillingAdjustmentsPanel({
   const vm = useBillingAdjustmentsPanel({ eventId, statements, billingSources, payments });
 
   return (
-    <section className="space-y-5 rounded-lg border border-border bg-card p-6">
-      <div>
-        <h2 className="text-sm font-semibold text-foreground">Billing adjustments</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Disputes, corrections, and additional billing are recorded by PMCM. Clients see dispute status only.
-        </p>
-      </div>
+    <>
       {vm.error ? <p role="alert" className="text-xs font-semibold text-danger">{vm.error}</p> : null}
-
-      <div className="grid gap-5 xl:grid-cols-2">
-        <DisputeSection vm={vm} />
-        <CorrectionSection vm={vm} />
-        <AdditionalBillingSection vm={vm} urgentIssues={urgentIssues} />
-      </div>
-    </section>
+      <section aria-label="After the event" className="rounded-lg border border-border bg-card p-5">
+        <PostEventChargesSection vm={vm} urgentIssues={urgentIssues} statements={statements} />
+      </section>
+      <section aria-labelledby="billing-disputes-title" className="space-y-4 rounded-lg border border-border bg-card p-5">
+        <div>
+          <h2 id="billing-disputes-title" className="text-sm font-semibold text-foreground">Disputes and corrections</h2>
+          <p className="text-xs text-muted-foreground">When the client questions an amount, or a statement needs fixing. The client sees where a dispute stands.</p>
+        </div>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <DisputeSection vm={vm} />
+          <CorrectionSection vm={vm} />
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -92,8 +97,8 @@ function DisputeSection({ vm }: { vm: BillingAdjustmentsVm }) {
 
   return (
     <div className="space-y-3">
-      <SectionHeader title="Open disputes" action={<CreateToggle label="Record dispute" open={creating} controls="billing-dispute-form" onToggle={() => setCreating((open) => !open)} />} />
-      {openDisputes.length === 0 ? <p className="text-xs text-muted-foreground">No open disputes.</p> : null}
+      <SectionHeader title="Disputes" action={<CreateToggle label="Record dispute" open={creating} controls="billing-dispute-form" onToggle={() => setCreating((open) => !open)} />} />
+      {openDisputes.length === 0 ? <p className="text-xs text-muted-foreground">None open.</p> : null}
       {openDisputes.map((dispute) => (
         <div key={dispute.id} className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
           <p className="text-xs font-semibold">{money.format(dispute.amount)} disputed on {dispute.milestoneId ? vm.payments.find((payment) => payment.id === dispute.milestoneId)?.label ?? "a payment" : "the whole statement"}</p>
@@ -144,8 +149,8 @@ function CorrectionSection({ vm }: { vm: BillingAdjustmentsVm }) {
 
   return (
     <div className="space-y-3">
-      <SectionHeader title="Correction requests" action={<CreateToggle label="Request correction" open={creating} controls="billing-correction-form" onToggle={() => setCreating((open) => !open)} />} />
-      {vm.corrections.length === 0 ? <p className="text-xs text-muted-foreground">No correction requests.</p> : null}
+      <SectionHeader title="Corrections" action={<CreateToggle label="Request correction" open={creating} controls="billing-correction-form" onToggle={() => setCreating((open) => !open)} />} />
+      {vm.corrections.length === 0 ? <p className="text-xs text-muted-foreground">None requested.</p> : null}
       {vm.corrections.map((correction) => (
         <div key={correction.id} className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
           <p className="text-xs font-semibold">{correction.reason}</p>
@@ -188,65 +193,3 @@ function CorrectionSection({ vm }: { vm: BillingAdjustmentsVm }) {
   );
 }
 
-function AdditionalBillingSection({ vm, urgentIssues }: { vm: BillingAdjustmentsVm; urgentIssues: PrismUrgentIssue[] }) {
-  const [creating, setCreating] = useState(false);
-
-  return (
-    <div className="space-y-3">
-      <SectionHeader title="Issued additional billing" action={<CreateToggle label="Issue additional billing" open={creating} controls="billing-additional-form" onToggle={() => setCreating((open) => !open)} />} />
-      {vm.additionalBillings.length === 0 ? <p className="text-xs text-muted-foreground">No additional billing issued.</p> : null}
-      {vm.additionalBillings.map((billing) => (
-        <div key={billing.id} className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
-          <p className="text-xs font-semibold">{billing.description}: {money.format(billing.amount)} ({billing.status})</p>
-          {billing.status === "issued" ? (
-            <div className="flex gap-2">
-              <input
-                className={fieldClass}
-                placeholder="Waiver reason (required)"
-                value={vm.waiverReasons[billing.id] ?? ""}
-                onChange={(e) => vm.setWaiverReasons({ ...vm.waiverReasons, [billing.id]: e.target.value })}
-              />
-              <Button size="sm" type="button" className={actionButtonClass} disabled={vm.busy || !(vm.waiverReasons[billing.id] ?? "").trim()} onClick={() => void vm.waiveAdditionalBilling(billing.id)}>Waive</Button>
-            </div>
-          ) : null}
-        </div>
-      ))}
-      {creating ? (
-        <form id="billing-additional-form" className="space-y-3 rounded-lg border border-border p-3" onSubmit={(event) => { event.preventDefault(); void vm.submitAdditionalBilling(); }}>
-          <p className="text-xs text-muted-foreground">Only approved billing sources can carry additional billing for this event.</p>
-          <div className="block text-xs font-semibold">
-            <span>Approved source</span>
-            <Select value={vm.additionalDraft.billingSourceId || NO_CHOICE} onValueChange={(next) => vm.setAdditionalDraft({ ...vm.additionalDraft, billingSourceId: next === NO_CHOICE ? "" : next })}>
-              <SelectTrigger aria-label="Approved source" className="mt-1 h-9 w-full text-sm">
-                <SelectValue placeholder="Select an approved source" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_CHOICE}>Select an approved source</SelectItem>
-                {vm.approvedSources.map((source) => <SelectItem key={source.id} value={source.id}>{source.sourceLabel}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="block text-xs font-semibold">
-            <span>Linked urgent issue (optional)</span>
-            <Select value={vm.additionalDraft.urgentIssueId || NO_CHOICE} onValueChange={(next) => vm.setAdditionalDraft({ ...vm.additionalDraft, urgentIssueId: next === NO_CHOICE ? "" : next })}>
-              <SelectTrigger aria-label="Linked urgent issue" className="mt-1 h-9 w-full text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_CHOICE}>No linked issue</SelectItem>
-                {urgentIssues.map((issue) => <SelectItem key={issue.id} value={issue.id}>{issue.title}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <label className="block text-xs font-semibold">Description
-            <input className={fieldClass} value={vm.additionalDraft.description} onChange={(e) => vm.setAdditionalDraft({ ...vm.additionalDraft, description: e.target.value })} />
-          </label>
-          <label className="block text-xs font-semibold">Amount
-            <input className={fieldClass} inputMode="numeric" value={vm.additionalDraft.amount} onChange={(e) => vm.setAdditionalDraft({ ...vm.additionalDraft, amount: e.target.value })} />
-          </label>
-          <Button size="sm" type="submit" className={actionButtonClass} disabled={vm.busy || !vm.additionalDraft.billingSourceId || !vm.additionalDraft.description.trim()}>Issue additional billing</Button>
-        </form>
-      ) : null}
-    </div>
-  );
-}

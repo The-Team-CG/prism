@@ -1,74 +1,65 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Req, StreamableFile, UseGuards } from '@nestjs/common';
+import { Controller, Get, Req, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
-import { zodBody } from '@prism/kernel/shared';
-import {
-  createConformeExecutionSchema,
-  signConformeExecutionSchema,
-  type CreateConformeExecutionInput,
-  type PrismVerifiedEventActor,
-  type SignConformeExecutionInput,
-} from '@prism/types';
+import { Endpoint, RouteBody, RouteParam } from '@prism/kernel/shared';
+import { conformeRoutes as routes, type PrepareConformeInput, type PrismVerifiedEventActor, type SignConformeExecutionInput } from '@prism/types';
 import { ConformeSigningService } from '../../application/onboarding/conforme-signing.service';
 
+/** The conforme: PMCM prepares and signs it, the client signs it. Routes come from `conformeRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class ConformeSigningController {
   constructor(private readonly conformeSigning: ConformeSigningService) {}
 
-  @Post('inquiries/:inquiryId/conforme-executions')
-  @HttpCode(HttpStatus.CREATED)
-  createExecution(
-    @Param('inquiryId') inquiryId: string,
-    @Body(zodBody(createConformeExecutionSchema)) input: CreateConformeExecutionInput,
-    @VerifiedEventActor() actor: PrismVerifiedEventActor,
-  ) {
-    return this.conformeSigning.createExecution(inquiryId, input, actor);
+  @Endpoint(routes.draft)
+  draft(@RouteParam(routes.draft, 'inquiryId') inquiryId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
+    return this.conformeSigning.draft(inquiryId, actor);
   }
 
-  @Get('inquiries/:inquiryId/conforme-executions/latest')
-  latestForPmcm(@Param('inquiryId') inquiryId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
+  @Endpoint(routes.prepare)
+  prepare(
+    @RouteParam(routes.prepare, 'inquiryId') inquiryId: string,
+    @RouteBody(routes.prepare) input: PrepareConformeInput,
+    @VerifiedEventActor() actor: PrismVerifiedEventActor,
+  ) {
+    return this.conformeSigning.prepare(inquiryId, input, actor);
+  }
+
+  @Endpoint(routes.myApproval)
+  myApproval(@VerifiedEventActor() actor: PrismVerifiedEventActor) {
+    return this.conformeSigning.myApproval(actor);
+  }
+
+  @Endpoint(routes.latest)
+  latestForPmcm(@RouteParam(routes.latest, 'inquiryId') inquiryId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
     return this.conformeSigning.latestForPmcm(inquiryId, actor);
   }
 
   @Get('inquiries/:inquiryId/conforme-executions/latest/pdf')
-  async latestPdfForPmcm(@Param('inquiryId') inquiryId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
-    const { fileName, pdf } = await this.conformeSigning.pdfForPmcm(inquiryId, actor);
-    return new StreamableFile(pdf, { type: 'application/pdf', disposition: `attachment; filename="${fileName}"` });
+  async latestPdfForPmcm(@RouteParam(routes.latest, 'inquiryId') inquiryId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
+    return this.file(await this.conformeSigning.pdfForPmcm(inquiryId, actor));
   }
 
-  @Post('inquiries/:inquiryId/conforme-executions/:executionId/sign')
-  @HttpCode(HttpStatus.OK)
-  signForPmcm(
-    @Param('inquiryId') inquiryId: string,
-    @Param('executionId') executionId: string,
-    @Body(zodBody(signConformeExecutionSchema)) input: SignConformeExecutionInput,
-    @Req() request: Request,
-    @VerifiedEventActor() actor: PrismVerifiedEventActor,
-  ) {
-    if (executionId !== input.executionId) throw new BadRequestException('Conforme execution id does not match route');
-    return this.conformeSigning.signForPmcm(inquiryId, input, actor, this.requestMetadata(request));
-  }
-
-  @Get('client/conforme-execution')
+  @Endpoint(routes.current)
   currentForClient(@VerifiedEventActor() actor: PrismVerifiedEventActor) {
     return this.conformeSigning.currentForClient(actor);
   }
 
-  @Post('client/conforme-execution/sign')
-  @HttpCode(HttpStatus.OK)
+  @Get('client/conforme-execution/pdf')
+  async pdfForClient(@VerifiedEventActor() actor: PrismVerifiedEventActor) {
+    return this.file(await this.conformeSigning.pdfForClient(actor));
+  }
+
+  @Endpoint(routes.sign)
   signForClient(
-    @Body(zodBody(signConformeExecutionSchema)) input: SignConformeExecutionInput,
+    @RouteBody(routes.sign) input: SignConformeExecutionInput,
     @Req() request: Request,
     @VerifiedEventActor() actor: PrismVerifiedEventActor,
   ) {
-    return this.conformeSigning.signForClient(input, actor, this.requestMetadata(request));
+    return this.conformeSigning.signForClient(input, actor, { ip: request.ip, userAgent: request.get('user-agent') ?? undefined });
   }
 
-  private requestMetadata(request: Request) {
-    return {
-      ip: request.ip,
-      userAgent: request.get('user-agent') ?? undefined,
-    };
+  private file({ fileName, pdf }: { fileName: string; pdf: Buffer }) {
+    return new StreamableFile(pdf, { type: 'application/pdf', disposition: `attachment; filename="${fileName}"` });
   }
 }

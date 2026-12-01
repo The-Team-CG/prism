@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type BillingDiscrepancySeverity,
+  type ConformeApproverInput,
   type PrismAdditionalBilling,
+  type PrismPostEventAddendum,
   PrismBillingCorrection,
   PrismBillingDispute,
   PrismBillingSource,
@@ -12,7 +14,7 @@ import {
 } from "@prism/types";
 import { readStoredEventSession, type EventSession } from "@/app/lib/session";
 import { billingAdjustmentRepository } from "../data/billing-adjustment-repository";
-import { approvedBillingSources, isOwnBillingCorrectionRequest, requiresSecondApprover } from "../model/billing-adjustment-rules";
+import { approvedBillingSources, isOwnBillingCorrectionRequest, openPostEventCharges, requiresSecondApprover } from "../model/billing-adjustment-rules";
 import {
   submitAdditionalBilling,
   submitAdditionalBillingWaiver,
@@ -37,6 +39,7 @@ export function useBillingAdjustmentsPanel({
   const [disputes, setDisputes] = useState<PrismBillingDispute[]>([]);
   const [corrections, setCorrections] = useState<PrismBillingCorrection[]>([]);
   const [additionalBillings, setAdditionalBillings] = useState<PrismAdditionalBilling[]>([]);
+  const [postEventAddenda, setPostEventAddenda] = useState<PrismPostEventAddendum[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<EventSession | null>(null);
@@ -53,15 +56,19 @@ export function useBillingAdjustmentsPanel({
   const [disputeDraft, setDisputeDraft] = useState<{ milestoneId: string; amount: string; reason: string; severity: BillingDiscrepancySeverity }>({ milestoneId: "", amount: "", reason: "", severity: "amount_discrepancy" });
   const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
   const [correctionDraft, setCorrectionDraft] = useState<{ reason: string; correctedTotalAmount: string; severity: BillingDiscrepancySeverity }>({ reason: "", correctedTotalAmount: "", severity: "amount_discrepancy" });
-  const [additionalDraft, setAdditionalDraft] = useState({ urgentIssueId: "", billingSourceId: "", description: "", amount: "" });
+  const [additionalDraft, setAdditionalDraft] = useState({ urgentIssueId: "", description: "", amount: "" });
   const [waiverReasons, setWaiverReasons] = useState<Record<string, string>>({});
   const [correctionNotes, setCorrectionNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const requestedEventId = eventId;
     try {
-      const workspace = await billingAdjustmentRepository.loadBilling();
+      const [workspace, addenda] = await Promise.all([
+        billingAdjustmentRepository.loadBilling(),
+        billingAdjustmentRepository.postEventAddenda(requestedEventId),
+      ]);
       if (currentEventId.current !== requestedEventId) return;
+      setPostEventAddenda(addenda);
       setDisputes((workspace.billingDisputes ?? []).filter((row) => row.eventId === requestedEventId));
       setCorrections((workspace.billingCorrections ?? []).filter((row) => row.eventId === requestedEventId));
       setAdditionalBillings((workspace.additionalBillings ?? []).filter((row) => row.eventId === requestedEventId));
@@ -74,18 +81,21 @@ export function useBillingAdjustmentsPanel({
   useEffect(() => { void load(); }, [load]);
 
   /** Runs one command, then reloads adjustments. Local rule and schema failures surface as the error message. */
-  async function act(label: string, command: () => Promise<unknown>, onDone?: () => void) {
+  /** Runs one command, then reloads; true when it succeeded. */
+  async function act(label: string, command: () => Promise<unknown>, onDone?: () => void): Promise<boolean> {
     const requestedEventId = eventId;
     setBusy(true);
     setError(null);
     try {
       await command();
-      if (currentEventId.current !== requestedEventId) return;
+      if (currentEventId.current !== requestedEventId) return false;
       onDone?.();
       toast.success(`${label} recorded.`);
       await load();
+      return true;
     } catch (cause) {
       if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : `Could not record ${label.toLowerCase()}.`);
+      return false;
     } finally {
       if (currentEventId.current === requestedEventId) setBusy(false);
     }
@@ -98,6 +108,11 @@ export function useBillingAdjustmentsPanel({
     disputes,
     corrections,
     additionalBillings,
+    postEventAddenda,
+    openCharges: openPostEventCharges(additionalBillings),
+    postEventAddendumPdfUrl: (addendumId: string) => billingAdjustmentRepository.postEventAddendumPdfUrl(eventId, addendumId),
+    sendPostEventAddendum: (approver: ConformeApproverInput) =>
+      act("Post-event addendum", () => billingAdjustmentRepository.sendPostEventAddendum(eventId, approver)),
     busy,
     error,
     disputeDraft,
@@ -149,12 +164,11 @@ export function useBillingAdjustmentsPanel({
       }), () => setCorrectionDraft({ reason: "", correctedTotalAmount: "", severity: "amount_discrepancy" }));
     },
     submitAdditionalBilling: () =>
-      act("Additional billing", () => submitAdditionalBilling(billingAdjustmentRepository, eventId, {
-        urgentIssueId: additionalDraft.urgentIssueId,
-        billingSourceId: additionalDraft.billingSourceId,
+      act("Post-event charge", () => submitAdditionalBilling(billingAdjustmentRepository, eventId, {
+        urgentIssueId: additionalDraft.urgentIssueId || undefined,
         description: additionalDraft.description,
-        amount: Number(additionalDraft.amount),
-      }), () => setAdditionalDraft({ urgentIssueId: "", billingSourceId: "", description: "", amount: "" })),
+        amount: Number(additionalDraft.amount.replace(/[^\d]/g, "")),
+      }), () => setAdditionalDraft({ urgentIssueId: "", description: "", amount: "" })),
     waiveAdditionalBilling: (additionalBillingId: string) =>
       act("Waiver", () => submitAdditionalBillingWaiver(
         billingAdjustmentRepository,

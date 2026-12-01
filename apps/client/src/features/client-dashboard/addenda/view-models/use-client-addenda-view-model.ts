@@ -1,45 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import type { PrismAddendum } from "@prism/types";
+import type { ConformeClientSignatureInput } from "@prism/types";
 import { useInvalidate, useResource } from "@prism/portal-query";
-import { clientEventAddendaResource } from "../data/client-addenda-repository";
-import { acknowledgeAddendumConformeUseCase } from "../use-cases/acknowledge-addendum-conforme";
+import { clientAddendaRepository, clientEventAddendaResource, clientPostEventAddendaResource } from "../data/client-addenda-repository";
+import { clientAddenda, type ClientAddendum } from "../model/client-addenda-rules";
+import { signAddendumUseCase } from "../use-cases/sign-addendum";
 
 /** `onChanged` refreshes what else shows the addendum, such as the client's action list. */
 export function useClientAddendaViewModel(eventId: string, onChanged?: () => unknown) {
-  const list = useResource(clientEventAddendaResource, eventId);
+  const change = useResource(clientEventAddendaResource, eventId);
+  const postEvent = useResource(clientPostEventAddendaResource, eventId);
   const invalidate = useInvalidate();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [consentByAddendum, setConsentByAddendum] = useState<Record<string, boolean>>({});
   const [signingAddendumId, setSigningAddendumId] = useState<string | null>(null);
 
   /** Resolves true once the signature is recorded, so the caller can close what it opened. */
-  async function acknowledge(addendum: PrismAddendum): Promise<boolean> {
+  async function sign(addendum: ClientAddendum, signature: ConformeClientSignatureInput): Promise<boolean> {
     if (signingAddendumId) return false;
     setSigningAddendumId(addendum.id);
     setActionError(null);
     try {
-      await acknowledgeAddendumConformeUseCase(eventId, addendum);
-      setConsentByAddendum((current) => ({ ...current, [addendum.id]: false }));
-      await invalidate(clientEventAddendaResource, eventId);
+      await signAddendumUseCase(eventId, addendum, signature);
+      await Promise.all([invalidate(clientEventAddendaResource, eventId), invalidate(clientPostEventAddendaResource, eventId)]);
       void onChanged?.();
       return true;
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Unable to record your acknowledgment.");
+      setActionError(cause instanceof Error ? cause.message : "Unable to record your signature.");
       return false;
     } finally {
       setSigningAddendumId(null);
     }
   }
 
+  const loading = change.status === "pending" || postEvent.status === "pending";
+  const loadError = change.status === "error" ? change.error : postEvent.status === "error" ? postEvent.error : null;
   return {
-    addenda: list.data ?? [],
-    status: list.status === "pending" ? ("loading" as const) : list.status,
-    error: actionError ?? (list.status === "error" ? list.error.message || "Unable to load addenda." : null),
+    addenda: clientAddenda(change.data ?? [], postEvent.data ?? []),
+    status: loading ? ("loading" as const) : loadError ? ("error" as const) : ("ready" as const),
+    error: actionError ?? (loadError ? loadError.message || "Unable to load addenda." : null),
     signingAddendumId,
-    consentAccepted: (addendumId: string) => consentByAddendum[addendumId] === true,
-    setConsentAccepted: (addendumId: string, accepted: boolean) => setConsentByAddendum((current) => ({ ...current, [addendumId]: accepted })),
-    acknowledge,
+    sign,
+    pdfUrl: (addendum: ClientAddendum) => clientAddendaRepository.pdfUrl(eventId, addendum),
   };
 }

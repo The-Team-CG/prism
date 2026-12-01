@@ -1,4 +1,4 @@
-import type { PrismAddendum, PrismAddendumConformeExecution } from "@prism/types";
+import type { PrismAddendum, PrismAddendumConformeDocument, PrismConformeSignature, PrismPostEventAddendum } from "@prism/types";
 import { money } from "../../workspace/model/client-dashboard-view-rules";
 
 /** "+₱48,000" or "−₱5,000": an addendum's change to the contract amount, signed. */
@@ -6,29 +6,48 @@ export function addendumSignedAmount(financialDelta: number) {
   return financialDelta < 0 ? `−${money.format(-financialDelta)}` : `+${money.format(financialDelta)}`;
 }
 
-/** "+₱48,000 to your contract", "−₱5,000 from your contract", or no money change: what signing commits the client to. */
-export function addendumAmountLabel(financialDelta: number) {
-  if (financialDelta > 0) return `${addendumSignedAmount(financialDelta)} to your contract`;
-  if (financialDelta < 0) return `${addendumSignedAmount(financialDelta)} from your contract`;
-  return "No change to your contract amount";
+/** One addendum as the client reads and signs it: a change after the conforme, or the post-event charges. */
+export interface ClientAddendum {
+  id: string;
+  kind: "change" | "post_event";
+  versionNumber: number;
+  title: string;
+  issuedAt: string;
+  /** The document to read; null for a change addendum PMCM has not sent yet. */
+  document: PrismAddendumConformeDocument | null;
+  documentSha256: string | null;
+  signatures: PrismConformeSignature[];
+  awaitsClient: boolean;
+  status: string;
 }
 
-/** The addendum's conforme is waiting for this client to sign. */
-export function addendumAwaitsClient(addendum: Pick<PrismAddendum, "conforme">) {
-  return addendum.conforme?.status === "awaiting_client";
-}
-
-/** Pending until PMCM countersigns; effective once the billing and quote changes are applied; withdrawn with the PMCM reason. */
-export function addendumStatusLabel(addendum: Pick<PrismAddendum, "status" | "withdrawalReason">) {
-  if (addendum.status === "effective") return "Effective. The billing reflects this change.";
+/** Where a change addendum stands for the client: PMCM signs and sends it, the client's signature makes it effective. */
+export function changeAddendumStatus(addendum: Pick<PrismAddendum, "status" | "withdrawalReason" | "conforme">) {
   if (addendum.status === "withdrawn") return addendum.withdrawalReason ? `Withdrawn by PMCM: ${addendum.withdrawalReason}` : "Withdrawn by PMCM";
-  return "Pending. Takes effect when PMCM countersigns.";
+  if (addendum.status === "effective") return "Signed. The billing reflects this change.";
+  if (addendum.conforme?.status === "awaiting_client") return "PMCM has signed it. Your signature completes it.";
+  return "PMCM is preparing it for your signature.";
 }
 
-export function addendumConformeStatusLabel(execution: PrismAddendumConformeExecution | null) {
-  if (!execution) return "Conforme not requested yet";
-  if (execution.status === "awaiting_client") return "Awaiting your acknowledgment";
-  if (execution.status === "awaiting_pmcm") return "You acknowledged this version. Awaiting PMCM countersignature";
-  if (execution.status === "withdrawn") return "Withdrawn. No acknowledgment is needed.";
-  return "Executed by you and PMCM";
+export function postEventAddendumStatus(addendum: Pick<PrismPostEventAddendum, "status" | "statementId">) {
+  if (addendum.status === "awaiting_client") return "PMCM has signed it. Your signature completes it and issues the statement.";
+  if (addendum.status === "withdrawn") return "Replaced by a newer version.";
+  return addendum.statementId ? "Signed. The supplementary statement is in Billing." : "Signed.";
+}
+
+/** Change addenda and post-event addenda in one list, newest first. */
+export function clientAddenda(change: readonly PrismAddendum[], postEvent: readonly PrismPostEventAddendum[]): ClientAddendum[] {
+  return [
+    ...change.map((addendum): ClientAddendum => ({
+      id: addendum.id, kind: "change", versionNumber: addendum.versionNumber, title: addendum.title, issuedAt: addendum.issuedAt,
+      document: addendum.conforme?.document ?? null, documentSha256: addendum.conforme?.documentSha256 ?? null,
+      signatures: addendum.conforme?.signatures ?? [], awaitsClient: addendum.status !== "withdrawn" && addendum.conforme?.status === "awaiting_client",
+      status: changeAddendumStatus(addendum),
+    })),
+    ...postEvent.map((addendum): ClientAddendum => ({
+      id: addendum.id, kind: "post_event", versionNumber: addendum.versionNumber, title: "Post-event charges", issuedAt: addendum.createdAt,
+      document: addendum.document, documentSha256: addendum.documentSha256, signatures: addendum.signatures,
+      awaitsClient: addendum.status === "awaiting_client", status: postEventAddendumStatus(addendum),
+    })),
+  ].sort((left, right) => right.issuedAt.localeCompare(left.issuedAt));
 }
