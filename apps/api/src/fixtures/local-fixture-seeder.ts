@@ -10,33 +10,45 @@ import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
 
 const LOCAL_FIXTURE_OWNER_ID = 'owner-sample';
 
+/** PMCM's supplier service categories (UAT 8.1), in their order; the migration 20261205090000 seeds the same list. */
 const SUPPLIER_CATEGORIES = [
   { id: 'supcat_production', slug: 'production', name: 'Production', acceptableMin: 180000, acceptableMax: 280000 },
-  { id: 'supcat_technicals', slug: 'technicals', name: 'Technicals', acceptableMin: 120000, acceptableMax: 180000 },
-  {
-    id: 'supcat_digital_registration',
-    slug: 'digital-registration',
-    name: 'Digital Registration',
-    acceptableMin: 45000,
-    acceptableMax: 90000,
-  },
-  { id: 'supcat_documentation', slug: 'documentation', name: 'Documentation', acceptableMin: 65000, acceptableMax: 120000 },
-  {
-    id: 'supcat_food_beverages',
-    slug: 'food-and-beverages',
-    name: 'Food and Beverages',
-    acceptableMin: 140000,
-    acceptableMax: 220000,
-  },
+  { id: 'supcat_documentation', slug: 'photo-video', name: 'Photo & Video', acceptableMin: 65000, acceptableMax: 120000 },
+  { id: 'supcat_venue_styling', slug: 'venue-styling', name: 'Venue Styling' },
+  { id: 'supcat_photo_booth', slug: 'photo-booth', name: 'Photo Booth' },
+  { id: 'supcat_florist', slug: 'florist', name: 'Florist' },
   { id: 'supcat_talents', slug: 'talents', name: 'Talents', acceptableMin: 50000, acceptableMax: 120000 },
-  { id: 'supcat_logistics', slug: 'logistics', name: 'Logistics', acceptableMin: 30000, acceptableMax: 70000 },
-  {
-    id: 'supcat_program_manpower',
-    slug: 'program-and-manpower',
-    name: 'Program and Manpower',
-    acceptableMin: 45000,
-    acceptableMax: 95000,
-  },
+  { id: 'supcat_teleprompter', slug: 'teleprompter', name: 'Teleprompter' },
+  { id: 'supcat_screens', slug: 'screens', name: 'Screens & Projectors' },
+  { id: 'supcat_logistics', slug: 'logistics-delivery', name: 'Logistics & Delivery', acceptableMin: 30000, acceptableMax: 70000 },
+  { id: 'supcat_crew_meals', slug: 'crew-meals', name: 'Crew Meals' },
+  { id: 'supcat_food_beverages', slug: 'catering', name: 'Catering', acceptableMin: 140000, acceptableMax: 220000 },
+  { id: 'supcat_mobile_bar', slug: 'mobile-bar', name: 'Mobile Bar' },
+  { id: 'supcat_grazing_table', slug: 'grazing-table', name: 'Grazing Table' },
+  { id: 'supcat_printing', slug: 'printing', name: 'Printing' },
+  { id: 'supcat_awards', slug: 'awards', name: 'Trophies & Awards' },
+  { id: 'supcat_balloons', slug: 'balloons', name: 'Balloons' },
+  { id: 'supcat_letter_standees', slug: 'letter-standees', name: 'Letter Standees' },
+  { id: 'supcat_giveaways', slug: 'giveaways', name: 'Giveaways & Souvenirs' },
+  { id: 'supcat_carts', slug: 'carts', name: 'Carts' },
+  { id: 'supcat_venues', slug: 'venues', name: 'Venues' },
+  { id: 'supcat_transport', slug: 'transport', name: 'Transport Rentals' },
+  { id: 'supcat_booth_fabrication', slug: 'booth-fabrication', name: 'Booth Fabrication' },
+  { id: 'supcat_graphic_design', slug: 'graphic-design', name: 'Graphic Design' },
+  { id: 'supcat_fb_manager', slug: 'fb-manager', name: 'FB Manager' },
+  { id: 'supcat_website_manager', slug: 'website-manager', name: 'Website Manager' },
+  { id: 'supcat_resorts', slug: 'resorts', name: 'Resorts & Getaways' },
+  { id: 'supcat_travel', slug: 'travel', name: 'Flights & Travel' },
+  { id: 'supcat_security', slug: 'security', name: 'Security' },
+  { id: 'supcat_medics', slug: 'medics', name: 'Medics & Emergency' },
+  { id: 'supcat_marshals', slug: 'marshals', name: 'Bouncers & Marshals' },
+  { id: 'supcat_hospitals', slug: 'hospitals', name: 'Hospital Contacts' },
+  { id: 'supcat_influencers', slug: 'influencers', name: 'Influencers & Creators' },
+  { id: 'supcat_media', slug: 'media', name: 'Media' },
+  { id: 'supcat_outdoor', slug: 'outdoor', name: 'Outdoor Equipment' },
+  { id: 'supcat_live_streaming', slug: 'live-streaming', name: 'Live Streaming' },
+  { id: 'supcat_digital_registration', slug: 'digital-registration', name: 'Registration & Kiosks', acceptableMin: 45000, acceptableMax: 90000 },
+  { id: 'supcat_accounting', slug: 'accounting', name: 'Accounting' },
 ].map((category, index) => ({ ...category, sortOrder: index + 1 }));
 
 const LOGIN_LOCKOUT_THRESHOLD = 5;
@@ -73,7 +85,7 @@ const SEEDED_SUPPLIERS = [
   },
   {
     id: 'sup_sonicline',
-    categoryId: 'supcat_technicals',
+    categoryId: 'supcat_production',
     name: 'SonicLine Technicals',
     contactName: 'Dane Villanueva',
     email: 'dane@sonicline.test',
@@ -86,7 +98,7 @@ const SEEDED_SUPPLIERS = [
   },
   {
     id: 'sup_stagepulse',
-    categoryId: 'supcat_technicals',
+    categoryId: 'supcat_production',
     name: 'StagePulse AV',
     contactName: 'Mina Navarro',
     email: 'quotes@stagepulse.test',
@@ -177,7 +189,7 @@ const SEEDED_SUPPLIERS = [
   },
   {
     id: 'sup_eventcore',
-    categoryId: 'supcat_program_manpower',
+    categoryId: 'supcat_talents',
     name: 'EventCore Manpower',
     contactName: 'Bea Garcia',
     email: 'team@eventcore.test',
@@ -431,11 +443,11 @@ export class LocalFixtureSeeder {
     if (!event) return;
 
     const existingQuoteCount = await this.prisma.opsSupplierQuote.count({
-      where: { eventId: event.id, category: 'Technicals' },
+      where: { eventId: event.id, supplierId: { in: ['sup_sonicline', 'sup_stagepulse'] } },
     });
     if (existingQuoteCount > 0) return;
 
-    const category = await this.prisma.opsSupplierCategory.findUnique({ where: { id: 'supcat_technicals' } });
+    const category = await this.prisma.opsSupplierCategory.findUnique({ where: { id: 'supcat_production' } });
     if (!category) return;
 
     const suppliers = await this.prisma.opsSupplier.findMany({
@@ -519,7 +531,7 @@ export class LocalFixtureSeeder {
           supplierId: 'sup_harvesttable',
           categoryId: 'supcat_food_beverages',
           supplierName: 'Harvest Table Catering',
-          category: 'Food and Beverages',
+          category: 'Catering',
           message: 'Full buffet service for 300 pax. VIP plated section required. Include crew meals.',
           dueDate,
           accessToken: 'sample-pare-token-harvesttable',
@@ -537,7 +549,7 @@ export class LocalFixtureSeeder {
           supplierId: 'sup_harvesttable',
           categoryId: 'supcat_food_beverages',
           supplierName: 'Harvest Table Catering',
-          category: 'Food and Beverages',
+          category: 'Catering',
           amount: 185000,
           inclusions: toPrismaJson(['Buffet for 300 pax', 'VIP plated section x30', 'Crew meals x20', 'On-site chef', 'Waitstaff x8']),
           paymentTerms: '50% upon booking, 50% on event day',
@@ -556,7 +568,7 @@ export class LocalFixtureSeeder {
           supplierId: 'sup_lenscraft',
           categoryId: 'supcat_documentation',
           supplierName: 'LensCraft Studios',
-          category: 'Documentation',
+          category: 'Photo & Video',
           message: 'Full event documentation: photo, video, same-day edit, raw file turnover.',
           dueDate,
           accessToken: 'sample-pare-token-lenscraft',
@@ -574,7 +586,7 @@ export class LocalFixtureSeeder {
           supplierId: 'sup_lenscraft',
           categoryId: 'supcat_documentation',
           supplierName: 'LensCraft Studios',
-          category: 'Documentation',
+          category: 'Photo & Video',
           amount: 95000,
           inclusions: toPrismaJson(['Full event photo coverage', 'Highlight video', 'Same-day edit', 'Raw file turnover']),
           paymentTerms: '50% upon booking, 50% on event day',
