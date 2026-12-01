@@ -7,7 +7,7 @@ describe('RegistrationSupplierReferenceService', () => {
     const findUnique = vi.fn(async () => ({
       id: 'sup_1',
       categoryId: 'cat_1',
-      category: { name: 'Digital Registration', slug: 'digital-registration', active: true },
+      category: { name: 'Registration & Kiosks', slug: 'digital-registration', active: true },
     }));
     const findFirst = vi.fn(async () => ({ id: 'request_1' }));
     const service = new RegistrationSupplierReferenceService({
@@ -33,6 +33,15 @@ describe('RegistrationSupplierReferenceService', () => {
       where: { eventId: 'evt_1', supplierId: 'sup_1', status: 'selected' },
       select: { id: true },
     });
+  });
+
+  it('does not treat a supplier from another category as the registration supplier', async () => {
+    const service = new RegistrationSupplierReferenceService({
+      opsSupplier: { findUnique: vi.fn(async () => ({ id: 'sup_2', categoryId: 'cat_2', category: { name: 'Production', slug: 'production', active: true } })) },
+      opsSupplierQuoteRequest: { findFirst: vi.fn(async () => ({ id: 'request_2' })) },
+    } as never);
+
+    await expect(service.findRegistrationSupplier('evt_1', 'sup_2')).resolves.toMatchObject({ registrationCategory: false });
   });
 
   it('returns missing when the supplier owner has no record', async () => {
