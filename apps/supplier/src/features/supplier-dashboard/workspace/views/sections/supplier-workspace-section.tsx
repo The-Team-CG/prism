@@ -75,6 +75,9 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
     <DashboardPage
       readinessBoard={p.readinessBoard}
       quoteByRequest={p.quoteByRequest}
+      workspace={p.workspace}
+      workflowWorkspace={p.workflowWorkspace}
+      supplierName={p.workspace.supplier.name}
       refreshing={p.busy === "refresh"}
       onRefresh={p.onRefresh}
     />

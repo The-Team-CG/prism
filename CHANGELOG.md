@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The supplier's Today greets them and leads with their events today as call times (arrive when, where), with Update onsite status. Then one To do list, a payout PMCM is late on first and each step that is theirs after, with what is dated this week beside it, one line per day. What waits on PMCM folds into one line. The one-booking banner is gone.
+
 - The supplier's quote form shows what PMCM asked for (the brief, any ask to revise, the files PMCM attached and earlier versions) beside the form on wide screens and as its own tab on phones. The amount reads in pesos and the button names the version it sends ("Send version 2").
 
 - The supplier's Requests & quotes is one page: how many quotes PMCM selected (and the rate), what they booked and how many wait on PMCM, then one list filtered To quote, With PMCM or Decided. Each open request shows its deadline, the version sent and one button; a selected quote opens its booking. The Submitted quotes tab and the `/dashboard/quotations` page are removed.
