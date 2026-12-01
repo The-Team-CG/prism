@@ -38,7 +38,6 @@ function createPrisma() {
       serviceInclusions: '',
       certifications: '',
       priceRange: '',
-      bniMember: false,
       portfolioUrl: '',
       additionalNotes: '',
       status: 'pending',
@@ -167,7 +166,6 @@ describe('SupplierApplicationService inbox', () => {
       companyName: 'Northstar Events',
       contactName: 'Ava',
       email: 'ava@northstar.test',
-      bniMember: false,
       privacyConsentAccepted: true,
       privacyNoticeVersion: '2026-05-01',
     });
@@ -191,7 +189,7 @@ describe('SupplierApplicationService approval conversion', () => {
     const applications: Array<Record<string, any>> = [{
       id: 'sap_1', companyName: 'Northstar', contactName: 'Ava', email: 'Ava@Northstar.test', normalizedEmail: 'ava@northstar.test',
       phone: '+63 900', categoryId: 'cat_prod', category: { id: 'cat_prod', name: 'Production', active: true },
-      pastEvents: '', serviceInclusions: 'LED walls', certifications: '', priceRange: '', bniMember: true, portfolioUrl: '',
+      pastEvents: '', serviceInclusions: 'LED walls', certifications: '', priceRange: '', portfolioUrl: '',
       additionalNotes: 'Strong references', status: 'pending', declineReason: null, reviewedAt: null, approvedAt: null,
       convertedSupplierId: null, conversionIdempotencyKey: null, conversionPayloadHash: null, createdAt: new Date('2026-09-01T00:00:00.000Z'),
     }];
@@ -239,7 +237,7 @@ describe('SupplierApplicationService approval conversion', () => {
 
     expect(approved.status).toBe('approved');
     expect(fake.suppliers).toEqual([expect.objectContaining({
-      id: 'sup_application_sap_1', categoryId: 'cat_prod', name: 'Northstar', email: 'ava@northstar.test', tier: 'pending_first_event', bniMember: true,
+      id: 'sup_application_sap_1', categoryId: 'cat_prod', name: 'Northstar', email: 'ava@northstar.test', tier: 'pending_first_event',
     })]);
     expect(fake.applications[0]).toMatchObject({ convertedSupplierId: 'sup_application_sap_1', conversionIdempotencyKey: 'approve-1' });
     expect(fake.audits.filter((audit) => audit.affectedType === 'supplier')).toEqual([expect.objectContaining({

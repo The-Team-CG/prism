@@ -108,6 +108,20 @@ export class ProposalClientReviewService {
         throw new BadRequestException(error instanceof Error ? error.message : 'Proposal review is not allowed');
       }
 
+      // UAT 5.1: approving a two-package proposal names the package; the conforme and billing follow it.
+      const version = await tx.opsProposalVersion.findFirst({
+        where: { eventId, status: 'issued' },
+        orderBy: { versionNumber: 'desc' },
+        select: { id: true, alternativeCostEstimateId: true },
+      });
+      let approvedOption: 'A' | 'B' | null = null;
+      if (input.action === 'approve') {
+        if (!version) throw new BadRequestException('No issued proposal is available for review');
+        if (version.alternativeCostEstimateId && !input.option) throw new BadRequestException('Choose Option A or Option B to approve this proposal');
+        if (!version.alternativeCostEstimateId && input.option === 'B') throw new BadRequestException('This proposal has one package');
+        approvedOption = input.option ?? 'A';
+      }
+
       const updatedCount = await this.proposalReviewOwner.updateProposalReview({
         eventId,
         expectedRevisionCount: currentEvent.proposalRevisionCount,
@@ -117,6 +131,7 @@ export class ProposalClientReviewService {
         reviewedBy: actor.email ?? actor.name,
       }, { prisma: tx, correlationId: reviewKey, actorId: actor.id });
       if (updatedCount !== 1) throw new BadRequestException('Proposal was reviewed concurrently; retry with a new decision');
+      if (approvedOption && version) await tx.opsProposalVersion.update({ where: { id: version.id }, data: { approvedOption } });
 
       await writeAudit(this.auditWriter, eventId, actor.email ?? actor.name ?? 'Client',
         input.action === 'approve' ? 'Client approved proposal' : 'Client requested proposal revision', {
@@ -136,6 +151,7 @@ export class ProposalClientReviewService {
             revisionCount: next.revisionCount,
             resultingStatus: next.status,
             proposalDocumentId: issuedProposal.id,
+            approvedOption,
           },
         }, { prisma: tx, correlationId: reviewKey, actorId: actor.id });
 

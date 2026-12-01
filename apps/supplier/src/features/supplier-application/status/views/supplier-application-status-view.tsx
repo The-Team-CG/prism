@@ -7,7 +7,7 @@ import type { FormEvent } from "react";
 import type { PrismSupplierApplicationStatusResult } from "@prism/types";
 import { portalHref } from "@prism/ui/portal-path";
 import { PRISM_AUTH_INPUT_CLASS_NAME, PrismAuthShell, prismAuthSubmitClassName } from "@prism/ui/auth-shell";
-import { SUPPLIER_PORTAL_POINTS, SUPPLIER_PORTAL_STATEMENT } from "@/features/supplier-auth/sign-in/model/supplier-portal-copy";
+import { SUPPLIER_PORTAL_STATEMENT } from "@/features/supplier-auth/sign-in/model/supplier-portal-copy";
 import { Alert, AlertDescription, AlertTitle } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
 import { Field, FieldLabel } from "@prism/ui/components/field";
@@ -102,9 +102,7 @@ export function SupplierApplicationStatusView() {
       portal="supplier"
       portalName="Supplier portal"
       statement={SUPPLIER_PORTAL_STATEMENT}
-      points={SUPPLIER_PORTAL_POINTS}
       title="Check application status"
-      description="Use the application reference and submitting email to view the latest review status."
       homeHref={portalHref("/")}
       footer={
         <p>
@@ -123,7 +121,7 @@ export function SupplierApplicationStatusView() {
             onChange={(event) => viewModel.setApplicationId(event.target.value)}
             placeholder="sap_…"
             autoComplete="off"
-            className={`h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+            className={`h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
           />
         </Field>
         <Field>
@@ -136,7 +134,7 @@ export function SupplierApplicationStatusView() {
             onChange={(event) => viewModel.setEmail(event.target.value)}
             placeholder="you@company.com"
             autoComplete="email"
-            className={`h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+            className={`h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
           />
         </Field>
         <Button type="submit" disabled={viewModel.busy} className={prismAuthSubmitClassName("supplier")}>

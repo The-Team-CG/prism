@@ -1,6 +1,6 @@
-import { SupplierQuoteLinkView } from "@/features/supplier-quote-link/views/supplier-quote-link-view";
+import { redirect } from "next/navigation";
 
-export default async function SupplierQuoteLinkPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
-  return <SupplierQuoteLinkView token={token} />;
+/** Quote requests are answered in the supplier portal; a link from an older email opens the requests there. */
+export default function SupplierQuoteLinkPage() {
+  redirect("/dashboard/requests");
 }

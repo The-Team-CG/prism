@@ -36,7 +36,7 @@ export function SupplierApplicationsInboxView() {
           </Empty>
         ) : (
           items.map((item) => (
-            <div key={item.id} className="rounded-lg border border-border bg-muted/30 p-4">
+            <div key={item.id} className="border-t border-border pt-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-foreground">{item.companyName}</p>

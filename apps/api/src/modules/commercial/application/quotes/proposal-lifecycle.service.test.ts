@@ -6,12 +6,12 @@ import { proposalPackageLimit } from '@prism/types';
 const verified = { id: 'pmcm-1', actorId: 'pmcm-1', role: 'pmcm-admin', actorRole: 'pmcm-admin', email: 'pmcm@test', actorEmail: 'pmcm@test', name: 'PMCM', actorName: 'PMCM', expiresAt: '2099-01-01T00:00:00.000Z' } as never;
 const actor = { id: 'pmcm-1', role: OpsUserRole.PmcmAdmin, name: 'PMCM', email: 'pmcm@test', explicit: true, verified: true };
 function fixture() {
-  const event = { id: 'evt-1', archived: false, clientPortalStatus: 'unlocked', eventDate: new Date('2099-01-01'), proposalClientStatus: 'revision_requested', proposalReviewedAt: new Date('2026-10-01'), proposalRevisionCount: 0 };
-  const estimate = { id: 'ce-1', eventId: event.id, budgetAmount: 100000, totalAmount: 90000, status: 'draft', notes: '', createdAt: new Date(), lines: [{ id: 'line-1', category: 'Venue', description: 'Room', quantity: 1, unitAmount: 90000, totalAmount: 90000, sourceLineId: null }] };
+  const event = { id: 'evt-1', archived: false, clientPortalStatus: 'unlocked', eventDate: new Date('2099-01-01'), proposalClientStatus: 'revision_requested', proposalReviewedAt: new Date('2026-10-01'), proposalRevisionCount: 0, clientName: 'Ana', inquiry: { email: 'ana@client.test' } };
+  const estimate = { id: 'ce-1', eventId: event.id, budgetAmount: 100000, totalAmount: 90000, status: 'draft', notes: '', createdAt: new Date(), lines: [{ id: 'line-1', estimateId: 'ce-1', position: 0, category: 'Venue', description: 'Room', quantity: 1, unitAmount: 90000, totalAmount: 90000, sourceLineId: null }] };
   const versions: Array<Record<string, unknown>> = [];
   const audits: Array<{ affectedId?: string; metadata: Record<string, unknown> }> = [];
-  const tx = { opsAuditLog: { findFirst: vi.fn(async ({ where }: { where: { metadata: { equals: string } } }) => audits.find((entry) => entry.metadata.idempotencyKey === where.metadata.equals) ?? null) }, opsEvent: { findUnique: vi.fn(async () => event), update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(event, data)) }, opsCostEstimate: { create: vi.fn(async () => estimate), findFirst: vi.fn(async () => estimate) }, opsProposalVersion: { findFirst: vi.fn(async (args?: { where?: { id?: string } }) => (args?.where?.id ? versions.find((version) => version.id === args.where?.id) ?? null : versions[versions.length - 1] ?? null)), create: vi.fn(async (args: { data: Record<string, unknown> }) => { const version = { ...args.data, issuedAt: new Date(), createdAt: new Date() }; versions.push(version); return version; }), update: vi.fn() } };
-  const prisma = { $transaction: vi.fn(async (fn: (value: typeof tx) => unknown) => fn(tx)) };
+  const tx = { opsAuditLog: { findFirst: vi.fn(async ({ where }: { where: { metadata: { equals: string } } }) => audits.find((entry) => entry.metadata.idempotencyKey === where.metadata.equals) ?? null) }, opsEvent: { findUnique: vi.fn(async () => event), update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(event, data)) }, opsCostEstimate: { create: vi.fn(async () => estimate), findFirst: vi.fn(async () => estimate) }, opsCostEstimateLine: { findMany: vi.fn(async ({ where }: { where: { estimateId: { in: string[] } } }) => estimate.lines.filter((line) => where.estimateId.in.includes(line.estimateId))) }, opsProposalVersion: { findFirst: vi.fn(async (args?: { where?: { id?: string }; include?: { costEstimate?: unknown } }) => { const version = args?.where?.id ? versions.find((entry) => entry.id === args.where?.id) ?? null : versions[versions.length - 1] ?? null; return version && args?.include?.costEstimate ? { ...version, costEstimate: estimate } : version; }), create: vi.fn(async (args: { data: Record<string, unknown> }) => { const version = { ...args.data, issuedAt: new Date(), createdAt: new Date() }; versions.push(version); return version; }), update: vi.fn() } };
+  const prisma = { ...tx, $transaction: vi.fn(async (fn: (value: typeof tx) => unknown) => fn(tx)) };
   const access = { requireActorRole: vi.fn(), requireCanReadEvent: vi.fn() };
   const audit = { write: vi.fn(async (input: { affectedId?: string; metadata?: Record<string, unknown> }) => { audits.push({ affectedId: input.affectedId, metadata: input.metadata ?? {} }); }) };
   const vault = { registerDocument: vi.fn(async () => ({ id: 'doc-1' })), attachStoredFile: vi.fn() };
@@ -81,6 +81,29 @@ describe('ProposalLifecycleService', () => {
     expect(f.vault.registerDocument).toHaveBeenCalledTimes(1);
     await expect(f.service.issueProposalVersion('evt-1', { ...input, title: 'Changed title' }, actor, verified)).rejects.toThrow('different proposal');
     expect(f.versions).toHaveLength(1);
+  });
+
+  it('shows the client what each package includes by category without item prices, and gives PMCM the full lines to start the next version from', async () => {
+    const f = fixture();
+    f.tx.opsCostEstimateLine.findMany.mockResolvedValue([
+      { estimateId: 'ce-1', category: 'Venue', description: 'Ballroom', quantity: 1, totalAmount: 90000 },
+      { estimateId: 'ce-1', category: 'Styling', description: 'Centerpieces', quantity: 20, totalAmount: 30000 },
+      { estimateId: 'ce-1', category: 'Venue', description: 'Holding room', quantity: 1, totalAmount: 10000 },
+    ] as never);
+    await f.service.issueProposalVersion('evt-1', { title: 'Forum proposal', summary: 'Executive Summary\nA warm evening.', costEstimateId: 'ce-1', revisionNote: '' }, actor, verified);
+
+    const client = { id: 'client-1', role: OpsUserRole.Client, name: 'Ana', email: 'ana@client.test', explicit: true, verified: true };
+    const { proposal } = await f.service.getLatestIssuedProposal('evt-1', client);
+    expect(proposal?.packages).toEqual([{ total: 130000, categories: [
+      { category: 'Venue', subtotal: 100000, items: [{ description: 'Ballroom', quantity: 1 }, { description: 'Holding room', quantity: 1 }] },
+      { category: 'Styling', subtotal: 30000, items: [{ description: 'Centerpieces', quantity: 20 }] },
+    ] }]);
+    expect(JSON.stringify(proposal)).not.toContain('unitAmount');
+
+    await expect(f.service.proposalDraftSource('evt-1', actor)).resolves.toMatchObject({
+      versionNumber: 1, title: 'Forum proposal', budgetAmount: 100000, optionB: null,
+      lines: [{ category: 'Venue', description: 'Room', quantity: 1, unitAmount: 90000 }],
+    });
   });
 
   it('issues a new version for a request without a key', async () => {

@@ -2,7 +2,6 @@ import type { OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierSchedule } f
 import { CONFIDENTIAL_EVENT_NAME, SupplierVerificationStatus, isSupplierBidIdentityHidden } from '@prism/kernel/event-core';
 import type { PrismSupplierQuoteRequest, PrismSupplierSchedule } from '@prism/types';
 import { manilaCalendarDate } from '../../domain/supplier-quote-request.policy';
-import type { QuoteRequestTokenDetail } from './commercial-workflow.service';
 
 function isoDate(value: Date) {
   return value.toISOString().slice(0, 10);
@@ -27,9 +26,10 @@ export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { con
     category: request.category,
     message: request.message,
     dueDate: request.dueDate ? manilaCalendarDate(request.dueDate) : null,
-    accessToken: request.accessToken,
     confidentialBid: request.confidentialBid,
     status: request.status,
+    revisionNote: request.revisionNote ?? null,
+    revisionDueAt: request.revisionDueAt ? timestamp(request.revisionDueAt) : null,
     assignmentStatus: request.assignmentStatus ?? 'pending_confirmation',
     assignmentConfirmedAt: request.assignmentConfirmedAt ? timestamp(request.assignmentConfirmedAt) : null,
     readinessStatus: request.readinessStatus ?? 'not_requested',
@@ -87,6 +87,7 @@ export function mapSupplierQuote(quote: OpsSupplierQuote) {
     outsideAcceptableRange: quote.outsideAcceptableRange,
     status: quote.status,
     revisionNumber: quote.revisionNumber ?? 1,
+    previousAmount: quote.previousAmount ?? null,
     revisedAt: quote.revisedAt ? timestamp(quote.revisedAt) : null,
     selectedAt: quote.selectedAt ? timestamp(quote.selectedAt) : null,
     lockedAt: quote.lockedAt ? timestamp(quote.lockedAt) : null,
@@ -114,23 +115,4 @@ export function mapSupplierSchedule(schedule: OpsSupplierSchedule, supplierName:
 export function mapSupplierQuoteForSupplier(quote: OpsSupplierQuote) {
   const { acceptableMin, acceptableMax, outsideAcceptableRange, ...safeQuote } = mapSupplierQuote(quote);
   return safeQuote;
-}
-
-export function mapQuoteRequestTokenDetail({ request, event, quote }: QuoteRequestTokenDetail) {
-  const hidden = isSupplierBidIdentityHidden(request);
-  const briefing = event.briefings[0];
-  return {
-    request: mapSupplierQuoteRequestForSupplier(request),
-    quote: quote ? mapSupplierQuoteForSupplier(quote) : null,
-    eventId: event.id,
-    eventName: hidden ? CONFIDENTIAL_EVENT_NAME : event.eventName,
-    clientName: hidden ? null : event.clientName,
-    eventDate: isoDate(event.eventDate),
-    eventType: event.inquiry.eventType,
-    guestCount: briefing?.guestCount ?? null,
-    venueType: briefing?.venueType ?? null,
-    serviceRequirements: Array.isArray(briefing?.serviceRequirements)
-      ? briefing.serviceRequirements.filter((value): value is string => typeof value === 'string')
-      : [],
-  };
 }

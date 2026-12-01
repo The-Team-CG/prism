@@ -44,6 +44,12 @@ function createPrisma() {
   };
   const proposalReviewOwner = new ProposalReviewOwnerService();
   const transactionEventRead = vi.fn(async () => event);
+  // The latest issued version; alternativeCostEstimateId makes it a two-package (Option A/B) proposal.
+  const proposalVersion: { id: string; alternativeCostEstimateId: string | null; approvedOption: string | null } = { id: 'pv_1', alternativeCostEstimateId: null, approvedOption: null };
+  const opsProposalVersion = {
+    findFirst: async () => proposalVersion,
+    update: async ({ data }: { data: Record<string, unknown> }) => Object.assign(proposalVersion, data),
+  };
   const prisma = {
       opsEvent: {
         findUnique: async (): Promise<typeof event | null> => event,
@@ -63,10 +69,11 @@ function createPrisma() {
         },
         opsDocument: { findFirst: async () => ({ id: 'doc_proposal' }) },
         opsAuditLog: { findFirst: async () => null, findMany: async () => [] },
+        opsProposalVersion,
       }),
   };
   const commercialFactsReader = new CommercialFactsReaderService(prisma as never);
-  return { event, auditWriter, documentVault, proposalReviewOwner, commercialFactsReader, transactionEventRead, prisma };
+  return { event, auditWriter, documentVault, proposalReviewOwner, commercialFactsReader, transactionEventRead, prisma, proposalVersion, opsProposalVersion };
 }
 
 describe('ProposalClientReviewService', () => {
@@ -92,6 +99,21 @@ describe('ProposalClientReviewService', () => {
     const reviewed = await service.review('evt_1', { action: 'approve', idempotencyKey: 'k1' }, primary);
     expect(reviewed.proposalClientStatus).toBe('approved');
     expect(fake.transactionEventRead).toHaveBeenCalled();
+  });
+
+  it('records the package approved: Option A or B on a two-package proposal, which needs the choice (UAT 5.1)', async () => {
+    const twoPackages = createPrisma();
+    twoPackages.proposalVersion.alternativeCostEstimateId = 'ce_b';
+    const service = new ProposalClientReviewService(twoPackages.prisma as never, createAccessPolicy() as never, twoPackages.auditWriter as never, twoPackages.documentVault as never, twoPackages.proposalReviewOwner, twoPackages.commercialFactsReader);
+    await expect(service.review('evt_1', { action: 'approve', idempotencyKey: 'no-choice' }, primary)).rejects.toThrow(/Option A or Option B/);
+    await service.review('evt_1', { action: 'approve', option: 'B', idempotencyKey: 'chose-b' }, primary);
+    expect(twoPackages.proposalVersion.approvedOption).toBe('B');
+
+    const onePackage = createPrisma();
+    const single = new ProposalClientReviewService(onePackage.prisma as never, createAccessPolicy() as never, onePackage.auditWriter as never, onePackage.documentVault as never, onePackage.proposalReviewOwner, onePackage.commercialFactsReader);
+    await expect(single.review('evt_1', { action: 'approve', option: 'B', idempotencyKey: 'no-b' }, primary)).rejects.toThrow(/one package/);
+    await single.review('evt_1', { action: 'approve', idempotencyKey: 'only-a' }, primary);
+    expect(onePackage.proposalVersion.approvedOption).toBe('A');
   });
 
   it('returns not found for a missing event', async () => {
@@ -125,6 +147,7 @@ describe('ProposalClientReviewService', () => {
       opsAuditLog: { findFirst: async () => null, findMany: async () => [] },
       opsEvent: { findUnique: async () => fake.event, updateMany: async () => ({ count: 0 }), findUniqueOrThrow: async () => fake.event },
       opsDocument: { findFirst: async () => ({ id: 'doc_proposal' }) },
+      opsProposalVersion: fake.opsProposalVersion,
     });
     const service = new ProposalClientReviewService(fake.prisma as never, createAccessPolicy() as never, fake.auditWriter as never, fake.documentVault as never, fake.proposalReviewOwner, fake.commercialFactsReader);
     await expect(service.review('evt_1', { action: 'approve', idempotencyKey: 'race' }, primary)).rejects.toBeInstanceOf(BadRequestException);
@@ -139,6 +162,7 @@ describe('ProposalClientReviewService', () => {
       opsAuditLog: { findFirst: fake.prisma.opsAuditLog.findFirst },
       opsEvent: { findUnique: async () => fake.event, findUniqueOrThrow: async () => fake.event },
       opsDocument: { findFirst: async () => ({ id: 'doc_proposal' }) },
+      opsProposalVersion: fake.opsProposalVersion,
     });
     const service = new ProposalClientReviewService(fake.prisma as never, createAccessPolicy() as never, fake.auditWriter as never, fake.documentVault as never, fake.proposalReviewOwner, fake.commercialFactsReader);
     await expect(service.review('evt_1', { action: 'request_revision', revisionNote: 'changed', idempotencyKey: 'same' }, primary)).rejects.toBeInstanceOf(BadRequestException);

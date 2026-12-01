@@ -3,7 +3,7 @@ import { Button } from "@prism/ui/components/button";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
-import type { AddSupplierQuoteInput, PrismSupplier, PrismSupplierCategory, PrismSupplierQuoteRoundComparison, SupplierAvailabilityInput } from "@prism/types";
+import type { AddSupplierQuoteInput, AskQuoteRevisionInput, PrismSupplier, PrismSupplierCategory, PrismSupplierQuoteRoundComparison, SupplierAvailabilityInput } from "@prism/types";
 import { AwaitingQuotes } from "./awaiting-quotes";
 import { money } from "@/features/pmcm-kit";
 import type { SupplierQuoteRequestRow, SupplierQuoteRow, SupplierQuoteSelectHandler, SupplierRequestHandler } from "@/features/pmcm-kit";
@@ -23,6 +23,7 @@ import {
 const NONE = "none";
 
 export function SupplierQuotePlanner({
+  eventId,
   categories,
   suppliers,
   requests,
@@ -33,8 +34,10 @@ export function SupplierQuotePlanner({
   busy,
   onCompareRound,
   onSetAvailability,
+  onAskRevision,
   focusCategoryId,
 }: {
+  eventId: string;
   /** The service chosen above the planner: the planner switches to its category when it changes. */
   focusCategoryId?: string;
   categories: PrismSupplierCategory[];
@@ -47,6 +50,8 @@ export function SupplierQuotePlanner({
   onLogQuote: (input: AddSupplierQuoteInput) => Promise<boolean>;
   onCompareRound: (roundId: string) => Promise<PrismSupplierQuoteRoundComparison>;
   onSetAvailability: (supplierId: string, input: SupplierAvailabilityInput) => Promise<unknown>;
+  /** Asks a supplier for a revised quote; resolves false when it was not sent. */
+  onAskRevision: (quoteId: string, input: AskQuoteRevisionInput) => Promise<boolean>;
   busy: boolean;
 }) {
   const preferredCategoryId = categories.find((category) => category.slug === "digital-registration")?.id ?? categories[0]?.id ?? "";
@@ -55,6 +60,8 @@ export function SupplierQuotePlanner({
   const [selectedSupplierIds, setSelectedSupplierIds] = useState<string[]>([]);
   const [confidentialBid, setConfidentialBid] = useState(false);
   const [tierOverrideReason, setTierOverrideReason] = useState("");
+  const [fileIds, setFileIds] = useState<string[]>([]);
+  const [note, setNote] = useState("");
   const [deadline, setDeadline] = useState(() => {
     const date = new Date();
     date.setDate(date.getDate() + 7);
@@ -127,6 +134,8 @@ export function SupplierQuotePlanner({
     setSelectedSupplierIds((availableTierOne.length ? availableTierOne : availableTierTwo).map((supplier) => supplier.id));
     setConfidentialBid(false);
     setTierOverrideReason("");
+    setFileIds([]);
+    setNote("");
     setModalOpen(true);
   }
 
@@ -151,6 +160,8 @@ export function SupplierQuotePlanner({
       supplierIds: selectedAvailableSupplierIds,
       confidentialBid,
       deadline,
+      ...(fileIds.length ? { fileObjectIds: fileIds } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
       ...(tierOverrideReason.trim() ? { tierOverrideReason: tierOverrideReason.trim() } : {}),
     });
     setModalOpen(false);
@@ -172,9 +183,12 @@ export function SupplierQuotePlanner({
       {/* The comparison appears once quotes are in; until then the suppliers who could quote are the useful list. */}
       {categoryQuotes.length || comparison ? (
         <QuoteComparisonSection
+          eventId={eventId}
           categoryName={category?.name ?? "Selected category"}
           rangeCopy={rangeCopy}
           quotes={comparisonQuotes ?? categoryQuotes}
+          requests={categoryRequests}
+          onAskRevision={onAskRevision}
           expandedQuoteId={expandedQuoteId}
           busy={busy}
           onToggleExpanded={(id) => setExpandedQuoteId((current) => (current === id ? null : id))}
@@ -189,6 +203,11 @@ export function SupplierQuotePlanner({
       </details>
       {modalOpen && (
         <QuoteRequestModal
+          eventId={eventId}
+          fileIds={fileIds}
+          onFileIds={setFileIds}
+          note={note}
+          onNote={setNote}
           categoryName={category?.name}
           groups={requestGroups}
           selectedSupplierIds={selectedSupplierIds}

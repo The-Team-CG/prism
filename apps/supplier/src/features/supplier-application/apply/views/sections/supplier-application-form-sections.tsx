@@ -24,7 +24,6 @@ import { Card } from "@prism/ui/components/card";
 const priceRanges = APPLICATION_PRICE_RANGES;
 
 const APPLY_STATEMENT = "Join PMCM's supplier network.";
-const APPLY_POINTS = ["No account required", "Reviewed by PMCM", "Response within 5 business days"] as const;
 
 const controlClass = cn("h-11 bg-card", PRISM_AUTH_INPUT_CLASS_NAME);
 const textareaClass = cn("min-h-28 bg-card", PRISM_AUTH_INPUT_CLASS_NAME);
@@ -47,7 +46,6 @@ export function SupplierApplicationSubmitted({ applicationId, onReset }: { appli
       portal="supplier"
       portalName="Supplier portal"
       statement={APPLY_STATEMENT}
-      points={APPLY_POINTS}
       title="Application submitted"
       description="PMCM will review your application and contact you within 5 business days."
       homeHref={portalHref("/")}
@@ -91,13 +89,6 @@ function CompanyFields({ form, update }: { form: SupplierApplicationForm; update
           Phone number <span className="font-normal text-muted-foreground">(optional)</span>
         </FieldLabel>
         <Input id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} className={controlClass} />
-      </Field>
-      <Field>
-        <label htmlFor="bniMember" className="flex min-h-11 items-center gap-3 text-sm text-foreground">
-          <input id="bniMember" type="checkbox" checked={form.bniMember} onChange={(event) => update("bniMember", event.target.checked)} aria-describedby="bniMember-help" className="size-5 accent-primary" />
-          <span>BNI member</span>
-        </label>
-        <FieldDescription id="bniMember-help">Check this if your business belongs to BNI.</FieldDescription>
       </Field>
     </FieldGroup>
   );
@@ -229,10 +220,10 @@ export function SupplierApplicationScreen({
       portal="supplier"
       portalName="Supplier portal"
       statement={APPLY_STATEMENT}
-      points={APPLY_POINTS}
       title="Apply to become a PMCM supplier"
       description="Everything without “(optional)” is required."
       homeHref={portalHref("/")}
+      wide
       footer={
         <p>
           Already applied?{" "}
@@ -241,7 +232,7 @@ export function SupplierApplicationScreen({
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-10">
-        <FormSection legend="Company">
+        <FormSection legend="Your business">
           <CompanyFields form={form} update={update} />
         </FormSection>
         <FormSection legend="Services and portfolio">

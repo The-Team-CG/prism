@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SupplierQuoteRequestStatus, SupplierQuoteStatus } from '@prism/kernel/event-core';
 import {
-  isQuoteDeadlinePassed,
-  quoteAccessTokenExpiresAt,
   isSupplierQuoteLocked,
   isSupplierQuoteRequestClosed,
   manilaCalendarDate,
   quoteDeadlineInstant,
-  resolveExpiredQuoteRequestStatus,
+  resolveQuoteRequestStatus,
 } from './supplier-quote-request.policy';
 
 describe('quote deadlines', () => {
@@ -20,24 +18,6 @@ describe('quote deadlines', () => {
   it('read back as the Philippine calendar date, including deadlines stored at Manila midnight', () => {
     expect(manilaCalendarDate(new Date('2026-11-12T15:59:59.999Z'))).toBe('2026-11-12');
     expect(manilaCalendarDate(new Date('2026-11-11T16:00:00.000Z'))).toBe('2026-11-12');
-  });
-
-  it('refuse a revision only once the deadline has passed', () => {
-    const deadline = quoteDeadlineInstant(new Date('2026-11-12'));
-    expect(isQuoteDeadlinePassed(deadline, new Date('2026-11-12T23:59:00+08:00'))).toBe(false);
-    expect(isQuoteDeadlinePassed(deadline, new Date('2026-11-13T00:00:00+08:00'))).toBe(true);
-    expect(isQuoteDeadlinePassed(null, new Date('2030-01-01'))).toBe(false);
-    // A due date stored as the calendar day (midnight UTC) still runs to the end of that day in Manila.
-    expect(isQuoteDeadlinePassed(new Date('2026-11-12'), new Date('2026-11-12T12:00:00+08:00'))).toBe(false);
-    expect(isQuoteDeadlinePassed(new Date('2026-11-12'), new Date('2026-11-13T00:00:01+08:00'))).toBe(true);
-  });
-
-  it('keep a quote link working past a deadline more than 90 days away', () => {
-    const issued = new Date('2026-11-01T00:00:00.000Z');
-    expect(quoteAccessTokenExpiresAt(issued, null).toISOString()).toBe('2027-01-30T00:00:00.000Z');
-    expect(quoteAccessTokenExpiresAt(issued, new Date('2026-11-10T00:00:00.000Z')).toISOString()).toBe('2027-02-08T00:00:00.000Z');
-    const farDeadline = quoteDeadlineInstant(new Date('2027-05-01'));
-    expect(quoteAccessTokenExpiresAt(issued, farDeadline).getTime()).toBeGreaterThan(farDeadline.getTime());
   });
 });
 
@@ -73,45 +53,26 @@ describe('isSupplierQuoteLocked', () => {
   });
 });
 
-describe('resolveExpiredQuoteRequestStatus', () => {
-  it('expires an Open request whose due date has passed', () => {
-    const status = resolveExpiredQuoteRequestStatus({
-      status: SupplierQuoteRequestStatus.Open,
-      dueDate: new Date(Date.now() - 1000),
-    });
-    expect(status).toBe(SupplierQuoteRequestStatus.Expired);
+describe('resolveQuoteRequestStatus', () => {
+  const now = new Date('2026-11-20T12:00:00+08:00');
+  const before = new Date('2026-11-19T12:00:00+08:00');
+  const after = new Date('2026-11-21T12:00:00+08:00');
+
+  it('expires an Open request whose due date passed without a quote, and leaves a future or missing one open', () => {
+    expect(resolveQuoteRequestStatus({ status: SupplierQuoteRequestStatus.Open, dueDate: before }, now).status).toBe(SupplierQuoteRequestStatus.Expired);
+    expect(resolveQuoteRequestStatus({ status: SupplierQuoteRequestStatus.Open, dueDate: after }, now).status).toBe(SupplierQuoteRequestStatus.Open);
+    expect(resolveQuoteRequestStatus({ status: SupplierQuoteRequestStatus.Open, dueDate: null }, now).status).toBe(SupplierQuoteRequestStatus.Open);
   });
 
-  it('expires a RevisionRequested request whose due date has passed', () => {
-    const status = resolveExpiredQuoteRequestStatus({
-      status: SupplierQuoteRequestStatus.RevisionRequested,
-      dueDate: new Date(Date.now() - 1000),
-    });
-    expect(status).toBe(SupplierQuoteRequestStatus.Expired);
+  it("lets PMCM's unanswered ask lapse at its own due date: the last quote stands and the ask is cleared", () => {
+    const asked = { status: SupplierQuoteRequestStatus.RevisionRequested, dueDate: before, revisionNote: 'Lower it.', revisionDueAt: after };
+    expect(resolveQuoteRequestStatus(asked, now)).toEqual(asked);
+    expect(resolveQuoteRequestStatus({ ...asked, revisionDueAt: before }, now)).toMatchObject({ status: SupplierQuoteRequestStatus.Submitted, revisionNote: null, revisionDueAt: null });
   });
 
-  it('does not expire a request with no due date', () => {
-    const status = resolveExpiredQuoteRequestStatus({
-      status: SupplierQuoteRequestStatus.Open,
-      dueDate: null,
-    });
-    expect(status).toBe(SupplierQuoteRequestStatus.Open);
-  });
-
-  it('does not expire a request whose due date is in the future', () => {
-    const status = resolveExpiredQuoteRequestStatus({
-      status: SupplierQuoteRequestStatus.Open,
-      dueDate: new Date(Date.now() + 100_000),
-    });
-    expect(status).toBe(SupplierQuoteRequestStatus.Open);
-  });
-
-  it('does not expire a request already Selected, Closed, or Submitted', () => {
-    expect(
-      resolveExpiredQuoteRequestStatus({ status: SupplierQuoteRequestStatus.Selected, dueDate: new Date(Date.now() - 1000) }),
-    ).toBe(SupplierQuoteRequestStatus.Selected);
-    expect(
-      resolveExpiredQuoteRequestStatus({ status: SupplierQuoteRequestStatus.Submitted, dueDate: new Date(Date.now() - 1000) }),
-    ).toBe(SupplierQuoteRequestStatus.Submitted);
+  it('leaves a request with a quote, or a decided one, as it is', () => {
+    for (const status of [SupplierQuoteRequestStatus.Submitted, SupplierQuoteRequestStatus.Revised, SupplierQuoteRequestStatus.Selected, SupplierQuoteRequestStatus.Closed]) {
+      expect(resolveQuoteRequestStatus({ status, dueDate: before }, now).status).toBe(status);
+    }
   });
 });

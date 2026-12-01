@@ -6,13 +6,17 @@ import type { PrismSupplierQuoteForSupplier } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { cn } from "@/app/components/ui/utils";
-import { closedRequestReason, formatMoney, isQuoteLocked, statusLabel } from "../../model/supplier-workspace-rules";
+import { formatPortalDateTime } from "@prism/ui/format-date";
+import { closedRequestReason, formatMoney, isQuoteLocked, quoteWindow, statusLabel } from "../../model/supplier-workspace-rules";
 import { COMMON_PAYMENT_TERMS } from "../../model/request-cards";
 import type { PrismSupplierQuote, PrismSupplierQuoteRequest, QuoteFormState } from "../../model/supplier-workspace-types";
+import { QuoteRequestFiles } from "./quote-request-files";
+import { QuoteVersionHistory } from "./quote-version-history";
 
-function quoteSubmitLabel(sending: boolean, hasQuote: boolean) {
-  if (sending) return "Sending quote…";
-  return hasQuote ? "Send revision to PMCM" : "Send quote to PMCM";
+function quoteSubmitLabel(sending: boolean, hasQuote: boolean, asked: boolean) {
+  if (sending) return "Sending…";
+  if (asked) return "Send revised quote";
+  return hasQuote ? "Send update to PMCM" : "Send quote to PMCM";
 }
 
 const TEXTAREA = "rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
@@ -22,7 +26,7 @@ export function QuoteReadOnly({ quote }: { quote: PrismSupplierQuoteForSupplier 
   return (
     <dl className="grid gap-4 text-sm sm:grid-cols-3">
       <div><dt className="text-muted-foreground">Amount</dt><dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatMoney(quote.amount)}</dd></div>
-      <div><dt className="text-muted-foreground">Version</dt><dd className="mt-0.5 text-foreground">{(quote.revisionNumber ?? 1) > 1 ? "Revised" : "First quote"}</dd></div>
+      <div><dt className="text-muted-foreground">Version</dt><dd className="mt-0.5 text-foreground">Version {quote.revisionNumber ?? 1}</dd></div>
       <div><dt className="text-muted-foreground">Status</dt><dd className="mt-0.5 text-foreground">{statusLabel(quote.status)}</dd></div>
       <div className="sm:col-span-3"><dt className="text-muted-foreground">Payment terms</dt><dd className="mt-0.5 break-words text-foreground">{quote.paymentTerms || "—"}</dd></div>
       <div className="sm:col-span-3">
@@ -66,6 +70,7 @@ export function RequestQuoteCard({
 }) {
   const locked = isQuoteLocked(req, quote);
   const hasQuote = Boolean(quote);
+  const asked = quoteWindow(req, quote) === "asked";
   const echo = amountEcho(form.amount);
 
   return (
@@ -75,21 +80,33 @@ export function RequestQuoteCard({
         <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{req.message || `A quote for ${req.category}. PMCM did not add a note.`}</p>
         {req.confidentialBid ? <p className="text-xs text-muted-foreground">Confidential bid: the client and event name are shared if PMCM selects your quote.</p> : null}
       </section>
+      {asked ? (
+        <section aria-labelledby={`ask-${req.id}`} className="grid gap-1.5 border-l-2 border-primary pl-3">
+          <h3 id={`ask-${req.id}`} className="text-sm font-semibold text-foreground">PMCM asked for a revised quote</h3>
+          <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{req.revisionNote}</p>
+          <p className="text-xs text-muted-foreground">Send it by {formatPortalDateTime(req.revisionDueAt ?? null, "the due date")}. If you don't, your current quote stands.</p>
+        </section>
+      ) : null}
+      <QuoteRequestFiles requestId={req.id} />
 
       {locked ? (
         <section aria-label="Your quote" className="grid gap-4 border-t border-border pt-5">
           <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{closedRequestReason(req, quote)}</p>
           {quote ? <QuoteReadOnly quote={quote} /> : null}
+          {quote ? <QuoteVersionHistory requestId={req.id} versionCount={quote.revisionNumber ?? 1} /> : null}
         </section>
       ) : (
         <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4 border-t border-border pt-5">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">{hasQuote ? "Revise your quote" : "Your quote"}</h3>
+            <h3 className="text-sm font-semibold text-foreground">{asked ? "Your revised quote" : hasQuote ? `Update your quote · now version ${quote?.revisionNumber ?? 1}` : "Your quote"}</h3>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              {hasQuote
-                ? "You can revise once. The revision replaces your current offer as the one PMCM reviews; the first version stays on record."
-                : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
+              {asked
+                ? "Change what PMCM asked about and send it. It becomes your quote; every earlier version stays on record."
+                : hasQuote
+                  ? "You can update it as often as you need until the deadline. PMCM compares the latest version; every earlier version stays on record."
+                  : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
             </p>
+            {quote ? <div className="mt-2"><QuoteVersionHistory requestId={req.id} versionCount={quote.revisionNumber ?? 1} /></div> : null}
           </div>
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
             Quote amount (PHP)
@@ -126,7 +143,7 @@ export function RequestQuoteCard({
           </label>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button type="submit" disabled={busy === req.id} className="h-11 rounded-md font-semibold">
-              <Send className="size-4" />{quoteSubmitLabel(busy === req.id, hasQuote)}
+              <Send className="size-4" />{quoteSubmitLabel(busy === req.id, hasQuote, asked)}
             </Button>
             {deadline ? <span className="text-sm text-muted-foreground">{deadline}</span> : null}
           </div>

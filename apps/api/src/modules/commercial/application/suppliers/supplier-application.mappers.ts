@@ -20,7 +20,6 @@ export function mapSupplierApplication(
     serviceInclusions: row.serviceInclusions,
     certifications: row.certifications,
     priceRange: row.priceRange,
-    bniMember: row.bniMember,
     portfolioUrl: row.portfolioUrl,
     additionalNotes: row.additionalNotes,
     status: row.status,
