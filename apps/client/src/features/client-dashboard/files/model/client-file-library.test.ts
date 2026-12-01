@@ -11,6 +11,7 @@ import {
   filterClientLibrary,
   isNewClientFile,
   clientAccountFiles,
+  clientFilesFromPmcm,
   sortClientLibrary,
 } from "./client-file-library";
 
@@ -163,5 +164,21 @@ describe("client file library", () => {
     expect(byId.get("obj_v2")).toMatchObject({ status: "In review", requirementLabel: "Guest list", replaceable: true });
     expect(byId.get("obj_v1")).toMatchObject({ status: "Replaced", tone: "neutral", requirementLabel: "Guest list", reviewReason: "Missing dietary column" });
     expect(byId.get("obj_v1")?.replaceable).toBeUndefined();
+  });
+
+  it("lists what PMCM sent across events with each one's event, newest first, without the client's own uploads", () => {
+    const files = clientFilesFromPmcm(
+      [
+        object("SHW-019", { eventId: "event-a", ownerRecordType: "billing_statement", uploaderActorRole: "pmcm-admin", storedAt: "2026-11-05T00:00:00Z" }),
+        object("logo", { eventId: "event-b", uploaderActorRole: "client" }),
+      ],
+      [doc("conforme", "signed_conforme", "conforme.pdf", "2026-10-12T00:00:00Z"), { ...doc("photos", "event_photos"), eventId: "event-b" }],
+      new Map([["event-a", "HIMAP Party"], ["event-b", "Oktoberfest"]]),
+    );
+    expect(files.map((file) => [file.name, file.eventName])).toEqual([
+      ["SHW-019.pdf", "HIMAP Party"],
+      ["photos.pdf", "Oktoberfest"],
+      ["conforme.pdf", "HIMAP Party"],
+    ]);
   });
 });

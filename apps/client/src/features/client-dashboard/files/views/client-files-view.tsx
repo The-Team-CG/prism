@@ -26,12 +26,10 @@ import { clientRequirementReviewLabel, type ClientDocumentChecklistRow } from ".
 import { CLIENT_FILE_CATEGORIES, type ClientFileFilter, type ClientLibraryFile } from "../model/client-file-library";
 import { fileRequirementDueSummary } from "../model/file-requirement-due-summary";
 import { useClientFileEvents, useClientFileLibraryViewModel, type ClientFileLibraryViewModel } from "../view-models/use-client-file-library-view-model";
-import { ClientFileEventCards } from "./client-file-event-cards";
+import { ACCEPTED_FILES, ClientFilesStart, NeededRow, UploadStatus } from "./client-files-start";
 import { ClientFilePreviewSheet } from "./client-file-preview-sheet";
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
 import { clientEventDateLabel } from "../../workspace/model/client-dashboard-view-rules";
-
-const ACCEPTED_FILES = ".pdf,.docx,.xlsx,.jpg,.jpeg,.png";
 
 const FILTERS: ReadonlyArray<{ id: ClientFileFilter; label: string }> = [
   { id: "all", label: "All files" },
@@ -41,41 +39,6 @@ const FILTERS: ReadonlyArray<{ id: ClientFileFilter; label: string }> = [
 
 function eventMeta(event: PrismEvent) {
   return [clientEventDateLabel(event), event.venue || "Venue to be confirmed", formatStatusLabel(event.status)].join(" · ");
-}
-
-function NeededRowActions({ row, vm }: { row: ClientDocumentChecklistRow; vm: ClientFileLibraryViewModel }) {
-  const { requirement } = row;
-  const replacing = Boolean(row.file) || requirement.validationStatus === "rejected";
-  return (
-    <>
-      {vm.events.length > 1 ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => vm.openReuse(requirement.key, requirement.label)} disabled={vm.busy}>
-          Use existing<span className="sr-only"> file for {requirement.label}</span>
-        </Button>
-      ) : null}
-      <Button type="button" size="sm" onClick={() => vm.startUpload(requirement.key)} disabled={vm.busy}>
-        <Upload className="size-4" aria-hidden="true" />
-        {replacing ? "Replace" : "Upload"}
-        <span className="sr-only"> {requirement.label}</span>
-      </Button>
-    </>
-  );
-}
-
-function NeededRow({ row, vm }: { row: ClientDocumentChecklistRow; vm: ClientFileLibraryViewModel }) {
-  const { requirement } = row;
-  const drop = useFileDrop((files) => void vm.uploadFiles(files, requirement.key), vm.canUpload && !vm.busy);
-  return (
-    <FileNeededRow
-      label={requirement.label}
-      detail={`${clientRequirementReviewLabel(row)} · ${fileRequirementDueSummary(requirement)}`}
-      urgent={requirement.validationStatus === "rejected" || Boolean(requirement.overdue)}
-      instructions={requirement.instructions}
-      note={requirement.validationStatus === "rejected" ? requirement.reviewReason : undefined}
-      drop={drop}
-      actions={vm.canUpload ? <NeededRowActions row={row} vm={vm} /> : undefined}
-    />
-  );
 }
 
 function NeededSection({ vm }: { vm: ClientFileLibraryViewModel }) {
@@ -222,24 +185,6 @@ function EventFileList({ vm }: { vm: ClientFileLibraryViewModel }) {
   );
 }
 
-/** Upload progress, the latest error, and the latest confirmation. */
-function UploadStatus({ vm }: { vm: ClientFileLibraryViewModel }) {
-  const error = vm.error ?? vm.loadError;
-  return (
-    <>
-      {vm.progress ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          {vm.progress.total > 1 ? `Uploading ${vm.progress.done + 1} of ${vm.progress.total}: ` : "Uploading "}
-          <span className="truncate text-foreground">{vm.progress.current}</span>
-        </p>
-      ) : null}
-      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
-      {vm.notice ? <p role="status" className="text-sm text-success">{vm.notice}</p> : null}
-    </>
-  );
-}
-
 function UploadButton({ vm }: { vm: ClientFileLibraryViewModel }) {
   return (
     <Button type="button" onClick={() => vm.startUpload(undefined)} disabled={vm.busy}>
@@ -296,8 +241,8 @@ export function ClientEventFileLibrary({ eventId, openEvent }: { eventId: string
 }
 
 /**
- * The client's Files, drawn after PMCM's: every event as a card saying how many requested files are in, then the
- * chosen one's library. A client with one event goes straight to its library.
+ * The client's Files: what PMCM needs and what PMCM sent across every event, then the chosen event's library. A
+ * client with one event goes straight to its library.
  */
 export function ClientFilesView() {
   const events = useClientFileEvents();
@@ -306,7 +251,7 @@ export function ClientFilesView() {
     return <ClientListEmpty icon={FileText} title="No event files yet" description="Files appear here once your event workspace is open." />;
   }
   const chosen = events.find((event) => event.id === eventId) ?? (events.length === 1 ? events[0] : undefined);
-  if (!chosen) return <ClientFileEventCards events={events} onOpen={choose} />;
+  if (!chosen) return <ClientFilesStart events={events} onOpen={choose} />;
   return (
     <div className="grid gap-4">
       {events.length > 1 ? (

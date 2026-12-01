@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The client's Files page starts with what PMCM needs from them across upcoming events (each request with its drop zone, Upload and Use existing), then what PMCM sent across every event with shelf filters, search and download, then each event's library one line away. The page of event cards is gone.
+
 - The client's Billing & Payments page leads with what is due now (dark card, with How to pay and I've paid for the event to pay first) beside what is paid so far, then one line per event with its paid bar, next payment and a Pay button. The event cards and the list of every payment move into each event's billing.
 
 - The client's Proposal page reads like a document with the decision beside it: Option A and B as cards with their totals and what sets each apart, one Approve button for the option picked, Ask for changes, and a way to ask PMCM. The venue and styling options PMCM sent become rows under Also to review, each answered in its own dialog. On phones a Decide line jumps from the top to the decision.

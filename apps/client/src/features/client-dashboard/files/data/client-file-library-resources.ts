@@ -18,3 +18,10 @@ export const clientStoredFileSearch = defineResource({
   name: "client.stored-file-search",
   fetch: (query: string, signal) => clientStoredFilesRepository.search(query, signal),
 });
+
+/** Every listed event's document requirements in one read, keyed by the sorted event ids; Files' start page reads it. */
+export const clientAccountFileRequirements = defineResource({
+  name: "client.account-file-requirements",
+  fetch: (eventIds: string) =>
+    Promise.all(eventIds.split(",").filter(Boolean).map(async (eventId) => ({ eventId, items: (await clientStoredFilesRepository.requirements(eventId)).items }))),
+});

@@ -206,3 +206,15 @@ export const CLIENT_ARCHIVE_WARNING_BYTES = 300 * 1024 * 1024;
 export function clientArchiveTotalBytes(entries: ReadonlyArray<{ size: number }>) {
   return entries.reduce((total, entry) => total + entry.size, 0);
 }
+
+/**
+ * What PMCM sent the client across their events (statements, conformes, photos), newest first, each with its event.
+ * Built per event so a stored PDF and the record it was issued as count once.
+ */
+export function clientFilesFromPmcm(objects: PrismStoredObject[], documents: PrismDocument[], eventNames: ReadonlyMap<string, string>): ClientLibraryFile[] {
+  const files = [...eventNames.keys()].flatMap((eventId) =>
+    buildClientFileLibrary(objects.filter((object) => object.eventId === eventId), documents.filter((document) => document.eventId === eventId), [])
+      .filter((file) => file.addedBy === "PMCM")
+      .map((file) => ({ ...file, eventId, eventName: eventNames.get(eventId) })));
+  return sortClientLibrary(files, { key: "date", direction: "desc" });
+}
