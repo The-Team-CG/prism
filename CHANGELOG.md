@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The client's event sidebar follows the journey. Before the conforme: Overview, Briefing, Proposal and Messages, with Payments, Floor plan and Guests drawn quietly under After the conforme. After it: Overview, Proposal & conforme (the proposal and briefing as tabs, with a link to the conforme), Payments, Floor plan, Guests, Files and Messages, with Feedback waiting quietly under After the event until the event ends. Billing is named Payments, Guest access is Guests, and the walk-in guest policy moves from the briefing to Guests. Addresses are unchanged.
+
 - The client's Files page starts with what PMCM needs from them across upcoming events (each request with its drop zone, Upload and Use existing), then what PMCM sent across every event with shelf filters, search and download, then each event's library one line away. The page of event cards is gone.
 
 - The client's Billing & Payments page leads with what is due now (dark card, with How to pay and I've paid for the event to pay first) beside what is paid so far, then one line per event with its paid bar, next payment and a Pay button. The event cards and the list of every payment move into each event's billing.

@@ -47,7 +47,7 @@ import { overduePaymentCount } from "../../billing/model/client-billing-rules";
 import {
   clientPortalSidebarItems,
   DETAIL_TAB_TO_ROUTE,
-  EVENT_ROUTE_TO_NAV_ITEM,
+  clientEventActiveNavItem,
   ROUTE_TO_DETAIL_TAB,
   dashboardHref,
   clientEventWorkspaceAvailable,
@@ -188,7 +188,7 @@ function clientWorkspaceShellNavigation({ route, portalView, isEventScopedView, 
   return {
     inEventWorkspace,
     activeShellItemId: inEventWorkspace
-      ? EVENT_ROUTE_TO_NAV_ITEM[route] ?? "event-overview"
+      ? clientEventActiveNavItem(route, selectedEvent)
       : sidebarActiveItemId(route, isEventScopedView, portalView),
     sidebarNavItems: inEventWorkspace && selectedEvent
       ? clientEventSidebarItems(selectedEvent.id, selectedEvent).map((item) => eventNavItemBadge(item, eventUnreadMessages, eventOverduePayments, eventNeedsYou))
