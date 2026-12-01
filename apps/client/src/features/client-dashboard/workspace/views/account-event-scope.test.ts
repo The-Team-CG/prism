@@ -46,7 +46,7 @@ vi.mock("@prism/portal-query", async (importOriginal) => ({
   useResource: (resource: { name: string }, eventId: string | null) => {
     if (resource.name === "client.event-stored-files") return { status: "ready", data: [], error: null, refreshing: false };
     if (resource.name === "client.statements-of-account") return { status: "ready", data: mocks.statements, error: null, refreshing: false };
-    if (resource.name === "client.stored-file-search") return { status: "ready", data: [], error: null, refreshing: false };
+    if (resource.name === "client.account-stored-files") return { status: "ready", data: [], error: null, refreshing: false };
     if (resource.name === "client.account-file-requirements") {
       const items = [{ key: "permit", label: "Venue permit", ownerRole: "client", origin: "custom", status: "missing", required: true, overdue: false }];
       return { status: "ready", data: String(eventId).split(",").map((id) => ({ eventId: id, items: id === "event-a" ? items : [] })), error: null, refreshing: false };

@@ -25,3 +25,9 @@ export const clientAccountFileRequirements = defineResource({
   fetch: (eventIds: string) =>
     Promise.all(eventIds.split(",").filter(Boolean).map(async (eventId) => ({ eventId, items: (await clientStoredFilesRepository.requirements(eventId)).items }))),
 });
+
+/** Every listed event's stored files in one read, keyed by the sorted event ids; Files' start page lists what PMCM sent from it. */
+export const clientAccountStoredFiles = defineResource({
+  name: "client.account-stored-files",
+  fetch: (eventIds: string) => Promise.all(eventIds.split(",").filter(Boolean).map((eventId) => clientStoredFilesRepository.list(eventId))).then((lists) => lists.flat()),
+});

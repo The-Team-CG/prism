@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useInvalidate, useResource } from "@prism/portal-query";
 import { selectClientEventHistoryEvents, useClientWorkspace } from "../../workspace/shared";
 import { orderClientEvents } from "../../home/model/client-home-summary";
-import { clientEventFileRequirements, clientEventStoredFiles, clientAccountFileRequirements } from "../data/client-file-library-resources";
+import { clientEventFileRequirements, clientEventStoredFiles, clientAccountFileRequirements, clientAccountStoredFiles } from "../data/client-file-library-resources";
 import { buildClientDocumentChecklist } from "../model/client-document-checklist";
 import {
   buildClientFileLibrary,
@@ -137,7 +137,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     if (sent.length) {
       const label = requirements.data?.items.find((item) => item.key === requirementKey)?.label;
       setNotice(uploadNotice(sent, label, event?.eventName));
-      await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientEventFileRequirements, eventId), invalidate(clientAccountFileRequirements)]);
+      await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientEventFileRequirements, eventId), invalidate(clientAccountFileRequirements), invalidate(clientAccountStoredFiles)]);
     }
     setBusy(false);
   }
@@ -176,7 +176,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
       await reuseClientStoredFile(source.objectId, eventId, attemptId, target.key);
       uploadAttempts.current.delete(attemptKey);
       setNotice(`${source.name} from ${source.eventName ?? "another event"} sent for ${target.label}. PMCM will review it.`);
-      await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientEventFileRequirements, eventId), invalidate(clientAccountFileRequirements)]);
+      await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientEventFileRequirements, eventId), invalidate(clientAccountFileRequirements), invalidate(clientAccountStoredFiles)]);
     } catch (reason) {
       setError(`Couldn't reuse ${source.name} (${reason instanceof Error ? reason.message : "copy failed"}).`);
     } finally {
@@ -194,7 +194,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     try {
       await setClientFileExpiry(file.objectId, expiresAt);
       setNotice(expiresAt ? `${file.name} is valid until ${expiresAt}.` : `${file.name} no longer has an expiry date.`);
-      await invalidate(clientEventStoredFiles, eventId);
+      await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientAccountStoredFiles)]);
     } catch (reason) {
       setError(`Couldn't save the date for ${file.name} (${reason instanceof Error ? reason.message : "save failed"}).`);
     } finally {

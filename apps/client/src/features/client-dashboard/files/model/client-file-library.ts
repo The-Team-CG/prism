@@ -111,16 +111,19 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
   const replacedByObject = new Map(requirements.flatMap((requirement) => (requirement.versions ?? [])
     .filter((version) => version.objectId !== requirement.uploadedObjectId)
     .map((version) => [version.objectId, { requirement, version }] as const)));
+  // An issued record (a proposal, a statement) and its stored PDF are one file: the record's name, the PDF's download.
+  const recordByStoredName = new Map(documents.filter((document) => document.generatedFileName).map((document) => [document.generatedFileName!.toLowerCase(), document]));
   const stored = objects
     .filter((object) => object.lifecycleState !== "deleted")
     .map((object): ClientLibraryFile => {
       const requirement = requirementByObject.get(object.id);
       const replaced = requirement ? undefined : replacedByObject.get(object.id);
-      const kind = object.usage === "signed_conforme" ? "conforme" : "";
+      const record = recordByStoredName.get(object.originalFileName.toLowerCase());
+      const kind = object.usage === "signed_conforme" ? "conforme" : record?.type ?? "";
       const label = requirement?.label ?? replaced?.requirement.label ?? "";
       return {
         id: object.id,
-        name: object.originalFileName,
+        name: record?.fileName ?? object.originalFileName,
         kind: fileKind(object.originalFileName, object.contentType),
         contentType: object.contentType,
         size: object.declaredByteSize || null,
@@ -135,7 +138,7 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
         ...(replaced ? replacedFields(replaced) : {}),
       };
     });
-  const storedNames = new Set(stored.map((file) => file.name.toLowerCase()));
+  const storedNames = new Set([...stored.map((file) => file.name), ...objects.map((object) => object.originalFileName)].map((name) => name.toLowerCase()));
   const records = documents
     // An issued record whose PDF is already listed (by its own name or its stored file's) is that file, not a second one.
     .filter((document) => !storedNames.has(document.fileName.toLowerCase()) && !storedNames.has((document.generatedFileName ?? "").toLowerCase()))

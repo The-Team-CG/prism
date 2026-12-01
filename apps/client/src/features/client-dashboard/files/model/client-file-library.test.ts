@@ -90,6 +90,8 @@ describe("client file library", () => {
     );
 
     expect(files.map((file) => file.id)).toEqual(["doc_statement", "obj_conforme", "obj_proposal"]);
+    // The proposal shows under its record's name and downloads its stored PDF.
+    expect(files[2]).toMatchObject({ name: "Proposal v3 - Garden package.pdf", objectId: "obj_proposal" });
     expect(files[2].category).toBe("files-quotations");
     expect(files[1].category).toBe("files-contracts");
     expect(filterClientLibrary(files, "all", "guest").map((file) => file.id)).toEqual(["obj_conforme"]);

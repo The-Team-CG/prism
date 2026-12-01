@@ -10,7 +10,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { useClientWorkspace } from "../../workspace/shared";
 import { isPastClientEvent } from "../../home/model/client-home-summary";
-import { clientAccountFileRequirements, clientStoredFileSearch } from "../data/client-file-library-resources";
+import { clientAccountFileRequirements, clientAccountStoredFiles } from "../data/client-file-library-resources";
 import { clientFileTally, clientRequirementReviewLabel, type ClientDocumentChecklistRow } from "../model/client-document-checklist";
 import { CLIENT_FILE_CATEGORIES, clientFilesFromPmcm, countClientFiles, filterClientLibrary, type ClientFileFilter } from "../model/client-file-library";
 import { fileRequirementDueSummary } from "../model/file-requirement-due-summary";
@@ -137,7 +137,7 @@ const FILTERS: ReadonlyArray<{ id: ClientFileFilter; label: string }> = [
 /** What PMCM sent across every event, newest first, filtered by shelf; opening one opens its event's library. */
 function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: string) => void }) {
   const { state } = useClientWorkspace();
-  const stored = useResource(clientStoredFileSearch, "");
+  const stored = useResource(clientAccountStoredFiles, events.map((event) => event.id).sort().join(",") || null);
   const [filter, setFilter] = useState<ClientFileFilter>("all");
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
