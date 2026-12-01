@@ -14,6 +14,7 @@ import type { ClientDashboardAction } from "../../workspace/model/client-dashboa
 import { orderNeedsYou } from "../../shared/client-action-lists";
 import { clientChangeDeadline } from "../../shared/client-change-deadline";
 import { clientEventDaysToGo } from "../../shared/client-event-hero";
+import { latestIssuedProposal } from "../../proposal/model/proposal-review-rules";
 import { clientJourney, ocularVisitLine, paymentTotals, sinceLastVisitItems, type SinceLastVisitItem } from "../model/client-overview-glance";
 import { useClientStageReached } from "../view-models/use-client-stage-reached";
 import { comingUpForEvent } from "../../events/views/client-event-cards";
@@ -193,6 +194,11 @@ export function ClientOverviewTab({
     proposalAt: dateOf("proposal"),
     conformeAt: dateOf("conforme"),
     leftForYou: owed.length,
+    proposalWaiting: Boolean(latestIssuedProposal(documents.filter((document) => document.eventId === selectedEvent.id))),
+    planning: {
+      done: milestones.filter((milestone) => MILESTONE_LOOK[milestone.kind] && milestone.state === "done").length,
+      total: milestones.filter((milestone) => MILESTONE_LOOK[milestone.kind]).length,
+    },
   });
   const visit = ocularVisitLine(ocularVisit);
   const cutoff = clientChangeDeadline(selectedEvent, todayKey);

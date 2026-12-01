@@ -15,6 +15,15 @@ import { supplierSectionHref, type PrismSupplierQuoteRequest } from "../../model
 import { BookingSteps, type BookingHandlers } from "./booking-steps";
 
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+const OPEN_TASK = new Set(["open", "in_progress", "changes_requested"]);
+
+/** Getting ready, counted: each schedule acknowledged and task submitted, out of those plus confirming readiness. */
+function readinessProgress(requestId: string, workflow: PrismSupplierWorkflowWorkspace | null) {
+  const schedules = (workflow?.schedules ?? []).filter((schedule) => schedule.requestId === requestId);
+  const tasks = (workflow?.creativeTasks ?? []).filter((task) => task.requestId === requestId);
+  const done = schedules.filter((schedule) => schedule.acknowledgedRevision === schedule.revision).length + tasks.filter((task) => !OPEN_TASK.has(task.status)).length;
+  return { done, total: schedules.length + tasks.length + 1 };
+}
 
 /** The one next step, with its one-tap action when it needs no form; otherwise its form is open below. */
 function NextStep({ card, onQuick }: { card: BookingCardFacts; onQuick: (card: BookingCardFacts) => void }) {
@@ -109,7 +118,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
         facts={[card.eventDate ? formatPortalDate(card.eventDate) : "Date to be confirmed", card.arrival?.location, request.category].filter(Boolean).join(" · ")}
         figure={away !== null && away > 0 ? { value: days(away), label: "to go" } : away === 0 ? { value: "Today", label: "event day" } : undefined}
       />
-      <JourneyTrack label="Where this booking is" steps={supplierBookingJourney({ request, quotedAt: quote?.createdAt ?? null, eventDate: card.eventDate, payables, todayKey })} />
+      <JourneyTrack label="Where this booking is" steps={supplierBookingJourney({ request, quotedAt: quote?.createdAt ?? null, eventDate: card.eventDate, payables, todayKey, readiness: readinessProgress(request.id, workflowWorkspace) })} />
       <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid min-w-0 gap-5">
           <NextStep card={card} onQuick={quick} />

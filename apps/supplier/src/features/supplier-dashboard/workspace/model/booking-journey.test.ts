@@ -29,4 +29,14 @@ describe("supplierBookingJourney", () => {
     const finished = request({ assignmentStatus: "confirmed", contractReviewStatus: "accepted", readinessStatus: "confirmed", eventDayStatus: "done_leaving" });
     expect(supplierBookingJourney({ request: finished, quotedAt: null, eventDate: "2026-10-28", payables: [payable(184000, 184000)], todayKey: "2026-12-02" }).every((step) => step.state === "done")).toBe(true);
   });
+
+  it("fills the current step's bar: getting ready by steps done, the event day by onsite updates, being paid by money released", () => {
+    const current = (steps: ReturnType<typeof supplierBookingJourney>) => steps.find((step) => step.state === "current");
+    const confirmed = { assignmentStatus: "confirmed", contractReviewStatus: "accepted" as const };
+    expect(current(supplierBookingJourney({ request: request(confirmed), quotedAt: null, eventDate: "2026-12-11", payables: [], todayKey: "2026-12-02", readiness: { done: 2, total: 3 } }))).toMatchObject({ id: "ready", progress: 2 / 3 });
+    const onsite = request({ ...confirmed, readinessStatus: "confirmed", eventDayStatus: "arrived" });
+    expect(current(supplierBookingJourney({ request: onsite, quotedAt: null, eventDate: "2026-12-02", payables: [], todayKey: "2026-12-02" }))).toMatchObject({ id: "event", progress: 1 / 3 });
+    const after = request({ ...confirmed, readinessStatus: "confirmed", eventDayStatus: "done_leaving" });
+    expect(current(supplierBookingJourney({ request: after, quotedAt: null, eventDate: "2026-12-02", payables: [payable(78000, 78000), payable(78000, 0)], todayKey: "2026-12-05" }))).toMatchObject({ id: "paid", progress: 0.5 });
+  });
 });

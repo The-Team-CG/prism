@@ -20,6 +20,15 @@ describe("client overview at a glance", () => {
     expect(clientJourney({ event: early, hasBriefing: true, briefingAt: "2026-11-22", proposalAt: null, conformeAt: null, leftForYou: 0 }).find((step) => step.state === "current")).toMatchObject({ id: "proposal", note: "Nothing waiting on you" });
   });
 
+  it("fills the current step's bar as far as it has got: planning items done, or half once the proposal waits on the client", () => {
+    const planning = { status: "planning", archived: false, clientPortalStatus: "unlocked" as const, proposalClientStatus: "approved" as const, eventDate: "2026-12-11" };
+    const current = (steps: ReturnType<typeof clientJourney>) => steps.find((step) => step.state === "current");
+    expect(current(clientJourney({ event: planning, hasBriefing: true, proposalAt: null, conformeAt: null, leftForYou: 1, planning: { done: 2, total: 3 } }))?.progress).toBeCloseTo(2 / 3);
+    const reviewing = { ...planning, status: "briefing", clientPortalStatus: "limited" as const, proposalClientStatus: "pending" as const };
+    expect(current(clientJourney({ event: reviewing, hasBriefing: true, proposalAt: null, conformeAt: null, leftForYou: 1, proposalWaiting: true }))).toMatchObject({ id: "proposal", progress: 0.5 });
+    expect(current(clientJourney({ event: reviewing, hasBriefing: true, proposalAt: null, conformeAt: null, leftForYou: 0 }))?.progress).toBeUndefined();
+  });
+
   it("says what is new since the last visit, leaving out zeros and counts still loading", () => {
     expect(sinceLastVisitItems({ unreadMessages: 2, newFiles: 1, unreadNotices: 0 })).toEqual([
       { id: "messages", text: "2 new messages" },

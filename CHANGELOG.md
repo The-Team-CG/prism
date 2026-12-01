@@ -10,7 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- The event track every portal shares (`JourneyTrack`) is a row of bars: finished steps green with a check and when, the current step in the brand colour filled as far as it has got (PMCM's from its stage checklist), later steps grey, each name and note under its bar. It replaces the numbered dots.
+- The event track every portal shares (`JourneyTrack`) is a row of bars: finished steps green with a check and when, the current step in the brand colour filled as far as it has got (PMCM's from its stage checklist), later steps grey, each name and note under its bar. The client's Planning bar fills by planning items done and its Proposal bar half once the proposal waits on them; the supplier's Ready bar fills by schedules acknowledged and tasks submitted, Event day by onsite updates, and Paid by money released. A step with nothing to measure shows a small start. It replaces the numbered dots.
 
 - The supplier sidebar splits the day's work (Today, Requests & quotes, Bookings, Calendar, Messages, Notifications) from Money and records (Payments, Files, Services & profile); on phones Payments takes Calendar's tab. Services & profile puts the four figures in its dark header and What you offer first.
 

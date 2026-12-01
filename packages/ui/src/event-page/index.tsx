@@ -60,7 +60,7 @@ export type JourneyTrackStep = {
   label: string;
   state: JourneyStepState;
   note?: string;
-  /** How far the current step is, from 0 to 1, when it is known; its bar fills that far. */
+  /** How far the current step is, from 0 to 1; its bar fills that far. Unknown shows a small start. */
   progress?: number;
 };
 
@@ -75,7 +75,7 @@ export function JourneyTrack({ steps, label = "Where this event is" }: { steps: 
   const currentIndex = steps.findIndex((step) => step.state === "current");
   const current = steps[currentIndex];
   const next = steps[currentIndex + 1];
-  const fill = (step: JourneyTrackStep) => (step.state === "done" ? 100 : step.state === "current" ? Math.round(Math.min(1, Math.max(0.08, step.progress ?? 1)) * 100) : 0);
+  const fill = (step: JourneyTrackStep) => (step.state === "done" ? 100 : step.state === "current" ? Math.round(Math.min(1, Math.max(0.08, step.progress ?? 0)) * 100) : 0);
   return (
     <section aria-label={label} className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
       <ol className="grid gap-3 max-sm:hidden" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>

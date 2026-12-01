@@ -2,7 +2,7 @@ import { PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecy
 
 /** The client's seven steps through an event, in their words. */
 export type JourneyStepId = "request" | "briefing" | "proposal" | "conforme" | "planning" | "event" | "after";
-export type JourneyStep = { id: JourneyStepId; label: string; state: "done" | "current" | "next"; note?: string };
+export type JourneyStep = { id: JourneyStepId; label: string; state: "done" | "current" | "next"; note?: string; progress?: number };
 
 const JOURNEY: Array<{ id: JourneyStepId; label: string }> = [
   { id: "request", label: "Request" },
@@ -30,7 +30,7 @@ const shortDay = (value: string) => new Date(value.length === 10 ? `${value}T00:
  * The seven steps with what is done, the current one, and a short note under each: when a finished step happened,
  * how much is left in the current one, and when the event day is.
  */
-export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conformeAt, leftForYou }: {
+export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conformeAt, leftForYou, proposalWaiting = false, planning }: {
   event: Parameters<typeof derivePrismLifecycleStage>[0] & Pick<PrismEvent, "eventDate">;
   hasBriefing: boolean;
   /** When the client sent the briefing, when that was kept. */
@@ -39,6 +39,10 @@ export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conf
   conformeAt: string | null;
   /** What the client still owes on this event, for the current step's note. */
   leftForYou: number;
+  /** PMCM has sent the proposal and only the client's decision is left: the Proposal bar is half full. */
+  proposalWaiting?: boolean;
+  /** The planning items done (floor plan, suppliers, balance), for the Planning bar. */
+  planning?: { done: number; total: number };
 }): JourneyStep[] {
   const current = JOURNEY.findIndex((step) => step.id === journeyPosition(derivePrismLifecycleStage(event), hasBriefing));
   const done: Partial<Record<JourneyStepId, string | undefined>> = {
@@ -53,7 +57,10 @@ export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conf
     else if (state === "current") note = leftForYou ? `${leftForYou} left for you` : "Nothing waiting on you";
     if (step.id === "event" && state === "next") note = shortDay(event.eventDate);
     if (step.id === "after" && state === "next") note = "Feedback";
-    return { ...step, state, note };
+    const progress = state !== "current" ? undefined
+      : step.id === "planning" && planning?.total ? planning.done / planning.total
+        : step.id === "proposal" && proposalWaiting ? 0.5 : undefined;
+    return { ...step, state, note, ...(progress !== undefined ? { progress } : {}) };
   });
 }
 
