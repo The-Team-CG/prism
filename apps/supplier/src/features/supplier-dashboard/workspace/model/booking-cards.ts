@@ -1,7 +1,7 @@
 import { SUPPLIER_AWAITING_CONFORME, type PrismSupplierPayableMilestone, type PrismSupplierReadinessItem } from "@prism/types";
 import { daysUntil, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
 import { supplierNextStep } from "./supplier-next-step";
-import { buildBookingSteps } from "./supplier-workspace-rules";
+import { supplierBookingJourney } from "./booking-journey";
 import type { PrismSupplierQuoteRequest } from "./supplier-workspace-types";
 
 const YOUR_TURN = "Your next step";
@@ -68,10 +68,11 @@ export function bookingCardFacts(
   todayKey = manilaDateKey(),
 ): BookingCardFacts {
   const next = readiness ? supplierNextStep(readiness, true) : { title: "Review booking preparation", owner: YOUR_TURN };
-  const steps = buildBookingSteps(request);
+  const own = payables.filter((payable) => payable.requestId === request.id);
+  // The same seven steps the booking's page draws as its track.
+  const steps = supplierBookingJourney({ request, quotedAt: null, eventDate: readiness?.eventDate ?? null, payables: own, todayKey });
   const yourTurn = next.owner === YOUR_TURN;
   const days = daysAway(readiness, todayKey);
-  const own = payables.filter((payable) => payable.requestId === request.id);
   return {
     request,
     eventName: readiness?.eventName || "Event details pending",
@@ -82,7 +83,7 @@ export function bookingCardFacts(
     yourTurn,
     urgent: Boolean(readiness?.ingressLate) || (yourTurn && days !== null && days <= URGENT_WITHIN_DAYS),
     done: days !== null && days < 0,
-    steps: { done: steps.filter((step) => step.done).length, total: steps.length },
+    steps: { done: steps.filter((step) => step.state === "done").length, total: steps.length },
     arrival: readiness?.schedule ? { at: readiness.schedule.ingressAt, leaveAt: readiness.schedule.egressAt, location: readiness.schedule.location } : null,
     quickAction: quickAction(readiness),
     money: money(own),
@@ -92,14 +93,47 @@ export function bookingCardFacts(
 
 const dateOf = (card: BookingCardFacts) => card.eventDate ?? "9999";
 
+/** Where a booking is, as the supplier's stage strip groups it. */
+export type BookingStage = "client" | "confirm" | "ready" | "event-day" | "paid" | "done";
+
+export const BOOKING_STAGES: ReadonlyArray<{ id: BookingStage; label: string }> = [
+  { id: "client", label: "Waiting on the client" },
+  { id: "confirm", label: "To confirm" },
+  { id: "ready", label: "Getting ready" },
+  { id: "event-day", label: "Event day" },
+  { id: "paid", label: "Getting paid" },
+  { id: "done", label: "Done" },
+];
+
 /**
- * Bookings that wait on the supplier first (urgent ones first, then soonest), then the rest by event date, then the
- * ones whose event has passed, most recent first.
+ * A booking's stage: waiting on the client's conforme, then the supplier's confirmation, then getting ready, the event
+ * day itself, then waiting on payouts until everything is paid.
  */
-export function orderBookingCards(cards: BookingCardFacts[]): { yours: BookingCardFacts[]; others: BookingCardFacts[]; done: BookingCardFacts[] } {
-  const live = cards.filter((card) => !card.done);
-  const yours = live.filter((card) => card.yourTurn).sort((a, b) => Number(b.urgent) - Number(a.urgent) || dateOf(a).localeCompare(dateOf(b)));
-  const others = live.filter((card) => !card.yourTurn).sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
-  const done = cards.filter((card) => card.done).sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
-  return { yours, others, done };
+export function bookingStage(card: BookingCardFacts, todayKey = manilaDateKey()): BookingStage {
+  if (card.request.assignmentStatus === SUPPLIER_AWAITING_CONFORME) return "client";
+  if (card.request.assignmentStatus !== "confirmed") return "confirm";
+  const days = card.eventDate ? daysUntil(manilaCalendarKey(card.eventDate), todayKey) : null;
+  if (days === 0) return "event-day";
+  if (days === null || days > 0) return "ready";
+  return card.money && !card.nextPayout ? "done" : "paid";
+}
+
+export type BookingGroup = { id: string; title: string; cards: BookingCardFacts[]; folded?: boolean };
+
+/**
+ * The Bookings list: what needs the supplier first (urgent, then soonest), then the rest of this week, then later
+ * bookings by date, then bookings whose event has passed, most recent first and folded.
+ */
+export function groupBookings(cards: BookingCardFacts[], todayKey = manilaDateKey()): BookingGroup[] {
+  const days = (card: BookingCardFacts) => (card.eventDate ? daysUntil(manilaCalendarKey(card.eventDate), todayKey) ?? Infinity : Infinity);
+  const live = cards.filter((card) => days(card) >= 0);
+  const needsYou = live.filter((card) => card.yourTurn).sort((a, b) => Number(b.urgent) - Number(a.urgent) || dateOf(a).localeCompare(dateOf(b)));
+  const rest = live.filter((card) => !card.yourTurn).sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+  const after = cards.filter((card) => days(card) < 0).sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+  return [
+    { id: "needs-you", title: "Needs you", cards: needsYou },
+    { id: "this-week", title: "This week", cards: rest.filter((card) => days(card) <= URGENT_WITHIN_DAYS) },
+    { id: "later", title: "Later", cards: rest.filter((card) => days(card) > URGENT_WITHIN_DAYS) },
+    { id: "after", title: "After the event", cards: after, folded: true },
+  ].filter((group) => group.cards.length > 0);
 }

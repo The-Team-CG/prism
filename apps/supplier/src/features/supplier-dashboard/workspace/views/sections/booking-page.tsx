@@ -113,7 +113,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
       <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid min-w-0 gap-5">
           <NextStep card={card} onQuick={quick} />
-          <EventPageCard id="booking-steps" title="Your booking" aside={`${card.steps.done} of ${card.steps.total} done`}>
+          <EventPageCard id="booking-steps" title="Your booking">
             {request.message ? <p className="mb-2 text-sm text-muted-foreground">{request.message}</p> : null}
             <BookingSteps req={request} workflowWorkspace={workflowWorkspace} readinessNote={readinessNotes[request.id]} statusNote={statusNotes[request.id]} busy={busy} handlers={handlers} />
           </EventPageCard>

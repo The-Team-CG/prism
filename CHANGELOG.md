@@ -10,6 +10,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The supplier's Bookings page is a strip of six stages (Waiting on the client, To confirm, Getting ready, Event day, Getting paid, Done) with counts and what each needs; picking one narrows the list. Below it, one list grouped Needs you, This week, Later and After the event (folded), each row with its date, arrival, next step, its seven steps and what PMCM has paid. The card grid is gone.
+
 - A supplier's booking opens as its own page at `/dashboard/bookings/<requestId>`, built from the shared event page: the event's header and countdown, seven steps (Quote, Selected, Confirmed, Contract, Ready, Event day, Paid) as a track, the next step, every step of the booking as one checklist (confirm, contract, schedule, tasks, readiness, onsite status), the call time with the coordinators to meet, and what PMCM has paid. It replaces the side panel; notices, the calendar and Today link to the page.
 
 - A supplier's readiness board names the PMCM coordinators on each booking they were selected for (`pmcmContacts`, names only), so the supplier knows who to meet onsite. Requests still being quoted name no one. `PrismClientPmcmContact` is now `PrismEventPmcmContact`.

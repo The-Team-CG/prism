@@ -47,22 +47,32 @@ const section = (name: RegExp) => screen.getByRole("heading", { name }).closest(
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-16T04:00:00.000Z")); });
 afterEach(() => { cleanup(); vi.useRealTimers(); window.history.replaceState(null, "", "/"); });
 
-describe("supplier bookings as cards", () => {
-  it("leads with the bookings waiting on the supplier, each with its next step, progress and money released", () => {
+describe("supplier bookings", () => {
+  it("leads with the bookings waiting on the supplier, then this week and later, with finished events folded away", () => {
     renderPage();
     const yours = section(/Needs you/);
     expect(within(yours).getByText("Event soon")).toBeTruthy();
     expect(within(yours).getByText("Confirm your booking")).toBeTruthy();
-    expect(within(yours).getByText("in 7 days")).toBeTruthy();
-    expect(within(yours).getByText("0 of 4 steps")).toBeTruthy();
-    expect(within(yours).getByText("₱50,000 of ₱242,500 released")).toBeTruthy();
-    // The next payout is the soonest one still owed: the rest of the deposit.
-    expect(within(yours).getByText("Next payout ₱50,000 on Nov 20, 2026")).toBeTruthy();
-    // A booking whose event has passed is set aside under Done.
-    expect(within(section(/^Done/)).getByText("Event past")).toBeTruthy();
-    const others = section(/Other bookings/);
-    expect(within(others).getByText("Contract awaiting review")).toBeTruthy();
-    expect(within(others).getByText("Waiting for PMCM")).toBeTruthy();
+    expect(within(yours).getByRole("img", { name: "2 of 7 steps done" })).toBeTruthy();
+    expect(within(yours).getByText("₱50,000 of ₱242,500 paid")).toBeTruthy();
+    expect(within(section(/^Later/)).getByText("Contract awaiting review")).toBeTruthy();
+    // A booking whose event has passed is folded under After the event.
+    const after = section(/After the event/);
+    expect(within(after).queryByText("Event past")).toBeNull();
+    fireEvent.click(within(after).getByRole("button", { name: "Show" }));
+    expect(within(after).getByText("Event past")).toBeTruthy();
+    // The stage strip counts each stage and says what it needs.
+    expect(screen.getByRole("button", { name: /To confirm\s*1\s*Needs you/ })).toBeTruthy();
+  });
+
+  it("narrows the list to one stage from the strip, and back", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /^Getting ready/ }));
+    expect(screen.getByRole("heading", { name: "Getting ready" })).toBeTruthy();
+    expect(screen.getByText("Event later")).toBeTruthy();
+    expect(screen.queryByText("Event soon")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Getting ready/ }));
+    expect(screen.getByText("Event soon")).toBeTruthy();
   });
 
   it("treats a booking whose event day has passed as finished, not as one to keep PMCM updated on", async () => {
@@ -87,7 +97,7 @@ describe("supplier bookings as cards", () => {
   it("links each booking to its own page", () => {
     renderPage();
     expect(within(section(/Needs you/)).getByRole("link", { name: "Event soon" }).getAttribute("href")).toBe("/dashboard/bookings/soon");
-    expect(within(section(/Other bookings/)).getByRole("link", { name: "View" }).getAttribute("href")).toBe("/dashboard/bookings/later");
+    expect(within(section(/^Later/)).getByRole("link", { name: "Open Event later" }).getAttribute("href")).toBe("/dashboard/bookings/later");
   });
 
   it("opens a booking as a page: the event, its seven steps, every step as one checklist, the call time and who to meet", () => {
@@ -119,8 +129,7 @@ describe("supplier bookings as cards", () => {
     fireEvent.click(within(section(/Needs you/)).getByRole("button", { name: "Confirm booking" }));
     expect(handlers.onConfirmAssignment).toHaveBeenCalledWith(expect.objectContaining({ id: "soon" }));
 
-    // A booking waiting on PMCM still says where and when to arrive.
-    const later = section(/Other bookings/);
-    expect(within(later).getByText(/^Arrive .* · Gate 3$/)).toBeTruthy();
+    // A booking waiting on PMCM still says when and where to arrive.
+    expect(within(section(/^Later/)).getByText(/^Arrive .* · Gate 3$/)).toBeTruthy();
   });
 });
