@@ -122,7 +122,7 @@ describe('RegistrationPlatformService transaction validation', () => {
   it('requires an active Commercial registration category when linking a supplier', async () => {
     const { service, supplierReferences, prisma } = createService();
     supplierReferences.findRegistrationSupplier.mockResolvedValue({ id: 'sup_new', registrationCategory: true, categoryActive: false, selectedForEvent: true });
-    await expect(service.update('evt_sample', { supplierId: 'sup_new' }, actor)).rejects.toThrow('active Digital Registration category');
+    await expect(service.update('evt_sample', { supplierId: 'sup_new' }, actor)).rejects.toThrow('active Registration & Kiosks category');
     expect(prisma.opsRegistrationPlatform.updateMany).not.toHaveBeenCalled();
   });
 

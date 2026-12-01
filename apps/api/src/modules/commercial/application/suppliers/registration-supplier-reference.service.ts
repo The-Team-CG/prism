@@ -43,8 +43,6 @@ export class RegistrationSupplierReferenceService implements RegistrationSupplie
       if (categoryLock.length === 0) return null;
     }
 
-    const categoryLabel = supplier.category?.name ?? supplier.category?.slug ?? '';
-    const normalizedCategory = categoryLabel.toLowerCase().replace(/[^a-z0-9]/g, '');
     let selectedForEvent = false;
     if (transaction) {
       // QUERY_AUDIT_RAW_SQL: lock the selected Commercial quote row until Operations commits the link.
@@ -65,9 +63,17 @@ export class RegistrationSupplierReferenceService implements RegistrationSupplie
 
     return {
       id: supplier.id,
-      registrationCategory: ['digitalregistration', 'registration'].includes(normalizedCategory),
+      registrationCategory: isRegistrationCategory(supplier.category),
       categoryActive: supplier.category?.active ?? false,
       selectedForEvent,
     };
   }
+}
+
+const REGISTRATION_CATEGORY_KEYS = new Set(['digitalregistration', 'registration', 'registrationkiosks']);
+
+/** The registration category is found by its slug first, so renaming it (now "Registration & Kiosks") keeps it working. */
+function isRegistrationCategory(category?: { name: string; slug: string } | null) {
+  const key = (value?: string) => (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return REGISTRATION_CATEGORY_KEYS.has(key(category?.slug)) || REGISTRATION_CATEGORY_KEYS.has(key(category?.name));
 }
