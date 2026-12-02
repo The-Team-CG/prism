@@ -46,6 +46,31 @@ function checklistLine(items: PrismFileRequirementItem[]) {
   return [...counts].map(([kind, count]) => `From the ${checklistLabel(kind)} checklist: ${count} file${count === 1 ? "" : "s"}`).join(" · ");
 }
 
+/** The panel's title and help, how the requests stand, where they came from, and the ways to add one. */
+function PanelHeader({ items, canAdd, onPickChecklist, onAsk }: { items: PrismFileRequirementItem[]; canAdd: boolean; onPickChecklist: () => void; onAsk: () => void }) {
+  const summary = fileRequestSummary(items);
+  const fromChecklist = checklistLine(items);
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 py-4">
+      <div>
+        <div className="flex items-center gap-2">
+          <FileCheck2 className="size-4 text-primary" />
+          <h2 className="text-sm font-semibold text-foreground">Files we&apos;re waiting on</h2>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">{FILE_REQUESTS_HELP_COPY}</p>
+        {summary ? <p className="mt-2 text-xs font-semibold text-muted-foreground">{summary}</p> : null}
+        {fromChecklist ? <p className="mt-0.5 text-xs text-muted-foreground">{fromChecklist}</p> : null}
+      </div>
+      {canAdd ? (
+        <div className="flex flex-wrap gap-2">
+          {items.length ? <Button type="button" variant="outline" size="sm" onClick={onPickChecklist}>Add from a checklist</Button> : null}
+          <Button type="button" variant="outline" size="sm" onClick={onAsk}>Ask for a file</Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Files we're waiting on: what PMCM asked the client, suppliers or coordinators to send, who sends each and when it
  * is due. A sent file opens in Library, where PMCM approves or rejects it.
@@ -61,8 +86,6 @@ export function FileRequirementsMatrixPanel({ eventId, eventType, suppliers = []
   const { matrix, status, error, reload } = useFileRequirementsMatrixViewModel(eventId);
   const editor = useFileRequirementEditorViewModel(eventId, reload);
   const items = sortFileRequirementItems(requestedFiles(matrix?.items ?? []));
-  const summary = fileRequestSummary(items);
-  const fromChecklist = checklistLine(items);
   const editable = status === "success" && Boolean(eventId);
   const [pickingChecklist, setPickingChecklist] = useState(false);
   const busyForm = editor.target !== null || pickingChecklist;
@@ -102,23 +125,7 @@ export function FileRequirementsMatrixPanel({ eventId, eventType, suppliers = []
 
   return (
     <section className="rounded-lg border border-border bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 py-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <FileCheck2 className="size-4 text-primary" />
-            <h2 className="text-sm font-semibold text-foreground">Files we&apos;re waiting on</h2>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">{FILE_REQUESTS_HELP_COPY}</p>
-          {summary ? <p className="mt-2 text-xs font-semibold text-muted-foreground">{summary}</p> : null}
-          {fromChecklist ? <p className="mt-0.5 text-xs text-muted-foreground">{fromChecklist}</p> : null}
-        </div>
-        {editable && !busyForm ? (
-          <div className="flex flex-wrap gap-2">
-            {items.length ? <Button type="button" variant="outline" size="sm" onClick={() => setPickingChecklist(true)}>Add from a checklist</Button> : null}
-            <Button type="button" variant="outline" size="sm" onClick={editor.startCreate}>Ask for a file</Button>
-          </div>
-        ) : null}
-      </div>
+      <PanelHeader items={items} canAdd={editable && !busyForm} onPickChecklist={() => setPickingChecklist(true)} onAsk={editor.startCreate} />
       {pickingChecklist && eventId ? (
         <div className="border-b border-border px-6 py-4">
           <ChecklistPicker eventId={eventId} eventType={eventType} onClose={() => setPickingChecklist(false)} onApplied={() => { setPickingChecklist(false); void reload(); }} />
@@ -149,6 +156,40 @@ function SentFiles({ item, onOpenFile }: { item: PrismFileRequirementItem; onOpe
   );
 }
 
+/** Who sends it and when, what to send, how far suppliers are, a rejection reason, who sees it and PMCM's note. */
+function FileRequestDetails({ item }: { item: PrismFileRequirementItem }) {
+  const progress = supplierProgress(item);
+  const audience = fileRequestAudience(item);
+  return (
+    <>
+      <p className="text-sm font-semibold text-foreground">{item.label}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        {[fileRequestOwner(item), fileRequestDue(item), item.required ? null : "optional"].filter(Boolean).join(" · ")}
+        {item.overdue ? <span className="font-semibold text-destructive"> · Overdue</span> : null}
+      </p>
+      {item.instructions ? <p className="mt-0.5 text-xs text-foreground">What to send: {item.instructions}</p> : null}
+      {progress ? <p className="mt-0.5 text-xs text-muted-foreground">{progress}</p> : null}
+      {item.reviewReason ? <p className="mt-0.5 text-xs text-muted-foreground">You rejected the last file: {item.reviewReason}</p> : null}
+      {audience ? <p className="mt-0.5 text-2xs text-muted-foreground">{audience}</p> : null}
+      {item.notes ? <p className="mt-0.5 text-2xs text-muted-foreground">Your note: {item.notes}</p> : null}
+    </>
+  );
+}
+
+/** Remind the sender while the file is still awaited, and edit the request. */
+function FileRequestActions({ item, editor }: { item: PrismFileRequirementItem; editor: FileRequirementEditor }) {
+  return (
+    <>
+      {fileRequestAwaited(item) ? (
+        <Button type="button" variant="outline" size="sm" disabled={editor.reminding !== null} onClick={() => void editor.remind(item.key)}>
+          <BellRing className="size-3.5" />{editor.reminding === item.key ? "Reminding…" : "Remind"}
+        </Button>
+      ) : null}
+      <Button type="button" variant="outline" size="sm" onClick={() => editor.startEdit(item)}>Edit</Button>
+    </>
+  );
+}
+
 function FileRequestRow({ item, editable, editor, suppliers, onOpenFile }: {
   item: PrismFileRequirementItem;
   editable: boolean;
@@ -157,35 +198,16 @@ function FileRequestRow({ item, editable, editor, suppliers, onOpenFile }: {
   onOpenFile?: (objectId: string) => void;
 }) {
   const editing = editor.target?.mode === "edit" && editor.target.item.key === item.key;
-  const due = fileRequestDue(item);
-  const audience = fileRequestAudience(item);
-  const progress = supplierProgress(item);
   return (
     <div className="px-6 py-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">{item.label}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {[fileRequestOwner(item), due, item.required ? null : "optional"].filter(Boolean).join(" · ")}
-            {item.overdue ? <span className="font-semibold text-destructive"> · Overdue</span> : null}
-          </p>
-          {item.instructions ? <p className="mt-0.5 text-xs text-foreground">What to send: {item.instructions}</p> : null}
-          {progress ? <p className="mt-0.5 text-xs text-muted-foreground">{progress}</p> : null}
-          {item.reviewReason ? <p className="mt-0.5 text-xs text-muted-foreground">You rejected the last file: {item.reviewReason}</p> : null}
-          {audience ? <p className="mt-0.5 text-2xs text-muted-foreground">{audience}</p> : null}
-          {item.notes ? <p className="mt-0.5 text-2xs text-muted-foreground">Your note: {item.notes}</p> : null}
+          <FileRequestDetails item={item} />
           <SentFiles item={item} onOpenFile={onOpenFile} />
         </div>
         <div className="flex items-center gap-2">
           <RequestStatus item={item} />
-          {editable && !editing && fileRequestAwaited(item) ? (
-            <Button type="button" variant="outline" size="sm" disabled={editor.reminding !== null} onClick={() => void editor.remind(item.key)}>
-              <BellRing className="size-3.5" />{editor.reminding === item.key ? "Reminding…" : "Remind"}
-            </Button>
-          ) : null}
-          {editable && !editing ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => editor.startEdit(item)}>Edit</Button>
-          ) : null}
+          {editable && !editing ? <FileRequestActions item={item} editor={editor} /> : null}
         </div>
       </div>
       {editing ? (

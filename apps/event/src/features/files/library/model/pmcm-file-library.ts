@@ -90,6 +90,40 @@ function fileStatus(object: PrismStoredObject, sent: RequirementFile | undefined
   return { status: "Stored", tone: "neutral" };
 }
 
+type ReviewEntry = ReturnType<typeof pmcmReviewQueue>[number];
+
+/** A file PMCM shared can be deleted from Library; files sent for a request stay with it. */
+function isDeletable(object: PrismStoredObject, source: ReturnType<typeof sourceOf>, sent: RequirementFile | undefined): boolean {
+  return source === "pmcm" && object.usage === "event_deliverable" && object.ownerRecordType === "event" && !sent;
+}
+
+/** What the file is: the request it was sent for, or a shared file's category. */
+function fileLabel(object: PrismStoredObject, sent: RequirementFile | undefined): string | null {
+  if (sent) return sent.item.label;
+  return object.usage === "event_deliverable" ? EVENT_FILE_CATEGORIES[eventFileCategoryOf(object.logicalTarget)] : null;
+}
+
+/** One stored file as Library lists it: who sent it, for what, where its review stands, and whether PMCM can delete it. */
+function libraryFile(object: PrismStoredObject, sent: RequirementFile | undefined, review: ReviewEntry | undefined): PmcmLibraryFile {
+  const source = sourceOf(object);
+  return {
+    id: object.id,
+    name: object.originalFileName,
+    kind: fileKind(object.originalFileName, object.contentType),
+    contentType: object.contentType,
+    size: object.declaredByteSize || null,
+    source,
+    from: sent?.sender ?? SOURCE_LABEL[source],
+    label: fileLabel(object, sent),
+    addedAt: object.storedAt ?? object.createdAt,
+    expiresAt: object.expiresAt ?? null,
+    deletable: isDeletable(object, source, sent),
+    ...fileStatus(object, sent),
+    ...(sent?.version.reviewReason ? { reviewReason: sent.version.reviewReason } : {}),
+    ...(review ? { review } : {}),
+  };
+}
+
 /**
  * The event's stored files as one list: what PMCM shared, what the client sent and each supplier's files, with the
  * requirement each was sent for and where its review stands. Unfinished and failed uploads are kept apart.
@@ -102,24 +136,7 @@ export function buildPmcmFileLibrary(objects: PrismStoredObject[], items: PrismF
   for (const object of objects) {
     if (object.lifecycleState === "deleted") continue;
     if (object.lifecycleState !== "stored") { unfinished.push(object); continue; }
-    const sent = sentFiles.get(object.id);
-    const source = sourceOf(object);
-    files.push({
-      id: object.id,
-      name: object.originalFileName,
-      kind: fileKind(object.originalFileName, object.contentType),
-      contentType: object.contentType,
-      size: object.declaredByteSize || null,
-      source,
-      from: sent?.sender ?? SOURCE_LABEL[source],
-      label: sent?.item.label ?? (object.usage === "event_deliverable" ? EVENT_FILE_CATEGORIES[eventFileCategoryOf(object.logicalTarget)] : null),
-      addedAt: object.storedAt ?? object.createdAt,
-      expiresAt: object.expiresAt ?? null,
-      deletable: source === "pmcm" && object.usage === "event_deliverable" && object.ownerRecordType === "event" && !sent,
-      ...fileStatus(object, sent),
-      ...(sent?.version.reviewReason ? { reviewReason: sent.version.reviewReason } : {}),
-      ...(queue.has(object.id) ? { review: queue.get(object.id) } : {}),
-    });
+    files.push(libraryFile(object, sentFiles.get(object.id), queue.get(object.id)));
   }
   files.sort((left, right) => right.addedAt.localeCompare(left.addedAt));
   return { files, unfinished };

@@ -63,6 +63,25 @@ function AssignedSuppliersField({
   );
 }
 
+/** Taking a request back asks first; files already sent stay in Library. */
+function RemoveRequest({ busy, onRemove }: { busy: boolean; onRemove: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)} disabled={busy} className="ml-auto rounded-md px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10">
+        Remove request
+      </button>
+    );
+  }
+  return (
+    <span className="ml-auto flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted-foreground">Remove this request? Files already sent stay in Library.</span>
+      <button type="button" onClick={onRemove} disabled={busy} className="rounded-md bg-destructive px-3 py-2 text-sm font-semibold text-white">Remove</button>
+      <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Keep it</button>
+    </span>
+  );
+}
+
 export function FileRequirementEditorForm({
   mode,
   item,
@@ -84,7 +103,6 @@ export function FileRequirementEditorForm({
   suppliers: Array<{ supplierId: string; supplierName: string }>;
 }) {
   const [draft, setDraft] = useState<FileRequirementDraft>(() => (item ? draftFromFileRequirementItem(item) : emptyFileRequirementDraft()));
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const isCustomEdit = mode === "edit" && item?.origin === "custom";
   const canEditLabel = mode === "create" || isCustomEdit;
 
@@ -174,19 +192,7 @@ export function FileRequirementEditorForm({
         <button type="button" onClick={onCancel} disabled={busy} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">
           Cancel
         </button>
-        {onRemove ? (
-          confirmRemove ? (
-            <span className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Remove this request? Files already sent stay in Library.</span>
-              <button type="button" onClick={onRemove} disabled={busy} className="rounded-md bg-destructive px-3 py-2 text-sm font-semibold text-white">Remove</button>
-              <button type="button" onClick={() => setConfirmRemove(false)} disabled={busy} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Keep it</button>
-            </span>
-          ) : (
-            <button type="button" onClick={() => setConfirmRemove(true)} disabled={busy} className="ml-auto rounded-md px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10">
-              Remove request
-            </button>
-          )
-        ) : null}
+        {onRemove ? <RemoveRequest busy={busy} onRemove={onRemove} /> : null}
       </div>
     </form>
   );

@@ -82,15 +82,27 @@ function dueAtChange(item: PrismFileRequirementItem, draft: FileRequirementDraft
   return draft.dueDate !== (item.dueDate ? item.dueDate.slice(0, 10) : "") ? { dueAt: dueDateToIso(draft.dueDate) } : {};
 }
 
-export function buildFileRequirementUpdate(item: PrismFileRequirementItem, draft: FileRequirementDraft): UpdateFileRequirementInput | null {
-  const changes: Partial<UpdateFileRequirementInput> = { ...labelChange(item, draft), ...dueAtChange(item, draft) };
+/** Who sends it, who sees it, whether it is required, and which suppliers it is for. */
+function audienceChanges(item: PrismFileRequirementItem, draft: FileRequirementDraft): Partial<UpdateFileRequirementInput> {
+  const changes: Partial<UpdateFileRequirementInput> = {};
   if (draft.ownerRole !== item.ownerRole) changes.ownerRole = draft.ownerRole as UpdateFileRequirementInput["ownerRole"];
   if (!sameMembers(draft.visibleToRoles, item.visibleToRoles)) changes.visibleToRoles = draft.visibleToRoles as UpdateFileRequirementInput["visibleToRoles"];
   if (draft.required !== item.required) changes.required = draft.required;
-  if (draft.notes.trim() !== (item.notes ?? "")) changes.notes = draft.notes.trim() || null;
-  if (draft.instructions.trim() !== (item.instructions ?? "")) changes.instructions = draft.instructions.trim() || null;
   const targets = draft.ownerRole === "supplier" && draft.targetSpecific ? draft.targetSupplierIds ?? [] : [];
   if (!sameMembers(targets, item.targetSupplierIds ?? [])) changes.targetSupplierIds = targets;
+  return changes;
+}
+
+/** PMCM's note and what to send; an emptied field clears it. */
+function textChanges(item: PrismFileRequirementItem, draft: FileRequirementDraft): Partial<UpdateFileRequirementInput> {
+  const changes: Partial<UpdateFileRequirementInput> = {};
+  if (draft.notes.trim() !== (item.notes ?? "")) changes.notes = draft.notes.trim() || null;
+  if (draft.instructions.trim() !== (item.instructions ?? "")) changes.instructions = draft.instructions.trim() || null;
+  return changes;
+}
+
+export function buildFileRequirementUpdate(item: PrismFileRequirementItem, draft: FileRequirementDraft): UpdateFileRequirementInput | null {
+  const changes: Partial<UpdateFileRequirementInput> = { ...labelChange(item, draft), ...dueAtChange(item, draft), ...audienceChanges(item, draft), ...textChanges(item, draft) };
   if (Object.keys(changes).length === 0) return null;
   return { ...changes, expectedRevision: item.revision ?? 0 };
 }
