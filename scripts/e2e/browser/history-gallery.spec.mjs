@@ -22,9 +22,9 @@ const ROUTES = {
   pmcm: [
     '/dashboard', '/dashboard/inquiries', '/dashboard/events', '/dashboard/calendar', '/dashboard/messages', '/dashboard/notifications', '/dashboard/files',
     '/dashboard/clients', ...CLIENT_DOSSIER_VIEWS.map(({ view }) => (view === 'overview' ? '/dashboard/clients/{client}' : `/dashboard/clients/{client}/${view}`)),
-    '/dashboard/suppliers', ...Object.keys(SECTION_ROUTE_ITEMS.suppliers).filter(view => view !== 'all').map(view => `/dashboard/suppliers/${view}`),
+    '/dashboard/suppliers',
     '/dashboard/team', ...Object.keys(SECTION_ROUTE_ITEMS.team).filter(view => view !== 'all').map(view => `/dashboard/team/${view}`),
-    '/dashboard/finance', '/dashboard/finance/receipts', '/dashboard/finance/payment-details',
+    '/dashboard/finance', ...Object.keys(SECTION_ROUTE_ITEMS.finance).map(view => `/dashboard/finance/${view}`),
     ...Object.keys(EVENT_WORKSPACE_ROUTE_TABS).map(view => `/dashboard/events/evt_hist_195/${view}`),
     ...['overview', 'live-ops', 'run-sheet', 'registration', 'coordinators', 'messages'].map(view => `/dashboard/events/evt_hist_241/${view}`),
     '/dashboard/events/evt_hist_188/closure', '/dashboard/events/evt_hist_188/billing', '/dashboard/events/evt_hist_005/overview', '/dashboard/events/evt_hist_005/closure',
