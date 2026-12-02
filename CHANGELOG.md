@@ -10,6 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The client inquiry continues the landing's design (`LandingFormPage`, `LandingMessagePage` and `LandingStages` in `@prism/ui/landing`): a serif headline on the paper dither, the four steps as a line of dots on a card rising out of it, and what happens next in three columns. "Inquiry sent" is a full page with Edit your inquiry, Back to home and the six stages with Inquiry lit; it no longer shows a reference number, which was made up in the browser and never stored. The edit link and its "can't be used" page follow the same design, and the stock ballroom photograph is gone.
 - The client portal's "Try the guest pass" page (`/guest-pass-sample`) is removed with its browser-only sample event and the unused `.prism-serif` class; the client landing's guest pass tile shows what guests see.
 - Event Command's home page is a short page on the shared landing design for PMCM staff and coordinators: the events list and inbox, the coordinator's event day on a phone, and Sign in. The UI smoke checks the new page's words, and its sample-wording guard no longer trips on route names such as `/guest-pass-sample`.
 - The guest portal's home page uses the shared landing design: the pass on a phone, the programme, check-in, the host's game by PIN and feedback, with Open my pass and Join a game.

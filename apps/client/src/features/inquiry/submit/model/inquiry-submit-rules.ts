@@ -169,12 +169,6 @@ export function inquiryMinDate(now: Date = new Date()): string {
   return prismCalendarDateKey(now);
 }
 
-export function buildInquiryReference(now: Date = new Date(), random = Math.random()): string {
-  const year = now.getFullYear();
-  const suffix = Math.floor(1000 + random * 9000);
-  return `INQ-${year}-${suffix}`;
-}
-
 export function formatInquiryDate(value: string): string {
   if (!value) return "";
   const date = new Date(`${value}T00:00:00`);

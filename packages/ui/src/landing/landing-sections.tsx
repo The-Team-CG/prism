@@ -26,7 +26,7 @@ function useSeen<T extends HTMLElement>() {
 }
 
 /** Soft page-tone glow behind text laid on the dither, so it stays readable. */
-function Halo({ className }: { className?: string }) {
+export function LandingHalo({ className }: { className?: string }) {
   return <span aria-hidden className={cn("absolute -z-10 bg-[radial-gradient(closest-side,rgba(246,245,243,.96),rgba(246,245,243,.75)_60%,rgba(246,245,243,0))]", className)} />;
 }
 
@@ -59,7 +59,7 @@ export function LandingHero({ title, sub, primary, secondary, photos, device, de
       <LandingBubble photo={photos[0]} className="right-[5%] top-[14%] hidden size-[250px] [animation-delay:-3s] md:block" />
       <LandingBubble photo={photos[2]} className="bottom-[18%] right-[15%] hidden size-[110px] [animation-delay:-6s] md:block" />
       <div className={cn(WRAP, "relative z-[3] isolate pt-[110px] text-center md:pt-32")}>
-        <Halo className="inset-x-[-8%] bottom-[-40px] top-10" />
+        <LandingHalo className="inset-x-[-8%] bottom-[-40px] top-10" />
         <h1 className={cn("font-serif text-[clamp(52px,7.4vw,108px)] font-normal leading-[0.92] tracking-[-0.02em]", ENTER)}>
           {title.map((line, index) => (
             <span key={line} className={cn("block", index === title.length - 1 && "italic text-[var(--landing-accent)]")}>{line}</span>
@@ -250,7 +250,7 @@ export function LandingClose({ title, body, action }: { title: string; body: str
     <section className="relative grid min-h-[560px] place-items-center overflow-hidden text-center md:min-h-[720px]">
       <PrismDither tone="paper" fade="bottom" cell={4} className="absolute inset-0" />
       <div className="relative isolate z-[2] grid justify-items-center gap-[18px] px-6 py-20">
-        <Halo className="inset-[-10%_-20%]" />
+        <LandingHalo className="inset-[-10%_-20%]" />
         <h2 className="max-w-[12ch] font-serif text-[clamp(48px,6.4vw,96px)] font-normal leading-[0.95]">{title}</h2>
         <p className="text-[17px] text-ink/80">{body}</p>
         <LandingPill href={action.href} arrow>{action.label}</LandingPill>
