@@ -50,7 +50,6 @@ export interface EventOpsLiveOpsContract {
     eventSchedule(
       eventId: string,
     ): Promise<PrismCoordinatorEventSchedule>;
-    /** The signed-in coordinator's focus role view; the API picks the focus event. */
     focusRoleView(init?: EventOpsReadInit): Promise<PrismCoordinatorRoleView | null>;
     roleView(eventId: string): Promise<PrismCoordinatorRoleView>;
     acknowledgeAssignment(eventId: string, assignmentId: string, input: CoordinatorAssignmentAcknowledgementInput): Promise<PrismCoordinatorAssignment>;
@@ -155,7 +154,6 @@ export interface EventOpsLiveOpsContract {
       issueId: string,
       input: EscalateLiveOpsInput,
     ): Promise<PrismUrgentIssue>;
-    /** UAT 10.4: an asset return or a cleared venue area, logged by the ingress and egress staff, the operator or PMCM. */
     logClearance(eventId: string, input: LogEventClearanceInput): Promise<PrismEventClearanceLog>;
     requestTaskReassignment(
       eventId: string,

@@ -17,10 +17,6 @@ function searchParam(name: string): string | null {
   return typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(name);
 }
 
-/**
- * One step: the code opens the pass. A link or QR that carries the code (`/open?code=…`) opens it straight away, so a
- * guest who scans the event's QR types nothing; if that fails, the code stays in the field to try again.
- */
 export function useGuestAccessOpenViewModel() {
   const router = useRouter();
   const [draft, setDraft] = useState<GuestAccessOpenDraft>({ accessCode: "" });

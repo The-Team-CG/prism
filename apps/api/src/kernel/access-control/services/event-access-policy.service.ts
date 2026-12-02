@@ -75,11 +75,6 @@ export class EventAccessPolicyService {
     };
   }
 
-  /**
-   * The single actor shape for event-scoped HTTP routes. It carries the verified token's event,
-   * supplier, and coordinator identity. The token event only has to match the route; a coordinator
-   * still gains event scope through a current assignment in the shared scope resolver.
-   */
   resolveEventScopedActor(verifiedActor: PrismVerifiedEventActor): ResolvedEventOpsActor {
     return {
       ...this.resolveVerifiedActor(verifiedActor),
@@ -104,7 +99,6 @@ export class EventAccessPolicyService {
   canReadEvent(actor: ResolvedEventOpsActor, event: ReadableEvent, scope: EventAccessScope = {}) {
     if (actor.role === OpsUserRole.PmcmAdmin || actor.role === OpsUserRole.System) return true;
     if (actor.role === OpsUserRole.Client) {
-      // A limited portal (accepted inquiry, before the conforme) is readable; its routes allow only briefing and proposal work.
       return isClientPortalOpen(event.clientPortalStatus) && this.clientOwnsEvent(actor, event);
     }
     if (actor.role === OpsUserRole.Coordinator) return this.coordinatorCanReadEvent(actor, event, scope);

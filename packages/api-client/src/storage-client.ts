@@ -78,13 +78,11 @@ async function uploadBytes(objectId: string, location: PrismStorageUploadLocatio
     });
     if (!result.ok) await throwResponseError(result);
   } catch (error) {
-    // Confirmation verifies the same bytes if the upload succeeded but its response was lost.
     return error;
   }
   return undefined;
 }
 
-/** Uploads the actual file bytes, then asks the API to verify and finalize the stored object. */
 export async function uploadStorageObject(
   file: File,
   intent: StorageUploadIntent,
@@ -125,11 +123,6 @@ export async function uploadStorageObject(
   }
 }
 
-/** Retrieves bytes only after the API issues an event- and role-scoped authorization. */
-/**
- * An address an <img> can show for an event's cover: a hosted provider's signed link as is, or, from the local
- * file-system provider, the bytes read through the API as an object URL (call `release` when it is no longer shown).
- */
 export async function getEventCoverImage(eventId: string, options: StorageClientOptions = {}): Promise<{ url: string; release?: () => void }> {
   const baseUrl = resolvePrismApiBaseUrl(options.baseUrl);
   const route = `/events/${encodeURIComponent(eventId)}/cover`;
@@ -177,7 +170,6 @@ export async function getStorageObjectDownload(
   };
 }
 
-/** Copies a stored file into another event as a new client document; the server moves the bytes. */
 export function copyStorageObject(objectId: string, input: CopyStorageObjectInput, options: StorageClientOptions & { signal?: AbortSignal } = {}): Promise<PrismStoredObject> {
   return prismRequest<PrismStoredObject>(`/storage/objects/${encodeURIComponent(objectId)}/copies`, {
     method: "POST",
@@ -188,7 +180,6 @@ export function copyStorageObject(objectId: string, input: CopyStorageObjectInpu
   });
 }
 
-/** Sets or clears the last day a stored document is valid. */
 export function setStorageObjectExpiry(objectId: string, input: SetStorageObjectExpiryInput, options: StorageClientOptions = {}): Promise<PrismStoredObject> {
   return prismRequest<PrismStoredObject>(`/storage/objects/${encodeURIComponent(objectId)}/expiry`, {
     method: "PUT",
@@ -198,7 +189,6 @@ export function setStorageObjectExpiry(objectId: string, input: SetStorageObject
   });
 }
 
-/** Deletes a stored file. PMCM only; supplier workflow evidence cannot be deleted. */
 export function deleteStorageObject(objectId: string, options: StorageClientOptions = {}): Promise<PrismStoredObject> {
   return prismRequest<PrismStoredObject>(`/storage/objects/${encodeURIComponent(objectId)}`, {
     method: "DELETE",
@@ -207,7 +197,6 @@ export function deleteStorageObject(objectId: string, options: StorageClientOpti
   });
 }
 
-/** The signed-in client's stored files across all of their events, matching a file name; an empty query lists the newest. */
 export function searchClientStoredFiles(query: string, options: StorageClientOptions & { signal?: AbortSignal } = {}): Promise<PrismStoredObject[]> {
   const search = new URLSearchParams({ query });
   return prismRequest<PrismStoredObject[]>(`/storage/objects/client-files?${search.toString()}`, {
@@ -217,7 +206,6 @@ export function searchClientStoredFiles(query: string, options: StorageClientOpt
   });
 }
 
-/** Uploads a file attached to a conversation. The conversation owns the stored copy; only its active members can read it. */
 export function uploadCommunicationAttachment(
   file: File,
   target: { eventId: string; threadId: string },
@@ -232,7 +220,6 @@ export function uploadCommunicationAttachment(
   }, options);
 }
 
-/** Copies a stored file of the same event into a conversation as its attachment; the returned object id is the attachment id. */
 export function copyStorageObjectToThread(objectId: string, input: CopyStorageObjectToThreadInput, options: StorageClientOptions & { signal?: AbortSignal } = {}): Promise<PrismStoredObject> {
   return prismRequest<PrismStoredObject>(`/storage/objects/${encodeURIComponent(objectId)}/thread-copies`, {
     method: "POST",

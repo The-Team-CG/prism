@@ -8,10 +8,6 @@ import { PlatformOpsModule } from '../modules/platform-ops/platform-ops.module';
 import { AccountEmailChangeController } from './account-email-change.controller';
 import { AccountEmailChangeService } from './account-email-change.service';
 
-/**
- * Account email change sits at the application edge: it needs identity-access and every context that keeps a copy
- * of the address, and commercial already imports identity-access, so identity-access cannot import them back.
- */
 @Module({
   imports: [DatabaseModule, IdentityAccessModule, EventLifecycleModule, CommercialModule, OperationsModule, PlatformOpsModule],
   controllers: [AccountEmailChangeController],

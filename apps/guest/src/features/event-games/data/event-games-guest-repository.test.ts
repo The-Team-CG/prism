@@ -60,7 +60,6 @@ describe("event games guest repository", () => {
     vi.clearAllMocks();
     persisted.clear();
     vi.stubGlobal("window", { localStorage: storage });
-    // The guest check-in session is read only while its navigation cookie is set; only that cookie is written here.
     let cookie = "";
     vi.stubGlobal("document", {
       get cookie() { return cookie; },
@@ -172,7 +171,6 @@ describe("event games guest repository", () => {
       photoUrl: "https://example.test/photo.png",
     }));
 
-    // The server's non-identifying game alias is kept so the lobby can say who the guest plays as; profile fields go.
     expect(eventGamesGuestRepository.readParticipantSession()).toEqual({
       eventId: "event-a",
       currentSessionId: "session-a1",
@@ -425,13 +423,11 @@ describe("event games guest repository", () => {
 
     expect(api.getParticipantState).toHaveBeenCalledWith("session-a1", "A".repeat(43));
 
-    // The alias the server showed in that game replaces whatever was stored, so the lobby names the guest the same way.
     expect(eventGamesGuestRepository.readParticipantSession()).toEqual({
       eventId: "event-a", currentSessionId: null, participantCredential: "A".repeat(43),
       participantAlias: participantState.participant.participantAlias, finishedSessionId: "session-a1",
     });
 
-    // A reload of the finished game still reads its final results, but it can no longer be answered.
     api.getParticipantState.mockResolvedValueOnce({ ...participantState, status: "completed" });
     await expect(eventGamesGuestRepository.getParticipantState("session-a1")).resolves.toMatchObject({ status: "completed" });
     await expect(eventGamesGuestRepository.submitParticipantAction("session-a1", {
@@ -458,7 +454,6 @@ describe("event games guest repository", () => {
     expect(JSON.stringify(result)).not.toContain("staff-only");
     expect(JSON.stringify(result)).not.toContain("Private name");
     expect(JSON.stringify(result)).not.toContain("correctAnswer");
-    // The lobby and PIN screens show this same server name for the guest.
     expect(eventGamesGuestRepository.readParticipantSession()?.participantAlias).toBe("Guest A1B2C3D4E5");
   });
 

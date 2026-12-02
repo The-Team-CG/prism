@@ -2,7 +2,6 @@ import type { FloorPlanCanvasObject } from "@prism/types";
 
 type LegacyFields = Partial<FloorPlanCanvasObject> & Pick<FloorPlanCanvasObject, "id" | "name" | "kind" | "category">;
 
-/** A legacy editor object with the asset library's defaults for the fields a test does not name. */
 export function legacyObject(fields: LegacyFields): FloorPlanCanvasObject {
   return {
     x: 0,
@@ -19,7 +18,6 @@ export function legacyObject(fields: LegacyFields): FloorPlanCanvasObject {
   };
 }
 
-/** Objects as the legacy editor's asset library creates them, one per mapping rule. */
 export const legacyAssets = {
   roundBanquet: legacyObject({ id: "round-banquet_a", name: "Round Banquet (10pax)", kind: "ellipse", category: "furniture", x: 2, y: 3, w: 1.8, h: 1.8, seats: 10, label: "T12", assignedGuestIds: ["g1"] }),
   cocktail: legacyObject({ id: "cocktail_a", name: "Cocktail High-Top", kind: "ellipse", category: "furniture", w: 0.7, h: 0.7 }),

@@ -41,7 +41,6 @@ export function SectionAccent({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-/** A KPI is a label over a figure; the icon prop is kept for call-site compatibility but not drawn. */
 export function StatCell({
   label, value, sub,
 }: { label: string; value: string | number; sub?: string; icon?: LucideIcon; accent?: boolean }) {

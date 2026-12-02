@@ -6,12 +6,10 @@ import { Button } from "@prism/ui/components/button";
 import { GameChoiceGrid } from "@prism/ui/event-games";
 import { GAME_INPUT, GAME_PANEL, type GameControlProps, type GameDataOf } from "./game-control-types";
 
-/** FR-40: guest controls for Live Poll, Word Cloud and Open Q and A; Presenter Deck prompts reuse the same patterns. */
 type TextMode = "word-cloud" | "open-qa";
 type TextSpec = { templateId: "word-cloud" | "open-qa" | "presenter-deck"; mode: TextMode; maxResponseLength: number };
 type ControlsInput = Pick<GameControlProps, "state" | "roundKey" | "busy" | "onSubmit">;
 
-/** Answers are open while live, except during a Presenter Deck slide's results window. */
 function answersOpen(state: PrismGamePublicState): boolean {
   return state.status === "live" && !state.currentRound?.resultsOpen;
 }
@@ -62,7 +60,6 @@ function VoteControls({ state, roundKey, options, templateId, label, busy, onSub
   );
 }
 
-/** Presenter Deck rating scale: one tile per whole number from 1 to scaleMax, sent as the option label. */
 function ScaleControls({ state, roundKey, scaleMax, busy, onSubmit }: ControlsInput & { scaleMax: number }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const canVote = answersOpen(state) && !state.participant.hasVoted && Boolean(roundKey);
@@ -124,7 +121,6 @@ function AudienceTextForm({ state, roundKey, text, busy, onSubmit }: ControlsInp
   );
 }
 
-/** Counts approved answers case-insensitively; the most frequent show largest. */
 export function wordCloudTerms(responses: readonly string[]): Array<{ term: string; count: number }> {
   const counts = new Map<string, { term: string; count: number }>();
   for (const response of responses) {

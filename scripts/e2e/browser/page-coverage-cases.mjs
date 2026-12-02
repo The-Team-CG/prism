@@ -19,7 +19,6 @@ export function pageCoverageCases(app, fixture) {
   const add = (template, path, state = 'ready') => cases.push({ template, path, state });
   for (const template of templates) {
     if (!template.includes('[')) {
-      // PMCM opening the coordinator portal is sent to its own dashboard; the coordinator phone test covers the portal.
       add(template, template, /activate|conforme/.test(template) ? 'link-or-access-state' : template === '/coordinator' ? 'other-role-redirect' : 'ready');
       continue;
     }
@@ -55,7 +54,6 @@ export function pageCoverageCases(app, fixture) {
       continue;
     }
     let path = template.replace('[clientId]', fixture.clientId).replace('[eventId]', fixture.eventId).replace('[eventSlug]', app === 'guest' ? fixture.guestLobbySlug ?? fixture.eventId : fixture.eventId);
-    // A supplier's booking page and PMCM's page for one supplier.
     path = path.replace('[requestId]', fixture.requestId).replace('[supplierId]', fixture.supplierId);
     if (path.includes('[draftId]')) {
       for (const snapshot of ['submitted', 'approved']) add(template, path.replace('[draftId]', fixture.draftId).replace('[snapshotType]', snapshot));

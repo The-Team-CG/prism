@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Runs `prisma generate` only when the generated client is out of date. That saves about 7 seconds on each
- * start-prism run in which the schema did not change.
- *
- * The stamp records a hash of the schema and the Prisma versions, plus the generated client's package name,
- * which Prisma derives from the schema it generated. A reinstall that wipes or replaces the client changes
- * that name, so the client is regenerated then too.
- */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

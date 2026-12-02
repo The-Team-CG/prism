@@ -19,13 +19,7 @@ import { prismRequest, toQueryString } from "./http";
 import { withBase } from "./event-ops-client/shared";
 import type { EventOpsClientOptions } from "./event-ops-client/contracts";
 
-/**
- * Role clients built from the shared route contracts (ADR-0011). A role app gets only the routes whose contract lists
- * its role, so calling another role's route is a compile error rather than a 403 at runtime. Every response is parsed
- * with the contract's response schema.
- */
 
-/** The API answered with a body the route's contract does not describe. */
 export class PrismContractError extends Error {
   readonly route: string;
   readonly issues: readonly { path: PropertyKey[]; message: string }[];
@@ -46,7 +40,6 @@ type RouteArgs<R extends PrismRoute> = keyof PrismRouteInput<R> extends never
   ? [input?: PrismRouteInput<R>, init?: PrismRouteCallInit]
   : [input: PrismRouteInput<R>, init?: PrismRouteCallInit];
 
-/** Calls one route: fills the path, serializes the query, sends the body and parses the answer. */
 export async function callRoute<R extends PrismRoute>(
   route: R,
   options: EventOpsClientOptions,
@@ -71,7 +64,6 @@ type RoleRoutes<G extends RouteGroup, Role extends PrismRole> = {
   [K in keyof G as Role extends G[K]["roles"][number] ? K : never]: (...args: RouteArgs<G[K]>) => Promise<PrismRouteResponse<G[K]>>;
 };
 
-/** One route group as a role sees it: a function per route the role may call, and nothing else. */
 export function bindRoutes<G extends RouteGroup, Role extends PrismRole>(role: Role, group: G, options: EventOpsClientOptions): RoleRoutes<G, Role> {
   const bound: Record<string, unknown> = {};
   for (const [name, route] of Object.entries(group)) {
@@ -81,10 +73,6 @@ export function bindRoutes<G extends RouteGroup, Role extends PrismRole>(role: R
   return bound as RoleRoutes<G, Role>;
 }
 
-/**
- * PMCM's client. More route groups join it as their contexts move to shared contracts; until then PMCM screens use
- * `createEventOpsClient` for everything else.
- */
 export function createPmcmClient(options: EventOpsClientOptions = {}) {
   return {
     paymentReceipts: bindRoutes("pmcm", paymentReceiptRoutes, options),
@@ -101,7 +89,6 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
 
 export type PrismPmcmClient = ReturnType<typeof createPmcmClient>;
 
-/** The client portal's client, with only the routes whose contract lists the client role. */
 export function createClientClient(options: EventOpsClientOptions = {}) {
   return {
     proposals: bindRoutes("client", proposalRoutes, options),
@@ -113,7 +100,6 @@ export function createClientClient(options: EventOpsClientOptions = {}) {
 
 export type PrismClientClient = ReturnType<typeof createClientClient>;
 
-/** The supplier portal's client, with only the routes whose contract lists the supplier role. */
 export function createSupplierClient(options: EventOpsClientOptions = {}) {
   return {
     quoteRequests: bindRoutes("supplier", supplierQuoteRequestRoutes, options),

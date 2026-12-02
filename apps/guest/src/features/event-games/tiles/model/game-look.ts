@@ -1,6 +1,5 @@
 import type { PrismEventGameKind } from "@prism/types";
 
-/** The four colours of the P.R.I.S.M. mark, which give each kind of game its tile. */
 export const MARK_COLOURS = { orange: "#f06030", blue: "#40a0d0", violet: "#905fa0", magenta: "#e0307a" } as const;
 export type MarkColour = keyof typeof MARK_COLOURS;
 
@@ -14,7 +13,6 @@ export interface GameLook {
   colour: MarkColour;
 }
 
-/** How each kind of game looks on a tile: its name in plain words, an icon, and a mark colour by family. */
 const LOOKS: Record<PrismEventGameKind, GameLook> = {
   "word-scramble": { label: "Word scramble", icon: "word", colour: "orange" },
   "guess-picture": { label: "Guess the picture", icon: "picture", colour: "orange" },

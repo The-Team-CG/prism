@@ -5,10 +5,6 @@ import {
 } from '@nestjs/common';
 import type { ZodTypeAny } from 'zod';
 
-/**
- * Nest body/query pipe backed by a shared Zod schema from `@prism/types`.
- * Prefer this over class-validator DTOs for migrated write surfaces.
- */
 export class ZodValidationPipe implements PipeTransform {
   constructor(private readonly schema: ZodTypeAny) {}
 
@@ -31,12 +27,10 @@ export class ZodValidationPipe implements PipeTransform {
   }
 }
 
-/** Convenience factory for `@Body(zodBody(schema))`. */
 export function zodBody(schema: ZodTypeAny) {
   return new ZodValidationPipe(schema);
 }
 
-/** Same pipe for `@Query(zodQuery(schema))`. */
 export function zodQuery(schema: ZodTypeAny) {
   return new ZodValidationPipe(schema);
 }

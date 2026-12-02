@@ -9,7 +9,6 @@ import { guestSessionStorage } from "./guest-session-storage";
 
 export type GuestTabKey = "pass" | "games";
 
-/** Where the Games tab leads: the event's own lobby when PMCM has opened one, otherwise the host's PIN. */
 export function guestGamesHref(session: Pick<PrismGuestSession, "gamesLobbySlug"> | null): string {
   return session?.gamesLobbySlug ? portalHref(`/games/events/${encodeURIComponent(session.gamesLobbySlug)}`) : portalHref("/games/join");
 }
@@ -22,14 +21,12 @@ export function guestTabs(session: PrismGuestSession | null, current: GuestTabKe
   ];
 }
 
-/** The guest's tabs, only while a pass is open on this device; game links opened without a pass show none. */
 export function useGuestTabs(current: GuestTabKey): PrismGuestTab[] | undefined {
   const [session, setSession] = useState<PrismGuestSession | null>(null);
   useEffect(() => setSession(guestSessionStorage.read()), []);
   return guestTabs(session, current);
 }
 
-/** Where leaving a game goes: the event's games when this device has a pass with a lobby, otherwise the PIN screen. */
 export function useGuestGamesHref(): string {
   const [session, setSession] = useState<PrismGuestSession | null>(null);
   useEffect(() => setSession(guestSessionStorage.read()), []);

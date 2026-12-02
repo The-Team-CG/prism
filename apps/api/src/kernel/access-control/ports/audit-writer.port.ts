@@ -20,7 +20,6 @@ export interface AuditWriteInput {
 
 export interface AuditWriter {
   write(input: AuditWriteInput, context?: PrismTransactionContext): Promise<unknown>;
-  /** Durable fallback when the primary audit chain is unavailable. */
   recordIntegrityIncident?(input: {
     source: string;
     reason: string;
@@ -32,7 +31,6 @@ export interface AuditWriter {
 
 export type AuditWriteOptions = Omit<AuditWriteInput, 'eventId' | 'actor' | 'action'>;
 
-/** Preserve the readable application-level audit call shape at the port. */
 export function writeAudit(
   writer: AuditWriter,
   eventId: string | undefined,

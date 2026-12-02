@@ -5,14 +5,12 @@ import {
   type FloorplanSceneDocument,
 } from "@prism/types";
 
-/** Upper bounds for one saved floor plan; a real event room stays far below both. */
 export const SCENE_LIMITS = { maxNodes: 5000, maxBytes: 2_000_000 } as const;
 
 export type SceneValidation = { ok: true; scene: FloorplanSceneDocument } | { ok: false; issues: string[] };
 
 type ParsedPiece = { node: FloorplanSceneDocument["nodes"][string] } | { issue: string } | null;
 
-/** A PRISM event piece parsed with its own schema; null for Pascal's nodes, an issue for a broken or unknown piece. */
 function parseEventPiece(id: string, node: { type: string }): ParsedPiece {
   if (!node.type.startsWith("prism-")) return null;
   if (!isPrismEventPieceType(node.type)) return { issue: `Node ${id} is an unknown event piece (${node.type})` };
@@ -21,10 +19,6 @@ function parseEventPiece(id: string, node: { type: string }): ParsedPiece {
   return { issue: `Node ${id} is not a valid ${node.type}: ${parsed.error.issues.map((issue) => issue.message).join("; ")}` };
 }
 
-/**
- * Checks a scene before it is stored or acted on. The API runs this on every save, so a scene that
- * would not reload in the editor, or that hides seating outside the event-piece schemas, never lands.
- */
 export function validateFloorplanScene(input: unknown): SceneValidation {
   const parsed = floorplanSceneDocumentSchema.safeParse(input);
   if (!parsed.success) {

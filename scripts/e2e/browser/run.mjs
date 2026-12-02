@@ -57,10 +57,8 @@ async function awaitReady(url, children) {
   }
   throw new Error(`Browser test server did not become ready (${new URL(url).origin}).`);
 }
-// next-env.d.ts may point at .next/types or .next/dev/types depending on the last dev/build; compare without that prefix.
 const normalizeNextTypePaths = text => text.replace(/\.\/\.next(?:-acceptance)?(?:\/dev)?\/types\//g, './<next-types>/');
 const stripAcceptanceIncludes = config => ({ ...config, include: config.include?.filter(value => !value.startsWith('.next-acceptance/')) });
-/** Undo only what `next dev` with PRISM_NEXT_DIST_DIR rewrites; any other edit made during the run is kept. */
 export function restoredNextFile(file, original, current) {
   if (current === original) return null;
   if (file === 'tsconfig.json') {
@@ -130,11 +128,9 @@ export async function main(args = process.argv.slice(2)) {
     console.log(`Browser acceptance: disposable ${dbName}; test inbox ${values.PRISM_MAILPIT_URL}`);
     const apiDir = join(root, 'apps/api');
     await run(join(root, 'node_modules/prisma/build/index.js'), ['migrate', 'deploy'], apiDir, env, 'migrate');
-    // BROWSER_SEED_HISTORY=1 adds the five-year history profile, so lists, calendars and archives look lived in.
     const profiles = ['accounts', 'portal-uat', ...(process.env.BROWSER_SEED_HISTORY === '1' ? ['history'] : [])];
     for (const profile of profiles) await run(join(apiDir, 'scripts/seed.mjs'), ['--profile', profile, '--scenario-date', new Date().toISOString().slice(0, 10), '--env-file', envFile], apiDir, env, `seed-${profile}`);
     if (execution.buildApi) await run(createRequire(join(apiDir, 'package.json')).resolve('@nestjs/cli/bin/nest.js'), ['build', 'api', '--path', 'tsconfig.e2e.json'], apiDir, env, 'build-api');
-    // tsc does not emit CommonJS sources, so every .cjs under src is copied, as nest-cli.json does for the real build.
     const cjsAssets = readdirSync(join(apiDir, 'src'), { recursive: true }).map(String).filter(name => name.endsWith('.cjs'));
     for (const asset of cjsAssets) {
       const destination = join(apiDir, '.e2e-dist/apps/api/src', asset);
@@ -147,7 +143,6 @@ export async function main(args = process.argv.slice(2)) {
     const portalEnv = portalEnvironment(env, execution.server);
     const next = join(root, 'node_modules/next/dist/bin/next');
     if (execution.server === 'production') {
-      // Serial builds bound memory. Their full cost is included in acceptance timings.
       for (const app of ['client', 'supplier', 'guest', 'event']) await run(next, ['build'], join(root, `apps/${app}`), portalEnv, `build-${app}`);
     }
     for (const app of ['client', 'supplier', 'guest', 'event']) launch(next,
@@ -164,7 +159,6 @@ export async function main(args = process.argv.slice(2)) {
     accepted = true;
     console.log(`Private browser report: ${directory}`);
   } finally {
-    // Each step is isolated so one failure cannot skip restoring tracked files or dropping the database.
     const cleanup = async (label, step) => {
       try { await timings.measure(`cleanup-${label}`, step); } catch (error) { console.error(`Browser cleanup (${label}) failed: ${error.message}`); process.exitCode ||= 1; }
     };

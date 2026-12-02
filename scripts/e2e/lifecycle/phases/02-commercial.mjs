@@ -1,4 +1,3 @@
-// Phase 2: commercial = proposal, billing and payments, driven as PMCM admin (two admins), client, supplier and coordinator.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +18,6 @@ function sourceFiles(dir, out = []) {
   return out;
 }
 const portalFiles = { event: sourceFiles(join(repoRoot, "apps", "event", "src")), client: sourceFiles(join(repoRoot, "apps", "client", "src")) };
-// A portal reaches a route by spelling it or by calling the @prism/api-client method that wraps it.
 const callers = (app, pattern) => portalCallers(app, pattern);
 
 const asList = (body) => (Array.isArray(body) ? body : body?.items ?? []);
@@ -32,7 +30,6 @@ export async function run(ctx) {
   const LINE_MARK = `LINE-DESC-${s.stamp}`;
   const T = {};
 
-  // ---------- setup ----------
   await step("setup: PMCM, supplier, coordinator sign in and two onboarded events exist", async () => {
     T.admin = await ctx.as("admin"); T.admin2 = await ctx.as("admin2"); T.supplier = await ctx.as("supplier"); T.coordinator = await ctx.as("coordinator");
     s.ev = await ctx.newEvent({ label: "Commercial Golden", signConforme: false });
@@ -47,7 +44,6 @@ export async function run(ctx) {
   const clientBilling = async () => expectStatus(await clientCall("GET", "/billing"), 200);
   const need = (...keys) => { for (const key of keys) if (!s[key]) blocked(`earlier step left no ${key}`); };
   const clientWorkspace = async () => expectStatus(await clientCall("GET", "/client/workspace"), 200);
-  /** Two-step download as the portals must do it: ask for an authorization, then present it with the content request. */
   const downloadFile = async (token, objectId) => {
     const auth = await http("GET", `/storage/objects/${objectId}/download-authorization`, { token });
     if (auth.status !== 200) return { status: auth.status, bytes: Buffer.alloc(0) };
@@ -55,7 +51,6 @@ export async function run(ctx) {
   };
   const estimateBody = (unit, extra = {}) => ({ budgetAmount: 800000, notes: ESTIMATE_NOTE, lines: [{ category: "Venue", description: LINE_MARK, quantity: 1, unitAmount: unit }], ...extra });
 
-  // ---------- access and validation: proposal ----------
   await step("anonymous callers get 401 on proposal, estimate and billing routes", async () => {
     need("ev");
     const bad = [];
@@ -110,7 +105,6 @@ export async function run(ctx) {
     return msg(review);
   });
 
-  // ---------- golden path: proposal ----------
   await step("PMCM issues proposal version 1", async () => {
     need("ev", "estimate");
     s.issueKey = idem("issue-v1");
@@ -252,7 +246,6 @@ export async function run(ctx) {
     return msg(last);
   });
 
-  // ---------- venue and styling review items ----------
   await step("only PMCM can issue venue or styling options (client, supplier, coordinator get 403)", async () => {
     need("ev");
     const bad = [];
@@ -312,7 +305,6 @@ export async function run(ctx) {
   });
   await step("PMCM issues a styling option and the client only sees published options", async () => {
     need("venue");
-    // FR-31: styling options wait for the styling budget the primary client confirms in the briefing.
     expectStatus(await clientCall("POST", `/events/${E()}/briefing`, { venue: "Makati Shangri-La Ballroom", guestCount: 150, budgetRange: "PHP 500k-1M", serviceRequirements: ["Catering", "AV"], notes: "e2e", confirmedDate: s.ev.eventDate.slice(0, 10), confirmedStartTime: "09:00", confirmedEndTime: "17:00", program: [{ time: "09:00", activity: "Opening" }], moodAndStyling: "Modern, brand colours", stylingBudget: 50000 }), 200, 201);
     const styling = expectStatus(await pmcm("POST", `/events/${E()}/client-review-items`, { kind: "styling", title: "Modern palette", summary: "Brand colours, 50k styling budget.", idempotencyKey: idem("styling") }), 201, 200);
     expect(styling.version === 1, `styling version ${styling.version}`);
@@ -320,7 +312,6 @@ export async function run(ctx) {
     expect(mine.every((i) => i.status === "published"), "client sees a non-published option");
   });
 
-  // ---------- billing: access and validation ----------
   await step("every PMCM billing mutation returns 403 for client, supplier and coordinator and 401 when anonymous", async () => {
     need("ev");
     const e = E(); const bad = [];
@@ -380,7 +371,6 @@ export async function run(ctx) {
     expect(r.status === 400, `${r.status}: ${msg(r)}`);
   });
 
-  // ---------- billing: source, statement, send ----------
   await step("PMCM creates a billing source citing the issued proposal document as evidence", async () => {
     need("v2", "approved");
     const docs = (await workspace()).documents ?? [];
@@ -442,7 +432,6 @@ export async function run(ctx) {
     const created = expectStatus(r, 201);
     const own = await pmcm("PATCH", `/events/${E()}/billing-source/${created.id}/approve`, {});
     expect(own.status === 403 && /different PMCM admin/i.test(msg(own)), `creator approval -> ${own.status}: ${msg(own)}`);
-    // The second admin passes the separation rule and is then stopped only by the event-level cap.
     const other = await pmcm("PATCH", `/events/${E()}/billing-source/${created.id}/approve`, {}, T.admin2);
     expect(other.status === 400 && /additional billing/i.test(msg(other)), `second admin approval -> ${other.status}: ${msg(other)}`);
     return msg(other);
@@ -519,7 +508,6 @@ export async function run(ctx) {
     expect(!leaky.length, `client-visible statement exposes ${leaky.join(", ")}`);
   });
 
-  // ---------- payments ----------
   await step("a rejected statement regeneration preserves existing milestone identities", async () => {
     s.milestones = (await workspace()).paymentMilestones ?? [];
     s.down = s.milestones.find((m) => m.label === "Downpayment");
@@ -596,7 +584,6 @@ export async function run(ctx) {
     const milestone = billing.paymentMilestones.find((m) => m.id === s.down.id);
     expect(milestone?.history?.length > 0, "client has no payment evidence for a receipt");
     const source = readFileSync(join(repoRoot, "apps/client/src/features/client-dashboard/billing/views/client-billing-tab.tsx"), "utf8");
-    // Receipts are PDFs the API renders; the billing page downloads each recorded payment's receipt through the client library.
     expect(source.includes("billingDocumentsRepository.paymentReceipt(eventId, record.id)"), "client receipt download is not wired to recorded payment history");
     return "Payment history exercised over HTTP; receipt PDF generation is covered by the client payment-receipt unit test; download wiring is a source check.";
   });
@@ -613,7 +600,6 @@ export async function run(ctx) {
     if (!flagged) gap(`milestone due ${late.dueDate} is past due but stays "${late.status}" with no overdue status or flag in the API; only a queued reminder exists (no overdue indicator for PMCM or the client)`);
   });
 
-  // ---------- corrections, disputes, additional billing ----------
   await step("correction requests validate input and stay inside the event", async () => {
     need("statement");
     const bad = [];
@@ -742,7 +728,6 @@ export async function run(ctx) {
     return msg(approval);
   });
 
-  // ---------- portal wiring ----------
   const wiring = [
     ["PMCM builds cost estimates and issues proposal versions", "event", /cost-estimates/, "POST /events/:id/cost-estimates, /proposal/versions"],
     ["client reads the proposal and reviews it (approve or request a revision)", "client", /reviewProposal/, "PATCH /events/:id/proposal/review"],

@@ -56,7 +56,6 @@ function problemFromRecord(status: number, body: unknown): PrismApiProblem | nul
   };
 }
 
-/** A framework or proxy error page (for example Nest's "Cannot GET ...") is markup, never a message for a person. */
 function isMarkupBody(text: string): boolean {
   return /^\s*<(!doctype|html|head|body|\w)/i.test(text);
 }
@@ -100,9 +99,7 @@ export interface PrismRequestInit extends Omit<RequestInit, "body"> {
   authToken?: string | null;
   baseUrl?: string;
   body?: unknown;
-  /** Runs only for a 401 on a request that sent a bearer token (a signed-in session the API rejected). */
   onUnauthorized?: () => void;
-  /** Runs only for a 403 privacy_notice_required on a request that sent a bearer token. */
   onPrivacyNoticeRequired?: () => void;
 }
 
@@ -110,7 +107,6 @@ function isPrivacyNoticeRequiredBody(body: unknown): boolean {
   return isRecord(body) && body.code === PRISM_PRIVACY_NOTICE_REQUIRED_CODE;
 }
 
-/** Read at request time: service bindings exist only in server functions at runtime. */
 export function resolvePrismApiOrigin(): string {
   const boundUrl = typeof window === "undefined" ? process.env.PRISM_API_URL : undefined;
   const origin = boundUrl ?? process.env.NEXT_PUBLIC_API_URL;
@@ -151,7 +147,6 @@ function handleErrorResponse(
   responseBody: unknown,
   { authToken, credentials, onUnauthorized, onPrivacyNoticeRequired }: Pick<PrismRequestInit, "authToken" | "credentials" | "onUnauthorized" | "onPrivacyNoticeRequired">,
 ): never {
-  // A request signed in by a bearer token or by the portal's session cookie can find that session expired.
   const signedIn = Boolean(authToken) || (credentials ?? sessionCookieCredentials) === "include";
   if (status === 401 && signedIn) onUnauthorized?.();
   if (status === 403 && signedIn && isPrivacyNoticeRequiredBody(responseBody)) onPrivacyNoticeRequired?.();
@@ -167,7 +162,6 @@ function unwrapData<T>(responseBody: unknown): T {
 
 export const PRISM_API_OFFLINE_MESSAGE = "Can't reach P.R.I.S.M right now. Try again in a moment.";
 
-/** The request never reached the API: the network is down or the API is unreachable. A cancelled request is not this. */
 export class PrismApiOfflineError extends Error {
   constructor() {
     super(PRISM_API_OFFLINE_MESSAGE);
@@ -177,15 +171,10 @@ export class PrismApiOfflineError extends Error {
 
 let sessionCookieCredentials: RequestCredentials | undefined;
 
-/**
- * Sign-in redesign: a portal that keeps its session in the API's HttpOnly cookie turns this on once, so every API call
- * carries that cookie. The guest portal signs in with access codes and does not.
- */
 export function enablePrismSessionCookies() {
   sessionCookieCredentials = "include";
 }
 
-/** `fetch` rejects with a TypeError only when the request could not be sent; every portal shows the same message for that. */
 async function fetchApi(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, sessionCookieCredentials && !init.credentials ? { ...init, credentials: sessionCookieCredentials } : init);
@@ -216,7 +205,6 @@ export async function prismRequest<T>(path: string, init: PrismRequestInit = {})
   };
 
   if (body !== undefined) {
-    // A file or raw bytes go as they are, with the caller's own Content-Type; everything else is JSON.
     request.body = (isRawBody(body) ? body : JSON.stringify(body)) as BodyInit;
   }
 
@@ -227,7 +215,6 @@ export async function prismRequest<T>(path: string, init: PrismRequestInit = {})
   return unwrapData<T>(responseBody);
 }
 
-/** A file the API rendered, such as a PDF, with the name the API gave it. */
 export interface PrismFile {
   blob: Blob;
   fileName: string;
@@ -238,7 +225,6 @@ function fileNameFrom(disposition: string | null, fallback: string): string {
   return match ? decodeURIComponent(match[1]) : fallback;
 }
 
-/** Fetch a file the API renders. Errors are reported the same way as JSON requests. */
 export async function prismFile(path: string, init: PrismRequestInit = {}, fallbackName = "download"): Promise<PrismFile> {
   const { authToken, baseUrl, headers, onUnauthorized, onPrivacyNoticeRequired, body: _body, ...requestInit } = init;
   const response = await fetchApi(`${resolvePrismApiBaseUrl(baseUrl)}${path}`, {

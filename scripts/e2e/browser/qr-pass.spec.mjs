@@ -38,7 +38,6 @@ test('registration checks in a pass through the camera flow', async ({ browser }
   expect(pass?.token).toBeTruthy();
   const pmcm = await persona(browser, 'pmcm', projectDevice(info.project.name));
   try {
-    // Supply a camera stream and decoded value so the browser can exercise the scanner without physical hardware.
     await pmcm.page.addInitScript((token) => {
       const canvas = document.createElement('canvas');
       canvas.width = 320;

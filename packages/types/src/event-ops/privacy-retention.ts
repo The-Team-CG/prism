@@ -6,7 +6,6 @@ import type {
   PrivacyRetentionItemStatus,
 } from "../schemas/privacy-retention-inputs.js";
 
-/** Persisted retention policy. Extends the legacy surface shape so the existing audit-trail panel keeps rendering. */
 export interface PrismRetentionPolicy extends PrismPrivacyRetentionPolicy {
   category: PrivacyRetentionCategory;
   label: string;

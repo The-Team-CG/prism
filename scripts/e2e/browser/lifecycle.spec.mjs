@@ -61,7 +61,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await client.getByLabel(/^Services you need/).fill('Registration\nVenue coordination');
       await client.getByLabel(/^Notes for PMCM/).fill('Synthetic event for cross-persona browser acceptance.');
       await client.getByRole('button', { name: 'Send briefing', exact: true }).click();
-      // A sent briefing reads as a summary; editing it is a separate step.
       await expect(client.getByRole('button', { name: 'Edit briefing', exact: true })).toBeVisible();
       await pmcm.page.goto(path('briefing'));
       await pmcm.page.getByRole('tab', { name: 'Proposal', exact: true }).click();
@@ -76,7 +75,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await proposal.getByRole('button', { name: 'Confirm and issue', exact: true }).click();
       await expect(proposal.getByRole('status')).toContainText('Version 1 is issued');
       await client.goto(`${origins.client}/dashboard/events/${eventId}/proposal`);
-      // Asking for changes opens a short form: the areas to change and a note.
       await client.getByRole('button', { name: 'Ask for changes', exact: true }).click();
       const changes = client.getByRole('dialog', { name: 'Ask PMCM for changes' });
       await changes.getByLabel('Venue', { exact: true }).check();
@@ -99,7 +97,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await ensurePaymentDetails();
       await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements).toHaveLength(0);
       await client.goto(`${origins.client}/dashboard/events/${eventId}/proposal`);
-      // Approving is confirmed in a dialog that says what approving does.
       await client.getByRole('button', { name: 'Approve proposal', exact: true }).click();
       await client.getByRole('dialog').getByRole('button', { name: 'Approve proposal', exact: true }).click();
       await expect(client.getByText('Approved', { exact: true }).first()).toBeVisible();
@@ -130,7 +127,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await expect(sign).toHaveCount(0);
       await expect(client.getByRole('heading', { name: /^What we agreed/ })).toBeVisible();
       await expect(client.getByRole('tab', { name: 'Conforme', exact: true })).toHaveAttribute('aria-selected', 'true');
-      // The disposable harness leaves scheduled billing off. PMCM bills the approved amount from the proposal.
       await pmcm.page.goto(path('billing'));
       await pmcm.page.locator('summary').filter({ hasText: /^Bill something else$/ }).click();
       await pmcm.page.getByLabel('Amount (PHP)', { exact: true }).fill('105000');
@@ -164,7 +160,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       expect(applicationId).toBeTruthy();
 
       await pmcm.page.goto(`${origins.event}/dashboard/suppliers`);
-      // The applications banner's Review button opens the waiting applications.
       await pmcm.page.locator('button[aria-controls="supplier-applications-panel"]').click();
       const applicationCard = pmcm.page.getByText(supplierCompany, { exact: true }).locator('xpath=../../..');
       await expect(applicationCard.getByText(supplierEmail, { exact: false })).toBeVisible();
@@ -198,8 +193,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await pmcm.page.getByRole('combobox', { name: 'Supplier category', exact: true }).click();
       await pmcm.page.getByRole('option', { name: 'Registration & Kiosks', exact: true }).click();
       await pmcm.page.getByRole('button', { name: 'Request quotes', exact: true }).click();
-      // The dialog preselects every free Tier 1 supplier in the category, which grows when other journeys share this
-      // database (the route sweep adds 26). Clear them all so the request goes only to the applicant under test.
       const preselected = pmcm.page.getByRole('dialog').getByRole('checkbox', { checked: true });
       while (await preselected.count()) await preselected.first().uncheck();
       await pmcm.page.getByRole('checkbox', { name: new RegExp(supplierCompany) }).check();
@@ -230,12 +223,10 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await expect(readiness).toBeVisible();
       if (await readiness.getAttribute('aria-expanded') === 'false') await readiness.click();
       await booking.getByRole('button', { name: 'Confirm readiness', exact: true }).click();
-      // Confirming readiness folds that step and unlocks event-day reporting.
       await expect(booking.getByRole('button', { name: /^Onsite status Report each stage/ })).toBeVisible();
       await expect(booking.getByRole('button', { name: 'Confirm readiness', exact: true })).toHaveCount(0);
       await pmcm.page.goto(path('coordinators'));
       await pmcm.page.getByRole('checkbox', { name: 'Available only', exact: true }).uncheck();
-      // Fielding lists each coordinator once; Marco's menu fields him as General Coordinator.
       const coordinatorRow = pmcm.page.getByRole('group', { name: 'Marco Santos', exact: true });
       await expect(coordinatorRow).toBeVisible();
       const doubleBooked = await coordinatorRow.getByText(/^On /).count();
@@ -252,8 +243,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await api('POST', `/events/${eventId}/ocular-visit/waive`, { reason: 'Synthetic browser acceptance venue fixture' });
       await api('POST', '/templates', { name: 'Browser acceptance layout', venue: 'Browser acceptance venue', pax: 120, scene: oneTableScene('Browser acceptance layout') });
       await pmcm.page.goto(path('floorplans'));
-      // Picking a template creates the PMCM draft and opens it in the editor (view-only on a phone, so no submit there);
-      // submission and approval live in the draft list.
       await pmcm.page.getByRole('button', { name: /Browser acceptance layout/ }).first().click();
       await expect(pmcm.page.getByRole('button', { name: 'Back to floor plans' })).toBeVisible();
       await pmcm.page.goto(path('floorplans'));
@@ -271,7 +260,6 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await booking.getByRole('button', { name: /^Arrived/ }).click();
       await booking.getByRole('button', { name: /^Set up and ready/ }).click();
       await coordinator.page.goto(`${origins.event}/coordinator?event=${eventId}&view=tasks`);
-      // Log a task opens its form in a panel, which closes once the task is saved.
       await coordinator.page.getByRole('button', { name: 'Add a task', exact: true }).click();
       const logTask = coordinator.page.getByRole('dialog', { name: 'Log a task' });
       await logTask.getByLabel('Task title (required)', { exact: true }).fill('Browser lifecycle venue sweep');
@@ -315,11 +303,8 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await pmcm.page.getByRole('listbox', { name: 'Time', exact: true }).getByRole('option', { name: time, exact: true }).click();
       await pmcm.page.getByRole('button', { name: 'Record actual end', exact: true }).click();
       await expect(pmcm.page.getByRole('button', { name: 'Correct actual end', exact: true })).toBeVisible();
-      // On a phone the "Done" toast covers the bottom of the screen, where the wrap-up controls open. Hovering pauses
-      // its timer, so move the pointer off it and let it clear first.
       await pmcm.page.mouse.move(0, 0);
       await expect(pmcm.page.locator('[data-sonner-toast]')).toHaveCount(0);
-      // The wrap-up report folds under its own line on Wrap up.
       await pmcm.page.locator('summary', { hasText: /^Wrap-up report/ }).click();
       await pmcm.page.getByRole('button', { name: 'Start quick wrap-up', exact: true }).click();
       await expect(pmcm.page.getByRole('button', { name: 'Save wrap-up evidence', exact: true })).toBeVisible();
@@ -352,9 +337,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       }
       await expect.poll(async () => (await api('GET', workspace)).paymentMilestones.every(milestone => milestone.status === 'paid' && milestone.remainingBalance === 0)).toBe(true);
 
-      // The actual end opened the client's feedback window; closeout lives on the client event summary.
       await client.goto(`${origins.client}/dashboard/events/${eventId}/summary`);
-      // Feedback starts with no rating chosen; the client picks one before sending.
       const feedback = client.getByRole('region', { name: 'Your feedback' });
       await feedback.getByRole('radio', { name: '5 of 5', exact: true }).click();
       await feedback.getByLabel('Feedback', { exact: true }).fill('Browser lifecycle: smooth planning and a well-run event day.');

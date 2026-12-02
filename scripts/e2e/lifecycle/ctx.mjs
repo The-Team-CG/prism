@@ -1,4 +1,3 @@
-// Run context: signed-in actors and the helper that creates a fresh, onboarded event for any phase to build on.
 import { randomUUID } from "node:crypto";
 import { PRISM_PRIVACY_NOTICE_VERSION } from "@prism/types";
 import { cfg, http, login, latestMailTo, tokenFromMail, msg, expect, expectStatus } from "./lib.mjs";
@@ -35,7 +34,6 @@ export function createContext() {
     return date;
   }
 
-  /** Token for a seeded role ("admin", "coordinator", "supplier", "supplier2") or an e2e client created by newEvent. */
   async function as(who) {
     if (tokens.has(who)) return tokens.get(who);
     const seeded = ACCOUNTS[who];
@@ -63,12 +61,6 @@ export function createContext() {
     return activated.token;
   }
 
-  /**
-   * Creates an event the way a real client would: public inquiry, PMCM accepts (which opens the event with a portal
-   * limited to briefing and proposal), activation email, client activates. With `signConforme` (the default) PMCM
-   * then issues a proposal, the client approves it, and the conforme is signed by the client and PMCM, opening the
-   * full portal. Without it the event stays at briefing and proposal. Returns the ids the next steps need.
-   */
   async function newEvent({ label = "E2E", eventDate = "2027-06-15", guests = 120, eventType = "Conference", signConforme = true } = {}) {
     const stamp = randomUUID();
     const clientEmail = `e2e-client-${stamp}@example.test`;
@@ -102,7 +94,6 @@ export function createContext() {
     return created;
   }
 
-  /** The event's issued proposal: the one the client already approved (events open that way now), or a new minimal one. */
   async function issueMinimalProposal(eventId) {
     const admin = await as("admin");
     const existing = expectStatus(await http("GET", `/pmcm/events/${eventId}/workspace`, { token: admin }), 200)
@@ -116,7 +107,6 @@ export function createContext() {
     return { version, document };
   }
 
-  /** Event-day prerequisites: waived ocular visit, approved official plan, and an issued proposal the primary client approved. */
   async function prepareEventDay(eventId, clientToken) {
     const admin = await as("admin");
     const base = `/events/${eventId}`;
@@ -135,10 +125,6 @@ export function createContext() {
     expect(approved.status === 200 || approved.status === 400, `approving the proposal returned ${approved.status}: ${msg(approved)}`);
   }
 
-  /**
-   * Statements cannot be issued until PMCM has a payment method turned on, and the accounts seed adds none. A fresh
-   * database gets one bank account; a database that already has an enabled method is left as it is.
-   */
   async function ensurePaymentDetails() {
     const admin = await as("admin");
     const details = expectStatus(await http("GET", "/payment-details", { token: admin }), 200);

@@ -16,7 +16,6 @@ describe("phase4-workspace-rules", () => {
     expect(CLOSURE_TABS.map((tab) => [tab.id, tab.label])).toEqual([
       ["wrap-up", "Wrap up"],
       ["feedback", "Feedback & reviews"],
-      // UAT 7.9: rules and compliance have their own event page, so they are no longer a Post-event step.
       ["deliverables", "Deliverables"],
       ["archive", "Archive"],
     ]);

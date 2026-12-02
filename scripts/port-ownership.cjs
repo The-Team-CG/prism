@@ -132,7 +132,6 @@ module.exports = {
   commonGitDir,
   containsPathAtBoundary,
   hasWorktreeSegment,
-  // Diagnostic compatibility helper only. Kill authorization uses leases below.
   isOwnedByThisCheckout: ({ commandLine, executablePath } = {}, ownerRoot) => {
     const owner = normalizeCheckoutRoot(ownerRoot);
     const combined = normalizePath([commandLine, executablePath].filter(Boolean).join(' '));

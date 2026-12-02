@@ -4,10 +4,6 @@ import { toPrismaJson } from '@prism/kernel/database';
 import { floorplanSceneDocumentSchema, type FloorplanSceneDocument } from '@prism/types';
 import { tableAssignmentsOf, validateFloorplanScene, zoneSupplierIds } from '@prism/floorplan-scene';
 
-/**
- * The Pascal scene stored on a floor plan. Every plan has one: legacy plans were converted before the legacy columns
- * were dropped, so a missing or unreadable scene is corrupt data and fails loudly here.
- */
 const CLIENT_SEATING_MESSAGE = 'Your event team seats guests on the official layout.';
 const CLIENT_ZONE_SUPPLIER_MESSAGE = 'Only your event team can assign suppliers to zones.';
 

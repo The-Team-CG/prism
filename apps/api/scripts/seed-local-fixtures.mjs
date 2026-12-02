@@ -42,7 +42,6 @@ function assertDisposableLocalDatabase(env) {
 }
 
 async function createSeedContext() {
-  // Sequential: Nest is ESM, and concurrent import() of CommonJS modules that require it races.
   const { NestFactory } = await import('@nestjs/core');
   const fixturesModule = await import('../dist/apps/api/src/fixtures/local-fixtures.module.js');
   const seederModule = await import('../dist/apps/api/src/fixtures/local-fixture-seeder.js');

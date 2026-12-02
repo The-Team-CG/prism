@@ -22,10 +22,6 @@ import type { EventOpsPlatformContract } from "./contracts/platform";
 import type { EventOpsClientPortalContract } from "./contracts/client-portal";
 import type { EventOpsPlanningContract } from "./contracts/planning";
 
-/**
- * Re-export write DTOs from `@prism/types` (Zod schemas + `z.infer`).
- * Prefer importing schemas/types from `@prism/types` directly in new code.
- */
 export type {
   ConfirmSupplierReadinessInput,
   CreateEventDayTaskInput,

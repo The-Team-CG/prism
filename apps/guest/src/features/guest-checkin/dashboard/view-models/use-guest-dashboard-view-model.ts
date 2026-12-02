@@ -21,13 +21,11 @@ import {
 } from "../use-cases/guest-dashboard-actions";
 import type { PrismGuestProgramme, PrismGuestSession } from "@prism/types";
 
-/** Check-in takes the consent, and a name unless the event counts heads. */
 function checkInReady(consent: boolean, mode: CheckInMode, name: string): boolean {
   if (!consent) return false;
   return mode === "headcount" || name.trim().length > 0;
 }
 
-/** Feedback takes an open window, the consent, a rating the guest picked and a name. */
 function feedbackReady({ session, consent, rating, name }: { session: PrismGuestSession | null; consent: boolean; rating: string; name: string }): boolean {
   if (session?.feedbackAvailability !== "open" || !consent) return false;
   return Number(rating) > 0 && name.trim().length > 0;
@@ -42,7 +40,6 @@ export function useGuestDashboardViewModel() {
   const [checkInConsentAccepted, setCheckInConsentAccepted] = useState(false);
   const [checkInMode, setCheckInMode] = useState<CheckInMode>("name_search");
   const [feedbackGuestName, setFeedbackGuestName] = useState("");
-  // No stars are lit until the guest picks, so a rating is always theirs.
   const [feedbackRating, setFeedbackRating] = useState("");
   const [programme, setProgramme] = useState<PrismGuestProgramme | null>(null);
   const [feedbackComment, setFeedbackComment] = useState("");
@@ -61,12 +58,10 @@ export function useGuestDashboardViewModel() {
       return;
     }
     setSession(current);
-    // Feedback starts with the name this device checked in with; the guest can change it.
     if (current.checkInName) setFeedbackGuestName(current.checkInName);
     setStatus("ready");
   }, [router]);
 
-  // On the day the pass shows what is on, from the published programme; it refreshes with the pass.
   const onTheDay = session ? guestPassMoment(session) === "today" : false;
   const accessCode = session?.guestAccessCode;
   useEffect(() => {
@@ -76,7 +71,6 @@ export function useGuestDashboardViewModel() {
     load();
     const id = setInterval(load, POLL_INTERVAL_MS);
     return () => { live = false; clearInterval(id); };
-    // The programme follows the event, not every session update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onTheDay, accessCode]);
 

@@ -1,4 +1,3 @@
-// Phase 3: suppliers = application, procurement, assignment, contract, readiness, payables, PMCM directory.
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,7 +25,6 @@ const inviteTokenOf = (email) => {
   return { mail, token: m ? decodeURIComponent(m[1]) : "" };
 };
 
-/** Real upload flow the supplier portal uses: request, send bytes, confirm. Returns the confirmed stored object. */
 async function uploadSupplierDocument(token, { eventId, supplierId, target, fileName = "contract.pdf", contentType = "application/pdf" }) {
   const data = Buffer.from(`%PDF-1.4\n% e2e ${randomUUID()}\n%%EOF\n`);
   const checksum = createHash("sha256").update(data).digest("hex");
@@ -71,7 +69,6 @@ export async function run(ctx) {
   const coordinator = await ctx.as("coordinator").catch(() => null);
   const seededSupplier = await ctx.as("supplier").catch(() => null);
 
-  // ------------------------------------------------------------------ 1. supplier application
   const applyBody = (tag, extra = {}) => ({
     companyName: `E2E ${tag} ${stamp}`, contactName: `${tag} Contact`, email: `e2e-sup-${tag.toLowerCase()}-${stamp}@example.test`, phone: "0917 555 0101",
     categoryId: CAT, pastEvents: "Corporate registration desks, 40 events", serviceInclusions: "Kiosks, badge printing, onsite staff", priceRange: "PHP 50k-150k",
@@ -224,7 +221,6 @@ export async function run(ctx) {
     is(await call("GET", "/supplier/workflows", apps.A.token), 200);
   });
 
-  // ------------------------------------------------------------------ 2. procurement
   await step("a fresh onboarded event is available for procurement", async () => {
     s.ev = await ctx.newEvent({ label: "Suppliers" });
     s.client = await s.ev.as();
@@ -434,7 +430,6 @@ export async function run(ctx) {
     expect(await waitForMail(apps.A.email, (m) => /selected/i.test(m)), "selected supplier notification was not accepted by the local log transport");
   });
 
-  // ------------------------------------------------------------------ 3. assignment, contract, schedule, readiness
   const A = () => apps.A.token;
   await step("before the assignment is confirmed, contract, schedule, readiness and event-day updates are refused", async () => {
     need(s.reqA, A());
@@ -711,7 +706,6 @@ export async function run(ctx) {
     expect(text(r).includes("verified"), "verification result does not show verified");
   });
 
-  // ------------------------------------------------------------------ payables
   await step("payable milestones are PMCM-only, validated, idempotent and capped by the locked quote", async () => {
     need(s.assigned, s.quoteA);
     const p = `/events/${E()}/supplier-payable-milestones`;
@@ -778,7 +772,6 @@ export async function run(ctx) {
     return `${scheduled} unreleased payable(s) visible; PMCM-written strings visible to supplier: ${notes.length ? "release notes/reversal reason" : "none"}`;
   });
 
-  // ------------------------------------------------------------------ 4. PMCM directory
   await step("PMCM directory, profile, reviews, certifications, records and engagements load for admin only", async () => {
     need(admin, apps.A.supplierId, A());
     const id = apps.A.supplierId;
@@ -870,7 +863,6 @@ export async function run(ctx) {
     expect(![s.reqA.id, contractV1?.id, s.m1?.id, apps.A.company].some((x) => x && raw.includes(x)), "another company's supplier sees A's records");
   });
 
-  // ------------------------------------------------------------------ 5. expired deadline and withdrawal on a second event
   await step("second event: a quote request with a deadline in the past is rejected at creation", async () => {
     need(s.direct, admin);
     s.ev2 = await ctx.newEvent({ label: "SuppliersB", eventDate: "2027-07-20" });
@@ -903,7 +895,6 @@ export async function run(ctx) {
     expect(viaOld.status === 400, `submitting through a token whose request is now selected returned ${viaOld.status}`);
   });
 
-  // ------------------------------------------------------------------ 6. broad negative matrix
   await step("every PMCM supplier mutation refuses anonymous (401) and supplier/client/coordinator (403)", async () => {
     need(s.m1, s.task, contractV2, s.release, apps.A.supplierId, s.reqA);
     const e = E(), req = s.reqA.id;
@@ -974,9 +965,7 @@ export async function run(ctx) {
     expect(!bad.length, `${bad.length}/${tries.length} not 400: ${bad.slice(0, 4).join("; ")}`);
   });
 
-  // ------------------------------------------------------------------ 7. portal wiring (static)
   const supplierSrc = sourceCorpus("apps/supplier/src"), eventSrc = sourceCorpus("apps/event/src");
-  // A portal reaches a route by spelling it or by calling the @prism/api-client method that wraps it.
   const wiredIn = (corpus, re) => portalCallers(corpus === supplierSrc ? "supplier" : "event", re).length > 0;
   const wiring = [
     ["quote round comparison (GET /events/:id/quote-rounds/:roundId/comparison)", () => wiredIn(eventSrc, /quote-rounds|quoteRound/i)],
@@ -995,7 +984,6 @@ export async function run(ctx) {
       return "verified portal source caller; HTTP behavior is exercised in this phase";
     });
   }
-  // Portals call the API through @prism/api-client, so a capability counts as wired by its route or by its client method.
   const must = [
     ["supplier", /supplierWorkspace\.confirmAssignment/, "assignment confirm"], ["supplier", /supplierWorkspace\.confirmReadiness/, "readiness confirm"],
     ["supplier", /supplierWorkspace\.updateEventStatus/, "event-day status"], ["supplier", /supplierWorkflows\.(bindContract|acknowledgeSchedule|requestScheduleChange|updateCreativeProgress|submitCreativeTask)/, "contract, schedule and creative actions"],

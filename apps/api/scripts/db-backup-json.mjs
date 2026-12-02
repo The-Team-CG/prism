@@ -116,8 +116,6 @@ export async function createJsonDatabaseBackup({
     } finally {
       await output.close();
     }
-    // Linking publishes the complete file atomically and fails if the timestamped
-    // destination already exists, so a second run cannot replace an earlier backup.
     await link(temporaryFile, file);
     await unlink(temporaryFile).catch(() => {});
     temporaryFile = undefined;
@@ -134,14 +132,12 @@ export async function createJsonDatabaseBackup({
       try {
         await client.query('ROLLBACK');
       } catch {
-        // Preserve the original error.
       }
     }
     if (temporaryFile) {
       try {
         await unlink(temporaryFile);
       } catch {
-        // Preserve the original error.
       }
     }
     throw error;

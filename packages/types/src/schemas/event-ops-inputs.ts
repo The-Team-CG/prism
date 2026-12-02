@@ -1,7 +1,3 @@
-/**
- * Compatibility barrel for the former combined event-ops input schemas.
- * New code should import contracts from the module matching its bounded context.
- */
 export * from "./event-lifecycle-inputs.js";
 export * from "./commercial-inputs.js";
 export * from "./operations-guest-inputs.js";

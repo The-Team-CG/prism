@@ -5,7 +5,6 @@ import { layoutChecks } from "./layout-checks.js";
 import { roomOutline } from "./plan-drawing.js";
 import { fillRoom, roomCapacity, type PlannedPiece } from "./room-planning.js";
 
-/** A 20 × 15 m room with a 6 × 3 m stage at its top edge. */
 function ballroom(): { scene: FloorplanSceneDocument; levelId: string } {
   const { scene, levelId } = roomScene({ name: "Ballroom", widthM: 20, heightM: 15 }, "1.1.6");
   const stage = { id: "stage", type: "prism-stage", parentId: levelId, visible: true, variant: "stage", position: [10, 0, 2], rotation: 0, width: 6, depth: 3 };
@@ -13,7 +12,6 @@ function ballroom(): { scene: FloorplanSceneDocument; levelId: string } {
   return { levelId, scene: { ...scene, nodes: { ...scene.nodes, stage, [levelId]: { ...level, children: [...(level.children as string[]), "stage"] } } } };
 }
 
-/** The scene with the planned pieces added, so the layout checks can judge the fill. */
 function withPlanned({ scene, levelId }: ReturnType<typeof ballroom>, planned: PlannedPiece[]): FloorplanSceneDocument {
   const nodes = Object.fromEntries(planned.map(({ type, fields }, index) => [`p${index}`, { id: `p${index}`, type, parentId: levelId, visible: true, guestIds: [], ...fields }]));
   return { ...scene, nodes: { ...scene.nodes, ...nodes } };
@@ -44,7 +42,6 @@ describe("room planning", () => {
   });
 });
 
-/** The same 20 × 12 m room with its top-right 8 × 5 m corner cut away, and optionally a partition wall across it. */
 function lShapedRoom(partition = false): { scene: FloorplanSceneDocument; levelId: string } {
   const { scene, levelId } = roomScene({ name: "L room", widthM: 20, heightM: 12 }, "1.1.6");
   const nodes = { ...scene.nodes };

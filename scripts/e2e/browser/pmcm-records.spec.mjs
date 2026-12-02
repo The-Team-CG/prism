@@ -6,7 +6,6 @@ import { approvedOfficialPlan, approvedProposal, billedEvent, closeAll, signedIn
 test('PMCM signs and sends an addendum, and the client signs so it takes effect', async ({ browser }, info) => {
   test.setTimeout(4 * 60_000);
   const device = projectDevice(info.project.name);
-  // A financial addendum changes billing, so the event already has an approved billing source and a sent statement.
   const event = await billedEvent('Browser addendum');
   const pmcm = await persona(browser, 'pmcm', device);
   const client = await signedInClient(browser, device, event);
@@ -91,8 +90,6 @@ test('PMCM records a compliance risk and moves it to mitigated with its reason',
     await approvedProposal(event);
     await api('POST', `/events/${event.eventId}/start-event-day`, {});
     await api('POST', `/events/${event.eventId}/actual-end`, { actualEndedAt: new Date(Date.now() - 60 * 60_000).toISOString() });
-    // Rules and compliance have their own page (UAT 7.9). After the event it opens on Post-event; the risk was
-    // recorded during Planning, so it is listed under that phase.
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/compliance`);
     const phases = pmcm.page.getByRole('group', { name: 'Compliance phase' });
     await expect(phases.getByRole('button', { name: 'Post-event' })).toHaveAttribute('aria-pressed', 'true');
@@ -147,7 +144,6 @@ test('PMCM edits a workspace compliance rule, turns it off, and turns it back on
     await pmcm.page.getByRole('button', { name: `Edit ${title} (backup)` }).click();
     await pmcm.page.getByRole('dialog', { name: 'Edit rule' }).getByRole('button', { name: 'Turn off rule', exact: true }).click();
     await expect.poll(async () => (await saved())?.active).toBe(false);
-    // Move the pointer away so the previous success toast can clear on the narrow viewport.
     await pmcm.page.mouse.move(0, 0);
     const turnOn = pmcm.page.getByRole('region', { name: 'Turned-off rules' }).getByRole('button', { name: `Turn on ${title} (backup)` });
     if (info.project.name === 'mobile') await turnOn.tap();

@@ -7,7 +7,6 @@ import {
 } from '@prism/contexts/read-models';
 import { ReadModelsModule } from '../modules/read-models/read-models.module';
 
-/** Root composition bridge: Platform consumes read-only projections without importing ReadModels. */
 @Global()
 @Module({
   imports: [ReadModelsModule],

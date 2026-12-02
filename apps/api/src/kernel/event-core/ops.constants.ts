@@ -47,11 +47,6 @@ export const CoordinatorAssignmentStatus = {
   Replaced: 'replaced',
 } as const;
 
-/**
- * Assignment states that no longer occupy a coordinator on the event date.
- * Booking, availability and coverage checks treat every other state as active,
- * so any workflow that releases a coordinator must write one of these.
- */
 export const INACTIVE_COORDINATOR_ASSIGNMENT_STATUSES = [
   CoordinatorAssignmentStatus.Cancelled,
   CoordinatorAssignmentStatus.Replaced,
@@ -138,7 +133,6 @@ export const PortalInvitationStatus = {
   Expired: 'expired',
 } as const;
 
-/** OpsUser.approvalStatus values this codebase writes. `invited` accounts have no password until activation. */
 export const AccountApprovalStatus = {
   Invited: 'invited',
   Approved: 'approved',
@@ -147,7 +141,6 @@ export const AccountApprovalStatus = {
 export const NotificationChannel = {
   Email: 'email',
   Viber: 'viber',
-  /** Shown in the recipient's P.R.I.S.M notifications only; nothing is sent. For updates the reader acts on in the app. */
   InApp: 'in_app',
 } as const;
 
@@ -163,7 +156,6 @@ export const PrivacyRequestStatus = {
   Approved: 'approved',
   Rejected: 'rejected',
   Executed: 'executed',
-  /** Withdrawn by the requester before PMCM reviewed it. */
   Cancelled: 'cancelled',
 } as const;
 

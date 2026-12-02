@@ -6,7 +6,6 @@ import { GameIdentityHelp } from "../../lobby/views/event-game-lobby-view";
 import { useEventGamePinJoinViewModel } from "../view-models/use-event-game-pin-join-view-model";
 import { HostGamePinPanel } from "./host-game-pin-panel";
 
-/** The host's game on the big screen: the ink PIN panel, and the event's own games one tap away. */
 export function EventGamePinJoinView({ expectedEventSlug }: { expectedEventSlug?: string }) {
   const vm = useEventGamePinJoinViewModel(expectedEventSlug);
   const tabs = useGuestTabs("games");

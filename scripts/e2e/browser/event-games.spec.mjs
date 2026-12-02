@@ -13,7 +13,6 @@ test('a guest joins a live poll with the host PIN and votes; the host sees the v
   await approvedOfficialPlan(event);
   await approvedProposal(event);
   await api('POST', `/events/${event.eventId}/start-event-day`, {});
-  // Configuring a poll is PMCM setup; the journey covers the guest-to-host handoff over a live session.
   const game = await api('POST', `/events/${event.eventId}/games`, { kind: 'live-poll', title: 'Pick the closing song', configuration: {
     kind: 'live-poll', rounds: [{ key: 'closing-song', prompt: 'Which song should close the night?', options: ['September', 'Dancing Queen'], durationSeconds: 120 }],
   } });

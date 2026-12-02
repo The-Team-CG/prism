@@ -4,10 +4,6 @@ import type { MailProvider, MailSendResult, RenderedMail } from './mail-transpor
 export const RESEND_EMAILS_URL = 'https://api.resend.com/emails';
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/**
- * Resend over its HTTP API (no SDK). The Idempotency-Key header carries the message key, so a retry
- * after an uncertain timeout cannot send twice. Errors never include the key, the body or the recipient.
- */
 export class ResendMailTransport implements MailProvider {
   constructor(private readonly options: { apiKey: string; from: string }) {}
 

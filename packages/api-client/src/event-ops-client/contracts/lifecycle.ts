@@ -49,7 +49,6 @@ import type {
   UpdateEventWrapUpInput,
 } from "@prism/types";
 
-/** Event closure, compliance checks and official floorplan drafts: the PMCM lifecycle commands. */
 export interface EventOpsLifecycleContract {
   lifecycle: {
     scheduleOcularVisit(eventId: string, input: ScheduleOcularVisitInput): Promise<PrismPmcmOcularVisit>;
@@ -57,12 +56,10 @@ export interface EventOpsLifecycleContract {
     waiveOcularVisit(eventId: string, input: WaiveOcularVisitInput): Promise<PrismPmcmOcularVisit>;
     setModules(eventId: string, input: SetEventModulesInput): Promise<{ eventId: string; disabledModules: SetEventModulesInput["disabledModules"] }>;
     setPrivacy(eventId: string, input: SetEventPrivacyInput): Promise<{ eventId: string; privacy: SetEventPrivacyInput["privacy"] }>;
-    /** PMCM picks an image from the event's files as its cover, or null for the generated cover. */
     setCover(eventId: string, input: SetEventCoverInput): Promise<{ eventId: string; coverObjectId: string | null }>;
     setClientEventDayView(eventId: string, input: SetClientEventDayViewInput): Promise<PrismEvent>;
     archive(eventId: string, overrideReason?: string): Promise<PrismEvent>;
     recordActualEnd(eventId: string, input: RecordActualEventEndInput): Promise<PrismEvent>;
-    /** Starts the event day; the API takes an empty body. */
     startEventDay(eventId: string): Promise<StartEventDayResult>;
     eventDayStatusFeed(eventId: string): Promise<PrismEventDayStatusFeed>;
     cancellationSummary(eventId: string): Promise<PrismCancellationSummary>;
@@ -84,7 +81,6 @@ export interface EventOpsLifecycleContract {
     updateWrapUp(eventId: string, input: UpdateEventWrapUpInput): Promise<PrismEventWrapUp>;
     logisticsBookings(eventId: string): Promise<PrismLogisticsBooking[]>;
     createLogisticsBooking(eventId: string, input: CreateLogisticsBookingInput): Promise<PrismLogisticsBooking>;
-    /** Compares archived events side by side; the ids travel as one comma-separated query value. */
     compareArchived(eventIds: string[]): Promise<PrismArchiveComparisonRow[]>;
     completePostEventDocument(eventId: string, documentId: string): Promise<PrismPostEventDocument>;
     logisticsCompletion(eventId: string): Promise<PrismLogisticsCompletion | null>;
@@ -93,7 +89,6 @@ export interface EventOpsLifecycleContract {
     moderateClientCloseout(eventId: string, input: ClientTestimonialModerationInput): Promise<PrismClientCloseoutResponse>;
   };
   compliance: {
-    /** PMCM's own rules and the built-in checks (the built-ins carry createdAt 1970-01-01). */
     listRules(): Promise<PrismComplianceRule[]>;
     createRule(input: CreateComplianceRuleInput): Promise<PrismComplianceRule>;
     updateRule(ruleId: string, input: UpdateComplianceRuleInput): Promise<PrismComplianceRule>;
@@ -117,9 +112,7 @@ export interface EventOpsLifecycleContract {
     searchClientCandidates(eventId: string, query: string): Promise<PrismApprovedClientAccount[]>;
     grantClientAccess(eventId: string, userId: string): Promise<PrismEventClientAccess>;
     revokeClientAccess(eventId: string, userId: string): Promise<PrismEventClientAccess>;
-    /** A saved plan as the API returns it; the editor maps it to its own project shape. */
     plan<TPlan = unknown>(planId: string): Promise<TPlan>;
-    /** Saves the editor's plan; the API answers with the stored plan. */
     savePlan<TPlan = unknown>(planId: string, body: unknown): Promise<TPlan>;
   };
 }

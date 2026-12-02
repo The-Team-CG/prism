@@ -14,7 +14,6 @@ const SECTIONS = [
 const OPEN = { label: "Open my pass", href: "/open" };
 const JOIN = { label: "Join a game", href: "/games/join" };
 
-/** The guest portal's public page: what the pass does on the night, and the code that opens it. */
 export function GuestHomeLandingView() {
   return (
     <LandingPage portal="guest">

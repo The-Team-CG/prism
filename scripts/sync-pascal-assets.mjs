@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Copies the Pascal editor's assets into a portal's public folder: icons, cursor, lighting, sounds and material textures
-// from packages/floorplan-canvas/assets/pascal, and the KTX2 Basis transcoder from three. The copies are gitignored;
-// see packages/floorplan-canvas/assets/pascal/README.md.
-//   node scripts/sync-pascal-assets.mjs <event|client>
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -25,7 +21,6 @@ for (const entry of ENTRIES) {
   cpSync(join(source, entry), join(target, entry), { recursive: true });
 }
 
-// three exports no package.json; its main entry sits in build/, one level under the package.
 const three = resolve(dirname(createRequire(join(root, "packages", "floorplan-canvas", "package.json")).resolve("three")), "..");
 const basis = join(three, "examples", "jsm", "libs", "basis");
 if (!existsSync(join(basis, "basis_transcoder.wasm"))) throw new Error(`three's Basis transcoder is missing at ${basis}`);

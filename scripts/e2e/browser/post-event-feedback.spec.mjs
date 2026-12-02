@@ -37,8 +37,6 @@ test('after the event ends a guest sends feedback and the client a testimonial; 
     await row.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(row).toHaveCount(0);
 
-    // The client reaches Closeout & feedback from inside the event once its end is recorded: the sidebar on a
-    // laptop, the bottom bar's More sheet on a phone.
     await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/overview`);
     if (info.project.name === 'mobile') {
       await client.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).click();

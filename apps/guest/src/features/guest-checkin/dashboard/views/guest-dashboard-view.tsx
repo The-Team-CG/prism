@@ -40,7 +40,6 @@ function GuestDashboardNotices({ vm }: { vm: GuestDashboardVm }) {
 }
 
 function LeaveButton({ onLeave }: { onLeave: () => void }) {
-  // On a phone it is an icon where the other portals keep the account menu; wider screens spell it out.
   return (
     <button
       type="button"
@@ -62,7 +61,6 @@ function firstName(name?: string): string | undefined {
   return name?.trim().split(/\s+/)[0] || undefined;
 }
 
-/** The headline over the art: the welcome on the day, thanks afterwards. */
 function passArt(session: PrismGuestSession, moment: "today" | "after"): PrismGuestArt {
   if (moment === "today") return { marker: "Happening today", title: `Welcome to the ${session.eventName}`, detail: arrivalLine(session) || undefined };
   const name = firstName(session.checkInName);
@@ -73,18 +71,12 @@ function passArt(session: PrismGuestSession, moment: "today" | "after"): PrismGu
   };
 }
 
-/** After the event: feedback while it is open, thanks once sent, and a closing line once it has closed. */
 function AfterTheEvent({ vm, session }: { vm: GuestDashboardVm; session: PrismGuestSession }) {
   if (session.feedbackReceiptId) return <GuestFeedbackThanks vm={vm} />;
   if (session.feedbackAvailability === "open") return <GuestFeedbackForm vm={vm} />;
   return <GuestEventEnded />;
 }
 
-/**
- * The guest's pass, shaped by where they are in the event. Before the day it is the invitation with the games beside
- * it; on the day, check-in in the arrival art, then "You're in" with what is on now; after the event, feedback in the
- * same art. Arrival and goodbye use the dithered art from the sign-in pages; the rest sits on the portals' light pages.
- */
 export function GuestDashboardView() {
   const vm = useGuestDashboardViewModel();
   const session = vm.session;

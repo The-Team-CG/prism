@@ -23,7 +23,6 @@ const deployment = {
   ...mailAndPortals,
 };
 
-/** Runs the real start-prism env generator in Node, as `scripts/local-supabase.test.mjs` does. */
 function generatedLocalDevEnv(): Record<string, string> {
   const script = [
     "import('./scripts/local-supabase.mjs').then(({ developmentEnv }) => {",

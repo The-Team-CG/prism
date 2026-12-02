@@ -1,7 +1,3 @@
-// Opt-in report (BROWSER_FIRST_LOAD=1): how each key page's API reads are spread over its first load.
-// It counts the serial steps (a read that starts only after every earlier read has finished) and the idle gaps between
-// them, which is where a page waits on its shell before asking for its own data. Local timings are too noisy for a
-// pass/fail gate, so this writes first-load.json to the private run directory and prints a summary.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from '@playwright/test';
@@ -11,7 +7,6 @@ import { api, fillStable, origins, persona } from './helpers.mjs';
 const LIVE_EVENT = 'evt_uat_live_261024';
 const SAMPLES = 3;
 
-/** Every API read the page makes until the network settles, in milliseconds from navigation. */
 async function load(page, url) {
   const requests = [];
   const onFinished = (request) => {
@@ -31,7 +26,6 @@ async function load(page, url) {
     .sort((left, right) => left.start - right.start);
 }
 
-/** Serial steps, the idle time between them, and reads of the same path made more than once. */
 export function summarize(requests) {
   let steps = 0;
   let stepEnd = -1;
@@ -60,10 +54,9 @@ async function measure(browser, device, role, pages, open = () => persona(browse
   const state = await actor.context.storageState();
   const results = {};
   for (const [name, url] of Object.entries(pages)) {
-    await load(actor.page, url); // warm-up, not kept
+    await load(actor.page, url);
     const samples = [];
     for (let index = 0; index < SAMPLES; index += 1) {
-      // A fresh context with the same session: no portal cache or HTTP cache carries over between samples.
       const context = await browser.newContext({ ...device, storageState: state });
       samples.push(await load(await context.newPage(), url));
       await context.close();
@@ -96,7 +89,6 @@ test.describe('first load report', () => {
     });
     report.coordinator = await measure(browser, device, 'coordinator', { home: `${origins.event}/coordinator` });
 
-    // The seeded client opens its own event, whichever the fixtures gave it.
     report.client = await measure(browser, device, 'client', { home: `${origins.client}/dashboard` });
     const clientEvent = await (async () => {
       const client = await persona(browser, 'client', device);
@@ -118,7 +110,6 @@ test.describe('first load report', () => {
       payments: `${origins.supplier}/dashboard/payments`,
     });
 
-    // A guest has no account: the event code opens a pass in a fresh context.
     report.guest = await measure(browser, device, 'guest', { pass: `${origins.guest}/dashboard` }, async () => {
       const context = await browser.newContext(device);
       const page = await context.newPage();

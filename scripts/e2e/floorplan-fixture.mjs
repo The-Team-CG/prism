@@ -1,4 +1,3 @@
-// The one-table venue the end-to-end suites approve as an event's official plan, as a Pascal scene in metres.
 import { convertLegacyPlan, PASCAL_VERSION } from '@prism/floorplan-scene';
 
 export function oneTableScene(name) {

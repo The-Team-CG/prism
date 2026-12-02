@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * Starts a Next portal on the port this checkout owns.
- *
- * The port used to be hard-coded in each portal's package.json, which meant a
- * linked worktree started on the primary checkout's port and the port guard
- * killed the primary's dev server. The port now comes from the checkout.
- */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";

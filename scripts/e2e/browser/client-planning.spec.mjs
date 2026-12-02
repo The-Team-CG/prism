@@ -15,7 +15,6 @@ test('PMCM shares venue options, the client prefers one, and PMCM sees the choic
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/briefing`);
     await pmcm.page.getByRole('tab', { name: 'Venue & styling', exact: true }).click();
     const scouting = pmcm.page.locator('section').filter({ has: pmcm.page.getByRole('heading', { name: 'Venue scouting', exact: true }) });
-    // PMCM shares a shortlist: the client is offered at least three venues at once.
     for (const [name, location] of [[venue, 'Pasay City'], [`Garden Pavilion ${info.project.name}`, 'Taguig'], [`Skyline Loft ${info.project.name}`, 'Makati']]) {
       await scouting.getByLabel('Venue name').fill(name);
       await scouting.getByLabel('Location').fill(location);

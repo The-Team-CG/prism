@@ -8,7 +8,6 @@ import { ResendMailTransport } from './resend-mail-transport';
 import { MailpitMailTransport } from './mailpit-mail-transport';
 import { type MailTransportConfig, resolveMailTransportConfig } from './mail-config';
 
-/** Served by the client portal from apps/client/public/email. */
 export const MAIL_LOGO_PATH = '/email/prism-mark.png';
 
 function createMailProvider(config: MailTransportConfig): MailProvider {
@@ -17,7 +16,6 @@ function createMailProvider(config: MailTransportConfig): MailProvider {
   return new LogMailTransport();
 }
 
-/** Resolves the one branded mail transport from validated configuration; a missing variable fails module creation. */
 @Module({
   imports: [ConfigModule, PortalUrlsModule],
   providers: [

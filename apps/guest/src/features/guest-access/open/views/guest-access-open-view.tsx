@@ -13,7 +13,6 @@ import { useGuestAccessOpenViewModel } from "../view-models/use-guest-access-ope
 type OpenVm = ReturnType<typeof useGuestAccessOpenViewModel>;
 
 
-/** Shown while a scanned link opens the pass, so the guest sees the event is on its way instead of an empty form. */
 function OpeningPass() {
   return (
     <section role="status" aria-live="polite" className="grid justify-items-center gap-3 rounded-lg border border-border bg-card px-5 py-8 text-center">
@@ -56,10 +55,6 @@ function OpenForm({ vm }: { vm: OpenVm }) {
   );
 }
 
-/**
- * How a guest gets to their pass. Scanning the event's QR opens it with nothing to type; the event code is the
- * fallback, one field and one button. A pass already open on this phone is one tap away.
- */
 export function GuestAccessOpenView() {
   const vm = useGuestAccessOpenViewModel();
 

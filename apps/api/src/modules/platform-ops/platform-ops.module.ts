@@ -148,20 +148,6 @@ export function createAiProviderAdapters(
   return adapters;
 }
 
-/**
- * Platform-ops bounded-context composition root. It owns the trust,
- * notification-outbox, and AI-governance capabilities that support the
- * event operating system while remaining independently testable sub-areas.
- * Merged from the former `trust-ops`, `notification-ops`, and
- * `ai-governance` Nest library modules (2026-09-01).
- *
- * Owned tables: OpsAuditLog, OpsLoginHistory, OpsNotificationLog,
- * OpsPareDispatch, OpsPrivacyRequest, OpsSecurityAlert, OpsAiApprovalRecord,
- * OpsCommandReceipt, and OpsAiAuditLog.
- * OpsApprovalRequest is owned by identity-access. Privacy orchestration is
- * composed separately with the owner contexts and invokes their redaction
- * capabilities rather than writing their tables from Platform.
- */
 @Module({
   imports: [DatabaseModule, EventSessionModule, ConfigModule, AccessControlModule, ConformeReminderWindowModule, AccountContactReadModelModule, MailModule, PortalUrlsModule],
   controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],

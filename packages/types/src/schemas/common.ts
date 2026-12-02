@@ -17,9 +17,6 @@ export const privacyConsentSchema = z.object({
 
 export type PrivacyConsentInput = z.infer<typeof privacyConsentSchema>;
 
-/**
- * Calendar date `YYYY-MM-DD`, or full ISO-8601 datetime (Nest `@IsISO8601` compat).
- */
 export const isoDateStringSchema = z
   .string()
   .trim()

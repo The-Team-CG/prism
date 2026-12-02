@@ -95,10 +95,6 @@ export const prismApi = {
       authToken: storedSupplierAccessToken(),
       onUnauthorized: () => undefined,
     }),
-  // Identity now comes from the bearer token that getAuthToken attaches, so these
-  // reads no longer pass an actor at all - the server derives it from the verified
-  // session (PA-284). The `session` parameter is retained so callers still have to
-  // hold a session to reach these, and so the signature stays stable.
   supplierWorkspace: (_session: PrismAuthenticatedSession) => eventOpsClient.supplierWorkspace.detail(),
   supplierReadinessBoard: (_session: PrismAuthenticatedSession): Promise<PrismSupplierReadinessBoard> =>
     eventOpsClient.supplierWorkspace.readinessBoard(),

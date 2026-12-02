@@ -1,12 +1,10 @@
 const PAGE_LINES = 44;
 const WRAP_COLUMNS = 84;
 
-/** Helvetica in a plain PDF only covers Latin-1; anything else would corrupt the stream, so it becomes "?". */
 function pdfSafe(value: string) {
   return value.replace(/[\r\t]/g, ' ').replace(/[^\x20-\x7e]/g, '?').replace(/[()\\]/g, (char) => `\\${char}`);
 }
 
-/** Wraps free text to the printable width, keeping its paragraph breaks. */
 export function wrapPdfText(text: string): string[] {
   return text.split('\n').flatMap((paragraph) => {
     const words = paragraph.trim().split(/\s+/).filter(Boolean);
@@ -26,11 +24,9 @@ export function wrapPdfText(text: string): string[] {
   });
 }
 
-/** A plain Helvetica text PDF on US Letter pages. Callers decide what to truncate; this only paginates. */
 export function renderTextPdf(lines: string[], linesPerPage = PAGE_LINES): Buffer {
   const pages: string[][] = [];
   for (let index = 0; index < Math.max(lines.length, 1); index += linesPerPage) pages.push(lines.slice(index, index + linesPerPage));
-  // Object layout: 1 catalog, 2 page tree, 3 font, then a page and its content stream per page.
   const fontObject = 3;
   const pageObject = (index: number) => 4 + index * 2;
   const kids = pages.map((_page, index) => `${pageObject(index)} 0 R`).join(' ');

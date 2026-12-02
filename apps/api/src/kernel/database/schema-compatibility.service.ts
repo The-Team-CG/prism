@@ -52,7 +52,6 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
           break;
         }
       } catch {
-        // Try the other supported runtime layout, then fail with a clear error.
       }
     }
     if (!migrationDirectory) throw new Error('Could not locate the bundled Prisma migrations directory.');

@@ -36,7 +36,6 @@ export function EventGamePlayView({ sessionId }: { sessionId: string }) {
     void vm.refresh();
   }, [deadlineAt, gameState, secondsRemaining, vm.refresh]);
 
-  // A game with no state yet that cannot be opened stays in the pass, with a way forward.
   if (!gameState) {
     return (
       <PrismGuestShell eventName="Event game" tabs={tabs} layout="column" lead={<span />}>
@@ -44,7 +43,6 @@ export function EventGamePlayView({ sessionId }: { sessionId: string }) {
       </PrismGuestShell>
     );
   }
-  // The game refreshes itself, so the frame carries no Refresh; forgetting the game is under the help.
   return (
     <GamePlayFrame
       title={gameState.game.title}
@@ -72,16 +70,13 @@ function progressLabel(state: PrismGamePublicState): string | null {
   return `${noun} ${round.number} of ${round.total}`;
 }
 
-/** The clock matters while the room can answer; once the round's results window opens it would only read 0:00. */
 function showsCountdown(state: PrismGamePublicState, secondsRemaining: number | null): boolean {
   if (secondsRemaining === null || state.currentRound?.resultsOpen) return false;
   return state.status === "live" || state.status === "paused";
 }
 
-/** The question or word, large on the ink; nothing before the game starts or after it ends, where the panels speak. */
 function GamePrompt({ state }: { state: PrismGamePublicState }) {
   if (!state.currentPrompt || state.status === "lobby" || state.status === "scheduled" || state.status === "completed" || state.status === "cancelled") return null;
-  // Word Scramble lays its letters out as tiles to tap, so the prompt says what to do instead of repeating them.
   if (state.game.kind === "word-scramble" && state.currentPrompt.replace(/[^\p{L}\p{N}]/gu, "").length <= 14 && !state.participant.roundOutcome) {
     return <section aria-label="Current prompt" className="pt-4 text-center"><p className="font-heading text-2xl font-semibold tracking-tight text-white/90">Unscramble the word</p></section>;
   }
@@ -93,7 +88,6 @@ function GamePrompt({ state }: { state: PrismGamePublicState }) {
   );
 }
 
-/** A session that cannot be opened from this device: say why, and offer a way forward instead of a dead end. */
 function SessionUnavailable({ message }: { message: string | null }) {
   return (
     <section className="grid gap-3">
@@ -118,7 +112,6 @@ function SessionUnavailable({ message }: { message: string | null }) {
   );
 }
 
-/** Before a game has state: opening it, or why it cannot be opened from this device. */
 function SessionAvailability({ vm }: { vm: PlayViewModel }) {
   if (vm.error) return <SessionUnavailable message={vm.error} />;
   if (vm.status === "loading") {
@@ -138,7 +131,6 @@ function showsPhaseStatus(state: PrismGamePublicState, phase: GuestGamePhase): b
   return waitsOnRoom(state.game.kind) && !(phase === "locked" && state.status === "live" && audienceReceipt);
 }
 
-/** One screen per moment of the round: get ready, answer, wait, see how you did, then the standings. */
 function GameSessionContent({ vm, state, secondsRemaining, moreGamesHref }: { vm: PlayViewModel; state: PrismGamePublicState; secondsRemaining: number | null; moreGamesHref: string }) {
   const phase = guestGamePhase(state, secondsRemaining);
   const rank = ownStanding(state)?.rank ?? null;

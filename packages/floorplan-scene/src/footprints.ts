@@ -1,12 +1,7 @@
-/**
- * Plan geometry for the layout checks: a piece's footprint as a convex polygon in plan metres (x across, z down the
- * plan), and the gaps and crossings between footprints and sight lines.
- */
 
 export type Point = [number, number];
 export type Footprint = Point[];
 
-/** Where a point in a piece's own frame lands on the plan: turned by the piece's rotation, then moved to its position. */
 export function onPlan(placement: { position: readonly number[]; rotation: number }, [x, z]: Point): Point {
   const [cos, sin] = [Math.cos(placement.rotation), Math.sin(placement.rotation)];
   return [placement.position[0]! + x * cos + z * sin, placement.position[2]! - x * sin + z * cos];
@@ -14,7 +9,6 @@ export function onPlan(placement: { position: readonly number[]; rotation: numbe
 
 const ROUND_SIDES = 16;
 
-/** A footprint `width` × `depth` about the piece's centre, grown by `reach` on every side; a circle when `round`. */
 export function footprint(placement: { position: readonly number[]; rotation: number; width: number; depth: number }, round: boolean, reach = 0): Footprint {
   if (round) {
     const radius = Math.min(placement.width, placement.depth) / 2 + reach;
@@ -38,7 +32,6 @@ export function contains(polygon: Footprint, point: Point): boolean {
   return inside;
 }
 
-/** Whether segments pq and ab cross or touch. */
 export function crosses(p: Point, q: Point, a: Point, b: Point): boolean {
   const [d1, d2, d3, d4] = [cross(a, b, p), cross(a, b, q), cross(p, q, a), cross(p, q, b)];
   return d1 * d2 <= 0 && d3 * d4 <= 0 && !(d1 === 0 && d2 === 0 && d3 === 0 && d4 === 0);
@@ -53,7 +46,6 @@ export function pointToSegment(point: Point, a: Point, b: Point): number {
 
 const edges = (polygon: Footprint): Array<[Point, Point]> => polygon.map((point, index) => [point, polygon[(index + 1) % polygon.length]!]);
 
-/** The clear distance between two footprints; 0 when they touch or overlap. */
 export function gapBetween(first: Footprint, second: Footprint): number {
   if (first.some((point) => contains(second, point)) || second.some((point) => contains(first, point))) return 0;
   let gap = Infinity;
@@ -66,25 +58,20 @@ export function gapBetween(first: Footprint, second: Footprint): number {
   return gap;
 }
 
-/** Whether the sight line from `from` to `to` passes through a footprint. */
 export function blocks(polygon: Footprint, from: Point, to: Point): boolean {
   return contains(polygon, from) || contains(polygon, to) || edges(polygon).some(([a, b]) => crosses(from, to, a, b));
 }
 
-/** The radius of the circle about `centre` that holds the whole footprint, for skipping pairs far apart. */
 export const reachOf = (polygon: Footprint, centre: Point) => Math.max(...polygon.map(([x, z]) => Math.hypot(x - centre[0], z - centre[1])));
 
-/** The polygon's area in square metres. */
 export function areaOf(polygon: Footprint): number {
   return Math.abs(polygon.reduce((sum, [x, z], index) => sum + x * polygon[(index + 1) % polygon.length]![1] - polygon[(index + 1) % polygon.length]![0] * z, 0)) / 2;
 }
 
-/** The distance from a point to the nearest wall of the outline. */
 export function edgeGap(outline: Footprint, point: Point): number {
   return Math.min(...edges(outline).map(([a, b]) => pointToSegment(point, a, b)));
 }
 
-/** Whether a point is inside the outline and at least `clearance` from every wall of it. */
 export function insideWithClearance(outline: Footprint, point: Point, clearance: number): boolean {
   return contains(outline, point) && edgeGap(outline, point) >= clearance - 1e-9;
 }

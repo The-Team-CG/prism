@@ -109,23 +109,19 @@ test('showcase profile: five events in each lifecycle stage, deterministic showc
   const { rows, files } = await buildShowcaseRows({ scenarioDate: '2026-12-01', ids, people, providerName: 'local-filesystem-development' });
   const keys = rows.map((row) => `${row.table}/${row.id}`);
   assert.equal(new Set(keys).size, keys.length, 'every seeded key is unique');
-  // The refresh deletes by this prefix, so no showcase row may carry an id outside it.
   assert.ok(rows.every((row) => String(row.id).startsWith(SHOWCASE_ID_PREFIX)), 'every row id is a showcase id');
-  // Scenes carry the editor's random node ids; the records, and so what a refresh replaces, are the same every run.
   assert.deepEqual((await buildShowcaseRows({ scenarioDate: '2026-12-01', ids, people, providerName: 'local-filesystem-development' })).rows.map((row) => `${row.table}/${row.id}`), keys, 'the same records every run');
   assert.equal(parseSeedOptions(['--profile', 'showcase', '--scenario-date', '2026-12-01']).profile, 'showcase');
 
   const value = (row, column) => row.values[row.columns.indexOf(column)];
   const jsonValue = (row, column) => JSON.parse(value(row, column).replace(/^'|'::jsonb$/g, '').replaceAll("''", "'"));
   const text = (row, column) => value(row, column)?.replace(/^'|'$/g, '');
-  // Every floor plan opens in the editor and passes the layout checks PMCM sees.
   const { validateFloorplanScene, layoutChecks } = await import('@prism/floorplan-scene');
   for (const plan of rows.filter((row) => row.table === 'floorplan.floor_plans')) {
     const scene = jsonValue(plan, 'scene');
     assert.equal(validateFloorplanScene(scene).ok, true, `${plan.id} is a valid scene`);
     assert.deepEqual(layoutChecks(scene), [], `${plan.id} passes the layout checks`);
   }
-  // Every stored-object row points at a PDF the seed writes, with the declared size and checksum.
   const byKey = new Map(files.map((file) => [file.key, file]));
   const objects = rows.filter((row) => row.table === 'platform_ops.stored_objects');
   assert.equal(objects.length, files.length);

@@ -174,9 +174,6 @@ async function auditTail(
     if (!untrackedRow) return head;
   }
 
-  // Existing installations bootstrap the verified head once. Later appends
-  // read only the head row unless an older writer left an untracked tail.
-  // verifyAuditIntegrity remains a full scan.
   return verifiedAuditTail(await loadAuditLogs(prisma));
 }
 

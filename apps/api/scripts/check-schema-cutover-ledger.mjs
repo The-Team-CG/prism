@@ -21,7 +21,6 @@ async function loadLocalMigrations() {
         break;
       }
     } catch {
-      // Try the supported workspace-relative layout before failing clearly.
     }
   }
   if (!migrationDirectory) throw new Error('Could not locate the checked-in Prisma migrations directory.');

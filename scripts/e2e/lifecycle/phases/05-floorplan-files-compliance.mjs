@@ -1,4 +1,3 @@
-// Phase 5: floorplans, file requirements and uploads, compliance, change control, notifications.
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { convertLegacyPlan, PASCAL_VERSION } from "@prism/floorplan-scene";
@@ -9,8 +8,6 @@ export const name = "Floorplans, files, compliance, change control";
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const PDF = (tag) => Buffer.from(`%PDF-1.4\n% e2e ${tag} ${randomUUID()}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`);
-// Layouts are Pascal scenes. Pieces are built from editor-shaped objects (metres) so each scene node keeps the
-// object's id as metadata.legacyId, which the steps below use to find a piece again.
 const table = (id = "t1", x = 4) => ({ id, kind: "ellipse", name: "Round Banquet (10pax)", category: "furniture", x, y: 4, w: 1.8, h: 1.8, rotation: 0, fill: "#FFF4EC", stroke: "#9060A0", strokeWidth: 0.04, seats: 10, locked: false, hidden: false });
 const regDesk = () => ({ ...table("reg-desk", 12), kind: "rect", name: "Registration desk", category: "registration", w: 2.4, h: 0.8, seats: undefined });
 const scene = (name, objects) => convertLegacyPlan({ name, widthM: 30, heightM: 20, objects }, PASCAL_VERSION);
@@ -19,7 +16,6 @@ const nodeIdOf = (doc, legacyId) => pieces(doc).find((node) => node.metadata.leg
 const hasPiece = (doc, legacyId) => Boolean(nodeIdOf(doc, legacyId));
 const pdfType = "application/pdf";
 
-/** Posts raw bytes (the shared helper only sends JSON). Returns the HTTP status. */
 async function putBytes(objectId, token, uploadUrl, bytes) {
   const res = await fetch(`${cfg.api}/storage/objects/${objectId}/content`, {
     method: "POST",
@@ -30,7 +26,6 @@ async function putBytes(objectId, token, uploadUrl, bytes) {
   return { status: res.status, text: text.slice(0, 200) };
 }
 
-/** Calls that must be refused. Each entry: [label, method, path, token, body, ...acceptable statuses (default 403)]. */
 async function refused(calls) {
   const wrong = [];
   for (const [label, method, path, token, body, ...codes] of calls) {
@@ -48,7 +43,6 @@ export async function run(ctx) {
   const E = () => s.ev.eventId;
   const base = () => `/events/${E()}`;
 
-  // ---------------------------------------------------------------- setup
   await step("PMCM, coordinator, supplier and two client events are ready", async () => {
     s.admin = await ctx.as("admin");
     s.coord = await ctx.as("coordinator");
@@ -61,7 +55,6 @@ export async function run(ctx) {
   });
   if (!s.ev) return;
 
-  // ---------------------------------------------------------------- floorplans: client preference
   await step("client submits a layout preference", async () => {
     const r = await http("POST", `${base()}/floorplan-preferences`, { token: s.client, body: { name: "Client preference", seatingStyle: "Banquet", stagePreference: "North wall", flowNotes: "Entrance on the east", guestCount: 100, constraints: ["pillar near stage"], notes: "Prefer round tables", scene: scene("Client preference", [table("pref-t1")]) } });
     s.pref = expectStatus(r, 201);
@@ -97,7 +90,6 @@ export async function run(ctx) {
     return "reopen -> client edit -> resubmit on the same draft";
   });
 
-  // ---------------------------------------------------------------- ocular visit gate
   await step("PMCM cannot start the official plan before the ocular visit is done", async () => {
     const r = await http("POST", `${base()}/floorplans`, { token: s.admin, body: { name: "Too early", sourceType: "blank" } });
     expect(r.status === 400, `expected 400, got ${r.status}: ${msg(r)}`);
@@ -122,7 +114,6 @@ export async function run(ctx) {
     return "requested -> scheduled -> completed";
   });
 
-  // ---------------------------------------------------------------- venue templates + official plan
   await step("venue template library is PMCM-only and validated", async () => {
     const t = expectStatus(await http("POST", `/templates`, { token: s.admin, body: { name: `FFC Ballroom ${Date.now()}`, venue: "Grand Ballroom", pax: 100, scene: scene("FFC Ballroom", [table("tpl-t1")]) } }), 201);
     s.template = t;
@@ -216,7 +207,6 @@ export async function run(ctx) {
     expect(r.status === 403, `coordinator submitted read returned ${r.status}`);
   });
 
-  // ---------------------------------------------------------------- client review of the submitted layout
   await step("client opens the review and annotates the submitted layout", async () => {
     if (!s.d1) blocked("no submitted layout");
     const review = expectStatus(await http("GET", `${base()}/floorplans/${s.d1.id}/client-review`, { token: s.client }), 200);
@@ -332,7 +322,6 @@ export async function run(ctx) {
     return `${history.length} immutable submitted/approved snapshots retained`;
   });
 
-  // ---------------------------------------------------------------- file requirements
   await step("PMCM sees the whole requirements matrix with owner, visibility, due date and required flag", async () => {
     const m = expectStatus(await http("GET", `${base()}/file-requirements`, { token: s.admin }), 200);
     s.matrix = m;
@@ -426,7 +415,6 @@ export async function run(ctx) {
     expectStatus(await http("POST", path, { token: s.client }), 403);
   });
 
-  // ---------------------------------------------------------------- uploads
   const bytes = PDF("client-upload");
   const checksum = sha256(bytes);
   const target = () => `client-upload:${E()}:${randomUUID()}`;
@@ -539,7 +527,6 @@ export async function run(ctx) {
     expect(dl.status >= 400 && dl.status < 500, `download after delete returned ${dl.status}`);
   });
 
-  // ---------------------------------------------------------------- compliance
   await step("compliance rules and runs are PMCM-only", async () => refused([
     ["client lists rules", "GET", `/compliance/rules`, s.client],
     ["coordinator runs compliance", "POST", `${base()}/compliance`, s.coord, {}],
@@ -601,7 +588,6 @@ export async function run(ctx) {
     ]);
   });
 
-  // ---------------------------------------------------------------- change control
   await step("a second onboarded event is ready for change control", async () => {
     s.cc = await ctx.newEvent({ label: "FFC Change" });
     s.ccClient = await s.cc.as();
@@ -738,11 +724,9 @@ export async function run(ctx) {
     expect(hidden.clientEventDayViewEnabled === false, "enabling the toggle on one event changed another client's event");
   });
 
-  // ---------------------------------------------------------------- cancellation / postponement
   await step("a third event is ready for postponement and cancellation", async () => {
     s.dc = await ctx.newEvent({ label: "FFC Decision" });
     s.dcClient = await s.dc.as();
-    // The cancellation fee is 10-15% of the approved proposal; newEvent's PHP 100,000 proposal makes the PHP 15,000 fee below valid.
   });
   const dc = () => `/events/${s.dc.eventId}`;
   await step("decisions validate impact review, dates and role", async () => {
@@ -788,11 +772,9 @@ export async function run(ctx) {
   await step("cancelling or postponing is also reachable from a portal screen", async () => {
     const source = readFileSync(new URL("../../../../apps/event/src/features/change-management/register/views/record-decision-form.tsx", import.meta.url), "utf8");
     const rules = readFileSync(new URL("../../../../apps/event/src/features/change-management/register/model/change-register-rules.ts", import.meta.url), "utf8");
-    // The form takes the fee in pesos; its rules turn it into the cancellationFeeAmount the API confirms.
     expect(source.includes("cancellationFeePesos") && rules.includes("cancellationFeeAmount"), "PMCM decision screen does not expose fee confirmation");
   });
 
-  // ---------------------------------------------------------------- notifications
   await step("PMCM's event workspace shows the notifications queued by these actions", async () => {
     const pm = expectStatus(await http("GET", `/pmcm/events/${E()}/workspace`, { token: s.admin }), 200);
     const logs = pm.notificationLogs ?? [];
@@ -804,8 +786,6 @@ export async function run(ctx) {
   });
   await step("every notification recipient is an email address or a known role label", async () => {
     if (!s.logs) blocked("no notification log");
-    // The delivery worker resolves role labels to addresses at send time (notification-recipient-resolver.ts), so the
-    // recipient can change between queueing and sending. Anything else could never be delivered.
     const known = new Set(["PMCM Admin", "pmcm-inquiry-desk", "Coordinator", "Client"]);
     const looksLikeEmail = (value) => /^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(value);
     const unknown = [...new Set(s.logs.map((l) => l.recipient).filter((r) => !looksLikeEmail(r) && !known.has(r)))];

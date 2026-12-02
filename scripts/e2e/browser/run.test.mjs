@@ -34,8 +34,6 @@ test('comparison jobs run complete desktop and mobile projects for each mode and
   }
   assert.ok(matrix.every(job => job.part === '' && /^--project=(desktop|mobile)$/.test(job.args)), 'Comparison samples time complete suites.');
   assert.ok(browserJobMatrix({ server: 'development' }).include.every(job => job.args === `--project=${job.project}`));
-  // A pull request splits each viewport: the tagged route sweeps, the tablet sweep, and journey shards that leave
-  // the sweeps out. Together they select every test once; exactly one job saves the build cache.
   const pull = browserJobMatrix().include;
   const shards = Array.from({ length: JOURNEY_SHARDS }, (_, index) => `--grep-invert ${ROUTES_TAG} --shard=${index + 1}/${JOURNEY_SHARDS}`);
   assert.deepEqual(pull.filter(job => job.project === 'desktop').map(job => job.args),
@@ -109,7 +107,6 @@ test('phone route checks require every sidebar destination and capture sideways 
   assert.equal(phoneViewport(undefined), null);
   assert.deepEqual(phoneViewport('390'), { width: 390, height: 844 });
   for (const width of ['319', '768', '390.5', 'wide']) assert.throws(() => phoneViewport(width), /from 320 to 767/);
-  // CI installs Chromium only; WebKit phones and tablets are an explicit opt-in.
   assert.deepEqual(['mobile', 'tablet'].map(project => projectDevice(project, false).defaultBrowserType), ['chromium', 'chromium']);
   assert.deepEqual(['mobile', 'tablet'].map(project => projectDevice(project, true).defaultBrowserType), ['webkit', 'webkit']);
 });

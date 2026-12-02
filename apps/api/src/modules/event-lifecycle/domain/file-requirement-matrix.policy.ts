@@ -74,10 +74,6 @@ function validationOf(document: FileRequirementDocumentFact | undefined): PrismF
   return document.validationStatus === 'rejected' || document.status === 'rejected' ? 'rejected' : 'accepted';
 }
 
-/**
- * An upload still waiting for review but no longer its sender's newest was replaced. Uploads sent before a new file
- * started marking earlier ones replaced are stored as submitted; this reads them the same way.
- */
 function versionStatus(document: FileRequirementDocumentFact, position: number) {
   return position > 0 && document.status === 'submitted' ? 'replaced' : document.status;
 }

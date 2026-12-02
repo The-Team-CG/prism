@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Lifecycle e2e: walks a PMCM event from public inquiry to archive through the real HTTP API, as each role,
-// and reports where the product passes, fails, is blocked by an earlier failure, or simply has a gap.
-//
-//   E2E_API_URL=http://localhost:4100/api E2E_API_LOG=<api log file> node scripts/e2e/lifecycle/run.mjs [--only a,b]
-//
-// The API must run with PRISM_MAIL_TRANSPORT=log (activation links are read from its log) against a disposable
-// database that already has the seeded accounts (`npm --workspace prism-api run db:seed -- --profile accounts`).
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

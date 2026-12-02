@@ -1,6 +1,3 @@
-// Phase 6: event day, recorded event end, wrap-up, closeout gates, archive, archive search, audit and privacy.
-// Steps that need an event in the event-day stage (or an archived event) are guarded: when the product offers no API way to
-// reach that stage they report GAP once and the dependent steps report BLOCKED instead of passing on nothing.
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -21,8 +18,6 @@ const sourceFiles = (dir, out = []) => {
   }
   return out;
 };
-/** Which portals (and the shared api-client) mention an endpoint. Source scan only: it proves a caller exists, not that it works. */
-/** Per portal, the files that reach the route directly or through the @prism/api-client method that wraps it. */
 function wiring(re) {
   const hits = {};
   for (const app of ["event", "client", "guest", "supplier"]) hits[app] = portalCallers(app, re).length;
@@ -42,7 +37,6 @@ export async function run(ctx) {
   const coordinator = await ctx.as("coordinator").catch(() => null);
   const supplier = await ctx.as("supplier").catch(() => null);
 
-  // ---------------------------------------------------------------- setup
   await step("two onboarded events exist for this phase (A: event day and closure, B: privacy and isolation)", async () => {
     s.A = await ctx.newEvent({ label: "EventDay A", eventDate });
     s.B = await ctx.newEvent({ label: "EventDay B", eventDate });
@@ -60,7 +54,6 @@ export async function run(ctx) {
     return `${asg.role}, status ${asg.status}`;
   });
 
-  // ---------------------------------------------------------------- reaching event day
   await step("PMCM can move an event from planning into the event-day stage", async () => {
     if (!s.A) blocked("no event");
     const path = `/events/${E()}/start-event-day`;
@@ -77,7 +70,6 @@ export async function run(ctx) {
     return "PMCM start is readiness-gated, role-scoped and repeatable";
   });
 
-  // ---------------------------------------------------------------- event day: live ops
   await step("PMCM opens an event-day task and the live-ops board shows it", async () => {
     if (!s.A) blocked("no event");
     const task = expectStatus(await http("POST", `/events/${E()}/event-day/tasks`, { token: admin, body: { title: "Check AV before doors", priority: "high" } }), 201);
@@ -121,7 +113,6 @@ export async function run(ctx) {
     const r = await http("PATCH", `/events/${E()}/urgent-issues/${s.issue}`, { token: admin, body: { status: "vaporised" } });
     expect(r.status === 400, `returned ${r.status}: ${msg(r)}`);
   });
-  // Coordinators mark attendance from the day before through the day after the event; this event is years ahead, so PMCM records it.
   await step("coordinator Marco is refused outside the attendance window, PMCM can set attendance, an unknown status is a 400", async () => {
     if (!s.assignment) blocked("no assignment");
     const early = await http("PATCH", `/events/${E()}/coordinators/${s.assignment}/status`, { token: coordinator, body: { status: "present" } });
@@ -229,7 +220,6 @@ export async function run(ctx) {
     return msg(r);
   });
 
-  // ---------------------------------------------------------------- recorded event end and wrap-up
   await step("only PMCM may record the actual event end (coordinator, client, supplier get 403)", async () => {
     if (!s.A) blocked("no event");
     const body = { actualEndedAt: hoursAgo(1) };
@@ -264,7 +254,6 @@ export async function run(ctx) {
     const logs = expectStatus(await http("GET", `/audit/logs?eventId=${E()}`, { token: admin }), 200);
     expect(logs.some((l) => /Corrected actual event end/.test(l.action) && l.metadata?.correctionReason), "no audit entry with the correction reason");
   });
-  // FR-22 decision: PMCM has five days (120 hours) after the recorded end to complete the wrap-up.
   await step("wrap-up is closed to PMCM until an end is recorded, and opens a 120h window after it", async () => {
     const before = await http("POST", `/events/${E()}/wrap-up`, { token: admin, body: {} });
     if (!s.endedAt) { expect(before.status === 400, `wrap-up without a recorded end returned ${before.status}: ${msg(before)}`); blocked(`wrap-up correctly refused (${before.status}); cannot test the 24h deadline and 12h/24h reminders without a recorded end`); }
@@ -274,7 +263,6 @@ export async function run(ctx) {
     return `deadline ${w.deadlineAt}`;
   });
 
-  // ---------------------------------------------------------------- close gates
   await step("PMCM reads the close gates of a bare event: five gates, none satisfied except issues", async () => {
     const gates = expectStatus(await http("GET", `/events/${s.B.eventId}/close-gates`, { token: admin }), 200);
     const keys = gates.gates.map((g) => g.key).sort().join(",");
@@ -346,7 +334,6 @@ export async function run(ctx) {
     expectStatus(await http("GET", `/events/${E()}/client-closeout/moderation`, { token: admin }), 200);
   });
 
-  // ---------------------------------------------------------------- archive
   await step("archive is refused while gates are open and no override reason is given", async () => {
     const r = await http("POST", `/events/${s.B.eventId}/archive`, { token: admin, body: {} });
     expect(r.status === 400, `${r.status}: ${msg(r)}`);
@@ -429,7 +416,6 @@ export async function run(ctx) {
     return "Own receipt withdrawn after expiry/archive; another event's code is refused; PMCM sees persisted consent changes.";
   });
 
-  // ---------------------------------------------------------------- archive search, compare, insights, briefs
   await step("archive search is PMCM only and returns an array (filters validated)", async () => {
     const list = expectStatus(await http("GET", "/events/archive", { token: admin }), 200);
     expect(Array.isArray(list), "archive search did not return a list");
@@ -475,7 +461,6 @@ export async function run(ctx) {
     expect(log.kindCounts?.archive_override >= 1, `archive_override count is ${log.kindCounts?.archive_override}`);
   });
 
-  // ---------------------------------------------------------------- audit trail
   await step("PMCM audit trail shows this phase's mutations with actor and hash chain", async () => {
     const logs = expectStatus(await http("GET", `/audit/logs?eventId=${E()}&limit=200`, { token: admin }), 200);
     const actions = logs.map((l) => l.action).join(" | ");
@@ -496,7 +481,6 @@ export async function run(ctx) {
     expect((await http("GET", "/audit/logs")).status === 401, "anonymous audit logs was not 401");
   });
 
-  // ---------------------------------------------------------------- privacy (event B's client)
   const emailB = () => s.B.clientEmail;
   const priv = (body, token = admin) => http("POST", "/privacy/requests", { token, body });
   await step("privacy requests are PMCM only and reject malformed bodies with 400", async () => {
@@ -560,7 +544,6 @@ export async function run(ctx) {
     expect(JSON.stringify(result).includes(s.guestName), "guest export lacks the event-scoped guest identity");
   });
 
-  // ---------------------------------------------------------------- portal wiring
   const wired = [
     ["record actual event end", /actual-end/, "event"], ["wrap-up", /wrap-up/, "event"], ["close gates", /close-gates/, "event"],
     ["archive an event", /\/archive[`"'?]/, "event"], ["archive compare", /archive\/compare/, "event"], ["logistics completion", /logistics-completion/, "event"],

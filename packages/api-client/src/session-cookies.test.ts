@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEventOpsClient } from "./event-ops-client";
 import { enablePrismSessionCookies } from "./http";
 
-// Its own file: turning cookie sessions on lasts for the module, like it does for a portal.
 afterEach(() => vi.unstubAllGlobals());
 
 describe("cookie sessions (sign-in redesign)", () => {

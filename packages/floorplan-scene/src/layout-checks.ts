@@ -13,28 +13,18 @@ import { pieceName, roomOutline } from "./plan-drawing.js";
 import { isHiddenInScene } from "./scene-visibility.js";
 import { CHAIR_CENTRE_OUTSET_M, blockSeatSpots, isRoundTable, seatSpots } from "./seat-layout.js";
 
-/**
- * The layout rules a planner checks a room against. Seated tables need about 1.5 m (60 in) between their edges for
- * chairs to push back and staff to pass; a seating aisle needs 1.2 m; a row needs an aisle within 14 seats.
- */
 export const LAYOUT_RULES = { seatedTableGapM: 1.5, aisleM: 1.2, seatsWithoutAisle: 14 } as const;
 
-/** How far a seated chair reaches past a table's edge: its centre's outset plus half its depth. */
 const CHAIR_REACH_M = CHAIR_CENTRE_OUTSET_M + 0.2;
-/** Pieces hung or spread overhead, which share the floor with what stands under them. */
 const OVERHEAD = new Set(["tent", "string-lights"]);
-/** Pieces that stand on a round footprint. */
 const ROUND = new Set(["cake-table", "plant", "umbrella", "uplight", "extinguisher"]);
-/** Pieces tall enough to block a seated guest's view of the stage. */
 const TALL = new Set(["speaker", "led-wall", "projection-screen", "arch", "backdrop", "photo-booth", "plant", "booth", "bag-check", "portable-toilets", "throne"]);
-/** What guests look at, in order of preference: the stage, else a screen. */
 const FOCAL = ["stage", "led-wall", "projection-screen"];
 
 type Placed = { piece: PrismEventPiece; name: string; centre: Point; body: Footprint; occupied: Footprint; reach: number };
 
 const variantOf = (piece: PrismEventPiece): string => ("variant" in piece && typeof piece.variant === "string" ? piece.variant : "");
 const seatedTable = (piece: PrismEventPiece): piece is PrismTableNode => piece.type === "prism-table" && piece.shape !== "cocktail" && piece.seats > 0;
-/** Gaps within a centimetre of a rule pass it: footprints are drawn to the centimetre, not the micron. */
 const TOLERANCE_M = 0.01;
 const metres = (value: number) => `${Math.round(value * 10) / 10} m`;
 
@@ -47,7 +37,6 @@ function place(piece: PrismEventPiece, node: FloorplanSceneDocument["nodes"][str
   return { piece, name: name.charAt(0).toUpperCase() + name.slice(1), centre, body, occupied, reach: reachOf(occupied, centre) };
 }
 
-/** Every visible event piece that stands on the floor: zones, drawn shapes and overhead pieces are left out. */
 function standing(scene: FloorplanSceneDocument): Placed[] {
   return Object.values(scene.nodes).flatMap((node) => {
     if (!isPrismEventPieceType(node.type) || isHiddenInScene(scene, node.id)) return [];
@@ -59,7 +48,6 @@ function standing(scene: FloorplanSceneDocument): Placed[] {
 
 const isExit = (placed: Placed) => variantOf(placed.piece) === "emergency-exit";
 
-/** Two pieces on top of each other, or two seated tables too close for chairs and service. */
 function pairIssue(a: Placed, b: Placed): PrismLayoutIssue | null {
   if (isExit(a) || isExit(b)) return null;
   if (Math.hypot(a.centre[0] - b.centre[0], a.centre[1] - b.centre[1]) > a.reach + b.reach + LAYOUT_RULES.seatedTableGapM) return null;
@@ -76,7 +64,6 @@ function pairIssues(pieces: Placed[]): PrismLayoutIssue[] {
   return pieces.flatMap((a, index) => pieces.slice(index + 1).flatMap((b) => pairIssue(a, b) ?? []));
 }
 
-/** Anything standing in an emergency exit's clear area. */
 function exitIssues(pieces: Placed[]): PrismLayoutIssue[] {
   return pieces.filter(isExit).flatMap((exit) =>
     pieces
@@ -85,14 +72,12 @@ function exitIssues(pieces: Placed[]): PrismLayoutIssue[] {
   );
 }
 
-/** Pieces whose centre is outside the room's walls, whatever shape the room has. */
 function outsideIssues(scene: FloorplanSceneDocument, pieces: Placed[]): PrismLayoutIssue[] {
   const outline = roomOutline(scene);
   if (!outline) return [];
   return pieces.filter((placed) => !contains(outline, placed.centre) && edgeGap(outline, placed.centre) > 1e-6).map((placed) => ({ kind: "outside-room" as const, pieceIds: [placed.piece.id], message: `${placed.name} is outside the room.` }));
 }
 
-/** A seating block's aisle narrower than the rule, or rows too long with no aisle at all. */
 function aisleIssue(placed: Placed): PrismLayoutIssue | null {
   const block = placed.piece as PrismSeatingBlockNode;
   const ids = [block.id];
@@ -105,13 +90,11 @@ function aisleIssue(placed: Placed): PrismLayoutIssue | null {
   return null;
 }
 
-/** Where each chair of a seated piece is on the plan. */
 function seatsOnPlan(piece: PrismEventPiece): Point[] {
   const spots = piece.type === "prism-table" ? seatSpots(piece) : piece.type === "prism-seating-block" ? blockSeatSpots(piece) : [];
   return spots.map(({ x, z }) => onPlan(piece, [x, z]));
 }
 
-/** Seats whose straight view of the stage (or, with no stage, the screen) passes through something tall. */
 function sightlineIssues(pieces: Placed[], columns: Footprint[]): PrismLayoutIssue[] {
   const focal = FOCAL.map((variant) => pieces.find((placed) => variantOf(placed.piece) === variant)).find(Boolean);
   if (!focal) return [];
@@ -127,7 +110,6 @@ function sightlineIssues(pieces: Placed[], columns: Footprint[]): PrismLayoutIss
   });
 }
 
-/** The room's columns, read with Pascal's own column schema. */
 function columnFootprints(scene: FloorplanSceneDocument): Footprint[] {
   return Object.values(scene.nodes).flatMap((node) => {
     if (node.type !== "column" || isHiddenInScene(scene, node.id)) return [];
@@ -136,11 +118,6 @@ function columnFootprints(scene: FloorplanSceneDocument): Footprint[] {
   });
 }
 
-/**
- * Checks a plan against how a room has to work on the day: nothing on top of anything else, seated tables far enough
- * apart for chairs and service, every piece inside the room, every emergency exit clear, seating aisles wide enough and
- * rows not too long, and every seat able to see the stage. Hidden pieces are not checked.
- */
 export function layoutChecks(scene: FloorplanSceneDocument): PrismLayoutIssue[] {
   const pieces = standing(scene);
   return [

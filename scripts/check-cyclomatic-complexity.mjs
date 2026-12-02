@@ -1,8 +1,3 @@
-/**
- * McCabe cyclomatic complexity gate (ESLint `complexity` compatible).
- * Production functions start at 1; +1 for if / loops / catch / ternary /
- * && / || / non-default switch case. Nested functions are counted separately.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

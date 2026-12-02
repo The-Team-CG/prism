@@ -1,8 +1,3 @@
-/**
- * A small PDF writer for P.R.I.S.M documents: A4 pages, Helvetica and Helvetica-Bold, colour, filled boxes, lines and
- * rotated stamp text. Coordinates are measured from the top-left corner in points. Text is WinAnsi-encoded, so a
- * character outside it is replaced; callers write "PHP" rather than the peso sign.
- */
 
 export const A4 = { width: 595.28, height: 841.89 } as const;
 
@@ -10,11 +5,9 @@ export type Rgb = readonly [number, number, number];
 export type TextAlign = 'left' | 'right' | 'center';
 export type TextOptions = { size?: number; bold?: boolean; color?: Rgb; align?: TextAlign };
 
-/** Standard Helvetica advance widths (per 1000 em) for the printable ASCII range 32–126. */
 const REGULAR = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
 const BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
 
-/** The few typographic characters documents use, by their WinAnsi code and width. */
 const EXTRA: Record<string, { code: number; width: number }> = {
   '·': { code: 0xb7, width: 278 },
   '—': { code: 0x97, width: 1000 },
@@ -31,14 +24,12 @@ function charWidth(char: string, bold: boolean): number {
   return EXTRA[char]?.width ?? 556;
 }
 
-/** The width of a line of text, in points. */
 export function measure(text: string, size: number, bold = false): number {
   let total = 0;
   for (const char of text) total += charWidth(char, bold);
   return (total * size) / 1000;
 }
 
-/** A PDF string literal: escaped, with non-ASCII characters as WinAnsi octal codes (unknown ones become "?"). */
 function pdfString(text: string): string {
   let out = '';
   for (const char of text) {
@@ -54,7 +45,6 @@ function pdfString(text: string): string {
 const num = (value: number) => (Math.round(value * 100) / 100).toString();
 const colour = (rgb: Rgb) => rgb.map((part) => num(part / 255)).join(' ');
 
-/** Shorten text with an ellipsis-like "..." so it fits a width. */
 export function fit(text: string, width: number, size: number, bold = false): string {
   if (measure(text, size, bold) <= width) return text;
   let cut = text;
@@ -62,7 +52,6 @@ export function fit(text: string, width: number, size: number, bold = false): st
   return `${cut.trimEnd()}...`;
 }
 
-/** Split text into lines no wider than `width`, breaking at spaces. */
 export function wrap(text: string, width: number, size: number, bold = false): string[] {
   const lines: string[] = [];
   let line = '';
@@ -109,14 +98,12 @@ export class PdfDocument {
     this.ops.push(`${colour(color)} RG ${num(width)} w ${num(x1)} ${num(A4.height - y1)} m ${num(x2)} ${num(A4.height - y2)} l S`);
   }
 
-  /** A pen stroke through `points`, with round ends and joins: a drawn signature prints from these. */
   polyline(points: ReadonlyArray<readonly [number, number]>, color: Rgb, width = 1.2) {
     if (points.length < 2) return;
     const path = points.map(([x, y], index) => `${num(x)} ${num(A4.height - y)} ${index ? 'l' : 'm'}`).join(' ');
     this.ops.push(`q ${colour(color)} RG ${num(width)} w 1 J 1 j ${path} S Q`);
   }
 
-  /** Outlined text turned by `degrees` around its centre, like a rubber stamp. */
   stamp(centerX: number, centerY: number, text: string, color: Rgb, size = 44, degrees = 18) {
     const radians = (degrees * Math.PI) / 180;
     const cos = Math.cos(radians);
@@ -130,7 +117,6 @@ export class PdfDocument {
   toBuffer(): Buffer {
     const fonts = ['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
     const pageCount = this.pages.length;
-    // Objects: 1 catalog, 2 pages, 3–4 fonts, then a page and its content stream for each page.
     const pageIds = this.pages.map((_, index) => 5 + index * 2);
     const objects: Buffer[] = [
       Buffer.from('<< /Type /Catalog /Pages 2 0 R >>', 'latin1'),

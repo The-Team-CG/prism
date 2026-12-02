@@ -3,12 +3,6 @@ import { Pool } from 'pg';
 import { selectDatabaseConnection } from './db-connection-config.mjs';
 import { inspectMigrationHistory } from './db-migration-history.mjs';
 
-/**
- * PA-309. Mirrors describeDatabaseError in src/kernel/database/prisma-error.ts.
- * Deliberately duplicated: that helper compiles to CommonJS under
- * "module": "commonjs", this is a native ESM .mjs, and bridging that split is the
- * module-system problem PA-308 is deferred on. Keep the two in step.
- */
 function describeDatabaseError(error) {
   const message = error instanceof Error ? error.message : String(error);
 
@@ -63,11 +57,6 @@ if (database.isPooler && database.port === '6543') {
 const pool = new Pool({
   connectionString: database.connectionString,
   ssl: database.ssl,
-  // PA-307, values agreed with Anthony. Kept in step with
-  // src/kernel/database/prisma.service.ts so the doctor stays representative of
-  // runtime. max: 5 halves pg's default ceiling of 10. connectionTimeoutMillis is
-  // strictly an improvement here: today this script has no timeout at all and can
-  // hang indefinitely.
   max: 5,
   idleTimeoutMillis: 10_000,
   connectionTimeoutMillis: 30_000,

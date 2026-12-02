@@ -31,7 +31,6 @@ const NEXT_LIFECYCLE_STAGES: Record<EventLifecycleStage, EventLifecycleStage[]> 
 
 @Injectable()
 export class EventLifecycleService {
-  /** Same rule the portals display: planning starts when the client approves the proposal. */
   stageForEvent(event: StageFacts): EventLifecycleStage {
     return derivePrismLifecycleStage(event);
   }
@@ -55,7 +54,6 @@ export class EventLifecycleService {
     if (event.archived || event.status === 'archived') {
       throw new BadRequestException('Event is already archived');
     }
-    // A cancelled event never reaches event day; PMCM closes it out and archives it from whatever stage it stopped at.
     if (event.status !== 'cancelled') this.assertCanTransition(this.stageForEvent(event), EventLifecycleStage.ClosureArchive);
     if (!closeGates.ready && !overrideReason) {
       throw new BadRequestException('Close gates must pass before archive, or PMCM must provide an override reason');

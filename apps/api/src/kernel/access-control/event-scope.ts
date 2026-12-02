@@ -1,9 +1,5 @@
 import type { ResolvedEventOpsActor } from './services/event-access-policy.service';
 
-/**
- * Persisted event facts the shared scope resolver reads. Callers load them from
- * the event access scope query; the resolver never trusts role or query labels.
- */
 export type EventScopeFacts = {
   id: string;
   coordinatorAssignments: ReadonlyArray<{
@@ -26,12 +22,6 @@ function sameEmail(left: string | null | undefined, right: string | null | undef
   return Boolean(email && email === right?.trim().toLowerCase());
 }
 
-/**
- * The one event-scope resolver shared by file access, matrix reads, and event-games.
- * A coordinator gains event scope only through a current assignment; a supplier is
- * matched to its quote request. `supplierBookingSelected` is true only when the matched
- * request is `selected`, which file access requires (`supplierEventIds` is unchanged).
- */
 export function scopeActorToEvent(actor: ResolvedEventOpsActor, event: EventScopeFacts & { id: string }) {
   const coordinatorAssigned = actor.role === 'coordinator' && event.coordinatorAssignments.some((assignment) =>
     sameId(actor.coordinatorId, assignment.coordinatorId) ||
@@ -50,10 +40,6 @@ export function scopeActorToEvent(actor: ResolvedEventOpsActor, event: EventScop
   };
 }
 
-/**
- * Event gate for file reads and file-requirement references. A supplier passes only while
- * its booking on this event is `selected` (D2); every other role uses the shared scope.
- */
 export function resolveFileEventScope(actor: ResolvedEventOpsActor, event: EventScopeFacts & { id: string }) {
   const resolved = scopeActorToEvent(actor, event);
   return { actor: resolved.actor, scope: { supplierEventIds: resolved.supplierBookingSelected ? [event.id] : [] } };

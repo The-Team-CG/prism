@@ -1,11 +1,9 @@
 import type { MailBlock, MailContent } from './mail-transport.port';
 
 export interface MailBrand {
-  /** A PNG of the P.R.I.S.M mark on a public origin. Mail clients do not show SVG. */
   logoUrl: string;
 }
 
-/** The brand palette from @prism/tokens, as literal hex: mail clients ignore CSS variables. */
 const COLOR = {
   page: '#f6f5f3',
   surface: '#ffffff',
@@ -27,10 +25,6 @@ export function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]!);
 }
 
-/**
- * Splits a plain-text notice into blocks: consecutive "- " lines become one list and every other line a
- * paragraph. Notices are written as plain text, so this is how a recap's lists survive into the layout.
- */
 export function mailBlocksFromText(text: string): MailBlock[] {
   const blocks: MailBlock[] = [];
   for (const line of text.split('\n').map((value) => value.trim()).filter(Boolean)) {
@@ -43,10 +37,8 @@ export function mailBlocksFromText(text: string): MailBlock[] {
   return blocks;
 }
 
-/** A web address inside sender text; trailing sentence punctuation stays outside the link. */
 const URL_IN_TEXT = /https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)]/g;
 
-/** Escapes sender text and turns the web addresses in it into brand-coloured links. */
 function richText(text: string) {
   let html = '';
   let last = 0;
@@ -70,7 +62,6 @@ function blockText(block: MailBlock) {
 
 function buttonHtml(action: NonNullable<MailContent['action']>) {
   const href = escapeHtml(action.url);
-  // A table cell carries the colour so Outlook, which ignores padding on links, still draws a button.
   return [
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 18px"><tr>',
     `<td bgcolor="${COLOR.magenta}" style="border-radius:8px;background:${COLOR.magenta}">`,
@@ -84,7 +75,6 @@ function codeHtml(code: string) {
   return `<p style="margin:4px 0 18px;padding:14px 18px;border-radius:8px;background:${COLOR.tint};font-family:Consolas,'Courier New',monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:${COLOR.ink};text-align:center">${escapeHtml(code)}</p>`;
 }
 
-/** The one P.R.I.S.M email layout: brand header, heading, body, optional code and button, footer. */
 export function renderMail(content: MailContent, brand: MailBrand): { html: string; text: string } {
   const preview = content.preview ?? content.body.map(blockText).find(Boolean) ?? content.heading;
   const html = [
@@ -95,13 +85,11 @@ export function renderMail(content: MailContent, brand: MailBrand): { html: stri
     `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${COLOR.page}">${escapeHtml(preview)}</div>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.page}" style="background:${COLOR.page}"><tr><td align="center" style="padding:28px 12px">`,
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">',
-    // Brand header: the mark and the wordmark, outside the card.
     '<tr><td style="padding:0 4px 16px">',
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>',
     `<td style="padding-right:10px"><img src="${escapeHtml(brand.logoUrl)}" width="36" height="36" alt="" style="display:block;border:0"></td>`,
     `<td style="font-family:${HEADING_FONT};font-size:17px;font-weight:800;letter-spacing:0.5px;color:${COLOR.ink}">P.R.I.S.M.</td>`,
     '</tr></table></td></tr>',
-    // Card with the brand gradient along its top edge.
     `<tr><td bgcolor="${COLOR.surface}" style="background:${COLOR.surface};border:1px solid ${COLOR.line};border-radius:12px;overflow:hidden">`,
     `<div style="height:4px;line-height:4px;font-size:0;background:${COLOR.magenta};background-image:linear-gradient(90deg,${COLOR.orange},${COLOR.magenta},${COLOR.blue})">&nbsp;</div>`,
     '<div style="padding:28px 28px 14px">',

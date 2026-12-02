@@ -596,10 +596,6 @@ function phase4WorkspaceData(vm: ReturnType<typeof useEventDashboardLoadedRouteV
   };
 }
 
-/**
- * UAT 7.9: the event's rules and compliance on their own page, open at every stage. They used to be a Post-event step,
- * which stays locked until the event has ended. PMCM-only, like the API behind it.
- */
 export function EventWorkspaceComplianceTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;

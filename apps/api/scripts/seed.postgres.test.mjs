@@ -15,8 +15,6 @@ import { inspectMigrationHistory } from './db-migration-history.mjs';
 import { normalizeDatabaseConnection } from './db-connection-config.mjs';
 import { conformeDocumentSchema } from '@prism/types';
 
-// The commercial_uat_supplier_categories migration already creates every supplier category, so on a freshly
-// migrated database the seed finds those rows present and inserts only the rest.
 const accountRowsToInsert = accountRows.filter(row => row.table !== 'commercial.supplier_categories');
 
 const connectionString = process.env.PRISM_SEED_TEST_URL;
@@ -76,7 +74,6 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         assert.equal(await count('event_lifecycle.events'), 6);
       });
       await t.test('Manila schedule and account/event access links match the chosen scenario', async () => {
-        // Event dates are calendar dates, stored at UTC midnight like the dates the app writes.
         const date = (await client.query("SELECT to_char(event_date, 'YYYY-MM-DD HH24:MI') AS local FROM event_lifecycle.events WHERE id='evt_uat_live_261024'")).rows[0].local;
         assert.equal(date, '2027-03-12 00:00');
         const links = await client.query("SELECT a.id FROM operations.coordinator_assignments a JOIN operations.coordinators c ON c.id=a.coordinator_id JOIN identity_access.users u ON u.id=c.user_id WHERE u.id='usr_coord' AND a.event_id='evt_uat_live_261024'");
@@ -96,7 +93,6 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         const storage = showcaseStorage({ PRISM_STORAGE_PROVIDER: 'local', PRISM_STORAGE_LOCAL_DIRECTORY: storageRoot });
         const showcase = (options) => run({ profile: 'showcase', scenarioDate: '2027-03-12', storage, ...options });
         const first = await showcase({ passwordFor: () => AuthSecurityService.hashPassword('test-only-password') });
-        // A file the client uploaded to a showcase event after the seed ran.
         const appFile = 'events/shw_evt_himap_year_end/objects/client_document/app_upload.pdf';
         mkdirSync(join(storageRoot, 'events/shw_evt_himap_year_end/objects/client_document'), { recursive: true });
         writeFileSync(join(storageRoot, appFile), '%PDF-1.4');
@@ -104,7 +100,6 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
           VALUES ('app_upload', 'shw_evt_himap_year_end', 'event', 'shw_evt_himap_year_end', 'client_document', 'client-upload:x', 'seating.pdf', 'application/pdf', 8, repeat('a', 64), 'u', 'client', 'stored', $1)`, [appFile]);
         assert.equal(first.created.filter((label) => label.startsWith('identity_access.users/')).length, 4);
         await client.query("UPDATE identity_access.users SET two_factor_secret='tester-2fa' WHERE email='antoneeeeetorres@gmail.com'");
-        // A tester's edit, and records the app attached to showcase events (one behind a restrict foreign key).
         await client.query("UPDATE live_ops.event_day_tasks SET status='done' WHERE id='shw_ons_late_task_2'");
         await client.query("INSERT INTO operations.check_ins (id, event_id, guest_name) VALUES ('app_checkin', 'shw_evt_ons_program', 'Walk-in')");
         await client.query("INSERT INTO commercial.payment_refunds (id, receipt_id, amount, refunded_date, method, reference_number, reason, recorded_by) SELECT 'app_refund', id, 1000, now(), 'Bank Transfer', 'REF-1', 'Overpaid', 'PMCM' FROM commercial.payment_receipts WHERE id='shw_pst_closeout_receipt_balance'");
@@ -112,7 +107,6 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         assert.deepEqual(again.created, []);
         assert.equal(again.inserted, first.inserted);
         assert.equal((await showcase({ mode: 'verify' })).missing.length, 0);
-        // The refresh removed the app's file with its record and left every seeded file in place.
         assert.equal(again.removedFiles, 1);
         assert.equal(existsSync(join(storageRoot, appFile)), false);
         const seededKeys = (await client.query("SELECT provider_object_key FROM platform_ops.stored_objects WHERE event_id LIKE 'shw\\_%'")).rows.map((row) => row.provider_object_key);
@@ -126,7 +120,6 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         assert.equal(pmcm.two_factor_secret, 'tester-2fa');
         assert.equal(await AuthSecurityService.verifyPassword(pmcm.password, 'test-only-password'), true);
         assert.equal(await count("event_lifecycle.events WHERE id NOT LIKE 'shw\_%'"), otherEvents, 'other fixtures are untouched');
-        // A signed conforme is a valid quotation, and billing issues exactly its total.
         const signed = (await client.query(`SELECT x.document, e.contract_total, s.total_amount FROM event_lifecycle.conforme_executions x
           JOIN event_lifecycle.events e ON e.id = x.event_id JOIN commercial.billing_statements s ON s.event_id = e.id WHERE x.status = 'completed' AND e.id LIKE 'shw\_%'`)).rows;
         assert.equal(signed.length, 15, 'pre-planning, onsite and post-event events have signed conformes');

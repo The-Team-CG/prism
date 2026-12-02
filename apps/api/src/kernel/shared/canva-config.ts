@@ -1,9 +1,5 @@
 import type { EnvProblem, EnvReader } from '../mail/mail-config';
 
-/**
- * Canva (FR-59, New-P3) is optional. The four connection variables are all or none; each brand template ID is
- * optional and turns on its own action. Canva Connect autofill needs a Canva Enterprise team.
- */
 export const CANVA_CONNECTION_ENV = ['CANVA_CLIENT_ID', 'CANVA_CLIENT_SECRET', 'CANVA_REDIRECT_URI', 'CANVA_TOKEN_KEY'] as const;
 export const CANVA_TEMPLATE_ENV = { proposal: 'CANVA_PROPOSAL_TEMPLATE_ID', testimonial: 'CANVA_TESTIMONIAL_TEMPLATE_ID' } as const;
 export type CanvaTemplateKey = keyof typeof CANVA_TEMPLATE_ENV;
@@ -12,7 +8,6 @@ export type CanvaConfig = {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-  /** 32-byte AES-256-GCM key for stored Canva tokens. */
   tokenKey: Buffer;
   templates: Partial<Record<CanvaTemplateKey, string>>;
 };

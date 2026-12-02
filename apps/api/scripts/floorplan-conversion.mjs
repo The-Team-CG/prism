@@ -1,15 +1,3 @@
-// Pure planning for `db:convert:floorplans`: decides every row write from rows the script has already loaded.
-// Nothing here touches the database, so the rules are tested on fixture rows (floorplan-conversion.test.mjs).
-//
-// Rules (see docs/superpowers/plans/2026-11-19-floorplan-pascal-default.md, decision 5):
-// - A plan with scene null becomes a scene. Its objects are the plan's object rows when it has any, else its objects JSON.
-// - An event draft's seats move to roster ids through matchLegacyGuests; a seat with no roster match, or whose roster
-//   guest is already seated in that plan, is dropped and counted. Preference drafts, venue template plans and any other
-//   plan have every seat cleared.
-// - A snapshot without a scene gets one, converted from its own objects with the same seating rule. Its draft's
-//   submitted/approved snapshot columns get the same treatment, and annotations and decisions pinned to the old
-//   snapshot hash move to the new hash (decisions also get the payload hash the review service would now compute).
-// - Annotation object ids move from the legacy object id to the scene node whose metadata.legacyId equals it, or null.
 
 import { convertLegacyPlan, matchLegacyGuests } from '@prism/floorplan-scene';
 import { canonicalHash } from '../src/modules/floorplan/application/live/canonical-hash.cjs';
@@ -23,7 +11,6 @@ function byZThenObjectId(a, b) {
   return a.objectId < b.objectId ? -1 : a.objectId > b.objectId ? 1 : 0;
 }
 
-/** The plan's legacy objects, in the same precedence the API uses: object rows when present, else the objects JSON. */
 export function legacyObjectsOf(objectRows, objectsJson) {
   return objectRows.length > 0 ? [...objectRows].sort(byZThenObjectId).map((row) => row.objectData) : asArray(objectsJson);
 }
@@ -32,17 +19,11 @@ function clearSeats(object) {
   return asArray(object.assignedGuestIds).length === 0 ? object : { ...object, assignedGuestIds: [] };
 }
 
-/** How many guests a legacy object can seat: none when hidden, its seat count when it has one, else no limit. */
 function seatCapacity(object) {
   if (object.hidden) return 0;
   return Number.isInteger(object.seats) && object.seats >= 0 ? object.seats : Number.POSITIVE_INFINITY;
 }
 
-/**
- * Rewrites each seat from a legacy guest id to a roster id. A seat over the table's seat count or on a hidden table is
- * dropped like an unmatched one: the scene's seating rule would refuse every later save of the plan otherwise.
- * Returns the dropped-seat count too.
- */
 export function seatOnRoster(objects, guests, roster) {
   const matches = matchLegacyGuests(guests, roster);
   const seated = new Set();
@@ -65,15 +46,6 @@ export function seatOnRoster(objects, guests, roster) {
   return { objects: next, dropped };
 }
 
-/**
- * Converts one legacy room into a scene. `roster` is the event's roster for an event draft; null clears every seat.
- * Returns the scene and how many seats the roster rule dropped.
- */
-/**
- * The room size a legacy plan was drawn at, in metres. The legacy editor saved the room in whole metres; a draft
- * created without opening it kept the API's old pixel-era default (1200 by 800, or 1400 by 900 for a client
- * preference), which no event hall measures. Such a size reads as the 30 m by 20 m hall a new draft starts as.
- */
 export const LEGACY_DEFAULT_ROOM_M = { width: 30, height: 20 };
 const LARGEST_PLAUSIBLE_ROOM_M = 500;
 export function legacyRoomMetres(width, height) {
@@ -87,14 +59,12 @@ export function convertPlanScene({ name, width, height, objects, guests, roster 
   return { scene, dropped: seating.dropped };
 }
 
-/** The scene node that came from a legacy object, or null when the conversion made none. */
 export function sceneNodeForLegacyId(scene, legacyId) {
   if (!legacyId) return null;
   const node = Object.values(scene.nodes).find((candidate) => candidate.metadata?.legacyId === legacyId);
   return node ? node.id : null;
 }
 
-/** A legacy snapshot with a scene added. The rest of the snapshot is kept as it was. */
 export function convertSnapshot(snapshot, roster) {
   const { scene, dropped } = convertPlanScene({
     name: snapshot.name,
@@ -116,23 +86,10 @@ function emptyReport() {
     annotationObjectsUnmatched: 0,
     decisionsRehashed: 0,
     seatsDroppedByEvent: {},
-    /** Rows the conversion could not read: each is left as it was and named, so the operator can fix it and rerun. */
     skipped: [],
   };
 }
 
-/**
- * Plans every write. `data` is the loaded rows:
- *  plans: { id, name, width, height, objects, guests, scene, objectRows: [{ objectId, zIndex, objectData }] }
- *  drafts: { id, eventId, floorPlanId, sourceType, submittedSnapshot, approvedSnapshot }
- *  versions: { id, draftId, snapshot }
- *  templatePlanIds: Set of plan ids that are venue template base layouts
- *  roster: Map eventId -> [{ id, name }] (eligible, unwithdrawn, not declined)
- *  annotations: { id, draftId, snapshotHash, objectId }
- *  decisions: { id, eventId, draftId, snapshotHash, action, comment }
- * Returns { statements, report }. Each statement is { unitId, text, values }; statements of one unitId run in one
- * transaction (the unit is a plan id). Every statement is idempotent: a row already converted has nothing left to write.
- */
 export function planFloorplanConversion(data) {
   const report = emptyReport();
   const statements = [];
@@ -174,7 +131,6 @@ export function planFloorplanConversion(data) {
   for (const draft of data.drafts) {
     const roster = seatingRosterFor(draft);
     const rehashed = new Map();
-    // A draft's writes are planned together, so one unreadable snapshot leaves the whole draft untouched.
     const draftStatements = [];
     try {
       for (const column of ['submittedSnapshot', 'approvedSnapshot']) {
@@ -248,7 +204,6 @@ function planSnapshotRehash(data, draft, rehashed, statements, report) {
   }
 }
 
-/** Runs each unit's statements in one transaction. Returns the number of units committed. */
 export async function applyFloorplanConversion(client, statements) {
   const units = new Map();
   for (const statement of statements) units.set(statement.unitId, [...(units.get(statement.unitId) ?? []), statement]);
@@ -267,7 +222,6 @@ export async function applyFloorplanConversion(client, statements) {
   return committed;
 }
 
-/** The report the script prints. Counts only: no seat, guest name or snapshot content is included. */
 export function formatReport(report, { dryRun }) {
   const lines = [
     `Plans converted: ${JSON.stringify(report.plans)}`,

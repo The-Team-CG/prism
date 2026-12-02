@@ -17,13 +17,11 @@ import { prismRequest, toQueryString } from "../http";
 import type { EventOpsClient, EventOpsClientOptions } from "./contracts";
 import { withBase } from "./shared";
 
-/** `?a=b` for a non-empty query, nothing otherwise. */
 const search = (values: Parameters<typeof toQueryString>[0]) => {
   const text = toQueryString(values);
   return text ? `?${text}` : "";
 };
 
-/** One event, or every event when none is named or "all" is. */
 const eventScope = (eventId?: string) => (eventId && eventId !== "all" ? search({ eventId }) : "");
 
 export function createTrustClient(options: EventOpsClientOptions): Pick<EventOpsClient, "audit" | "privacyAdmin"> {

@@ -28,18 +28,13 @@ function getAllowedOrigins() {
 }
 
 async function bootstrap() {
-  // Parsed before the app starts so a missing or invalid value fails the boot with a clear message.
   const trustProxy = parseTrustProxySetting(process.env[TRUST_PROXY_ENV]);
-  // rawBody keeps the exact request bytes for signed provider webhooks (Viber).
   const app = await NestFactory.create<NestExpressApplication>(AppModule, new ExpressAdapter(), { rawBody: true });
   app.set('trust proxy', trustProxy);
   configureRequestBodies(app);
 
-  // Worker `onApplicationShutdown` hooks and Prisma disconnect run on SIGTERM/SIGINT.
   app.enableShutdownHooks();
 
-  // Portals on other localhost ports are same-site, so they can still load API
-  // responses; cross-site embedding stays blocked.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(responseCompression());
 
@@ -61,7 +56,6 @@ async function bootstrap() {
       callback(new Error(`Origin ${origin} is not allowed by CORS`));
     },
     credentials: true,
-    // Portals read the file name of documents the API renders, such as billing PDFs.
     exposedHeaders: ['Content-Disposition'],
     maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
   });

@@ -8,12 +8,10 @@ import { Button } from "@prism/ui/components/button";
 import { portalHref } from "@prism/ui/portal-path";
 import { PrismGuestShell } from "@prism/ui";
 
-/** Groups the fallback code in fours so staff can read it back and type it without losing their place. */
 function groupPassCode(token: string): string {
   return Array.from({ length: Math.ceil(token.length / 4) }, (_, index) => token.slice(index * 4, index * 4 + 4)).join(" ");
 }
 
-/** The typed fallback, folded away: it is for staff whose scanner fails, not something the guest needs to read. */
 function PassCode({ token }: { token: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -38,10 +36,6 @@ function PassCode({ token }: { token: string }) {
   );
 }
 
-/**
- * FR-39 Mode 1: the guest's QR pass. It is drawn from the link alone, so opening it calls no API and shows no
- * guest or event details; staff scan it at the registration desk.
- */
 export function GuestPassView({ token }: { token: string }) {
   if (!guestQrCheckInSchema.safeParse({ token }).success) return <GuestPassLinkBroken />;
   return (
@@ -64,7 +58,6 @@ export function GuestPassView({ token }: { token: string }) {
   );
 }
 
-/** A pass link that does not parse, on the arrival art: the event code from the invitation still opens the pass. */
 function GuestPassLinkBroken() {
   return (
     <PrismGuestShell eventName="Your event pass" layout="art" art={{ title: "This pass link didn't open", detail: "It may be mistyped or cut short." }}>

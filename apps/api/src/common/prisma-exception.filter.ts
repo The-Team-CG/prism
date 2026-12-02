@@ -54,11 +54,6 @@ function isPrismaDatabaseUnavailable(exception: unknown) {
   );
 }
 
-/**
- * Logs the route pattern (for example `/api/quote-requests/:token`) rather than
- * the raw URL, so tokens and access codes carried in paths or query strings stay
- * out of the logs. Request bodies are never logged.
- */
 function requestLabel(request: Request | undefined) {
   if (!request) return 'unknown request';
   const route: unknown = request.route;
@@ -67,7 +62,6 @@ function requestLabel(request: Request | undefined) {
 }
 
 function exceptionSummary(exception: unknown): { detail: string; stack?: string } {
-  // Prisma messages can echo query fragments; the error code is enough to triage.
   if (exception instanceof Prisma.PrismaClientKnownRequestError) return { detail: `${exception.name} ${exception.code}` };
   if (exception instanceof Error) return { detail: exception.name, stack: exception.stack };
   return { detail: typeof exception };
@@ -82,7 +76,6 @@ function problemFor(exception: unknown): ProblemBody {
     return problem(HttpStatus.SERVICE_UNAVAILABLE, 'Service Unavailable', DATABASE_UNAVAILABLE_MESSAGE);
   }
 
-  // Only reached after the transaction retries in PrismaService were used up.
   if (isSerializationConflict(exception)) {
     return problem(HttpStatus.SERVICE_UNAVAILABLE, 'Service Unavailable', 'This request conflicted with another update and was not applied. Try again in a moment.');
   }

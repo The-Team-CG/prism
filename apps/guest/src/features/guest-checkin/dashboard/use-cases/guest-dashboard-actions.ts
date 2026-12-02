@@ -19,7 +19,6 @@ export async function refreshGuestEvent(
   return next;
 }
 
-/** The event's published programme for the pass on the day. */
 export function loadGuestProgramme(session: PrismGuestSession): Promise<PrismGuestProgramme> {
   return guestDashboardRepository.fetchProgramme(session);
 }
@@ -45,13 +44,11 @@ export async function submitGuestCheckIn(input: {
 }, now = new Date()): Promise<PrismGuestSession> {
   const payload = buildCheckInPayload(input);
   await guestDashboardRepository.checkIn(input.session, payload);
-  // Remembered on this device, so the pass still says the request went after a reload.
   let session: PrismGuestSession = { ...input.session, checkInSentAt: now.toISOString(), ...(payload.checkInMode === "name_search" ? { checkInName: payload.guestName } : {}) };
   guestDashboardRepository.saveSession(session);
   try {
     session = await refreshGuestEvent(session);
   } catch {
-    // stale data acceptable after successful check-in
   }
   return session;
 }
@@ -65,7 +62,6 @@ export async function submitGuestFeedback(input: {
   photo?: File | null;
   video?: File | null;
 }): Promise<PrismGuestFeedbackReceipt> {
-  // Files go first; feedback only references uploads the API has already checked and stored.
   const photo = input.photo ? await guestDashboardRepository.uploadFeedbackMedia(input.session, input.photo) : undefined;
   const video = input.video ? await guestDashboardRepository.uploadFeedbackMedia(input.session, input.video) : undefined;
   const payload = buildFeedbackPayload({ ...input, photoObjectId: photo?.objectId, videoObjectId: video?.objectId });

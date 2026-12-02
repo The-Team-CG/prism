@@ -17,7 +17,6 @@ export type FeedbackPayload = {
   privacyConsentAccepted: boolean;
   privacyNoticeVersion: string;
   marketingConsentAccepted: boolean;
-  /** Stored upload ids from the guest feedback media route. */
   photoObjectId?: string;
   videoObjectId?: string;
 };

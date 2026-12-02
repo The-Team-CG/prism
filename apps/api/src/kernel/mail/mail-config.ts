@@ -1,8 +1,3 @@
-/**
- * Pure mail configuration rules, shared by startup validation (runtime-env) and the Nest provider.
- * Nothing here has a default: each transport needs its own variables, and a missing one is a problem
- * that names the variable.
- */
 export const MAIL_TRANSPORT_ENV = 'PRISM_MAIL_TRANSPORT';
 export const RESEND_API_KEY_ENV = 'RESEND_API_KEY';
 export const MAIL_FROM_ENV = 'PRISM_MAIL_FROM';
@@ -19,7 +14,6 @@ export type MailTransportConfig =
   | { kind: 'mailpit'; url: string }
   | { kind: 'log' };
 
-// "P.R.I.S.M <no-reply@example.com>" or a bare "no-reply@example.com".
 const SENDER_PATTERN = /^(?:.+<[^<>\s@]+@[^<>\s@]+>|[^<>\s@]+@[^<>\s@]+)$/;
 
 export function mailTransportProblems(read: EnvReader): EnvProblem[] {
@@ -69,6 +63,6 @@ function mailpitProblems(read: EnvReader): EnvProblem[] {
     const url = new URL(read(MAILPIT_URL_ENV)?.trim() ?? '');
     if (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]', 'host.docker.internal'].includes(url.hostname)
       && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash) return [];
-  } catch { /* Report the variable, without echoing its value. */ }
+  } catch { }
   return [{ name: MAILPIT_URL_ENV, message: 'must be a local HTTP origin (loopback or host.docker.internal) without credentials, path or query' }];
 }

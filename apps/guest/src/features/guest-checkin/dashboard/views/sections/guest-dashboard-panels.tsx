@@ -50,10 +50,6 @@ function CountdownPart({ value, label }: { value: number; label: string }) {
   );
 }
 
-/**
- * Before the day: the invitation. Who invited you and the event, large; the ticket with when and where; how long until
- * the doors open; and Directions and Add to calendar. Check-in opens on the day.
- */
 export function GuestInvitation({ session }: { session: PrismGuestSession }) {
   const start = formatArrivalTime(session.startTime);
   const countdown = guestCountdownParts(session);
@@ -96,7 +92,6 @@ export function GuestInvitation({ session }: { session: PrismGuestSession }) {
   );
 }
 
-/** The host's live game, one tap away: the PIN screen. Ink, like every live surface. */
 function HostGameRow({ eventSlug }: { eventSlug?: string }) {
   const href = eventSlug ? `/games/join?eventSlug=${encodeURIComponent(eventSlug)}` : "/games/join";
   return (
@@ -111,7 +106,6 @@ function HostGameRow({ eventSlug }: { eventSlug?: string }) {
   );
 }
 
-/** The event's games, from its lobby: a tile each with Play, the first one filled, and the host's game under them. */
 function LobbyGames({ eventSlug, title, row }: { eventSlug: string; title: string; row: boolean }) {
   const vm = useEventGameLobbyViewModel(eventSlug);
   const games = vm.lobby?.games ?? [];
@@ -134,7 +128,6 @@ function LobbyGames({ eventSlug, title, row }: { eventSlug: string; title: strin
   );
 }
 
-/** "Play while you wait": the event's games when PMCM has opened a lobby, otherwise just the host's PIN. */
 export function GuestPassGames({ session, title = "Play while you wait", row = false }: { session: PrismGuestSession; title?: string; row?: boolean }) {
   if (!session.gamesLobbySlug) {
     return (
@@ -159,14 +152,12 @@ function CheckInConsent({ vm }: { vm: GuestDashboardVm }) {
   );
 }
 
-/** What is still missing, said under the button instead of leaving it disabled without a reason. */
 function checkInGuidance(vm: GuestDashboardVm): string | null {
   if (vm.canCheckIn || vm.busy) return null;
   if (vm.checkInMode === "name_search" && !vm.checkInGuestName.trim()) return "Type your name, then tick the line above.";
   return "Tick the line above to check in.";
 }
 
-/** On the day: one name field, one consent line and one button. Checking in without a name is a quieter choice. */
 export function GuestCheckInForm({ vm }: { vm: GuestDashboardVm }) {
   const named = vm.checkInMode === "name_search";
   const guidance = checkInGuidance(vm);
@@ -199,7 +190,6 @@ export function GuestCheckInForm({ vm }: { vm: GuestDashboardVm }) {
   );
 }
 
-/** The moment check-in went: a green check, the guest's name, and when, with confetti once. */
 export function GuestYoureIn({ session }: { session: PrismGuestSession }) {
   const sentAt = session.checkInSentAt ? formatPortalTime(session.checkInSentAt, "") : "";
   const name = firstName(session.checkInName);
@@ -227,13 +217,11 @@ function clockText(seconds: number): string {
 
 type Segment = NonNullable<ReturnType<typeof programmeMoment>["now"]>;
 
-/** "On now · Ballroom · 7:00 PM – 8:00 PM", or Up next before it starts. */
 function nowLine(now: Segment | undefined): string {
   if (!now) return "Up next";
   return [`On now${now.location ? ` · ${now.location}` : ""}`, `${formatPortalTime(now.plannedStartAt, "")} – ${formatPortalTime(now.plannedEndAt, "")}`].join(" · ");
 }
 
-/** What follows the segment on now, or when the next one starts and where. */
 function FollowingLine({ now, next }: { now: Segment | undefined; next: Segment | undefined }) {
   if (!next) return null;
   if (now) return <p className="text-sm text-ink-foreground/75">Next at {formatPortalTime(next.plannedStartAt, "")} · {next.title}</p>;
@@ -250,10 +238,6 @@ function TimeLeft({ secondsRemaining }: { secondsRemaining: number | undefined }
   );
 }
 
-/**
- * What is on now, the same dark live card coordinators see: the segment, how far through it is, the time left, and
- * what follows. Under it the day as the shared bar track. Nothing shows until PMCM publishes a programme.
- */
 export function GuestWhatsOn({ programme }: { programme: PrismGuestProgramme | null }) {
   const moment = programmeMoment(programme);
   if (!moment.window.length) return null;
@@ -284,7 +268,6 @@ export function GuestWhatsOn({ programme }: { programme: PrismGuestProgramme | n
 
 const RATING_WORDS = ["", "Not great", "Okay", "Good", "Great night!", "Unforgettable!"];
 
-/** Big stars to tap, one comment, an optional photo or video, the name from check-in, one consent line, and Send. */
 export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
   const [editingName, setEditingName] = useState(!vm.feedbackGuestName);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -339,7 +322,6 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
   );
 }
 
-/** After sending: thanks by name, what happens to it, and a quiet way to withdraw. */
 export function GuestFeedbackThanks({ vm }: { vm: GuestDashboardVm }) {
   const name = firstName(vm.feedbackGuestName) ?? firstName(vm.session?.checkInName);
   return (
@@ -356,7 +338,6 @@ export function GuestFeedbackThanks({ vm }: { vm: GuestDashboardVm }) {
   );
 }
 
-/** Once feedback has closed: thanks, and the games still open. */
 export function GuestEventEnded() {
   return (
     <p className="flex items-center gap-2 text-[15px] text-muted-foreground"><CheckCircle2 className="size-5 text-success" aria-hidden />This event has ended. Thank you for coming.</p>

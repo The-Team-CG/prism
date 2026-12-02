@@ -25,7 +25,6 @@ function fixture(overrides = {}) {
   };
 }
 
-/** Applies planned statements to fixture rows the way the database would, so the second run sees converted rows. */
 function applyToRows(data, statements) {
   const next = structuredClone(data);
   for (const { text, values } of statements) {

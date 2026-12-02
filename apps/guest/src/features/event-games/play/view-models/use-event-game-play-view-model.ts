@@ -12,7 +12,6 @@ import {
   submitEventGameParticipantAction,
 } from "../use-cases/event-game-participant";
 
-/** How often a guest in a live game checks for the host's moves: often enough to see a new question while it is open. */
 const LIVE_GAME_REFRESH_MS = 5_000;
 
 export function useEventGamePlayViewModel(sessionId: string) {
@@ -46,7 +45,6 @@ export function useEventGamePlayViewModel(sessionId: string) {
   }, [sessionId]);
 
   const shouldPoll = isActiveMultiplayerSession(state);
-  // The host moves the game on (starts it, opens the next question, pauses); guests follow within a few seconds.
   const refreshNow = useBackgroundRefresh({ enabled: shouldPoll, refresh, intervalMs: LIVE_GAME_REFRESH_MS });
 
   useEffect(() => {

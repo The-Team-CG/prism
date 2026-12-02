@@ -20,7 +20,6 @@ import type {
   SubmitClientOcularVisitInput,
 } from "@prism/types";
 
-/** What the signed-in client does on their own events, and the public inquiry draft and edit links. */
 export interface EventOpsClientPortalContract {
   clientPortal: {
     closeout(eventId: string): Promise<PrismClientCloseoutWorkspace>;
@@ -34,7 +33,6 @@ export interface EventOpsClientPortalContract {
     submitOcularVisit(eventId: string, input: SubmitClientOcularVisitInput): Promise<PrismClientOcularVisit>;
     submitBriefing(eventId: string, input: SubmitBriefingInput): Promise<PrismBriefing>;
     createFloorplanPreference(eventId: string, input: CreateFloorPlanPreferenceInput): Promise<PrismFloorPlanDraft>;
-    /** A submitted or approved floorplan snapshot as the API returns it; the editor maps it to its own project shape. */
     floorplanSnapshot<TSnapshot = unknown>(eventId: string, draftId: string, type: PrismClientFloorplanSnapshotType): Promise<TSnapshot>;
     sharedFloorplans(): Promise<PrismClientSharedFloorplanEntry[]>;
     saveInquiryDraft(draftToken: string, input: SaveInquiryDraftInput): Promise<PrismInquiryDraft>;

@@ -9,10 +9,6 @@ import { useEventGamePinJoinViewModel } from "../view-models/use-event-game-pin-
 
 const SLOT = "h-14 w-10 rounded-xl border-0 bg-white text-2xl font-bold text-ink shadow-[0_4px_0_rgba(0,0,0,0.3)] first:rounded-l-xl last:rounded-r-xl data-[active=true]:z-10 data-[active=true]:ring-4 data-[active=true]:ring-primary/60 min-[380px]:w-11";
 
-/**
- * The host's game on the big screen, as an ink panel like every live surface: the PIN in six chunky slots and one
- * Join. A game already joined on this phone comes first, so the guest can go straight back to it.
- */
 export function HostGamePinPanel({ expectedEventSlug, className }: { expectedEventSlug?: string; className?: string }) {
   const vm = useEventGamePinJoinViewModel(expectedEventSlug);
 

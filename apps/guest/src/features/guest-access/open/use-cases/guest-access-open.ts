@@ -11,7 +11,6 @@ export async function openGuestEventPass(input: {
 }): Promise<{ session: PrismGuestSession; redirectTo: string }> {
   const guestEvent = await guestAccessRepository.fetchEventPass(input.accessCode);
   const previous = guestAccessRepository.readSession();
-  // Opening the same event again keeps what this device already did with it: a sent check-in, feedback.
   const kept = previous?.id === guestEvent.id
     ? { checkInSentAt: previous.checkInSentAt, checkInName: previous.checkInName, feedbackReceiptId: previous.feedbackReceiptId }
     : {};

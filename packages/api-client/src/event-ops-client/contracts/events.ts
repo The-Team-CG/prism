@@ -71,18 +71,13 @@ export interface EventOpsEventsContract {
     searchArchive(
       filters?: ArchiveSearchFilters,
     ): Promise<PrismArchivedEventSearchHit[]>;
-    /** Every stored object that belongs to an event, whatever record owns it. */
     storageObjects(eventId: string): Promise<PrismStoredObject[]>;
     addenda(
       eventId: string,
     ): Promise<PrismAddendum[]>;
-    /** What a client sees of one event's money: billed, received, refunds, credit held and what is still owed. */
     statementOfAccount(eventId: string, init?: EventOpsReadInit): Promise<PrismStatementOfAccount>;
-    /** The statement of account as a printable PDF. */
     statementOfAccountPdf(eventId: string): Promise<PrismFile>;
-    /** A payment QR image the client's statement shows, for scanning from their own banking app. */
     paymentQrImage(eventId: string, imageId: string): Promise<PrismFile>;
-    /** A receipt for one payment on the statement. */
     paymentReceiptPdf(eventId: string, recordId: string): Promise<PrismFile>;
     freezeExceptions(
       eventId: string,

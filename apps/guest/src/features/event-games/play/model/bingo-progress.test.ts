@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bingoProgress } from "./bingo-progress";
 
-// Row-major 5×5 card, free space in the middle: row 0 is 1..5, row 2 is 11, 12, FREE, 13, 14.
 const card: ReadonlyArray<number | "FREE"> = [
   1, 2, 3, 4, 5,
   6, 7, 8, 9, 10,
@@ -20,7 +19,6 @@ describe("bingoProgress", () => {
   it("spots a called line the guest has not marked, then lets them claim once it is marked", () => {
     expect(bingoProgress(card, [1, 2, 3, 4, 5], [1, 2])).toEqual({ kind: "unmarked-win" });
     expect(bingoProgress(card, [1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toEqual({ kind: "claimable" });
-    // The free space completes the middle row.
     expect(bingoProgress(card, [11, 12, 13, 14], [11, 12, 13, 14])).toEqual({ kind: "claimable" });
   });
 

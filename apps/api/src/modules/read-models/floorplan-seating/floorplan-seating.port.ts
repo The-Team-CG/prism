@@ -3,7 +3,6 @@ import type { TableEligibilityGuest } from '@prism/types';
 
 export const FLOORPLAN_SEATING_FACTS = Symbol.for('prism.readModels.floorplanSeatingFacts');
 
-/** A roster guest a scene may seat, with the name a converted legacy plan matches its own guests by. */
 export type FloorplanSeatingGuest = TableEligibilityGuest & { name: string };
 
 /** What a floor plan scene is checked against when it is saved: who may be seated, and who may hold a zone. */
