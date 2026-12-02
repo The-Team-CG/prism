@@ -9,6 +9,7 @@ export function createAuthClient(
   const authOptions: EventOpsClientOptions = {
     baseUrl: options.baseUrl,
     getAuthToken: options.getAuthToken,
+    credentials: options.credentials,
   };
   return {
     auth: {

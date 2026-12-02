@@ -1972,3 +1972,16 @@ describe("createEventOpsClient", () => {
     expect(new PrismApiError(500, "error").status).toBe(500);
   });
 });
+
+describe("auth client credentials", () => {
+  it("sends sign-in requests with the credentials the client was created with, so the API's session cookie is kept", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ data: { kind: "two_factor_setup_required", token: "t" } }), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createEventOpsClient({ baseUrl: "http://api.test", credentials: "include" }).auth.login({ email: "ops@xperto.test", password: "secret" });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.credentials).toBe("include");
+    vi.unstubAllGlobals();
+  });
+});
