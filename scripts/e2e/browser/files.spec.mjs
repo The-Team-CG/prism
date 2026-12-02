@@ -3,7 +3,7 @@ import { projectDevice } from './browser-devices.mjs';
 import { api, freshEvent, origins, persona } from './helpers.mjs';
 import { closeAll, samplePdf, signedInClient } from './journey-fixtures.mjs';
 
-const requirement = { key: 'browser_venue_permit', label: 'Venue permit' };
+const requirement = { label: 'Browser venue permit' };
 
 async function uploadForRequirement(page, buttonName, file) {
   const chooser = page.waitForEvent('filechooser');
@@ -18,7 +18,7 @@ async function reviewInLibrary(page, eventId, fileName, decide) {
   await decide(page.getByRole('dialog'));
 }
 
-const status = async eventId => (await api('GET', `/events/${eventId}/file-requirements`)).items.find(item => item.key === requirement.key);
+const status = async eventId => (await api('GET', `/events/${eventId}/file-requirements`)).items.find(item => item.label === requirement.label);
 
 test('PMCM asks the client for a file, rejects the first upload with a reason, and approves the replacement', async ({ browser }, info) => {
   test.setTimeout(5 * 60_000);
@@ -31,12 +31,11 @@ test('PMCM asks the client for a file, rejects the first upload with a reason, a
     await test.step('PMCM adds a client-owned requirement', async () => {
       await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/files`);
       await pmcm.page.getByRole('tab', { name: 'Requirements', exact: true }).click();
-      await pmcm.page.getByRole('button', { name: 'Add requirement', exact: true }).click();
-      await pmcm.page.getByLabel('Key', { exact: true }).fill(requirement.key);
-      await pmcm.page.getByLabel('Label', { exact: true }).fill(requirement.label);
-      await pmcm.page.getByRole('combobox', { name: 'Owner' }).click();
+      await pmcm.page.getByRole('button', { name: 'Ask for a file', exact: true }).click();
+      await pmcm.page.getByLabel('File', { exact: true }).fill(requirement.label);
+      await pmcm.page.getByRole('combobox', { name: 'Who sends it' }).click();
       await pmcm.page.getByRole('option', { name: /client/i }).first().click();
-      await pmcm.page.getByRole('button', { name: 'Add requirement', exact: true }).click();
+      await pmcm.page.getByRole('button', { name: 'Ask for this file', exact: true }).click();
       await expect.poll(async () => (await status(event.eventId))?.ownerRole).toBe('client');
     });
 

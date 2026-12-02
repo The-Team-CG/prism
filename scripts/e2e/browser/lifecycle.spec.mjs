@@ -3,7 +3,7 @@ import { projectDevice } from './browser-devices.mjs';
 import { api, origins, password, inbox, mailLink, persona, privacyIfNeeded, fillStable, usePasswordSignIn, usePasswordActivation } from './helpers.mjs';
 import { submitPublicInquiry } from './inquiry-actions.mjs';
 import { oneTableScene } from '../floorplan-fixture.mjs';
-import { openBooking } from './journey-fixtures.mjs';
+import { ensurePaymentDetails, openBooking } from './journey-fixtures.mjs';
 
 test('client, PMCM, supplier, coordinator and guest complete an event lifecycle', async ({ browser, page: client }, info) => {
   test.setTimeout(12 * 60_000);
@@ -52,8 +52,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
 
     await test.step('Client submits the briefing; requests a proposal revision; PMCM issues a new version for approval', async () => {
       await client.goto(`${origins.client}/dashboard/events/${eventId}/overview`);
-      await client.waitForLoadState('networkidle');
-      await expect(client.getByRole('heading', { name: 'Event details', exact: true })).toBeVisible();
+      await expect(client.getByRole('heading', { name: inquiry.eventName, exact: true }).first()).toBeVisible();
       await expect(client.getByRole('heading', { name: 'Something went wrong.', exact: true })).toHaveCount(0);
       await client.goto(`${origins.client}/dashboard/events/${eventId}/briefing`);
       await client.getByLabel(/^Venue preference/).fill('Browser acceptance venue');
@@ -83,7 +82,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await changes.getByLabel('Venue', { exact: true }).check();
       await changes.getByLabel('Tell PMCM what to change', { exact: true }).fill('Please clarify the venue package before approval.');
       await changes.getByRole('button', { name: 'Send change request', exact: true }).click();
-      await expect(client.getByText("Your change request is with PMCM. They'll send a new version for you to review.", { exact: true })).toBeVisible();
+      await expect(client.getByText(/PMCM will send a new version for you to review/)).toBeVisible();
       await pmcm.page.goto(path('briefing'));
       await pmcm.page.getByRole('tab', { name: 'Proposal', exact: true }).click();
       const revisedProposal = pmcm.page.locator('section').filter({ has: pmcm.page.getByRole('heading', { name: 'Commercial proposal', exact: true }) });
@@ -97,22 +96,8 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await revisedProposal.getByRole('button', { name: 'Issue to client', exact: true }).click();
       await revisedProposal.getByRole('button', { name: 'Confirm and issue', exact: true }).click();
       await expect(revisedProposal.getByRole('status')).toContainText('Version 2 is issued');
-      // The client's proposal package includes billing, and a client only sees a statement once PMCM sends it.
-      await pmcm.page.goto(path('billing'));
-      await pmcm.page.getByRole('tab', { name: /^Billing sources/ }).click();
-      const billing = pmcm.page.getByRole('region', { name: 'Billing sources', exact: true });
-      await billing.getByLabel('Amount (PHP)', { exact: true }).fill('105000');
-      await billing.getByLabel('Proposal evidence', { exact: true }).click();
-      await pmcm.page.getByRole('option').filter({ hasNotText: 'Select a proposal document' }).first().click();
-      const sourceCreation = pmcm.page.waitForResponse(response => response.url().endsWith(`/events/${eventId}/billing-source`) && response.request().method() === 'POST');
-      await billing.getByRole('button', { name: 'Create billing source', exact: true }).click();
-      const createdSource = await sourceCreation;
-      expect(createdSource.ok(), `Billing source creation returned HTTP ${createdSource.status()}.`).toBe(true);
-      await billing.getByRole('button', { name: 'Approve source', exact: true }).click();
-      await billing.getByRole('button', { name: 'Generate statement', exact: true }).click();
-      await pmcm.page.getByRole('tab', { name: /^Statements & payments/ }).click();
-      await pmcm.page.getByRole('button', { name: 'Send to client', exact: true }).first().click();
-      await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements.some(statement => Boolean(statement.sentAt))).toBe(true);
+      await ensurePaymentDetails();
+      await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements).toHaveLength(0);
       await client.goto(`${origins.client}/dashboard/events/${eventId}/proposal`);
       // Approving is confirmed in a dialog that says what approving does.
       await client.getByRole('button', { name: 'Approve proposal', exact: true }).click();
@@ -120,21 +105,31 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await expect(client.getByText('Approved', { exact: true }).first()).toBeVisible();
     });
 
-    await test.step('After the approved proposal, PMCM prepares the conforme from the briefing; client signs; PMCM countersigns to open the full portal', async () => {
-      await pmcm.page.goto(`${origins.event}/dashboard/inquiries`);
-      await pmcm.page.getByRole('tab', { name: /^Waiting for conforme/ }).click();
-      await pmcm.page.getByRole('article', { name: `Onboarding ${inquiry.eventName}`, exact: true }).getByRole('button', { name: 'Upload signed conforme', exact: true }).click();
-      const modal = pmcm.page.getByRole('dialog', { name: 'Upload signed conforme', exact: true });
-      await modal.getByRole('button', { name: 'Prepare in-app conforme', exact: true }).click();
-      await expect(modal.getByText('Status: awaiting client', { exact: true })).toBeVisible();
-      await client.goto(`${origins.client}/conforme`);
-      await client.getByRole('checkbox').check();
-      await client.getByRole('button', { name: 'Acknowledge conforme', exact: true }).click();
-      await expect(client.getByText('Your acknowledgment is recorded. The workspace will open after PMCM countersigns.', { exact: true })).toBeVisible();
-      await modal.getByRole('button', { name: 'Refresh signing status', exact: true }).click();
-      await modal.getByRole('checkbox', { name: 'I reviewed this exact version and approve the in-app record.' }).check();
-      await modal.getByRole('button', { name: 'Countersign and activate', exact: true }).click();
-      await expect(modal.getByText('Both acknowledgments are recorded; the client workspace is active.', { exact: true })).toBeVisible();
+    await test.step('PMCM signs the conforme from the approved proposal; the client signs to open the full portal', async () => {
+      await pmcm.page.goto(path('overview'));
+      await pmcm.page.getByRole('button', { name: 'Prepare conforme', exact: true }).click();
+      const modal = pmcm.page.getByRole('dialog', { name: 'Conforme', exact: true });
+      await modal.getByLabel('Your title').fill('Operations Director');
+      await modal.getByRole('button', { name: 'Type', exact: true }).click();
+      await modal.getByLabel('Your signature: type your name').fill('PMCM Test Approver');
+      await modal.getByRole('button', { name: 'Sign and send to the client', exact: true }).click();
+      await expect(modal.getByText(/waits for their signature/)).toBeVisible();
+      await client.goto(`${origins.client}/dashboard/events/${eventId}/conforme`);
+      await client.getByLabel('Representative', { exact: true }).fill('Browser Client Representative');
+      await client.getByLabel('Designation', { exact: true }).fill('Event Lead');
+      await client.getByLabel('Company address', { exact: true }).fill('Manila');
+      await client.getByRole('button', { name: 'Type', exact: true }).click();
+      await client.getByLabel('Signature: type your name', { exact: true }).fill('Browser Client Representative');
+      const sign = client.getByRole('button', { name: 'Sign the conforme', exact: true });
+      await sign.click();
+      await expect(sign).toHaveCount(0);
+      await expect(client.getByText('What we agreed', { exact: true })).toBeVisible();
+      // The signed conforme issues the statement from the approved proposal.
+      await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements).toHaveLength(1);
+      await pmcm.page.goto(path('billing'));
+      await pmcm.page.getByRole('tab', { name: /^Statements & payments/ }).click();
+      await pmcm.page.getByRole('button', { name: 'Send to client', exact: true }).click();
+      await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements[0]?.sentAt).toBeTruthy();
     });
 
     await test.step('Supplier applies; PMCM reviews the application and the supplier activates its account', async () => {
@@ -199,17 +194,16 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await pmcm.page.getByLabel('Quote deadline', { exact: true }).fill(quoteDeadline);
       await expect(pmcm.page.getByLabel('Quote deadline', { exact: true })).toHaveValue(quoteDeadline);
       const request = pmcm.page.waitForResponse(response => response.url().endsWith(`/events/${eventId}/quote-requests`) && response.request().method() === 'POST');
-      await pmcm.page.getByRole('button', { name: 'Send Requests', exact: true }).click();
+      await pmcm.page.getByRole('button', { name: 'Send requests', exact: true }).click();
       const requests = await (await request).json();
-      const token = (Array.isArray(requests) ? requests : requests.data)[0].accessToken;
-      const mail = await inbox(supplierEmail, token);
-      const context = await browser.newContext(device); contexts.push(context);
-      const supplier = await context.newPage();
-      await supplier.goto(mailLink(mail, '/quote-requests/', origins.supplier));
-      await supplier.getByLabel('Quote amount (PHP)', { exact: true }).fill('50000');
-      await supplier.getByLabel('Inclusions, one per line').fill('Registration equipment\nOn-site support');
-      await supplier.getByRole('button', { name: 'Send quote to PMCM', exact: true }).click();
-      await expect(supplier.getByRole('status')).toContainText('Your quote has been sent');
+      const requestId = (Array.isArray(requests) ? requests : requests.data)[0].id;
+      const mail = await inbox(supplierEmail, `supplier-work-${requestId}`);
+      await supplierActor.page.goto(mailLink(mail, '/dashboard/requests', origins.supplier));
+      const quote = supplierActor.page.getByRole('dialog');
+      await quote.getByLabel('Quote amount in pesos').fill('50000');
+      await quote.getByLabel('Inclusions, one per line').fill('Registration equipment\nOn-site support');
+      await quote.getByRole('button', { name: 'Send quote to PMCM', exact: true }).click();
+      await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).supplierQuotes.find(item => item.requestId === requestId)?.amount).toBe(50000);
       await pmcm.page.reload();
       await pmcm.page.getByRole('tab', { name: /^Services/ }).click();
       await pmcm.page.getByRole('button', { name: 'Select supplier', exact: true }).click();
@@ -258,12 +252,12 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
 
     await test.step('Supplier reports arrival/readiness, coordinator logs a task, and guest checks in', async () => {
       await supplierActor.page.reload();
-      const booking = await openBooking(supplierActor.page, inquiry.eventName);
+      const booking = supplierActor.page.getByRole('main');
       await booking.getByRole('button', { name: /^Arrived/ }).click();
       await booking.getByRole('button', { name: /^Set up and ready/ }).click();
       await coordinator.page.goto(`${origins.event}/coordinator?event=${eventId}&view=tasks`);
       // Log a task opens its form in a panel, which closes once the task is saved.
-      await coordinator.page.getByRole('button', { name: 'Log a task', exact: true }).click();
+      await coordinator.page.getByRole('button', { name: 'Add a task', exact: true }).click();
       const logTask = coordinator.page.getByRole('dialog', { name: 'Log a task' });
       await logTask.getByLabel('Task title (required)', { exact: true }).fill('Browser lifecycle venue sweep');
       await logTask.getByLabel('Assigned role (required)', { exact: true }).click();

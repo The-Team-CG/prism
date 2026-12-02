@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -181,6 +182,14 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
     if (app === 'guest') {
       const live = await api('GET', '/events/evt_uat_live_261024');
       expect(live, 'Guest page coverage requires a live event').toBeTruthy();
+      const sourceKey = randomUUID();
+      const guestName = `Page coverage ${sourceKey}`;
+      await api('POST', `/guest/events/${live.id}/roster/import`, {
+        source: 'csv', rows: [{ sourceKey, guestName, email: `coverage-${sourceKey}@example.test` }],
+      });
+      const passes = await api('POST', `/guest/events/${live.id}/qr-passes`);
+      fixture.passToken = passes.find(pass => pass.guestName === guestName)?.token;
+      expect(fixture.passToken, 'Guest page coverage requires a personal pass').toBeTruthy();
       const lobby = await api('POST', `/events/${live.id}/game-lobby`);
       fixture.guestLobbySlug = lobby.eventSlug;
       await page.goto(`${origins.guest}/open`);
@@ -194,6 +203,7 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
       fixture.gameSessionId = new URL(page.url()).pathname.split('/').at(-1);
     }
     const cases = pageCoverageCases(app, fixture);
+    const safePath = path => fixture.passToken ? path.replaceAll(fixture.passToken, 'personal-pass') : path;
     console.log(`Page coverage ${info.project.name}: checking ${cases.length} ${app} routes`);
     for (const [order, item] of cases.entries()) {
       const errors = [];
@@ -216,6 +226,9 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         await expect(page.locator('main')).toBeVisible();
         await expect.poll(async () => (await page.locator('main').innerText()).trim().length).toBeGreaterThan(20);
         await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        if (item.state === 'legacy-quote-redirect') await expect(page).toHaveURL(`${origins.supplier}/dashboard/requests`);
+        if (item.state === 'personal-pass') await expect(page.getByText('Scanner not working? Show the code')).toBeVisible();
+        if (item.state === 'invalid-pass-link') await expect(page.getByRole('link', { name: 'Open with your event code' })).toBeVisible();
         const text = await page.locator('main').innerText();
         if (response?.status() >= 400) throw new Error(`Document HTTP ${response.status()}`);
         if (/Application error|Internal Server Error|This page could not be found|A client-side exception has occurred/i.test(text)) throw new Error('Page displayed a route or application failure');
@@ -246,16 +259,16 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
           tapSignature = 'guest';
           phoneChecks.push({ path: item.path, navigation: 'not-applicable', compared: 0, missingDestinations: [], overflow: null });
         }
-        await screenshot(page, info.project.name, app, item.path, false, order + 1);
+        await screenshot(page, info.project.name, app, safePath(item.path), false, order + 1);
         if (tapSignature !== null) {
           // Each distinct bar (the portal's, one inside an event) is tapped through once, from the first page showing it.
           tappedBars.add(tapSignature);
           phoneChecks.at(-1).tapped = await tapPhoneBar(page, app, `${origins[app]}${item.path}`);
         }
-        records.push({ app, template: item.template, path: item.path, expectedState: item.state, result: 'passed' });
+        records.push({ app, template: item.template, path: safePath(item.path), expectedState: item.state, result: 'passed' });
       } catch (error) {
-        await screenshot(page, info.project.name, app, item.path, true, order + 1);
-        const failure = { app, template: item.template, path: item.path, error: error.message };
+        await screenshot(page, info.project.name, app, safePath(item.path), true, order + 1);
+        const failure = { app, template: item.template, path: safePath(item.path), error: safePath(error.message) };
         records.push({ ...failure, result: 'failed' });
         failures.push(failure);
         console.log(`Page coverage ${info.project.name}: failed ${app} ${item.template}: ${failure.error.slice(0, 200)}`);
@@ -271,8 +284,10 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         await page.goto(`${origins.event}/dashboard/suppliers?q=${encodeURIComponent(supplierPrefix)}`);
         const rows = page.getByTestId('supplier-card');
         await expect(rows).toHaveCount(25);
-        const names = () => rows.evaluateAll(cards => cards.map(card => card.querySelector('button')?.textContent?.trim() ?? ''));
+        const names = () => rows.getByRole('link').allTextContents();
         const firstPage = await names();
+        expect(firstPage).toHaveLength(25);
+        expect(firstPage.every(name => name.includes(supplierPrefix))).toBe(true);
         await page.getByRole('button', { name: 'Next', exact: true }).click();
         await expect(rows).toHaveCount(1);
         const [lastRow] = await names();
@@ -307,13 +322,12 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         console.log(`Page coverage ${info.project.name}: supplier pagination failed: ${error.message.slice(0, 200)}`);
       }
     }
-    assertPageCoverageComplete(cases.map(item => ({ ...item, path: item.path })), records);
+    assertPageCoverageComplete(cases.map(item => ({ ...item, path: safePath(item.path) })), records);
   } finally {
     saveReport();
     await actor.context.close();
+    await info.attach('page coverage', { path: report, contentType: 'application/json' });
   }
-  saveReport();
-  await info.attach('page coverage', { path: report, contentType: 'application/json' });
   if (info.project.name !== 'desktop' && app !== 'guest') {
     console.log(overflowPages.length
       ? `${info.project.name} horizontal overflow (${overflowPages.length} pages): ${overflowPages.map(item => `${item.path} (${item.scrollWidth}px > ${item.viewportWidth}px${item.culprits[0] ? `, widest: ${item.culprits[0]}` : ""})`).join('; ')}`

@@ -216,6 +216,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Browser acceptance again exercises current role workflows and registered links. Pull requests run the browser suite across four isolated shards to return results sooner.
+
 - Client Files list an issued proposal once, under its record's name ("Proposal v1 - …") with its PDF to download, instead of the record without a download in some events and a bare "proposal-v1.pdf" in others. What PMCM sent is read from every event's full file list rather than a capped name search.
 - Event cards and headers in the client portal, and PMCM's event overview, show the venue from the client's briefing instead of "Venue to be confirmed" (`PrismEvent.venue` is now filled by the event, client workspace and billing reads).
 - The client's briefing page and PMCM's Planning & decisions show the confirmed date, program time and styling budget instead of "Not confirmed yet" and "Not set"; the client workspace and PMCM's event reads returned only a summary of the briefing.

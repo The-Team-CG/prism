@@ -70,10 +70,13 @@ test('a booked supplier delivers its contract, schedule and creative work, and c
 
     await test.step('supplier confirms it received the payout; PMCM sees the confirmation', async () => {
       await supplier.page.goto(`${origins.supplier}/dashboard/payments`);
-      await expect(supplier.page.getByRole('button', { name: 'I received this' }).first()).toBeVisible();
+      const payout = supplier.page.getByRole('region', { name: 'Payments by booking' })
+        .getByRole('listitem').filter({ hasText: event.eventName });
+      const confirmPayout = payout.getByRole('button', { name: 'Confirm ₱30,000', exact: true });
+      await expect(confirmPayout).toBeVisible();
       // A long event name once pushed the payout card past a phone's width and hid this action under the next card.
       expect(await fitsViewport(supplier.page)).toBe(true);
-      await supplier.page.getByRole('button', { name: 'I received this' }).first().click();
+      await confirmPayout.click();
       const confirm = supplier.page.getByRole('dialog', { name: 'I received this payment' });
       await confirm.getByRole('button', { name: 'Confirm received', exact: true }).click();
       await expect(confirm).toBeHidden();

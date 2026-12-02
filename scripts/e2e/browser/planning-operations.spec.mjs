@@ -127,8 +127,8 @@ test('PMCM postpones an event, client and supplier see the new date, and plan sy
 
       await supplier.page.goto(`${origins.supplier}/dashboard/bookings`);
       const booking = await openBooking(supplier.page, event.eventName);
-      await expect(booking.getByText(formatPortalDate(newDate), { exact: true })).toBeVisible();
-      await expect(booking.getByText('Selected by PMCM', { exact: true })).toBeVisible();
+      await expect(booking.getByText(formatPortalDate(newDate), { exact: false })).toBeVisible();
+      await expect(booking.getByRole('listitem').filter({ hasText: 'Confirm assignment' })).toContainText('Confirmed');
       await expect(booking.getByRole('button', { name: 'Confirm assignment', exact: true })).toHaveCount(0);
     });
 

@@ -25,10 +25,10 @@ test('after the event ends a guest sends feedback and the client a testimonial; 
     await expect(guest).toHaveURL(/\/dashboard/);
     await guest.getByPlaceholder('Your name').fill(guestName);
     await guest.getByRole('radio', { name: '5 stars' }).check({ force: true });
-    await guest.getByPlaceholder('Tell us about your experience').fill('Registration was quick and the program ran on time.');
-    await guest.getByRole('checkbox', { name: /I consent to PMCM saving my name, rating, comment/ }).check();
+    await guest.getByLabel('What stood out?').fill('Registration was quick and the program ran on time.');
+    await guest.getByRole('checkbox', { name: /PMCM may keep my rating, comment and photo for review/ }).check();
     await guest.getByRole('button', { name: 'Send feedback' }).click();
-    await expect(guest.getByText('Feedback sent. PMCM will review it before sharing.')).toBeVisible();
+    await expect(guest.getByText('Your feedback is with PMCM. Nothing is published without their review.')).toBeVisible();
 
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/closure`);
     await pmcm.page.getByRole('tab', { name: /^Feedback/ }).click();
@@ -44,9 +44,9 @@ test('after the event ends a guest sends feedback and the client a testimonial; 
       await client.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).click();
       const sheet = client.page.getByRole('dialog', { name: 'More' });
       await expect(sheet).toBeVisible();
-      await sheet.getByRole('link', { name: 'Closeout & feedback' }).click();
+      await sheet.getByRole('link', { name: 'Feedback', exact: true }).click();
     } else {
-      await client.page.getByRole('link', { name: 'Closeout & feedback' }).first().click();
+      await client.page.getByRole('link', { name: 'Feedback', exact: true }).first().click();
     }
     await expect(client.page).toHaveURL(new RegExp(`/dashboard/events/${event.eventId}/summary$`));
     const feedback = client.page.getByRole('region', { name: 'Your feedback' });

@@ -122,17 +122,13 @@ export const samplePdf = {
   buffer: Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'),
 };
 
-/** Each supplier booking is a card; its title opens the booking's checklist in a side panel named after the event. */
+/** A supplier booking card links to the event's dedicated booking page. */
 export async function openBooking(page, eventName) {
-  const panel = page.getByRole('dialog', { name: eventName });
-  const title = page.getByRole('link', { name: eventName, exact: true }).first();
-  // After a reload the page reopens the booking its address names; while that panel is open the cards behind it are
-  // hidden from the accessibility tree, so wait for whichever appears and open the card only when the panel did not.
-  await expect(panel.or(title)).toBeVisible();
-  await panel.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => undefined);
-  if (!(await panel.isVisible())) await title.click();
-  await expect(panel).toBeVisible();
-  return panel;
+  await page.getByRole('link', { name: eventName, exact: true }).click();
+  const main = page.getByRole('main');
+  await expect(page).toHaveURL(/\/dashboard\/bookings\/[^/]+$/);
+  await expect(main.getByRole('heading', { name: 'Your booking', exact: true })).toBeVisible();
+  return main;
 }
 
 /** PMCM opens a conversation on the event with the participant whose email is given. */

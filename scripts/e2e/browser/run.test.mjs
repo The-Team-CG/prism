@@ -31,6 +31,10 @@ test('comparison jobs run complete desktop and mobile projects for each mode and
     }
   }
   assert.deepEqual(browserJobMatrix().include.map(job => job.project), ['desktop', 'mobile']);
+  assert.ok(matrix.every(job => job.shard === null));
+  assert.deepEqual(browserJobMatrix({ shardPullRequest: true }).include.map(({ project, shard }) => [project, shard]),
+    [['desktop', 1], ['desktop', 2], ['mobile', 1], ['mobile', 2]]);
+  assert.throws(() => browserJobMatrix({ server: 'compare', shardPullRequest: true }), /one production sample/);
   assert.equal(matrix[0].server, 'development');
   assert.equal(matrix[4].server, 'production');
   for (const input of [{ server: 'invalid' }, { repetitions: 0 }, { repetitions: 6 }, { repetitions: 1.5 }]) assert.throws(() => browserJobMatrix(input), /supported browser mode/);

@@ -66,8 +66,7 @@ test('guest and coordinator walk-ins reach PMCM Registration for verification an
       await guest.getByLabel('Your name', { exact: true }).fill(onlineName);
       await guest.getByRole('checkbox', { name: /PMCM may record my name/ }).check();
       await guest.getByRole('button', { name: 'Check me in', exact: true }).click();
-      await expect(guest.getByRole('heading', { name: /^You're in/ })).toBeVisible();
-      await expect(guest.getByRole('status', { name: 'Check-in' })).toContainText('Registration confirms arrivals at the door.');
+      await expect(guest.getByRole('heading', { name: "You're in, Nora!", exact: true })).toBeVisible();
     });
 
     await test.step('the coordinator sees the pending guest and flags a second walk-in for PMCM', async () => {

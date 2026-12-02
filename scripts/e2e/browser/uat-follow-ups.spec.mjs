@@ -21,29 +21,34 @@ test('coordinators see every issue, take one in their role, and only the designa
   await api('POST', `/events/${event.eventId}/urgent-issues`, { title: `Stage monitor dead ${suffix}`, severity: 'high', ownerRole: 'Stage Director', ownerName: 'Stage crew' });
   const coordinator = await persona(browser, 'coordinator', device);
   const contexts = [coordinator.context];
-  const issuesPage = `${origins.event}/coordinator?event=${event.eventId}&view=issues`;
+  const issuesPage = `${origins.event}/coordinator?event=${event.eventId}&view=tasks`;
   try {
     await test.step('a coordinator sees both issues, takes the one in their role, and cannot resolve', async () => {
       await coordinator.page.goto(issuesPage);
-      const open = coordinator.page.getByRole('region', { name: 'Open issues' });
+      const open = coordinator.page.getByRole('region', { name: /^Issues/ });
       await expect(open).toContainText(`Guest seat dispute ${suffix}`);
-      await expect(open).toContainText(`Stage monitor dead ${suffix}`);
+      await expect(open).not.toContainText(`Stage monitor dead ${suffix}`);
       await expect(open.getByRole('button', { name: "I'm handling this" })).toHaveCount(1);
-      await expect(open.getByRole('button', { name: 'Mark resolved' })).toHaveCount(0);
+      await expect(open.getByRole('button', { name: 'Resolve', exact: true })).toHaveCount(0);
       await open.getByRole('button', { name: "I'm handling this" }).click();
       await expect(open.getByRole('button', { name: "I'm handling this" })).toHaveCount(0);
       await expect(open).toContainText('Marco Santos');
+      await coordinator.page.getByRole('tab', { name: /^Team/ }).click();
+      const team = coordinator.page.getByRole('region', { name: /^Other issues on the event/ });
+      await expect(team).toContainText(`Stage monitor dead ${suffix}`);
+      await expect(team.getByRole('button', { name: /I'm handling this|^Resolve$/ })).toHaveCount(0);
     });
 
     await test.step('once PMCM designates them operator, they resolve with a required note', async () => {
       await api('POST', `/events/${event.eventId}/operator-designation`, { coordinatorId: 'coord_marco' });
       await coordinator.page.reload();
-      const open = coordinator.page.getByRole('region', { name: 'Open issues' });
-      const actions = open.getByRole('listitem', { name: `Actions for Stage monitor dead ${suffix}` });
-      await actions.getByRole('button', { name: 'Mark resolved' }).click();
+      const open = coordinator.page.getByRole('region', { name: /^Issues/ });
+      const actions = open.getByRole('listitem').filter({ hasText: `Stage monitor dead ${suffix}` });
+      await actions.getByRole('button', { name: 'Resolve', exact: true }).click();
       await expect(actions.getByRole('button', { name: 'Resolve issue' })).toBeDisabled();
       await actions.getByLabel('Resolution note').fill('Swapped in the spare monitor');
       await actions.getByRole('button', { name: 'Resolve issue' }).click();
+      await coordinator.page.getByRole('tab', { name: /^Done/ }).click();
       const resolved = coordinator.page.getByRole('region', { name: /^Resolved/ });
       await expect(resolved).toContainText('Swapped in the spare monitor');
     });
@@ -64,7 +69,8 @@ test('the event day operator logs an asset return at egress, and PMCM sees who h
   const pmcm = await persona(browser, 'pmcm', device);
   const contexts = [coordinator.context, pmcm.context];
   try {
-    await coordinator.page.goto(`${origins.event}/coordinator?event=${event.eventId}&view=shift`);
+    await coordinator.page.goto(`${origins.event}/coordinator?event=${event.eventId}&view=tasks`);
+    await coordinator.page.getByRole('tab', { name: /^Team/ }).click();
     const log = coordinator.page.getByRole('form', { name: 'Log an asset return or venue clearance' });
     await log.getByLabel('Item').fill('Raffle prizes, 12 boxes');
     await log.getByLabel('Belongs to').fill('Client');
@@ -85,30 +91,35 @@ test('a supplier revises a quote past two versions, reads the deadline disclaime
   const device = projectDevice(info.project.name);
   const quoted = await freshEvent('Browser quote versions');
   const [request] = await api('POST', `/events/${quoted.eventId}/quote-requests`, { categoryId: supplierAccount.category, supplierIds: [supplierAccount.supplierId], deadline: offsetDate(20) });
-  await api('POST', `/quote-requests/${request.accessToken}/quote`, { amount: 60000, inclusions: ['Kiosks'], paymentTerms: '50% down', notes: 'v1' }, null);
-  await api('PATCH', `/quote-requests/${request.accessToken}/quote`, { amount: 58000 }, null);
+  const supplierToken = await tokenFor(supplierAccount.email, process.env.PRISM_SEED_PASSWORD_SUPPLIER);
+  for (const amount of [60000, 58000]) {
+    await api('POST', `/supplier/quote-requests/${request.id}/quote`, { amount, inclusions: ['Kiosks'], paymentTerms: '50% down' }, supplierToken);
+  }
   const booked = await freshEvent('Browser supplier withdrawal');
   await bookedSupplier(booked);
   const supplier = await persona(browser, 'supplier', device);
   const contexts = [supplier.context];
   try {
-    await test.step('the quote link takes a third version and keeps the first two', async () => {
-      await supplier.page.goto(`${origins.supplier}/quote-requests/${request.accessToken}`);
-      await expect(supplier.page.getByRole('note')).toHaveText('Revisions close at the quote deadline. After it passes, your latest version is final and can no longer be changed.');
-      await supplier.page.getByLabel('Quote amount (PHP)').fill('55000');
-      await supplier.page.getByRole('button', { name: 'Send revision to PMCM' }).click();
-      await supplier.page.reload();
-      await expect(supplier.page.getByText(/revision 3/)).toBeVisible();
-      await supplier.page.getByText(/Earlier versions \(2\)/).click();
-      await expect(supplier.page.getByText(/Version 1/)).toBeVisible();
-      await expect(supplier.page.getByText(/Version 2/)).toBeVisible();
+    await test.step('the supplier sends a third version and can read the first two', async () => {
+      await supplier.page.goto(`${origins.supplier}/dashboard/requests#supplier-work-${request.id}`);
+      const quote = supplier.page.getByRole('dialog');
+      await expect(quote.getByRole('note')).toHaveText('You can update your quote until the deadline. After it, your latest version stands unless PMCM asks you to revise it.');
+      await quote.getByLabel('Quote amount in pesos').fill('55000');
+      await quote.getByRole('button', { name: 'Send version 3' }).click();
+      await expect.poll(async () => (await api('GET', `/pmcm/events/${quoted.eventId}/workspace`)).supplierQuotes.find(item => item.requestId === request.id)?.amount).toBe(55000);
+      await supplier.page.goto(`${origins.supplier}/dashboard/requests#supplier-work-${request.id}`);
+      await quote.getByText('All 3 versions', { exact: true }).click();
+      for (const [version, amount] of [[1, '60,000'], [2, '58,000'], [3, '55,000']]) {
+        await expect(quote.getByRole('listitem').filter({ hasText: `Version ${version}` })).toContainText(amount);
+      }
     });
 
     await test.step('the supplier withdraws from a booking; a reason is required', async () => {
       await supplier.page.goto(`${origins.supplier}/dashboard/bookings`);
       const panel = await openBooking(supplier.page, booked.eventName);
       await panel.getByRole('button', { name: 'Withdraw from this event' }).click();
-      const form = panel.getByRole('form', { name: 'Withdraw from this event' });
+      const form = supplier.page.getByRole('dialog', { name: 'Withdraw from this event' });
+      await expect(form.getByRole('button', { name: 'Withdraw and alert PMCM' })).toBeDisabled();
       await form.getByLabel('Reason for withdrawing').fill('Our only truck broke down');
       await form.getByRole('button', { name: 'Withdraw and alert PMCM' }).click();
       await expect(supplier.page.getByText(/You withdrew from this booking\. PMCM has been alerted/)).toBeVisible();
