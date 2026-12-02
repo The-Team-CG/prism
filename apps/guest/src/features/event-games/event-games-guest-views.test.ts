@@ -49,7 +49,8 @@ describe("guest event-game views", () => {
     expect(markup).not.toContain("type=\"file\"");
   });
 
-  it("shows only public Independent game summaries and does not ask for a PIN or profile", () => {
+  it("shows the public games to play on your own beside the host's PIN, without asking for a profile", () => {
+    viewModels.join.mockReturnValue({ pin: "", status: "idle", error: null, currentSession: null, canSubmit: false, busy: false, updatePin: vi.fn(), submit: vi.fn(), clearSavedSession: vi.fn() });
     viewModels.lobby.mockReturnValue({
       lobby: {
         eventId: "event-a",
@@ -76,10 +77,10 @@ describe("guest event-game views", () => {
     expect(markup).toContain("#312E81");
     expect(markup).toContain("#0F766E");
     expect(markup).toContain("Word Scramble");
-    expect(markup).not.toMatch(/<input[^>]*(?:name|id)=\"pin\"/i);
+    expect(markup).toContain("Game PIN");
     expect(markup).not.toContain("Your name");
     expect(markup).not.toContain("Upload a photo");
-    expect(markup).toContain("does not verify who you are or which device you use");
+    expect(markup).toContain("You play as Guest 1234");
   });
 
   it("keeps the answer and the room's tally hidden while a guest is locked in, then shows how they did", () => {

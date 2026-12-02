@@ -10,6 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The guest games lobby leads with "Let's play": a tile for each game to play on your own, with the first Play filled, and the host's game in an ink panel with chunky PIN slots and Join. The guest's game name is a chip that explains itself. The PIN page uses the same panel.
 - The guest pass is redesigned around where the guest is in the event:
   - **Before the day:** an invitation with the event name large, a ticket with when and where, a days, hours and minutes countdown to the doors, Directions and Add to calendar, and the event's own games as tiles with Play beside it. The host's PIN game sits in an ink row.
   - **Check-in:** shaped like the sign-in pages, with the dithered art and "Welcome to …", one name field, one consent line with a Privacy link, and one button.
