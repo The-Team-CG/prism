@@ -58,7 +58,7 @@ export function EventGamePlayView({ sessionId }: { sessionId: string }) {
     >
       {vm.error ? <p role="alert" className="rounded-2xl bg-danger/20 px-4 py-3 text-sm font-semibold text-white">{vm.error}</p> : null}
       <GamePrompt state={gameState} />
-      <GameSessionContent vm={vm} state={gameState} secondsRemaining={secondsRemaining} />
+      <GameSessionContent vm={vm} state={gameState} secondsRemaining={secondsRemaining} moreGamesHref={closeHref} />
     </GamePlayFrame>
   );
 }
@@ -139,14 +139,14 @@ function showsPhaseStatus(state: PrismGamePublicState, phase: GuestGamePhase): b
 }
 
 /** One screen per moment of the round: get ready, answer, wait, see how you did, then the standings. */
-function GameSessionContent({ vm, state, secondsRemaining }: { vm: PlayViewModel; state: PrismGamePublicState; secondsRemaining: number | null }) {
+function GameSessionContent({ vm, state, secondsRemaining, moreGamesHref }: { vm: PlayViewModel; state: PrismGamePublicState; secondsRemaining: number | null; moreGamesHref: string }) {
   const phase = guestGamePhase(state, secondsRemaining);
   const rank = ownStanding(state)?.rank ?? null;
   const movement = useRankMovement(state.currentRound?.key, rank);
   return (
     <section aria-labelledby="event-game-title" className="grid gap-4 [&>details]:justify-self-center">
       {phase === "waiting" ? <WaitingPanel alias={vm.participantAlias} /> : null}
-      {phase === "finished" ? <FinishedPanel state={state} scored={isScoredGame(state.game.kind)} /> : null}
+      {phase === "finished" ? <FinishedPanel state={state} scored={isScoredGame(state.game.kind)} moreGamesHref={moreGamesHref} /> : null}
       {phase === "reveal" ? <RevealBanner state={state} standing={{ rank, movement }} /> : null}
       {showsControls(phase) ? (
         <ActiveGameControls
@@ -160,7 +160,7 @@ function GameSessionContent({ vm, state, secondsRemaining }: { vm: PlayViewModel
         />
       ) : null}
       {showsPhaseStatus(state, phase) ? <PhaseStatus phase={phase} paused={state.status === "paused"} scored={isScoredGame(state.game.kind)} /> : null}
-      {showsStandings(state, phase) ? <StandingsPanel state={state} title={phase === "finished" ? "Final standings" : "Standings"} /> : null}
+      {showsStandings(state, phase) ? <StandingsPanel state={state} title={phase === "finished" ? "Where everyone finished" : "Standings"} /> : null}
       <GameIdentityHelp alias={vm.participantAlias} onLeave={vm.exitGames} onInk />
     </section>
   );

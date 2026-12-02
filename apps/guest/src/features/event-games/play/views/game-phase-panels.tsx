@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PrismGamePublicState } from "@prism/types";
-import { ArrowDown, ArrowUp, CheckCircle2, Clock3, Flame, Hourglass, Trophy, Tv, XCircle } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Clock3, Crown, Flame, Hourglass, Trophy, Tv, XCircle } from "lucide-react";
+import { cn } from "@/app/components/ui/utils";
 import { ConfettiBurst, GameStandings, useCountUp } from "@prism/ui/event-games";
 import type { GuestGamePhase } from "../model/guest-game-phase";
 
@@ -129,28 +130,71 @@ export function ownStanding(state: PrismGamePublicState) {
   return state.leaderboard?.find((entry) => entry.label === state.participant.participantAlias) ?? null;
 }
 
+function ordinal(rank: number): string {
+  const tail = rank % 100 >= 11 && rank % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[rank % 10] ?? "th";
+  return `${rank}${tail}`;
+}
+
+const STEP_STYLE: Record<number, string> = { 1: "h-36 bg-white/[0.18]", 2: "h-28 bg-white/[0.12]", 3: "h-20 bg-white/[0.08]" };
+const AVATAR_STYLE: Record<number, string> = { 1: "bg-[#f5b800] size-14", 2: "bg-[#40a0d0] size-12", 3: "bg-[#1c7a70] size-12" };
+
+/** The top three on steps, second and third either side of the winner; the guest's own step is ringed. */
+function Podium({ entries, own }: { entries: NonNullable<PrismGamePublicState["leaderboard"]>; own: string }) {
+  const top = [2, 1, 3].map((place) => entries.find((entry) => entry.rank === place)).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  if (top.length < 2) return null;
+  return (
+    <ol aria-label="Podium" className="grid grid-cols-3 items-end gap-2 sm:gap-4">
+      {top.map((entry) => (
+        <li key={`${entry.rank}-${entry.label}`} className="grid justify-items-center gap-2 text-center">
+          <span aria-hidden className={cn("grid place-items-center rounded-full border-4 border-white text-lg font-bold text-white shadow-lg", AVATAR_STYLE[entry.rank] ?? "size-12 bg-white/20", entry.label === own && "ring-4 ring-[#f5cf55]")}>
+            {entry.rank === 1 ? <Crown className="size-6" /> : entry.label.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="w-full truncate text-sm font-bold">{entry.label === own ? "You" : entry.label}</span>
+          <span className="text-xs font-semibold tabular-nums text-white/70">{entry.score}</span>
+          <span className={cn("grid w-full place-items-start justify-center rounded-t-2xl pt-2 font-heading text-4xl font-semibold", STEP_STYLE[entry.rank] ?? "h-16 bg-white/5")}>{entry.rank}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function FinalScore({ state, rank }: { state: PrismGamePublicState; rank: number | null }) {
   const score = useCountUp(state.participant.score ?? 0, 1200);
   const players = state.leaderboard?.length ?? 0;
   return (
-    <>
-      <p className="text-5xl font-black tabular-nums text-[#f2b134]" aria-label={`${state.participant.score ?? 0} points`}>{score}</p>
-      <p className="text-lg">
-        points{rank !== null ? <>, finishing <strong>#{rank}</strong>{players > 1 ? ` of ${players}` : ""}</> : null}
-      </p>
-    </>
+    <p className="text-lg font-semibold text-white/85" aria-label={`${state.participant.score ?? 0} points${rank !== null ? `, ${ordinal(rank)}${players > 1 ? ` of ${players}` : ""}` : ""}`}>
+      <span className="tabular-nums text-[#f5b800]">{score}</span> points{rank !== null ? <> · {ordinal(rank)}{players > 1 ? ` of ${players}` : ""}</> : null}
+    </p>
   );
 }
 
-export function FinishedPanel({ state, scored }: { state: PrismGamePublicState; scored: boolean }) {
+function finishedTitle(cancelled: boolean, rank: number | null, scored: boolean): string {
+  if (cancelled) return "This game has ended";
+  if (rank === 1) return "You won!";
+  if (rank !== null && rank <= 3) return "On the podium!";
+  return scored ? "Nice one!" : "Thanks for playing!";
+}
+
+/**
+ * The end of a game: a headline, the score counted up with your place, the podium for a shared game, and the way back
+ * to the event's games. Confetti for a podium finish.
+ */
+export function FinishedPanel({ state, scored, moreGamesHref }: { state: PrismGamePublicState; scored: boolean; moreGamesHref: string }) {
   const rank = ownStanding(state)?.rank ?? null;
   const cancelled = state.status === "cancelled";
+  const leaderboard = state.leaderboard ?? [];
   return (
-    <section className="relative grid place-items-center gap-1 rounded-3xl bg-[var(--prism-ink)] px-6 py-8 text-center text-white shadow-sm" role="status">
+    <section className="relative grid gap-6 py-4 text-center" role="status">
       {rank !== null && rank <= 3 && !cancelled ? <ConfettiBurst /> : null}
-      <Trophy className="size-12 text-[#f2b134]" aria-hidden="true" />
-      <p className="font-heading text-2xl font-bold">{cancelled ? "This game has ended" : rank === 1 ? "You won!" : "That’s a wrap!"}</p>
-      {scored && !cancelled ? <FinalScore state={state} rank={rank} /> : <p className="text-sm text-white/80">Thanks for playing.</p>}
+      <div className="grid justify-items-center gap-2">
+        {leaderboard.length < 2 ? <Trophy className="size-14 text-[#f5b800]" aria-hidden="true" /> : null}
+        <p className="font-heading text-[40px] font-semibold leading-none tracking-tight">{finishedTitle(cancelled, rank, scored)}</p>
+        {scored && !cancelled ? <FinalScore state={state} rank={rank} /> : null}
+      </div>
+      {!cancelled ? <Podium entries={leaderboard} own={state.participant.participantAlias} /> : null}
+      <a href={moreGamesHref} className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-semibold text-primary-foreground shadow-[0_5px_0_#6e0f3d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60">
+        More games
+      </a>
     </section>
   );
 }

@@ -584,4 +584,29 @@ describe("guest event-game views", () => {
     expect(markup).toContain("Approved response");
     expect(markup).not.toContain("pending response");
   });
+
+  it("ends a shared game with the podium, the guest's score and place, and a way back to the event's games", () => {
+    viewModels.play.mockReturnValue({
+      state: {
+        sessionId: "session-end", game: { title: "Live Trivia", kind: "live-trivia" }, status: "completed",
+        startedAt: "2026-10-17T10:00:00.000Z", currentRound: null, currentPrompt: null,
+        participant: { participantAlias: "Guest 1234", hasSubmitted: true, score: 640 },
+        leaderboard: [
+          { rank: 1, label: "Kuya Ben", score: 820 },
+          { rank: 2, label: "Guest 1234", score: 640 },
+          { rank: 3, label: "Aira", score: 610 },
+        ],
+        aggregateResults: [],
+      },
+      status: "ready", actionBusy: false, mediaUrl: null, comparisonMediaUrl: null, mediaError: null,
+      participantAlias: "Guest 1234", error: null, refresh: vi.fn(), exitGames: vi.fn(), submitAction: vi.fn(),
+    });
+    render(createElement(EventGamePlayView, { sessionId: "session-end" }));
+
+    expect(screen.getByText("On the podium!")).toBeTruthy();
+    expect(screen.getByLabelText("640 points, 2nd of 3")).toBeTruthy();
+    const podium = screen.getByRole("list", { name: "Podium" });
+    expect([...podium.querySelectorAll("li")].map((step) => step.textContent)).toEqual([expect.stringMatching(/You640/), expect.stringMatching(/Kuya Ben820/), expect.stringMatching(/Aira610/)]);
+    expect(screen.getByRole("link", { name: "More games" }).getAttribute("href")).toBe("/games/join");
+  });
 });
