@@ -9,7 +9,6 @@ export const CALENDAR_VIEWS: ReadonlyArray<{ id: CalendarViewId; label: string; 
   { id: "agenda", label: "Agenda", shortcut: "A" },
 ];
 
-/** The agenda lists this many days from the anchor date. */
 export const AGENDA_DAYS = 30;
 export const DEFAULT_ITEM_MINUTES = 60;
 
@@ -21,13 +20,11 @@ export function addDays(dateKey: string, days: number): string {
   return keyOf(utcOf(dateKey) + days * DAY_MS);
 }
 
-/** Sunday-first week containing the date. */
 export function weekDateKeys(dateKey: string): string[] {
   const sunday = addDays(dateKey, -new Date(utcOf(dateKey)).getUTCDay());
   return Array.from({ length: 7 }, (_, index) => addDays(sunday, index));
 }
 
-/** Whole weeks covering the month, including the neighbouring days that fill the first and last row. */
 export function monthWeeks(calendarMonth: CalendarMonth): string[][] {
   const first = toDateKey(calendarMonth.year, calendarMonth.month, 1);
   const last = toDateKey(calendarMonth.year, calendarMonth.month, new Date(Date.UTC(calendarMonth.year, calendarMonth.month + 1, 0)).getUTCDate());
@@ -48,7 +45,6 @@ export function shiftAnchor(view: CalendarViewId, anchor: string, direction: 1 |
 
 const shortMonth = (dateKey: string) => new Intl.DateTimeFormat("en-PH", { month: "short", timeZone: "UTC" }).format(new Date(utcOf(dateKey)));
 
-/** Compact heading for the actual visible dates, including both years when the range crosses New Year. */
 export function periodTitle(view: CalendarViewId, anchor: string): string {
   if (view === "month") return monthLabel(monthOfDateKey(anchor));
   if (view === "day") return new Intl.DateTimeFormat("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(utcOf(anchor)));
@@ -64,7 +60,6 @@ export function periodTitle(view: CalendarViewId, anchor: string): string {
 
 export type VisibleRange = { from: string; to: string };
 
-/** The first and last date the view puts on screen, including the neighbouring days a month grid shows. */
 export function visibleRange(view: CalendarViewId, anchor: string): VisibleRange {
   if (view === "month") {
     const weeks = monthWeeks(monthOfDateKey(anchor));
@@ -83,7 +78,6 @@ export function minutesOf(time: string): number {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
-/** "9:30" style times as the calendar writes them: 10am, 2:30pm. */
 export function clockLabel(time: string): string {
   const total = minutesOf(time);
   const hours24 = Math.floor(total / 60) % 24;
@@ -96,10 +90,6 @@ export function clockLabel(time: string): string {
 export type TimedSpan = { id: string; start: number; end: number };
 export type SpanPlacement = { column: number; columns: number };
 
-/**
- * Places overlapping time spans side by side. Spans that overlap (directly or through a chain) share
- * the columns of their group, so each block gets an equal slice of the day column's width.
- */
 export function layoutOverlaps(spans: TimedSpan[]): Map<string, SpanPlacement> {
   const sorted = [...spans].sort((a, b) => a.start - b.start || a.end - b.end);
   const placements = new Map<string, SpanPlacement>();

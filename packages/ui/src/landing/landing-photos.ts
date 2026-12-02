@@ -1,7 +1,3 @@
-/**
- * PMCM's own event photographs, from the events on pmcmevents.com, sized for the landing pages' bubbles and tiles.
- * Each `new URL` stays a literal so the bundler copies the file.
- */
 export const LANDING_PHOTOS = {
   launchCrowd: new URL("../../assets/landing/launch-crowd.webp", import.meta.url).toString(),
   galaGroup: new URL("../../assets/landing/gala-group.webp", import.meta.url).toString(),

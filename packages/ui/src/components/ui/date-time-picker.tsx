@@ -8,7 +8,6 @@ import { cn } from "../../utils";
 import { Calendar } from "./calendar";
 import { timeOptions } from "./time-picker";
 
-/** Same wire format as `<input type="datetime-local">`, so callers can swap without changing state or payloads. */
 const VALUE_FORMAT = "yyyy-MM-dd'T'HH:mm";
 const DATE_FORMAT = "yyyy-MM-dd";
 const MINUTE_STEP_DEFAULT = 15;
@@ -16,10 +15,8 @@ const MINUTE_STEP_DEFAULT = 15;
 type DateTimePickerProps = {
   value: string;
   onValueChange: (value: string) => void;
-  /** Earliest/latest allowed moment, as `yyyy-MM-ddTHH:mm` or a date. */
   min?: string;
   max?: string;
-  /** Minutes between time options. */
   minuteStep?: number;
   id?: string;
   name?: string;
@@ -41,7 +38,6 @@ function withinBounds(candidate: string, min?: string, max?: string) {
   return (!min || candidate >= min.slice(0, candidate.length)) && (!max || candidate <= max.slice(0, candidate.length));
 }
 
-/** The time list beside the calendar; times outside min/max are disabled for the chosen day. */
 function TimeColumn({
   times,
   dateKey,
@@ -124,7 +120,6 @@ export function DateTimePicker({
   const times = React.useMemo(() => {
     const options = timeOptions(minuteStep);
     const current = selected ? format(selected, "HH:mm") : null;
-    // Keep an off-step saved time (e.g. 09:07) selectable instead of silently snapping it.
     if (current && !options.some((option) => option.value === current)) {
       options.push({ value: current, label: format(selected!, "h:mm a") });
       options.sort((left, right) => left.value.localeCompare(right.value));
@@ -165,12 +160,10 @@ export function DateTimePicker({
   return (
     <div className={cn("relative w-full", className)}>
       {name ? <input type="hidden" name={name} value={value} /> : null}
-      {/* Keeps native required-field validation working on the button-driven picker. */}
       {required ? <input tabIndex={-1} aria-hidden className="pointer-events-none absolute inset-0 opacity-0" required value={value} onChange={() => undefined} /> : null}
       <Popover.Root
         open={open}
         onOpenChange={(next) => {
-          // With nothing chosen, open on the current month rather than the month the page loaded in.
           if (next && !selected) setMonth(new Date());
           setOpen(next);
         }}

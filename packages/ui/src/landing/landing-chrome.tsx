@@ -18,7 +18,6 @@ const ACCENT: Record<LandingPortal, [string, string]> = {
   event: ["var(--prism-ink)", "var(--prism-tint)"],
 };
 
-/** A portal's public landing page: the four share one design, coloured by the portal's own accent. */
 export function LandingPage({ portal, children }: { portal: LandingPortal; children: ReactNode }) {
   const [accent, soft] = ACCENT[portal];
   const style = { "--landing-accent": accent, "--landing-accent-soft": soft, "--landing-accent-on": "#fff" } as CSSProperties;
@@ -58,7 +57,6 @@ export function LandingBrand({ onInk = false }: { onInk?: boolean }) {
   );
 }
 
-/** The floating bar: the brand, the page's sections, Sign in and the page's main action. */
 export function LandingNav({ links, signIn, primary }: { links: LandingLink[]; signIn?: LandingLink; primary: LandingLink }) {
   return (
     <header className="fixed inset-x-0 top-2.5 z-30 flex justify-center px-4 md:top-[18px]">
@@ -78,7 +76,6 @@ export function LandingNav({ links, signIn, primary }: { links: LandingLink[]; s
   );
 }
 
-/** A round event photograph that drifts slowly; `className` places and sizes it. */
 export function LandingBubble({ photo, className }: { photo: LandingPhoto; className?: string }) {
   return (
     <span aria-hidden className={cn("absolute z-[4] overflow-hidden rounded-full border-[3px] border-white/85 shadow-[0_30px_60px_-30px_rgba(23,18,22,.5)] animate-prism-drift motion-reduce:animate-none", className)}>

@@ -7,7 +7,6 @@ import {
   PreviewPhone, PreviewRow, PreviewStats, PreviewTag, PreviewTitle, PreviewWindow, usePreviewTick,
 } from "./preview-parts";
 
-/* Pictures of the guest pass and of Event Command for their landing pages. The event, names and figures are samples. */
 
 export function GuestPassPreview() {
   return (
@@ -58,7 +57,6 @@ export function CheckInPreview() {
   );
 }
 
-/** The last PIN digit is typed, then cleared, so the slots look live. */
 export function PinPreview() {
   const typed = usePreviewTick(1600) % 2 === 1;
   const slots = ["4", "8", "2", "", "1", "9", typed ? "6" : ""];
@@ -100,7 +98,6 @@ const INBOX = [
 ] as const;
 const STAFF_NAV: Parameters<typeof PreviewWindow>[0]["nav"] = [[Inbox, "Inbox"], [CalendarDays, "Events"], [Users, "Clients"], [Truck, "Suppliers"], [Wallet, "Finance"]];
 
-/** A new item lands at the top of the inbox every few seconds. */
 export function InboxPreview() {
   const arrived = usePreviewTick(3500);
   const fresh = Array.from({ length: Math.min(arrived, 4) }, (_, index) => {

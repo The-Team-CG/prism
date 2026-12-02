@@ -8,14 +8,8 @@ import { isZeroFigure } from "./figures";
 import { portalHref } from "./portal-path";
 import { cn } from "./utils";
 
-/**
- * The work list every portal shares (the PMCM Inbox, the client home, the supplier's Today): aligned rows with an
- * area icon, a two-line body, a due/status column and one action, and a group row for several of the same kind.
- * Colour marks only what needs the reader; everything else stays grey.
- */
 export type PrismListTone = "urgent" | "attention" | "done" | "neutral";
 
-/** A link the portal renders: its router's Link for in-app pages, or a plain anchor. */
 export type PrismListLink = ComponentType<{ href: string; className?: string; onClick?: () => void; children: ReactNode }>;
 
 const PlainLink: PrismListLink = ({ href, className, onClick, children }) => <a href={portalHref(href)} className={className} onClick={onClick}>{children}</a>;
@@ -61,11 +55,9 @@ function RowTitle({ title, href, onOpen, link: Link }: { title: string; href?: s
   return <span className="truncate">{title}</span>;
 }
 
-/** The status column: the figure, and under it (beside it on a phone) what the figure means. */
 function RowStatus({ status, detail, title, tone }: { status?: ReactNode; detail?: ReactNode; title?: string; tone: PrismListTone }) {
   return (
     <div title={title} className={cn("col-start-2 text-xs tabular-nums sm:col-start-auto sm:text-sm", STATUS[tone])}>
-      {/* On a phone the figure and what it means read as one line; in the column they stack. */}
       <p className="whitespace-nowrap">
         {status}
         {detail ? <span className="ml-1 text-xs font-normal text-muted-foreground sm:hidden">{detail}</span> : null}
@@ -75,20 +67,11 @@ function RowStatus({ status, detail, title, tone }: { status?: ReactNode; detail
   );
 }
 
-/** What opening the row does: a text link, or the screen's one filled button. */
 function RowAction({ label, primary }: { label: string; primary: boolean }) {
   if (primary) return <span className="mt-1 rounded-md bg-primary px-3 py-2 font-semibold text-primary-foreground sm:mt-0">{label}</span>;
   return <>{label}<ChevronRight className="size-4" aria-hidden /></>;
 }
 
-/**
- * One aligned row. The title is the row's link (the whole row is clickable); `status` sits in a fixed column so
- * rows line up, coloured by `statusTone` (the row's tone by default), and `action` names what opening the row does.
- *
- * A `decision` row is something the reader must decide: it keeps the same grid but is tinted, and can carry a
- * `detail` line (what changed) and a `statusDetail` under the status (what the figure means). `primary` draws the
- * action as the screen's one filled button; the row stays a single link either way.
- */
 export function PrismListRow({
   icon,
   tone = "neutral",
@@ -113,15 +96,12 @@ export function PrismListRow({
   tone?: PrismListTone;
   title: string;
   meta?: ReactNode;
-  /** The full detail when `meta` is cut short. */
   metaTitle?: string;
-  /** A second line under `meta` that is never cut short, such as what changed in a version. */
   detail?: ReactNode;
   tag?: string;
   status?: ReactNode;
   statusTone?: PrismListTone;
   statusTitle?: string;
-  /** A small line under `status` that says what its figure is. */
   statusDetail?: ReactNode;
   action?: string;
   href?: string;
@@ -162,7 +142,6 @@ export function PrismListRow({
   );
 }
 
-/** Several rows of the same kind as one row that opens to show them: "3 × Quote request open". */
 export function PrismListCluster({ icon, tone = "neutral", title, meta, tag, testId, children }: {
   icon: LucideIcon;
   tone?: PrismListTone;
@@ -170,7 +149,6 @@ export function PrismListCluster({ icon, tone = "neutral", title, meta, tag, tes
   meta?: ReactNode;
   tag?: string;
   testId?: string;
-  /** The rows inside, as `PrismListRow`s. */
   children: ReactNode;
 }) {
   return (
@@ -197,7 +175,6 @@ export function PrismListCluster({ icon, tone = "neutral", title, meta, tag, tes
   );
 }
 
-/** A titled card holding rows. */
 export function PrismListSection({ id, title, count, description, action, children }: {
   id: string;
   title: string;
@@ -225,10 +202,8 @@ export function PrismListSection({ id, title, count, description, action, childr
   );
 }
 
-/** `empty` marks a figure with nothing to report (a zero, "none yet"), so the strip shows it faded. */
 export type PrismListFigure = { label: string; value: ReactNode; detail?: string; tone?: PrismListTone; href?: string; empty?: boolean };
 
-/** A row of figures above a list, each optionally a link. */
 export function PrismFigureStrip({ figures, label, link: Link = PlainLink }: { figures: PrismListFigure[]; label: string; link?: PrismListLink }) {
   if (figures.length === 0) return null;
   const columns = figures.length >= 4 ? "sm:grid-cols-4" : figures.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
@@ -254,7 +229,6 @@ export function PrismFigureStrip({ figures, label, link: Link = PlainLink }: { f
   );
 }
 
-/** Nothing here yet: one compact card holding the message and, when there is one, the way forward. */
 export function PrismListEmpty({ icon, title, description, action }: { icon: LucideIcon; title: string; description: string; action?: ReactNode }) {
   return (
     <Card className="px-5 py-5">

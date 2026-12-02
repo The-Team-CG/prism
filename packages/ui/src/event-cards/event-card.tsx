@@ -6,12 +6,10 @@ import { portalHref } from "../portal-path";
 import { cn } from "../utils";
 import { dateTileParts, eventCountdown, stagePosition, type CountdownTone } from "./event-card-model";
 
-/** A link the portal renders: its router's Link for in-app pages, or a plain anchor. */
 export type CardLink = ComponentType<{ href: string; className?: string; children: ReactNode }>;
 
 const PlainLink: CardLink = ({ href, className, children }) => <a href={portalHref(href)} className={className}>{children}</a>;
 
-/** The event day as a calendar leaf: month, day, weekday. `raised` lifts it onto the edge of a cover picture. */
 export function DateTile({ date, muted = false, raised = false }: { date: string; muted?: boolean; raised?: boolean }) {
   const parts = dateTileParts(date);
   if (!parts) return <span aria-hidden className={cn("size-13 shrink-0 rounded-xl bg-muted", raised && "relative -mt-10 ring-4 ring-card")} />;
@@ -32,7 +30,6 @@ const COUNTDOWN_TONE: Record<CountdownTone, string> = {
   past: "bg-muted text-muted-foreground",
 };
 
-/** "in 7 days", "Today", "3 days ago", coloured by how close it is. */
 export function CountdownPill({ date, todayKey, label }: { date: string; todayKey: string; label?: string }) {
   const countdown = eventCountdown(date, todayKey);
   if (!countdown && !label) return null;
@@ -43,8 +40,7 @@ export function CountdownPill({ date, todayKey, label }: { date: string; todayKe
   );
 }
 
-/** Where the event is in its life, inquiry to closure, as six segments with the current one named. */
-export function StageTrack({ stage, label, onInk = false }: { stage: PrismLifecycleStage; label?: string; /** Drawn on a dark hero panel. */ onInk?: boolean }) {
+export function StageTrack({ stage, label, onInk = false }: { stage: PrismLifecycleStage; label?: string; onInk?: boolean }) {
   const position = stagePosition(stage);
   const ahead = onInk ? "bg-ink-foreground/20" : "bg-muted";
   return (
@@ -63,10 +59,6 @@ export function StageTrack({ stage, label, onInk = false }: { stage: PrismLifecy
 }
 
 export type AttentionSeverity = "critical" | "warning" | "attention" | "info";
-/**
- * One thing waiting on an event: what it is, optionally which one ("XPERTO Registration, due Nov 3"), and how long
- * it has waited or when it is due ("waiting 6 days", "overdue 2 days"). `late` marks an age worth chasing.
- */
 export type AttentionLine = { id: string; severity: AttentionSeverity; text: string; detail?: string; href?: string; age?: string; late?: boolean };
 
 const SEVERITY_LOOK: Record<AttentionSeverity, { icon: LucideIcon; tone: string }> = {
@@ -76,7 +68,6 @@ const SEVERITY_LOOK: Record<AttentionSeverity, { icon: LucideIcon; tone: string 
   info: { icon: CircleDot, tone: "bg-muted text-muted-foreground" },
 };
 
-/** What is waiting on an event, most urgent first. Each line opens the work when it has somewhere to go. */
 export function AttentionList({ lines, more = 0, link: Link = PlainLink }: { lines: AttentionLine[]; more?: number; link?: CardLink }) {
   if (lines.length === 0) return null;
   return (
@@ -103,8 +94,7 @@ export function AttentionList({ lines, more = 0, link: Link = PlainLink }: { lin
   );
 }
 
-/** Steps done out of all, as segments with a caption: "1 of 4 steps", and the step that is next. */
-export function StepProgress({ done, total, current, onInk = false }: { done: number; total: number; current?: string; /** Drawn on a dark hero panel. */ onInk?: boolean }) {
+export function StepProgress({ done, total, current, onInk = false }: { done: number; total: number; current?: string; onInk?: boolean }) {
   if (total <= 0) return null;
   return (
     <div>
@@ -119,7 +109,6 @@ export function StepProgress({ done, total, current, onInk = false }: { done: nu
   );
 }
 
-/** Money in and still to come for one event: verified, being checked, and the rest. */
 export function MoneyBar({ billed, paid, checking = 0, verb = "paid" }: { billed: number; paid: number; checking?: number; verb?: string }) {
   if (billed <= 0) return <span className="text-xs text-muted-foreground">No billing yet</span>;
   const verified = Math.max(0, paid - checking);
@@ -135,10 +124,6 @@ export function MoneyBar({ billed, paid, checking = 0, verb = "paid" }: { billed
   );
 }
 
-/**
- * One event as a card: a red edge when something is waiting on the reader. The title link covers the whole card;
- * links and buttons inside it sit above that cover.
- */
 export function EventCard({ urgent = false, compact = false, cover, className, children }: { urgent?: boolean; compact?: boolean; cover?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <article className={cn(
@@ -153,7 +138,6 @@ export function EventCard({ urgent = false, compact = false, cover, className, c
   );
 }
 
-/** A plain left click runs the portal's own navigation; a new-tab or modified click is left to the browser. */
 function onPlainClick(onNavigate: () => void) {
   return (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -164,14 +148,9 @@ function onPlainClick(onNavigate: () => void) {
 
 const TITLE_STYLE = "block font-semibold leading-snug text-foreground outline-none after:absolute after:inset-0 focus-visible:underline";
 
-/**
- * The card's heading row: date tile, title (the card's link) with its details, and the countdown. `onNavigate` lets a
- * portal open the event through its own state (it still renders a real link for new tabs).
- */
 export function EventCardHeader({ date, title, titleLabel, href, details, aside, link: Link = PlainLink, onNavigate, muted = false, onCover = false }: {
   date: string;
   title: string;
-  /** What the title link says to a screen reader, when it names an action: "Open files: Gala Night". */
   titleLabel?: string;
   href: string;
   details?: ReactNode;
@@ -179,7 +158,6 @@ export function EventCardHeader({ date, title, titleLabel, href, details, aside,
   link?: CardLink;
   onNavigate?: () => void;
   muted?: boolean;
-  /** The card has a cover picture above: the date tile sits on its lower edge. */
   onCover?: boolean;
 }) {
   return (
@@ -196,12 +174,10 @@ export function EventCardHeader({ date, title, titleLabel, href, details, aside,
   );
 }
 
-/** The card's last row, under a hairline: money, and how to open it. */
 export function EventCardFooter({ children }: { children: ReactNode }) {
   return <div className="flex min-w-0 items-center gap-3 border-t border-border pt-2.5 text-xs">{children}</div>;
 }
 
-/** Cards in a responsive grid: one column on a phone, two or three on wider screens. */
 export function EventCardGrid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">{children}</div>;
 }

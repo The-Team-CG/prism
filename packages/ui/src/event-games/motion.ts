@@ -2,16 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-/** True when the viewer asked their device for less motion; every game animation then jumps to its end. */
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function"
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/**
- * False on the first paint and true just after, so a bar or tile can start from nothing and transition to its
- * value. Static rendering (and reduced motion) gets the final state straight away.
- */
 export function useEntered(): boolean {
   const [entered, setEntered] = useState(() => typeof window === "undefined" || prefersReducedMotion());
   useEffect(() => {
@@ -22,7 +17,6 @@ export function useEntered(): boolean {
   return entered;
 }
 
-/** Counts from 0 up to `target` over `durationMs`, easing out, for points and tallies landing on screen. */
 export function useCountUp(target: number, durationMs = 900): number {
   const [value, setValue] = useState(() => (typeof window === "undefined" || prefersReducedMotion() ? target : 0));
   useEffect(() => {

@@ -94,7 +94,6 @@ function InboxBody({ vm, linkFor }: RowProps) {
   );
 }
 
-/** Settings open in a details panel; the old anchors that pointed at the Viber switch open it too. */
 function SettingsSheet({ actions, open, onOpenChange, extra }: { actions: NotificationPreferencesActions; open: boolean; onOpenChange: (open: boolean) => void; extra?: ReactNode }) {
   return (
     <DetailsPanel icon={Bell} open={open} onOpenChange={onOpenChange} title="Notification settings" description="Where P.R.I.S.M sends your event updates.">
@@ -114,17 +113,10 @@ function HeaderActions({ vm, onSettings }: { vm: NotificationCenterState; onSett
 
 const SETTINGS_ANCHOR = /^#(viber|notification)-settings$/;
 
-/**
- * Notifications for one account, the same on every portal: what is waiting on the reader first, then every notice by
- * day with its event, an unread dot and a link to the item. Channel settings sit in a side panel.
- */
 export function NotificationCenter({ actions, linkFor, onChange, settingsExtra }: {
   actions: NoticeActions & NotificationPreferencesActions;
-  /** Where each notice opens for this portal's role; null for a notice with no page here. */
   linkFor: (notice: Notice) => NoticeLink | null;
-  /** Runs after the reader reads or acknowledges, so a navigation badge can read again. */
   onChange?: () => void;
-  /** Role-specific settings under the channel settings, such as PMCM's end-of-day recap. */
   settingsExtra?: ReactNode;
 }) {
   const vm = useNotificationCenter(actions, onChange);

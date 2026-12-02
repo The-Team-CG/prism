@@ -7,13 +7,7 @@ import { CountdownPill, EventCard, EventCardHeader, StageTrack, type CardLink } 
 import { cn } from "../utils";
 import type { FileDropTarget } from "./file-library";
 
-/**
- * The two levels of Files on every portal, drawn after PMCM's: a start page of event cards that say how many of each
- * event's requested files are in, and, for the chosen event, one Library panel with what needs doing above the
- * filters and table.
- */
 
-/** Requested files for one event: all of them, those still open, and those of the open ones past their due date. */
 export type FileTally = { total: number; open: number; overdue?: number };
 
 function tallyText(tally: FileTally) {
@@ -41,27 +35,19 @@ function FileTallyBar({ tally }: { tally: FileTally }) {
   );
 }
 
-/**
- * One event on a Files start page: the same cover, date and countdown as on Events, its stage when the portal knows
- * it, and how many of the files asked for are in. The title opens that event's library.
- */
 export function FileEventCard({ cover, date, title, titleLabel, href, link, onNavigate, details, todayKey, finished = false, stage, tally, note }: {
   cover: ReactNode;
   date: string | null;
   title: string;
-  /** What the title link says to a screen reader: "Open files: Gala Night". */
   titleLabel?: string;
   href: string;
   link?: CardLink;
   onNavigate?: () => void;
   details?: ReactNode;
   todayKey: string;
-  /** The event is over: no countdown, and the card is drawn quieter. */
   finished?: boolean;
   stage?: PrismLifecycleStage;
-  /** Requested files; null while they load, so nothing is claimed. */
   tally?: FileTally | null;
-  /** One more line, such as how many files are new since the last visit. */
   note?: ReactNode;
 }) {
   return (
@@ -85,16 +71,11 @@ export function FileEventCard({ cover, date, title, titleLabel, href, link, onNa
   );
 }
 
-/**
- * What needs doing before the files: PMCM's files waiting for review, or what PMCM still needs from a client or
- * supplier. An orange box with a count, a hint or bulk action on the right, and one row per item.
- */
 export function FileActionList({ id, title, count, aside, lead, children }: {
   id?: string;
   title: string;
   count: number;
   aside?: ReactNode;
-  /** Before the title, such as a select-all box. */
   lead?: ReactNode;
   children: ReactNode;
 }) {
@@ -112,17 +93,11 @@ export function FileActionList({ id, title, count, aside, lead, children }: {
   );
 }
 
-/**
- * One event's files: a heading with the way to add a file, what needs doing, then the filters and table edge to edge.
- * Files dropped anywhere on the table go to `drop`.
- */
 export function FileLibraryPanel({ title = "Library", description, actions, children, files, footer, drop, dropLabel = "Drop to add to this event" }: {
   title?: string;
   description: ReactNode;
   actions?: ReactNode;
-  /** Notices and what needs doing, above the files. */
   children?: ReactNode;
-  /** The filter bar and the table or its empty line. */
   files: ReactNode;
   footer?: ReactNode;
   drop?: FileDropTarget;
@@ -162,10 +137,6 @@ export function FileLibraryPanel({ title = "Library", description, actions, chil
 
 const EVENT_PARAM = "event";
 
-/**
- * Which event a Files page has open, kept in the address (`?event=<id>`) so Back returns to the cards and a link can
- * open one event's files. Null shows the cards.
- */
 export function useFileEventChoice() {
   const [eventId, setEventId] = useState<string | null>(null);
   useEffect(() => {
@@ -185,12 +156,10 @@ export function useFileEventChoice() {
   return { eventId, choose };
 }
 
-/** The address of one event's files on the current Files page, for a card's link. */
 export function fileEventHref(eventId: string) {
   return `?${EVENT_PARAM}=${encodeURIComponent(eventId)}`;
 }
 
-/** Above an opened event's library: the way back to every event's card, and which event this is. */
 export function FileEventHeading({ title, meta, onBack, backLabel = "All events" }: { title: string; meta?: ReactNode; onBack: () => void; backLabel?: string }) {
   const back = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

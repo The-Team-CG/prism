@@ -1,12 +1,6 @@
-/**
- * The colour and letter each answer position keeps on every screen, so a guest can match the tile on their phone
- * to the one on the room screen at a glance. Colours come from the Prism brand palette and all carry white text.
- */
 export interface GameChoiceTone {
   letter: string;
-  /** Solid fill for the tile. */
   fill: string;
-  /** Ring colour used to mark a guest's own choice. */
   ring: string;
 }
 
@@ -23,7 +17,6 @@ export function gameChoiceTone(index: number): GameChoiceTone {
   return TONES[((index % TONES.length) + TONES.length) % TONES.length]!;
 }
 
-/** Raw colour values for SVG drawing (the prize wheel), in the same order as the tiles. */
 export const GAME_CHOICE_COLOURS: readonly string[] = [
   "var(--prism-magenta)", "var(--prism-info)", "var(--prism-orange-deep)",
   "var(--prism-teal)", "var(--prism-ink-soft)", "var(--prism-magenta-deep)",

@@ -5,11 +5,6 @@ import { cn } from "./utils";
 
 const VERTEX = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }";
 
-/**
- * Slow, domain-warped noise in the colours of the P.R.I.S.M. mark, drawn as 8×8 ordered (Bayer) dither on deep ink.
- * `fade` is (bottom, top): how much the art dims toward that edge, so text laid over it stays readable.
- * `paper` draws the same field on the light page tone instead of ink, for the public pages.
- */
 const FRAGMENT = `
 precision highp float;
 uniform vec2 r; uniform float t; uniform float px; uniform vec2 fade; uniform float paper;
@@ -54,11 +49,6 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return shader;
 }
 
-/**
- * The dithered brand art: behind the access pages on ink, and the sky of the public pages on paper. It animates only
- * while on screen and the tab is visible, holds a single frame for people who prefer reduced motion, and leaves the
- * background showing where WebGL is missing. `cell` is the dither square in CSS pixels.
- */
 export function PrismDither({ fade, tone = "ink", cell = 3, className }: {
   fade: "bottom" | "top" | "none";
   tone?: "ink" | "paper";
@@ -70,7 +60,6 @@ export function PrismDither({ fade, tone = "ink", cell = 3, className }: {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    // A canvas per mount: a context lost on unmount is never handed back to the next mount.
     const canvas = document.createElement("canvas");
     canvas.className = "block size-full";
     const gl = canvas.getContext("webgl", { antialias: false, alpha: false });

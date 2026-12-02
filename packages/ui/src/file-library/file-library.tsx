@@ -10,10 +10,6 @@ import { cn } from "../utils";
 import { fileExpiry, formatFileSize, type FileKind, type FileTone } from "./file-model";
 import { FileActionList } from "./file-library-panel";
 
-/**
- * The file library every portal shares: one table of files (type icon, name, who added it, when, size, status), one
- * filter bar, and one side panel that previews a file with its details and the actions the reader may take.
- */
 
 export const FILE_TONE: Record<FileTone, string> = {
   urgent: "text-danger",
@@ -31,7 +27,6 @@ const KIND: Record<FileKind, { icon: LucideIcon; tone: string }> = {
   other: { icon: File, tone: "bg-muted text-muted-foreground" },
 };
 
-/** A file's type at a glance: PDFs, documents, sheets, images and videos each get their own icon and tint. */
 export function FileKindIcon({ kind, className }: { kind: FileKind; className?: string }) {
   const { icon: Icon, tone } = KIND[kind];
   return (
@@ -41,7 +36,6 @@ export function FileKindIcon({ kind, className }: { kind: FileKind; className?: 
   );
 }
 
-/** A file's status, with when a dated document expires under it once that is close or past. */
 export function FileStatus({ label, tone, expiresAt, title }: { label: string; tone: FileTone; expiresAt?: string | null; title?: string }) {
   const expiry = fileExpiry(expiresAt);
   return (
@@ -54,7 +48,6 @@ export function FileStatus({ label, tone, expiresAt, title }: { label: string; t
 
 export type FileFilterOption<Id extends string> = { id: Id; label: string; count: number };
 
-/** Which files to show, as buttons with counts, and a search box; `children` adds controls beside them. */
 export function FileFilterBar<Id extends string>({ label, filters, value, onChange, query, onQuery, searchLabel, searchPlaceholder = "Search files", children }: {
   label: string;
   filters: ReadonlyArray<FileFilterOption<Id>>;
@@ -103,7 +96,6 @@ function SortHeader({ label, sortKey, sort, onSort }: { label: string; sortKey: 
   );
 }
 
-/** The table's column heads and rows; `sort` makes Name and Added sortable. */
 export function FileTable({ fromLabel = "From", sort, onSort, children }: { fromLabel?: string; sort?: FileSort; onSort?: (key: FileSort["key"]) => void; children: ReactNode }) {
   return (
     <>
@@ -120,14 +112,9 @@ export function FileTable({ fromLabel = "From", sort, onSort, children }: { from
   );
 }
 
-/**
- * One file: clicking its name opens the preview. On a phone the from and status fold under the name; `action` is the
- * download (or another way to the file) at the end of the row.
- */
 export function FileTableRow({ kind, name, detail, isNew = false, from, addedAt, size, status, onOpen, action }: {
   kind: FileKind;
   name: string;
-  /** What the file is for, or where it belongs: "For Venue permit", "UAT Gala · Insurance certificate". */
   detail?: string | null;
   isNew?: boolean;
   from?: string | null;
@@ -161,7 +148,6 @@ export function FileTableRow({ kind, name, detail, isNew = false, from, addedAt,
   );
 }
 
-/** Download as an icon button, spinning while it runs. */
 export function FileDownloadButton({ label, busy = false, disabled = false, onClick }: { label: string; busy?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button
@@ -176,10 +162,8 @@ export function FileDownloadButton({ label, busy = false, disabled = false, onCl
   );
 }
 
-/** A preview in progress, ready to show (a PDF or an image), failed, or not possible for this file. */
 export type FilePreviewState = { status: string; kind?: string; url?: string; message?: string };
 
-/** The file itself when the browser can show it; otherwise its type icon and why it cannot be shown. */
 export function FilePreviewFrame({ state, name, kind, fallback }: { state: FilePreviewState; name: string; kind: FileKind; fallback: string }) {
   if (state.status === "loading") {
     return <div className="grid h-full place-items-center text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin" aria-label="Loading preview" /></div>;
@@ -188,7 +172,6 @@ export function FilePreviewFrame({ state, name, kind, fallback }: { state: FileP
     return state.kind === "pdf" ? (
       <iframe src={`${state.url}#navpanes=0&view=FitH`} title={`Preview of ${name}`} className="h-full w-full rounded-md border border-border bg-background" />
     ) : (
-      // A local object URL, which an image optimiser cannot load.
       <img src={state.url} alt={`Preview of ${name}`} className="mx-auto max-h-full max-w-full rounded-md object-contain" />
     );
   }
@@ -202,7 +185,6 @@ export function FilePreviewFrame({ state, name, kind, fallback }: { state: FileP
   );
 }
 
-/** One line of a file's details: a label and its value. */
 export function FileDetail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-1.5 text-sm">
@@ -212,7 +194,6 @@ export function FileDetail({ label, children }: { label: string; children: React
   );
 }
 
-/** Why PMCM did not accept a file, above its details. */
 export function FileReviewNote({ lead = "PMCM didn't accept this file:", reason }: { lead?: string; reason?: string | null }) {
   if (!reason) return null;
   return (
@@ -222,7 +203,6 @@ export function FileReviewNote({ lead = "PMCM didn't accept this file:", reason 
   );
 }
 
-/** When a dated document stops being valid; editable by whoever may change it, read-only for everyone else. */
 export function FileValidUntil({ fileName, expiresAt, editable, busy, onSave }: {
   fileName: string;
   expiresAt?: string | null;
@@ -246,11 +226,6 @@ export function FileValidUntil({ fileName, expiresAt, editable, busy, onSave }: 
   );
 }
 
-/**
- * A file opened from the library, the same panel on every portal: its name and facts, the file itself when the
- * browser can show it, then `children` (details, versions) and `footer` (the actions). With `onStep`, the arrows and
- * the up and down keys move through the list.
- */
 export function FilePreviewSheet({ open, onClose, kind, name, meta, onStep, canStep = { previous: false, next: false }, tall, frame, footer, children }: {
   open: boolean;
   onClose: () => void;
@@ -259,14 +234,12 @@ export function FilePreviewSheet({ open, onClose, kind, name, meta, onStep, canS
   meta?: string;
   onStep?: (offset: -1 | 1) => void;
   canStep?: { previous: boolean; next: boolean };
-  /** Give the preview most of the panel (a PDF or image the browser can show). */
   tall: boolean;
   frame: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
 }) {
   const step = (event: KeyboardEvent) => {
-    // Arrow keys inside a field (the date picker) belong to that field.
     if (!onStep || event.target instanceof HTMLInputElement) return;
     const offset = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (!offset) return;
@@ -296,7 +269,6 @@ export function FilePreviewSheet({ open, onClose, kind, name, meta, onStep, canS
   );
 }
 
-/** What a portal still owes PMCM, in the same box as PMCM's files waiting for review; each item takes a dropped file. */
 export function FileNeededList({ id, count, title = "Needed from you", hint = "Drop a file on an item to send it", children }: { id: string; count: number; title?: string; hint?: string; children: ReactNode }) {
   return (
     <FileActionList id={id} title={title} count={count} aside={<p className="hidden text-xs text-muted-foreground sm:block">{hint}</p>}>
@@ -309,10 +281,6 @@ function hasFiles(event: DragEvent) {
   return Array.from(event.dataTransfer.types).includes("Files");
 }
 
-/**
- * Drag-and-drop for an area that takes files: `over` while files hover over it (counting nested children, so it
- * does not flicker) and the dropped files handed to `onFiles`. Spread `props` on the area.
- */
 export function useFileDrop(onFiles: (files: File[]) => void, enabled: boolean) {
   const depth = useRef(0);
   const [over, setOver] = useState(false);
@@ -347,17 +315,11 @@ export function useFileDrop(onFiles: (files: File[]) => void, enabled: boolean) 
 
 export type FileDropTarget = ReturnType<typeof useFileDrop>;
 
-/**
- * One requested file: what it is, when it is due or why PMCM sent it back, and the way to send it. Red when it is
- * overdue or was rejected, orange otherwise; a file dragged over it shows where it will go.
- */
 export function FileNeededRow({ label, detail, urgent, instructions, note, drop, actions }: {
   label: string;
   detail: string;
   urgent: boolean;
-  /** What PMCM asked to be sent. */
   instructions?: string | null;
-  /** PMCM's reason for sending the last file back. */
   note?: string | null;
   drop?: FileDropTarget;
   actions?: ReactNode;

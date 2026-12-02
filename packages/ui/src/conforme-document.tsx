@@ -24,16 +24,9 @@ function Amount({ value, strong }: { value: number; strong?: boolean }) {
   return <span className={cn("shrink-0 tabular-nums", strong ? "font-semibold text-foreground" : "text-foreground")}>{peso.format(value)}</span>;
 }
 
-/**
- * UAT 5.1: the conforme as both parties read and sign it, in PMCM's format: the scope of work by category with amounts,
- * notes, payment terms, VAT and total, where to pay, PMCM's approval and the client's conforme. The same view in PMCM's
- * preview and on the client's conforme page; the PDF prints the same content.
- */
 export function ConformeDocument({ document, approver, client, className }: {
   document: PrismConformeDocument | PrismAddendumConformeDocument;
-  /** PMCM's signature on "Approved by"; absent in PMCM's preview before signing. */
   approver?: PrismConformeSignature | null;
-  /** The client's conforme signature, once signed. */
   client?: PrismConformeSignature | null;
   className?: string;
 }) {
@@ -170,14 +163,12 @@ function AddendumHeader({ document }: { document: PrismAddendumDocument }) {
   );
 }
 
-/** A line's amount: none for a note, struck through and Waived when waived, else the signed figure. */
 function AddendumLineAmount({ line }: { line: AddendumLine }) {
   if (line.amount === null) return null;
   if (line.waived) return <span className="shrink-0 text-sm"><span className="text-muted-foreground line-through">{peso.format(line.amount)}</span> <span className="font-semibold text-success">Waived</span></span>;
   return <span className="shrink-0 tabular-nums text-foreground">{signedAmount(line.amount)}</span>;
 }
 
-/** VAT when charged, the total due (or the change), and for a change the conforme total before and after. */
 function AddendumTotals({ document }: { document: PrismAddendumDocument }) {
   return (
     <dl className="space-y-1 border-t border-border pt-3 text-sm">
@@ -201,7 +192,6 @@ function AddendumTotals({ document }: { document: PrismAddendumDocument }) {
   );
 }
 
-/** When each part is due and where to pay, when the addendum has either. */
 function AddendumPayment({ document }: { document: PrismAddendumDocument }) {
   if (!document.paymentTerms.length && !document.payTo.length) return null;
   return (
@@ -222,10 +212,6 @@ function AddendumPayment({ document }: { document: PrismAddendumDocument }) {
   );
 }
 
-/**
- * UAT CON-3/CON-4: an addendum in the conforme's format: what changes, the amounts (a waived charge is shown and not
- * billed), VAT, the total before and after, when it is due, PMCM's approval and the client's conforme.
- */
 function AddendumBody({ document, approver, client, className }: {
   document: PrismAddendumDocument;
   approver?: PrismConformeSignature | null;

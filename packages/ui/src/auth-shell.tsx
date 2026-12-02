@@ -12,32 +12,22 @@ export interface PrismAuthStepProgress {
 }
 
 export interface PrismAuthShellProps {
-  /** Which portal the page belongs to; every portal shares one look and says which it is in the header. */
   portal: PrismAuthPortal;
-  /** "Client portal", "Supplier portal"…: the small label beside the logo. */
   portalName: string;
-  /** One line about the portal, shown on the art panel on wide screens. */
   statement: string;
   title: string;
   description?: ReactNode;
   homeHref?: string;
   steps?: PrismAuthStepProgress;
-  /** Room for longer content, such as the full privacy notice or an application form. */
   wide?: boolean;
   children: ReactNode;
-  /** Quiet help under the form, such as "Trouble signing in?". */
   footer?: ReactNode;
 }
 
-/** The main button on every access page: one size and the one brand accent, in every portal. */
 export function prismAuthSubmitClassName(_portal?: PrismAuthPortal) {
   return "h-11 w-full rounded-lg text-sm font-semibold shadow-none hover:shadow-none";
 }
 
-/**
- * Border for auth inputs, textareas and code inputs. 0.46 is the lowest foreground opacity that
- * keeps a 3:1 boundary against the form background and the white input fill.
- */
 export const PRISM_AUTH_INPUT_CLASS_NAME = "border-foreground/[0.46]";
 
 export function PrismAuthStepIndicator({ current, total, label }: PrismAuthStepProgress) {
@@ -55,7 +45,6 @@ export function PrismAuthStepIndicator({ current, total, label }: PrismAuthStepP
   );
 }
 
-/** The brand panel on wide screens: the dithered art, with the portal's one line over it. */
 function PrismAuthArt({ statement }: { statement: string }) {
   return (
     <aside className="relative hidden overflow-hidden bg-[#0d0b0f] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-end lg:p-14">
@@ -68,10 +57,6 @@ function PrismAuthArt({ statement }: { statement: string }) {
   );
 }
 
-/**
- * Every access page in every portal: one calm column for the form, with the dithered brand art beside it on wide
- * screens and as a short strip under the logo on phones, the form rising over it as a sheet.
- */
 export function PrismAuthShell({
   portalName,
   statement,

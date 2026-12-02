@@ -9,15 +9,11 @@ import type { AccountChange } from "./account-security";
 import { formatPortalDateTime } from "./format-date";
 import { FormDialog } from "./overlay";
 
-/** Changing the sign-in email from the account page; each portal wires its own API calls. */
 export type AccountEmailActions = {
-  /** Sends a link to the new address; null once sent, otherwise the API's reason. */
   request: AccountChange<{ newEmail: string; password: string }>;
-  /** Withdraws the change still waiting for its link. */
   cancel: AccountChange<void>;
 };
 
-/** "ana@ayala.test · changing to ana@new.test", so the row says a change is waiting without opening it. */
 export function emailValue(email: string, pending: PrismPendingEmailChange | null | undefined) {
   return pending ? `${email} · changing to ${pending.email}` : email;
 }
@@ -32,10 +28,6 @@ function Field({ label, type, value, onChange, autoComplete }: { label: string; 
   );
 }
 
-/**
- * Changing the sign-in email, as one Form: who you sign in as, the change waiting for its link (send again or
- * withdraw it), or the new address and your password to start one.
- */
 export function EmailDialog({ open, onOpenChange, email, pending, actions, onDone }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;

@@ -15,7 +15,6 @@ const SECTION_ICONS: Record<NotificationEventSection, LucideIcon> = {
   live_ops: Radio,
 };
 
-/** The icon that tells what a notice is about at a glance; a notice with no link target gets the bell. */
 export function noticeIcon(action: NotificationAction | undefined): LucideIcon {
   switch (action?.kind) {
     case "conversation": return MessageSquare;

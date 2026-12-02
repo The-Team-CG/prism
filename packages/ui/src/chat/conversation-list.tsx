@@ -24,13 +24,11 @@ export type ConversationListProps = {
   notice?: ReactNode;
   statusTab: ThreadStatusTab;
   onStatusTabChange: (tab: ThreadStatusTab) => void;
-  /** More conversations exist beyond the loaded pages. Scrolling near the end, or the button, loads the next page. */
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
 };
 
-/** The chat list: search, a way to start a conversation, Open / Closed, one row per conversation, and paging. */
 export function ConversationList(props: ConversationListProps) {
   const { query, onQueryChange, loading, error, onCompose, className, notice, statusTab, onStatusTabChange, threads } = props;
   const hasToolbar = Boolean(onQueryChange || onCompose);
@@ -47,7 +45,6 @@ export function ConversationList(props: ConversationListProps) {
   );
 }
 
-/** The rows, the skeleton or the empty copy, and the end-of-list control that loads the next page. */
 function ListBody({ className, threads, viewerId, activeId, query, loading, statusTab, onOpen, onCompose, hasMore, loadingMore, onLoadMore }: ConversationListProps & { className: string }) {
   const listRef = useRef<HTMLUListElement>(null);
   return (
@@ -64,7 +61,6 @@ function ListBody({ className, threads, viewerId, activeId, query, loading, stat
   );
 }
 
-/** The end of the loaded list: a button for keyboard users, and a sentinel that loads the next page as it scrolls into view. */
 function MoreConversations({ root, loading, onLoadMore }: { root: RefObject<HTMLUListElement | null>; loading: boolean; onLoadMore: () => void }) {
   const sentinel = useRef<HTMLLIElement>(null);
   const loadMoreRef = useRef(onLoadMore);
@@ -111,7 +107,6 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
   );
 }
 
-/** A plain two-way switch: finished conversations leave the main list for the Closed view. */
 function StatusTabs({ value, onChange }: { value: ThreadStatusTab; onChange: (tab: ThreadStatusTab) => void }) {
   const tabs: Array<{ id: ThreadStatusTab; label: string }> = [{ id: "open", label: "Open" }, { id: "closed", label: "Closed" }];
   return (
@@ -169,7 +164,6 @@ function ConversationRow({ thread, viewerId, active, onOpen }: { thread: ChatThr
         aria-current={active ? "true" : undefined}
         className={cn(
           "flex w-full min-w-0 items-center gap-3 rounded-lg px-2.5 py-2.5 text-left outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50",
-          // On a phone the list is its own screen, so no row is "the open one" there.
           active ? "max-md:hover:bg-muted md:bg-primary/10" : "hover:bg-muted",
         )}
       >

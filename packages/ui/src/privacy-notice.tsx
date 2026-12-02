@@ -12,7 +12,6 @@ function sectionId(heading: string) {
   return `privacy-${heading.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }
 
-/** The notice in a few plain lines: what is collected, why, who sees it, sharing, keeping, and your rights. */
 export function PrismPrivacyNoticeSummary({ notice }: { notice: PrismPrivacyNoticeDocument }) {
   if (!notice.summary?.length) return null;
   return (
@@ -27,7 +26,6 @@ export function PrismPrivacyNoticeSummary({ notice }: { notice: PrismPrivacyNoti
   );
 }
 
-/** The full notice, with a contents list that jumps to each section. The page heading comes from the surrounding shell. */
 export function PrismPrivacyNoticeContent({ notice }: { notice: PrismPrivacyNoticeDocument }) {
   return (
     <article className="flex flex-col gap-8">
@@ -55,10 +53,6 @@ export function PrismPrivacyNoticeContent({ notice }: { notice: PrismPrivacyNoti
   );
 }
 
-/**
- * The privacy notice screen. Agreeing (`acknowledging`) shows the key points first, the full notice one click away,
- * and one "Agree and continue"; reading shows the full notice with its contents.
- */
 export function PrismPrivacyNoticeScreen({ notice, acknowledging, busy = false, error, onAcknowledge }: {
   notice: PrismPrivacyNoticeDocument;
   acknowledging: boolean;

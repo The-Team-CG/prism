@@ -6,10 +6,8 @@ import { Textarea } from "../components/ui/textarea";
 import type { ChatStoredFile } from "./chat-display";
 import { AttachButton, AttachmentChips } from "./composer-attachments";
 
-/** A file on the message being written. It is attached once its transfer finishes; only then can the message carry it. */
 export type ComposerAttachment = { key: string; name: string; status: "uploading" | "attached" | "failed"; error?: string };
 
-/** Attaching is offered only in an open conversation; the portal supplies the transfers and the picker's list. */
 export type AttachmentControls = {
   attachments: ComposerAttachment[];
   canAttach: boolean;
@@ -26,17 +24,14 @@ export type ComposerProps = {
   busy: boolean;
   error?: string | null;
   placeholder: string;
-  /** With a hardware keyboard Enter sends; on a phone it starts a new line and the button sends. */
   enterSends: boolean;
 } & Partial<AttachmentControls>;
 
-/** A message can go once nothing is still uploading and it has text or an attached file. */
 function sendable(draft: string, busy: boolean, attachments: ComposerAttachment[]) {
   if (busy || attachments.some((item) => item.status === "uploading")) return false;
   return draft.trim().length > 0 || attachments.some((item) => item.status === "attached");
 }
 
-/** More files can join while the conversation allows it, the portal can move them, and the message is under its limit. */
 function attachable(props: Partial<AttachmentControls>, count: number) {
   return Boolean(props.canAttach && props.onAttachFile && props.onAttachStoredFile && props.onListStoredFiles) && count < COMMUNICATION_MESSAGE_ATTACHMENT_LIMIT;
 }

@@ -5,22 +5,11 @@ import type * as React from "react";
 import { Card } from "./components/ui/card";
 import { cn } from "./utils";
 
-/**
- * Page building blocks shared by every portal, so screens share one visual language:
- * a page column, one lead block, one stat row, one section card and one empty line.
- * They carry no role or workflow rules.
- */
 
-/** Page column: spans the whole workspace, so a page never stops short of the edge beside an empty strip. */
 export function PrismPageColumn({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("w-full space-y-6", className)}>{children}</div>;
 }
 
-/**
- * The page's single lead: what this screen is about, in the strongest block on the page.
- * An ink panel with a large title, an optional big figure (a countdown, an amount) and a footer for
- * the one thing to do next. At most one per screen.
- */
 export function PrismHero({
   label,
   title,
@@ -30,18 +19,11 @@ export function PrismHero({
   backdrop,
   className,
 }: {
-  /** Plain line above the title, such as "Your next event". */
   label: string;
   title: React.ReactNode;
   meta?: React.ReactNode;
   figure?: { value: React.ReactNode; label: string };
-  /** Footer under a hairline: the next step and its action. */
   children?: React.ReactNode;
-  /**
-   * A picture for the panel, such as the event's cover. From a tablet up it fills the right half in full colour and
-   * fades into the dark panel on its left, so the picture is seen and the text stays on plain ink; on a phone it sits
-   * behind everything, darkened.
-   */
   backdrop?: React.ReactNode;
   className?: string;
 }) {
@@ -49,7 +31,6 @@ export function PrismHero({
     <section className={cn("relative isolate overflow-hidden rounded-2xl bg-ink text-ink-foreground", className)}>
       {backdrop ? (
         <div aria-hidden className="absolute inset-0 -z-10 sm:left-auto sm:w-3/5">
-          {/* A drawn cover's icon is sized for a small card; here it is large and sits behind the figure's left. */}
           <div className="absolute inset-0 sm:[-webkit-mask-image:linear-gradient(to_right,transparent,black_55%)] sm:[mask-image:linear-gradient(to_right,transparent,black_55%)] [&_svg]:bottom-auto [&_svg]:right-[28%] [&_svg]:top-1/2 [&_svg]:size-56 [&_svg]:-translate-y-1/2">{backdrop}</div>
           <div className="absolute inset-0 bg-ink/75 sm:bg-transparent sm:bg-linear-to-t sm:from-ink/55 sm:to-ink/10" />
         </div>
@@ -80,7 +61,6 @@ export type PrismStat = {
   detail?: string;
   tone?: PrismStatTone;
   href?: string;
-  /** Nothing to report (a zero, "none yet"). Empty stats are not shown. */
   empty?: boolean;
 };
 
@@ -90,7 +70,6 @@ const STAT_TONE: Record<PrismStatTone, string> = {
   urgent: "text-danger",
 };
 
-/** One row of figures, without a box. Empty figures are left out; with none left, nothing renders. */
 export function PrismStatRow({ stats, label, className }: { stats: PrismStat[]; label: string; className?: string }) {
   const shown = stats.filter((stat) => !stat.empty);
   if (shown.length === 0) return null;
@@ -114,11 +93,6 @@ export function PrismStatRow({ stats, label, className }: { stats: PrismStat[]; 
   );
 }
 
-/**
- * One section of a page. Every section uses the same heading size and padding.
- * `flush` lets a list or table run edge to edge; `bare` drops the card for content that is itself
- * a set of cards, so cards never nest.
- */
 export function PrismSection({
   id,
   title,
@@ -138,7 +112,6 @@ export function PrismSection({
   action?: React.ReactNode;
   flush?: boolean;
   bare?: boolean;
-  /** The heading sits above the card instead of inside it, so a section is one heading and one surface. */
   headerOutside?: boolean;
   children: React.ReactNode;
   className?: string;
@@ -181,10 +154,6 @@ export function PrismSection({
   );
 }
 
-/**
- * One card in a dashboard grid: icon, title and an aside on one row, then the body, then an optional footer pinned
- * to the bottom. It fills its grid cell, so cards side by side end on the same line and their actions line up.
- */
 export function PrismPanel({
   id,
   title,
@@ -223,12 +192,10 @@ export function PrismPanel({
   );
 }
 
-/** A divider naming a group inside a flush section, such as the event a set of rows belongs to. */
 export function PrismSectionGroupLabel({ children }: { children: React.ReactNode }) {
   return <h3 className="bg-surface-raised px-5 py-2 text-xs font-medium text-muted-foreground">{children}</h3>;
 }
 
-/** "Nothing here yet" as one compact line with its way forward, instead of a tall empty box. */
 export function PrismEmptyLine({ icon: Icon, children, action, className }: { icon?: LucideIcon; children: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground", className)}>

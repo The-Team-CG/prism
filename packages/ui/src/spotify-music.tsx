@@ -5,7 +5,6 @@ import { Music2 } from "lucide-react";
 import { spotifyPlaylistLinks } from "@prism/types";
 import { Button } from "./components/ui/button";
 
-/** "off": no player loaded. "shown"/"hidden": the player is loaded and keeps playing whether or not its panel shows. */
 type MusicState = "off" | "shown" | "hidden";
 
 const CONTROL_ID = "spotify-music-control";
@@ -26,10 +25,6 @@ export function SpotifyMusicControl() {
   );
 }
 
-/**
- * The dashboard's music panel. Once opened, the Spotify player stays loaded while the panel is hidden, so music keeps
- * playing as people work; Stop unloads it.
- */
 export function SpotifyMusic({ playlistUrl, children }: { playlistUrl?: string; children: ReactNode }) {
   const [state, setState] = useState<MusicState>("off");
   const links = spotifyPlaylistLinks(playlistUrl);

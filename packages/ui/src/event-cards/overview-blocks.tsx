@@ -4,10 +4,6 @@ import { cn } from "../utils";
 import { dateTileParts } from "./event-card-model";
 import type { AttentionLine, AttentionSeverity, CardLink } from "./event-card";
 
-/**
- * Pictures for an event's overview, shared by every portal so PMCM and the client read the same page shapes:
- * a score ring, what is waiting at a glance, and dated work as calendar leaves.
- */
 
 export type RingTone = "success" | "attention" | "danger" | "primary";
 
@@ -18,10 +14,8 @@ const RING_STROKE: Record<RingTone, string> = {
   primary: "stroke-primary",
 };
 
-/** A share out of 100 as a ring, with the figure (or anything else) in its middle. `null` draws the empty ring. */
 export function ProgressRing({ value, label, tone = "primary", size = 80, children }: {
   value: number | null;
-  /** What the ring says, for screen readers: "Readiness 43%". */
   label: string;
   tone?: RingTone;
   size?: number;
@@ -61,12 +55,10 @@ const TALLY: ReadonlyArray<{ severity: AttentionSeverity; label: string; tone: s
   { severity: "info", label: "to plan", tone: "bg-muted-foreground/40" },
 ];
 
-/** How many waiting lines carry each severity, most severe first, leaving out the ones with none. */
 export function attentionTally(lines: Pick<AttentionLine, "severity">[]): Array<{ severity: AttentionSeverity; label: string; count: number }> {
   return TALLY.map(({ severity, label }) => ({ severity, label, count: lines.filter((line) => line.severity === severity).length })).filter((row) => row.count > 0);
 }
 
-/** What is waiting, as one bar split by severity with a counted legend, and how many have waited too long. */
 export function AttentionSummary({ lines }: { lines: AttentionLine[] }) {
   const tally = attentionTally(lines);
   if (tally.length === 0) return null;
@@ -90,10 +82,8 @@ export function AttentionSummary({ lines }: { lines: AttentionLine[] }) {
   );
 }
 
-/** One dated step; `date` is left out while the date is still to be set, and the leaf shows a clock instead. */
 export type AgendaItem = { id: string; title: string; detail?: string; date?: string | null; href?: string };
 
-/** Dated work, soonest first, each on a small calendar leaf so the dates read at a glance. */
 export function AgendaList({ items, link: Link }: { items: AgendaItem[]; link: CardLink }) {
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] divide-y divide-border">

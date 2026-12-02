@@ -6,7 +6,6 @@ import type { NotificationPreferencesActions } from "../notification-preferences
 import { portalHref } from "../portal-path";
 import { Button } from "../components/ui/button";
 
-/** Channel settings own linking; Messages only offers a route into the existing flow. */
 export function ViberMessagePrompt({ actions, href }: { actions: Pick<NotificationPreferencesActions, "mine">; href: string }) {
   const [preferences, setPreferences] = useState<PrismNotificationPreferences | null>(null);
   useEffect(() => {

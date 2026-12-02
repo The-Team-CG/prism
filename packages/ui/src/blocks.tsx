@@ -24,7 +24,6 @@ export function PrismMetricTile({ label, value, icon: Icon, detail, trend, class
         className,
       )}
     >
-      {/* Top accent bar on hover */}
       <span className="absolute inset-x-0 top-0 h-0.5 bg-primary opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
         <Icon aria-hidden="true" className="size-5" />

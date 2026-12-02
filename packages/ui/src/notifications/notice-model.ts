@@ -6,12 +6,10 @@ export type NoticeFilter = "all" | "unread";
 
 export const isUnread = (notice: Notice) => !notice.readAt;
 
-/** PMCM asked this reader to confirm receipt, and they have not yet. */
 export const needsAcknowledgment = (notice: Notice) => Boolean(notice.acknowledgmentDueAt) && !notice.acknowledgedAt;
 
 export type NoticeDue = { label: string; overdue: boolean };
 
-/** When a requested acknowledgment is due, in a phrase for the row ("Overdue 2 days", "Due tomorrow"). */
 export function noticeDue(notice: Notice, now: Date, todayKey: string): NoticeDue | null {
   if (!needsAcknowledgment(notice)) return null;
   const due = notice.acknowledgmentDueAt!;
@@ -21,7 +19,6 @@ export function noticeDue(notice: Notice, now: Date, todayKey: string): NoticeDu
   return { label: days < 0 ? dueLabel(days) : "Overdue", overdue: true };
 }
 
-/** The notices still waiting on the reader, the most overdue first. */
 export function noticesNeedingYou(notices: Notice[]): Notice[] {
   return notices.filter(needsAcknowledgment).sort((a, b) => a.acknowledgmentDueAt!.localeCompare(b.acknowledgmentDueAt!));
 }
@@ -39,7 +36,6 @@ function dayLabel(dayKey: string, todayKey: string, createdAt: string): string {
   return formatPortalDate(createdAt);
 }
 
-/** Notices in the order given, split into the Philippine calendar days they arrived on. */
 export function groupNoticesByDay(notices: Notice[], todayKey: string): NoticeDay[] {
   const days: NoticeDay[] = [];
   for (const notice of notices) {

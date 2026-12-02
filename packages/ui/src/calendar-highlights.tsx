@@ -8,13 +8,11 @@ import { formatPortalDate } from "./format-date";
 import type { PortalCalendarCoverSize, PortalCalendarItem, PortalCalendarItemRenderer, PortalCalendarKind } from "./portal-calendar";
 import { cn } from "./utils";
 
-/** An item's own look laid over its kind's, for the chip, the dot and the name a highlight or details panel shows. */
 export function lookOf(kinds: Record<string, PortalCalendarKind>, item: PortalCalendarItem): PortalCalendarKind {
   const kind = kinds[item.kind] ?? { label: item.kind, chip: "bg-muted text-foreground", dot: "bg-muted-foreground" };
   return { ...kind, ...item.look };
 }
 
-/** "33 days late" for an overdue entry; null when it is not overdue or not yet past. */
 export function lateLabel(item: PortalCalendarItem, today: string): string | null {
   const days = item.overdue ? eventCountdown(item.date, today)?.days ?? 0 : 0;
   if (days >= 0) return null;
@@ -23,11 +21,6 @@ export function lateLabel(item: PortalCalendarItem, today: string): string | nul
 
 const byWhen = (a: PortalCalendarItem, b: PortalCalendarItem) => a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.id.localeCompare(b.id);
 
-/**
- * What the highlights show, in the order the home work lists use: anything overdue first (oldest first, wherever its
- * date falls), then what is coming up soonest. The next event day always keeps a place. With nothing overdue or ahead,
- * the most recent entries stand in, so a finished calendar still shows where it left off.
- */
 export function pickCalendarHighlights<Item extends PortalCalendarItem>(items: Item[], today: string, eventKind = "event", limit = 3): Item[] {
   const overdue = items.filter((item) => item.overdue).sort(byWhen);
   const upcoming = items.filter((item) => !item.overdue && item.date >= today).sort(byWhen);
@@ -38,10 +31,6 @@ export function pickCalendarHighlights<Item extends PortalCalendarItem>(items: I
   return picked;
 }
 
-/**
- * The other entries of an item's event, for its details panel: what is overdue or ahead first, filled with the most
- * recent past ones (a paid deposit beside the balance), then listed in date order.
- */
 export function relatedCalendarItems<Item extends PortalCalendarItem>(items: Item[], item: Item, today: string, limit = 5): Item[] {
   if (!item.eventId) return [];
   const same = items.filter((other) => other.eventId === item.eventId && other.id !== item.id);
@@ -59,13 +48,10 @@ export function CalendarHighlights<Item extends PortalCalendarItem>({ items, kin
   renderItem: PortalCalendarItemRenderer<Item>;
 }) {
   const id = useId();
-  // Auto starts open on desktop and closed on phones, without changing the server-rendered markup. Overdue work opens
-  // it on phones too, since the highlights are the only place an overdue entry from an earlier month shows.
   const [expanded, setExpanded] = useState<boolean | null>(null);
   if (items.length === 0) return null;
   const highlights = pickCalendarHighlights(items, today, eventKind);
   const overdue = highlights.filter((item) => item.overdue).length;
-  // "Up next" rather than "needs you": a supplier's overdue payment is PMCM's to make.
   const heading = overdue ? "Overdue and up next" : "Up next";
   const toggle = (isExpanded: boolean, className: string) => (
     <button type="button" aria-controls={id} aria-expanded={isExpanded} aria-label={`${isExpanded ? "Hide" : "Show"} ${heading.toLowerCase()}`} onClick={() => setExpanded(!isExpanded)} className={cn("min-h-8 items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}>

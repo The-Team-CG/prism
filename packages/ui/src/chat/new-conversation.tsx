@@ -8,7 +8,6 @@ import { ChatAvatar } from "./chat-avatar";
 import { roleName, type ChatPerson } from "./chat-display";
 import { BackButton } from "./conversation";
 
-/** Starting a conversation is optional: only portals whose actors may open threads pass this. */
 export type ChatCompose = {
   open: boolean;
   onStart: () => void;
@@ -17,11 +16,9 @@ export type ChatCompose = {
   subject: string;
   onSubjectChange: (value: string) => void;
   onCreate: () => void;
-  /** Set when the list spans several events: a new conversation has to name the one it is about. */
   event?: { options: Array<{ id: string; label: string }>; value?: string; onChange: (id: string) => void };
 } & (
   | { participants: ChatPerson[]; selected: string[]; onToggle: (id: string) => void }
-  /** The actor cannot choose people: the conversation goes to this named recipient. */
   | { recipient: string }
 );
 

@@ -7,7 +7,6 @@ export function seenByNames(thread: ChatThread, message: ChatMessage): string[] 
     .map((person) => person.name?.trim() || roleName(person.actorRole));
 }
 
-/** This is a portal read receipt, never evidence of email or Viber delivery. */
 export function MessageReceipt({ thread, message, enabled }: { thread: ChatThread; message: ChatMessage; enabled: boolean }) {
   const names = enabled ? seenByNames(thread, message) : [];
   if (!names.length) return <Check className="size-3" aria-label="Sent" />;

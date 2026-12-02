@@ -11,44 +11,26 @@ export type DetailsPanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** At most one line of facts under the title. */
   description?: ReactNode;
-  /** State worth seeing first, such as "20 days late"; it sits above the title, inside the header. */
   status?: ReactNode;
-  /** The record's actions; editing opens a Form rather than editing in the panel. */
   footer?: ReactNode;
-  /** Wider records, such as an inquiry under review or a file preview. */
   size?: "md" | "lg";
-  /** Small controls beside the title, such as previous and next. */
   headerAction?: ReactNode;
-  /** The tinted icon tile in the header, for records without a cover. */
   icon?: LucideIcon;
   iconTone?: OverlayTone;
-  /** The record's picture across the top, such as the event's cover; the close button sits on it. */
   cover?: ReactNode;
-  /** Overlaps the cover's lower edge, such as a `DateTile`. */
   coverBadge?: ReactNode;
-  /** Keys for the panel as a whole, such as arrows that step through a list. */
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   children: ReactNode;
 };
 
-/** The panel's width, and the matching room a page leaves for it, from one place. */
 const PANEL_WIDTH = { md: "sm:max-w-[480px]", lg: "sm:max-w-[640px]" } as const;
 const PANEL_ROOM = { md: "lg:pr-[480px]", lg: "lg:pr-[640px]" } as const;
 
-/**
- * The page behind an open details panel. On desktop it keeps the panel's width free so the list stays readable beside
- * the record instead of under it; pass the same `size` as the panel.
- */
 export function BesideDetailsPanel({ open, size = "md", className, children }: { open: boolean; size?: DetailsPanelProps["size"]; className?: string; children: ReactNode }) {
   return <div className={cn(className, open && PANEL_ROOM[size])}>{children}</div>;
 }
 
-/**
- * One record, looked at without leaving the list. On wide screens it sits at the right and the page stays usable, so
- * opening another record just swaps it; on phones it covers the screen.
- */
 export function DetailsPanel({ open, onOpenChange, title, description, status, footer, size = "md", headerAction, onKeyDown, icon, iconTone, cover, coverBadge, children }: DetailsPanelProps) {
   const wide = useWideScreen();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -65,9 +47,7 @@ export function DetailsPanel({ open, onOpenChange, title, description, status, f
             PANEL_WIDTH[size],
             "sm:data-[state=open]:animate-in sm:data-[state=open]:slide-in-from-right sm:data-[state=closed]:animate-out sm:data-[state=closed]:slide-out-to-right",
           )}
-          // The panel takes focus so Esc and screen readers reach it, without jumping into its fields.
           onOpenAutoFocus={(event) => { event.preventDefault(); bodyRef.current?.focus(); }}
-          // Clicking the page behind keeps the panel: picking another record replaces it, Esc or ✕ closes it.
           onInteractOutside={(event) => { if (wide) event.preventDefault(); }}
           onKeyDown={onKeyDown}
         >

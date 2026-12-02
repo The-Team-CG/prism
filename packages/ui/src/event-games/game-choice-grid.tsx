@@ -12,16 +12,11 @@ export interface GameChoiceCount {
 
 export interface GameChoiceGridProps {
   options: readonly string[];
-  /** `phone` for a guest's hand, `stage` for the room screen read from the back of a hall. */
   size?: "phone" | "stage";
-  /** The guest's own pick; the other tiles fade once it is locked in. */
   chosen?: string | null;
-  /** Once answers close, the right answer keeps its colour and the rest fade. */
   correctAnswer?: string | null;
-  /** How the room answered, shown as a bar inside each tile. */
   counts?: readonly GameChoiceCount[] | null;
   disabled?: boolean;
-  /** When set, tiles are buttons and one tap submits. */
   onChoose?: (option: string) => void;
 }
 
@@ -51,7 +46,6 @@ function shareOf(option: string, counts: readonly GameChoiceCount[] | null | und
   return { count, percent: total > 0 ? Math.round((count / total) * 100) : 0 };
 }
 
-/** Marks sit in the tile's corner so a long answer keeps the tile's full width. */
 function TileMark({ state, size }: { state: TileState; size: "phone" | "stage" }) {
   const corner = size === "stage" ? "absolute right-4 top-4 size-10" : "absolute right-2 top-2 size-6 rounded-full bg-white/25 p-1";
   if (state === "correct") return <Check aria-label="Correct answer" className={corner} strokeWidth={3} />;
@@ -60,7 +54,6 @@ function TileMark({ state, size }: { state: TileState; size: "phone" | "stage" }
   return null;
 }
 
-/** The room's share of a choice, growing in from nothing when the results arrive. */
 function ShareBar({ percent }: { percent: number }) {
   const entered = useEntered();
   return (
@@ -81,7 +74,6 @@ function ShareLabel({ count, percent, stage }: { count: number; percent: number;
   );
 }
 
-/** Big, colour-coded answer tiles shared by guests' phones and the room screen. */
 export function GameChoiceGrid({ options, size = "phone", chosen, correctAnswer, counts, disabled, onChoose }: GameChoiceGridProps) {
   const stage = size === "stage";
   return (

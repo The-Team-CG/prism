@@ -4,10 +4,8 @@ import { Button } from "../components/ui/button";
 import { cn } from "../utils";
 import { formatAttachmentSize, type ChatAttachmentDownload, type ChatAttachmentRecord } from "./chat-display";
 
-/** Fetches a file's bytes through the portal's download authorization. */
 export type ChatAttachmentDownloader = (attachmentId: string) => Promise<ChatAttachmentDownload>;
 
-/** The files on one message, as rows: name, size and a download. Images also show a small preview. */
 export function MessageAttachments({ attachments, mine, download }: { attachments: ChatAttachmentRecord[]; mine: boolean; download?: ChatAttachmentDownloader }) {
   return (
     <ul className="flex w-full flex-col gap-1.5">
@@ -53,7 +51,6 @@ function AttachmentRow({ attachment, mine, download }: { attachment: ChatAttachm
       link.href = url;
       link.download = fileName;
       link.click();
-      // The browser starts the download from the URL on click; it is released after the browser has had time to read it.
       window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch {
       setFailed(true);

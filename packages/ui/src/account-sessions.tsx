@@ -9,12 +9,10 @@ import { formatPortalDate, formatPortalDateTime, manilaCalendarKey } from "./for
 
 const isPhone = (device: string) => / on (iOS|Android)$/.test(device);
 
-/** This device says so and when it signed in; another says when it was last used, which is what tells it apart. */
 const sessionDetail = (session: PrismOwnSession) => session.current
   ? `This device · signed in ${formatPortalDate(manilaCalendarKey(session.signedInAt))}`
   : `Last active ${formatPortalDateTime(session.lastActiveAt)}`;
 
-/** "This device and 2 others", for the Devices row. A session from before devices were tracked has no "this device". */
 export function devicesValue(sessions: PrismOwnSession[]): string {
   const others = sessions.filter((session) => !session.current).length;
   if (others === sessions.length) return others === 1 ? "1 device" : `${others} devices`;
@@ -22,10 +20,6 @@ export function devicesValue(sessions: PrismOwnSession[]): string {
   return `This device and ${others} ${others === 1 ? "other" : "others"}`;
 }
 
-/**
- * The browsers the person is signed in on, this one first. Each other one can be signed out on its own, or all of
- * them at once. This device is not signed out here: Sign out in the menu does that and ends the visit.
- */
 export function SessionList({ sessions, signOut, signOutOthers }: {
   sessions: PrismOwnSession[];
   signOut?: AccountChange<string>;

@@ -11,25 +11,16 @@ import { portalHref } from "../portal-path";
 import type { ResolvedMobileBar } from "./nav-model";
 import { PhoneTabBar } from "./phone-bar";
 
-/** One guest destination: a tab in the shared phone bar, and a pill in the header on wider screens. */
 export interface PrismGuestTab {
   href: string;
   label: string;
   icon: LucideIcon;
   current?: boolean;
-  /** A short count or marker, such as a game waiting. Read out with the label. */
   badge?: string;
 }
 
-/**
- * How the page uses a wide screen. `column`: one reading column. `wide`: one column with room for a grid. `split`: the lead (the pass, the prompt) stays on the left
- * while the page's actions run on the right. `narrow`: one short card centred, for a code or a QR. `art`: the arrival and
- * goodbye moments (check-in, after the event), laid out like the sign-in pages: one form column beside the dithered
- * brand art, which becomes a strip over the form on a phone.
- */
 export type PrismGuestLayout = "column" | "wide" | "split" | "narrow" | "art";
 
-/** What the `art` layout says over the dithered art: a short marker, the headline, and one line under it. */
 export interface PrismGuestArt {
   marker?: React.ReactNode;
   title: React.ReactNode;
@@ -37,34 +28,25 @@ export interface PrismGuestArt {
 }
 
 export interface PrismGuestShellProps {
-  /** The event this pass opens, shown as the page title. */
   eventName: string;
-  /** One line under the title: the date and anything the guest shows at the door. */
   detail?: React.ReactNode;
-  /** Replaces the title block with the page's own lead, such as the pass itself. It must carry the page's h1. */
   lead?: React.ReactNode;
-  /** Right side of the top bar, such as leaving the pass. */
   actions?: React.ReactNode;
-  /** The bottom bar on a phone, and links in the header on a wider screen. Omitted when the guest has no pass open. */
   tabs?: readonly PrismGuestTab[];
   layout?: PrismGuestLayout;
-  /** The headline over the art, for the `art` layout. It carries the page's h1. */
   art?: PrismGuestArt;
   children: React.ReactNode;
   className?: string;
 }
 
-/** The guest's tabs as the shared phone bar's items: each tab is its own route, so the item id is its href. */
 function guestPhoneBar(tabs: readonly PrismGuestTab[]): ResolvedMobileBar {
   return { tabs: tabs.map(({ href, label, icon, badge }) => ({ id: href, href, label, icon, badge })), header: [], more: [] };
 }
 
-/** Guest tabs are plain pages: a click that the phone bar keeps for itself still opens the page. */
 function openGuestTab(href: string) {
   window.location.assign(portalHref(href));
 }
 
-/** On a tablet or desktop the same tabs sit in the header, as pills around icon and label, never underlined. */
 function GuestHeaderTabs({ tabs }: { tabs: readonly PrismGuestTab[] }) {
   return (
     <nav aria-label="Guest pass" className="hidden md:block">
@@ -98,10 +80,6 @@ const MAIN_WIDTH: Record<PrismGuestLayout, string> = {
   art: "max-w-md",
 };
 
-/**
- * With a pass open, a phone gets the same top bar as every signed-in portal: the tab's name, then its icons. Without
- * one, and on a wider screen, it is the brand, with the tabs as pills beside it.
- */
 function GuestHeader({ eventName, tabs, actions }: Pick<PrismGuestShellProps, "eventName" | "tabs" | "actions">) {
   const hasTabs = Boolean(tabs?.length);
   const current = tabs?.find((tab) => tab.current);
@@ -117,7 +95,6 @@ function GuestHeader({ eventName, tabs, actions }: Pick<PrismGuestShellProps, "e
   );
 }
 
-/** The headline over the art. The phone strip and the wide panel each have a copy, and only one is displayed at a size. */
 function GuestArtHeadline({ art, className }: { art: PrismGuestArt; className?: string }) {
   return (
     <div className={cn("relative grid gap-3", className)}>
@@ -128,10 +105,6 @@ function GuestArtHeadline({ art, className }: { art: PrismGuestArt; className?: 
   );
 }
 
-/**
- * Check-in and after the event, shaped like the sign-in pages the guest came from: the form column beside the dithered
- * art on a wide screen; on a phone the art is a strip with the headline, and the form rises over it as a sheet.
- */
 function GuestArtShell({ eventName, art, actions, tabs, children, className }: PrismGuestShellProps & { art: PrismGuestArt }) {
   const hasTabs = Boolean(tabs?.length);
   return (
@@ -166,7 +139,6 @@ function GuestArtShell({ eventName, art, actions, tabs, children, className }: P
   );
 }
 
-/** The guest portal frame: one event, a few tabs, and a layout that uses a wide screen instead of stretching a phone. */
 export function PrismGuestShell(props: PrismGuestShellProps) {
   const { eventName, detail, lead, actions, tabs, layout = "column", art, children, className } = props;
   useDocumentTitle(eventName ? `${eventName} · P.R.I.S.M.` : undefined);

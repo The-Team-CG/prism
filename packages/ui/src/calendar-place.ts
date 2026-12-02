@@ -3,10 +3,6 @@
 import { useEffect, useState } from "react";
 import { CALENDAR_VIEWS, type CalendarViewId } from "./calendar-views";
 
-/**
- * Where a calendar is: its category, view, date and whether done entries are hidden. Kept in the address
- * (`?kind=payment&period=week&date=2026-11-22&open=1`) so a link, a refresh or a shared URL opens the same place.
- */
 export type CalendarPlace = { kind: string | null; view: CalendarViewId; date: string; openOnly: boolean };
 
 const PARAM = { kind: "kind", view: "period", date: "date", openOnly: "open" } as const;
@@ -25,7 +21,6 @@ function readKind(value: string | null, kinds: Record<string, unknown>, fallback
   return value && value in kinds ? value : fallback;
 }
 
-/** The place an address asks for; anything missing or unknown keeps the calendar's own default. */
 export function readCalendarPlace(search: string, defaults: CalendarPlace, kinds: Record<string, unknown>): CalendarPlace {
   const params = new URLSearchParams(search);
   const view = params.get(PARAM.view);
@@ -39,7 +34,6 @@ export function readCalendarPlace(search: string, defaults: CalendarPlace, kinds
   };
 }
 
-/** The address for a place: only what differs from where the calendar opens by default, other parameters kept. */
 export function calendarPlaceSearch(search: string, place: CalendarPlace, defaults: CalendarPlace): string {
   const params = new URLSearchParams(search);
   const put = (key: string, value: string | null) => (value === null ? params.delete(key) : params.set(key, value));
@@ -51,10 +45,6 @@ export function calendarPlaceSearch(search: string, place: CalendarPlace, defaul
   return text ? `?${text}` : "";
 }
 
-/**
- * Opens the calendar where the address says, then keeps the address in step. Changes replace the current history
- * entry, so Back leaves the calendar instead of stepping through every click.
- */
 export function useCalendarPlace({ enabled, defaults, kinds, place, apply }: {
   enabled: boolean;
   defaults: CalendarPlace;

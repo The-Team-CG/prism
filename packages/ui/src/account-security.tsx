@@ -8,10 +8,8 @@ import { formatPortalDateTime } from "./format-date";
 import { FormDialog } from "./overlay";
 import { cn } from "./utils";
 
-/** A change the page sends to the API; resolves with the reason when it was refused, null when it went through. */
 export type AccountChange<Input> = (input: Input) => Promise<string | null>;
 
-/** Wraps an API call as an AccountChange: null once done (after `then`), otherwise the API's own reason. */
 export function accountChange<Input>(call: (input: Input) => Promise<unknown>, then?: () => void | Promise<void>): AccountChange<Input> {
   return async (input) => {
     try {
@@ -49,7 +47,6 @@ function useSubmit<Input>(change: AccountChange<Input>, onDone: () => void) {
   return { busy, error, run };
 }
 
-/** Editing one's own name; the sidebar shows it after the next sign-in, since sessions carry the name. */
 export function NameDialog({ open, onOpenChange, name, save, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; name: string; save: AccountChange<{ name: string }>; onSaved?: () => void }) {
   const [value, setValue] = useState(name);
   useEffect(() => { if (open) setValue(name); }, [open, name]);
@@ -75,7 +72,6 @@ export function NameDialog({ open, onOpenChange, name, save, onSaved }: { open: 
 
 const MIN_PASSWORD = 12;
 
-/** Why the new password cannot be sent yet, in words; null when it can. */
 function passwordProblem(current: string, next: string, repeat: string): string | null {
   if (!current) return "Enter your current password.";
   if (next.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters.`;
@@ -84,10 +80,6 @@ function passwordProblem(current: string, next: string, repeat: string): string 
   return null;
 }
 
-/**
- * Changing the password while signed in. It ends every session, this one included, so the portal signs the person
- * out afterwards and they sign in with the new password.
- */
 export function PasswordDialog({ open, onOpenChange, change }: { open: boolean; onOpenChange: (open: boolean) => void; change: AccountChange<{ currentPassword: string; newPassword: string }> }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -117,7 +109,6 @@ export function PasswordDialog({ open, onOpenChange, change }: { open: boolean; 
   );
 }
 
-/** The person's own latest sign-ins, so they can spot one that was not them. */
 export function SignInList({ signIns }: { signIns: PrismOwnSignIn[] }) {
   if (signIns.length === 0) return <p className="text-sm text-muted-foreground">No sign-ins recorded yet.</p>;
   return (

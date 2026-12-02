@@ -11,7 +11,6 @@ import { daySeparatorLabel, lastMessage, messageRuns, roleName, senderName, thre
 import { Composer, type ComposerProps } from "./composer";
 import { MessageAttachments, type ChatAttachmentDownloader } from "./message-attachments";
 
-/** The one empty, loading and error look for every pane of the chat. */
 export function PaneState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: ReactNode }) {
   return (
     <Empty className="p-6">
@@ -41,15 +40,11 @@ export type ConversationProps = {
   onBack: () => void;
   composer: ComposerProps;
   showReadReceipts?: boolean;
-  /** Portal-specific controls for the header (for PMCM, the People sheet). Only a role that may manage gets them. */
   headerActions?: ReactNode;
-  /** Shown in the closed note, for PMCM: Reopen. */
   closedAction?: ReactNode;
-  /** Fetches a message's files for their rows and previews. Without it, files are listed without a download. */
   downloadAttachment?: ChatAttachmentDownloader;
 };
 
-/** The open conversation: who it is with, its messages, and the composer pinned underneath, or a note once it is closed. */
 export function Conversation({ thread, viewerId, historyLoading, onLoadOlder, onBack, composer, showReadReceipts, headerActions, closedAction, downloadAttachment }: ConversationProps) {
   const members = [...new Set(threadMembers(thread, viewerId).map((member) => member.name))];
   const people = members.length ? `You, ${members.join(", ")}` : "Only you";
@@ -83,10 +78,6 @@ function ClosedNote({ action }: { action?: ReactNode }) {
   );
 }
 
-/**
- * Messages sit against the composer, as in a messenger. The view follows new messages only while the reader
- * is already at the bottom (or sent the message), and stays put when earlier messages load above.
- */
 function MessageScroller({ thread, historyLoading, onLoadOlder, showReadReceipts, downloadAttachment }: Pick<ConversationProps, "thread" | "historyLoading" | "onLoadOlder" | "showReadReceipts" | "downloadAttachment">) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);

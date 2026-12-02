@@ -8,19 +8,13 @@ import { AuthenticatorCodeInput } from "./authenticator-code-input";
 import { AuthenticatorSetupKey, BackupCodesSheet } from "./authenticator-setup";
 import type { AccountChange } from "./account-security";
 
-/** Turning two-step sign-in on or off from the account page; each portal wires its own API calls. */
 export type AccountTwoStepActions = {
-  /** Checks the password and returns what the authenticator app needs, or the reason it was refused. */
   start: (password: string) => Promise<{ setup: PrismOwnTwoFactorSetup } | { error: string }>;
-  /** Turns it on with a code from the app just added. */
   enable: AccountChange<string>;
-  /** Turns it off with the password. Absent where it is required (PMCM staff). */
   disable?: AccountChange<string>;
-  /** Makes a fresh set of one-time backup codes with the password; the old set stops working. */
   makeBackupCodes?: (password: string) => Promise<{ codes: string[] } | { error: string }>;
 };
 
-/** Wraps the API call that makes backup codes as the panel expects: the codes, or the API's own reason it was refused. */
 export function twoStepBackupCodes(call: (password: string) => Promise<{ backupCodes: string[] }>): NonNullable<AccountTwoStepActions["makeBackupCodes"]> {
   return async (password) => {
     try {
@@ -31,7 +25,6 @@ export function twoStepBackupCodes(call: (password: string) => Promise<{ backupC
   };
 }
 
-/** Wraps the API call that starts setup as the panel expects: the setup, or the API's own reason it was refused. */
 export function twoStepStart(call: (password: string) => Promise<PrismOwnTwoFactorSetup>): AccountTwoStepActions["start"] {
   return async (password) => {
     try {
@@ -56,7 +49,6 @@ function Problem({ text }: { text: string | null }) {
   return text ? <p role="alert" className="text-sm text-danger">{text}</p> : null;
 }
 
-/** Off: the password first, then the app scans a code and proves it works before two-step sign-in turns on. */
 function TurnOn({ actions, onDone }: { actions: AccountTwoStepActions; onDone: (note: string) => void }) {
   const [password, setPassword] = useState("");
   const [setup, setSetup] = useState<PrismOwnTwoFactorSetup | null>(null);
@@ -125,7 +117,6 @@ function TurnOff({ disable, onDone }: { disable: AccountChange<string>; onDone: 
   );
 }
 
-/** One-time backup codes for a lost phone: made with the password and shown once. */
 function BackupCodes({ make }: { make: NonNullable<AccountTwoStepActions["makeBackupCodes"]> }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -162,7 +153,6 @@ function BackupCodes({ make }: { make: NonNullable<AccountTwoStepActions["makeBa
   );
 }
 
-/** The two-step sign-in panel: turn it on, turn it off, or, for PMCM staff, why it stays on; plus backup codes once on. */
 export function TwoStepPanel({ enabled, required, actions, onDone }: {
   enabled: boolean;
   required: boolean;

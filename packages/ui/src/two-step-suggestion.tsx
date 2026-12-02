@@ -16,13 +16,8 @@ function dismissedIds(): string[] {
   }
 }
 
-/**
- * A quiet suggestion for an account without two-step sign-in: turn it on from Account. It goes away once it is on, or
- * for good on this browser when dismissed. PMCM admins never see it: theirs is always on.
- */
 export function PrismTwoStepSuggestion({ accountId, enabled, accountHref }: {
   accountId: string | undefined;
-  /** Undefined until the account has loaded, so the suggestion never flashes for someone who already has it. */
   enabled: boolean | undefined;
   accountHref: string;
 }) {
@@ -37,7 +32,6 @@ export function PrismTwoStepSuggestion({ accountId, enabled, accountHref }: {
     try {
       window.localStorage.setItem(KEY, JSON.stringify([...new Set([...dismissedIds(), accountId!])]));
     } catch {
-      // Without storage it simply shows again next time.
     }
   }
 

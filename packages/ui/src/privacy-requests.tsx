@@ -16,7 +16,6 @@ export type PrivacyRequestChoice = "access" | "export" | "correction" | "deletio
 
 type ChoiceLook = { value: PrivacyRequestChoice; title: string; name: string; description: string; icon: LucideIcon; tile: string };
 
-/** The four things a person can ask PMCM, in plain words, with the icon and colour each one keeps on every portal. */
 export const PRIVACY_REQUEST_CHOICES: readonly ChoiceLook[] = [
   { value: "access", title: "Get a copy of my data", name: "Copy of my data", description: "Everything PMCM holds about you, checked by PMCM first.", icon: FileText, tile: "bg-info-soft text-info" },
   { value: "export", title: "Download my data now", name: "Data download", description: "Your account, inquiries, events and billing as one file, straight away.", icon: Download, tile: "bg-primary-soft text-primary" },
@@ -26,7 +25,6 @@ export const PRIVACY_REQUEST_CHOICES: readonly ChoiceLook[] = [
 
 const choiceOf = (type: string) => PRIVACY_REQUEST_CHOICES.find((choice) => choice.value === type) ?? PRIVACY_REQUEST_CHOICES[0];
 
-/** The icon and colour each kind of request keeps everywhere, PMCM's queue included. */
 const TILE_TONE: Record<PrivacyRequestChoice, OverlayTone> = { access: "info", export: "primary", correction: "warning", deletion: "danger" };
 
 export function privacyRequestLook(type: string): { icon: LucideIcon; tile: string } {
@@ -34,10 +32,8 @@ export function privacyRequestLook(type: string): { icon: LucideIcon; tile: stri
   return { icon: choice.icon, tile: choice.tile };
 }
 
-/** A download needs no details and no PMCM: it skips straight to confirming. */
 const isDownload = (type: PrivacyRequestChoice) => type === "export";
 
-/** Saves a downloaded export as a dated JSON file in the browser. */
 export function savePrivacyDownload(bundle: PrismPrivacyExportBundle) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
   const anchor = document.createElement("a");
@@ -47,20 +43,14 @@ export function savePrivacyDownload(bundle: PrismPrivacyExportBundle) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** The four steps every request goes through, in the requester's words. */
 export const PRIVACY_REQUEST_STEPS = ["Sent", "Identity check", "In progress", "Done"] as const;
 
-/**
- * Where an open request is. Identity is checked first: a request the requester confirmed with their password has
- * passed it already, so it waits on PMCM; otherwise it waits on the identity check. Approved means PMCM is on it.
- */
 export function privacyRequestStep(request: Pick<PrismOwnPrivacyRequest, "status" | "identityConfirmedAt">): number {
   if (request.status === "submitted") return request.identityConfirmedAt ? 2 : 1;
   if (request.status === "approved") return 2;
   return 3;
 }
 
-/** The step in words on a request's row: who it is waiting on. */
 function stepWords(request: PrismOwnPrivacyRequest): string {
   if (request.status === "approved") return "In progress";
   return request.identityConfirmedAt ? "With PMCM" : "Identity check";
@@ -69,7 +59,6 @@ function stepWords(request: PrismOwnPrivacyRequest): string {
 const isOpen = (request: PrismOwnPrivacyRequest) => request.status === "submitted" || request.status === "approved";
 const dayOf = (iso: string) => manilaCalendarKey(iso);
 
-/** Calm while the 30 days are far off, orange in the last week, red once late: the calendar's countdown tones. */
 function DuePill({ dueAt, today }: { dueAt: string; today: string }) {
   const days = eventCountdown(dayOf(dueAt), today)?.days ?? 0;
   const when = days < 0 ? `${-days} ${days === -1 ? "day" : "days"} late` : eventCountdown(dayOf(dueAt), today)?.label;
@@ -85,7 +74,6 @@ function StepDots({ step }: { step: number }) {
   );
 }
 
-/** The full track with every step named, for the details panel. */
 function StepTrack({ step }: { step: number }) {
   return (
     <div aria-label={`Step ${step + 1} of ${PRIVACY_REQUEST_STEPS.length}: ${PRIVACY_REQUEST_STEPS[step]}`} role="img" className="space-y-1">
@@ -99,7 +87,6 @@ function StepTrack({ step }: { step: number }) {
   );
 }
 
-/** A request's due date, calm until its last week; shared with PMCM's queue. */
 export { DuePill as PrivacyDuePill };
 
 export function Tile({ icon: Icon, className }: { icon: LucideIcon; className: string }) {
@@ -118,7 +105,6 @@ function sentLine(request: PrismOwnPrivacyRequest) {
   return `sent ${formatPortalDate(dayOf(request.submittedAt))}${closed}`;
 }
 
-/** One request as a row: what it is, a small track or how it ended, and its due date. Opens its details. */
 function RequestRow({ request, today, onOpen }: { request: PrismOwnPrivacyRequest; today: string; onOpen: () => void }) {
   const choice = choiceOf(request.type);
   const open = isOpen(request);
@@ -130,7 +116,6 @@ function RequestRow({ request, today, onOpen }: { request: PrismOwnPrivacyReques
         <span className="min-w-0 flex-1">
           <span className="block text-sm"><span className="font-semibold text-foreground">{choice.name}</span> <span className="text-xs text-muted-foreground">· {sentLine(request)}</span></span>
           {open ? <StepDots step={privacyRequestStep(request)} /> : <span className="block truncate text-xs text-muted-foreground">{request.outcomeMessage}</span>}
-          {/* On a phone the step and due date sit under the name instead of in a squeezed column. */}
           {open ? <span className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden"><span className="text-xs font-semibold text-foreground">{stepWords(request)}</span><DuePill dueAt={request.dueAt} today={today} /></span> : null}
         </span>
         {open ? (
@@ -147,7 +132,6 @@ function RequestRow({ request, today, onOpen }: { request: PrismOwnPrivacyReques
 
 export type PrivacyCancel = { busyId: string | null; error: string | null; run: (requestId: string) => void };
 
-/** Withdraw, with one confirming step, while PMCM has not started. */
 function CancelControl({ request, cancel }: { request: PrismOwnPrivacyRequest; cancel: PrivacyCancel }) {
   const [confirming, setConfirming] = useState(false);
   if (!request.cancellable) return null;
@@ -161,7 +145,6 @@ function CancelControl({ request, cancel }: { request: PrismOwnPrivacyRequest; c
   );
 }
 
-/** A request's details: the full track, its dates, what PMCM says, and withdrawing it while PMCM has not started. */
 function RequestPanel({ request, today, cancel, onClose }: { request: PrismOwnPrivacyRequest | null; today: string; cancel: PrivacyCancel; onClose: () => void }) {
   return (
     <DetailsPanel
@@ -187,14 +170,12 @@ function RequestPanel({ request, today, cancel, onClose }: { request: PrismOwnPr
 export type PrivacyDraft = {
   type: PrivacyRequestChoice;
   details: string;
-  /** The requester's own password, which confirms it is them; never stored. */
   password: string;
   busy: boolean;
   error: string | null;
   setType: (type: PrivacyRequestChoice) => void;
   setDetails: (details: string) => void;
   setPassword: (password: string) => void;
-  /** Sends the request; true once PMCM has it. */
   submit: () => Promise<boolean>;
 };
 
@@ -233,7 +214,6 @@ function DetailsStep({ draft }: { draft: PrivacyDraft }) {
   );
 }
 
-/** What deleting does and does not remove, said where the person confirms. */
 function DeletionWarning() {
   return (
     <div className="space-y-1 rounded-lg border border-danger/30 bg-danger-soft/60 p-3 text-sm">
@@ -247,7 +227,6 @@ function DeletionWarning() {
   );
 }
 
-/** The requester's own password, which stands in for an ID: it confirms who they are and is never stored. */
 function PasswordField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const id = useId();
   return (
@@ -272,7 +251,6 @@ function ConfirmStep({ draft }: { draft: PrivacyDraft }) {
   );
 }
 
-/** Whether the step's one question is answered, so Next or Send can be pressed. */
 function stepReady(step: number, draft: PrivacyDraft): boolean {
   if (step === 1) return draft.type !== "correction" || draft.details.trim().length > 0;
   if (step === 2) return draft.password.length > 0 && !draft.busy;
@@ -287,7 +265,6 @@ function nextLabel(step: number, draft: PrivacyDraft): string {
   return draft.type === "deletion" ? "Delete my data" : "Send request";
 }
 
-/** Sending a request: what, then any details, then confirm with the password, one question at a time. */
 function NewRequestDialog({ open, draft, onClose, onSent }: { open: boolean; draft: PrivacyDraft; onClose: () => void; onSent: (type: PrivacyRequestChoice) => void }) {
   const [step, setStep] = useState(0);
   const close = () => { setStep(0); onClose(); };
@@ -332,7 +309,6 @@ function Panel({ title, count, action, children }: { title: string; count?: numb
 
 export type PrivacyNoticeRecord = { version: string | null; acknowledgedAt: string | null; href: string };
 
-/** A notice version is its publication date (2026-10-25); anything else is shown as written. */
 const noticeName = (version: string) => (/^\d{4}-\d{2}-\d{2}$/.test(version) ? `Privacy notice of ${formatPortalDate(version)}` : `Privacy notice ${version}`);
 
 function NoticeLine({ notice }: { notice: PrivacyNoticeRecord }) {
@@ -345,14 +321,8 @@ function NoticeLine({ notice }: { notice: PrivacyNoticeRecord }) {
   );
 }
 
-/** Open requests first, then finished ones. */
 const byOpenFirst = (requests: PrismOwnPrivacyRequest[]) => [...requests.filter(isOpen), ...requests.filter((request) => !isOpen(request))];
 
-/**
- * A client's or supplier's privacy page. It is about where their requests stand: each is a row that opens its
- * details, and sending a new one is a short dialog (what, details, confirm with the password). Role-neutral: portals
- * pass their own data and actions.
- */
 export function PrivacyRequestsScreen({ requests, loading, loadError, draft, cancel, notice, today }: {
   requests: PrismOwnPrivacyRequest[];
   loading: boolean;
