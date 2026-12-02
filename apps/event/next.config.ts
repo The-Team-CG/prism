@@ -51,6 +51,8 @@ const EVENT_ALIAS_REDIRECTS: Array<{ from: string; to: string }> = [
 const nextConfig: NextConfig = {
   ...(process.env.PRISM_PUBLIC_HOST ? { allowedDevOrigins: [process.env.PRISM_PUBLIC_HOST] } : {}),
   ...(process.env.PRISM_NEXT_DIST_DIR ? { distDir: process.env.PRISM_NEXT_DIST_DIR } : {}),
+  // Browser acceptance builds skip the type check; `typecheck` and the deployment build run it on the same source.
+  ...(process.env.PRISM_NEXT_SKIP_TYPECHECK === "1" ? { typescript: { ignoreBuildErrors: true } } : {}),
   basePath,
   ...(serviceMode ? { env: {
     NEXT_PUBLIC_API_URL: "",

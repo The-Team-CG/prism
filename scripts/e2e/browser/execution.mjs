@@ -14,7 +14,8 @@ export function browserExecution(args) {
 
 export function portalEnvironment(env, server) {
   if (!['production', 'development'].includes(server)) throw new Error('Unknown portal server mode.');
-  return { ...env, NODE_ENV: server, PRISM_VERCEL_SERVICES: '', PRISM_DOCKER_STANDALONE: '' };
+  // CI typechecks every portal and builds it for deployment with the type check, so acceptance builds skip that pass.
+  return { ...env, NODE_ENV: server, PRISM_VERCEL_SERVICES: '', PRISM_DOCKER_STANDALONE: '', PRISM_NEXT_SKIP_TYPECHECK: server === 'production' ? '1' : '' };
 }
 
 export function browserTimingScope(playwrightArgs, sample = '1') {
@@ -33,16 +34,23 @@ export function browserTimingScope(playwrightArgs, sample = '1') {
   return { project, sample: iteration, completeSuite };
 }
 
+export const BROWSER_SHARDS = 4;
+
 export function browserJobMatrix({ server = 'production', repetitions = 1 } = {}) {
   const count = Number(repetitions);
   if (!['production', 'development', 'compare'].includes(server) || !Number.isInteger(count) || count < 1 || count > 5) {
     throw new Error('Choose a supported browser mode and one to five repetitions.');
   }
   const include = [];
+  // A single production sample (pull requests and the nightly run) splits each viewport across runners. Each shard
+  // builds the same source from the shared build cache. Comparisons and development runs keep complete suites per job.
+  const shards = server === 'production' && count === 1 ? BROWSER_SHARDS : 1;
   for (let sample = 1; sample <= count; sample += 1) {
     // Alternate submission order. Each sample still runs on fresh, separate runners.
     const modes = server === 'compare' ? (sample % 2 ? ['development', 'production'] : ['production', 'development']) : [server];
-    for (const mode of modes) for (const project of ['desktop', 'mobile']) include.push({ server: mode, project, sample });
+    for (const mode of modes) for (const project of ['desktop', 'mobile']) for (let shard = 1; shard <= shards; shard += 1) {
+      include.push({ server: mode, project, sample, shard: shards === 1 ? '' : `${shard}/${shards}` });
+    }
   }
   return { include };
 }

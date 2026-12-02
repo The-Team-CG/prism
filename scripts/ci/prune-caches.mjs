@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { dependencyCacheKeys } from './dependency-cache.mjs';
 
 const kind = key => key.startsWith('prism-deps-v1-') ? 'dependencies'
-  : key.startsWith('prism-playwright-v1-') ? 'browser' : key.startsWith('turbo-v2-') ? 'legacy' : null;
+  : key.startsWith('prism-playwright-v1-') ? 'browser' : key.startsWith('prism-next-v1-') ? 'next-build'
+  : key.startsWith('turbo-v2-') ? 'legacy' : null;
 
 export function cachePruningPlan(caches, { budgetBytes = 8 * 1024 ** 3, keepKeys = [], ref = 'refs/heads/staging' } = {}) {
   if (!Number.isSafeInteger(budgetBytes) || budgetBytes < 0) throw new Error('Invalid cache budget.');
@@ -16,7 +17,7 @@ export function cachePruningPlan(caches, { budgetBytes = 8 * 1024 ** 3, keepKeys
   const ordered = [...caches].sort((a, b) => Number(protectedCache(b)) - Number(protectedCache(a))
     || Date.parse(b.last_accessed_at) - Date.parse(a.last_accessed_at) || b.id - a.id);
   const remove = new Set(ordered.filter(cache => kind(cache.key) === 'legacy').map(cache => cache.id));
-  for (const category of ['dependencies', 'browser']) {
+  for (const category of ['dependencies', 'browser', 'next-build']) {
     const entries = ordered.filter(cache => kind(cache.key) === category);
     for (const cache of entries.slice(2)) if (!protectedCache(cache)) remove.add(cache.id);
   }

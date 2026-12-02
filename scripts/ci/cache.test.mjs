@@ -51,11 +51,13 @@ const entry = (id, key, size, day = id, ref = 'refs/heads/staging') => ({ id, ke
 test('cache retention removes legacy and superseded owned entries while protecting current staging and unrelated caches', () => {
   const inventory = [entry(1, 'turbo-v2-old', 50), entry(2, 'someone-elses-cache', 100),
     entry(3, 'prism-deps-v1-current', 40, 1), entry(4, 'prism-deps-v1-newer-pr', 30, 4, 'refs/pull/2/merge'),
-    entry(5, 'prism-deps-v1-old-pr', 30, 2, 'refs/pull/1/merge'), entry(6, 'prism-playwright-v1-current', 10)];
-  const plan = cachePruningPlan(inventory, { keepKeys: ['prism-deps-v1-current'], budgetBytes: 150 });
-  assert.deepEqual(plan.remove.map(item => item.id).sort(), [1, 4, 5]);
-  assert.equal(plan.remainingBytes, 150);
-  const repeated = cachePruningPlan(inventory.filter(item => !plan.remove.includes(item)), { keepKeys: ['prism-deps-v1-current'], budgetBytes: 150 });
+    entry(5, 'prism-deps-v1-old-pr', 30, 2, 'refs/pull/1/merge'), entry(6, 'prism-playwright-v1-current', 10),
+    // Portal build caches are keyed per revision; only the two most recently used stay.
+    entry(7, 'prism-next-v1-Linux-oldest', 1, 3), entry(8, 'prism-next-v1-Linux-recent', 1, 8, 'refs/pull/3/merge'), entry(9, 'prism-next-v1-Linux-newest', 1, 9)];
+  const plan = cachePruningPlan(inventory, { keepKeys: ['prism-deps-v1-current'], budgetBytes: 152 });
+  assert.deepEqual(plan.remove.map(item => item.id).sort(), [1, 4, 5, 7]);
+  assert.equal(plan.remainingBytes, 152);
+  const repeated = cachePruningPlan(inventory.filter(item => !plan.remove.includes(item)), { keepKeys: ['prism-deps-v1-current'], budgetBytes: 152 });
   assert.deepEqual(repeated.remove, []);
   assert.equal(cachePruningPlan([entry(1, 'unrelated', 500)], { budgetBytes: 10 }).remainingBytes, 500);
   assert.throws(() => cachePruningPlan([{ ...entry(1, 'prism-deps-v1-bad', 10), size_in_bytes: -1 }]), /Invalid cache inventory/);

@@ -5,7 +5,7 @@ import { assertPageCoverageComplete, validatedPageCoverageCases } from './page-c
 import { phoneNavigationGaps, phoneOverflowReport, phoneViewport } from './phone-coverage.mjs';
 import { projectDevice } from './browser-devices.mjs';
 import { browserTimings } from './timings.mjs';
-import { browserExecution, browserJobMatrix, browserTimingScope, portalEnvironment } from './execution.mjs';
+import { BROWSER_SHARDS, browserExecution, browserJobMatrix, browserTimingScope, portalEnvironment } from './execution.mjs';
 
 test('production portals keep fixture URLs and API settings while enabling the real production server', () => {
   const env = browserEnvironment('postgresql://user@localhost/prism_browser_012345abcdef', '/tmp/test');
@@ -15,6 +15,8 @@ test('production portals keep fixture URLs and API settings while enabling the r
   assert.equal(portals.PRISM_NEXT_DIST_DIR, '.next-acceptance');
   assert.equal(portals.PRISM_VERCEL_SERVICES, '');
   assert.equal(portals.PRISM_DOCKER_STANDALONE, '');
+  assert.equal(portals.PRISM_NEXT_SKIP_TYPECHECK, '1', 'Typecheck and the deployment build own type errors.');
+  assert.equal(portalEnvironment({ ...env, PRISM_NEXT_SKIP_TYPECHECK: '1' }, 'development').PRISM_NEXT_SKIP_TYPECHECK, '');
   assert.deepEqual(browserExecution(['--server=development', '--project=desktop', '--skip-build']),
     { server: 'development', playwrightArgs: ['--project=desktop'], buildApi: false });
   assert.throws(() => browserExecution(['--server=invalid']), /server mode/);
@@ -30,7 +32,15 @@ test('comparison jobs run complete desktop and mobile projects for each mode and
       assert.deepEqual(matrix.filter(job => job.sample === sample && job.server === server).map(job => job.project).sort(), ['desktop', 'mobile']);
     }
   }
-  assert.deepEqual(browserJobMatrix().include.map(job => job.project), ['desktop', 'mobile']);
+  assert.ok(matrix.every(job => job.shard === ''), 'Comparison samples time complete suites.');
+  assert.ok(browserJobMatrix({ server: 'development' }).include.every(job => job.shard === ''));
+  // A pull request splits each viewport into shards that together select the whole suite exactly once.
+  const pull = browserJobMatrix().include;
+  for (const project of ['desktop', 'mobile']) {
+    assert.deepEqual(pull.filter(job => job.project === project).map(job => job.shard), Array.from({ length: BROWSER_SHARDS }, (_, index) => `${index + 1}/${BROWSER_SHARDS}`));
+  }
+  assert.equal(pull.length, 2 * BROWSER_SHARDS);
+  assert.equal(browserTimingScope(['--project=desktop', `--shard=1/${BROWSER_SHARDS}`]).completeSuite, false, 'A shard is never a complete timing sample.');
   assert.equal(matrix[0].server, 'development');
   assert.equal(matrix[4].server, 'production');
   for (const input of [{ server: 'invalid' }, { repetitions: 0 }, { repetitions: 6 }, { repetitions: 1.5 }]) assert.throws(() => browserJobMatrix(input), /supported browser mode/);
