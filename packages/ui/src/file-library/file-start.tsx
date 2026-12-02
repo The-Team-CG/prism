@@ -52,6 +52,20 @@ export function FileStartNeeded({ id = "files-needed", title = "PMCM needs from 
   );
 }
 
+/** The filter bar, when the list has shelves and somewhere to send the filter and the search. */
+function FileStartFilters<Id extends string>({ title, filters, filter, onFilter, query, onQuery, searchLabel }: {
+  title: string;
+  filters?: ReadonlyArray<FileFilterOption<Id>>;
+  filter?: Id;
+  onFilter?: (id: Id) => void;
+  query?: string;
+  onQuery?: (query: string) => void;
+  searchLabel?: string;
+}) {
+  if (!filters || filter === undefined || !onFilter || !onQuery) return null;
+  return <FileFilterBar label={`${title} filters`} filters={filters} value={filter} onChange={onFilter} query={query ?? ""} onQuery={onQuery} searchLabel={searchLabel ?? `Search ${title.toLowerCase()}`} />;
+}
+
 /** A list of files across events: filters and search on top, the first few rows, and "Show all". */
 export function FileStartList<Id extends string>({ id, title, aside, fromLabel = "Event", filters, filter, onFilter, query, onQuery, searchLabel, loading = false, empty, rows, shown = 8 }: {
   id: string;
@@ -81,9 +95,7 @@ export function FileStartList<Id extends string>({ id, title, aside, fromLabel =
         {aside ? <span className="text-sm text-muted-foreground">{aside}</span> : null}
       </div>
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        {filters && filter !== undefined && onFilter && onQuery ? (
-          <FileFilterBar label={`${title} filters`} filters={filters} value={filter} onChange={onFilter} query={query ?? ""} onQuery={onQuery} searchLabel={searchLabel ?? `Search ${title.toLowerCase()}`} />
-        ) : null}
+        <FileStartFilters title={title} filters={filters} filter={filter} onFilter={onFilter} query={query} onQuery={onQuery} searchLabel={searchLabel} />
         {loading ? <LoadingState label="Loading files…" className="px-4 py-4" /> : null}
         {!loading && rows.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p> : null}
         {rows.length > 0 ? <FileTable fromLabel={fromLabel}>{all ? rows : rows.slice(0, shown)}</FileTable> : null}

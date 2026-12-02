@@ -215,14 +215,9 @@ const PANEL_BODIES: Record<DetailsPanelKind, (props: PanelProps) => ReactNode> =
 
 const isDetailsPanel = (panel: Panel | null): panel is DetailsPanelKind => panel !== null && panel in PANEL_TITLES;
 
-/**
- * The one task a row opens. Name, email and password are Forms; two-step sign-in, devices, sign-ins and notifications
- * are Details panels. Panels hand off to each other, and only one is open at a time.
- */
-function AccountPanel(props: PanelProps) {
-  const { panel, identity, actions, onPanel, onSaved } = props;
+/** Name, email and password: Forms, each offered only when the portal can save it. */
+function AccountForms({ panel, identity, actions, onPanel, onSaved }: PanelProps) {
   const close = (open: boolean) => { if (!open) onPanel(null); };
-  const details = isDetailsPanel(panel) ? panel : null;
   return (
     <>
       {identity && actions.saveName ? (
@@ -232,16 +227,38 @@ function AccountPanel(props: PanelProps) {
         <EmailDialog open={panel === "email"} onOpenChange={close} email={identity.email} pending={identity.pendingEmail ?? null} actions={actions.changeEmail} onDone={(note) => { onPanel(null); onSaved(note); }} />
       ) : null}
       {actions.changePassword ? <PasswordDialog open={panel === "password"} onOpenChange={close} change={actions.changePassword} /> : null}
-      <DetailsPanel
-        open={details !== null}
-        onOpenChange={close}
-        title={details ? PANEL_TITLES[details].title : ""}
-        icon={details ? PANEL_TITLES[details].icon : undefined}
-        description={details ? PANEL_TITLES[details].description : undefined}
-        footer={details === "sign-ins" && actions.changePassword ? <Button type="button" variant="outline" onClick={() => onPanel("password")}>Change password</Button> : undefined}
-      >
-        {details ? PANEL_BODIES[details](props) : null}
-      </DetailsPanel>
+    </>
+  );
+}
+
+/** Two-step sign-in, devices, sign-ins and notifications: Details panels. Sign-ins hands off to changing the password. */
+function AccountDetails(props: PanelProps) {
+  const { panel, actions, onPanel } = props;
+  const details = isDetailsPanel(panel) ? panel : null;
+  const head = details ? PANEL_TITLES[details] : null;
+  return (
+    <DetailsPanel
+      open={details !== null}
+      onOpenChange={(open) => { if (!open) onPanel(null); }}
+      title={head?.title ?? ""}
+      icon={head?.icon}
+      description={head?.description}
+      footer={details === "sign-ins" && actions.changePassword ? <Button type="button" variant="outline" onClick={() => onPanel("password")}>Change password</Button> : undefined}
+    >
+      {details ? PANEL_BODIES[details](props) : null}
+    </DetailsPanel>
+  );
+}
+
+/**
+ * The one task a row opens. Name, email and password are Forms; two-step sign-in, devices, sign-ins and notifications
+ * are Details panels. Panels hand off to each other, and only one is open at a time.
+ */
+function AccountPanel(props: PanelProps) {
+  return (
+    <>
+      <AccountForms {...props} />
+      <AccountDetails {...props} />
     </>
   );
 }

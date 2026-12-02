@@ -21,6 +21,51 @@ function emailStatusCopy(delivery: PrismNotificationPreferences["emailDelivery"]
   return "Email delivery status is unavailable.";
 }
 
+type RunAction = (action: () => Promise<PrismNotificationPreferences | void>) => Promise<void>;
+
+/** Viber once PMCM has it configured: link it with a one-time code, then turn updates on or off, or unlink. */
+function ViberRow({ preferences, link, busy, run, actions, onLink }: {
+  preferences: PrismNotificationPreferences;
+  link: PrismViberLink | null;
+  busy: boolean;
+  run: RunAction;
+  actions: NotificationPreferencesActions;
+  onLink: (link: PrismViberLink) => void;
+}) {
+  return (
+    <Item id="viber-settings" className="flex-wrap scroll-mt-6 rounded-none px-0">
+      <ItemContent>
+        <ItemTitle>Viber</ItemTitle>
+        <ItemDescription>
+          {preferences.viberLinked ? "Send my updates on Viber too." : "Link your Viber account to get updates there too."}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {preferences.viberLinked ? (
+          <>
+            <Switch
+              aria-label="Send my updates on Viber too"
+              checked={preferences.viberEnabled}
+              disabled={busy}
+              onCheckedChange={(checked) => void run(() => actions.setViberEnabled({ viberEnabled: checked }))}
+            />
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => actions.unlinkViber())}>Unlink Viber</Button>
+          </>
+        ) : (
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(async () => { onLink(await actions.startViberLink()); })}>Link Viber</Button>
+        )}
+      </ItemActions>
+      {!preferences.viberLinked && link ? (
+        <div className="w-full space-y-1">
+          <a href={link.deepLink} className="font-semibold text-primary">Open the P.R.I.S.M chat in Viber</a>
+          <p className="text-xs text-muted-foreground">Send this code to the P.R.I.S.M bot: <span className="font-mono font-semibold text-foreground">{link.code}</span>. It works for 15 minutes.</p>
+          <Button variant="link" size="sm" className="h-auto p-0" disabled={busy} onClick={() => void run(() => actions.mine())}>I have sent the code, refresh</Button>
+        </div>
+      ) : null}
+    </Item>
+  );
+}
+
 /**
  * FR-25: account notification channels, shared by the client, supplier and event portals. Email is always on;
  * Viber is optional and linked by opening a one-time code in the P.R.I.S.M bot.
@@ -71,38 +116,7 @@ export function NotificationPreferencesPanel({ actions, bare = false }: {
             </ItemContent>
           </Item>
         ) : null}
-        {preferences?.viberConfigured ? (
-          <Item id="viber-settings" className="flex-wrap scroll-mt-6 rounded-none px-0">
-            <ItemContent>
-              <ItemTitle>Viber</ItemTitle>
-              <ItemDescription>
-                {preferences.viberLinked ? "Send my updates on Viber too." : "Link your Viber account to get updates there too."}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              {preferences.viberLinked ? (
-                <>
-                  <Switch
-                    aria-label="Send my updates on Viber too"
-                    checked={preferences.viberEnabled}
-                    disabled={busy}
-                    onCheckedChange={(checked) => void run(() => actions.setViberEnabled({ viberEnabled: checked }))}
-                  />
-                  <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(() => actions.unlinkViber())}>Unlink Viber</Button>
-                </>
-              ) : (
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => void run(async () => { setLink(await actions.startViberLink()); })}>Link Viber</Button>
-              )}
-            </ItemActions>
-            {!preferences.viberLinked && link ? (
-              <div className="w-full space-y-1">
-                <a href={link.deepLink} className="font-semibold text-primary">Open the P.R.I.S.M chat in Viber</a>
-                <p className="text-xs text-muted-foreground">Send this code to the P.R.I.S.M bot: <span className="font-mono font-semibold text-foreground">{link.code}</span>. It works for 15 minutes.</p>
-                <Button variant="link" size="sm" className="h-auto p-0" disabled={busy} onClick={() => void run(() => actions.mine())}>I have sent the code, refresh</Button>
-              </div>
-            ) : null}
-          </Item>
-        ) : null}
+        {preferences?.viberConfigured ? <ViberRow preferences={preferences} link={link} busy={busy} run={run} actions={actions} onLink={setLink} /> : null}
       </div>
   );
   if (bare) {

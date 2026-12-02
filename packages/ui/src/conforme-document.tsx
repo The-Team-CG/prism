@@ -150,6 +150,78 @@ function signedAmount(value: number) {
   return `${value < 0 ? "−" : ""}${peso.format(Math.abs(value))}`;
 }
 
+type AddendumLine = PrismAddendumDocument["lines"][number];
+
+function AddendumHeader({ document }: { document: PrismAddendumDocument }) {
+  return (
+    <header className="space-y-3">
+      <p className="text-sm text-muted-foreground">{longDate(document.issuedOn)} · {document.number}</p>
+      <div>
+        <p className="text-base font-semibold text-foreground">{document.client.companyName || document.client.contactName}</p>
+        {document.client.companyName ? <p className="text-sm text-muted-foreground">Attention: {document.client.contactName}</p> : null}
+      </div>
+      <div>
+        <h2 className="text-xl font-semibold text-foreground">
+          {document.purpose === "post_event" ? "Post-event addendum to the conforme" : `Addendum to the conforme: ${document.title}`}
+        </h2>
+        <p className="text-sm text-muted-foreground">{document.event.name} on {longDate(document.event.date)}{document.summary ? ` · ${document.summary}` : ""}</p>
+      </div>
+    </header>
+  );
+}
+
+/** A line's amount: none for a note, struck through and Waived when waived, else the signed figure. */
+function AddendumLineAmount({ line }: { line: AddendumLine }) {
+  if (line.amount === null) return null;
+  if (line.waived) return <span className="shrink-0 text-sm"><span className="text-muted-foreground line-through">{peso.format(line.amount)}</span> <span className="font-semibold text-success">Waived</span></span>;
+  return <span className="shrink-0 tabular-nums text-foreground">{signedAmount(line.amount)}</span>;
+}
+
+/** VAT when charged, the total due (or the change), and for a change the conforme total before and after. */
+function AddendumTotals({ document }: { document: PrismAddendumDocument }) {
+  return (
+    <dl className="space-y-1 border-t border-border pt-3 text-sm">
+      {document.vatRate > 0 ? (
+        <>
+          <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Subtotal</dt><dd className="tabular-nums">{signedAmount(document.subtotal)}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted-foreground">{Math.round(document.vatRate * 100)}% VAT</dt><dd className="tabular-nums">{signedAmount(document.vatAmount)}</dd></div>
+        </>
+      ) : null}
+      <div className="flex justify-between gap-4 border-t-2 border-foreground pt-2 text-base">
+        <dt className="font-semibold text-foreground">{document.purpose === "post_event" ? "Total due" : "Change to the total"}</dt>
+        <dd className="font-semibold tabular-nums text-foreground">{signedAmount(document.total)}</dd>
+      </div>
+      {document.purpose === "change" && document.previousTotal !== null && document.newTotal !== null ? (
+        <div className="flex justify-between gap-4 text-muted-foreground">
+          <dt>Conforme total</dt>
+          <dd className="tabular-nums">{peso.format(document.previousTotal)} → <span className="font-semibold text-foreground">{peso.format(document.newTotal)}</span></dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
+/** When each part is due and where to pay, when the addendum has either. */
+function AddendumPayment({ document }: { document: PrismAddendumDocument }) {
+  if (!document.paymentTerms.length && !document.payTo.length) return null;
+  return (
+    <section aria-label="Payment" className="space-y-1 text-sm">
+      {document.paymentTerms.map((term) => (
+        <p key={term.label} className="flex justify-between gap-4">
+          <span className="text-foreground">{term.label}{term.dueOn ? `, by ${longDate(term.dueOn)}` : ""}</span>
+          <span className="tabular-nums">{peso.format(term.amount)}</span>
+        </p>
+      ))}
+      {document.payTo.length ? (
+        <div className="pt-2">
+          <p className="font-semibold text-foreground">Pay to PMCM Events Management</p>
+          {document.payTo.map((method) => <p key={`${method.label}-${method.details}`} className="text-muted-foreground">{method.label}: {method.details}</p>)}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 /**
  * UAT CON-3/CON-4: an addendum in the conforme's format: what changes, the amounts (a waived charge is shown and not
  * billed), VAT, the total before and after, when it is due, PMCM's approval and the client's conforme.
@@ -162,20 +234,7 @@ function AddendumBody({ document, approver, client, className }: {
 }) {
   return (
     <article aria-label="Addendum" className={cn("space-y-6", className)}>
-      <header className="space-y-3">
-        <p className="text-sm text-muted-foreground">{longDate(document.issuedOn)} · {document.number}</p>
-        <div>
-          <p className="text-base font-semibold text-foreground">{document.client.companyName || document.client.contactName}</p>
-          {document.client.companyName ? <p className="text-sm text-muted-foreground">Attention: {document.client.contactName}</p> : null}
-        </div>
-        <div>
-          <h2 className="text-xl font-semibold text-foreground">
-            {document.purpose === "post_event" ? "Post-event addendum to the conforme" : `Addendum to the conforme: ${document.title}`}
-          </h2>
-          <p className="text-sm text-muted-foreground">{document.event.name} on {longDate(document.event.date)}{document.summary ? ` · ${document.summary}` : ""}</p>
-        </div>
-      </header>
-
+      <AddendumHeader document={document} />
       <section aria-label="What changes">
         <div className="flex justify-between border-b-2 border-foreground pb-2 text-xs font-semibold text-muted-foreground">
           <span>{document.purpose === "post_event" ? "Charges and waivers" : "What changes"}</span>
@@ -188,49 +247,13 @@ function AddendumBody({ document, approver, client, className }: {
                 <p className="text-sm font-semibold text-foreground">{line.label}</p>
                 {line.detail ? <p className="mt-1 text-sm text-muted-foreground">{line.detail}</p> : null}
               </div>
-              {line.amount === null ? null : line.waived ? (
-                <span className="shrink-0 text-sm"><span className="text-muted-foreground line-through">{peso.format(line.amount)}</span> <span className="font-semibold text-success">Waived</span></span>
-              ) : <span className="shrink-0 tabular-nums text-foreground">{signedAmount(line.amount)}</span>}
+              <AddendumLineAmount line={line} />
             </li>
           ))}
         </ol>
-        <dl className="space-y-1 border-t border-border pt-3 text-sm">
-          {document.vatRate > 0 ? (
-            <>
-              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Subtotal</dt><dd className="tabular-nums">{signedAmount(document.subtotal)}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">{Math.round(document.vatRate * 100)}% VAT</dt><dd className="tabular-nums">{signedAmount(document.vatAmount)}</dd></div>
-            </>
-          ) : null}
-          <div className="flex justify-between gap-4 border-t-2 border-foreground pt-2 text-base">
-            <dt className="font-semibold text-foreground">{document.purpose === "post_event" ? "Total due" : "Change to the total"}</dt>
-            <dd className="font-semibold tabular-nums text-foreground">{signedAmount(document.total)}</dd>
-          </div>
-          {document.purpose === "change" && document.previousTotal !== null && document.newTotal !== null ? (
-            <div className="flex justify-between gap-4 text-muted-foreground">
-              <dt>Conforme total</dt>
-              <dd className="tabular-nums">{peso.format(document.previousTotal)} → <span className="font-semibold text-foreground">{peso.format(document.newTotal)}</span></dd>
-            </div>
-          ) : null}
-        </dl>
+        <AddendumTotals document={document} />
       </section>
-
-      {document.paymentTerms.length || document.payTo.length ? (
-        <section aria-label="Payment" className="space-y-1 text-sm">
-          {document.paymentTerms.map((term) => (
-            <p key={term.label} className="flex justify-between gap-4">
-              <span className="text-foreground">{term.label}{term.dueOn ? `, by ${longDate(term.dueOn)}` : ""}</span>
-              <span className="tabular-nums">{peso.format(term.amount)}</span>
-            </p>
-          ))}
-          {document.payTo.length ? (
-            <div className="pt-2">
-              <p className="font-semibold text-foreground">Pay to PMCM Events Management</p>
-              {document.payTo.map((method) => <p key={`${method.label}-${method.details}`} className="text-muted-foreground">{method.label}: {method.details}</p>)}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
+      <AddendumPayment document={document} />
       <Signatures approver={approver} client={client} companyName={document.client.companyName} />
     </article>
   );

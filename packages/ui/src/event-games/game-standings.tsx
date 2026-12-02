@@ -35,16 +35,27 @@ function RankBadge({ rank, stage, onInk }: { rank: number; stage: boolean; onInk
   );
 }
 
+/** The row on the room screen, on ink, or on a card, with the guest's own row ringed. */
+function standingRowStyle(stage: boolean, onInk: boolean, own: boolean): string {
+  if (stage) return cn("bg-white/10 px-6 py-4", own && "ring-2 ring-white");
+  if (onInk) return cn("bg-white/10 px-3 py-2.5", own && "bg-[#fff6d6] text-[var(--prism-ink)] ring-2 ring-[#f5cf55]");
+  return cn("border border-border bg-card px-3 py-2.5", own && "border-primary bg-primary-soft");
+}
+
+/** The entry's team, when it differs from its name; light on a dark row. */
+function TeamLabel({ entry, dark }: { entry: GameStandingEntry; dark: boolean }) {
+  if (!entry.teamLabel || entry.teamLabel === entry.label) return null;
+  return <span className={cn("ml-2 font-normal", dark ? "text-white/60" : "text-muted-foreground")}>{entry.teamLabel}</span>;
+}
+
 function StandingRow({ entry, stage, own, onInk }: { entry: GameStandingEntry; stage: boolean; own: boolean; onInk: boolean }) {
-  const rowStyle = stage ? "bg-white/10 px-6 py-4" : onInk ? "bg-white/10 px-3 py-2.5" : "border border-border bg-card px-3 py-2.5";
-  const ownStyle = stage ? "ring-2 ring-white" : onInk ? "bg-[#fff6d6] text-[var(--prism-ink)] ring-2 ring-[#f5cf55]" : "border-primary bg-primary-soft";
-  const showTeam = Boolean(entry.teamLabel && entry.teamLabel !== entry.label);
+  const darkRow = stage || (onInk && !own);
   return (
-    <li className={cn("flex items-center gap-3 rounded-2xl", rowStyle, own && ownStyle)}>
+    <li className={cn("flex items-center gap-3 rounded-2xl", standingRowStyle(stage, onInk, own))}>
       <RankBadge rank={entry.rank} stage={stage} onInk={onInk && !own} />
       <span className="min-w-0 flex-1 truncate font-semibold">
         {own && !stage ? "You" : entry.label}
-        {showTeam ? <span className={cn("ml-2 font-normal", stage || (onInk && !own) ? "text-white/60" : "text-muted-foreground")}>{entry.teamLabel}</span> : null}
+        <TeamLabel entry={entry} dark={darkRow} />
       </span>
       <span className="shrink-0 font-bold tabular-nums">{entry.score}</span>
     </li>

@@ -162,6 +162,13 @@ function NavButtonRow({ item, activeId, onSelect, open, setOpen }: NavRowProps &
   );
 }
 
+/** Beside an item without sub-items: its count, a check once it is done, or a short hint. */
+function NavItemBadge({ item }: { item: PrismNavItem }) {
+  if (hasBadge(item.badge)) return <SidebarMenuBadge aria-label={item.badgeLabel}>{item.badge}</SidebarMenuBadge>;
+  if (item.complete) return <SidebarMenuBadge aria-label="Done"><Check aria-hidden="true" className="size-3.5 text-success" /></SidebarMenuBadge>;
+  return item.hint ? <SidebarMenuBadge className="font-normal text-muted-foreground">{item.hint}</SidebarMenuBadge> : null;
+}
+
 function NavItemRow({ item, activeId, onSelect }: NavRowProps) {
   const { isMobile, setOpenMobile } = useSidebar();
   const active = isItemActive(item, activeId);
@@ -182,9 +189,7 @@ function NavItemRow({ item, activeId, onSelect }: NavRowProps) {
       ) : (
         <NavButtonRow item={item} activeId={activeId} onSelect={hasSub ? onSelect : selectAndClose} open={open} setOpen={setOpen} />
       )}
-      {hasBadge(item.badge) && !hasSub ? <SidebarMenuBadge aria-label={item.badgeLabel}>{item.badge}</SidebarMenuBadge> : null}
-      {!hasBadge(item.badge) && !hasSub && item.complete ? <SidebarMenuBadge aria-label="Done"><Check aria-hidden="true" className="size-3.5 text-success" /></SidebarMenuBadge> : null}
-      {!hasBadge(item.badge) && !hasSub && !item.complete && item.hint ? <SidebarMenuBadge className="font-normal text-muted-foreground">{item.hint}</SidebarMenuBadge> : null}
+      {hasSub ? null : <NavItemBadge item={item} />}
       {hasSub && open ? <NavSubItems items={item.subItems ?? []} activeId={activeId} onSelect={selectAndClose} /> : null}
     </SidebarMenuItem>
   );
