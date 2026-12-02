@@ -298,6 +298,24 @@ export interface PrismGuestEventPass {
   venue?: string;
   /** Confirmed start time (HH:mm, Philippine time) from the latest briefing; omitted when not confirmed. */
   startTime?: string;
+  /** The event's games lobby, omitted until PMCM opens one. */
+  gamesLobbySlug?: string;
+}
+
+/** One programme segment as a guest sees it: what, when and where. Staff roles and timings stay with PMCM. */
+export interface PrismGuestProgrammeSegment {
+  id: string;
+  title: string;
+  plannedStartAt: string;
+  plannedEndAt: string;
+  location: string;
+  status: PrismScheduleSegmentStatus;
+}
+
+/** The event's published programme for the guest pass, with what is on now. Empty until PMCM authors a schedule. */
+export interface PrismGuestProgramme {
+  segments: PrismGuestProgrammeSegment[];
+  timer: PrismLiveOpsTimer;
 }
 
 export interface PrismGuestEventWatermark {

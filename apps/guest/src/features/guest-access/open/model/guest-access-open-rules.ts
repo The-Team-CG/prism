@@ -32,6 +32,7 @@ export function buildGuestSession(
     feedbackAvailability: event.feedbackAvailability,
     ...(event.venue ? { venue: event.venue } : {}),
     ...(event.startTime ? { startTime: event.startTime } : {}),
+    ...(event.gamesLobbySlug ? { gamesLobbySlug: event.gamesLobbySlug } : {}),
     openedAt,
   };
 }

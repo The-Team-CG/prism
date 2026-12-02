@@ -142,6 +142,12 @@ export class OpsGuestController {
     return this.guestWorkflowService.mapGuestEvent(event);
   }
 
+  @Get('events/:accessCode/programme')
+  @UseGuards(GuestAccessRateLimitGuard)
+  async programmeByAccessCode(@Param('accessCode') accessCode: string) {
+    return this.guestWorkflowService.getProgrammeByAccessCode(accessCode);
+  }
+
   @Get('events/:accessCode/watermark')
   @UseGuards(GuestAccessRateLimitGuard)
   async eventWatermarkByAccessCode(@Param('accessCode') accessCode: string) {

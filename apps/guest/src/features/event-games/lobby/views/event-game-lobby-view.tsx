@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import { ChevronRight, Hash, Play } from "lucide-react";
 import { PrismGuestShell } from "@prism/ui";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
 import { LoadingState } from "@prism/ui/components/loading-state";
-import { rememberGuestGamesLobby, useGuestTabs } from "@/features/guest-shared/guest-tabs";
+import { useGuestTabs } from "@/features/guest-shared/guest-tabs";
 import { useEventGameLobbyViewModel } from "../view-models/use-event-game-lobby-view-model";
 
 type LobbyViewModel = ReturnType<typeof useEventGameLobbyViewModel>;
@@ -19,10 +18,6 @@ export function EventGameLobbyView({ eventSlug }: { eventSlug: string }) {
   const vm = useEventGameLobbyViewModel(eventSlug);
   const tabs = useGuestTabs("games");
   const lobby = vm.lobby;
-
-  useEffect(() => {
-    if (lobby) rememberGuestGamesLobby(lobby.eventId, lobby.eventSlug);
-  }, [lobby]);
 
   return (
     <PrismGuestShell

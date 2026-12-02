@@ -9,7 +9,7 @@ import { guestSessionStorage } from "./guest-session-storage";
 
 export type GuestTabKey = "pass" | "games";
 
-/** Where the Games tab leads: the event's own lobby once the guest has opened it, otherwise the host's PIN. */
+/** Where the Games tab leads: the event's own lobby when PMCM has opened one, otherwise the host's PIN. */
 export function guestGamesHref(session: Pick<PrismGuestSession, "gamesLobbySlug"> | null): string {
   return session?.gamesLobbySlug ? portalHref(`/games/events/${encodeURIComponent(session.gamesLobbySlug)}`) : portalHref("/games/join");
 }
@@ -27,11 +27,4 @@ export function useGuestTabs(current: GuestTabKey): PrismGuestTab[] | undefined 
   const [session, setSession] = useState<PrismGuestSession | null>(null);
   useEffect(() => setSession(guestSessionStorage.read()), []);
   return guestTabs(session, current);
-}
-
-/** Remembers the lobby of the guest's own event, so the Games tab leads back to it. A lobby of another event is ignored. */
-export function rememberGuestGamesLobby(eventId: string, lobbySlug: string): void {
-  const session = guestSessionStorage.read();
-  if (!session || session.id !== eventId || session.gamesLobbySlug === lobbySlug) return;
-  guestSessionStorage.save({ ...session, gamesLobbySlug: lobbySlug });
 }

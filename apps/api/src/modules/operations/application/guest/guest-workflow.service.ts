@@ -19,6 +19,7 @@ import type {
   PrismGuestCheckIn,
   PrismGuestCheckInReceipt,
   PrismGuestEventPass,
+  PrismGuestProgramme,
   PrismGuestFeedbackAvailability,
   PrismEvent,
   PrismGuestFeedback,
@@ -128,6 +129,15 @@ export class GuestWorkflowService implements GuestCommands {
     if (!event || (event.archived && guestFeedbackAvailability(event.actualEndedAt) !== 'open')) throw new NotFoundException('Guest event code was not found');
 
     return { watermark: this.guestEventWatermark(event.updatedAt), feedbackAvailability: guestFeedbackAvailability(event.actualEndedAt) };
+  }
+
+  /** The published programme for a guest pass: what is on and what follows, without staff roles. */
+  async getProgrammeByAccessCode(accessCode: string, now = new Date()): Promise<PrismGuestProgramme> {
+    const normalizedCode = this.normalizeGuestAccessCode(accessCode);
+    const events = await this.eventProjections.listGuestAccessCandidates(false);
+    const event = events.find((item) => this.guestAccessCode(item) === normalizedCode);
+    if (!event) throw new NotFoundException('Guest event code was not found');
+    return this.eventProjections.findGuestProgramme(event.id, now);
   }
 
   countCheckInsForEvent(eventId: string) {
@@ -897,6 +907,7 @@ export class GuestWorkflowService implements GuestCommands {
       watermark: this.guestEventWatermark(event.updatedAt),
       feedbackAvailability: guestFeedbackAvailability(event.actualEndedAt),
       ...guestArrivalDetails(event.confirmedArrival),
+      ...(event.gamesLobbySlug ? { gamesLobbySlug: event.gamesLobbySlug } : {}),
     };
   }
 

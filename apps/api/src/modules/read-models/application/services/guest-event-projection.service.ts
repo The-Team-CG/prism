@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import { findFloorPlanDraftsByEvent, withFloorPlanDrafts } from '@prism/contexts/floorplan/event-drafts';
+import type { PrismGuestProgramme } from '@prism/types';
 import type { GuestEventProjectionReader } from '../../contracts/ports/guest-event-projection.port';
+import { deriveLiveOpsTimer, mapScheduleDay } from '../mappers/schedule-read-model.mappers';
 
 const MAX_GUEST_EVENT_FLOORPLAN_DRAFTS = 100;
 const MAX_COORDINATOR_WORKSPACE_DRAFTS = 100;
+const MAX_GUEST_PROGRAMME_DAYS = 14;
+const MAX_GUEST_PROGRAMME_SEGMENTS = 200;
 
 /**
  * Guests only see arrival facts PMCM has agreed to: the briefing the client's approved proposal was built on.
@@ -61,11 +65,15 @@ export class GuestEventProjectionService implements GuestEventProjectionReader {
     });
     if (!event) return null;
     const { proposalClientStatus, proposalReviewedAt, briefings, ...guestEvent } = event;
-    const drafts = await findFloorPlanDraftsByEvent(this.prisma, [eventId], { perEventLimit: MAX_GUEST_EVENT_FLOORPLAN_DRAFTS });
+    const [drafts, lobby] = await Promise.all([
+      findFloorPlanDraftsByEvent(this.prisma, [eventId], { perEventLimit: MAX_GUEST_EVENT_FLOORPLAN_DRAFTS }),
+      this.prisma.eventGameLobbySlug.findUnique({ where: { eventId }, select: { lobbySlug: true } }),
+    ]);
     const confirmedArrival = confirmedArrivalFrom(proposalClientStatus, proposalReviewedAt, briefings[0]);
     return {
       ...guestEvent,
       ...(confirmedArrival ? { confirmedArrival } : {}),
+      ...(lobby ? { gamesLobbySlug: lobby.lobbySlug } : {}),
       floorPlanDrafts: (drafts.get(eventId) ?? []).map(({ id, floorPlanId, isActive }) => ({ id, floorPlanId, isActive })),
     };
   }
@@ -97,5 +105,20 @@ export class GuestEventProjectionService implements GuestEventProjectionReader {
     });
     const drafts = await findFloorPlanDraftsByEvent(this.prisma, events.map(({ id }) => id), { perEventLimit: MAX_COORDINATOR_WORKSPACE_DRAFTS });
     return withFloorPlanDrafts(events, drafts);
+  }
+
+  async findGuestProgramme(eventId: string, now: Date): Promise<PrismGuestProgramme> {
+    const days = (await this.prisma.opsEventScheduleDay.findMany({
+      where: { eventId },
+      include: { segments: { orderBy: [{ sequence: 'asc' }, { id: 'asc' }], take: MAX_GUEST_PROGRAMME_SEGMENTS } },
+      orderBy: [{ dayDate: 'asc' }, { id: 'asc' }],
+      take: MAX_GUEST_PROGRAMME_DAYS,
+    })).map(mapScheduleDay);
+    const timer = deriveLiveOpsTimer({ eventId, authored: days.length > 0, days, serverTime: now.toISOString() }, now);
+    const segments = days.flatMap((day) => day.segments)
+      .filter((segment) => segment.status !== 'skipped')
+      .sort((left, right) => left.plannedStartAt.localeCompare(right.plannedStartAt))
+      .map(({ id, title, plannedStartAt, plannedEndAt, location, status }) => ({ id, title, plannedStartAt, plannedEndAt, location, status }));
+    return { segments, timer };
   }
 }

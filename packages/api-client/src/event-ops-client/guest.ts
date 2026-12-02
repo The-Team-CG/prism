@@ -1,5 +1,6 @@
 import type {
   PrismGuestEventWatermark,
+  PrismGuestProgramme,
   PrismGuestFeedbackMediaUpload,
   PrismGuestFeedbackReceipt,
   PrismGuestQrPass,
@@ -30,6 +31,11 @@ export function createGuestClient(
       watermark: (accessCode) =>
         prismRequest<PrismGuestEventWatermark>(
           `/guest/events/${encodeURIComponent(accessCode)}/watermark`,
+          withBase(options),
+        ),
+      programme: (accessCode) =>
+        prismRequest<PrismGuestProgramme>(
+          `/guest/events/${encodeURIComponent(accessCode)}/programme`,
           withBase(options),
         ),
       checkIn: (accessCode, input) =>
