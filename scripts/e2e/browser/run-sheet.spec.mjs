@@ -47,8 +47,10 @@ test('PMCM authors the run of show and the assigned coordinator reads the same r
     await expect(pmcm.page.getByText('Main stage', { exact: false }).first()).toBeVisible();
 
     await coordinator.page.reload();
-    await expect(coordinator.page.getByText(segment, { exact: true }).first()).toBeVisible();
-    await expect(coordinator.page.getByText('Main stage', { exact: false }).first()).toBeVisible();
+    const published = coordinator.page.getByRole('list', { name: 'Run sheet', exact: true })
+      .getByRole('listitem').filter({ hasText: segment });
+    await expect(published).toBeVisible();
+    await expect(published).toContainText('Main stage');
     await expect(coordinator.page.getByRole('button', { name: 'Add day', exact: true })).toHaveCount(0);
     await expect.poll(() => fitsViewport(coordinator.page)).toBe(true);
   } finally { await closeAll([pmcm.context, coordinator.context]); }

@@ -3,7 +3,7 @@ import { projectDevice } from './browser-devices.mjs';
 import { api, freshEvent, origins, persona } from './helpers.mjs';
 import { approvedOfficialPlan, approvedProposal, billedEvent, closeAll, signedInClient, supplierAccount, offsetDate } from './journey-fixtures.mjs';
 
-test('PMCM issues an addendum, the client signs it, and PMCM countersigns so it takes effect', async ({ browser }, info) => {
+test('PMCM signs and sends an addendum, and the client signs so it takes effect', async ({ browser }, info) => {
   test.setTimeout(4 * 60_000);
   const device = projectDevice(info.project.name);
   // A financial addendum changes billing, so the event already has an approved billing source and a sent statement.
@@ -29,28 +29,38 @@ test('PMCM issues an addendum, the client signs it, and PMCM countersigns so it 
       await pmcm.page.getByRole('option').first().click();
       await form.getByLabel(/Contract terms after this addendum/).fill('Photo booth for 3 hours\nPrinted strips for every guest');
       await form.getByLabel(/Change to the contract price/).fill('15000');
-      await expect(form).toContainText('Contract total ₱100,000 → ₱115,000 once countersigned.');
-      await form.getByRole('button', { name: 'Issue addendum', exact: true }).click();
+      await expect(form).toContainText('Contract total ₱100,000 → ₱115,000 once the client signs.');
+      await pmcm.page.getByRole('dialog', { name: 'Issue addendum' }).getByRole('button', { name: 'Issue addendum', exact: true }).click();
       await expect.poll(async () => (await addendum())?.status).toBe('pending');
-      await addenda.getByRole('button', { name: 'Request client conforme', exact: true }).click();
-      await expect.poll(async () => Boolean((await addendum())?.conforme)).toBe(true);
+      await addenda.getByRole('button', { name: 'Sign and send to the client' }).click();
+      const signature = pmcm.page.getByRole('dialog', { name: /^Sign addendum/ });
+      await signature.getByRole('button', { name: 'Type', exact: true }).click();
+      await signature.getByLabel('Your signature: type your name').pressSequentially('PMCM Test Approver');
+      const approverTitle = signature.getByLabel('Your title');
+      await approverTitle.fill('');
+      await approverTitle.pressSequentially('Operations Director');
+      await signature.getByRole('button', { name: 'Sign and send to the client' }).click();
+      await expect.poll(async () => (await addendum())?.conforme?.status).toBe('awaiting_client');
     });
 
     await test.step('the client reads and signs it', async () => {
       const { id } = await addendum();
-      await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/overview?addendum=${encodeURIComponent(id)}`);
+      await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/conforme?addendum=${encodeURIComponent(id)}`);
       const dialog = client.page.getByRole('dialog');
       await expect(dialog).toContainText(title);
-      await dialog.getByLabel('I have read this addendum and agree to the scope and amount changes it describes.').check();
+      await dialog.getByLabel('Representative', { exact: true }).fill('Browser Client Representative');
+      await dialog.getByLabel('Designation', { exact: true }).fill('Event Lead');
+      await dialog.getByLabel('Company address', { exact: true }).fill('Manila');
+      await dialog.getByRole('button', { name: 'Type', exact: true }).click();
+      await dialog.getByLabel('Signature: type your name', { exact: true }).fill('Browser Client Representative');
       await dialog.getByRole('button', { name: 'Sign addendum', exact: true }).click();
       await expect(dialog.getByRole('button', { name: 'Sign addendum', exact: true })).toHaveCount(0);
     });
 
-    await test.step('PMCM countersigns and the addendum is effective', async () => {
+    await test.step('PMCM sees the signed addendum is effective', async () => {
       const addenda = await changesTab();
-      await addenda.getByRole('button', { name: 'Countersign addendum conforme', exact: true }).click();
       await expect.poll(async () => (await addendum())?.status).toBe('effective');
-      await expect(addenda.getByRole('button', { name: 'Issue addendum', exact: true })).toBeVisible();
+      await expect(addenda.getByText('Signed by PMCM and the client')).toBeVisible();
     });
   } finally { await closeAll(contexts); }
 });
@@ -70,7 +80,7 @@ test('PMCM records a compliance risk and moves it to mitigated with its reason',
     await review.getByLabel('Mitigation', { exact: true }).fill('Ask the venue for the load sheet.');
     await review.getByRole('button', { name: 'Record risk', exact: true }).click();
     await review.getByRole('button', { name: `Update ${risk}` }).click();
-    const editor = pmcm.page.getByRole('form', { name: `Update ${risk}` });
+    const editor = pmcm.page.getByRole('dialog', { name: 'Update risk' });
     await editor.getByRole('radio', { name: 'Mitigated', exact: true }).click();
     await editor.getByLabel('Owner', { exact: true }).fill('Site lead');
     await editor.getByLabel('Why it changed (optional)').fill('Backup generator booked.');
@@ -102,7 +112,7 @@ test('PMCM logs a quote a supplier gave by phone and selects it', async ({ brows
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/suppliers`);
     const waiting = pmcm.page.getByRole('region', { name: /^Waiting for quotes/ });
     await waiting.getByRole('button', { name: 'Log a quote from XPERTO Registration' }).click();
-    const form = pmcm.page.getByRole('form', { name: 'Quote from XPERTO Registration' });
+    const form = pmcm.page.getByRole('dialog', { name: 'Log a quote' });
     await form.getByLabel('Amount (PHP)').fill('48,000');
     await form.getByLabel('Inclusions, one per line').fill('Registration kiosks\nBadge printing');
     await form.getByLabel(/How it arrived/).fill('Quoted by phone');
@@ -122,22 +132,26 @@ test('PMCM edits a workspace compliance rule, turns it off, and turns it back on
   try {
     await pmcm.page.goto(`${origins.event}/dashboard/settings?tab=rules`);
     await pmcm.page.getByRole('button', { name: /Add rule/ }).click();
-    const add = pmcm.page.getByRole('form', { name: 'Add a rule' });
+    const add = pmcm.page.getByRole('dialog', { name: 'Add a rule' });
     await add.getByLabel('Rule title').fill(title);
     await add.getByLabel('Check identifier').fill(`generator_${info.project.name}_${Date.now()}`);
     await add.getByRole('button', { name: 'Save rule', exact: true }).click();
     await expect.poll(async () => (await saved())?.active).toBe(true);
 
     await pmcm.page.getByRole('button', { name: `Edit ${title}` }).click();
-    const edit = pmcm.page.getByRole('form', { name: 'Edit rule' });
+    const edit = pmcm.page.getByRole('dialog', { name: 'Edit rule' });
     await edit.getByLabel('Rule title').fill(`${title} (backup)`);
     await edit.getByRole('button', { name: 'Save rule', exact: true }).click();
     await expect.poll(async () => (await saved())?.title).toBe(`${title} (backup)`);
 
     await pmcm.page.getByRole('button', { name: `Edit ${title} (backup)` }).click();
-    await pmcm.page.getByRole('form', { name: 'Edit rule' }).getByRole('button', { name: 'Turn off rule', exact: true }).click();
+    await pmcm.page.getByRole('dialog', { name: 'Edit rule' }).getByRole('button', { name: 'Turn off rule', exact: true }).click();
     await expect.poll(async () => (await saved())?.active).toBe(false);
-    await pmcm.page.getByRole('region', { name: 'Turned-off rules' }).getByRole('button', { name: `Turn on ${title} (backup)` }).click();
+    // Move the pointer away so the previous success toast can clear on the narrow viewport.
+    await pmcm.page.mouse.move(0, 0);
+    const turnOn = pmcm.page.getByRole('region', { name: 'Turned-off rules' }).getByRole('button', { name: `Turn on ${title} (backup)` });
+    if (info.project.name === 'mobile') await turnOn.tap();
+    else await turnOn.click();
     await expect.poll(async () => (await saved())?.active).toBe(true);
   } finally { await closeAll(contexts); }
 });

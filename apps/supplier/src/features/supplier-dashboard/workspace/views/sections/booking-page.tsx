@@ -141,7 +141,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
     if (target.quickAction?.kind === "acknowledge-schedule") handlers.onAcknowledgeSchedule(target.request.id, target.quickAction.revision);
   };
   return (
-    <div className="@container grid gap-5">
+    <div className="@container grid min-w-0 grid-cols-1 gap-5">
       {back}
       <EventPageHeader
         eventName={card.eventName}
@@ -152,7 +152,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
         figure={countdownFigure(away)}
       />
       <JourneyTrack label="Where this booking is" steps={supplierBookingJourney({ request, quotedAt: quote?.createdAt ?? null, eventDate: card.eventDate, payables, todayKey, readiness: readinessProgress(request.id, workflowWorkspace) })} />
-      <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="grid min-w-0 gap-5">
           <NextStep card={card} onQuick={quick} />
           <EventPageCard id="booking-steps" title="Your booking">

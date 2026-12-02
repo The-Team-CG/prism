@@ -89,6 +89,8 @@ export function SignaturePad({ value, onChange, label = "Signature", className }
   }
 
   function switchTo(next: "drawn" | "typed") {
+    // Choosing the mode already shown keeps the mark: clearing it would leave a typed name that no longer counts.
+    if (next === mode) return;
     setMode(next);
     setStrokes([]);
     onChange(null);

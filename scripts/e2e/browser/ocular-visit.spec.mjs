@@ -17,8 +17,6 @@ test('client asks for a venue visit, PMCM schedules it and marks it complete', a
     await expect.poll(visitStatus).toBe('requested');
 
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/overview`);
-    // The overview's next step links down to the visit card; Manage visit opens its controls.
-    await pmcm.page.getByRole('link', { name: 'Schedule visit' }).click();
     await pmcm.page.getByRole('button', { name: 'Manage visit' }).click();
     await pmcm.page.getByRole('button', { name: 'Schedule visit', exact: true }).click();
     await pickDateTime(pmcm.page, pmcm.page.locator('#ocular-visit-scheduled-at'), new Date(Date.now() + 2 * 86_400_000));

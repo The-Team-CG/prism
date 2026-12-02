@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CLIENT_DOSSIER_VIEWS, EVENT_WORKSPACE_ROUTE_TABS, SECTION_ROUTE_ITEMS } from '../../../apps/event/src/features/event-dashboard/shell/model/event-dashboard-routing.ts';
 import { CLIENT_PORTAL_VIEW_HREFS, ROUTE_TO_DETAIL_TAB, dashboardHref } from '../../../apps/client/src/features/client-dashboard/workspace/model/client-dashboard-navigation.ts';
+import { SUPPLIER_DASHBOARD_SECTIONS, supplierSectionHref } from '../../../apps/supplier/src/features/supplier-dashboard/workspace/model/supplier-workspace-types.ts';
 import { validatedPageCoverageCases } from './page-coverage-report.mjs';
 
 export function routeTemplates(app) {
@@ -40,8 +41,17 @@ export function pageCoverageCases(app, fixture) {
       }
     }
     if (template.endsWith('/[section]')) {
-      const sections = app === 'supplier' ? ['requests', 'bookings', 'calendar', 'quotations', 'messages', 'files', 'payments', 'profile', 'support'] : Object.keys(ROUTE_TO_DETAIL_TAB);
-      for (const section of sections) add(template, app === 'client' ? dashboardHref(section, fixture.eventId) : template.replace('[section]', section));
+      const sections = app === 'supplier' ? SUPPLIER_DASHBOARD_SECTIONS.filter(section => section !== 'dashboard') : Object.keys(ROUTE_TO_DETAIL_TAB);
+      for (const section of sections) add(template, app === 'client' ? dashboardHref(section, fixture.eventId) : supplierSectionHref(section));
+      continue;
+    }
+    if (app === 'supplier' && template === '/quote-requests/[token]') {
+      add(template, '/quote-requests/legacy-link', 'legacy-quote-redirect');
+      continue;
+    }
+    if (app === 'guest' && template === '/pass/[token]' && fixture.passToken) {
+      add(template, `/pass/${encodeURIComponent(fixture.passToken)}`, 'personal-pass');
+      add(template, '/pass/invalid', 'invalid-pass-link');
       continue;
     }
     let path = template.replace('[clientId]', fixture.clientId).replace('[eventId]', fixture.eventId).replace('[eventSlug]', app === 'guest' ? fixture.guestLobbySlug ?? fixture.eventId : fixture.eventId);
