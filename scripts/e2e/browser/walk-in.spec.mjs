@@ -63,10 +63,10 @@ test('guest and coordinator walk-ins reach PMCM Registration for verification an
       await expect(guest.getByText(/^Check-in opens on/)).toBeVisible();
       await guest.clock.setFixedTime(new Date(`${event.eventDate}T12:00:00+08:00`));
       await guest.reload();
-      await guest.getByLabel('Guest name', { exact: true }).fill(onlineName);
-      await guest.getByRole('checkbox', { name: /I consent to PMCM recording/ }).check();
+      await guest.getByLabel('Your name', { exact: true }).fill(onlineName);
+      await guest.getByRole('checkbox', { name: /PMCM may record my name/ }).check();
       await guest.getByRole('button', { name: 'Check me in', exact: true }).click();
-      await expect(guest.getByRole('heading', { name: /^Check-in sent/ })).toBeVisible();
+      await expect(guest.getByRole('heading', { name: /^You're in/ })).toBeVisible();
       await expect(guest.getByRole('status', { name: 'Check-in' })).toContainText('Registration confirms arrivals at the door.');
     });
 
@@ -74,7 +74,7 @@ test('guest and coordinator walk-ins reach PMCM Registration for verification an
       await coordinator.page.goto(`${origins.event}/coordinator?event=${event.eventId}&view=registration`);
       await desk.getByRole('button', { name: 'Pending reviews' }).click();
       await expect(desk.getByRole('row').filter({ hasText: onlineName })).toContainText('Not checked in');
-      await desk.getByLabel('Guest name', { exact: true }).fill(deskName);
+      await desk.getByLabel('Your name', { exact: true }).fill(deskName);
       await desk.getByRole('checkbox', { name: /The guest received the privacy notice/ }).check();
       await desk.getByRole('button', { name: 'Register walk-in' }).click();
       await expect(desk.getByRole('status')).toContainText(`${deskName} was added to the roster pending verification.`);

@@ -83,11 +83,11 @@ test('guest opens the pass with the event code and submits a named check-in with
   await page.getByRole('button', { name: 'Open my pass', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('heading', { level: 1, name: detail.eventName })).toBeVisible();
-  await expect(page.getByLabel('Guest name', { exact: true })).toBeVisible();
-  await page.getByLabel('Guest name', { exact: true }).fill(name);
-  await page.getByRole('checkbox', { name: /I consent to PMCM recording/ }).check();
+  await expect(page.getByLabel('Your name', { exact: true })).toBeVisible();
+  await page.getByLabel('Your name', { exact: true }).fill(name);
+  await page.getByRole('checkbox', { name: /PMCM may record my name/ }).check();
   await page.getByRole('button', { name: 'Check me in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /^Check-in sent/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^You're in/ })).toBeVisible();
 });
 
 test('signed-out visitors are redirected before private dashboards render', async ({ page }) => {

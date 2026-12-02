@@ -190,19 +190,19 @@ test('history gallery: guest', async ({ browser }, info) => {
     // The entry QR carries the code: the pass opens with nothing typed.
     await page.goto(`${origins.guest}/open?code=${encodeURIComponent(live.guestAccessCode)}`);
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByLabel('Guest name', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Your name', { exact: true })).toBeVisible();
     await capture('04-pass-before-check-in.png');
-    await page.getByLabel('Guest name', { exact: true }).fill(guestName);
-    await page.getByRole('checkbox', { name: /I consent to PMCM recording/ }).check();
+    await page.getByLabel('Your name', { exact: true }).fill(guestName);
+    await page.getByRole('checkbox', { name: /PMCM may record my name/ }).check();
     await page.getByRole('button', { name: 'Check me in' }).click();
-    await expect(page.getByRole('heading', { name: /^Check-in sent/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^You're in/ })).toBeVisible();
     await capture('05-pass-after-check-in.png');
     await page.goto(`${origins.guest}/games/join`);
     await capture('06-games-join.png');
     await page.goto(`${origins.guest}/games/events/${lobby.eventSlug}`);
-    await expect(page.getByRole('button', { name: /^Play / }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true }).first()).toBeVisible();
     await capture('07-games-lobby.png');
-    await page.getByRole('button', { name: /^Play / }).first().click();
+    await page.getByRole('button', { name: 'Play', exact: true }).first().click();
     await expect(page).toHaveURL(/\/games\/session\/[^/]+$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await capture('08-game-session.png');

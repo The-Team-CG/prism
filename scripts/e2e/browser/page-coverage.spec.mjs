@@ -191,7 +191,7 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
       // The code opens the pass in one step; going on before it arrives cancels one navigation with the other.
       await page.waitForURL(/\/dashboard/);
       await page.goto(`${origins.guest}/games/events/${lobby.eventSlug}`);
-      await page.getByRole('button', { name: /^Play / }).first().click();
+      await page.getByRole('button', { name: 'Play', exact: true }).first().click();
       await expect(page).toHaveURL(/\/games\/session\/[^/]+$/);
       fixture.gameSessionId = new URL(page.url()).pathname.split('/').at(-1);
     }

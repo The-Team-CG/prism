@@ -80,6 +80,9 @@ export async function acceptedClient(label, options) {
   const mail = await inbox(inquiry.email, '/activate');
   return { inquiry, activation: mailLink(mail, '/activate', origins.client), mail };
 }
+/** Typed signatures for the conforme fixtures: PMCM's approver, and the client's representative. */
+export const CONFORME_APPROVER = { mark: { kind: 'typed', name: 'Browser Approver' }, title: 'Events Director' };
+export const CONFORME_CLIENT = { mark: { kind: 'typed', name: 'Browser Test Client' }, representativeName: 'Browser Test Client', designation: 'Events Lead', companyAddress: '1 Synthetic Street, Makati City' };
 export async function freshEvent(label, options) {
   const { inquiry, activation } = await acceptedClient(label, options);
   await api('POST', '/auth/activate', { token: new URL(activation).searchParams.get('token'), password }, null);
@@ -92,10 +95,10 @@ export async function freshEvent(label, options) {
   const estimate = await api('POST', `/events/${eventId}/cost-estimates`, { budgetAmount: 100000, lines: [{ category: 'Venue', description: 'Event scope', quantity: 1, unitAmount: 100000 }], notes: '' });
   await api('POST', `/events/${eventId}/proposal/versions`, { costEstimateId: estimate.id, title: 'Event scope proposal', summary: 'Agreed event scope', revisionNote: '' });
   await api('PATCH', `/events/${eventId}/proposal/review`, { action: 'approve' }, client.accessToken);
-  const execution = await api('POST', `/inquiries/${inquiry.id}/conforme-executions`, { templateVersion: 1, templateContent: 'Synthetic browser acceptance: client agrees to the PMCM event management terms, scope and payment schedule.' });
-  const sign = { executionId: execution.id, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256, consentAccepted: true };
-  await api('POST', '/client/conforme-execution/sign', sign, client.accessToken);
-  const signed = await api('POST', `/inquiries/${inquiry.id}/conforme-executions/${execution.id}/sign`, sign);
+  // PMCM prepares the conforme from the approved proposal and signs it as approver; the client's signature completes it.
+  const execution = await api('POST', `/inquiries/${inquiry.id}/conforme-executions`, { vatEnabled: false, notes: [], approver: CONFORME_APPROVER });
+  const sign = { executionId: execution.id, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256, ...CONFORME_CLIENT };
+  const signed = await api('POST', '/client/conforme-execution/sign', sign, client.accessToken);
   return { ...inquiry, eventId: signed.eventId, clientToken: client.accessToken };
 }
 export async function usePasswordActivation(page) {
@@ -123,7 +126,7 @@ export async function fillStable(locator, value) {
 export async function privacyIfNeeded(page) {
   // Coordinators land in their own portal at /coordinator; everyone else on /dashboard.
   await page.waitForURL(/\/privacy|\/dashboard|\/coordinator/, { timeout: 30_000 });
-  if (page.url().includes('/privacy')) await page.getByRole('button', { name: "I've read this notice" }).click();
+  if (page.url().includes('/privacy')) await page.getByRole('button', { name: 'Agree and continue', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard|\/coordinator/, { timeout: 60_000 });
 }
 export async function signInPmcm(page, email = 'approver@pmcm.test') {
@@ -143,14 +146,15 @@ export async function signInPmcm(page, email = 'approver@pmcm.test') {
   }
   const file = join(process.env.BROWSER_RUN_DIRECTORY, 'browser-mfa.json');
   let secret;
-  const enrolling = await page.getByText('Or enter this setup key').isVisible();
+  // First sign-in shows the key to add to an authenticator app (with Copy key); later ones ask for the code only.
+  const enrolling = await page.getByRole('button', { name: 'Copy key', exact: true }).isVisible();
   if (enrolling) {
-    secret = await page.locator('code').innerText();
+    secret = (await page.locator('code').first().innerText()).replace(/\s+/g, '');
     const secrets = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     writeFileSync(file, JSON.stringify({ ...secrets, [email]: secret }), { mode: 0o600 });
   } else if (existsSync(file)) secret = JSON.parse(readFileSync(file, 'utf8'))[email];
   if (!secret) throw new Error('Browser MFA setup key is unavailable.');
-  const verify = page.getByRole('button', { name: 'Verify code', exact: true });
+  const verify = page.getByRole('button', { name: enrolling ? 'Verify and continue' : 'Verify code', exact: true });
   await code.fill('123');
   await expect(verify).toBeDisabled();
   await code.fill(totp(secret));
@@ -158,7 +162,11 @@ export async function signInPmcm(page, email = 'approver@pmcm.test') {
   await verify.click();
   if (enrolling) {
     await expect(page.getByRole('list', { name: 'Backup codes' }).getByRole('listitem')).toHaveCount(10);
-    await page.getByRole('button', { name: 'I saved them, continue', exact: true }).click();
+    // Going on waits until the codes are kept: downloading them counts.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
+    await download;
+    await page.getByRole('button', { name: 'Continue to P.R.I.S.M.', exact: true }).click();
   }
   await privacyIfNeeded(page);
   await page.context().storageState({ path: sessionFile });
