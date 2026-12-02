@@ -53,7 +53,7 @@ describe("useSupplierWorkspaceViewModel", () => {
 
     await act(async () => result.current?.confirmAssignment(request as never));
 
-    expect(confirm).toHaveBeenCalledWith(session, "req_1");
+    expect(confirm).toHaveBeenCalledWith("req_1");
     expect(fetchWorkspace).toHaveBeenCalledTimes(2);
     expect(result.current?.notice).toBe("Assignment confirmed.");
   });

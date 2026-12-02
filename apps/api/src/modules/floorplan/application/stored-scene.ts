@@ -17,7 +17,7 @@ export function assertClientSceneLeavesSeatingToPmcm(scene: FloorplanSceneDocume
 }
 
 export function storedScene(row: Pick<PrismaFloorPlan, 'scene'>): FloorplanSceneDocument {
-  if (row.scene === null) throw new Error('Floor plan has no scene; run npm --workspace prism-api run db:convert:floorplans');
+  if (row.scene === null) throw new Error('Floor plan has no scene');
   return floorplanSceneDocumentSchema.parse(row.scene);
 }
 

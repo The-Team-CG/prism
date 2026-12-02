@@ -20,13 +20,11 @@ export function eventMoney(statement: PrismStatementOfAccount, billing: PrismBil
   };
 }
 
-export type RecordCheck = { state: "verified" | "to-verify" | "not-counted" | "legacy"; receiptId: string | null };
+export type RecordCheck = { state: "verified" | "to-verify" | "not-counted" | "recorded"; receiptId: string };
 
-/** Whether a payment applied to a milestone has been checked: by the receipt it came from. Older payments have none. */
-export function recordCheck(receiptId: string | null | undefined, receipts: Map<string, PrismPaymentReceipt>): RecordCheck {
-  if (!receiptId) return { state: "legacy", receiptId: null };
+export function recordCheck(receiptId: string, receipts: Map<string, PrismPaymentReceipt>): RecordCheck {
   const receipt = receipts.get(receiptId);
-  if (!receipt) return { state: "legacy", receiptId };
+  if (!receipt) return { state: "recorded", receiptId };
   if (receipt.status === "verified") return { state: "verified", receiptId };
   if (receipt.status === "recorded") return { state: "to-verify", receiptId };
   return { state: "not-counted", receiptId };

@@ -504,7 +504,7 @@ function ownerOwnsTable(ownershipManifest, policy, owner, schema, table) {
     return [...ownershipManifest.ownership, ...(ownershipManifest.retiredTables ?? [])].some((entry) =>
       entry.domain === owner &&
       entry.table === table &&
-      (entry.currentSchema === schema || entry.targetSchema === schema));
+      entry.schema === schema);
   }
 
   const explicitOwners = policy.tableOwners?.[schema]?.[table];
@@ -567,8 +567,7 @@ function validateSchemaMovePolicy(migration, parsed, cleanSql, policy, ownership
     const ownedTable = ownershipManifest?.ownership?.find((entry) =>
       coordinatedDomains.has(entry.domain) &&
       entry.table === move.table &&
-      entry.currentSchema === move.fromSchema &&
-      entry.targetSchema === move.toSchema);
+      entry.schema === move.toSchema);
     if (ownershipManifest?.ownership && !ownedTable) {
       errors.push(`${migration.name}: schema move ${normalize(move)} does not match the domain ownership manifest`);
     }
@@ -622,7 +621,7 @@ function validateOwnerAwareMigration(migration, parsed, policy, ownershipManifes
   );
   const coordinatedHistoricalSchemas = new Set((ownershipManifest?.ownership ?? [])
     .filter((entry) => coordinatedOwners.has(entry.domain))
-    .map((entry) => entry.currentSchema));
+    .map((entry) => entry.schema));
   const targetSchema = targetSchemaForOwner(policy, parsed.owner);
   for (const schema of schemas) {
     if (systemSchemas.has(schema)) continue;
@@ -664,7 +663,8 @@ function validateOwnerAwareMigration(migration, parsed, policy, ownershipManifes
     const tableKey = `${relation.schema}.${relation.table}`;
 
     if (ownershipManifest?.ownership) {
-      if (![...coordinatedOwners].some((owner) => ownerOwnsTable(ownershipManifest, policy, owner, relation.schema, relation.table))) {
+      const reviewedMoveSource = (schemaMovePolicy?.moves ?? []).some((move) => move.fromSchema === relation.schema && move.table === relation.table);
+      if (!reviewedMoveSource && ![...coordinatedOwners].some((owner) => ownerOwnsTable(ownershipManifest, policy, owner, relation.schema, relation.table))) {
         errors.push(`${migration.name}: table ${tableKey} is not owned by ${parsed.owner} in the domain ownership manifest`);
       }
       continue;

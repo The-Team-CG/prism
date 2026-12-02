@@ -117,7 +117,7 @@ const CHECK_LABEL: Record<RecordCheck["state"], { label: string; tone: string }>
   verified: { label: "Verified", tone: "text-success" },
   "to-verify": { label: "To verify", tone: "text-info" },
   "not-counted": { label: "Not counted", tone: "text-danger" },
-  legacy: { label: "Recorded", tone: "text-muted-foreground" },
+  recorded: { label: "Recorded", tone: "text-muted-foreground" },
 };
 
 type PaymentRecordRow = PrismPaymentMilestone["history"][number];
@@ -129,7 +129,7 @@ function RecordLine({ record, check }: { record: PaymentRecordRow; check: Record
     <li className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
       <span>{text}</span>
       <span className={cn("font-medium", look.tone)}>{look.label}</span>
-      {check.receiptId ? <Link href={`/dashboard/finance/receipts?receipt=${encodeURIComponent(check.receiptId)}`} className="font-medium text-primary hover:text-primary/80">Open receipt</Link> : null}
+      <Link href={`/dashboard/finance/receipts?receipt=${encodeURIComponent(check.receiptId)}`} className="font-medium text-primary hover:text-primary/80">Open receipt</Link>
     </li>
   );
 }

@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const guestCheckIn = {
   category: "guest_check_in", label: "Guest check-in", enabled: false, revision: 1, periodDays: 730,
-  retentionPeriod: "730 days after event archive (disabled)", deletionBehavior: "Soft redact guest name; keep attendance count.",
+  anchorLabel: "event archive", description: "Soft redact guest name; keep attendance count.",
 } as unknown as PrismRetentionPolicy;
 const auditLog = { ...guestCheckIn, category: "audit", label: "Audit log" } as unknown as PrismRetentionPolicy;
 

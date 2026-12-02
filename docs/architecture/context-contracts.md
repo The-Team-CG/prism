@@ -28,8 +28,8 @@ status: canonical
 
 ## Context public surfaces
 
-The approved owner column states who owns decisions and writes. The seam
-inventory below lists the transitional writes that still cross owners.
+The owner column states who owns decisions and writes. No write crosses an owner;
+`check:domain-persistence` fails on one.
 
 | Context | Public surface | Owns | Cross-context use |
 | --- | --- | --- | --- |
@@ -91,9 +91,7 @@ Adding a subpath requires a checker allowlist entry and a row here.
 
 ## Current seam inventory
 
-These rows separate the desired owner from the implementation that currently
-runs. A direct cross-context table mutation listed as transitional does not
-transfer ownership; replace it with an owner capability before changing schema placement.
+Each row names the contract a consumer uses to reach another owner's data or behavior.
 
 | Source | Target or resource | Contract rule | Current treatment |
 | --- | --- | --- | --- |

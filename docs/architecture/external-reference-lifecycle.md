@@ -15,7 +15,7 @@ Read-model composition can join owner data for a role-safe projection. It is rea
 The canonical inventories are:
 
 - apps/api/prisma/domain-ownership.json: every model's current and target schema, owner, columns, and current foreign-key definition.
-- apps/api/prisma/domain-reference-policy.json: every cross-domain foreign-key constraint grouped by behavior profile, plus plain scalar references and their intended owner behavior.
+- apps/api/prisma/domain-reference-policy.json: every cross-domain scalar reference with its behavior profile and intended owner behavior.
 - apps/api/scripts/check-domain-reference-policy.mjs: static coverage and drift guard.
 
 ## Reference meanings and actions
@@ -51,4 +51,4 @@ Owner capabilities must preserve required current checks and define explicit rec
 
 The policy marks a reference implemented only where source inspection found the named capability: Floorplan's versioned event projection clock; Commercial addendum impact writes and registration supplier validation; Lifecycle document, inquiry, event-state, and event-projection capabilities; LiveOps urgent-issue references for billing; and Operations coordinator-conflict, registration, guest/staffing, and Identity-linked assignment checks. Guest and coordinator workspace reads now use focused read-model projections. LiveOps validates Lifecycle event state and asks Operations to lock and recheck current coordinator profiles and event assignments for operator designation and handoff writes. Other references remain transitional until call sites use the required capability and behavior tests cover failures and retries.
 
-The static guard verifies exact cross-domain FK coverage and scalar source/target ownership/profile drift. It does not prove every caller uses an owner capability or validate a live PostgreSQL catalog.
+The static guard verifies scalar source/target ownership and profile drift, and refuses any cross-domain foreign key. It does not prove every caller uses an owner capability or validate a live PostgreSQL catalog.

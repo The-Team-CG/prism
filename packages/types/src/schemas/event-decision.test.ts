@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventDecisionSchema, recordEventDecisionSchema } from './event-ops-inputs.js';
+import { eventDecisionSchema, recordEventDecisionSchema } from './event-lifecycle-inputs.js';
 
 const reviewed = { reason: 'Client confirmed', cancellationFeeAmount: 0, depositTreatment: 'waive', supplierImpact: 'preserve_obligations', impactReviewAcknowledged: true } as const;
 

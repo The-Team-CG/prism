@@ -79,13 +79,6 @@ export interface PrismPrivacyInventory {
   retentionNotes: string[];
 }
 
-export interface PrismPrivacyRetentionPolicy {
-  surface: string;
-  dataCategories: string[];
-  retentionPeriod: string;
-  deletionBehavior: string;
-}
-
 export interface PrismPrivacyRequest {
   id: string;
   eventId?: string | null;

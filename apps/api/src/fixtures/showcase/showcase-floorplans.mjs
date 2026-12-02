@@ -1,4 +1,4 @@
-import { PASCAL_VERSION, convertLegacyPlan } from '@prism/floorplan-scene';
+import { PASCAL_VERSION, sceneFromPlan } from '@prism/floorplan-scene';
 import canonicalHashModule from '../../modules/floorplan/application/live/canonical-hash.cjs';
 
 /**
@@ -76,13 +76,13 @@ export function officialLayout({ name, guests, suppliers, seating = [] }) {
     objects.push(piece({ name: 'Round Banquet (10pax)', kind: 'ellipse', category: 'furniture', x: x - TABLE / 2, y: y - TABLE / 2, w: TABLE, h: TABLE, seats: 10, label: `T${number}`, ...(guestIds.length ? { assignedGuestIds: guestIds } : {}) }));
   }
   objects.push(piece({ name: 'Buffet Table', kind: 'rect', category: 'furniture', x: width - BUFFET_M + 0.6, y: FRONT_M, w: 0.8, h: Math.min(9, height - FRONT_M - BACK_M + 2), label: 'Buffet', ...(suppliers?.catering ? { assignedSupplierIds: [suppliers.catering] } : {}) }));
-  return { scene: convertLegacyPlan({ name, widthM: width, heightM: height, objects }, PASCAL_VERSION), width, height };
+  return { scene: sceneFromPlan({ name, widthM: width, heightM: height, objects }, PASCAL_VERSION), width, height };
 }
 
 /** The client's layout idea: the room with the stage and registration where they want them; seating is PMCM's to plan. */
 export function preferenceLayout({ name, guests }) {
   const { width, height } = roomFor(guests);
-  return { scene: convertLegacyPlan({ name, widthM: width, heightM: height, objects: fixedPieces(pieceFactory(), width, height) }, PASCAL_VERSION), width, height };
+  return { scene: sceneFromPlan({ name, widthM: width, heightM: height, objects: fixedPieces(pieceFactory(), width, height) }, PASCAL_VERSION), width, height };
 }
 
 /** A plan's snapshot as the workflow service stores it on submit and approval. */

@@ -52,9 +52,9 @@ describe('event financials', () => {
     expect(result.categories.find((line) => line.category === 'Other')).toEqual({ category: 'Other', estimatedPrice: 0, committedCost: 0, actualCost: 5000, expectedMargin: 0 });
   });
 
-  it('splits what was received into verified and not yet verified, treating a record with no receipt as unverified', () => {
+  it('splits what was received into verified and not yet verified, treating a receipt with no known status as unverified', () => {
     const result = computeEventFinancials(inputs({
-      appliedByReceipt: [{ receiptId: 'prcp_1', amount: 60000 }, { receiptId: 'prcp_2', amount: 30000 }, { receiptId: null, amount: 10000 }],
+      appliedByReceipt: [{ receiptId: 'prcp_1', amount: 60000 }, { receiptId: 'prcp_2', amount: 30000 }, { receiptId: 'prcp_3', amount: 10000 }],
       receiptStatus: new Map([['prcp_1', 'verified'], ['prcp_2', 'recorded']]),
     }));
 

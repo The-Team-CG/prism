@@ -19,7 +19,7 @@ function inputs(overrides: Partial<StatementInputs> = {}): StatementInputs {
       { id: 'm1', label: 'Deposit', dueDate: d('2026-10-15'), amount: 100000, amountPaid: 100000, creditApplied: 0, remainingBalance: 0, status: 'paid' },
       { id: 'm2', label: 'Balance', dueDate: d('2026-12-01'), amount: 50000, amountPaid: 0, creditApplied: 0, remainingBalance: 50000, status: 'pending' },
     ],
-    records: [{ id: 'r1', amountReceived: 100000, paymentDate: d('2026-10-10'), paymentMethod: 'Bank Transfer', referenceNumber: 'BDO-1', reversesRecordId: null }],
+    records: [{ id: 'r1', receiptId: 'prcp_r1', amountReceived: 100000, paymentDate: d('2026-10-10'), paymentMethod: 'Bank Transfer', referenceNumber: 'BDO-1', reversesRecordId: null }],
     refunds: [],
     ...overrides,
   };
@@ -53,9 +53,9 @@ describe('statement of account', () => {
   it('lists a reversed payment, marked and without its reversal, and leaves it out of every total', () => {
     const result = buildStatementOfAccount(inputs({
       records: [
-        { id: 'r1', amountReceived: 100000, paymentDate: d('2026-10-10'), paymentMethod: 'Cheque', referenceNumber: 'CHQ-9', reversesRecordId: null },
-        { id: 'r2', amountReceived: -100000, paymentDate: d('2026-10-20'), paymentMethod: 'Cheque', referenceNumber: 'CHQ-9', reversesRecordId: 'r1' },
-        { id: 'r3', amountReceived: 40000, paymentDate: d('2026-10-25'), paymentMethod: 'GCash', referenceNumber: 'GC-1', reversesRecordId: null },
+        { id: 'r1', receiptId: 'prcp_r1', amountReceived: 100000, paymentDate: d('2026-10-10'), paymentMethod: 'Cheque', referenceNumber: 'CHQ-9', reversesRecordId: null },
+        { id: 'r2', receiptId: 'prcp_r2', amountReceived: -100000, paymentDate: d('2026-10-20'), paymentMethod: 'Cheque', referenceNumber: 'CHQ-9', reversesRecordId: 'r1' },
+        { id: 'r3', receiptId: 'prcp_r3', amountReceived: 40000, paymentDate: d('2026-10-25'), paymentMethod: 'GCash', referenceNumber: 'GC-1', reversesRecordId: null },
       ],
     }));
 
@@ -82,8 +82,8 @@ describe('statement of account', () => {
   it('puts the lines in date order, and what the lines add up to is what the totals say', () => {
     const result = buildStatementOfAccount(inputs({
       records: [
-        { id: 'late', amountReceived: 20000, paymentDate: d('2026-11-05'), paymentMethod: 'GCash', referenceNumber: 'GC-2', reversesRecordId: null },
-        { id: 'early', amountReceived: 80000, paymentDate: d('2026-10-05'), paymentMethod: 'Bank Transfer', referenceNumber: 'BDO-2', reversesRecordId: null },
+        { id: 'late', receiptId: 'prcp_late', amountReceived: 20000, paymentDate: d('2026-11-05'), paymentMethod: 'GCash', referenceNumber: 'GC-2', reversesRecordId: null },
+        { id: 'early', receiptId: 'prcp_early', amountReceived: 80000, paymentDate: d('2026-10-05'), paymentMethod: 'Bank Transfer', referenceNumber: 'BDO-2', reversesRecordId: null },
       ],
     }));
 

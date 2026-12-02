@@ -19,8 +19,8 @@ export const supplierWorkspaceResource = defineResource({
   name: "supplier.workspace",
   fetch: async (session: PrismAuthenticatedSession): Promise<SupplierWorkspaceBundle> => {
     const [workspace, readinessBoard, workflows] = await Promise.all([
-      supplierWorkspaceRepository.fetchWorkspace(session),
-      supplierWorkspaceRepository.fetchReadinessBoard(session).catch(() => null),
+      supplierWorkspaceRepository.fetchWorkspace(),
+      supplierWorkspaceRepository.fetchReadinessBoard().catch(() => null),
       supplierWorkflowRepository.fetch(session),
     ]);
     return { workspace, readinessBoard, workflows };

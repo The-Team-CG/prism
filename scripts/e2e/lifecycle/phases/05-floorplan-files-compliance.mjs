@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
-import { convertLegacyPlan, PASCAL_VERSION } from "@prism/floorplan-scene";
+import { sceneFromPlan, PASCAL_VERSION } from "@prism/floorplan-scene";
 import { cfg, http, msg, step, startPhase, blocked, gap, expect, expectStatus, mailsTo, waitForMail } from "../lib.mjs";
 
 export const name = "Floorplans, files, compliance, change control";
@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const PDF = (tag) => Buffer.from(`%PDF-1.4\n% e2e ${tag} ${randomUUID()}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`);
 const table = (id = "t1", x = 4) => ({ id, kind: "ellipse", name: "Round Banquet (10pax)", category: "furniture", x, y: 4, w: 1.8, h: 1.8, rotation: 0, fill: "#FFF4EC", stroke: "#9060A0", strokeWidth: 0.04, seats: 10, locked: false, hidden: false });
 const regDesk = () => ({ ...table("reg-desk", 12), kind: "rect", name: "Registration desk", category: "registration", w: 2.4, h: 0.8, seats: undefined });
-const scene = (name, objects) => convertLegacyPlan({ name, widthM: 30, heightM: 20, objects }, PASCAL_VERSION);
+const scene = (name, objects) => sceneFromPlan({ name, widthM: 30, heightM: 20, objects }, PASCAL_VERSION);
 const pieces = (doc) => Object.values(doc?.nodes ?? {}).filter((node) => node.metadata?.legacyId);
 const nodeIdOf = (doc, legacyId) => pieces(doc).find((node) => node.metadata.legacyId === legacyId)?.id;
 const hasPiece = (doc, legacyId) => Boolean(nodeIdOf(doc, legacyId));

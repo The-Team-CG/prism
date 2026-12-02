@@ -73,21 +73,19 @@ export async function submitOrReviseQuote(input: {
 }
 
 export async function confirmSupplierAssignment(
-  session: PrismAuthenticatedSession,
   request: PrismSupplierQuoteRequest,
 ): Promise<{ notice: string }> {
-  await supplierWorkspaceRepository.confirmAssignment(session, request.id);
+  await supplierWorkspaceRepository.confirmAssignment(request.id);
   return { notice: "Assignment confirmed." };
 }
 
 export async function withdrawSupplierBooking(
-  session: PrismAuthenticatedSession,
   request: PrismSupplierQuoteRequest,
   form: SupplierWithdrawalForm,
 ): Promise<{ notice: string }> {
   const result = supplierWithdrawalInput(form);
   if ("error" in result) throw new Error(result.error);
-  await supplierWorkspaceRepository.withdrawFromBooking(session, request.id, result.input);
+  await supplierWorkspaceRepository.withdrawFromBooking(request.id, result.input);
   return {
     notice: result.input.referral
       ? `You withdrew from this booking. PMCM has been alerted and will contact ${result.input.referral.supplierName}.`
@@ -96,11 +94,10 @@ export async function withdrawSupplierBooking(
 }
 
 export async function confirmSupplierReadiness(
-  session: PrismAuthenticatedSession,
   request: PrismSupplierQuoteRequest,
   notes: string,
 ): Promise<{ notice: string }> {
-  await supplierWorkspaceRepository.confirmReadiness(session, request.id, notes);
+  await supplierWorkspaceRepository.confirmReadiness(request.id, notes);
   return { notice: "Readiness confirmed." };
 }
 

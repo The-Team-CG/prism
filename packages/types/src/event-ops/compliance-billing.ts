@@ -241,8 +241,7 @@ export interface PrismPaymentRecord {
   paymentMethod: string;
   referenceNumber: string;
   recordedAt: string;
-  /** The receipt this amount was applied from. Absent on records that predate receipts. */
-  receiptId?: string | null;
+  receiptId: string;
   reversesRecordId?: string | null;
 }
 

@@ -1,7 +1,7 @@
-import { convertLegacyPlan, PASCAL_VERSION } from '@prism/floorplan-scene';
+import { sceneFromPlan, PASCAL_VERSION } from '@prism/floorplan-scene';
 
 export function oneTableScene(name) {
-  return convertLegacyPlan({
+  return sceneFromPlan({
     name,
     widthM: 30,
     heightM: 20,

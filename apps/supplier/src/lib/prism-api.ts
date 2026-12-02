@@ -95,14 +95,14 @@ export const prismApi = {
       authToken: storedSupplierAccessToken(),
       onUnauthorized: () => undefined,
     }),
-  supplierWorkspace: (_session: PrismAuthenticatedSession) => eventOpsClient.supplierWorkspace.detail(),
-  supplierReadinessBoard: (_session: PrismAuthenticatedSession): Promise<PrismSupplierReadinessBoard> =>
+  supplierWorkspace: () => eventOpsClient.supplierWorkspace.detail(),
+  supplierReadinessBoard: (): Promise<PrismSupplierReadinessBoard> =>
     eventOpsClient.supplierWorkspace.readinessBoard(),
-  confirmAssignment: (_session: PrismAuthenticatedSession, requestId: string) =>
+  confirmAssignment: (requestId: string) =>
     eventOpsClient.supplierWorkspace.confirmAssignment(requestId),
-  withdrawFromBooking: (_session: PrismAuthenticatedSession, requestId: string, input: SupplierWithdrawalInput) =>
+  withdrawFromBooking: (requestId: string, input: SupplierWithdrawalInput) =>
     eventOpsClient.supplierWorkspace.withdraw(requestId, input),
-  confirmReadiness: (_session: PrismAuthenticatedSession, requestId: string, notes: string) =>
+  confirmReadiness: (requestId: string, notes: string) =>
     eventOpsClient.supplierWorkspace.confirmReadiness(requestId, { notes }),
   createSupplierApplication: (input: CreateSupplierApplicationInput): Promise<PrismSupplierApplication> =>
     eventOpsClient.supplierApplications.create(input),

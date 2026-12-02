@@ -36,7 +36,6 @@
     "check:migration-immutability": "npm --workspace prism-api run db:check:migration-immutability",
     "test:migrations": "node --test apps/api/scripts/check-prisma-migrations.test.mjs apps/api/scripts/check-migration-immutability.test.mjs",
     "check:domain-persistence": "npm --workspace prism-api run db:check:domain-persistence",
-    "check:domain-persistence:final": "npm --workspace prism-api run db:check:domain-persistence:final",
     "test:domain-persistence": "npm --workspace prism-api run test:db:domain-persistence",
     "check:invariants": "npm --workspace prism-api run db:check:invariants:dry-run",
     "test:invariants": "node --test apps/api/scripts/check-data-invariants.test.mjs",

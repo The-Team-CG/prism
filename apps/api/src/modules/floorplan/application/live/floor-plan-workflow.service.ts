@@ -22,7 +22,7 @@ import { FLOORPLAN_EVENT_REFERENCE_READER, type FloorplanEventReference, type Fl
 import type { FloorplanCommands, FloorPlanActor, FloorPlanCreator } from '../../contracts/floorplan-commands.port';
 import type { FloorplanReader, FloorPlanDraftProjection } from '../../contracts/floorplan-reader.port';
 import { acceptedScene, sceneColumns, storedScene, assertClientSceneLeavesSeatingToPmcm } from '../stored-scene';
-import { convertLegacyPlan, PASCAL_VERSION, withoutEventAssignments } from '@prism/floorplan-scene';
+import { sceneFromPlan, PASCAL_VERSION, withoutEventAssignments } from '@prism/floorplan-scene';
 import type { FloorplanSceneDocument } from '@prism/types';
 
 export type { CreateFloorPlanDraftInput, CreateFloorPlanPreferenceInput } from '@prism/types';
@@ -33,7 +33,7 @@ function timestamp(value: Date) {
 
 /** A blank room of the given size in metres: its four perimeter walls and nothing else. */
 function blankRoomScene(name: string, width: number, height: number): FloorplanSceneDocument {
-  return convertLegacyPlan({ name, widthM: width, heightM: height, objects: [] }, PASCAL_VERSION);
+  return sceneFromPlan({ name, widthM: width, heightM: height, objects: [] }, PASCAL_VERSION);
 }
 
 /** Rooms are sized in metres. A new draft or a client preference with no size given starts as a 30 m by 20 m hall. */
@@ -698,13 +698,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     const snapshot = type === 'submitted' ? draft.submittedSnapshot : draft.approvedSnapshot;
     const validatedSnapshot = prismFloorPlanSnapshotSchema.safeParse(snapshot);
     if (validatedSnapshot.success) return validatedSnapshot.data;
-
-    const canRecoverSubmitted = type === 'submitted' && (draft.status === 'in_review' || draft.status === 'approved');
-    const canRecoverApproved = type === 'approved' && draft.status === 'approved';
-    if (canRecoverSubmitted || canRecoverApproved) {
-      return this.floorPlanSnapshot(draft.floorPlanId);
-    }
-
     throw new NotFoundException('Floorplan snapshot not found');
   }
 

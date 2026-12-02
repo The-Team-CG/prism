@@ -52,7 +52,7 @@ export class EventFinancialsService {
     return { eventId, eventName: event.eventName, generatedAt: new Date().toISOString(), ...figures };
   }
 
-  private async receiptStatuses(applied: Array<{ receiptId: string | null }>) {
+  private async receiptStatuses(applied: Array<{ receiptId: string }>) {
     const ids = [...new Set(applied.flatMap((entry) => (entry.receiptId ? [entry.receiptId] : [])))];
     if (ids.length === 0) return new Map<string, string>();
     const receipts = await this.prisma.opsPaymentReceipt.findMany({ where: { id: { in: ids } }, select: { id: true, status: true }, take: MAX_ROWS });
@@ -60,9 +60,8 @@ export class EventFinancialsService {
   }
 }
 
-/** Net amount applied per receipt. A record with no receipt keeps its own entry, so it is never mistaken for a verified one. */
-function netByReceipt(records: Array<{ receiptId: string | null; amountReceived: number }>) {
-  const totals = new Map<string | null, number>();
+function netByReceipt(records: Array<{ receiptId: string; amountReceived: number }>) {
+  const totals = new Map<string, number>();
   for (const record of records) totals.set(record.receiptId, (totals.get(record.receiptId) ?? 0) + record.amountReceived);
   return [...totals.entries()].map(([receiptId, amount]) => ({ receiptId, amount }));
 }

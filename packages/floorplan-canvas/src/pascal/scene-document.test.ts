@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { convertLegacyPlan } from "@prism/floorplan-scene";
+import { sceneFromPlan } from "@prism/floorplan-scene";
 import type { FloorPlanCanvasObject } from "@prism/types";
 import { PASCAL_VERSION, fromSceneDocument, toSceneDocument } from "./scene-document";
 
@@ -25,7 +25,7 @@ const banquet: FloorPlanCanvasObject = {
   hidden: false,
 };
 
-const converted = convertLegacyPlan({ name: "Ballroom", widthM: 20, heightM: 15, objects: [banquet] }, "1.1.6");
+const converted = sceneFromPlan({ name: "Ballroom", widthM: 20, heightM: 15, objects: [banquet] }, "1.1.6");
 
 describe("scene document", () => {
   it("round-trips a converted plan through the shape the Pascal editor loads and saves", () => {

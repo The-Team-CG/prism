@@ -2615,15 +2615,15 @@ model OpsPaymentRecord {
   idempotencyKey   String?  @unique(map: "payment_records_idempotency_key_key") @map("idempotency_key")
   payloadHash      String?  @map("payload_hash")
   recordedAt       DateTime @default(now()) @map("recorded_at")
-  /// The receipt this applied amount came from. Null only for records that predate the receipt ledger.
-  receiptId        String?  @map("receipt_id")
+  /// The receipt this applied amount came from.
+  receiptId        String   @map("receipt_id")
   /// Set on a reversal: the record it undoes. A reversal carries a negative amount, so every sum over records stays correct.
   reversesRecordId String?  @unique(map: "payment_records_reverses_record_id_key") @map("reverses_record_id")
   reversalReason   String?  @map("reversal_reason")
   recordedBy       String?  @map("recorded_by")
 
   milestone  OpsPaymentMilestone @relation(fields: [milestoneId, eventId], references: [id, eventId], onDelete: Restrict, map: "payment_records_milestone_event_fkey")
-  receipt    OpsPaymentReceipt?  @relation(fields: [receiptId], references: [id], onDelete: Restrict, map: "payment_records_receipt_fkey")
+  receipt    OpsPaymentReceipt   @relation(fields: [receiptId], references: [id], onDelete: Restrict, map: "payment_records_receipt_fkey")
   reverses   OpsPaymentRecord?   @relation("PaymentRecordReversal", fields: [reversesRecordId], references: [id], onDelete: Restrict, map: "payment_records_reverses_record_fkey")
   reversedBy OpsPaymentRecord?   @relation("PaymentRecordReversal")
 

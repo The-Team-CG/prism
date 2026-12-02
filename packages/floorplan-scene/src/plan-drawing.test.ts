@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { convertLegacyPlan } from "./convert-legacy-plan.js";
+import { sceneFromPlan } from "./plan-scene.js";
 import { pieceName, planDrawing, roomSize } from "./plan-drawing.js";
 import { sceneWith, table } from "./__fixtures__/scenes.js";
-import { legacyAssets } from "./__fixtures__/legacy-plans.js";
+import { canvasAssets } from "./__fixtures__/canvas-objects.js";
 
 const wall = (id: string, start: [number, number], end: [number, number], visible?: boolean) => ({
   id,
@@ -14,9 +14,9 @@ const wall = (id: string, start: [number, number], end: [number, number], visibl
 });
 
 describe("planDrawing", () => {
-  it("draws a converted legacy plan's room, walls and a round numbered table as a circle", () => {
-    const scene = convertLegacyPlan(
-      { name: "Ballroom", widthM: 20, heightM: 15, objects: [legacyAssets.wall, legacyAssets.roundBanquet] },
+  it("draws a plan's room, walls and a round numbered table as a circle", () => {
+    const scene = sceneFromPlan(
+      { name: "Ballroom", widthM: 20, heightM: 15, objects: [canvasAssets.wall, canvasAssets.roundBanquet] },
       "1.1.6",
     );
     const drawing = planDrawing(scene);

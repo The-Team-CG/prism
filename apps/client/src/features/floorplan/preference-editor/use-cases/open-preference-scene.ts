@@ -1,4 +1,4 @@
-import { convertLegacyPlan, withoutEventAssignments } from "@prism/floorplan-scene";
+import { sceneFromPlan, withoutEventAssignments } from "@prism/floorplan-scene";
 import type { FloorplanSceneDocument } from "@prism/types";
 import type { PreferencePlan } from "../data/preference-plan-repository";
 
@@ -19,5 +19,5 @@ export function openingScene(plan: PreferencePlan, officialScene: FloorplanScene
   if (hasPreferenceLayout(plan.scene)) return plan.scene;
   if (officialScene) return withoutEventAssignments(officialScene);
   if (plan.scene) return plan.scene;
-  return convertLegacyPlan({ name: plan.name, widthM: plan.widthM, heightM: plan.heightM, objects: [] }, pascalVersion);
+  return sceneFromPlan({ name: plan.name, widthM: plan.widthM, heightM: plan.heightM, objects: [] }, pascalVersion);
 }

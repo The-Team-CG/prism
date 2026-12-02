@@ -23,10 +23,10 @@ function reviewItem(status: PrismRetentionReviewItem["status"]): PrismRetentionR
 
 describe("retention period copy", () => {
   it("shows whole years as years and keeps other periods in days", () => {
-    expect(retentionPeriodCopy({ periodDays: 2555, retentionPeriod: "2555 days after event archive" })).toBe("7 years after event archive");
-    expect(retentionPeriodCopy({ periodDays: 730, retentionPeriod: "730 days after event archive (disabled)" })).toBe("2 years after event archive (disabled)");
-    expect(retentionPeriodCopy({ periodDays: 365, retentionPeriod: "365 days after event archive" })).toBe("1 year after event archive");
-    expect(retentionPeriodCopy({ periodDays: 90, retentionPeriod: "90 days after event archive" })).toBe("90 days after event archive");
+    expect(retentionPeriodCopy({ periodDays: 2555, anchorLabel: "event archive" })).toBe("7 years after event archive");
+    expect(retentionPeriodCopy({ periodDays: 730, anchorLabel: "event end" })).toBe("2 years after event end");
+    expect(retentionPeriodCopy({ periodDays: 365, anchorLabel: "event archive" })).toBe("1 year after event archive");
+    expect(retentionPeriodCopy({ periodDays: 90, anchorLabel: "record creation" })).toBe("90 days after record creation");
   });
 });
 

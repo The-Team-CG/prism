@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { acknowledgePrivacyNoticeSchema, requestApprovalSchema } from "./auth-inputs.js";
 import { PRISM_PRIVACY_NOTICE_VERSION } from "../privacy.js";
 import { createFileRequirementSchema, updateFileRequirementSchema, reviewRequirementFileSchema } from "./file-requirement-inputs.js";
-import { decisionLogQuerySchema, pmcmCommandInboxQuerySchema } from "./event-ops-inputs.js";
+import { decisionLogQuerySchema, pmcmCommandInboxQuerySchema } from "./read-model-inputs.js";
 
 const scene = { format: "pascal-v1", pascalVersion: "1.1.6", nodes: { site_a: { id: "site_a", type: "site", parentId: null, polygon: { type: "polygon", points: [] } } }, rootNodeIds: ["site_a"] };
 import { blockEventDayTaskSchema } from "./live-ops-inputs.js";

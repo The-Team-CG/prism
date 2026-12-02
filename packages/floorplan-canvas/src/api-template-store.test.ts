@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { convertLegacyPlan } from "@prism/floorplan-scene";
+import { sceneFromPlan } from "@prism/floorplan-scene";
 import { createTemplateStoreAdapter, type TemplateApiRequest, type TemplateApiRequestInit } from "./api-template-store";
 
-const scene = convertLegacyPlan({ name: "Hall", widthM: 10, heightM: 8, objects: [] }, "1.1.6");
+const scene = sceneFromPlan({ name: "Hall", widthM: 10, heightM: 8, objects: [] }, "1.1.6");
 
 describe("createTemplateStoreAdapter", () => {
   it("saves a template as its scene, with the venue rules trimmed and no guest or supplier lists", async () => {

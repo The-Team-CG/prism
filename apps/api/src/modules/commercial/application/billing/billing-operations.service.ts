@@ -399,14 +399,14 @@ export class BillingOperationsService {
     const sequenceRows = await tx.$queryRaw<Array<{ next_number: number }>>`SELECT "next_number" FROM "commercial"."billing_statement_sequences" WHERE "year" = ${year} FOR UPDATE`;
     let nextNumber = sequenceRows[0]?.next_number;
     if (nextNumber === undefined) {
-      // QUERY_AUDIT_RAW_SQL: read legacy statement numbers only when this year has no sequence row.
+      // QUERY_AUDIT_RAW_SQL: start a new year's sequence after any statement already numbered in that year.
       const startingNumberRows = await tx.$queryRaw<Array<{ next_number: number }>>`
         SELECT COALESCE(MAX(substring("number" FROM '^BS-[0-9]{4}-([0-9]{4})$')::integer), 0) + 1 AS "next_number"
         FROM "commercial"."billing_statements"
         WHERE "number" ~ ('^BS-' || ${year}::text || '-[0-9]{4}$')
       `;
       nextNumber = startingNumberRows[0]?.next_number ?? 1;
-      // QUERY_AUDIT_RAW_SQL: tolerate an older server initializing the row during a rolling deployment.
+      // QUERY_AUDIT_RAW_SQL: another transaction may have initialized the year's row first.
       await tx.$executeRaw`INSERT INTO "commercial"."billing_statement_sequences" ("year", "next_number") VALUES (${year}, ${nextNumber}) ON CONFLICT ("year") DO NOTHING`;
       // QUERY_AUDIT_RAW_SQL: use whichever transaction won first-time sequence initialization.
       const initializedRows = await tx.$queryRaw<Array<{ next_number: number }>>`SELECT "next_number" FROM "commercial"."billing_statement_sequences" WHERE "year" = ${year} FOR UPDATE`;
