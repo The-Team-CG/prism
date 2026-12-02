@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismCoordinatorRoleView } from "@prism/types";
-import { eventCountdown, eventPhase, formatCountdown, groupTasks, issueAreaOptions, issuesSummary, quickIssueTitle, runSheetNowAndNext, shiftNextUp, tasksSummary } from "./coordinator-shift";
+import { eventCountdown, eventPhase, formatCountdown, groupTasks, issueAreaOptions, issuesSummary, lateLabel, minutesLate, quickIssueTitle, runSheetNowAndNext, shiftNextUp, tasksSummary } from "./coordinator-shift";
 
 type Task = PrismCoordinatorRoleView["tasks"][number];
 type Issue = PrismCoordinatorRoleView["urgentIssues"][number];
@@ -46,20 +46,16 @@ describe("shiftNextUp", () => {
       tasks: [task({ id: "later", dueAt: "2026-11-20T12:00:00Z" }), task({ id: "sooner", dueAt: "2026-11-20T09:00:00Z" }), task({ id: "done", status: "done" })],
     });
 
-    expect(items.map((item) => item.id)).toEqual(["fire", "minor", "sooner", "later"]);
-    expect(items[0].tone).toBe("urgent");
-    expect(items[1].tone).toBe("attention");
+    expect(items.map((item) => (item.kind === "task" ? item.task.id : item.issue.id))).toEqual(["fire", "minor", "sooner", "later"]);
   });
 
-  it("marks a blocked task urgent and says why it is blocked", () => {
-    const [item] = shiftNextUp({ urgentIssues: [], tasks: [task({ status: "blocked", blockedReason: "No power at the stage" })] });
-
-    expect(item.tone).toBe("urgent");
-    expect(item.detail).toBe("Blocked: No power at the stage");
-  });
-
-  it("keeps to the limit", () => {
-    expect(shiftNextUp({ urgentIssues: [], tasks: Array.from({ length: 8 }, (_, index) => task({ id: `t${index}` })) }, 5)).toHaveLength(5);
+  it("says how late a deadline is in minutes, then hours", () => {
+    const now = Date.parse("2026-11-20T13:22:00Z");
+    expect(minutesLate("2026-11-20T09:00:00Z", now)).toBe(262);
+    expect(lateLabel(262)).toBe("4 h late");
+    expect(lateLabel(12)).toBe("12 min late");
+    expect(minutesLate("2026-11-20T14:00:00Z", now)).toBeNull();
+    expect(minutesLate(null, now)).toBeNull();
   });
 });
 
@@ -83,7 +79,8 @@ describe("on site", () => {
     const live = runSheetNowAndNext(run as never, { status: "active", label: "", segmentId: "dance", secondsRemaining: 522, serverTime: "" });
     expect([live.now?.title, live.next?.title, live.secondsRemaining]).toEqual(["First dance", "Toasts", 522]);
     expect(runSheetNowAndNext(run as never, undefined).now?.title).toBe("First dance");
-    expect(runSheetNowAndNext({ ...run, authored: false } as never, undefined)).toEqual({});
+    expect(runSheetNowAndNext({ ...run, authored: false } as never, undefined)).toEqual({ upcoming: [] });
+    expect(runSheetNowAndNext(run as never, { status: "active", label: "", segmentId: "dance", secondsRemaining: 900, secondsElapsed: 2700, serverTime: "" }).progress).toBe(0.75);
   });
 
   it("shows the countdown as minutes and seconds, with hours past an hour", () => {

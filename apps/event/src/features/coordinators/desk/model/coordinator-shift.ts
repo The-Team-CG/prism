@@ -72,27 +72,25 @@ export function openIssues(issues: Issue[]): Issue[] {
     .sort((left, right) => (SEVERITY_RANK[left.severity] ?? 4) - (SEVERITY_RANK[right.severity] ?? 4) || byDue<Issue>((issue) => issue.slaDueAt ?? null)(left, right));
 }
 
-export type ShiftItem = { kind: "task" | "issue"; id: string; title: string; detail: string; due: string | null; tone: ShiftTone };
+export type ShiftItem = { kind: "task"; task: Task } | { kind: "issue"; issue: Issue };
 
-/** What is waiting on the coordinator, for Now: open issues first, then open tasks by deadline. */
-export function shiftNextUp(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">, limit = 5): ShiftItem[] {
-  const issues = openIssues(roleView.urgentIssues).map((issue): ShiftItem => ({
-    kind: "issue",
-    id: issue.id,
-    title: issue.title,
-    detail: ["Issue", issue.affectedArea, issue.ownerRole || "Unassigned"].filter(Boolean).join(" · "),
-    due: issue.slaDueAt ?? null,
-    tone: issueTone(issue),
-  }));
-  const tasks = roleView.tasks.filter(isOpenTask).sort(byDue(taskDue)).map((task): ShiftItem => ({
-    kind: "task",
-    id: task.id,
-    title: task.title,
-    detail: task.status === "blocked" ? `Blocked: ${task.blockedReason || "no reason given"}` : ["Task", task.ownerName || task.assignedRole].join(" · "),
-    due: taskDue(task),
-    tone: taskTone(task),
-  }));
-  return [...issues, ...tasks].slice(0, limit);
+/** What is waiting on the coordinator, for Now: open issues first, most serious first, then open tasks by deadline. */
+export function shiftNextUp(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">): ShiftItem[] {
+  const issues = openIssues(roleView.urgentIssues).map((issue): ShiftItem => ({ kind: "issue", issue }));
+  const tasks = roleView.tasks.filter(isOpenTask).sort(byDue(taskDue)).map((task): ShiftItem => ({ kind: "task", task }));
+  return [...issues, ...tasks];
+}
+
+/** Whole minutes a deadline has passed by at `nowMs`, or null when it has not passed or there is none. */
+export function minutesLate(due: string | null | undefined, nowMs: number): number | null {
+  const at = due ? Date.parse(due) : Number.NaN;
+  if (!Number.isFinite(at) || at >= nowMs) return null;
+  return Math.floor((nowMs - at) / 60_000);
+}
+
+/** "12 min late", "4 h late". */
+export function lateLabel(minutes: number): string {
+  return minutes < 60 ? `${Math.max(1, minutes)} min late` : `${Math.floor(minutes / 60)} h late`;
 }
 
 function dayNumber(dateKey: string): number {
@@ -126,13 +124,21 @@ type Timer = PrismCoordinatorRoleView["timer"];
  * What is on now and what comes next, from the published run sheet. The live timer names the running segment; without
  * one, the first segment still marked active counts as on now, and the next is the first one still planned after it.
  */
-export function runSheetNowAndNext(schedule: Schedule | undefined, timer: Timer): { now?: Segment; next?: Segment; secondsRemaining?: number } {
-  if (!schedule?.authored) return {};
+export function runSheetNowAndNext(schedule: Schedule | undefined, timer: Timer): { now?: Segment; next?: Segment; upcoming: Segment[]; secondsRemaining?: number; progress?: number } {
+  if (!schedule?.authored) return { upcoming: [] };
   const segments = schedule.days.flatMap((day) => day.segments).sort((left, right) => left.plannedStartAt.localeCompare(right.plannedStartAt) || left.sequence - right.sequence);
   const now = segments.find((segment) => segment.id === timer?.segmentId) ?? segments.find((segment) => segment.status === "active");
   const after = now ? segments.slice(segments.indexOf(now) + 1) : segments;
-  const next = after.find((segment) => segment.status === "planned");
-  return { now, next, secondsRemaining: timer?.secondsRemaining };
+  const upcoming = after.filter((segment) => segment.status === "planned");
+  return { now, next: upcoming[0], upcoming, secondsRemaining: timer?.secondsRemaining, progress: segmentProgress(timer) };
+}
+
+/** How far through the running segment the timer is, from 0 to 1; undefined without a running timer. */
+function segmentProgress(timer: Timer): number | undefined {
+  const elapsed = timer?.secondsElapsed;
+  const remaining = timer?.secondsRemaining;
+  if (elapsed === undefined || remaining === undefined || elapsed + remaining <= 0) return undefined;
+  return Math.min(1, Math.max(0, elapsed / (elapsed + remaining)));
 }
 
 /** Countdown text for the live panel: "8:42", or "1:05:00" past an hour. */

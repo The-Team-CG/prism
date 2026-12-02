@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseContract, updateCoordinatorAttendanceSchema } from "@prism/types";
 import {
+  supplierSiteState,
   buildCoordinatorAttendanceInput,
   buildCoordinatorIssueInput,
   buildCoordinatorTaskInput,
@@ -624,5 +625,22 @@ describe("per-role assignment status", () => {
   it("ignores replaced assignments for both lookups", () => {
     expect(activeAssignmentForRole(assignments, "c_old", "Usher")).toBeUndefined();
     expect(otherActiveRoleAssignment(assignments, "c_old", "General Coordinator")).toBeUndefined();
+  });
+});
+
+describe("supplierSiteState", () => {
+  const state = (facts: Record<string, string>) => {
+    const { label, primary, more, needsYou } = supplierSiteState({ readinessStatus: "confirmed", ...facts });
+    const name = (action: typeof primary) => (action ? (action.kind === "step" ? action.step.status : action.kind) : null);
+    return { label, primary: name(primary), more: more.map(name), needsYou };
+  };
+
+  it("walks a supplier from arrival to a verified setup, with one next action and the rest in the menu", () => {
+    expect(state({})).toEqual({ label: "Not here yet", primary: "arrived", more: [], needsYou: true });
+    expect(state({ eventDayStatus: "arrived" })).toEqual({ label: "Arrived, setting up", primary: "set_up_ready", more: ["verify", "dispute"], needsYou: true });
+    expect(state({ eventDayStatus: "set_up_ready" })).toEqual({ label: "Set up, not verified", primary: "verify", more: ["done_leaving", "dispute"], needsYou: true });
+    expect(state({ eventDayStatus: "set_up_ready", verificationStatus: "verified" })).toEqual({ label: "Verified", primary: null, more: ["done_leaving", "dispute"], needsYou: false });
+    expect(state({ eventDayStatus: "set_up_ready", verificationStatus: "disputed" })).toMatchObject({ label: "Setup disputed", primary: null, needsYou: true });
+    expect(state({ eventDayStatus: "done_leaving" })).toMatchObject({ label: "Left", primary: null, needsYou: false });
   });
 });

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismCoordinatorAssignment, PrismCoordinatorRoleView, PrismEvent } from "@prism/types";
 import { COORDINATOR_ATTENDANCE_CHOICES } from "../../model/coordinators-desk-rules";
@@ -48,7 +48,7 @@ const roleView = {
   timer: { status: "active", label: "", segmentId: "s1", secondsRemaining: 522, serverTime: "" },
 } as unknown as PrismCoordinatorRoleView;
 
-function renderNow({ form = attendance(), assignment = { status: "acknowledged" } as Partial<PrismCoordinatorAssignment>, onNavigate = vi.fn(), gamesEnabled = false } = {}) {
+function renderNow({ form = attendance(), assignment = { status: "acknowledged" } as Partial<PrismCoordinatorAssignment>, onNavigate = vi.fn() } = {}) {
   const taskActions = { busy: false, error: null, updateStatus: vi.fn(), blockTask: vi.fn(), unblockTask: vi.fn() };
   render(
     <CoordinatorNowPage
@@ -64,7 +64,6 @@ function renderNow({ form = attendance(), assignment = { status: "acknowledged" 
       onAcknowledge={vi.fn()}
       onDecline={vi.fn()}
       onWithdraw={vi.fn()}
-      gamesEnabled={gamesEnabled}
       onNavigate={onNavigate}
     />,
   );
@@ -99,26 +98,29 @@ describe("Now, on the event day", () => {
     expect(screen.getByText("Marked Present at 5:42 PM")).toBeTruthy();
   });
 
-  it("puts the task already started first, with its next step, and links to the issues", () => {
+  it("lists open issues before tasks, fills only the first task's step, and opens Tasks & issues from an issue", () => {
     const { taskActions, onNavigate } = renderNow();
 
-    expect(screen.getByText("Cue the band")).toBeTruthy();
-    expect(screen.queryByText("Walk the garden")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
-    expect(taskActions.updateStatus).toHaveBeenCalledWith("t2", "done");
+    const next = screen.getByRole("region", { name: /Your next/ });
+    expect(within(next).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Generator noise/),
+      expect.stringMatching(/^Cue the band.*Mark done$/),
+      expect.stringMatching(/^Walk the garden.*Start$/),
+    ]);
+    expect(within(next).getByRole("button", { name: "Mark done" }).dataset.variant).toBe("default");
+    expect(within(next).getByRole("button", { name: "Start" }).dataset.variant).toBe("outline");
 
-    fireEvent.click(screen.getByRole("button", { name: /1 open issue/ }));
-    expect(onNavigate).toHaveBeenLastCalledWith("issues");
+    fireEvent.click(within(next).getByRole("button", { name: "Mark done" }));
+    expect(taskActions.updateStatus).toHaveBeenCalledWith("t2", "done");
+    fireEvent.click(within(next).getByRole("button", { name: /Generator noise/ }));
+    expect(onNavigate).toHaveBeenLastCalledWith("tasks");
   });
 
-  it("links to Games only when the event's games module is on", () => {
+  it("says how late a task is once its deadline has passed", () => {
+    vi.setSystemTime(new Date("2026-11-20T12:40:00Z"));
     renderNow();
-    expect(screen.queryByRole("button", { name: /Games/ })).toBeNull();
-    cleanup();
-
-    const { onNavigate } = renderNow({ gamesEnabled: true });
-    fireEvent.click(screen.getByRole("button", { name: /Games/ }));
-    expect(onNavigate).toHaveBeenLastCalledWith("games");
+    expect(screen.getByText("25 min late")).toBeTruthy();
+    expect(screen.getByText("Due 8:45 PM")).toBeTruthy();
   });
 });
 
@@ -132,7 +134,7 @@ describe("Now, before the event", () => {
     expect(screen.queryByRole("heading", { name: "Ayala Wedding" })).toBeNull();
     expect(screen.getByRole("button", { name: "Confirm assignment" })).toBeTruthy();
     expect(screen.getByText("Role brief")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Directions to Garden Pavilion/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Directions" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /I'm here/ })).toBeNull();
   });
 });

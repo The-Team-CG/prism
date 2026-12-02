@@ -10,7 +10,7 @@ import { useEventUnreadMessages } from '@/features/event-dashboard/messages/view
 import { unreadNavBadge } from "@prism/ui/chat";
 import { unreadNoticeBadge } from "@prism/ui/notifications";
 import { useEventUnreadNotices } from "@/features/account-notifications/view-models/use-event-unread-notices";
-import { isEventModuleEnabled, type PrismAuthenticatedSession, type PrismCoordinatorWorkspace } from "@prism/types";
+import { isEventModuleEnabled, prismCalendarDateKey, type PrismAuthenticatedSession, type PrismCoordinatorWorkspace } from "@prism/types";
 import { PrismDashboardShell, useIsMobile } from "@prism/ui";
 import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
 import { Button } from "@prism/ui/components/button";
@@ -38,7 +38,7 @@ import { CoordinatorTimelineCard } from "./sections/coordinator-view-sections";
 import { CoordinatorRoleData, CoordinatorTaskSheet } from "./sections/coordinator-role-sections";
 import { CoordinatorNowPage } from "./sections/coordinator-now-page";
 import { coordinatorMobileBar, CoordinatorPhoneTitle, PageStatusLine, ReportIssueSheet } from "./coordinator-on-site";
-import { issuesSummary, tasksSummary } from "../model/coordinator-shift";
+import { eventPhase, issuesSummary, tasksSummary } from "../model/coordinator-shift";
 import { CoordinatorAssignmentsPage } from "./sections/coordinator-assignments-page";
 import { AccountNotificationsView } from "@/features/account-notifications/views/account-notifications-view";
 import { CoordinatorTwoStepSuggestion } from "@/features/account";
@@ -93,7 +93,6 @@ function CoordinatorNowSection({ vm, event, onNavigate }: { vm: CoordinatorVm; e
       onAcknowledge={vm.acknowledge}
       onDecline={vm.decline}
       onWithdraw={vm.withdraw}
-      gamesEnabled={isEventModuleEnabled(event, "games")}
       onNavigate={onNavigate}
     />
   );
@@ -128,7 +127,15 @@ const ACCOUNT_VIEWS: Partial<Record<CoordinatorViewId, (vm: CoordinatorVm, onOpe
 function coordinatorDescription(view: CoordinatorViewId, event: CoordinatorVm['event'], roleName: string) {
   if (view === 'messages') return 'Conversations PMCM has invited you to across your assigned events.';
   if (view === 'account') return 'Who you are, how you sign in, and how PMCM reaches you.';
-  return event ? `${event.eventName} · ${formatPortalDate(event.eventDate)} · ${roleName}` : 'Choose an assigned event to get started.';
+  if (!event) return 'Choose an assigned event to get started.';
+  // Now is titled with the event itself, so its line says when, where and as what.
+  if (view === 'shift') return [eventPhase(event.eventDate, prismCalendarDateKey()) === 'day' ? 'Today' : formatPortalDate(event.eventDate), event.venue, roleName].filter(Boolean).join(' · ');
+  return `${event.eventName} · ${formatPortalDate(event.eventDate)} · ${roleName}`;
+}
+
+/** Now leads with the event's name; every other page with its own. */
+function coordinatorTitle(view: CoordinatorViewId, event: CoordinatorVm['event']): string {
+  return view === 'shift' && event ? event.eventName : COORDINATOR_VIEW_LABELS[view];
 }
 
 /** Pages for the open event. Without one, the coordinator is asked to choose. */
@@ -334,7 +341,8 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
       portal="event"
       productLabel="P.R.I.S.M"
       roleLabel="Coordinator Portal"
-      title={COORDINATOR_VIEW_LABELS[activeView]}
+      title={coordinatorTitle(activeView, vm.event)}
+      titleClassName={activeView === "shift" && vm.event ? "max-md:sr-only" : undefined}
       description={coordinatorDescription(activeView, vm.event, roleName)}
       activeItemId={activeView}
       breadcrumb={[COORDINATOR_VIEW_LABELS[activeView]]}

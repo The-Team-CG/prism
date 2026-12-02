@@ -26,39 +26,3 @@ export function CoordinatorEmpty({ icon: Icon, title, children, action, classNam
     </div>
   );
 }
-
-/** A list of rows in one card, so related things on a page share one surface instead of each having its own. */
-export function RowGroup({ label, children }: { label?: string; children: ReactNode }) {
-  return (
-    <section aria-label={label} className="max-w-3xl lg:max-w-none overflow-hidden rounded-xl border border-border bg-card">
-      <div className="divide-y divide-border">{children}</div>
-    </section>
-  );
-}
-
-const ROW_TONE = { neutral: "bg-muted text-muted-foreground", attention: "bg-attention-soft text-attention", urgent: "bg-danger-soft text-danger" } as const;
-
-/** One row in a RowGroup: icon, title, a detail line, and a chevron when it opens something. */
-export function NavRow({ icon: Icon, title, detail, tone = "neutral", trailing, onClick }: {
-  icon: LucideIcon;
-  title: string;
-  detail?: ReactNode;
-  tone?: "neutral" | "attention" | "urgent";
-  trailing?: ReactNode;
-  onClick?: () => void;
-}) {
-  const body = (
-    <>
-      <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-lg", ROW_TONE[tone])}>
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-foreground">{title}</span>
-        {detail ? <span className="block truncate text-xs text-muted-foreground">{detail}</span> : null}
-      </span>
-      {trailing}
-    </>
-  );
-  const className = "flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left sm:px-5";
-  return onClick ? <button type="button" onClick={onClick} className={cn(className, "hover:bg-surface-raised")}>{body}</button> : <div className={className}>{body}</div>;
-}

@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoordinatorAttendanceControl, CoordinatorRoleData, CoordinatorTaskSheet, type CoordinatorAttendanceFormModel, type CoordinatorTaskFormModel } from "./coordinator-role-sections";
-import { canCheckSuppliers, CoordinatorSupplierChecks, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
+import { canCheckSuppliers, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
+import { CoordinatorSuppliersOnSite } from "./coordinator-now-page";
 import { COORDINATOR_ATTENDANCE_CHOICES } from "../../model/coordinators-desk-rules";
 import { chooseSelectOption, openSelect } from "../../../../../test-utils/radix-select";
 
@@ -56,7 +57,7 @@ function renderRoleData(view: Record<string, unknown>, actions: { operator?: Rec
 /** Supplier check-ins as Now shows them to the operator and the ingress and egress coordinators. */
 function renderSupplierChecks(view: Record<string, unknown>, operator: Record<string, unknown> = {}) {
   const actions = { busy: false, error: null, supplierBusy: false, supplierError: null, updateAttendance: vi.fn(), verifySupplier: vi.fn(), reportSupplierStatus: vi.fn(), ...operator };
-  render(<CoordinatorSupplierChecks roleView={view as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
+  render(<CoordinatorSuppliersOnSite roleView={view as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
   return { operatorActions: actions };
 }
 
@@ -172,36 +173,49 @@ describe("supplier setup checks", () => {
     ...overrides,
   });
 
-  it("lists only confirmed suppliers to an egress coordinator and passes their note with a dispute", () => {
+  const writeNote = (text: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Note for PMCM" }));
+    fireEvent.change(screen.getByLabelText("Goes with your next update"), { target: { value: text } });
+  };
+
+  it("lists only confirmed suppliers to an egress coordinator and passes their note with a dispute from the row's menu", () => {
     const models = renderSupplierChecks(ingressView());
 
     expect(screen.getByText(/Harvest Table/)).toBeTruthy();
     expect(screen.queryByText(/Pending Florals/)).toBeNull();
     expect(screen.queryByText(/Withdrawn Sound/)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Note for PMCM (optional)"), { target: { value: "Generator not running" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dispute" }));
+    writeNote("Generator not running");
+    openSelect(screen.getByRole("button", { name: "More for Harvest Table" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Dispute setup" }));
 
     expect(models.operatorActions.verifySupplier).toHaveBeenCalledWith("req_ok", "disputed", "Generator not running");
-    expect((screen.getByLabelText("Note for PMCM (optional)") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Goes with your next update")).toBeNull();
   });
 
-  it("offers each confirmed supplier only its next on-site step and passes the note with it", () => {
+  it("gives each supplier one next step, leads a ready setup with Verify, and folds suppliers that need nothing", () => {
     const models = renderSupplierChecks(ingressView({
       supplierStatuses: [
         supplier({ id: "req_new", supplierName: "Harvest Table", eventDayStatus: "not_started" }),
         supplier({ id: "req_set", supplierName: "Sound Co", eventDayStatus: "set_up_ready" }),
+        supplier({ id: "req_ok", supplierName: "Lenshouse", eventDayStatus: "set_up_ready", verificationStatus: "verified" }),
         supplier({ id: "req_done", supplierName: "Florals", eventDayStatus: "done_leaving" }),
-        supplier({ id: "req_unready", supplierName: "Lights", eventDayStatus: "not_started", readinessStatus: "pending" }),
       ],
     }));
 
-    expect(screen.getAllByRole("button", { name: /^Mark / }).map((button) => button.textContent)).toEqual(["Mark arrived", "Mark done and leaving"]);
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Harvest Table.*Not here yet.*Mark arrived/),
+      expect.stringMatching(/^Sound Co.*Set up, not verified.*Verify setup/),
+      "Show 2 more · Lenshouse, Florals",
+    ]);
 
-    fireEvent.change(screen.getByLabelText("Note for PMCM (optional)"), { target: { value: "Truck at dock 2" } });
+    writeNote("Truck at dock 2");
     fireEvent.click(screen.getByRole("button", { name: "Mark arrived" }));
-
     expect(models.operatorActions.reportSupplierStatus).toHaveBeenCalledWith("req_new", "arrived", "Truck at dock 2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Verify setup" }));
+    expect(models.operatorActions.verifySupplier).toHaveBeenCalledWith("req_set", "verified", undefined);
   });
 
   it("shows a failed check to a coordinator who is not the operator", () => {
@@ -331,4 +345,5 @@ describe("coordinator queues", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });
-
+
+

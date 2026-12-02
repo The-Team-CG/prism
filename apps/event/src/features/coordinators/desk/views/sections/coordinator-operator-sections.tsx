@@ -3,7 +3,7 @@ import { EventDayCopilotPanel } from "@/features/ai-advisory/views/live-assist-p
 import { formatPortalDateTime } from "@prism/ui/format-date";
 
 import { useState, type FormEvent } from "react";
-import { ClipboardList, Truck, UserCheck } from "lucide-react";
+import { ClipboardList, UserCheck } from "lucide-react";
 import type {
   CreateEventTaskReassignmentInput,
   PrismCoordinatorAssignment,
@@ -12,18 +12,15 @@ import type {
 import { canonicalCoordinatorRole, coordinatorRoleLabel } from "@prism/types";
 
 import { Button } from "@prism/ui/components/button";
-import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { CoordinatorEmpty } from "./coordinator-blocks";
 import { label } from "@/features/pmcm-kit";
 import { TASK_BLOCK_REASONS, TASK_GROUPS, groupTasks, taskDue, taskTone } from "../../model/coordinator-shift";
 import {
   canCoordinatorUpdateTask,
-  confirmedSupplierChecks,
   COORDINATOR_ATTENDANCE_CHOICES,
   delegatedAttendanceTargets,
   isCoordinatorAssignmentActive,
   isIngressOrEgressRole,
-  nextSupplierSiteStep,
   requiresAttendanceConfirmation,
   taskAssignedRoleOptions,
   type CoordinatorAttendanceChoice,
@@ -376,70 +373,4 @@ function DelegatedAttendanceRow({ item, busy, onMark }: { item: PrismCoordinator
 /** The operator and the ingress and egress coordinators check suppliers in and out on site. */
 export function canCheckSuppliers(roleView: Pick<PrismCoordinatorRoleView, "isDesignatedOperator" | "role">): boolean {
   return Boolean(roleView.isDesignatedOperator) || isIngressOrEgressRole(roleView.role);
-}
-
-/**
- * Suppliers on site: each confirmed supplier with its next on-site step as a full-width button, and Verify or Dispute
- * once it is set up. Suppliers PMCM has not confirmed are not checked in here.
- */
-export function CoordinatorSupplierChecks({ roleView, actions }: { roleView: PrismCoordinatorRoleView; actions: CoordinatorOperatorActionsModel }) {
-  const [note, setNote] = useState("");
-  const suppliers = confirmedSupplierChecks(roleView.supplierStatuses);
-  const arrived = suppliers.filter((supplier) => supplier.eventDayStatus).length;
-
-  function check(supplier: SupplierStatus, status: "verified" | "disputed") {
-    actions.verifySupplier(supplier.id, status, note);
-    setNote("");
-  }
-
-  function report(supplier: SupplierStatus, status: "arrived" | "set_up_ready" | "done_leaving") {
-    actions.reportSupplierStatus(supplier.id, status, note);
-    setNote("");
-  }
-
-  return (
-    <PrismSection id="coordinator-suppliers-on-site" title="Suppliers on site" description={suppliers.length ? `${arrived} of ${suppliers.length} checked in` : undefined} flush>
-      {suppliers.length === 0 ? (
-        <PrismEmptyLine icon={Truck} className="px-5 py-4">No confirmed suppliers to check in yet.</PrismEmptyLine>
-      ) : (
-        <div className="grid gap-3 px-4 pb-4 sm:px-5">
-          <label className={FIELD_CAPTION}>
-            Note for PMCM (optional)
-            <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="What you saw at the setup" className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
-          </label>
-          <ul className="grid gap-2">
-            {suppliers.map((supplier) => (
-              <SupplierCheckRow key={supplier.id} supplier={supplier} busy={actions.supplierBusy} onCheck={(status) => check(supplier, status)} onReport={(status) => report(supplier, status)} />
-            ))}
-          </ul>
-        </div>
-      )}
-      {actions.supplierError ? <p role="alert" className={`mx-4 mb-4 sm:mx-5 ${FORM_ALERT}`}>{actions.supplierError}</p> : null}
-    </PrismSection>
-  );
-}
-
-function SupplierCheckRow({ supplier, busy, onCheck, onReport }: {
-  supplier: SupplierStatus;
-  busy: boolean;
-  onCheck: (status: "verified" | "disputed") => void;
-  onReport: (status: "arrived" | "set_up_ready" | "done_leaving") => void;
-}) {
-  const reported = label(supplier.eventDayStatus || supplier.readinessStatus || "no update");
-  const next = nextSupplierSiteStep(supplier);
-  const verification = label(supplier.verificationStatus ?? "self_reported");
-  return (
-    <li className="grid gap-2.5 rounded-xl border border-border bg-card p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-[15px] font-semibold text-foreground">{supplier.supplierName}</p>
-        <p className="text-xs text-muted-foreground">{reported}</p>
-      </div>
-      <p className="-mt-1.5 text-xs text-muted-foreground">{supplier.category} · verification {verification}{supplier.verifiedBy ? " by " + supplier.verifiedBy : ""}</p>
-      {next ? <Button type="button" className="min-h-11 w-full" disabled={busy} onClick={() => onReport(next.status)}>Mark {next.label.toLowerCase()}</Button> : null}
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => onCheck("verified")}>Verify setup</Button>
-        <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => onCheck("disputed")}>Dispute</Button>
-      </div>
-    </li>
-  );
 }
