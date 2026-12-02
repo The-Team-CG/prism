@@ -4,7 +4,7 @@ import type * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import { SpotifyMusicControl } from "../spotify-music";
 import { PrismBrandLogo } from "../brand";
-import { PrismAuthDither } from "../auth-dither";
+import { PrismDither } from "../dither";
 import { cn } from "../utils";
 import { useDocumentTitle } from "../document-title";
 import { portalHref } from "../portal-path";
@@ -138,7 +138,7 @@ function GuestArtShell({ eventName, art, actions, tabs, children, className }: P
     <div className={cn("prism-shell min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]", className)} data-portal="guest">
       <section className="flex min-h-dvh min-w-0 flex-col">
         <div className="relative shrink-0 overflow-hidden bg-[#0d0b0f] px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))] text-white lg:hidden">
-          <PrismAuthDither fade="top" />
+          <PrismDither fade="top" />
           <div className="relative mb-8 flex items-center gap-3">
             <PrismBrandLogo href="/" compact markClassName="size-8" />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{eventName}</p>
@@ -158,7 +158,7 @@ function GuestArtShell({ eventName, art, actions, tabs, children, className }: P
         </div>
       </section>
       <aside className="relative hidden overflow-hidden bg-[#0d0b0f] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-end lg:p-14">
-        <PrismAuthDither fade="bottom" />
+        <PrismDither fade="bottom" />
         <GuestArtHeadline art={art} />
       </aside>
       {hasTabs ? <PhoneTabBar bar={guestPhoneBar(tabs!)} activeId={tabs!.find((tab) => tab.current)?.href ?? ""} onSelect={openGuestTab} /> : null}

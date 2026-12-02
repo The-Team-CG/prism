@@ -3,6 +3,8 @@
   --prism-font-ui: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --prism-font-heading: "Sora", var(--prism-font-ui);
   --prism-font-display: "Sora", var(--prism-font-ui);
+  /* The public pages' display face: landing headlines only. */
+  --prism-font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --prism-font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Consolas, monospace;
   --prism-type-caption: 0.75rem;
   --prism-type-small: 0.8125rem;
@@ -22,7 +24,7 @@
   --font-body: var(--prism-font-ui);
   --font-heading: var(--prism-font-heading);
   --font-display: var(--prism-font-display);
-  --font-serif: var(--prism-font-display);
+  --font-serif: var(--prism-font-serif);
   --font-mono: var(--prism-font-mono);
 }
 
