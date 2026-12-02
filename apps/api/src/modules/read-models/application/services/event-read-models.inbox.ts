@@ -181,7 +181,7 @@ function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], ev
       kind: 'addendum' as const,
       eventId: event.id,
       eventName: event.eventName,
-      href: `/dashboard/events/${event.id}/actions?addendum=${encodeURIComponent(addendum.id)}`,
+      href: `/dashboard/events/${event.id}/conforme?addendum=${encodeURIComponent(addendum.id)}`,
     };
     if (execution.status === 'awaiting_client') {
       items.push({
@@ -219,7 +219,7 @@ function collectClientConformeActionItems(conformes: Array<{ inquiryId: string; 
       id: `conforme:${event.id}`, stage: 'needs_client', kind: 'conforme', priority: 'attention',
       label: 'Sign the conforme',
       description: `PMCM signed the conforme for ${event.eventName}. Signing it confirms your event and opens your full event workspace.`,
-      status: 'awaiting_client', eventId: event.id, eventName: event.eventName, href: '/conforme',
+      status: 'awaiting_client', eventId: event.id, eventName: event.eventName, href: `/dashboard/events/${event.id}/conforme`,
     }];
   });
 }

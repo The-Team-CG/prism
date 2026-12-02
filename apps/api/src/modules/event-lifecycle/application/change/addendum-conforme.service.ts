@@ -92,7 +92,7 @@ export class AddendumConformeService {
         affectedType: 'addendum_conforme_execution', affectedId: execution.id,
         metadata: { addendumId, versionNumber: execution.versionNumber, documentSha256: execution.documentSha256, total: document.total },
       }, { prisma: tx, correlationId: `addendum-conforme-create:${execution.id}`, actorId: actor.id });
-      await writeNotification(this.notifications, eventId, event.inquiry.email, 'An addendum to your conforme is ready to sign. Sign in to the client portal and open your event overview.', 'email', {}, { prisma: tx, correlationId: `addendum-conforme-ready:${execution.id}` });
+      await writeNotification(this.notifications, eventId, event.inquiry.email, 'An addendum to your conforme is ready to sign. Sign in to the client portal and open the Conforme page of your event.', 'email', {}, { prisma: tx, correlationId: `addendum-conforme-ready:${execution.id}` });
       return mapAddendumConformeExecution(await tx.opsAddendumConformeExecution.findUniqueOrThrow({ where: { id: execution.id }, include: { signatures: true } }));
     }, { isolationLevel: 'Serializable' });
   }

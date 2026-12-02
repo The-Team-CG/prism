@@ -160,7 +160,7 @@ export class ConformeSigningService {
         category: AuditCategory.Documents, affectedType: 'conforme_execution', affectedId: executionId,
         metadata: { inquiryId, templateVersion: source.version, documentSha256: sha256(documentContent), total: document.total, vatEnabled: input.vatEnabled },
       }, { prisma: tx, correlationId: `conforme-create:${executionId}` });
-      await writeNotification(this.notificationOutboxWriter, undefined, inquiry.email, 'Your conforme is ready to sign. Sign in to the client portal and open Conforme.', 'email', {}, { prisma: tx, correlationId: `conforme-ready:${executionId}` });
+      await writeNotification(this.notificationOutboxWriter, undefined, inquiry.email, 'Your conforme is ready to sign. Sign in to the client portal and open the Conforme page of your event.', 'email', {}, { prisma: tx, correlationId: `conforme-ready:${executionId}` });
       return this.toPublicExecution(await this.requireExecution(tx, executionId));
     }, { isolationLevel: 'Serializable' });
   }
@@ -177,9 +177,19 @@ export class ConformeSigningService {
     return this.pdf(await this.latestForPmcm(inquiryId, actor));
   }
 
-  async pdfForClient(actor: PrismVerifiedEventActor) {
-    const { executions } = await this.currentForClient(actor);
-    return this.pdf(executions[0]!);
+  /**
+   * One event's conforme for its client: the newest version PMCM sent, waiting for the signature or signed. Null until
+   * PMCM sends one. The event must come from an inquiry under the verified client's email, as for signing.
+   */
+  async forClientEvent(eventId: string, actor: PrismVerifiedEventActor): Promise<{ execution: PrismConformeExecution | null }> {
+    const execution = await this.clientEventExecution(eventId, actor);
+    return { execution: execution ? this.toPublicExecution(execution) : null };
+  }
+
+  async pdfForClientEvent(eventId: string, actor: PrismVerifiedEventActor) {
+    const execution = await this.clientEventExecution(eventId, actor);
+    if (!execution) throw new NotFoundException('PMCM has not sent the conforme for this event yet');
+    return this.pdf(this.toPublicExecution(execution));
   }
 
   async currentForClient(actor: PrismVerifiedEventActor): Promise<{ executions: PrismConformeExecution[] }> {
@@ -193,7 +203,12 @@ export class ConformeSigningService {
       orderBy: { completedAt: 'desc' }, take: 1, include: { signatures: true },
     });
     if (!executions.length) throw new NotFoundException('No conforme is ready for this account');
-    return { executions: executions.map((execution) => this.toPublicExecution(execution)) };
+    // A version prepared before its event was linked names the event through its inquiry, so the portal can open it.
+    const unlinked = executions.filter((execution) => !execution.eventId).map((execution) => execution.inquiryId);
+    const events = unlinked.length ? await this.prisma.opsEvent.findMany({ where: { inquiryId: { in: unlinked } }, select: { id: true, inquiryId: true } }) : [];
+    return {
+      executions: executions.map((execution) => this.toPublicExecution({ ...execution, eventId: execution.eventId ?? events.find((event) => event.inquiryId === execution.inquiryId)?.id ?? null })),
+    };
   }
 
   /** The client signs the version shown; that completes the conforme and opens the full event workspace. */
@@ -295,6 +310,17 @@ export class ConformeSigningService {
 
   private requirePmcm(actor: PrismVerifiedEventActor) {
     if (actor.actorRole !== OpsUserRole.PmcmAdmin && actor.actorRole !== OpsUserRole.System) throw new ForbiddenException('PMCM access is required');
+  }
+
+  private async clientEventExecution(eventId: string, actor: PrismVerifiedEventActor) {
+    const email = this.requireClient(actor);
+    if (actor.eventId && actor.eventId !== eventId) throw new ForbiddenException('This conforme is outside the scoped event session');
+    const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { inquiryId: true, inquiry: { select: { normalizedEmail: true } } } });
+    if (!event?.inquiryId || event.inquiry?.normalizedEmail !== email) throw new NotFoundException('Event not found');
+    return this.prisma.opsConformeExecution.findFirst({
+      where: { inquiryId: event.inquiryId, status: { in: ['awaiting_client', 'completed'] } },
+      orderBy: { templateVersion: 'desc' }, include: { signatures: true },
+    });
   }
 
   private requireClient(actor: PrismVerifiedEventActor) {

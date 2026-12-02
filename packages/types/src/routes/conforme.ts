@@ -40,6 +40,11 @@ export const conformeRoutes = {
     method: "GET", path: "client/conforme-execution", roles: ["client"],
     response: conformeExecutionsResponseSchema,
   }),
+  /** One event's conforme: the newest version PMCM sent, waiting or signed; null before PMCM sends one. */
+  forEvent: defineRoute({
+    method: "GET", path: "client/events/:eventId/conforme-execution", roles: ["client"],
+    response: z.object({ execution: conformeExecutionSchema.nullable() }),
+  }),
   sign: defineRoute({
     method: "POST", path: "client/conforme-execution/sign", roles: ["client"],
     body: signConformeExecutionSchema,

@@ -45,9 +45,14 @@ export class ConformeSigningController {
     return this.conformeSigning.currentForClient(actor);
   }
 
-  @Get('client/conforme-execution/pdf')
-  async pdfForClient(@VerifiedEventActor() actor: PrismVerifiedEventActor) {
-    return this.file(await this.conformeSigning.pdfForClient(actor));
+  @Endpoint(routes.forEvent)
+  forClientEvent(@RouteParam(routes.forEvent, 'eventId') eventId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
+    return this.conformeSigning.forClientEvent(eventId, actor);
+  }
+
+  @Get('client/events/:eventId/conforme-execution/pdf')
+  async pdfForClientEvent(@RouteParam(routes.forEvent, 'eventId') eventId: string, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
+    return this.file(await this.conformeSigning.pdfForClientEvent(eventId, actor));
   }
 
   @Endpoint(routes.sign)

@@ -12,7 +12,7 @@ describe('client action center', () => {
       visibleEvents: [event('evt_sent', 'limited'), event('evt_signed', 'unlocked'), event('evt_not_sent', 'limited')] as unknown as Input['visibleEvents'],
       conformesAwaitingSignature: [{ inquiryId: 'evt_sent_inq', createdAt: new Date('2026-11-28T00:00:00Z') }, { inquiryId: 'evt_signed_inq', createdAt: new Date('2026-11-01T00:00:00Z') }],
     });
-    expect(items.filter((item) => item.kind === 'conforme')).toEqual([expect.objectContaining({ id: 'conforme:evt_sent', stage: 'needs_client', label: 'Sign the conforme', href: '/conforme' })]);
+    expect(items.filter((item) => item.kind === 'conforme')).toEqual([expect.objectContaining({ id: 'conforme:evt_sent', stage: 'needs_client', label: 'Sign the conforme', href: '/dashboard/events/evt_sent/conforme' })]);
   });
 
   it('puts each addendum with whoever signs next, states the money before signing, and drops settled ones after two weeks', () => {
@@ -41,7 +41,7 @@ describe('client action center', () => {
     expect(addenda).toHaveLength(2);
     expect(addenda.find((item) => item.id === 'addendum:add_7')).toMatchObject({
       description: 'PMCM has signed it. Your signature completes it.',
-      href: '/dashboard/events/evt_gala/actions?addendum=add_7',
+      href: '/dashboard/events/evt_gala/conforme?addendum=add_7',
       decision: { kind: 'addendum', addendumId: 'add_7', versionNumber: 7, financialDelta: 48000 },
     });
     expect(addenda.find((item) => item.id === 'addendum:add_5')?.decidedAt).toBe('2026-11-03T00:00:00.000Z');
