@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { firstValueFrom, of } from 'rxjs';
+import { SetSessionCookieInterceptor } from './session-cookie.interceptor';
 import { clearSessionCookie, resetSessionCookiePortalUrls, sessionPortalForOrigin, sessionTokenFromCookie, setSessionCookie } from './session-cookie';
 
 const urls = { client: 'http://localhost:3001', supplier: 'http://localhost:3002', event: 'http://localhost:3004' };
@@ -50,5 +52,18 @@ describe('per-portal session cookies (sign-in redesign)', () => {
     const clearCookie = vi.fn();
     clearSessionCookie({ secure: false, headers: { origin: urls.supplier } } as never, { clearCookie } as never);
     expect(clearCookie).toHaveBeenCalledWith('prism_api_supplier', expect.objectContaining({ httpOnly: true }));
+  });
+
+  it('keeps a trusted-browser token in an HttpOnly cookie for 30 days, never in the response body', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T00:00:00.000Z') });
+    const cookie = vi.fn();
+    const http = { getRequest: () => ({ secure: true, headers: { origin: urls.event } }), getResponse: () => ({ cookie }) };
+    const session = { accessToken: 'tok', role: 'pmcm-admin', expiresAt: '2026-12-02T00:00:00.000Z', trustedDeviceToken: 'trusted' };
+
+    const body = await firstValueFrom(new SetSessionCookieInterceptor().intercept({ switchToHttp: () => http } as never, { handle: () => of(session) }));
+
+    expect(body).not.toHaveProperty('trustedDeviceToken');
+    expect(cookie).toHaveBeenCalledWith('prism_api_trusted_device', 'trusted', expect.objectContaining({ httpOnly: true, secure: true, expires: new Date('2026-12-31T00:00:00.000Z') }));
+    vi.useRealTimers();
   });
 });

@@ -1,6 +1,6 @@
 import type { CommunicationInboxQuery, CommunicationUnreadCountQuery } from '@prism/types';
 import { copyStorageObjectToThread, getStorageObjectDownload, uploadCommunicationAttachment } from '@prism/api-client';
-import { clientApi, storedClientAccessToken } from '@/lib/prism-api';
+import { clientApi } from '@/lib/prism-api';
 
 function eventOf(thread: { eventId?: string }) {
   if (!thread.eventId) throw new Error('This conversation has no event');
@@ -16,8 +16,8 @@ export const clientMessagesRepository = {
   history(threadId: string) { return clientApi.communication.listMessages(threadId, { limit: 100 }); },
   listOlder(threadId: string, cursor: string) { return clientApi.communication.listMessages(threadId, { cursor, limit: 100 }); },
   markRead(threadId: string) { return clientApi.communication.markThreadRead(threadId); },
-  uploadAttachment(thread: { id: string; eventId?: string }, file: File) { return uploadCommunicationAttachment(file, { eventId: eventOf(thread), threadId: thread.id }, { authToken: storedClientAccessToken() }).then((stored) => stored.id); },
-  copyAttachment(thread: { id: string; eventId?: string }, file: { id: string }) { return copyStorageObjectToThread(file.id, { threadId: thread.id }, { authToken: storedClientAccessToken() }).then((stored) => stored.id); },
+  uploadAttachment(thread: { id: string; eventId?: string }, file: File) { return uploadCommunicationAttachment(file, { eventId: eventOf(thread), threadId: thread.id }, {}).then((stored) => stored.id); },
+  copyAttachment(thread: { id: string; eventId?: string }, file: { id: string }) { return copyStorageObjectToThread(file.id, { threadId: thread.id }, {}).then((stored) => stored.id); },
   storedFiles(thread: { eventId?: string }) { return clientApi.events.storageObjects(eventOf(thread)).then((files) => files.filter((file) => file.lifecycleState === "stored")); },
-  downloadAttachment(attachmentId: string) { return getStorageObjectDownload(attachmentId, { authToken: storedClientAccessToken() }); },
+  downloadAttachment(attachmentId: string) { return getStorageObjectDownload(attachmentId, {}); },
 };

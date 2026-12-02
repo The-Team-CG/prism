@@ -206,10 +206,10 @@ describe('CommercialWorkflowService', () => {
       { resolveQuoteSupplier: vi.fn(async () => ({ id: 'sup_1', name: quote.supplierName, categoryId: null, category: { name: 'Technicals' } })) } as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
-    await service.addSupplierQuote('evt_1', { supplierId: 'sup_1', amount: 1200 }, actor);
+    await service.addSupplierQuote('evt_1', { supplierId: 'sup_1', categoryId: 'cat_tech', amount: 1200 }, actor);
 
     (prisma as Record<string, unknown>).opsSupplierQuoteRequest = { findFirst: vi.fn(async () => null) };
-    await expect(service.addSupplierQuote('evt_1', { supplierId: 'sup_1', amount: 1200, requestId: 'qr_other_event' }, actor)).rejects.toThrow('Quote request not found for this event');
+    await expect(service.addSupplierQuote('evt_1', { supplierId: 'sup_1', categoryId: 'cat_tech', amount: 1200, requestId: 'qr_other_event' }, actor)).rejects.toThrow('Quote request not found for this event');
     expect(prisma.opsSupplierQuote.create).toHaveBeenCalledTimes(1);
 
     expect(auditWriter.write).toHaveBeenCalledWith(expect.objectContaining({
@@ -223,7 +223,6 @@ describe('CommercialWorkflowService', () => {
 
   it.each([
     ['with its category id', 'cat_tech'],
-    ['without a category id, matched by category name', null],
   ])('selects one quote %s, closes only open requests in that category, and queues PMCM side effects', async (_name, selectedCategoryId) => {
     const quotes = [
       {
@@ -428,7 +427,7 @@ describe('CommercialWorkflowService', () => {
     );
 
     await expect(service.requestSupplierQuotes('evt_1', { categoryId: 'cat_tech' }, actor as never)).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(service.addSupplierQuote('evt_1', { supplierName: 'Sonic Line Events', category: 'Technicals' }, actor as never)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.addSupplierQuote('evt_1', { supplierName: 'Sonic Line Events', categoryId: 'cat_tech' }, actor as never)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.selectSupplierQuote('evt_1', 'quote_1', actor as never)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.setSupplierAvailability('sup_1', { availableOn: '2026-10-01', capacity: 1 }, actor as never)).rejects.toBeInstanceOf(ForbiddenException);
 

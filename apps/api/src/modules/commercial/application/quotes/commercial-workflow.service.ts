@@ -328,7 +328,7 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     const verifiedActor = requireVerifiedCommercialActor(actor);
     let supplierName: string | undefined;
     let category: string | undefined;
-    let categoryId: string | null = null;
+    let categoryId: string | undefined;
     let amount = 0;
     let outsideAcceptableRange = false;
     let categoryRange: OpsSupplierCategory | null = null;
@@ -343,15 +343,13 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
         directorySupplier = await this.quoteSupplierResolver.resolveQuoteSupplier(input);
 
         supplierName = directorySupplier?.name ?? input.supplierName;
-        category = directorySupplier?.category.name ?? input.category;
-        categoryId = directorySupplier?.categoryId ?? input.categoryId ?? null;
+        categoryId = directorySupplier?.categoryId ?? input.categoryId;
+        categoryRange = categoryId ? await this.prisma.opsSupplierCategory.findUnique({ where: { id: categoryId } }) : null;
+        category = directorySupplier?.category.name ?? categoryRange?.name;
         if (!supplierName || !category) {
-          throw new BadRequestException('Supplier name and category are required');
+          throw new BadRequestException('Supplier name and a directory category are required');
         }
 
-        categoryRange = categoryId
-          ? await this.prisma.opsSupplierCategory.findUnique({ where: { id: categoryId } })
-          : null;
         amount = input.amount ?? 0;
         outsideAcceptableRange =
           amount > 0 &&
@@ -480,15 +478,17 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
             });
           }
 
-          await tx.opsSupplierQuoteRequest.updateMany({
-            where: {
-              eventId,
-              ...(quote!.categoryId ? { categoryId: quote!.categoryId } : { category: quote!.category }),
-              ...(quote!.requestId ? { id: { not: quote!.requestId } } : {}),
-              status: { notIn: [SupplierQuoteRequestStatus.Selected, SupplierQuoteRequestStatus.Closed, SupplierQuoteRequestStatus.Expired] },
-            },
-            data: { status: SupplierQuoteRequestStatus.Closed },
-          });
+          if (quote!.categoryId) {
+            await tx.opsSupplierQuoteRequest.updateMany({
+              where: {
+                eventId,
+                categoryId: quote!.categoryId,
+                ...(quote!.requestId ? { id: { not: quote!.requestId } } : {}),
+                status: { notIn: [SupplierQuoteRequestStatus.Selected, SupplierQuoteRequestStatus.Closed, SupplierQuoteRequestStatus.Expired] },
+              },
+              data: { status: SupplierQuoteRequestStatus.Closed },
+            });
+          }
 
           return nextSelected;
         });

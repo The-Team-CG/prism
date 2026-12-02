@@ -1,4 +1,5 @@
 import type {
+  PrismCoordinatorEventSchedule,
   PrismCoordinatorRoleView,
   PrismCoordinatorLiveOps,
   PrismEventDayStatusFeed,
@@ -11,4 +12,5 @@ export interface LiveOpsReadModel {
   getEventDayStatusFeed(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventDayStatusFeed>;
   getCoordinatorRoleView(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismCoordinatorRoleView>;
   getCoordinatorFocusRoleView(actor: ResolvedEventOpsActor): Promise<PrismCoordinatorRoleView | null>;
+  getCoordinatorEventSchedule(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismCoordinatorEventSchedule>;
 }

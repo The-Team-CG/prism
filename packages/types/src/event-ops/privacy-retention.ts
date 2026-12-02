@@ -3,6 +3,7 @@ import type {
   PrivacyRetentionAnchor,
   PrivacyRetentionCategory,
   PrivacyRetentionItemStatus,
+  PrismRetentionPolicyHistoryEntry,
 } from "../schemas/privacy-retention-inputs.js";
 
 export interface PrismRetentionPolicy {
@@ -19,16 +20,6 @@ export interface PrismRetentionPolicy {
   updatedBy: string;
   updatedAt: string;
   history: PrismRetentionPolicyHistoryEntry[];
-}
-
-export interface PrismRetentionPolicyHistoryEntry {
-  revision: number;
-  changedBy: string;
-  changedAt: string;
-  reason: string;
-  enabled: boolean;
-  periodDays: number;
-  action: PrivacyRetentionAction;
 }
 
 export interface PrismRetentionReviewItem {

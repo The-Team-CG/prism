@@ -254,6 +254,7 @@ function createService(input: {
       urgentIssues: input.urgentIssues ?? [],
       supplierRequests: input.supplierRequests ?? [],
       eventDayLogs: input.eventDayLogs ?? [],
+      clearanceLogs: [],
       briefing: input.briefing ?? null,
     })),
     taskReassignmentRequests: vi.fn(async () => [{

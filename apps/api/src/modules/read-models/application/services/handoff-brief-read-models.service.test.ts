@@ -183,6 +183,7 @@ function createService(input: {
       urgentIssues: input.issues ?? [],
       supplierRequests: input.suppliers ?? [],
       eventDayLogs: [],
+      clearanceLogs: [],
       briefing: {
         eventId: EVENT_ID,
         venue: 'Ayala Hall',

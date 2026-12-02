@@ -4,7 +4,7 @@ import { EventSessionGuard } from '@prism/kernel/event-session';
 import type { EventAccessPolicyService } from '@prism/kernel/access-control';
 import type { PrismVerifiedEventActor } from '@prism/types';
 import type { EventLiveOpsCommandService } from '../application/event-live-ops-command.service';
-import type { EventLiveOpsReadService } from '../application/event-live-ops-read.service';
+import type { LiveOpsReadModel } from '@prism/contexts/read-models';
 import { EventLiveOpsController } from './event-live-ops.controller';
 
 function controllerPath(controller: Function): string {
@@ -66,7 +66,7 @@ function createController() {
   };
   const scheduleService = { listHandoffs: vi.fn(async () => []) };
   const controller = new EventLiveOpsController(
-    readService as unknown as EventLiveOpsReadService,
+    readService as unknown as LiveOpsReadModel,
     commandService as unknown as EventLiveOpsCommandService,
     eventAccessPolicyService as unknown as EventAccessPolicyService,
     scheduleService as never,

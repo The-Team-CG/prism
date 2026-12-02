@@ -120,7 +120,7 @@ function createStore() {
       const owners: Record<string, string> = { evt_1: 'client@example.test', evt_2: 'client@example.test', evt_3: 'other@example.test' };
       if (!owners[eventId]) return null;
       return {
-        id: eventId, archived: false, clientName: 'Client', clientPortalStatus: 'unlocked', clientEmail: owners[eventId],
+        id: eventId, archived: false, clientName: 'Client', clientPortalStatus: 'unlocked', inquiry: { email: owners[eventId] },
         coordinatorAssignments: eventId === 'evt_1' ? coordinatorAssignments : [],
         supplierQuoteRequests: eventId === 'evt_1' ? bookings.map((booking) => ({ supplierId: booking.supplierId, status: booking.status, supplier: { email: 'supplier@example.test' } })) : [],
       };
@@ -409,7 +409,7 @@ describe('StorageObjectService', () => {
   it('rejects writes to an archived event before requesting provider authorization', async () => {
     const store = createStore();
     store.platformReferences.findStorageEventScope.mockResolvedValue({
-      id: 'evt_1', archived: true, clientName: 'Client', clientPortalStatus: 'unlocked', clientEmail: 'client@example.test', coordinatorAssignments: [], supplierQuoteRequests: [],
+      id: 'evt_1', archived: true, clientName: 'Client', clientPortalStatus: 'unlocked', inquiry: { email: 'client@example.test' }, coordinatorAssignments: [], supplierQuoteRequests: [],
     });
     const adapter = { requestUploadLocation: vi.fn(), confirmUpload: vi.fn(), issueDownloadAuthorization: vi.fn(), deleteObject: vi.fn() };
     const service = new StorageObjectService(store.prisma as never, store.accessPolicy as never, new StorageValidationService(), adapter, store.platformReferences as never);

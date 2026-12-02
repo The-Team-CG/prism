@@ -9,9 +9,9 @@ function controllerPath(controller: Function): string {
   return Reflect.getMetadata('path', controller);
 }
 
-const events: Record<string, { id: string; clientName: string; clientPortalStatus: string; clientEmail: string }> = {
-  evt_sample: { id: 'evt_sample', clientName: 'Event Client', clientPortalStatus: 'unlocked', clientEmail: 'client@example.test' },
-  evt_other: { id: 'evt_other', clientName: 'Another Client', clientPortalStatus: 'unlocked', clientEmail: 'another@example.test' },
+const events: Record<string, { id: string; clientName: string; clientPortalStatus: string; inquiry: { email: string } }> = {
+  evt_sample: { id: 'evt_sample', clientName: 'Event Client', clientPortalStatus: 'unlocked', inquiry: { email: 'client@example.test' } },
+  evt_other: { id: 'evt_other', clientName: 'Another Client', clientPortalStatus: 'unlocked', inquiry: { email: 'another@example.test' } },
 };
 
 function createController() {

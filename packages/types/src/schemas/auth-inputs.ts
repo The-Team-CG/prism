@@ -8,7 +8,6 @@ export const TWO_FACTOR_BACKUP_CODE_PATTERN = /^[a-z0-9]{4}-?[a-z0-9]{4}$/i;
 export const loginSchema = z.object({
   email: z.string().trim().email(),
   password: nonEmptyStringSchema,
-  trustedDeviceToken: z.string().trim().min(32).max(200).optional(),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

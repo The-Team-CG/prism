@@ -16,8 +16,8 @@ export const supplierMessagesRepository = {
   history(threadId: string, session: PrismAuthenticatedSession) { return prismApi.communicationMessages(threadId, undefined, 100, session); },
   listOlder(threadId: string, cursor: string, session: PrismAuthenticatedSession) { return prismApi.communicationMessages(threadId, cursor, 100, session); },
   markRead(threadId: string, session: PrismAuthenticatedSession) { return prismApi.markCommunicationThreadRead(threadId, session); },
-  uploadAttachment(thread: { id: string; eventId?: string }, file: File, session: PrismAuthenticatedSession) { return uploadCommunicationAttachment(file, { eventId: eventOf(thread), threadId: thread.id }, { authToken: session.accessToken }).then((stored) => stored.id); },
-  copyAttachment(thread: { id: string; eventId?: string }, file: { id: string }, session: PrismAuthenticatedSession) { return copyStorageObjectToThread(file.id, { threadId: thread.id }, { authToken: session.accessToken }).then((stored) => stored.id); },
+  uploadAttachment(thread: { id: string; eventId?: string }, file: File, session: PrismAuthenticatedSession) { return uploadCommunicationAttachment(file, { eventId: eventOf(thread), threadId: thread.id }, {}).then((stored) => stored.id); },
+  copyAttachment(thread: { id: string; eventId?: string }, file: { id: string }, session: PrismAuthenticatedSession) { return copyStorageObjectToThread(file.id, { threadId: thread.id }, {}).then((stored) => stored.id); },
   storedFiles(thread: { eventId?: string }) { return eventOpsClient.events.storageObjects(eventOf(thread)).then((files) => files.filter((file) => file.lifecycleState === "stored")); },
-  downloadAttachment(attachmentId: string, session: PrismAuthenticatedSession) { return getStorageObjectDownload(attachmentId, { authToken: session.accessToken }); },
+  downloadAttachment(attachmentId: string, session: PrismAuthenticatedSession) { return getStorageObjectDownload(attachmentId, {}); },
 };

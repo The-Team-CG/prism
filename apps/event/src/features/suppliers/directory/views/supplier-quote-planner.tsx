@@ -3,7 +3,7 @@ import { Button } from "@prism/ui/components/button";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
-import type { AddSupplierQuoteInput, AskQuoteRevisionInput, PrismSupplier, PrismSupplierCategory, PrismSupplierQuoteRoundComparison, SupplierAvailabilityInput } from "@prism/types";
+import { REGISTRATION_SUPPLIER_CATEGORY_SLUG, type AddSupplierQuoteInput, type AskQuoteRevisionInput, type PrismSupplier, type PrismSupplierCategory, type PrismSupplierQuoteRoundComparison, type SupplierAvailabilityInput } from "@prism/types";
 import { AwaitingQuotes } from "./awaiting-quotes";
 import { money } from "@/features/pmcm-kit";
 import type { SupplierQuoteRequestRow, SupplierQuoteRow, SupplierQuoteSelectHandler, SupplierRequestHandler } from "@/features/pmcm-kit";
@@ -50,7 +50,7 @@ export function SupplierQuotePlanner({
   onAskRevision: (quoteId: string, input: AskQuoteRevisionInput) => Promise<boolean>;
   busy: boolean;
 }) {
-  const preferredCategoryId = categories.find((category) => category.slug === "digital-registration")?.id ?? categories[0]?.id ?? "";
+  const preferredCategoryId = categories.find((category) => category.slug === REGISTRATION_SUPPLIER_CATEGORY_SLUG)?.id ?? categories[0]?.id ?? "";
   const [categoryId, setCategoryId] = useState(preferredCategoryId);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSupplierIds, setSelectedSupplierIds] = useState<string[]>([]);
@@ -89,8 +89,8 @@ export function SupplierQuotePlanner({
   const tierOne = categorySuppliers.filter((supplier) => supplier.tier === "tier_1");
   const tierTwo = categorySuppliers.filter((supplier) => supplier.tier === "tier_2");
   const pending = categorySuppliers.filter((supplier) => supplier.tier === "pending_first_event");
-  const categoryRequests = requests.filter((request) => request.categoryId === categoryId || request.category === category?.name);
-  const categoryQuotes = quotes.filter((quote) => quote.categoryId === categoryId || quote.category === category?.name);
+  const categoryRequests = requests.filter((request) => request.categoryId === categoryId);
+  const categoryQuotes = quotes.filter((quote) => quote.categoryId === categoryId);
   const roundIds = [...new Set(categoryRequests.flatMap((request) => request.roundId ? [request.roundId] : []))];
   const roundNumbers = new Map(categoryRequests.flatMap((request) => request.roundId ? [[request.roundId, request.roundNumber] as const] : []));
   const comparisonQuotes = comparison?.bids.map((bid) => ({

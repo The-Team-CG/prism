@@ -78,7 +78,7 @@ export function isRegistrationCoordinatorRole(role?: string | null): boolean {
 export function pickActiveAssignment<T extends { attendanceStatus?: string; status?: string }>(
   assignments: T[],
 ): T | undefined {
-  return assignments.find(isCoordinatorAssignmentActive) ?? assignments[0];
+  return assignments.find(isCoordinatorAssignmentActive);
 }
 
 

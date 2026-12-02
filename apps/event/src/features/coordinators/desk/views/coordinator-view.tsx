@@ -11,7 +11,7 @@ import { useEventUnreadMessages } from '@/features/event-dashboard/messages/view
 import { unreadNavBadge } from "@prism/ui/chat";
 import { unreadNoticeBadge } from "@prism/ui/notifications";
 import { useEventUnreadNotices } from "@/features/account-notifications/view-models/use-event-unread-notices";
-import { isEventModuleEnabled, prismCalendarDateKey, type PrismAuthenticatedSession, type PrismCoordinatorWorkspace } from "@prism/types";
+import { isEventModuleEnabled, prismCalendarDateKey, type PrismStoredSession, type PrismCoordinatorWorkspace } from "@prism/types";
 import { PrismDashboardShell, useIsMobile } from "@prism/ui";
 import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
 import { Button } from "@prism/ui/components/button";
@@ -111,7 +111,7 @@ const LIVE_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "games"]
 
 const READ_ONLY_SAFE_VIEWS: CoordinatorViewId[] = ["run-sheet", "messages", "calendar", "notifications", "account", "assignments"];
 
-const ACCOUNT_VIEWS: Partial<Record<CoordinatorViewId, (vm: CoordinatorVm, onOpen: (view: CoordinatorViewId, eventId: string) => void, session: PrismAuthenticatedSession) => ReactElement>> = {
+const ACCOUNT_VIEWS: Partial<Record<CoordinatorViewId, (vm: CoordinatorVm, onOpen: (view: CoordinatorViewId, eventId: string) => void, session: PrismStoredSession) => ReactElement>> = {
   calendar: (vm, onOpen) => <CoordinatorCalendarSection vm={vm} onOpen={onOpen} />,
   notifications: () => <AccountNotificationsView role="coordinator" />,
   messages: (_vm, _onOpen, session) => <EventMessagesWorkspace session={session} />,
@@ -133,7 +133,7 @@ function coordinatorTitle(view: CoordinatorViewId, event: CoordinatorVm['event']
 function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }: {
   vm: CoordinatorVm;
   view: CoordinatorViewId;
-  session: PrismAuthenticatedSession;
+  session: PrismStoredSession;
   events: PrismCoordinatorWorkspace["events"];
   onNavigate: NavigateTo;
   onOpenItem: (view: CoordinatorViewId, eventId: string) => void;
@@ -163,7 +163,7 @@ function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }:
 function CoordinatorViewContent({ vm, view, session, onOpenItem, ...rest }: {
   vm: CoordinatorVm;
   view: CoordinatorViewId;
-  session: PrismAuthenticatedSession;
+  session: PrismStoredSession;
   events: PrismCoordinatorWorkspace["events"];
   onNavigate: NavigateTo;
   onOpenItem: (view: CoordinatorViewId, eventId: string) => void;
@@ -288,7 +288,7 @@ function resolveActiveView(requested: CoordinatorViewId, registrationOpen: boole
 }
 
 export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
-  session: PrismAuthenticatedSession;
+  session: PrismStoredSession;
   state: PrismCoordinatorWorkspace;
   onRefresh: () => Promise<void>;
   onSignOut?: () => void;

@@ -4,9 +4,8 @@ import { nonEmptyStringSchema, optionalTrimmedStringSchema } from "./common.js";
 export const addSupplierQuoteSchema = z.object({
   requestId: optionalTrimmedStringSchema,
   supplierId: optionalTrimmedStringSchema,
-  categoryId: optionalTrimmedStringSchema,
+  categoryId: nonEmptyStringSchema,
   supplierName: optionalTrimmedStringSchema,
-  category: optionalTrimmedStringSchema,
   amount: z.number().int().min(0).optional(),
   inclusions: z.array(nonEmptyStringSchema).optional(),
   paymentTerms: optionalTrimmedStringSchema,

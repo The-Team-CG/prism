@@ -40,26 +40,12 @@ export function hasStoredClientSession() {
   }
 }
 
-export function storedClientAccessToken() {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(PRISM_SESSION_STORAGE_KEYS.client);
-  if (!raw) return null;
-  try {
-    const session = JSON.parse(raw) as unknown;
-    return isPrismAuthenticatedSession(session) ? session.accessToken : null;
-  } catch {
-    return null;
-  }
-}
-
 export const clientApi = createEventOpsClient({
-  getAuthToken: storedClientAccessToken,
   onUnauthorized: expireClientSession,
   onPrivacyNoticeRequired: showClientPrivacyNotice,
 });
 
 export const clientRoutesApi = createClientClient({
-  getAuthToken: storedClientAccessToken,
   onUnauthorized: expireClientSession,
   onPrivacyNoticeRequired: showClientPrivacyNotice,
 });
@@ -68,7 +54,7 @@ export function clientApiRequest<T>(path: string, init: PrismRequestInit = {}) {
   return prismRequest<T>(path, {
     ...init,
     baseUrl: init.baseUrl ?? `${resolvePrismApiOrigin()}/api`,
-    authToken: init.authToken ?? storedClientAccessToken(),
+    authToken: init.authToken,
     onUnauthorized: init.onUnauthorized ?? expireClientSession,
     onPrivacyNoticeRequired: init.onPrivacyNoticeRequired ?? showClientPrivacyNotice,
   });

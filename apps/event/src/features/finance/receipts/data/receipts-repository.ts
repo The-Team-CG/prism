@@ -13,7 +13,7 @@ import type {
   ReversePaymentReceiptInput,
   VerifyPaymentReceiptInput,
 } from "@prism/types";
-import { pmcmApi, storedEventAccessToken } from "@/lib/prism-api";
+import { pmcmApi } from "@/lib/prism-api";
 
 export const paymentReceipts = defineResource({
   name: "finance.payment-receipts",
@@ -39,9 +39,9 @@ export const receiptsRepository = {
       ownerRecordId: receiptId,
       logicalTarget: paymentReceiptEvidenceTarget(receiptId, crypto.randomUUID()),
       usage: "payment_receipt_evidence",
-    }, { authToken: storedEventAccessToken() }),
+    }, {}),
   attachEvidence: (receiptId: string, input: AttachPaymentReceiptEvidenceInput) => pmcmApi.paymentReceipts.attachEvidence({ params: { receiptId }, body: input }),
-  downloadEvidence: (objectId: string) => getStorageObjectDownload(objectId, { authToken: storedEventAccessToken() }),
+  downloadEvidence: (objectId: string) => getStorageObjectDownload(objectId, {}),
   earmark: (receiptId: string, input: EarmarkPaymentReceiptInput) => pmcmApi.paymentReceipts.earmark({ params: { receiptId }, body: input }),
   verify: (receiptId: string, input: VerifyPaymentReceiptInput) => pmcmApi.paymentReceipts.verify({ params: { receiptId }, body: input }),
   reject: (receiptId: string, input: RejectPaymentReceiptInput) => pmcmApi.paymentReceipts.reject({ params: { receiptId }, body: input }),

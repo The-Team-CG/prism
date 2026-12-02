@@ -1,13 +1,13 @@
 import { defineResource } from "@prism/portal-query";
 import type { PmcmCalendarQuery } from "@prism/types";
 import { getEventCoverImage } from "@prism/api-client";
-import { eventApi, storedEventAccessToken } from "@/lib/prism-api";
+import { eventApi } from "@/lib/prism-api";
 
 
 export const pmcmEventCover = defineResource({
   name: "pmcm.event-cover",
   staleMs: 4 * 60_000,
-  fetch: (key: string) => getEventCoverImage(key.slice(0, key.indexOf(":")), { authToken: storedEventAccessToken() }),
+  fetch: (key: string) => getEventCoverImage(key.slice(0, key.indexOf(":")), {}),
 });
 
 export const pmcmEventAttention = defineResource({

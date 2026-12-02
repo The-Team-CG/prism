@@ -100,7 +100,7 @@ export function selectEventsForView(events: PrismEvent[], view: string): PrismEv
   }
 }
 
-const NOT_STARTABLE_STATUSES = new Set(["event_day", "cancelled", "postponed", "date_to_be_confirmed", "archived"]);
+const NOT_STARTABLE_STATUSES = new Set(["event_day", "cancelled", "date_to_be_confirmed", "archived"]);
 
 export function canStartEventDay(event: PrismEvent): boolean {
   return (

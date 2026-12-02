@@ -45,11 +45,7 @@ const MAX_CORRECTION_CHAIN = 50;
 
 export async function withdrawCreditCarriedFrom(tx: Prisma.TransactionClient, superseded: OpsPaymentMilestone, amount: number) {
   if (!superseded.supersededAt || amount <= 0) return;
-  let statementId = superseded.statementId ?? (await tx.opsBillingStatement.findFirst({
-    where: { eventId: superseded.eventId, supersedesStatementId: null, status: 'superseded' },
-    orderBy: [{ generatedAt: 'asc' }, { id: 'asc' }],
-    select: { id: true },
-  }))?.id;
+  let statementId = superseded.statementId;
   let replacement: string | undefined;
   // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one hop per correction of this invoice, capped by MAX_CORRECTION_CHAIN.
   for (let hop = 0; statementId && hop < MAX_CORRECTION_CHAIN; hop += 1) {

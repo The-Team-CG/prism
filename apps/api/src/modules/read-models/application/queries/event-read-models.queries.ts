@@ -1411,14 +1411,11 @@ export class EventReadModelQueries {
     });
     if (!supplier) return null;
     const [profile] = await this.attachSupplierEvents([supplier]);
-    const aggregates =
-      typeof this.prisma.opsSupplierReview.groupBy === 'function'
-        ? await this.prisma.opsSupplierReview.groupBy({
-            by: ['supplierId'],
-            where: { supplierId: supplier.id },
-            _avg: { rating: true },
-          })
-        : [];
+    const aggregates = await this.prisma.opsSupplierReview.groupBy({
+      by: ['supplierId'],
+      where: { supplierId: supplier.id },
+      _avg: { rating: true },
+    });
     return this.mapSupplier(profile, aggregates[0]?._avg.rating);
   }
   // Query budget: one active supplier directory query, no per-row Prisma loop.
@@ -1437,13 +1434,11 @@ export class EventReadModelQueries {
       .then(async (suppliers) => {
         if (suppliers.length === 0) return [];
         const profiles = await this.attachSupplierEvents(suppliers);
-        const reviewAggregates = typeof this.prisma.opsSupplierReview.groupBy === 'function'
-          ? await this.prisma.opsSupplierReview.groupBy({
-              by: ['supplierId'],
-              where: { supplierId: { in: suppliers.map((supplier) => supplier.id) } },
-              _avg: { rating: true },
-            })
-          : [];
+        const reviewAggregates = await this.prisma.opsSupplierReview.groupBy({
+          by: ['supplierId'],
+          where: { supplierId: { in: suppliers.map((supplier) => supplier.id) } },
+          _avg: { rating: true },
+        });
         const aggregateRatingBySupplier = new Map(
           reviewAggregates.map((aggregate) => [aggregate.supplierId, aggregate._avg.rating]),
         );

@@ -12,12 +12,11 @@ import type {
 } from "@prism/types";
 import { eventApi } from "@/lib/prism-api";
 import { getStorageObjectDownload } from "@prism/api-client";
-import { storedEventAccessToken } from "@/lib/prism-api";
 
 export const pmcmSupplierWorkflowRepository = {
   load: (eventId: string): Promise<PrismPmcmSupplierWorkflowWorkspace[]> => eventApi.supplierWorkflows.pmcmWorkspace(eventId),
   listSchedules: (eventId: string): Promise<PrismSupplierSchedule[]> => eventApi.commercial.supplierSchedules(eventId),
-  download: (objectId: string) => getStorageObjectDownload(objectId, { authToken: storedEventAccessToken() }),
+  download: (objectId: string) => getStorageObjectDownload(objectId, {}),
   createSchedule: (eventId: string, input: CreateSupplierScheduleInput) => eventApi.supplierWorkflows.createSchedule(eventId, input),
   reviewContract: (versionId: string, input: ReviewSupplierContractInput) => eventApi.supplierWorkflows.reviewContract(versionId, input),
   createCreativeTask: (eventId: string, input: CreateSupplierCreativeTaskInput) => eventApi.supplierWorkflows.createCreativeTask(eventId, input),

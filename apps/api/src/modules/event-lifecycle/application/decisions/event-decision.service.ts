@@ -17,7 +17,6 @@ import { CONFIRMED_CANCELLATION_FEE_WRITER, type ConfirmedCancellationFeeWriter,
 import { moveFileRequestDueDates } from '../files/file-request-due-dates';
 
 const DATE_TO_BE_CONFIRMED = 'date_to_be_confirmed';
-const PAUSED_STATUSES = new Set([DATE_TO_BE_CONFIRMED, 'postponed']);
 const TERMINAL_STATUSES = new Set(['cancelled', 'archived']);
 
 function longDate(dateKey: string) {
@@ -181,7 +180,7 @@ export class EventDecisionService {
   private async nextStatus(tx: Prisma.TransactionClient, event: { id: string; status: string }, input: EventDecisionInput): Promise<string> {
     if (input.decision === 'cancelled') return 'cancelled';
     if (input.decision === 'date_to_be_confirmed') return DATE_TO_BE_CONFIRMED;
-    return PAUSED_STATUSES.has(event.status) ? this.statusBeforePause(tx, event.id) : event.status;
+    return event.status === DATE_TO_BE_CONFIRMED ? this.statusBeforePause(tx, event.id) : event.status;
   }
 
   private async statusBeforePause(tx: Prisma.TransactionClient, eventId: string): Promise<string> {
@@ -189,7 +188,7 @@ export class EventDecisionService {
     const decisions = await tx.opsEventDecision.findMany({ where: { eventId }, orderBy: { decidedAt: 'desc' }, select: { priorState: true } });
     for (const decision of decisions) {
       const prior = this.asJsonRecord(decision.priorState).status;
-      if (typeof prior === 'string' && !PAUSED_STATUSES.has(prior) && !TERMINAL_STATUSES.has(prior)) return prior;
+      if (typeof prior === 'string' && prior !== DATE_TO_BE_CONFIRMED && !TERMINAL_STATUSES.has(prior)) return prior;
     }
     return 'planning';
   }

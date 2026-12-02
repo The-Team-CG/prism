@@ -7,7 +7,7 @@ import { AuditActionType, AuditCategory, OpsUserRole } from '@prism/kernel/event
 import { AUDIT_WRITER, EventAccessPolicyService, type AuditWriter, type ResolvedEventOpsActor, writeAudit } from '@prism/kernel/access-control';
 import { COMMERCIAL_ADDENDUM_IMPACT_WRITER, isPrimaryClientContact, type CommercialAddendumImpactWriter } from '@prism/contexts/commercial';
 import { NOTIFICATION_OUTBOX_WRITER, type NotificationOutboxWriter, writeNotification } from '@prism/contexts/platform-ops';
-import { addendumConformeDocumentSchema, addendumPlannedImpactsSchema, conformeDocumentSchema, conformeNumber, manilaToday, type PrepareAddendumInput, type PrismAddendumConformeExecution, type SignAddendumInput } from '@prism/types';
+import { addendumConformeDocumentSchema, addendumDocumentSchema, addendumPlannedImpactsSchema, conformeDocumentSchema, conformeNumber, manilaToday, type PrepareAddendumInput, type PrismAddendumConformeExecution, type SignAddendumInput } from '@prism/types';
 import { sha256, type AddendumConformeSnapshot } from './addendum-conforme-document';
 import { buildChangeAddendumDocument, canonicalJson, eventVatRate } from '../../domain/conforme-document.policy';
 
@@ -129,6 +129,9 @@ export class AddendumConformeService {
         return mapAddendumConformeExecution(execution);
       }
       this.assertDisplayedVersion(execution, input);
+      if (addendumConformeDocumentSchema.parse(execution.document).kind !== 'addendum') {
+        throw new ConflictException('This addendum was prepared in the old text format. Withdraw it and issue it again to sign it.');
+      }
       const refusal = planningWriteRefusal(execution.event, 'sign addendum conformes');
       if (refusal) throw new BadRequestException(refusal);
 
@@ -154,8 +157,8 @@ export class AddendumConformeService {
         executionId: execution.id, documentSha256: execution.documentSha256, executedAt: completedAt.toISOString(),
       }, { prisma: tx, correlationId: execution.addendumId })
       : null;
-    const document = structuredAddendum(execution.document);
-    if (document && execution.event.contractTotal !== null) {
+    const document = addendumDocumentSchema.parse(execution.document);
+    if (execution.event.contractTotal !== null) {
       await tx.opsEvent.update({
         where: { id: execution.eventId },
         data: {
@@ -233,7 +236,3 @@ export class AddendumConformeService {
   }
 }
 
-function structuredAddendum(value: unknown) {
-  const document = addendumConformeDocumentSchema.parse(value);
-  return document.kind === 'addendum' ? document : null;
-}

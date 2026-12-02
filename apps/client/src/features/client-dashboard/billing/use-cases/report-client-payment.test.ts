@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismPaymentSubmission } from "@prism/types";
 import { reportClientPayment, type ReportPaymentDraft } from "./report-client-payment";
 
-vi.mock("@/lib/prism-api", () => ({ clientApi: {}, storedClientAccessToken: () => null }));
+vi.mock("@/lib/prism-api", () => ({ clientApi: {} }));
 
 const sent: PrismPaymentSubmission = { id: "prcp_1", amount: 60000, paidDate: "2026-11-10", method: "GCash", reference: "GC-1", state: "checking", reason: null, forPayment: "Second payment", unapplied: 60000, fromClient: true, hasProof: false };
 

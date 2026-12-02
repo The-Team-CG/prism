@@ -296,7 +296,7 @@ describe('ChangeManagementService client change requests', () => {
   });
 
   it('lets the client who owns the event through its inquiry email read change requests and addenda', async () => {
-    const event = { id: 'evt_1', clientPortalStatus: 'unlocked', clientEmail: null, clientName: 'Ana Reyes' };
+    const event = { id: 'evt_1', clientPortalStatus: 'unlocked', clientName: 'Ana Reyes' };
     const findUniqueOrThrow = vi.fn(async (args: { include?: { inquiry?: unknown } }) =>
       args.include?.inquiry ? { ...event, inquiry: { email: 'ana@ayala.test' } } : event);
     const service = new ChangeManagementService(

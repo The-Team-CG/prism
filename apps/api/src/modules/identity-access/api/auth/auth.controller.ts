@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Header, Headers, HttpCode, HttpStatus, InternalServerErrorException, Param, Patch, Post, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import type { Request } from 'express';
 import { EventAccessPolicyService, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
-import { AllowPendingPrivacyNotice, ClearSessionCookieInterceptor, EventSessionGuard, SetSessionCookieInterceptor, VerifiedEventActor } from '@prism/kernel/event-session';
+import { AllowPendingPrivacyNotice, ClearSessionCookieInterceptor, EventSessionGuard, SetSessionCookieInterceptor, VerifiedEventActor, trustedDeviceTokenFromCookie } from '@prism/kernel/event-session';
 import type { PrismVerifiedEventActor } from '@prism/types';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { PublicRateLimit, zodBody } from '@prism/kernel/shared';
@@ -47,8 +47,8 @@ export class OpsAuthController {
   @UseInterceptors(SetSessionCookieInterceptor)
   @PublicRateLimit('authentication')
   @HttpCode(HttpStatus.OK)
-  login(@Body(zodBody(loginSchema)) dto: LoginInput, @Headers('user-agent') userAgent?: string) {
-    return this.authOperationsService.login(dto.email, dto.password, userAgent, dto.trustedDeviceToken);
+  login(@Req() request: Request, @Body(zodBody(loginSchema)) dto: LoginInput, @Headers('user-agent') userAgent?: string) {
+    return this.authOperationsService.login(dto.email, dto.password, userAgent, trustedDeviceTokenFromCookie(request));
   }
 
   @Post('password-reset/request')

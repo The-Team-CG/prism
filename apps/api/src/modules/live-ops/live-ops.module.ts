@@ -15,7 +15,6 @@ import { CoordinatorLiveOpsController } from './api/coordinator-live-ops.control
 import { EventLiveOpsController } from './api/event-live-ops.controller';
 import { SupplierLiveOpsController } from './api/supplier-live-ops.controller';
 import { EventLiveOpsCommandService } from './application/event-live-ops-command.service';
-import { EventLiveOpsReadService } from './application/event-live-ops-read.service';
 import { CoordinatorLiveOpsCommandService } from './application/coordinator-live-ops-command.service';
 import { LiveOpsTaskIssueCommandService } from './application/live-ops-task-issue-command.service';
 import { EventScheduleService } from './application/event-schedule.service';
@@ -41,12 +40,11 @@ import { LiveOpsOverdueTaskNotificationScheduler } from './application/overdue-t
   providers: [
     CoordinatorLiveOpsCommandService,
     LiveOpsTaskIssueCommandService,
-    EventLiveOpsReadService,
     EventLiveOpsCommandService,
     EventScheduleService,
     LiveOpsOverdueTaskNotificationService,
     LiveOpsOverdueTaskNotificationScheduler,
   ],
-  exports: [EventLiveOpsReadService, EventLiveOpsCommandService, EventScheduleService],
+  exports: [EventLiveOpsCommandService, EventScheduleService],
 })
 export class LiveOpsModule {}

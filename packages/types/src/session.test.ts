@@ -162,7 +162,7 @@ describe("Prism session navigation cookies", () => {
 });
 
 describe("Prism authenticated session validation", () => {
-  it("accepts signed flattened API sessions", () => {
+  it("refuses a stored session that still carries a token, so its owner signs in again", () => {
     expect(
       isPrismAuthenticatedSession({
         id: "user_pmcm",
@@ -175,7 +175,7 @@ describe("Prism authenticated session validation", () => {
         expiresAt: "2099-07-03T12:00:00.000Z",
         signedInAt: "2026-07-03T04:00:00.000Z",
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("accepts a cookie-backed session that stores no token, and refuses a malformed one", () => {

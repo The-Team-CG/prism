@@ -125,9 +125,11 @@ export class ConformeSigningService {
       const documentContent = canonicalJson(document);
       const templateContent = canonicalJson({ vatEnabled: input.vatEnabled, notes: document.notes });
       const executionId = `cfx_${randomUUID()}`;
+      const event = await tx.opsEvent.findFirst({ where: { inquiryId }, select: { id: true } });
+      if (!event) throw new ConflictException('This inquiry has no event workspace yet');
       await tx.opsConformeExecution.create({
         data: {
-          id: executionId, inquiryId, templateVersion: source.version,
+          id: executionId, inquiryId, eventId: event.id, templateVersion: source.version,
           templateContent, templateSha256: sha256(templateContent),
           document: document as unknown as Prisma.InputJsonValue, documentContent, documentSha256: sha256(documentContent),
           status: 'awaiting_client',
@@ -184,11 +186,7 @@ export class ConformeSigningService {
       orderBy: { completedAt: 'desc' }, take: 1, include: { signatures: true },
     });
     if (!executions.length) throw new NotFoundException('No conforme is ready for this account');
-    const unlinked = executions.filter((execution) => !execution.eventId).map((execution) => execution.inquiryId);
-    const events = unlinked.length ? await this.prisma.opsEvent.findMany({ where: { inquiryId: { in: unlinked } }, select: { id: true, inquiryId: true } }) : [];
-    return {
-      executions: executions.map((execution) => this.toPublicExecution({ ...execution, eventId: execution.eventId ?? events.find((event) => event.inquiryId === execution.inquiryId)?.id ?? null })),
-    };
+    return { executions: executions.map((execution) => this.toPublicExecution(execution)) };
   }
 
   async signForClient(input: SignConformeExecutionInput, actor: PrismVerifiedEventActor, requestMetadata: { ip?: string; userAgent?: string }): Promise<PrismConformeExecution> {

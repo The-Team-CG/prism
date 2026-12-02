@@ -2,6 +2,7 @@ import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nest
 import { mapClearanceLog, mapEventDayLog, mapEventDayTask, mapUrgentIssue } from '@prism/contexts/live-ops';
 import type { OpsEvent, OpsFloorPlanDraft, OpsSupplierQuoteRequest } from '@prisma/client';
 import type {
+  PrismCoordinatorEventSchedule,
   PrismCoordinatorRoleView,
   PrismCoordinatorLiveOps,
   PrismEvent,
@@ -269,6 +270,13 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     return this.buildCoordinatorRoleView(eventId, assignment);
   }
 
+  async getCoordinatorEventSchedule(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismCoordinatorEventSchedule> {
+    await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.Coordinator], 'coordinator event schedule', eventId);
+    const liveOps = await this.getEventLiveOps(eventId, actor);
+    if (!liveOps.schedule) throw new Error(`Live ops read model returned no schedule for event ${eventId}`);
+    return { eventId, eventStatus: liveOps.event.status, schedule: liveOps.schedule };
+  }
+
   async getCoordinatorFocusRoleView(actor: ResolvedEventOpsActor): Promise<PrismCoordinatorRoleView | null> {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.Coordinator], 'coordinator role view');
     const coordinator = await this.staffingReader.resolveCoordinatorForActor(actor);
@@ -350,6 +358,6 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
   }
 }
 
-function mapClearanceLogs(logs: Parameters<typeof mapClearanceLog>[0][] | undefined) {
-  return (logs ?? []).map(mapClearanceLog);
+function mapClearanceLogs(logs: Parameters<typeof mapClearanceLog>[0][]) {
+  return logs.map(mapClearanceLog);
 }

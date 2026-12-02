@@ -23,6 +23,17 @@ export const PRIVACY_RETENTION_ACTIONS = ["review_anonymize", "review_delete"] a
 export const privacyRetentionActionSchema = z.enum(PRIVACY_RETENTION_ACTIONS);
 export type PrivacyRetentionAction = z.infer<typeof privacyRetentionActionSchema>;
 
+export const retentionPolicyHistorySchema = z.array(z.object({
+  revision: z.number(),
+  changedBy: z.string(),
+  changedAt: z.string(),
+  reason: z.string(),
+  enabled: z.boolean(),
+  periodDays: z.number(),
+  action: privacyRetentionActionSchema,
+}));
+export type PrismRetentionPolicyHistoryEntry = z.infer<typeof retentionPolicyHistorySchema>[number];
+
 export const PRIVACY_RETENTION_ITEM_STATUSES = ["pending", "held", "executed", "dismissed"] as const;
 export const privacyRetentionItemStatusSchema = z.enum(PRIVACY_RETENTION_ITEM_STATUSES);
 export type PrivacyRetentionItemStatus = z.infer<typeof privacyRetentionItemStatusSchema>;

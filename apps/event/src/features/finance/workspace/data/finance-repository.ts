@@ -1,6 +1,6 @@
 import { getStorageObjectDownload } from "@prism/api-client";
 import { defineResource } from "@prism/portal-query";
-import { eventApi, storedEventAccessToken } from "@/lib/prism-api";
+import { eventApi } from "@/lib/prism-api";
 
 export const eventStatementOfAccount = defineResource({
   name: "finance.event-statement-of-account",
@@ -9,7 +9,7 @@ export const eventStatementOfAccount = defineResource({
 });
 
 export function downloadStatementPdf(storageObjectId: string) {
-  return getStorageObjectDownload(storageObjectId, { authToken: storedEventAccessToken() });
+  return getStorageObjectDownload(storageObjectId, {});
 }
 
 export function remindClientPayment(eventId: string, milestoneId: string) {

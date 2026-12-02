@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, UseGuards, Optional } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, UseGuards, Optional, Inject } from '@nestjs/common';
 import { zodBody } from '@prism/kernel/shared';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
@@ -50,13 +50,13 @@ import {
   type PrismVerifiedEventActor,
 } from '@prism/types';
 import { EventLiveOpsCommandService } from '../application/event-live-ops-command.service';
-import { EventLiveOpsReadService } from '../application/event-live-ops-read.service';
+import { LIVE_OPS_READ_MODEL, type LiveOpsReadModel } from '@prism/contexts/read-models';
 import { EventScheduleService } from '../application/event-schedule.service';
 
 @Controller('events')
 export class EventLiveOpsController {
   constructor(
-    private readonly readService: EventLiveOpsReadService,
+    @Inject(LIVE_OPS_READ_MODEL) private readonly readModel: LiveOpsReadModel,
     private readonly commandService: EventLiveOpsCommandService,
     private readonly eventAccessPolicyService: EventAccessPolicyService,
     @Optional() private readonly scheduleService?: EventScheduleService,
@@ -152,7 +152,7 @@ export class EventLiveOpsController {
     @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
   ) {
     const actor = this.eventAccessPolicyService.resolveActor({}, verifiedActor);
-    return this.readService.getEventLiveOps(eventId, actor);
+    return this.readModel.getEventLiveOps(eventId, actor);
   }
 
   @Get(':eventId/event-day/status-feed')
@@ -162,7 +162,7 @@ export class EventLiveOpsController {
     @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
   ) {
     const actor = this.eventAccessPolicyService.resolveActor({}, verifiedActor);
-    return this.readService.getEventDayStatusFeed(eventId, actor);
+    return this.readModel.getEventDayStatusFeed(eventId, actor);
   }
 
   @Post(':eventId/event-day/tasks')

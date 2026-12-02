@@ -1,6 +1,6 @@
 import { eventFileCategoryOf, eventFileLogicalTarget, type PrismStoredObject } from "@prism/types";
 import { getStorageObjectDownload, uploadStorageObject } from "@prism/api-client";
-import { eventApi, storedEventAccessToken } from "@/lib/prism-api";
+import { eventApi } from "@/lib/prism-api";
 
 export const PRE_CONFORME_CATEGORIES = ["nda", "bid_tor", "bid_proposal", "pre_conforme"] as const;
 export type PreConformeCategory = (typeof PRE_CONFORME_CATEGORIES)[number];
@@ -15,6 +15,6 @@ export const preConformeDocumentsRepository = {
   upload: (file: File, eventId: string, category: PreConformeCategory) => uploadStorageObject(file, {
     eventId, ownerRecordType: "event", ownerRecordId: eventId,
     logicalTarget: eventFileLogicalTarget(eventId, category, crypto.randomUUID()), usage: "event_deliverable",
-  }, { authToken: storedEventAccessToken() }),
-  download: (objectId: string) => getStorageObjectDownload(objectId, { authToken: storedEventAccessToken() }),
+  }, {}),
+  download: (objectId: string) => getStorageObjectDownload(objectId, {}),
 };
