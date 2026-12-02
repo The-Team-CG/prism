@@ -28,7 +28,6 @@ export type ValidatedUploadMetadata = {
   validationStatus: 'accepted';
 };
 
-/** Pure file-metadata validation shared by Lifecycle registration and guest submissions. */
 export function validateUploadMetadata(
   input: UploadMetadataInput,
   prefix: string,

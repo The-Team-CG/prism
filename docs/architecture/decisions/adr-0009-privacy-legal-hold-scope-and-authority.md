@@ -1,35 +1,14 @@
 ---
 type: "Decision"
 title: "Privacy legal-hold scope and authority"
-description: "Define who can place or release a privacy hold, what it protects, and how it coordinates with owner-controlled redaction."
-tags: [architecture, decision, privacy, retention, ddd, postgres]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [agents, engineers, reviewers, operators]
-scope: "Platform privacy legal holds and owner-driven privacy redaction"
-last_verified: "Prisma validation, migration guard, focused API tests, and API/event typechecks passed; PostgreSQL lock-race test remains gated"
 decision_date: "2026-10-05"
-sources:
-  - id: legal-hold-model
-    resource: "apps/api/prisma/schema.prisma#OpsPrivacyLegalHold"
-    title: "Platform-owned legal-hold record"
-  - id: legal-hold-policy
-    resource: "apps/api/src/modules/platform-ops/application/trust/privacy-legal-hold.policy.ts"
-    title: "Identity, scope, and lock-order policy"
-  - id: privacy-contracts
-    resource: "packages/types/src/schemas/platform-ops-inputs.ts"
-    title: "Shared placement, release, and inventory contracts"
-  - id: owner-capabilities
-    resource: "apps/api/src/modules"
-    title: "Domain-owned redaction capabilities"
 ---
 # ADR-0009: Privacy legal-hold scope and authority
 
-## At a glance
+## Summary
 
 - **Decision:** A hold applies to a whole subject, optionally limited to one event; it does not select individual rows.
-- **Authority:** Only a verified PMCM administrator may place or release a hold, and each action requires a reason.
 - **Effect:** An active matching hold blocks privacy deletion before any owner redaction runs. A denial leaves the request approved and all owner records untouched.
 - **Ownership:** Platform owns the hold workflow and table; each data domain owns its redaction writes. Event IDs remain scalar references without cross-domain foreign keys.
 - **Retention:** Holds do not expire automatically. Released rows remain as history until a separate retention decision is made.

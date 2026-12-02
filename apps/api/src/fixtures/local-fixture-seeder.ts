@@ -506,8 +506,6 @@ export class LocalFixtureSeeder {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: 'evt_sample_ayala' } });
     if (!event) return;
 
-    // Earlier runs seeded these requests as "open" while their quotes were selected. Assignment and readiness
-    // treat only "selected" requests as assigned, so converge existing rows to what the selection flow writes.
     await this.prisma.opsSupplierQuoteRequest.updateMany({
       where: { eventId: 'evt_sample_ayala', id: { in: ['qr_pare_harvesttable', 'qr_pare_lenscraft'] }, status: 'open' },
       data: { status: 'selected' },
@@ -1360,9 +1358,6 @@ export class LocalFixtureSeeder {
 
     });
 
-    // The audit trail is a hash chain, so it has exactly one writer. Seeding a
-    // row directly used to insert an unhashed, unlinked record that became a
-    // second chain root and failed every later authenticated append closed.
     await this.auditService.audit(
       'evt_sample_ayala',
       'Local Fixture Seed',

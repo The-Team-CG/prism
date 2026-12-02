@@ -1,32 +1,9 @@
 ---
 type: "Runbook"
 title: "Vercel services deployment"
-description: "Build and route the API and four role portals as one Vercel project."
-tags: [deployment, vercel, services]
 status: active
-updated: "2026-11-18"
-authority: operational
-audience: [maintainers, engineers]
-scope: "single-project Vercel services deployment"
-last_verified: "2026-11-18 environment requirements, AI and mail gates and the scheduler inventory re-checked against code; services routing last exercised 2026-10-14"
-sources:
-  - resource: "vercel.json"
-    title: "Service and public routing configuration"
-  - resource: "packages/api-client/src/http.ts"
-    title: "Runtime API URL resolution"
-  - resource: "https://vercel.com/docs/services"
-    title: "Vercel services documentation"
 ---
 # Vercel services deployment
-
-## At a glance
-
-- Purpose: Run the existing Nest API and four Next portals in one Vercel project.
-- Authority: Operational configuration under the repository's role and context rules.
-- Scope: Builds, public routing, runtime bindings and verification.
-- Use when: Preparing or testing the single-project deployment.
-- Change when: Service names, portal mounts, callers or runtime requirements change.
-- Verify with: Transport tests, portal typechecks, boundary checks, services builds and `vercel dev -L`.
 
 ## Proposed public routes
 
@@ -90,8 +67,6 @@ Configure real deployment inputs through Vercel environment settings:
   database operation, never as a portal build side effect.
 - `PRISM_SESSION_SECRET`: a strong deployment signing secret of at least 32
   characters. Use `NODE_ENV=production`; the API refuses to start without it.
-  Earlier deployments may have set `JWT_SECRET`; that name is no longer read, so
-  rename it to `PRISM_SESSION_SECRET` before deploying.
 - `PRISM_SESSION_TTL_SECONDS`: required whole-number session lifetime (28800 is
   eight hours). The API refuses to start without it.
 - `PRISM_TRUST_PROXY`: required; `false` for direct connections, `true`,

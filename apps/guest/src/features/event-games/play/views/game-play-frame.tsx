@@ -5,10 +5,6 @@ import { Star, X } from "lucide-react";
 import { useDocumentTitle } from "@prism/ui/document-title";
 import { cn } from "@/app/components/ui/utils";
 
-/**
- * The shared colour tokens, turned for the ink screen: cards and muted rows become glass on ink, text becomes white, so
- * every game's controls sit on the same dark surface without each one choosing its own colours.
- */
 const INK_TOKENS = [
   "[--background:var(--prism-ink)]", "[--foreground:#ffffff]",
   "[--card:rgba(255,255,255,0.06)]", "[--card-foreground:#ffffff]",
@@ -23,7 +19,6 @@ export interface GameFrameRounds {
   total: number;
 }
 
-/** Up to six rounds read as bars, the current one lit; more read as "3 / 10". */
 function RoundMarks({ rounds }: { rounds: GameFrameRounds }) {
   const label = `Round ${rounds.number} of ${rounds.total}`;
   if (rounds.total > 6) return <span aria-label={label} className="rounded-full bg-white/12 px-3 py-1.5 text-xs font-bold tabular-nums">{rounds.number} / {rounds.total}</span>;
@@ -40,7 +35,6 @@ function clock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/** The score for a scored game. */
 function ScoreChip({ score }: { score?: number | null }) {
   if (score === undefined || score === null) return null;
   return (
@@ -50,7 +44,6 @@ function ScoreChip({ score }: { score?: number | null }) {
   );
 }
 
-/** The time left as a white bar that shrinks, red in the last ten seconds, with the clock (or Paused) beside it. */
 function TimeBar({ secondsRemaining, timeShare, paused }: { secondsRemaining?: number | null; timeShare?: number | null; paused?: boolean }) {
   if (secondsRemaining === null || secondsRemaining === undefined) return null;
   const urgent = secondsRemaining > 0 && secondsRemaining <= 10;
@@ -66,19 +59,13 @@ function TimeBar({ secondsRemaining, timeShare, paused }: { secondsRemaining?: n
   );
 }
 
-/**
- * Every game, the same frame: the whole screen in ink with a close button, the game and its round on the left, round
- * marks and the score on the right, and the time left as a white bar that shrinks. No tabs to tap by mistake.
- */
 export function GamePlayFrame({ title, detail, rounds, score, closeHref, secondsRemaining, timeShare, paused, children }: {
   title: string;
   detail?: string | null;
   rounds?: GameFrameRounds | null;
-  /** Shown for scored games only. */
   score?: number | null;
   closeHref: string;
   secondsRemaining?: number | null;
-  /** How much of the round's time is left, for the bar; null shows the clock alone. */
   timeShare?: number | null;
   paused?: boolean;
   children: ReactNode;

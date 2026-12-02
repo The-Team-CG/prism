@@ -6,7 +6,6 @@ import { ConfettiBurst, GameStandings, useCountUp } from "@prism/ui/event-games"
 import type { GuestGamePhase } from "../model/guest-game-phase";
 
 function PhaseBanner({ tone, icon, title, children }: { tone: "good" | "bad" | "calm"; icon: ReactNode; title: string; children?: ReactNode }) {
-  // On the ink game screen: green for a right answer, glass for the rest.
   const tones = {
     good: "bg-[var(--prism-success)] text-white",
     bad: "bg-white/10 text-white",
@@ -30,7 +29,6 @@ function outcomeTitle(kind: PrismGamePublicState["game"]["kind"], outcome: NonNu
 
 type RoundOutcome = NonNullable<PrismGamePublicState["participant"]["roundOutcome"]>;
 
-/** The points landing, counted up, then the right answer for a guest who missed it. */
 function OutcomeDetail({ outcome, revealedAnswer }: { outcome: RoundOutcome; revealedAnswer?: string }) {
   const points = useCountUp(outcome.points);
   return (
@@ -41,7 +39,6 @@ function OutcomeDetail({ outcome, revealedAnswer }: { outcome: RoundOutcome; rev
   );
 }
 
-/** Where the guest stands now: their place, how far they moved this round, and a streak worth celebrating. */
 export interface RevealStanding {
   rank: number | null;
   movement: number | null;
@@ -64,7 +61,6 @@ function StandingLine({ standing, streak }: { standing: RevealStanding; streak?:
   );
 }
 
-/** The moment a guest finds out how they did: their result, or the answer if they did not play the round. */
 export function RevealBanner({ state, standing }: { state: PrismGamePublicState; standing: RevealStanding }) {
   const outcome = state.participant.roundOutcome;
   const revealedAnswer = state.currentRound?.revealedAnswer;
@@ -94,13 +90,11 @@ const STATUS_COPY: Partial<Record<GuestGamePhase, { title: string; detail: strin
   closed: { title: "Answers are closed", detail: "Watch the screen. The game moves on in a moment." },
 };
 
-/** Polls and audience games have no right answer, so their waiting line talks about results instead. */
 const UNSCORED_STATUS_COPY: Partial<Record<GuestGamePhase, { title: string; detail: string }>> = {
   locked: { title: "You’re in", detail: "Thanks! The room’s results show on the big screen." },
   closed: { title: "Voting is closed", detail: "Watch the screen for the results." },
 };
 
-/** A short line under the controls while a guest waits on the room. */
 export function PhaseStatus({ phase, paused, scored }: { phase: GuestGamePhase; paused: boolean; scored: boolean }) {
   if (paused && phase !== "reveal") {
     return <PhaseBanner tone="calm" icon={<Hourglass className="size-8 text-white/70" />} title="Paused by the host">The game picks up again shortly.</PhaseBanner>;
@@ -110,7 +104,6 @@ export function PhaseStatus({ phase, paused, scored }: { phase: GuestGamePhase; 
   return <PhaseBanner tone="calm" icon={<Hourglass className="size-8 animate-pulse text-white/70" />} title={copy.title}>{copy.detail}</PhaseBanner>;
 }
 
-/** Before the host starts: you are in, what to watch, and the name you play under. */
 export function WaitingPanel({ alias }: { alias: string | null }) {
   return (
     <section className="grid flex-1 place-items-center content-center gap-3 py-10 text-center" role="status">
@@ -125,7 +118,6 @@ export function WaitingPanel({ alias }: { alias: string | null }) {
   );
 }
 
-/** The guest's own row in the public standings, matched by the anonymous name the server gave them. */
 export function ownStanding(state: PrismGamePublicState) {
   return state.leaderboard?.find((entry) => entry.label === state.participant.participantAlias) ?? null;
 }
@@ -138,7 +130,6 @@ function ordinal(rank: number): string {
 const STEP_STYLE: Record<number, string> = { 1: "h-36 bg-white/[0.18]", 2: "h-28 bg-white/[0.12]", 3: "h-20 bg-white/[0.08]" };
 const AVATAR_STYLE: Record<number, string> = { 1: "bg-[#f5b800] size-14", 2: "bg-[#40a0d0] size-12", 3: "bg-[#1c7a70] size-12" };
 
-/** The top three on steps, second and third either side of the winner; the guest's own step is ringed. */
 function Podium({ entries, own }: { entries: NonNullable<PrismGamePublicState["leaderboard"]>; own: string }) {
   const top = [2, 1, 3].map((place) => entries.find((entry) => entry.rank === place)).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
   if (top.length < 2) return null;
@@ -175,10 +166,6 @@ function finishedTitle(cancelled: boolean, rank: number | null, scored: boolean)
   return scored ? "Nice one!" : "Thanks for playing!";
 }
 
-/**
- * The end of a game: a headline, the score counted up with your place, the podium for a shared game, and the way back
- * to the event's games. Confetti for a podium finish.
- */
 export function FinishedPanel({ state, scored, moreGamesHref }: { state: PrismGamePublicState; scored: boolean; moreGamesHref: string }) {
   const rank = ownStanding(state)?.rank ?? null;
   const cancelled = state.status === "cancelled";

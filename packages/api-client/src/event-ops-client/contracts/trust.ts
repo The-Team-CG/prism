@@ -26,7 +26,6 @@ import type {
   UpdatePrivacyRetentionPolicyInput,
 } from "@prism/types";
 
-/** PMCM trust operations: the audit trail, privacy requests and legal holds, and data retention. */
 export interface EventOpsTrustContract {
   audit: {
     requestNotificationAcknowledgment(deliveryId: string, input: import('@prism/types').RequestNotificationAcknowledgmentInput): Promise<{ id: string; acknowledgmentDueAt: string }>;
@@ -34,12 +33,10 @@ export interface EventOpsTrustContract {
     notificationDeliveries(notificationId: string): Promise<import("@prism/types").PrismNotificationRecipientDelivery[]>;
     retryNotification(notificationId: string, input: import("@prism/types").RetryNotificationInput): Promise<{ id: string; status: "queued" }>;
     integrity(): Promise<PrismAuditIntegrity>;
-    /** Filters set to "all" or left empty are not sent. */
     logs(filters: AuditLogFilters): Promise<PrismAuditLog[]>;
     exportLogs(filters: AuditLogFilters): Promise<PrismAuditExport>;
     alerts(): Promise<PrismSecurityAlert[]>;
     loginHistory(userId: string): Promise<PrismLoginHistory[]>;
-    /** `eventId` of "all" or none covers every event. */
     privacyInventory(eventId?: string): Promise<PrismPrivacyInventory>;
   };
   privacyAdmin: {

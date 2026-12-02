@@ -4,7 +4,6 @@ import test from 'node:test';
 import passwordHash from '../src/modules/identity-access/application/auth/password-hash.cjs';
 import { planPasswordRewrite, rewritePasswordValue } from './migrate-password-hashes.mjs';
 
-// Node-default scrypt hash, written by the code before the current format existed.
 function legacyHash(password) {
   const salt = randomBytes(16).toString('hex');
   return `scrypt$${salt}$${scryptSync(password, salt, 64).toString('hex')}`;

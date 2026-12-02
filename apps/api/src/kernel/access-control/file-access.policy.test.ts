@@ -35,11 +35,9 @@ const ACTORS: Record<string, { role: string; supplierId?: string }> = {
   unknown: { role: 'unknown' },
 };
 
-/** The one place the expected file-access matrix is written down. Every other row follows from it. */
 const ALLOWED_ACTORS: Record<string, readonly string[]> = {
   signed_conforme: ['pmcm', 'system', 'client'],
   client_document: ['pmcm', 'system', 'client', 'coordinator'],
-  // A file PMCM shares from an event's Files library is for the client; suppliers and coordinators do not see it.
   pmcm_shared_file: ['pmcm', 'system', 'client'],
   billing_statement: ['pmcm', 'system', 'client'],
   proposal_deliverable: ['pmcm', 'system', 'client'],
@@ -47,7 +45,6 @@ const ALLOWED_ACTORS: Record<string, readonly string[]> = {
   supplier_document: ['pmcm', 'system', 'supplierOwner'],
   guest_feedback_media: [],
   event_game_media: [],
-  // Proof of payment is finance paperwork: only PMCM and the system ever see it, never the client or a coordinator.
   payment_receipt_evidence: ['pmcm', 'system'],
 };
 
@@ -83,7 +80,6 @@ describe('file access policy: lifecycle and list rule', () => {
   const listRows = lifecycles.flatMap((lifecycle) =>
     ['pmcm', 'client', 'coordinator', 'supplierOwner'].map((actor) => {
       const object = { ...KINDS.client_document!, lifecycleState: lifecycle === 'deleted' ? 'stored' : lifecycle, deletedAt: lifecycle === 'deleted' ? new Date('2026-09-01') : null };
-      // PMCM also lists uploads still being requested or failed; everyone else lists stored files they may see.
       const visibleInList = lifecycle === 'deleted'
         ? false
         : actor === 'pmcm'

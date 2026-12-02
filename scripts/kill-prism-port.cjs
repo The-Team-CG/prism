@@ -33,7 +33,6 @@ function readArg(flag, fallback) {
 const app = readArg('--app', process.env.PRISM_PORT_APP || 'api');
 const defaultPort = app === 'api' ? 4000 : 0;
 const port = Number(readArg('--port', process.env.PORT || defaultPort));
-/** Checkout that owns this invocation; used to refuse killing another worktree's stack. */
 const ownerRoot = readArg('--root', process.cwd());
 const markers = presets[app];
 if (!markers || !Number.isFinite(port) || port <= 0) {
@@ -75,8 +74,6 @@ function getPortPids() {
       const [, localAddress, , state, pidText] = columns;
       if (state !== 'LISTENING') continue;
       if (!localAddress.endsWith(`:${port}`)) continue;
-      // A listener bound to one specific non-loopback address (for example Tailscale
-      // serve on its tailnet IP) does not stop a local dev server from binding.
       const host = localAddress.slice(0, -`:${port}`.length);
       if (!['0.0.0.0', '127.0.0.1', '[::]', '[::1]'].includes(host)) continue;
 

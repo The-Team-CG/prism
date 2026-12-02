@@ -29,8 +29,9 @@ branch cleanup within the requested scope; ask before cleanup becomes feature de
 | Import packages by role (table below); thin `lib/prism-api` | Re-export domain types from app facades; fat god facades for new code |
 | State the system goal and affected role/context on redesign or capability work | Assign work to former developer teams |
 | Typecheck + focused behavior tests in touched workspaces; `check:boundaries` when imports move | Commit secrets / `.env*` with credentials; casual `db:reset` |
-| Update root `CHANGELOG.md` for each delivery with a concise, notable user/developer effect; update `docs/log.md` only for documentation-bundle structure or contract changes | Turn either log into a PR, commit, or test diary |
+| Update root `CHANGELOG.md` for each delivery with a concise, notable user/developer effect | Turn the changelog into a PR, commit, or test diary |
 | Preserve unrelated uncommitted work | Drive-by reverts outside task scope |
+| Say it in code: names, types, tests; a non-obvious decision goes in an ADR (`/delete-comment`) | New prose comments (`check:comments` ratchets the count down); comments that excuse a shortcut or narrate history |
 
 Development has one primary maintainer. Describe work by system goal: UX, PMCM operations, external portals, or platform trust. Add collaborator assignments only when someone actually joins the work. Product roles and context ownership remain unchanged.
 
@@ -138,6 +139,8 @@ npm run build && npm run typecheck # full monorepo; milestone/final verification
 npm run test:api                  # full API suite; use focused workspace tests while iterating
 npm run lint && npm run test:ci    # CI core: portal lint; every workspace suite via turbo (PRs: --affected)
 npm run check:boundaries          # static boundary scan
+npm run check:comments            # comment ratchet (files may lose prose comments, never gain them)
+npm run check:docs                # relative links in Markdown resolve
 npm run test:boundaries           # guard/tooling tests; not a substitute for check:boundaries
 npm run smoke:ui                  # stack must be up
 npm run dev:api | dev:api:watch | dev:client | dev:event | dev:supplier | dev:guest
@@ -239,25 +242,19 @@ Naming (feature architecture): `features/<domain>/<action>/{model,view-models,vi
 
 ## Docs index (on demand)
 
-Full map: `docs/index.md`. **Build from the semantic living bundle only.**
-Completed execution plans are promoted and removed; recover original working
-artifacts from Git history if forensic context is needed.
+Full map: `docs/index.md`. Docs describe the system as it is now; history is Git and `CHANGELOG.md`.
 
 | Need | Read |
 | --- | --- |
 | Docs map and reading order | `docs/index.md` |
-| Invariants and documentation rules | `docs/constitution.md` |
 | Architecture and context ownership | `docs/architecture/current-architecture.md` |
 | Architecture decisions and seams | `docs/architecture/decisions/` and `docs/architecture/context-contracts.md` |
 | Product decisions and implementation reality | `docs/product/feature-ledger.md`, `docs/product/actual-system.md` |
-| Governance and readiness gates | `docs/product/evolution-governance.md` |
 | Runbooks and demo accounts | `docs/runbooks/` |
 | Target system state | `docs/product/future-state.md` |
-| V4 baseline catalog | `docs/reference/prism-v4/complete-feature-catalog.md` (traceability; not a hard ceiling) |
 
-Typed concept documents use OKF-style frontmatter with authority, scope,
-and verification metadata plus an at-a-glance summary. Directory indexes are
-navigation only, and completed plans are not current sources of truth.
+Frontmatter is `type`, `title` and `status` (ADRs add `decision_date`). A shipped plan's lasting decisions move into an
+ADR, the feature ledger or a runbook, and the plan is deleted. Do not cite retired docs, former designs or merged ADRs.
 
 ---
 

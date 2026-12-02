@@ -1,9 +1,5 @@
 import type { Prisma } from '@prisma/client';
 
-/**
- * Serialize every writer that can create an assignment for one coordinator
- * on one canonical UTC event day. The lock is released automatically at tx end.
- */
 export async function lockCoordinatorAssignmentDay(
   prisma: Prisma.TransactionClient,
   coordinatorId: string,

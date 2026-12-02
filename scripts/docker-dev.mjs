@@ -20,13 +20,10 @@ function run(args, cwd = process.cwd()) {
   child.on('error', (error) => { console.error(error.message); stop(1); });
   child.on('exit', (code) => { if (!stopping) stop(code ?? 1); });
 }
-// Each container keeps its own compiled package output; no cross-container write races.
 run([require.resolve('typescript/bin/tsc'), '--watch', '-p', 'packages/types/tsconfig.build.json']);
 run([require.resolve('typescript/bin/tsc'), '--watch', '-p', 'packages/floorplan-scene/tsconfig.build.json']);
-// Spawn the API directly: shell grandchildren otherwise survive reload on slim images.
 if (app === 'api') run([require.resolve('@nestjs/cli/bin/nest.js'), 'start', 'api', '--watch', '--no-shell'], resolve('apps/api'));
 else {
-  // The portals' predev step, which this direct `next dev` skips.
   if (app === 'event' || app === 'client') {
     const sync = spawnSync(process.execPath, ['scripts/sync-pascal-assets.mjs', app], { stdio: 'inherit' });
     if (sync.status !== 0) process.exit(sync.status ?? 1);

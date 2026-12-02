@@ -9,7 +9,6 @@ const compiler = args[0]?.startsWith('--compiler=') ? args.shift().slice('--comp
 const packages = { native: '@typescript/native', legacy: 'typescript', bun: 'bun' };
 if (!Object.hasOwn(packages, compiler)) throw new Error(`Unsupported TypeScript compiler: ${compiler}`);
 
-// Resolve the exact compiler instead of relying on competing npm .bin/tsc links.
 const manifestPath = require.resolve(`${packages[compiler]}/package.json`);
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const binary = resolve(dirname(manifestPath), manifest.bin[compiler === 'bun' ? 'bun' : 'tsc']);

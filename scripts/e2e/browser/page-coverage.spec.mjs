@@ -11,22 +11,17 @@ import { projectDevice } from './browser-devices.mjs';
 import { selectClientRecords } from '../../../apps/event/src/features/event-dashboard/shell/model/event-dashboard-selectors.ts';
 
 
-/** BROWSER_SCREENSHOTS=1 keeps a full-page screenshot of every route in the private run directory. */
 async function screenshot(page, project, app, path, failed, order) {
   if (process.env.BROWSER_SCREENSHOTS !== '1') return;
   const directory = join(process.env.BROWSER_RUN_DIRECTORY, 'screenshots', project, app);
   mkdirSync(directory, { recursive: true });
   const name = path.replace(/^\//, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'home';
-  // Numbered in visit order, so routes sharing a path keep their own screenshot.
   await page.screenshot({ path: join(directory, `${failed ? 'FAILED-' : ''}${String(order).padStart(3, '0')}-${name}.png`), fullPage: true }).catch(() => {});
 }
 
 async function sidebarDestinationIds(page) {
-  // The reference sidebar is hidden on phones. Open its responsive drawer to inventory the current route's
-  // destinations, then compare their stable IDs with what the phone shell exposes.
   if (!(await page.locator('[data-sidebar="trigger"]').count())) throw new Error('A page with a phone bar must keep its sidebar drawer for comparison');
   const sidebar = page.locator('[data-sidebar="sidebar"][data-mobile="true"]');
-  // A click that lands before the page hydrates is lost, so it is sent again until the drawer opens.
   await expect(async () => {
     if (!(await sidebar.isVisible())) await page.locator('[data-sidebar="trigger"]').dispatchEvent('click');
     await expect(sidebar).toBeVisible({ timeout: 2_000 });
@@ -51,7 +46,6 @@ async function assertPhoneNavigation(page, app, path) {
   const more = bottomBar.getByRole('button', { name: /^More(?:,|$)/ });
   let moreIds = [];
   if (await more.count()) {
-    // Open through the button handler so this check can inventory destinations without navigating away.
     await more.dispatchEvent('click');
     const sheet = page.getByRole('dialog', { name: 'More' });
     await expect(sheet).toBeVisible();
@@ -67,12 +61,6 @@ async function assertPhoneNavigation(page, app, path) {
   };
 }
 
-/**
- * Taps every tab and top-bar icon the way a thumb does, then opens More by tap and follows its first row. Each tap
- * starts from the same settled page and must leave it, or light a tab already current. Where the bar is the same
- * afterwards, the tapped destination (or More, for a row in it) must be the lit one; a different bar means the tap
- * went into another context, such as an event's own pages.
- */
 async function tapPhoneBar(page, app, url) {
   const barIds = () => page.locator('nav[aria-label="Main"] [data-nav-id]:not([disabled])').evaluateAll(elements => elements.map(element => element.getAttribute('data-nav-id')));
   const ids = scope => page.locator(`${scope} [data-nav-id]:not([disabled])`).evaluateAll(elements => elements.map(element => element.getAttribute('data-nav-id')));
@@ -80,15 +68,11 @@ async function tapPhoneBar(page, app, url) {
     await expect.poll(async () => (await page.locator('main').innerText()).trim().length).toBeGreaterThan(20);
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   };
-  // A portal swaps its loading frame for the loaded one, so each tap waits for the page to settle first.
   const open = async () => {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await settle();
   };
-  // Reads without waiting: the tapped destination can leave the bar as the next page renders, and a waiting read would
-  // stall the landing check on a page that already opened.
   const lit = locator => locator.evaluateAll(elements => elements[0]?.getAttribute('aria-current') === 'page');
-  // Reads the bar and address before the tap, then judges where the tap landed.
   const tapAndLand = async (name, tap, lights) => {
     const before = (await barIds()).join(' ');
     const from = page.url();
@@ -131,7 +115,6 @@ async function pageFixture(app) {
   if (app === 'client' || app === 'event') {
     await api('POST', `/events/${fixture.eventId}/ocular-visit/waive`, { reason: 'Synthetic page coverage venue fixture' });
     const draft = await api('POST', `/events/${fixture.eventId}/floorplans`, {
-      // A blank room in metres; the API builds its Pascal scene.
       name: 'Page coverage official layout', sourceType: 'blank', width: 30, height: 20, gridSize: 1, pax: 120,
     });
     await api('POST', `/events/${fixture.eventId}/floorplans/${draft.id}/submit`);
@@ -148,8 +131,6 @@ async function pageFixture(app) {
   return fixture;
 }
 
-// @routes marks the route sweeps, the longest tests, so CI gives them their own jobs; PMCM's, the longest, also has
-// @event-routes (ROUTES_TAG and EVENT_ROUTES_TAG in execution.mjs).
 for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, { tag: app === 'event' ? ['@routes', '@event-routes'] : '@routes' }, async ({ browser }, info) => {
   test.setTimeout(15 * 60_000);
   const device = projectDevice(info.project.name);
@@ -199,7 +180,6 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
       await page.goto(`${origins.guest}/open`);
       await fillStable(page.getByLabel('Event code', { exact: true }), live.guestAccessCode);
       await page.getByRole('button', { name: 'Open my pass', exact: true }).click();
-      // The code opens the pass in one step; going on before it arrives cancels one navigation with the other.
       await page.waitForURL(/\/dashboard/);
       await page.goto(`${origins.guest}/games/events/${lobby.eventSlug}`);
       await page.getByRole('button', { name: 'Play', exact: true }).first().click();
@@ -212,14 +192,11 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
     for (const [order, item] of cases.entries()) {
       const errors = [];
       const badResponses = [];
-      // WebKit reports a cross-origin load cancelled by leaving the page (a prefetch, a poll) as an access-control
-      // error; Chromium drops it. Only that message is set aside, and only on WebKit.
       const onError = error => {
         if (browser.browserType().name() === 'webkit' && /due to access control checks/.test(error.message)) return;
         errors.push(error.message);
       };
       const onResponse = response => {
-        // An unavailable-session case deliberately opens an unknown session, so its API 404 is the expected answer.
         const expectedMissingSession = item.state === 'unavailable-session' && response.status() === 404;
         if (response.status() >= 500 || (item.path.startsWith('/dashboard') && response.status() >= 400 && !expectedMissingSession && response.url().includes('/api/'))) badResponses.push({ status: response.status(), path: new URL(response.url()).pathname });
       };
@@ -245,7 +222,6 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         const signedIn = app !== 'guest' && item.path.startsWith('/dashboard');
         let overflow = null;
         if (info.project.name !== 'desktop' && signedIn) {
-          // Phones and the narrowest sidebar width record sideways scrolling for follow-up rather than failing on it.
           const dimensions = await pageWidths(page);
           overflow = phoneOverflowReport(item.path, dimensions.scrollWidth, dimensions.viewportWidth, dimensions.culprits);
           if (overflow) overflowPages.push(overflow);
@@ -258,14 +234,12 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
           if (navigation.missingDestinations.length) throw new Error(`Phone navigation cannot reach sidebar destinations: ${navigation.missingDestinations.join(', ')}`);
           if (navigation.applicable && !tappedBars.has(navigation.signature)) tapSignature = navigation.signature;
         }
-        // A guest has no sidebar to compare with, but once a pass is open the same phone bar must still work by thumb.
         if (info.project.name === 'mobile' && app === 'guest' && !tappedBars.has('guest') && await page.locator('nav[aria-label="Main"]').count()) {
           tapSignature = 'guest';
           phoneChecks.push({ path: item.path, navigation: 'not-applicable', compared: 0, missingDestinations: [], overflow: null });
         }
         await screenshot(page, info.project.name, app, safePath(item.path), false, order + 1);
         if (tapSignature !== null) {
-          // Each distinct bar (the portal's, one inside an event) is tapped through once, from the first page showing it.
           tappedBars.add(tapSignature);
           phoneChecks.at(-1).tapped = await tapPhoneBar(page, app, `${origins[app]}${item.path}`);
         }
@@ -310,7 +284,6 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
         await page.locator('#supplier-page-size').focus();
         await page.keyboard.press('Enter');
-        // Radix moves focus onto the current option after the list opens; keys sent before that are lost.
         await expect(page.getByRole('option', { name: '25', exact: true })).toBeFocused();
         await page.keyboard.press('ArrowDown');
         await expect(page.getByRole('option', { name: '50', exact: true })).toBeFocused();

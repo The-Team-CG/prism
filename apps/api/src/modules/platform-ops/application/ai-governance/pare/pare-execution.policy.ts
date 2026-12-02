@@ -3,12 +3,6 @@ import type { AiUseCaseId } from '@prism/types';
 import { resolveAiRoute, type AiGatewayRuntimeConfig } from '../gateway/ai-gateway.config';
 import { PARE_AI_USE_CASES } from './pare-ai-use-cases';
 
-/**
- * Persisted value kept for compatibility with stored records.
- * 'mock' is PARE's deterministic rules engine: it ranks candidates and writes the messages from
- * fixed rules without calling a model. It is the offline fallback when no AI provider is configured.
- * 'live' routes the three PARE stages through the AI gateway.
- */
 export type PAREMode = 'mock' | 'live';
 
 export const PARE_USE_CASE_IDS = ['pare.budget', 'pare.risk', 'pare.message-drafts'] as const satisfies readonly AiUseCaseId[];
@@ -62,7 +56,6 @@ export function resolvePareLiveInput(runtime: Pick<AiGatewayRuntimeConfig, 'prof
   return fixturesOnly ? 'registered-synthetic' : 'real-data';
 }
 
-/** Validate the compatibility mode; route and data gates belong to AiGateway. */
 export function assertPareExecutionAllowed(mode: string): void {
   if (mode !== 'mock' && mode !== 'live') {
     throw new PareConfigurationError('PARE mode is unsupported. Use mock or live mode.');

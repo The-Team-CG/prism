@@ -10,10 +10,6 @@ const workflowCommandLogProvider = {
   useExisting: WorkflowCommandService,
 };
 
-/**
- * Kernel-owned command coordination. Receipt persistence is supplied by the
- * Platform composition module through the CommandReceiptStore port.
- */
 @Module({
   imports: [DatabaseModule],
   providers: [

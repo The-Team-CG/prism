@@ -321,13 +321,11 @@ describe("findBoundaryViolations", () => {
       ],
     );
 
-    // The shared client call, a path without /api/, and test files that assert URLs are fine.
     assert.deepEqual(findBoundaryViolations({
       "apps/event/src/features/finance/data/billing-repository.ts": 'import { eventApi } from "@/lib/prism-api";\nexport const list = () => eventApi.billing.list();',
       "apps/event/src/features/finance/data/billing-repository.test.ts": 'expect(url).toBe("http://localhost:4000/api/billing"); const x = "/api/billing";',
     }), []);
 
-    // The documented exceptions: the conforme PDF download (returns a file), logout, the template store and the helper itself.
     assert.deepEqual(findBoundaryViolations({
       "apps/event/src/features/conforme/signing/data/pmcm-conforme-repository.ts": 'const url = apiUrl(`/api/inquiries/${id}/conforme-executions/latest/pdf`);',
       "apps/event/src/features/event-dashboard/shell/data/session-commands.ts": 'import { eventApiRequest } from "@/lib/prism-api";',

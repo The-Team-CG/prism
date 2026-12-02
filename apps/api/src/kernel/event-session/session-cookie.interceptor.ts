@@ -9,7 +9,6 @@ function isSignedInSession(value: unknown): value is { accessToken: string; role
   return typeof session.accessToken === 'string' && typeof session.role === 'string' && typeof session.expiresAt === 'string';
 }
 
-/** On a route that signs someone in, also sets their portal's HttpOnly session cookie. Answers that are not a session pass through. */
 @Injectable()
 export class SetSessionCookieInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
@@ -23,7 +22,6 @@ export class SetSessionCookieInterceptor implements NestInterceptor {
   }
 }
 
-/** On sign-out, also clears the requesting portal's session cookie. */
 @Injectable()
 export class ClearSessionCookieInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {

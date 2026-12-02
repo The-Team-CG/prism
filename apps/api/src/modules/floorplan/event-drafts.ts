@@ -71,7 +71,6 @@ export async function findFloorPlanDraftsByEvent(
   return grouped;
 }
 
-/** Attach each event's drafts so existing mappers keep reading event.floorPlanDrafts. */
 export function withFloorPlanDrafts<T extends { id: string }>(
   events: readonly T[],
   draftsByEvent: FloorPlanDraftsByEvent,

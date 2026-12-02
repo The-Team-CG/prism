@@ -1207,10 +1207,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     }
   }
 
-  // PA-276: acknowledgeCoordinator previously updated by assignmentId alone, letting any
-  // authenticated Coordinator acknowledge any assignment regardless of who it belonged to
-  // or which event it was scoped to. This closes both gaps: the assignment must belong to
-  // the route's eventId, and a Coordinator actor must own the assignment being acknowledged.
   private async requireOwnedAssignment(
     eventId: string,
     assignmentId: string,

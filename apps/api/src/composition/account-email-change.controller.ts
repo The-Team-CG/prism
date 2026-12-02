@@ -3,7 +3,6 @@ import { confirmEmailChangeSchema, type ConfirmEmailChangeInput } from '@prism/t
 import { PublicRateLimit, zodBody } from '@prism/kernel/shared';
 import { AccountEmailChangeService } from './account-email-change.service';
 
-/** The link in the confirmation email. Public: it may be opened on a device that is not signed in. */
 @Controller('auth')
 export class AccountEmailChangeController {
   constructor(private readonly emailChange: AccountEmailChangeService) {}

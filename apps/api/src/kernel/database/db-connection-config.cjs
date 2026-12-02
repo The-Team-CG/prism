@@ -99,7 +99,7 @@ function assertLocalDatabaseUrl(value, env, shadow = false) {
       && url.port === env.PRISM_LOCAL_DATABASE_PORT
       && url.pathname === (shadow ? '/prism_shadow' : '/postgres')
       && ![...url.searchParams.keys()].some((key) => ['host', 'hostaddr', 'port'].includes(key.toLowerCase()));
-  } catch { /* Reject before connecting. */ }
+  } catch { }
   if (!valid) throw new DatabaseConnectionConfigError('Local development requires the generated local Supabase target. Run start-prism.cmd.', 'INVALID_LOCAL_DATABASE');
 }
 
@@ -179,8 +179,6 @@ function makeConnection(rawUrl, { source, purpose, env, cwd }) {
     throw new DatabaseConnectionConfigError('A CA file cannot be configured while database TLS is disabled.', 'INVALID_SSL_OPTIONS');
   }
 
-  // Client-identity TLS is not configured by this application; fail clearly rather than
-  // allowing pg's URL parser to replace the centrally verified SSL options.
   if (['sslcert', 'sslkey', 'sslpassword', 'sslidentity'].some((key) => url.searchParams.has(key))) {
     throw new DatabaseConnectionConfigError('Client-certificate URL settings are not supported by the shared database policy.', 'UNSUPPORTED_SSL_OPTIONS');
   }

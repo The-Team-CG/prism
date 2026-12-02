@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeDatabaseError } from './prisma-error';
 
-/**
- * PA-309. These use SYNTHETIC errors on purpose. Provoking a real Prisma failure
- * would need a live database, which is what the four *.database.test.ts files do
- * — and those are gated on P0_TEST_DATABASE_URL and were skipped in every
- * test:api run, so a test written that way would silently never execute.
- */
 function prismaLikeError(): Error & { code: string; meta: Record<string, unknown> } {
   const error = new Error('Invalid `this.prisma.opsUser.count()` invocation') as Error & {
     code: string;

@@ -6,8 +6,6 @@ import { oneTableScene } from '../floorplan-fixture.mjs';
 test('PMCM adds a piece to a floorplan and finds it after reopening', async ({ playwright }, info) => {
   test.skip(info.project.name === 'mobile', 'Floorplan editing is view-only on phones');
   test.setTimeout(180_000);
-  // The editor renders WebGL in software. On the shared browser its GPU work outlived the test and starved animation
-  // frames for the next spec, so a click waiting to be "stable" timed out. Its own browser takes that load with it.
   const browser = await playwright.chromium.launch();
   const event = await freshEvent('Browser floorplan editing');
   await api('POST', `/events/${event.eventId}/ocular-visit/waive`, { reason: 'Synthetic browser venue' });

@@ -844,7 +844,7 @@ export async function runDddPreflight({
     return { report, artifactPath: privateArtifactPath };
   } catch (error) {
     if (transactionStarted && client) {
-      try { await client.query('ROLLBACK'); } catch { /* preserve the original failure */ }
+      try { await client.query('ROLLBACK'); } catch { }
     }
     throw error;
   } finally {

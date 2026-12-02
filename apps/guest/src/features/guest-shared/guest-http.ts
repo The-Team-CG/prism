@@ -1,6 +1,3 @@
-/**
- * Maps the shared client's errors onto the guest portal's own error type, so the guest screens keep their messages.
- */
 
 import { PrismApiError } from "@prism/api-client";
 
@@ -23,10 +20,6 @@ function errorMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
-/**
- * Runs one guest request. An API refusal becomes a GuestApiError carrying the server's message, or "<fallback>: <status>"
- * when it sent none; an unreachable API already carries the guest offline message and passes through unchanged.
- */
 export async function guestCall<T>(call: () => Promise<T>, fallbackError = "Request failed"): Promise<T> {
   try {
     return await call();

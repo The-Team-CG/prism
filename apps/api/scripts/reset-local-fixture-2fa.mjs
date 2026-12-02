@@ -1,13 +1,3 @@
-// Clears local 2FA/TOTP enrolment and lockout state for a seeded local test account.
-//
-// Why this exists: if a seeded local test account has unusable TOTP state (lost
-// authenticator, clock skew, or half-finished enrolment), login may be impossible.
-// This acknowledgement-gated local database tool can clear that account state.
-//
-// Usage:
-//   PRISM_API_2FA_RESET_I_UNDERSTAND=1 npm run db:reset:2fa
-//   PRISM_API_2FA_RESET_I_UNDERSTAND=1 npm run db:reset:2fa -- --email=other@pmcm.test
-//   ... -- --all-fixtures   (every *@pmcm.test / *.test account)
 
 import process from 'node:process';
 import { Pool } from 'pg';
@@ -41,8 +31,6 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 
-// Guard against pointing this at a shared database. Only seeded test-domain
-// accounts are ever eligible, so a stray run cannot clear a real user's 2FA.
 const FIXTURE_EMAIL_PATTERN = /(@pmcm\.test|\.test)$/i;
 if (!args.allFixtures && !FIXTURE_EMAIL_PATTERN.test(args.email)) {
   console.error(`Refusing to reset 2FA for "${args.email}": not an eligible local fixture account.`);

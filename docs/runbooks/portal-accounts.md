@@ -1,39 +1,9 @@
 ---
 type: "Playbook"
 title: "P.R.I.S.M portal accounts"
-description: "Local fixture accounts, access paths, and role-boundary notes for Prism portal verification."
-tags: [runbook, accounts, demo, roles]
 status: canonical
-updated: "2026-12-01"
-authority: operational
-audience: [developers, QA, agents]
-scope: "local seeded accounts and role-bound portal sign-in"
-last_verified: "2026-11-18; fixture seeder accounts/passwords, guest code derivation, seed guards, portal sign-in routes and the Account page flows reviewed against code; hosted credentials unverified"
-sources:
-  - id: fixture-seed
-    resource: "apps/api/src/fixtures/local-fixture-seeder.ts"
-    title: "Local fixture account seed"
-  - id: current-architecture
-    resource: "docs/architecture/current-architecture.md"
-    title: "Current application boundaries"
-  - id: authenticator-rescan
-    resource: "apps/api/src/modules/identity-access/application/auth/auth-operations.service.ts"
-    title: "Development authenticator rescan authorization"
 ---
 # P.R.I.S.M portal accounts
-
-## At a glance
-
-- **Purpose:** Provide local fixture sign-in details for each Prism portal role.
-- **Authority:** Operational local-demo reference; never use these values for deployed environments.
-- **Scope:** Local client, supplier, guest, and PMCM/coordinator sign-in paths.
-- **Use when:** Verifying role-specific local portal flows.
-- **Change when:** Seeded actors, credentials, or local authentication behavior changes.
-- **Verify with:** Local API/session behavior and the affected portal sign-in flow.
-
-Development fixture accounts for every role portal. These are **local credentials only** — not production users.
-
-Accounts exist after the explicit fixture seed runs against an empty local disposable database. Password values are stored hashed in `OpsUser`; the plain passwords below are for local sign-in.
 
 ## Portals
 
@@ -95,7 +65,7 @@ For repeatable account creation on an existing local or UAT database, use the
 [`accounts` CLI profile](environments-and-fixtures.md). It creates the six users
 listed below using passwords supplied privately in the selected environment
 file; it never resets existing credentials or 2FA. The guest code below belongs
-to the legacy sample event, not the new UAT scenarios.
+to the full fixture seed's event, not the UAT scenarios.
 
 ### Showcase accounts
 
@@ -108,7 +78,7 @@ showcase events are listed in that section.
 
 ### Hosted account scope
 
-This table documents the **legacy local seed**. It is not a verified hosted
+This table documents the **full fixture seed** (`db:seed:fixtures`). It is not a verified hosted
 credential inventory. Matching account emails in staging/UAT do not establish
 that these passwords apply there. The name Talga does not establish a target;
 check [environment identity](environments-and-fixtures.md#environment-identity).

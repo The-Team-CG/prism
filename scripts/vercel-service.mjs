@@ -11,9 +11,6 @@ if (!["install", "build", "dev"].includes(mode) || !["api", "client", "event", "
   throw new Error("Usage: node scripts/vercel-service.mjs <install|build|dev> <api|client|event|guest|supplier>");
 }
 
-// Vercel runs every service install in one checkout, and npm ci deletes
-// node_modules first. One full install shared by all services keeps earlier
-// services' dependencies present when Vercel packages their functions.
 if (mode === "install") {
   const lockHash = createHash("sha256").update(readFileSync(path.join(repoRoot, "package-lock.json"))).digest("hex");
   const marker = path.join(repoRoot, "node_modules", ".prism-vercel-install");
@@ -43,8 +40,6 @@ const args = mode === "build"
     ? ["start", "api", "--watch"]
     : ["dev", "--port", process.env.PORT ?? "3000"];
 
-// Only the Services entrypoints enable prefixes; existing standalone deployments
-// and ordinary checkout launchers keep their current URLs and port ownership.
 const child = spawn(process.execPath, [executable, ...args], {
   cwd: mode === "build" ? repoRoot : serviceRoot,
   env: { ...process.env, PRISM_VERCEL_SERVICES: "1" },

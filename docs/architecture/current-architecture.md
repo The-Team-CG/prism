@@ -1,51 +1,16 @@
 ---
 type: "Architecture Reference"
 title: "P.R.I.S.M current architecture"
-description: "Current runtime topology, role-app ownership, shared packages, backend bounded contexts, technical kernel, persistence, and lifecycle boundaries."
-tags: [architecture, current-state, modular-monolith, roles]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [agents, engineers, reviewers]
-scope: "all Prism portals, API, packages, and runtime boundaries"
-last_verified: "2026-10-29 module/kernel tree, composition, inbox query and owner manifest; 2026-11-07 focused exports, portal-query, guest session and canvas context; 2026-11-12 static AI route-policy reconciliation; 2026-11-18 identity-access, composition and shared-UI descriptions checked against the source tree; deployment state not verified"
-sources:
-  - id: agent-rules
-    resource: "AGENTS.md"
-    title: "Prism repository and ownership rules"
-  - id: api-source
-    resource: "apps/api/src"
-    title: "Current API source tree"
-  - id: app-composition
-    resource: "apps/api/src/app.module.ts"
-    title: "Nest application composition"
-  - id: portal-source
-    resource: "apps"
-    title: "Role application source trees"
-  - id: prisma-schema
-    resource: "apps/api/prisma/schema.prisma"
-    title: "Current Prisma schema"
 ---
 # P.R.I.S.M current architecture
 
 This document is the canonical current architecture reference. Read it with
-[`../constitution.md`](../constitution.md) for invariants, the
+[`../../AGENTS.md`](../../AGENTS.md) for invariants, the
 [`../product/actual-system.md`](../product/actual-system.md) for current product
 behavior, and [`../product/future-state.md`](../product/future-state.md) for
 target direction. Accepted architecture decisions are indexed in
 [`decisions/`](decisions/).
-
-## At a glance
-
-- **Purpose:** Describe the implemented application, package, API, and backend context boundaries.
-- **Authority:** Normative current architecture; accepted exceptions require an ADR.
-- **Scope:** Four role apps, shared packages, one NestJS API, Prisma, and local fixture seeding.
-- **Use when:** Locating ownership or deciding where a new route, contract, service, or query belongs.
-- **Change when:** A runtime boundary, bounded-context owner, package contract, or compatibility rule changes.
-- **Verify with:** Repository boundary checks, touched package checks, and API/portal verification.
-
-Individual cross-context seams, including the registered public subpath seams,
-are listed in [context contracts](context-contracts.md).
 
 ## Architecture principles
 
@@ -55,7 +20,7 @@ are listed in [context contracts](context-contracts.md).
 | Role-specific apps | PMCM/coordinator, client, supplier, and guest experiences remain separate apps. |
 | One shared API | `apps/api` remains one NestJS API and one Prisma client. |
 | Scoped contracts first | New role surfaces use scoped APIs and shared types instead of whole-system demo aggregates. |
-| Fixtures are seed-only | No `/api/sample/*` runtime routes or browser-local sample state. Standalone `db:seed` commands insert missing local/UAT fixtures into explicitly selected targets; the legacy full sample seed remains fresh-loopback-only. See [environment/fixture commands](../runbooks/environments-and-fixtures.md). |
+| Fixtures are seed-only | Standalone `db:seed` commands insert missing local/UAT fixtures into explicitly selected targets; the full fixture seed (`db:seed:fixtures`) is fresh-loopback-only. See [environment/fixture commands](../runbooks/environments-and-fixtures.md). |
 | PMCM owns official operations | PMCM owns official floorplans, supplier decisions, billing, compliance overrides, privacy operations, and audit review. |
 | Portals are constrained views | Client, supplier, and guest portals see only role-safe event data. |
 | High-risk dependencies are gated | Real storage, external auth, production notifications, QR/camera, and live AI require explicit approval, tests, and fallback behavior. |
@@ -112,8 +77,7 @@ Portal role apps import `@prism/floorplan-canvas` through their local floorplan 
 
 Floorplan panel context and viewport rules live with the canvas shell UI state,
 so the toolbar can consume them without importing the editor composition.
-Guest access and check-in share `PrismGuestSession` from `@prism/types`; the
-guest portal's storage adapter owns removal of legacy guest names and counts.
+Guest access and check-in share `PrismGuestSession` from `@prism/types`.
 
 ## Portal data access and PMCM dashboard reads
 
@@ -204,8 +168,8 @@ apps/api/src/kernel/
 The kernel owns technical primitives: database access, event-core invariants and
 command execution, verified session/auth primitives, access policy, health,
 the `MAIL_TRANSPORT` port and its transports, shared validation, and transaction
-helpers. `src/fixtures` contains the legacy
-local seed module and the standalone CLI account/scenario catalogs. The legacy
+helpers. `src/fixtures` contains the full fixture
+seed module and the standalone CLI account/scenario catalogs. The full seed
 module composes the database and audit append path; the repeatable CLI uses pg
 directly. Neither is registered as an HTTP module or application runtime path.
 
@@ -266,9 +230,7 @@ Cross-domain references remain scalar IDs and use an owner's public capability
 for writes that need current eligibility. The read-models module composes
 explicitly scoped, read-only projections. Do not introduce a Prisma relation or
 FK between different domains; schema names do not provide database or
-authorization isolation. A database still on the retired pre-baseline ledger is
-adopted only through the backed-up rebuild in the
-[domain schema runbook](../runbooks/database-migrations.md#databases-with-the-retired-ledger).
+authorization isolation.
 
 Supplier withdrawal is a durable asynchronous boundary: `commercial` records the withdrawal and enqueues an `OpsPareDispatch` in the same transaction through the platform-ops dispatch-writer contract. The platform-ops worker claims rows with a lease, runs PARE outside a database transaction, and settles success, bounded retry or terminal failure; the dispatch ID on the approval record makes redelivery after a crash safe.
 

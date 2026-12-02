@@ -27,35 +27,23 @@ const prismaMutationPattern =
 const rawQueryPattern = /\.\$queryRaw(?:Unsafe)?\b/;
 const aiProviderSdkImportPattern =
   /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)["'](?:@anthropic-ai\/sdk(?:\/[^"']*)?|@openrouter\/[^"']+|openai(?:\/[^"']*)?|@google\/generative-ai(?:\/[^"']*)?|@google-cloud\/vertexai(?:\/[^"']*)?|@aws-sdk\/client-bedrock-runtime(?:\/[^"']*)?|@ai-sdk\/[^"']+|ai(?:\/[^"']*)?)["']/;
-// The event portal reaches the API through @prism/api-client. These are the only files that may build a request by hand.
 const eventPortalSourcePattern = /^apps\/event\/src\/.*\.tsx?$/;
 const testFilePattern = /\.test\.tsx?$/;
 const handBuiltApiPathPattern = /["'`]\/api\/[A-Za-z]/;
 const eventApiRequestUsePattern = /eventApiRequest/;
-/** The conforme PDF download returns a file, which the JSON transport cannot read. */
 const handBuiltApiPathExceptionPattern = /^apps\/event\/src\/features\/conforme\/signing\/data\/pmcm-conforme-repository\.ts$/;
-/** Logout overrides the 401 handling for one call; the floorplan template store takes an injected request function; the helper itself lives in lib. */
 const eventApiRequestExceptionPattern =
   /^apps\/event\/src\/(?:lib\/prism-api\.ts|features\/event-dashboard\/shell\/data\/session-commands\.ts|features\/floorplan\/editor\/data\/templates-repository\.ts)$/;
-// The client app reaches the API the same way. Its helper adds the /api prefix itself, so a literal /api/ in a path is a bug.
 const clientPortalSourcePattern = /^apps\/client\/src\/.*\.tsx?$/;
 const clientApiRequestUsePattern = /clientApiRequest/;
-/** Logout overrides the 401 handling for one call; the floorplan template store takes an injected request function; the helper itself lives in lib. */
 const clientApiRequestExceptionPattern =
   /^apps\/client\/src\/(?:lib\/prism-api\.ts|features\/client-dashboard\/workspace\/data\/client-dashboard-repository\.ts|features\/floorplan\/editor\/data\/templates-repository\.ts)$/;
-// The supplier and guest apps have no exceptions: no hand-written /api/ path and no direct fetch of the API.
 const supplierGuestSourcePattern = /^apps\/(?:supplier|guest)\/src\/.*\.tsx?$/;
 const directFetchPattern = /\b(?:await|return)\s+fetch\s*\(|=\s*fetch\s*\(/;
 const aiProviderImportExceptionPattern =
   /^apps\/api\/src\/modules\/platform-ops\/infrastructure\/ai-governance\//;
 
-/** The coordinator portal: its route group and its own feature folder. */
 const coordinatorPortalPattern = /^apps\/event\/src\/(?:app\/\(coordinator\)\/|features\/coordinators\/).*\.tsx?$/;
-/**
- * What coordinator code may import from the rest of the event app: the event-day features coordinators share with
- * PMCM, their own account and notices, messages, and the shared kit. Every other feature, including any new one, is
- * PMCM's and stays out of the coordinator portal.
- */
 const coordinatorSharedFeatures = new Set([
   "coordinators", "live-ops", "event-games", "registration", "account", "account-notifications", "ai-advisory", "pmcm-kit",
   "event-dashboard/messages", "event-dashboard/shell/views/event-portal-query-provider",
@@ -92,7 +80,6 @@ function hasPrivateCrossContextImport(normalized, source) {
   return false;
 }
 
-/** The phone bar's More menu is navigation, not an overlay, and keeps its own sheet. */
 const overlayPrimitiveExceptions = new Set(["packages/ui/src/shell/phone-bar.tsx"]);
 const overlayPrimitiveImport = /from\s+["'](?:@prism\/ui\/components\/(?:dialog|sheet)|(?:\.\.?\/)+components\/ui\/(?:dialog|sheet))["']/;
 
@@ -250,7 +237,6 @@ export const boundaryRules = [
     name: "read models must not mutate Prisma state",
     filePattern: readModelsPattern,
     check(normalized, source) {
-      // Database behavior tests seed their own rows; the rule protects production read-model code.
       if (/\.test\.ts$/.test(normalized)) return false;
       return prismaMutationPattern.test(source);
     },

@@ -9,19 +9,15 @@ import { GAME_INPUT, GAME_PANEL, gameDataOf, type GameControlProps } from "./gam
 
 const INPUT_CLASS = `min-h-14 text-xl ${GAME_INPUT}`;
 
-/** A single typed answer: the shared form behind Word Scramble, both picture games and Family Feud. */
 export function TypedAnswerForm({ label, submitLabel, canSubmit, busy, onAnswer, sentAnswer, value, onValue, after }: {
   label: string;
   submitLabel: string;
   canSubmit: boolean;
   busy: boolean;
   onAnswer: (answer: string) => void;
-  /** What this guest already sent, once the server shares it back. */
   sentAnswer?: string;
-  /** Controlled answer, for a game that also fills it by tapping. */
   value?: string;
   onValue?: (value: string) => void;
-  /** Shown between the box and the button, such as letter tiles. */
   after?: ReactNode;
 }) {
   const [own, setOwn] = useState("");
@@ -32,7 +28,6 @@ export function TypedAnswerForm({ label, submitLabel, canSubmit, busy, onAnswer,
     if (canSubmit && !busy && answer.trim()) onAnswer(answer.trim());
   }
   if (sentAnswer) return <p className="rounded-2xl bg-muted px-4 py-3 text-center text-base">You answered <strong>{sentAnswer}</strong></p>;
-  // Once answers close, an empty box that cannot be used only adds noise.
   if (!canSubmit && !busy) return null;
   return (
     <form className="grid gap-4" onSubmit={submit}>
@@ -50,10 +45,6 @@ function sender(onSubmit: GameControlProps["onSubmit"], build: (answer: string) 
   return (answer: string) => { void onSubmit(build(answer)); };
 }
 
-/**
- * The scrambled letters as chunky tiles: tapping one adds it to the answer and dims it, Clear starts over. Typing
- * still works, and a typed answer dims the letters it uses.
- */
 function LetterTiles({ letters, answer, disabled, onTap, onClear }: { letters: string[]; answer: string; disabled: boolean; onTap: (letter: string) => void; onClear: () => void }) {
   const left = [...answer.toUpperCase()];
   const used = letters.map((letter) => {
@@ -90,7 +81,6 @@ function LetterTiles({ letters, answer, disabled, onTap, onClear }: { letters: s
   );
 }
 
-/** The letters of the scrambled word, from the prompt the server sends; spaces and punctuation stay out. */
 function scrambledLetters(prompt: string | null): string[] {
   return [...(prompt ?? "").toUpperCase()].filter((char) => /\p{L}|\p{N}/u.test(char));
 }
@@ -112,7 +102,6 @@ export function WordScrambleControls({ state, roundKey, canSubmit, busy, onSubmi
   );
 }
 
-/** The picture uncovers left to right, one stage at a time; the stage track shows how much is left to see. */
 function PictureReveal({ mediaUrl, mediaError, stage, totalStages, label }: {
   mediaUrl: string | null; mediaError: string | null; stage: number; totalStages: number; label: string;
 }) {
@@ -173,7 +162,6 @@ export function PictureSoloControls({ state, roundKey, canSubmit, busy, onSubmit
 type DifferenceMark = { x: number; y: number };
 
 function pointerMark(event: MouseEvent<HTMLButtonElement>): DifferenceMark | null {
-  // A keyboard "click" has no pointer position; keyboard players use the position form instead.
   if (event.detail === 0) return null;
   const bounds = event.currentTarget.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return null;

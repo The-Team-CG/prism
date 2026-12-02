@@ -54,7 +54,6 @@ export async function main(args = process.argv.slice(2)) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch(error => {
-    // PostgreSQL errors may contain row/password/token values; print only a diagnostic code.
     console.error(error.code ? `Seed failed (${error.code}); check database schema, privileges, and fixture constraints.` : error.message);
     process.exitCode = 1;
   });

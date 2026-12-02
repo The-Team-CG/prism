@@ -12,10 +12,6 @@ import { useEventGameLobbyViewModel } from "../view-models/use-event-game-lobby-
 
 type LobbyViewModel = ReturnType<typeof useEventGameLobbyViewModel>;
 
-/**
- * The event's games: a tile for each game to play on your own, the first Play filled, and the host's game by PIN in an
- * ink panel beside them. Inside the guest pass it sits under the Games tab; opened from a shared link it stands alone.
- */
 export function EventGameLobbyView({ eventSlug }: { eventSlug: string }) {
   const vm = useEventGameLobbyViewModel(eventSlug);
   const tabs = useGuestTabs("games");
@@ -29,7 +25,6 @@ export function EventGameLobbyView({ eventSlug }: { eventSlug: string }) {
       lead={
         <div className="grid gap-3 sm:flex sm:items-end">
           <div className="grid min-w-0 flex-1 gap-1">
-            {/* The host's two brand colours as flat segments: host branding, set by PMCM for this lobby. */}
             <div className="mb-2 flex h-1 w-16 overflow-hidden rounded-sm" aria-hidden="true">
               <span className="flex-1" style={{ backgroundColor: lobby?.branding.primaryColor ?? "var(--primary)" }} />
               <span className="flex-1" style={{ backgroundColor: lobby?.branding.secondaryColor ?? "var(--primary)" }} />
@@ -83,7 +78,6 @@ function LobbyGames({ vm }: { vm: LobbyViewModel }) {
   );
 }
 
-/** The game name, said once as a chip, with what it means and a way to forget it on this phone. */
 export function GameIdentityHelp({ alias, onLeave, onInk = false }: { alias?: string | null; onLeave?: () => void; onInk?: boolean }) {
   return (
     <details className="group relative text-sm">

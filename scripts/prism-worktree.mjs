@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-/**
- * Create, prepare, and tear down linked git worktrees for parallel P.R.I.S.M work.
- *
- * Two hazards this exists to remove:
- *  - a fresh worktree inherits the canonical ports, so starting it kills the
- *    primary checkout's dev servers. Setup writes the worktree's derived ports
- *    into its own env files instead.
- *  - `node_modules` in a worktree is a tree of junctions pointing at the primary
- *    checkout. A naive recursive delete can follow them and destroy the real
- *    dependency tree, so removal unlinks every reparse point first.
- */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +15,6 @@ import {
 
 export const WORKTREES_DIRNAME = ".worktrees";
 
-/** Refuses any path that is not a direct child of <repoRoot>/.worktrees. */
 export function assertInsideWorktrees(repoRoot, target) {
   const root = path.resolve(repoRoot, WORKTREES_DIRNAME);
   const resolved = path.resolve(target);
@@ -79,7 +67,6 @@ export function assertInsideWorktrees(repoRoot, target) {
   return resolved;
 }
 
-/** Replaces existing KEY= lines and appends the rest, preserving unrelated content. */
 export function upsertEnvLines(content, entries) {
   let lines = String(content ?? "").replace(/\r\n?/g, "\n").split("\n");
   while (lines.length > 0 && lines.at(-1) === "") lines.pop();
@@ -101,7 +88,6 @@ export function upsertEnvLines(content, entries) {
   return `${lines.join("\n").replace(/\n+$/, "")}\n`;
 }
 
-/** Describes the env edits a worktree needs so its stack does not collide. */
 export function planEnvFiles(ports) {
   const plan = [{ file: path.join("apps", "api", ".env"), entries: { PORT: ports.api, CORS_ORIGIN: corsOriginFor(ports) } }];
   const portalUrls = portalUrlsFor(ports);
@@ -149,7 +135,6 @@ export function prepareWorktree({ worktreeRoot, primaryRoot, ports, copyLocalEnv
   return written;
 }
 
-/** Junction/symlink directories under root, deepest first so parents unlink cleanly. */
 export function collectLinkedDirectories(root) {
   const found = [];
   const worktreeReal = fs.realpathSync.native(root);
@@ -179,7 +164,6 @@ export function collectLinkedDirectories(root) {
         try {
           if (isInside(entryPath)) walk(entryPath);
         } catch {
-          // A disappearing or inaccessible reparse point is skipped safely.
         }
       }
     }

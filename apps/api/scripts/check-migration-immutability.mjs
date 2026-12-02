@@ -8,13 +8,8 @@ const REPO_ROOT = resolve(API_ROOT, '..', '..');
 const MIGRATIONS_DIR = 'apps/api/prisma/migrations/';
 const EXCEPTIONS_PATH = join(API_ROOT, 'prisma', 'migration-immutability-exceptions.json');
 
-/** A migration that reached the base branch may already be applied somewhere; changing its bytes breaks that database's ledger. */
 const normalizeLineEndings = (text) => text.replace(/\r\n/g, '\n');
 
-/**
- * `changes` are `git diff --name-status` rows against the base branch. Only files of migrations that already
- * exist there can violate the rule: a new migration is free to change until it is merged.
- */
 export function findMutatedMigrations({ changes, readBase, readHead, exceptions = [] }) {
   const allowed = new Map(exceptions.map((entry) => [entry.migration, entry.reason]));
   const violations = [];

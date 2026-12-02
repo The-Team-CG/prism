@@ -699,11 +699,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     const validatedSnapshot = prismFloorPlanSnapshotSchema.safeParse(snapshot);
     if (validatedSnapshot.success) return validatedSnapshot.data;
 
-    // Compatibility recovery for drafts created before persisted snapshots were added. Only
-    // official lifecycle states may use the current plan as a legacy snapshot; preference and
-    // work-in-progress drafts must continue to return not found rather than exposing their plan
-    // through this official-snapshot endpoint. New submissions/approvals always persist a
-    // snapshot, so this branch disappears as legacy rows are rewritten by normal workflow moves.
     const canRecoverSubmitted = type === 'submitted' && (draft.status === 'in_review' || draft.status === 'approved');
     const canRecoverApproved = type === 'approved' && draft.status === 'approved';
     if (canRecoverSubmitted || canRecoverApproved) {

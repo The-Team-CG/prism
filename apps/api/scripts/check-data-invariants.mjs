@@ -245,7 +245,6 @@ async function executeReadOnlyQuery(pool, declaration) {
     try {
       await client.query('ROLLBACK');
     } catch {
-      // Preserve the original query error; the connection is released below.
     }
     throw error;
   } finally {
@@ -323,7 +322,6 @@ function parseArguments(argv) {
   return {
     dryRun: argv.includes('--dry-run'),
     json: argv.includes('--json'),
-    // The seven-schema layout is current; --pre-cutover renders the legacy namespaces for an unmigrated copy.
     final: !argv.includes('--pre-cutover'),
   };
 }

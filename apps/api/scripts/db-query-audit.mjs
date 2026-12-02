@@ -22,7 +22,6 @@ const callbackIterationMethods = new Set([
 ]);
 const prismaRootNames = new Set(['prisma', 'tx', 'db', 'database', 'client', 'transaction']);
 const sourceCommentCache = new WeakMap();
-// A larger global read needs an explicit reason instead of masquerading as pagination.
 const MAX_AUDIT_TAKE = 1000;
 
 function collectTypeScriptFiles(dir) {
@@ -841,7 +840,6 @@ function bindingNameContains(bindingName, expectedName) {
 }
 
 function findUniqueConstInitializer(name, sourceFile) {
-  // Duplicate value bindings make file-wide constant resolution ambiguous, so fail closed.
   const bindings = [];
   const constInitializers = [];
   const visit = (node) => {

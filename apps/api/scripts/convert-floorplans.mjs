@@ -1,9 +1,3 @@
-// One-off conversion of legacy floor plans into Pascal scenes, run before the drop-legacy-columns migration:
-//   npm --workspace prism-api run db:convert:floorplans -- --dry-run
-//   npm --workspace prism-api run db:convert:floorplans
-//
-// Idempotent: a plan, snapshot or draft column that already has a scene is skipped, so a re-run writes nothing new.
-// The rules live in floorplan-conversion.mjs. Each unit (a floor plan) commits in its own transaction.
 
 import path from 'node:path';
 import process from 'node:process';
@@ -18,7 +12,6 @@ function parseArguments(argv) {
   return { dryRun: argv.includes('--dry-run') };
 }
 
-/** Reads every row the conversion needs, each query on its own pooled connection. */
 async function loadRows(pool) {
   const [plans, objectRows, drafts, versions, templates, roster, annotations, decisions] = await Promise.all([
     pool.query('select id, name, width, height, objects, guests, scene from floorplan.floor_plans'),
@@ -67,7 +60,6 @@ export async function convertFloorplans({ dryRun, connectionString, ssl }) {
       }
       const committed = await applyFloorplanConversion(client, statements);
       console.log(`Committed ${committed} transaction(s).`);
-      // The rest is written; a skipped row still needs fixing before the legacy columns can be dropped.
       if (report.skipped.length > 0) process.exitCode = 1;
       return report;
     } finally {
@@ -79,7 +71,6 @@ export async function convertFloorplans({ dryRun, connectionString, ssl }) {
 }
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
-// run-with-env.mjs imports this file with a relative argv[1], so resolve before comparing.
 if (process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH) {
   try {
     const { dryRun } = parseArguments(process.argv.slice(2));

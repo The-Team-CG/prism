@@ -11,7 +11,6 @@ import { prismRequest } from "../http";
 import type { EventOpsClient, EventOpsClientOptions } from "./contracts";
 import { withBase } from "./shared";
 
-/** Paging and search for the conversation lists; every field is optional and the API applies its defaults. */
 type ThreadPageRequest = Partial<CommunicationInboxQuery>;
 
 function pagePath(path: string, query: ThreadPageRequest = {}, eventId?: string) {

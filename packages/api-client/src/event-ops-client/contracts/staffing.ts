@@ -15,7 +15,6 @@ import type {
   ReplaceCoordinatorAssignmentInput,
 } from "@prism/types";
 
-/** PMCM coordinator staffing: assignments, availability, suggestions and coverage. */
 export interface EventOpsStaffingContract {
   staffing: {
     reliabilityHistory(coordinatorId: string): Promise<PrismCoordinatorReliabilityHistoryEntry[]>;
@@ -25,7 +24,6 @@ export interface EventOpsStaffingContract {
       assignmentId: string,
       input: ReplaceCoordinatorAssignmentInput,
     ): Promise<{ replacedAssignment: PrismCoordinatorAssignment; replacementAssignment: PrismCoordinatorAssignment }>;
-    /** PMCM moves an assignment to another catalog role the coordinator is tagged for. */
     changeRole(eventId: string, assignmentId: string, input: ChangeCoordinatorAssignmentRoleInput): Promise<PrismCoordinatorAssignment>;
     suggestions(eventId: string, input: CoordinatorSuggestionsQueryInput): Promise<PrismCoordinatorSuggestion[]>;
     poolAvailability(eventId: string): Promise<PrismCoordinatorPoolAvailability>;

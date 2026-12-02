@@ -14,17 +14,6 @@ export class OpsSupplierWorkspaceReadsController {
     private readonly eventAccessPolicyService: EventAccessPolicyService,
   ) {}
 
-  /**
-   * PA-284: identity comes from the verified session, never from the request.
-   *
-   * These endpoints previously accepted `?actorRole=supplier&actorEmail=...` and fed
-   * it straight to resolveActor, so any unauthenticated caller could name themselves
-   * a supplier and read a supplier workspace. The query parameters are gone entirely;
-   * resolveActor is now called with an empty input plus the verified actor.
-   *
-   * PmcmAdmin is allowed alongside Supplier because PMCM staff legitimately inspect
-   * supplier readiness from the event command portal.
-   */
   @Get('workspace')
   @UseGuards(EventSessionGuard)
   async getSupplierWorkspace(@VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {

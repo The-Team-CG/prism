@@ -1,5 +1,3 @@
-// Static "is this API capability reachable from a portal" checks. Portals call the API through @prism/api-client, so a
-// route usually appears only inside the client library; a portal reaches it by calling the client method that wraps it.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,10 +26,6 @@ const filesOf = (dir) => {
   return corpus.get(dir);
 };
 
-/**
- * Each client-library method with its group and the code that implements it: group "lifecycle", name
- * "recordActualEnd" for `lifecycle: { recordActualEnd: (eventId, …) => prismRequest(…) }`.
- */
 let methods;
 function clientMethods() {
   if (methods) return methods;
@@ -50,17 +44,10 @@ function clientMethods() {
   return methods;
 }
 
-/** "group.method" for each client-library method whose implementation matches the route pattern. */
 export function clientMethodsFor(route) {
   return [...new Set(clientMethods().filter((method) => route.test(method.body)).map((method) => `${method.group}.${method.name}`))];
 }
 
-/**
- * Files in a portal that reach the route: either they spell the route themselves (older direct calls) or they call
- * a client-library method that does. A call through the client reads "<group>.<method>(" (eventApi.lifecycle
- * .recordActualEnd(…)), so a common method name such as replace or logs counts only on its own group, never on an
- * unrelated string or array method.
- */
 export function portalCallers(app, route) {
   const names = clientMethodsFor(route).map((name) => name.replace(".", "\\s*\\.\\s*"));
   const call = names.length ? new RegExp(`\\b(?:${names.join("|")})\\(`) : null;

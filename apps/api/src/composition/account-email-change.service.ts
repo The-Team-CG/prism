@@ -8,11 +8,6 @@ import { COMMERCIAL_ACCOUNT_EMAIL_RELINKER } from '@prism/contexts/commercial';
 import { OPERATIONS_ACCOUNT_EMAIL_RELINKER } from '@prism/contexts/operations';
 import { PLATFORM_ACCOUNT_EMAIL_RELINKER } from '@prism/contexts/platform-ops';
 
-/**
- * Opening the link sent to a new sign-in email. In one transaction the account switches address (every session ends)
- * and each context moves its own copy of the address, so a client keeps their events, a supplier their record, and
- * notifications go to the new address. Any failure leaves everything at the old address.
- */
 @Injectable()
 export class AccountEmailChangeService {
   private readonly relinkers: AccountEmailRelinker[];
@@ -36,7 +31,6 @@ export class AccountEmailChangeService {
       }
       return claimed;
     });
-    // Outside the transaction, so cancelling the request for an address that is now taken is kept.
     if (claim.status === 'taken') throw new ConflictException('That email now belongs to another account, so nothing changed. Message PMCM for help.');
     return { email: claim.newEmail };
   }

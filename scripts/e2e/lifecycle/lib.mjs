@@ -1,5 +1,3 @@
-// Shared helpers for the lifecycle e2e runner. Talks only to the public HTTP API, so the same
-// journey runs only against the isolated local API/database accepted by the runner guard.
 import { createHmac, randomInt } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -15,12 +13,8 @@ export const cfg = {
   },
 };
 
-// Public routes are rate limited per client address. With PRISM_TRUST_PROXY=true the API reads X-Forwarded-For, so
-// each request presents its own address (as real users behind the proxy do) and parallel runners do not throttle
-// each other. Pass { sameIp: true } to test the limiter itself. Ignored by APIs that do not trust the proxy.
 const randomIp = () => `10.${randomInt(1, 251)}.${randomInt(1, 251)}.${randomInt(1, 251)}`;
 
-/** Requests the API aborted with a database error and that the harness retried. Reported, never hidden. */
 export const conflicts = [];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -51,7 +45,6 @@ async function httpOnce(method, path, { token, body, headers = {}, raw = false, 
 
 export const msg = (r) => (r.body && typeof r.body === "object" ? r.body.message ?? JSON.stringify(r.body) : String(r.body)).toString().slice(0, 220);
 
-// --- TOTP (RFC 6238, SHA-1, 30 s, 6 digits) --------------------------------------------------------
 function base32(input) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0, value = 0;
@@ -75,7 +68,6 @@ export function totp(secret, offset = 0) {
 const secrets = () => (cfg.secretsFile && existsSync(cfg.secretsFile) ? JSON.parse(readFileSync(cfg.secretsFile, "utf8")) : {});
 const saveSecret = (email, secret) => { if (cfg.secretsFile) writeFileSync(cfg.secretsFile, JSON.stringify({ ...secrets(), [email]: secret })); };
 
-/** Signs in, completing 2FA setup or a 2FA challenge when the account requires it. Returns { token, user } or { error }. */
 async function signIn(email, password) {
   let r = await http("POST", "/auth/login", { body: { email, password } });
   if (r.status !== 200) return { error: `login ${r.status}: ${msg(r)}` };
@@ -90,7 +82,6 @@ async function signIn(email, password) {
   if (r.body.kind === "two_factor_required" || r.body.kind === "two_factor_challenge") {
     const secret = secrets()[email];
     if (!secret) return { error: "account needs a 2FA code and no secret is stored (set E2E_SECRETS_FILE)" };
-    // A code works once, so a parallel run that used this window's code makes the API refuse ours: try the next windows.
     let verify;
     for (const offset of [0, 1, 2, 3]) {
       if (offset > 1) await sleep(30_000);
@@ -115,7 +106,6 @@ export async function login(email, password) {
   return result;
 }
 
-// --- Emailed links, read from the API log (PRISM_MAIL_TRANSPORT=log) -----------------------------
 export function mailsTo(email, since = 0) {
   if (!cfg.apiLog || !existsSync(cfg.apiLog)) return [];
   const text = readFileSync(cfg.apiLog, "utf8").replace(/\u001b\[[0-9;]*m/g, "");
@@ -123,7 +113,6 @@ export function mailsTo(email, since = 0) {
   return parts.filter((p) => p.startsWith(`Mail to ${email}`));
 }
 export const mailCount = () => (cfg.apiLog && existsSync(cfg.apiLog) ? (readFileSync(cfg.apiLog, "utf8").match(/Mail to /g) ?? []).length : 0);
-/** Wait for the asynchronous outbox worker, without retrying any failed business command. */
 export async function waitForMail(email, predicate, timeoutMs = 45000) {
   const deadline = Date.now() + timeoutMs;
   do {
@@ -140,15 +129,10 @@ export function tokenFromMail(mail) {
   return m ? decodeURIComponent(m[1]) : "";
 }
 
-// --- Step recording -----------------------------------------------------------------------------
 export const results = [];
 let phase = "";
 export const startPhase = (name) => { phase = name; console.log(`\n== ${name}`); };
 
-/**
- * Runs one step. `fn` returns a string (pass detail), or throws. Use `blocked(reason)` when an earlier step
- * left nothing to work with, and `gap(reason)` when the product itself cannot do the step yet.
- */
 export class Blocked extends Error {}
 export class Gap extends Error {}
 export class Review extends Error {}
@@ -172,7 +156,6 @@ export async function step(name, fn) {
   return status === "PASS";
 }
 
-/** Asserts inside a step; the message becomes the failure detail. */
 export function expect(condition, message) { if (!condition) throw new Error(message); }
 export function expectStatus(r, ...ok) { if (!ok.includes(r.status)) throw new Error(`${r.status}: ${msg(r)}`); return r.body; }
 

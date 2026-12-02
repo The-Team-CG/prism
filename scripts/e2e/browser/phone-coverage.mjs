@@ -8,7 +8,6 @@ export function phoneOverflowReport(path, scrollWidth, viewportWidth, culprits =
   return { path, scrollWidth, viewportWidth, overflow: scrollWidth - viewportWidth, culprits };
 }
 
-/** BROWSER_PHONE_WIDTH narrows the mobile project to another phone width; the shell keeps the phone bar below 768px. */
 export function phoneViewport(value) {
   if (!value) return null;
   const width = Number(value);

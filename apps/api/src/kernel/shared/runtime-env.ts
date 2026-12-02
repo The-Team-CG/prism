@@ -12,14 +12,6 @@ import { viberConfigProblems } from './viber-config';
 import { canvaConfigProblems } from './canva-config';
 import { portalUrlProblems } from './portal-urls';
 
-/**
- * prism-api process configuration. App-internal runtime config, not a shared
- * contract, so it stays in the API kernel instead of `@prism/types`.
- *
- * Only `NODE_ENV=test` may start without a database URL, session secret or session TTL;
- * every other environment fails during bootstrap with the full list of
- * problems instead of failing later on the first request.
- */
 const optionalText = z.string().trim().optional();
 
 const runtimeEnvSchema = z
@@ -102,7 +94,6 @@ function addMailAndPortalIssues(env: RuntimeEnv, context: z.RefinementCtx) {
   }
 }
 
-/** `ConfigModule.forRoot({ validate })` hook: returns the env unchanged or throws a readable startup error. */
 export function validateRuntimeEnv(env: Record<string, unknown>): Record<string, unknown> {
   const result = runtimeEnvSchema.safeParse(env);
   if (result.success) return env;

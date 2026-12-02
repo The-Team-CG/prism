@@ -5,7 +5,6 @@ export interface FinancialInputs {
   estimate: { status: string; totalAmount: number; lines: Array<{ category: string; totalAmount: number }> } | null;
   /** Active (not superseded) payment milestones. */
   milestones: Array<{ amount: number; creditApplied: number; remainingBalance: number; dueDate: Date }>;
-  /** Net amount applied to this event's milestones, per receipt (reversals netted out). A record with no receipt is legacy. */
   appliedByReceipt: Array<{ receiptId: string | null; amount: number }>;
   /** Status of each receipt named above. A receipt missing here is treated as not verified. */
   receiptStatus: Map<string, string>;

@@ -82,7 +82,6 @@ export type RecordEventDecisionInput = z.infer<typeof recordEventDecisionSchema>
 export const INQUIRY_CLIENT_CATEGORIES = ["Corporate", "Government", "Individual", "Organization"] as const;
 export type InquiryClientCategory = (typeof INQUIRY_CLIENT_CATEGORIES)[number];
 
-/** Only current categories are accepted on write. School/Other are historical values and are rejected. Legacy "Private" rows were rewritten to "Individual" by migration. */
 export const inquiryClientCategorySchema = z
   .string()
   .trim()

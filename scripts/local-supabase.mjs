@@ -11,11 +11,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const excludedServices = 'gotrue,realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,studio,postgres-meta,kong,postgrest';
 export const LOCAL_STORAGE_BUCKET = 'prism-documents';
 
-/**
- * The API talks to Postgres directly, so by default only the database runs; Studio, pg-meta, the Kong gateway and
- * PostgREST cost about 0.6 GB in the Docker VM. PRISM_LOCAL_SUPABASE_STORAGE=1 adds the Storage service behind the
- * gateway, so the API uses the same storage adapter as production. PRISM_LOCAL_SUPABASE_STUDIO=1 adds Studio.
- */
 export function excludedServicesFor({ storage = false, studio = false } = {}) {
   const started = new Set([
     ...(storage ? ['storage-api', 'kong', 'postgrest'] : []),
@@ -51,7 +46,6 @@ function cli(args, capture = false) {
   return result.stdout;
 }
 
-/** Auth is disabled locally, so recent CLI versions omit this key from status output. */
 export function localStorageServiceRoleKey(projectId, inspect = spawnSync) {
   const result = inspect('docker', ['inspect', '--format', '{{json .Config.Env}}', `supabase_storage_${projectId}`], {
     encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
@@ -69,7 +63,6 @@ export function developmentEnv(url, project, ports, sessionSecret, { storage, ma
   const parsed = new URL(url);
   const env = {
     DATABASE_URL: parsed.href,
-    // Empty compatibility names prevent dotenv or inherited shell config from restoring hosted values.
     SUPABASE_DB_URL: '', PRISMA_DATABASE_URL: '', DIRECT_URL: '', SHADOW_DATABASE_URL: '',
     PRISM_LOCAL_DEV: '1', PRISM_LOCAL_DATABASE_HOST: parsed.hostname, PRISM_LOCAL_DATABASE_PORT: String(project.dbPort),
     DB_SSL: 'false', DB_SSL_CA_FILE: '', ALLOW_POOLER_FOR_PRISMA: '', NODE_ENV: 'development',
@@ -78,10 +71,8 @@ export function developmentEnv(url, project, ports, sessionSecret, { storage, ma
     NEXT_PUBLIC_API_URL: apiUrlFor(ports),
     NEXT_PUBLIC_CLIENT_ORIGIN: `http://${publicHostFor()}:${ports.client}`,
     ...portalUrlsFor(ports),
-    // Local mail is written to the API log instead of sent. Production rejects this transport.
     PRISM_MAIL_TRANSPORT: mailpit ? 'mailpit' : 'log',
     PRISM_MAILPIT_URL: mailpit || '',
-    // The API links to these portals only; guests sign in with event codes and have no API link.
     ...Object.fromEntries(['client', 'supplier', 'event'].map((app) => [`PRISM_${app.toUpperCase()}_PORTAL_URL`, `http://localhost:${ports[app]}`])),
     PRISM_SESSION_SECRET: sessionSecret, PRISM_SESSION_TTL_SECONDS: '28800', PRISM_TRUST_PROXY: 'false', PARE_MODE: 'mock',
     PRISM_DISABLE_CONFORME_REMINDER_JOB: '1',
@@ -96,7 +87,6 @@ export function developmentEnv(url, project, ports, sessionSecret, { storage, ma
   return env;
 }
 
-/** Creates the private bucket the storage adapter writes to; an existing bucket is fine. */
 async function ensureStorageBucket({ url, serviceRoleKey }) {
   const response = await fetch(`${url}/storage/v1/bucket`, {
     method: 'POST',
@@ -118,7 +108,6 @@ export async function runLocalSupabase(command = 'start') {
     resolveDatabaseUrl(process.env, 'migration');
     return;
   }
-  // Ignore user port overrides for infrastructure: use the persisted checkout slot.
   const checkout = resolveLivePortSet({ env: {}, cwd: root });
   const appPorts = resolveLivePortSet({ cwd: root }).ports;
   const migrations = readdirSync(join(root, 'apps/api/prisma/migrations'), { withFileTypes: true })
@@ -137,7 +126,6 @@ export async function runLocalSupabase(command = 'start') {
   const previousId = previous.match(/^project_id = "([^"]+)"/m)?.[1];
   if (previousId && previousId !== project.id) {
     if (command !== 'start') throw new Error('Migration baseline changed. Run db:local:start to select its isolated database.');
-    // Preserve the retired history's data as a CLI backup; never reset or adopt it.
     cli(['stop', '--workdir', workdir]);
   }
   mkdirSync(dirname(configPath), { recursive: true });

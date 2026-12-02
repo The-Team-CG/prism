@@ -5,7 +5,6 @@ import { removeStaleShowcaseFiles, runShowcase } from '../src/fixtures/showcase/
 import { inspectMigrationHistory } from './db-migration-history.mjs';
 
 export const portalRows = JSON.parse(readFileSync(new URL('../src/fixtures/portal-uat.json', import.meta.url), 'utf8'));
-/** Scenario profiles seeded on top of the accounts profile. */
 const SCENARIO_ROWS = { 'portal-uat': portalRows, history: historyRows };
 const quote = value => `"${value}"`;
 
@@ -35,13 +34,11 @@ export async function seedProfile(client, { profile, anchor, scenarioDate, mode 
   try {
     await client.query("SET LOCAL statement_timeout = '30s'");
     await client.query("SET LOCAL lock_timeout = '5s'");
-    // Prisma's timestamp-without-time-zone columns store UTC wall-clock values.
     await client.query("SET LOCAL TIME ZONE 'UTC'");
     if (!readOnly) await client.query("SELECT pg_advisory_xact_lock(hashtext('prism-cli-fixtures-v1'))");
     const history = await inspectMigrationHistory(client);
     if (history.issues.length) throw new Error('Migration history needs review. Run db:doctor -- --mode=runtime --migration-history before seeding.');
     if (profile === 'showcase') {
-      // The showcase brings its own accounts and refreshes its records; it does not need the fixture accounts.
       const result = await runShowcase(client, { scenarioDate, anchor, mode, passwordFor, storage });
       await client.query('COMMIT');
       return removeStaleShowcaseFiles(storage, result);
@@ -53,7 +50,6 @@ export async function seedProfile(client, { profile, anchor, scenarioDate, mode 
     }
     const inspected = profile === 'accounts' ? accounts : await inspectRows(client, SCENARIO_ROWS[profile], anchor);
     const missing = inspected.filter(item => !item.present);
-    // Resolve every required password before the first write. Existing users are never updated.
     const passwords = new Map(await Promise.all(missing.filter(item => item.row.passwordKey).map(async item => [item.key, readOnly ? '' : await passwordFor(item.row.passwordKey)])));
     let inserted = 0;
     if (!readOnly) {

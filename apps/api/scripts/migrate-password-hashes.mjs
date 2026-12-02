@@ -1,16 +1,3 @@
-// One-off rewrite of operator password values into the single current hash format
-// (see src/modules/identity-access/application/auth/password-hash.cjs).
-//
-// Run once before deploying the API that verifies only this format:
-//   npm --workspace prism-api run db:migrate:password-hashes -- --dry-run
-//   npm --workspace prism-api run db:migrate:password-hashes
-//
-// - Node-default scrypt hashes (N=16384, r=8, p=1) are rewritten with those explicit parameters.
-//   Their salt and derived key are unchanged, so no password is re-derived here.
-// - Plaintext values are hashed with the current parameters.
-// - Values already in the current format are skipped, so re-running is a no-op.
-// - Any value that starts with "scrypt$" but matches neither format aborts the run with no writes.
-// Only counts are printed; no password value is ever logged.
 
 import path from 'node:path';
 import process from 'node:process';
@@ -78,7 +65,6 @@ export async function migratePasswordHashes({ dryRun, connectionString, ssl }) {
       await client.query('begin');
       for (const row of pending) {
         const next = await rewritePasswordValue(row.password, row.kind);
-        // Compare-and-set on the value read above, so a concurrent password change aborts the run.
         const result = await client.query(
           'update identity_access.users set password = $1 where id = $2 and password = $3',
           [next, row.id, row.password],
@@ -100,7 +86,6 @@ export async function migratePasswordHashes({ dryRun, connectionString, ssl }) {
 }
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
-// run-with-env.mjs imports this file with a relative argv[1], so resolve before comparing.
 if (process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH) {
   try {
     const { dryRun } = parseArguments(process.argv.slice(2));

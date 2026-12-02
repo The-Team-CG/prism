@@ -7,10 +7,6 @@ const eventAccessPolicyProvider = {
   useExisting: EventAccessPolicyService,
 };
 
-/**
- * Owned tables: none.
- * Read-only: none.
- */
 @Module({
   providers: [EventAccessPolicyService, eventAccessPolicyProvider],
   exports: [EventAccessPolicyService, eventAccessPolicyProvider],

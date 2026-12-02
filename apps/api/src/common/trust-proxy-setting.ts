@@ -4,10 +4,6 @@ export type TrustProxySetting = boolean | 'loopback' | number;
 
 const ACCEPTED = 'false, true, loopback, or a hop count (a non-negative integer)';
 
-/**
- * Express trust-proxy setting. Required: every deployment states whether the API sits behind a
- * reverse proxy, because a wrong guess either shares one rate-limit bucket or trusts spoofed client IPs.
- */
 export function parseTrustProxySetting(raw: string | undefined): TrustProxySetting {
   const value = raw?.trim() ?? '';
   if (value === 'false') return false;

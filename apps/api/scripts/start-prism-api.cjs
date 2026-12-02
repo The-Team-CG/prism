@@ -41,8 +41,6 @@ if (guard.status !== 0) process.exit(guard.status ?? 1);
 let childArgs;
 if (mode === 'dev') {
   const require = createRequire(path.join(apiRoot, 'package.json'));
-  // SWC only strips types, so the watcher no longer holds a full TypeScript program (about 0.9 GB less).
-  // Type errors come from `npm run typecheck` and CI; `nest build` for production still uses tsc.
   childArgs = [require.resolve('@nestjs/cli/bin/nest.js'), 'start', 'api', '--watch', '--builder', 'swc'];
 } else if (mode === 'start') {
   childArgs = [path.join(apiRoot, 'dist', 'apps', 'api', 'src', 'main.js')];

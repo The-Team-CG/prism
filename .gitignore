@@ -45,7 +45,8 @@ prism-guest/
 # Local agent/plugin caches and generated companion assets
 .agents/
 .augment/
-.claude/
+.claude/*
+!.claude/skills/
 .codex/
 .github/skills/
 skills-lock.json

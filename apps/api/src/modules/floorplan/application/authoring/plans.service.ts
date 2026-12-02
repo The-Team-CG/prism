@@ -207,10 +207,6 @@ export class PlansService {
     }
   }
 
-  /**
-   * A scene save seats guests from the event roster and gives zones only to suppliers booked on the event; a legacy
-   * save (null here) keeps checking the plan's own guest list.
-   */
   private async sceneSaveRoster(tx: Prisma.TransactionClient, eventId: string | null, changes: UpdatePlanChanges): Promise<FloorplanSeatingGuest[] | null> {
     if (!changes.scene) return null;
     const zoneSuppliers = zoneSupplierIds(changes.scene);

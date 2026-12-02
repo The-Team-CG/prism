@@ -10,9 +10,6 @@ export const DEFAULT_SOURCE_ROOTS = [
 ];
 const DEFAULT_ALLOWLIST_PATH = join(dirname(fileURLToPath(import.meta.url)), 'test-clock-allowlist.json');
 
-// This intentionally small heuristic catches tests for deadline-like surfaces,
-// not every use of Date. A dated literal plus one of these markers means the
-// test must pin the clock, or document why its date is inert in the allowlist.
 const DATE_LITERAL_PATTERN = /new\s+Date\s*\(\s*['"]20\d{2}-/;
 const CLOCK_SURFACE_PATTERN = /(?:Date\.now|deadlineAt|slaDueAt|nextAttemptAt|leaseExpiresAt|actualEndedAt|actualStartedAt|plannedStartAt|plannedEndAt|feedback.?window|followUpInterval|reminderDueAt|(?:last)?(?:Conforme)?ReminderAt|ReminderSweep|freezeAt|retryAt|backoffUntil)/i;
 const FAKE_TIMER_PATTERN = /vi\.useFakeTimers\s*\(/;
@@ -167,8 +164,6 @@ export function findUnpinnedClockFixtures({ sourceRoot, sourceRoots, allowlistPa
       const source = readFileSync(path, 'utf8');
       const rootRelativeFile = relativePath(root, path);
       const relativeFile = prefix ? `${prefix}/${rootRelativeFile}` : rootRelativeFile;
-      // Existing module allowlist entries were relative to src/modules; keep
-      // them valid while reporting the new API-root-relative path.
       const legacyRelativeFile = rootRelativeFile.startsWith('modules/')
         ? rootRelativeFile.slice('modules/'.length)
         : rootRelativeFile;

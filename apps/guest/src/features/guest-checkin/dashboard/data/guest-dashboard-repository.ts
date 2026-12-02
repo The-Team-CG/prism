@@ -52,7 +52,6 @@ function discardPendingCheckIn(storage: Storage | null): void {
   try {
     storage?.removeItem(PRISM_SESSION_STORAGE_KEYS.guestCheckInRequest);
   } catch {
-    // Storage can be disabled by the browser; the in-memory key remains available.
   }
 }
 
@@ -70,7 +69,6 @@ function readPendingCheckIn(storage: Storage | null): PendingGuestCheckIn | null
       return value as PendingGuestCheckIn;
     }
   } catch {
-    // Storage can be disabled by the browser; the in-memory key remains available.
   }
   discardPendingCheckIn(storage);
   return null;
@@ -93,7 +91,6 @@ function getPendingCheckInKey(session: PrismGuestSession, payload: CheckInPayloa
   try {
     storage?.setItem(PRISM_SESSION_STORAGE_KEYS.guestCheckInRequest, JSON.stringify(next));
   } catch {
-    // The in-memory entry still covers retries in the current page session.
   }
   return next.idempotencyKey;
 }
@@ -105,7 +102,6 @@ function clearPendingCheckIn(session: PrismGuestSession, idempotencyKey: string)
     try {
       storage?.removeItem(PRISM_SESSION_STORAGE_KEYS.guestCheckInRequest);
     } catch {
-      // The request is already accepted; stale storage will be replaced by a new payload.
     }
   }
   const cached = inMemoryPendingCheckIns.get(session.id);
@@ -143,7 +139,6 @@ export const guestDashboardRepository = {
     return guestCall(() => guestApi.guest.withdrawFeedbackConsent(session.guestAccessCode, feedbackId, payload));
   },
 
-  /** Sends the file bytes; the API checks the file type and size before storing them. */
   uploadFeedbackMedia(session: PrismGuestSession, file: File): Promise<PrismGuestFeedbackMediaUpload> {
     return guestCall(() => guestApi.guest.uploadFeedbackMedia(session.guestAccessCode, file), "Could not upload the file");
   },

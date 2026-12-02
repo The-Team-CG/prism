@@ -15,7 +15,6 @@ const ICONS: Record<GameLookIcon, LucideIcon> = {
   rather: Scale, spot: ScanSearch, poll: BarChart3, cloud: Cloud, qa: MessageCircleQuestion, deck: Presentation,
 };
 
-/** The game's icon on its mark colour. */
 export function GameIcon({ kind, className }: { kind: PrismEventGameSummary["kind"]; className?: string }) {
   const look = gameLook(kind);
   const Icon = ICONS[look.icon];
@@ -26,11 +25,6 @@ export function GameIcon({ kind, className }: { kind: PrismEventGameSummary["kin
   );
 }
 
-/**
- * One game to play on your own: its icon in the family's mark colour, its title, what kind of game it is, and Play.
- * `filled` marks the first Play in a list, so a page keeps one filled action. A row on a phone, a tall card from a
- * tablet up; `row` keeps it a row everywhere, for a narrow column.
- */
 export function GameTile({ game, filled, busy, row = false, onPlay }: {
   game: PrismEventGameSummary;
   filled: boolean;

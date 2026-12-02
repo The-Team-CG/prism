@@ -20,7 +20,6 @@ describe('per-portal session cookies (sign-in redesign)', () => {
     expect(sessionPortalForOrigin('http://localhost:3004', urls)).toBe('event');
     expect(sessionTokenFromCookie({ method: 'POST', headers: { origin: urls.client, cookie: cookies } })).toBe('client-token');
     expect(sessionTokenFromCookie({ method: 'GET', headers: { origin: urls.event, cookie: cookies } })).toBe('event-token');
-    // The supplier portal has no cookie here, so a supplier request is not signed in by someone else's cookie.
     expect(sessionTokenFromCookie({ method: 'GET', headers: { origin: urls.supplier, cookie: cookies } })).toBeNull();
   });
 
@@ -39,11 +38,9 @@ describe('per-portal session cookies (sign-in redesign)', () => {
     setSessionCookie({ secure: true, headers: { origin: urls.client } }, { cookie } as never, { accessToken: 'tok', role: 'client', expiresAt: '2026-12-02T00:00:00.000Z' });
     expect(cookie).toHaveBeenLastCalledWith('prism_api_client', 'tok', expect.objectContaining({ secure: true, domain: '.prism.example' }));
 
-    // The shared sign-in page on the client portal signs a supplier in to the supplier portal.
     setSessionCookie({ secure: false, headers: { origin: urls.client } }, { cookie } as never, { accessToken: 'sup', role: 'supplier', expiresAt: '2026-12-02T00:00:00.000Z' });
     expect(cookie).toHaveBeenLastCalledWith('prism_api_supplier', 'sup', expect.anything());
 
-    // A client turned away by the event portal keeps their live client-portal session; guests get no cookie at all.
     cookie.mockClear();
     setSessionCookie({ secure: false, headers: { origin: urls.event } }, { cookie } as never, { accessToken: 'tok', role: 'client', expiresAt: '2026-12-02T00:00:00.000Z' });
     expect(cookie).not.toHaveBeenCalled();

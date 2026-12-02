@@ -1,6 +1,5 @@
 import type { FloorplanSceneDocument } from "@prism/types";
 
-/** A node is hidden when it, or any node above it, is not visible. Cycles stop the walk rather than loop. */
 export function isHiddenInScene(scene: FloorplanSceneDocument, id: string): boolean {
   const seen = new Set<string>();
   for (

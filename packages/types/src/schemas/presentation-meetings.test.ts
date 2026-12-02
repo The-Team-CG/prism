@@ -19,7 +19,6 @@ describe("presentation meeting platforms (UAT 7.6)", () => {
     const base = { title: "Proposal presentation", slots };
     expect(proposePresentationMeetingSchema.safeParse({ ...base, platform: "google_meet", meetingLink: "https://meet.google.com/abc" }).success).toBe(true);
     expect(proposePresentationMeetingSchema.safeParse({ ...base, platform: "teams", meetingLink: "https://meet.google.com/abc" }).success).toBe(false);
-    // UAT 7.6: P.R.I.S.M no longer creates meetings; PMCM pastes the link.
     expect(proposePresentationMeetingSchema.safeParse({ ...base, platform: "zoom", createZoomMeeting: true }).success).toBe(false);
   });
 });

@@ -61,7 +61,6 @@ test('client activates and resets a password using locally captured email links'
 test('supplier follows the emailed quote request and submits a persisted quote', async ({ browser }, info) => {
   const event = await freshEvent();
   const [request] = await api('POST', `/events/${event.eventId}/quote-requests`, { categoryId: 'supcat_digital_registration', supplierIds: ['sup_xperto'], deadline: event.eventDate });
-  // The email opens the request in the supplier portal, where the supplier quotes signed in.
   const mail = await inbox('ops@xperto.test', `supplier-work-${request.id}`);
   const link = mailLink(mail, '/dashboard/requests', origins.supplier);
   const supplier = await persona(browser, 'supplier', projectDevice(info.project.name));

@@ -1,45 +1,9 @@
 ---
 type: "Portal Workflow Contract"
 title: "Client and supplier workflows"
-description: "Ownership, durable evidence, and operational limits for client and supplier portal actions."
-tags: [product, client, supplier, files, approvals, payments]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [product, engineering, agents, reviewers]
-scope: "Client and supplier portal workflows and their PMCM controls"
-last_verified: "2026-11-18 Files routes, file library, payout confirmation and client payment reporting re-checked against the portals; 2026-10-29; client/supplier routes, floorplan client-review and annotation endpoints, PMCM event files view"
-sources:
-  - id: shared-contracts
-    resource: "packages/types/src"
-    title: "Shared workflow schemas and read models"
-  - id: lifecycle
-    resource: "apps/api/src/modules/event-lifecycle"
-    title: "Onboarding, files, and client closeout"
-  - id: commercial
-    resource: "apps/api/src/modules/commercial"
-    title: "Supplier operations, payables, and client option reviews"
-  - id: floorplan
-    resource: "apps/api/src/modules/floorplan"
-    title: "Official snapshot review"
-  - id: storage
-    resource: "apps/api/src/modules/platform-ops"
-    title: "Object storage and authorization"
 ---
 # Client and supplier workflows
-
-## At a glance
-
-- **Purpose:** Define the evidence behind portal actions and PMCM controls.
-- **Authority:** Normative workflow contract for client and supplier portal
-  actions; feature-family status stays in the feature ledger.
-- **Scope:** Files, supplier operations and payables, client decisions,
-  conforme, closeout, and audit integrity. The broader feature families retain
-  their ledger status until their other criteria are satisfied.
-- **Use/change:** Apply when changing these portal workflows or their PMCM
-  controls; revise when ownership, evidence, or a limit changes.
-- **Verify with:** Shared contracts, focused API/portal behavior tests, database
-  concurrency tests, migration checks, and the affected role paths.
 
 ## Files
 
@@ -101,7 +65,7 @@ client invoices, internal cost notes, and other suppliers' records.
 Storage derives the supplier ID from the verified account email and persisted
 booking. Readiness and booking progress use the latest actual contract version:
 submitted versions await review, corrections remain actionable, and only PMCM
-acceptance completes the contract handoff. Legacy filename metadata is not
+acceptance completes the contract handoff. A bare filename is not
 accepted-contract evidence.
 
 ## Client decisions
@@ -167,9 +131,8 @@ Active workspace navigation and other closeout controls are unavailable there.
 ## Audit integrity
 
 Audit hashes serialize metadata in PostgreSQL JSONB key order recursively, so
-persisting and reading a nested object does not change its hash. Existing
-valid hashes remain compatible. Previously mismatched history still fails
-integrity checks and blocks workflow writes; the serialization rule does not
+persisting and reading a nested object does not change its hash. A mismatched
+hash fails integrity checks and blocks workflow writes; the serialization rule does not
 rewrite historical records or bypass the integrity guard.
 
 Production provider activation, external signing certification, bank
@@ -181,4 +144,4 @@ Clients receive billing statements and their related file requirements after PMC
 
 Proposal issue retries with identical content retain the issued version. Identical supplier quote retries do not consume a revision; past deadlines and selection of released bids are refused. Supplier event-day status advances in order; PMCM can correct it with a recorded reason.
 
-Client floorplan decisions use the snapshot-bound decision endpoint. Requesting revision updates the draft and lifecycle projection in the same transaction. The legacy PATCH floorplan review route is retired; official approval remains with PMCM.
+Client floorplan decisions use the snapshot-bound decision endpoint. Requesting revision updates the draft and lifecycle projection in the same transaction. Official approval remains with PMCM.

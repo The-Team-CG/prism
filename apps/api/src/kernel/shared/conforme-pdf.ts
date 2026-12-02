@@ -27,7 +27,6 @@ function longDate(value: string) {
   return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'UTC' : 'Asia/Manila' }).format(date);
 }
 
-/** A drawn signature scaled into its box, or a typed one written there. */
 function drawMark(doc: PdfDocument, mark: PrismSignatureMark, x: number, y: number, width: number) {
   const height = width / 3;
   if (mark.kind === 'typed') {
@@ -41,7 +40,6 @@ class Writer {
   readonly doc = new PdfDocument();
   y = 64;
 
-  /** `footer` names the document on every page: "Conforme CF-2026-1A2B3C · version 2". */
   constructor(private readonly footer: string) {
     this.brand();
   }
@@ -58,7 +56,6 @@ class Writer {
     this.brand();
   }
 
-  /** Starts a new page when `needed` points would run past the bottom margin; the scope column continues on it. */
   room(needed: number, tableRow = false) {
     if (this.y + needed <= BOTTOM) return;
     this.newPage();
@@ -76,7 +73,6 @@ class Writer {
     this.y += options.gap ?? 0;
   }
 
-  /** A scope-column block with an optional amount on its first line, on the tinted table body. */
   row(lines: Array<{ text: string; bold?: boolean; color?: Rgb }>, amount?: { text: string; bold?: boolean; color?: Rgb }) {
     const wrapped = lines.flatMap((line) => wrap(line.text, SCOPE_WIDTH - 20, 9.5, line.bold).map((text) => ({ ...line, text })));
     wrapped.forEach((line, index) => {
@@ -97,7 +93,6 @@ class Writer {
 
 type LetterClient = { companyName: string; contactName: string };
 
-/** The date, then the company (or the contact) and who it is for. */
 function letterHead(w: Writer, issuedOn: string, client: LetterClient) {
   w.y = 104;
   w.paragraph(longDate(issuedOn), { gap: 12 });
@@ -106,7 +101,6 @@ function letterHead(w: Writer, issuedOn: string, client: LetterClient) {
   else w.y += 10;
 }
 
-/** The shaded head of the table: what each row is, and AMOUNT on the right. */
 function tableHead(w: Writer, title: string) {
   w.room(40);
   w.doc.rect(MARGIN, w.y - 4, CONTENT, 22, C.head);
@@ -115,7 +109,6 @@ function tableHead(w: Writer, title: string) {
   w.y += 34;
 }
 
-/** Each payment term with its date ("on" or "by" it) and amount. */
 function paymentTermRows(w: Writer, terms: Array<{ label: string; dueOn?: string | null; amount: number }>, preposition: 'on' | 'by') {
   for (const term of terms) {
     w.row([{ text: term.dueOn ? `${term.label}, ${preposition} ${longDate(term.dueOn)}` : term.label }], { text: pesos(term.amount), color: C.muted });
@@ -123,7 +116,6 @@ function paymentTermRows(w: Writer, terms: Array<{ label: string; dueOn?: string
   }
 }
 
-/** Where to pay PMCM, when PMCM has payment details on file. */
 function payToRows(w: Writer, payTo: Array<{ label: string; details: string }>) {
   if (!payTo.length) return;
   w.row([{ text: 'PAY to', bold: true }, { text: 'PMCM Events Management' }, ...payTo.map((method) => ({ text: `${method.label}: ${method.details}` }))]);
@@ -132,7 +124,6 @@ function payToRows(w: Writer, payTo: Array<{ label: string; details: string }>) 
 
 type ConformeLayout = Exclude<PrismConformeExecution['document'], { kind: 'text' }>;
 
-/** The scope of work, each line with its amount (FREE when nothing is charged), then PMCM's notes. */
 function scopeRows(w: Writer, document: ConformeLayout) {
   for (const line of document.scope) {
     w.row(
@@ -147,10 +138,6 @@ function scopeRows(w: Writer, document: ConformeLayout) {
   }
 }
 
-/**
- * UAT 5.1: the conforme as PMCM sends it. Page one: date, client, event, the scope of work with amounts, notes, payment
- * terms, VAT, the total, where to pay and PMCM's signature. The last page is the conforme the client signs.
- */
 export function renderConformePdf(execution: Pick<PrismConformeExecution, 'document' | 'documentSha256' | 'templateVersion' | 'signatures'>): Buffer {
   const document = execution.document;
   if (document.kind === 'text') {
@@ -176,7 +163,6 @@ export function renderConformePdf(execution: Pick<PrismConformeExecution, 'docum
   return w.doc.toBuffer();
 }
 
-/** PMCM's "Approved by": the drawn or typed signature, the date, and the signer's name, title and phone. */
 function approvedBy(w: Writer, pmcm: PrismConformeSignature | undefined) {
   w.room(150);
   w.y += 10;
@@ -192,7 +178,6 @@ function approvedBy(w: Writer, pmcm: PrismConformeSignature | undefined) {
   if (pmcm.phone) w.paragraph(pmcm.phone, { size: 9.5 });
 }
 
-/** The conforme page the client signs, filled in once they have. */
 function conformePage(w: Writer, companyName: string, client: PrismConformeSignature | undefined, documentSha256: string) {
   w.newPage();
   w.y = 130;
@@ -227,7 +212,6 @@ const signedPesos = (amount: number) => `${amount < 0 ? '-' : ''}${pesos(Math.ab
 type AddendumLayout = Exclude<PrismAddendumConformeDocument, { kind: 'text' }>;
 type AddendumLine = AddendumLayout['lines'][number];
 
-/** A line's amount: none for a note, WAIVED for a waived charge, or a signed peso figure. */
 function addendumAmount(line: AddendumLine): { text: string; color?: Rgb } | undefined {
   if (line.amount === null) return undefined;
   if (line.waived) return { text: `WAIVED ${pesos(line.amount)}`, color: C.muted };
@@ -241,7 +225,6 @@ function addendumLineRows(w: Writer, lines: AddendumLine[]) {
   }
 }
 
-/** VAT when charged, the total due (or the change to the total), and for a change the conforme total before and after. */
 function addendumTotals(w: Writer, document: AddendumLayout, postEvent: boolean) {
   if (document.vatRate > 0) {
     w.row([{ text: 'Subtotal' }], { text: signedPesos(document.subtotal) });
@@ -254,17 +237,11 @@ function addendumTotals(w: Writer, document: AddendumLayout, postEvent: boolean)
   w.spacer(12);
 }
 
-/** What the addendum is: a post-event addendum, or a change to the conforme with its title, and the event. */
 function addendumTitle(w: Writer, document: AddendumLayout, postEvent: boolean) {
   w.paragraph(postEvent ? 'POST-EVENT ADDENDUM TO THE CONFORME' : `ADDENDUM TO THE CONFORME: ${document.title.toUpperCase()}`, { bold: true, gap: 4 });
   w.paragraph(`${document.event.name} on ${longDate(document.event.date)}${document.summary ? ` · ${document.summary}` : ''}`, { color: C.muted, gap: 14 });
 }
 
-/**
- * UAT CON-3/CON-4: an addendum to the conforme as a PDF in the same layout: what changes or is charged (a waived charge
- * shows its amount as WAIVED), VAT, the total and, for a change, the conforme total before and after; then PMCM's
- * approval and the client's conforme page.
- */
 export function renderAddendumPdf(input: { document: PrismAddendumConformeDocument; documentSha256: string; versionNumber: number; signatures: PrismConformeSignature[] }): Buffer {
   const document = input.document;
   if (document.kind === 'text') {

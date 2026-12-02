@@ -59,7 +59,6 @@ test('guest and coordinator walk-ins reach PMCM Registration for verification an
       await guest.getByLabel('Event code', { exact: true }).fill(detail.guestAccessCode);
       await guest.getByRole('button', { name: 'Open my pass' }).click();
       await expect(guest).toHaveURL(/\/dashboard/);
-      // Each viewport uses a different event date so staffing assignments do not collide.
       await expect(guest.getByText(/^Check-in opens on/)).toBeVisible();
       await guest.clock.setFixedTime(new Date(`${event.eventDate}T12:00:00+08:00`));
       await guest.reload();

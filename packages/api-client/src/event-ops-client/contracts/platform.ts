@@ -12,7 +12,6 @@ import type {
   ThemeSuggestionResult,
 } from "@prism/types";
 
-/** AI advisory, the Canva connection and PARE approvals: the platform tools PMCM works with. */
 export interface EventOpsPlatformContract {
   advisory: {
     compliance(input: AiEventRequest): Promise<ComplianceAdvisoryResult>;

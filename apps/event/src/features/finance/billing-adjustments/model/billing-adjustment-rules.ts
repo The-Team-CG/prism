@@ -23,10 +23,6 @@ export function paymentWithinBalanceError(amount: number, remainingBalance: numb
   return null;
 }
 
-/**
- * Whether the signed-in PMCM user requested this correction. Matches the verified actor id; legacy corrections
- * without a requester id match on the stored requester name. The API enforces the same rule on approval.
- */
 export function isOwnBillingCorrectionRequest(
   correction: Pick<PrismBillingCorrection, "requestedBy" | "requestedById">,
   viewer: { id: string; name: string },

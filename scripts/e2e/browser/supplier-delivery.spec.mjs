@@ -8,8 +8,6 @@ test('a booked supplier delivers its contract, schedule and creative work, and c
   const device = projectDevice(info.project.name);
   const event = await freshEvent('Browser supplier delivery');
   const { request } = await bookedSupplier(event);
-  // PMCM owns the ingress/egress schedule; publishing needs two date-time pickers six months out, so it is set here
-  // and the journey covers the supplier's acknowledgement and PMCM's view of it.
   const day = event.eventDate.slice(0, 10);
   await api('POST', `/events/${event.eventId}/supplier-schedules`, { requestId: request.id, ingressAt: `${day}T06:00:00+08:00`, egressAt: `${day}T22:00:00+08:00`, location: 'Loading dock B', notes: 'Use the service lift' });
   const pmcm = await persona(browser, 'pmcm', device);
@@ -79,7 +77,6 @@ test('a booked supplier delivers its contract, schedule and creative work, and c
         .getByRole('listitem').filter({ hasText: event.eventName });
       const confirmPayout = payout.getByRole('button', { name: 'Confirm ₱30,000', exact: true });
       await expect(confirmPayout).toBeVisible();
-      // A long event name once pushed the payout card past a phone's width and hid this action under the next card.
       expect(await fitsViewport(supplier.page)).toBe(true);
       await confirmPayout.click();
       const confirm = supplier.page.getByRole('dialog', { name: 'I received this payment' });

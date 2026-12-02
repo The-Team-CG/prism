@@ -6,7 +6,6 @@ import { withBase } from "./shared";
 export function createAuthClient(
   options: EventOpsClientOptions,
 ): Pick<EventOpsClient, "auth"> {
-  // Sign-in and password endpoints answer 401 for bad credentials; they must not trigger session expiry.
   const authOptions: EventOpsClientOptions = {
     baseUrl: options.baseUrl,
     getAuthToken: options.getAuthToken,

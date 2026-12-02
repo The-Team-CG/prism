@@ -172,14 +172,6 @@ describe("prism port resolution", () => {
 });
 
 describe("checkout discovery", () => {
-  /**
-   * `npm --workspace <app> run dev` runs the dev script from the workspace
-   * folder rather than the repo root. git reports `--git-dir` and
-   * `--git-common-dir` relative to the cwd, so resolving them against the
-   * worktree root used to land above the repo and mislabel the primary
-   * checkout as a linked worktree -- which then failed with
-   * "No persisted port slot for linked worktree".
-   */
   it("identifies the same checkout from any working directory inside it", () => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
     const baseline = describeCheckout(repoRoot);

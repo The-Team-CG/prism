@@ -25,7 +25,6 @@ test('client annotates the official layout and asks for a revision; PMCM sees th
 
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/floorplans`);
     await expect(pmcm.page.getByText('Please swap the head table and the buffet.')).toBeVisible();
-    // PMCM revises the layout in the editor (gestures are outside this journey), so the resubmitted version is new.
     const plan = await api('GET', `/plans/${draft.floorPlanId}`);
     await api('PUT', `/plans/${draft.floorPlanId}`, { expectedUpdatedAt: plan.updatedAt, scene: oneTableScene('Official browser layout, head table moved') });
     await pmcm.page.reload();
@@ -34,7 +33,6 @@ test('client annotates the official layout and asks for a revision; PMCM sees th
 
     await client.page.reload();
     await client.page.getByRole('button', { name: 'Approve this version', exact: true }).click();
-    // The decision is recorded against this version; official approval stays with PMCM.
     await expect(client.page.getByRole('button', { name: 'Approve this version', exact: true })).toHaveCount(0);
     await pmcm.page.reload();
     await pmcm.page.getByRole('button', { name: 'Approve', exact: true }).click();

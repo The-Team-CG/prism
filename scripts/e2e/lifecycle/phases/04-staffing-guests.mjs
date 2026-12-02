@@ -1,4 +1,3 @@
-// Phase 4: coordinator staffing and guest operations (roster, access code, check-in, walk-ins, privacy, feedback rules).
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -18,7 +17,6 @@ export async function run(ctx) {
   const call = (method, path, token, body) => http(method, path, { token, body });
   const guestBody = (extra = {}) => ({ idempotencyKey: randomUUID(), checkInMode: "name_search", guestName: "Ana Cruz", privacyConsentAccepted: true, privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION, ...extra });
 
-  // ---------------------------------------------------------------- setup
   s.admin = await ctx.as("admin").catch(() => null);
   s.marco = await ctx.as("coordinator").catch(() => null);
   s.supplier = await ctx.as("supplier").catch(() => null);
@@ -40,7 +38,6 @@ export async function run(ctx) {
   s.clientA = s.A ? await s.A.as().catch(() => null) : null;
   s.clientB = s.B ? await s.B.as().catch(() => null) : null;
 
-  // ---------------------------------------------------------------- roster and capacity
   await step("PMCM reads the coordinator directory (roster with roles)", async () => {
     if (!s.admin) blocked("no admin");
     const r = list(expectStatus(await call("GET", "/pmcm/reference", s.admin), 200).coordinators);
@@ -80,7 +77,6 @@ export async function run(ctx) {
     status(await call("GET", `/pmcm/events/${A}/workspace`), 401);
   });
 
-  // ---------------------------------------------------------------- availability
   await step("PMCM records coordinator unavailability and reads it back", async () => {
     const bianca = s.biancaProfile?.id; if (!bianca) blocked("no Bianca profile");
     const body = { startsAt: `${dateD}T00:00:00.000Z`, endsAt: `${dateD}T23:59:00.000Z`, kind: "unavailable", note: "e2e leave" };
@@ -110,7 +106,6 @@ export async function run(ctx) {
     return `second delete -> ${again.status}`;
   });
 
-  // ---------------------------------------------------------------- assignment
   await step("assignment is PMCM-only (coordinator, client, supplier 403; anonymous 401)", async () => {
     const body = { coordinatorId: "coord_marco", role: "General Coordinator" };
     status(await call("POST", `/events/${A}/coordinators`, s.marco, body), 403);
@@ -172,7 +167,6 @@ export async function run(ctx) {
     return `status=${r.status}; repeat -> ${again.status}`;
   });
 
-  // ---------------------------------------------------------------- coordinator view and acknowledgement
   await step("coordinator workspace lists only the events the coordinator is assigned to", async () => {
     const r = expectStatus(await call("GET", "/coordinator/workspace", s.marco), 200);
     const events = JSON.stringify(r);
@@ -225,7 +219,6 @@ export async function run(ctx) {
     expect(r.status === "acknowledged", `status=${r.status}`);
   });
 
-  // ---------------------------------------------------------------- replacement
   await step("replacement: PMCM assigns Bianca to event C, then replaces her with Marco", async () => {
     if (!C) blocked("no event C");
     const first = expectStatus(await call("POST", `/events/${C}/coordinators`, s.admin, { coordinatorId: "coord_bianca", role: "Stage Director" }), 200, 201);
@@ -247,7 +240,6 @@ export async function run(ctx) {
     return `repeat -> ${again.status}`;
   });
 
-  // ---------------------------------------------------------------- operator designation and attendance
   await step("operator designation is readable by PMCM only and starts empty", async () => {
     const r = expectStatus(await call("GET", `/events/${A}/operator-designation`, s.admin), 200);
     expect(r.operator === null, `operator already set: ${JSON.stringify(r.operator)}`);
@@ -264,8 +256,6 @@ export async function run(ctx) {
     status(await call("PATCH", p, s.clientA, { status: "present" }), 403);
     status(await call("PATCH", p, undefined, { status: "present" }), 401);
   });
-  // Coordinators mark attendance only from the day before through the day after the event; PMCM can correct it any time.
-  // Event A is years ahead, so the coordinator is refused here and PMCM records it (event-day marking runs in phase 6).
   await step("a coordinator cannot mark attendance far from the event day; PMCM records it", async () => {
     if (!s.asgMarco) blocked("no assignment");
     const early = await call("PATCH", `/events/${A}/coordinators/${s.asgMarco.id}/status`, s.marco, { status: "present" });
@@ -318,7 +308,6 @@ export async function run(ctx) {
     const rows = list(expectStatus(r, 200));
     const hit = rows.find((x) => /attendance/i.test(x.action ?? "") && /Bianca/.test(JSON.stringify(x)));
     expect(hit, `no attendance audit entry for Bianca among ${rows.length} rows`);
-    // PMCM recorded Bianca's attendance above (coordinators are outside their marking window on this future event).
     expect(hit.actorRole === "pmcm-admin" && Boolean(hit.actor), `audit entry does not name the acting PMCM admin: ${JSON.stringify(hit).slice(0, 160)}`);
     return `${hit.action} by ${hit.actor}`;
   });
@@ -346,7 +335,6 @@ export async function run(ctx) {
     expect(r.status === 403, `former operator can still mark another coordinator: ${r.status} ${msg(r)}`);
   });
 
-  // ---------------------------------------------------------------- guest access code
   await step("setup: client submits the briefing with a guest count (drives the walk-in review rule)", async () => {
     if (!s.clientA) blocked("no client token");
     const body = { venue: "Makati Shangri-La Ballroom", guestCount: 150, budgetRange: "PHP 500k-1M", serviceRequirements: ["Registration"], notes: "e2e", confirmedDate: dateA, confirmedStartTime: "09:00", confirmedEndTime: "17:00", program: [{ time: "09:00", activity: "Opening" }], moodAndStyling: "Modern", stylingBudget: 50000 };
@@ -414,7 +402,6 @@ export async function run(ctx) {
     if (!s.clientA) blocked("no client token");
     status(await call("GET", `/events/${B}/walk-in-policy`, s.clientA), 403);
     status(await call("GET", `/events/${A}/walk-in-policy`, s.clientA), 200);
-    // New-CL1: the client owns its own event's walk-in policy until event day; it is restored to closed below.
     status(await call("PATCH", `/events/${B}/walk-in-policy`, s.clientA, { policy: "open" }), 403);
     status(await call("PATCH", `/events/${A}/walk-in-policy`, s.clientA, { policy: "open" }), 200);
     status(await call("PATCH", `/events/${A}/walk-in-policy`, s.clientA, { policy: "closed" }), 200);
@@ -422,7 +409,6 @@ export async function run(ctx) {
     status(await call("GET", `/guest/events/${A}/roster`, s.clientA), 403);
   });
 
-  // ---------------------------------------------------------------- walk-in policy and roster
   await step("walk-in policy defaults to closed", async () => {
     const r = expectStatus(await call("GET", `/events/${A}/walk-in-policy`, s.admin), 200);
     expect(r.policy === "closed" || r.policy === undefined || r.policy === null, `default policy is ${r.policy}`);
@@ -474,7 +460,6 @@ export async function run(ctx) {
     return `after a partial re-import the roster lists: ${left.join(", ") || "nobody"} (absent rows are withdrawn without a warning)`;
   });
 
-  // ---------------------------------------------------------------- guest check-in
   await step("guest check-in validation: consent, uuid key, mode and unknown fields are 400", async () => {
     const p = `/guest/events/${encodeURIComponent(code)}/check-ins`;
     status(await call("POST", p, undefined, guestBody({ privacyConsentAccepted: false })), 400);
@@ -565,7 +550,6 @@ export async function run(ctx) {
     return `verified registration actor ${profile.id}; unrelated coordinator refused`;
   });
 
-  // ---------------------------------------------------------------- guest privacy classification
   await step("PMCM reads and sets the guest privacy classification; invalid values are 400", async () => {
     const before = expectStatus(await call("GET", `/events/${A}/guest-privacy`, s.admin), 200);
     status(await call("PATCH", `/events/${A}/guest-privacy`, s.admin, { classification: "secret" }), 400);
@@ -596,7 +580,6 @@ export async function run(ctx) {
     return `${live.body.guestAttendanceCount} guests; attendance reconciles with persisted check-ins`;
   });
 
-  // ---------------------------------------------------------------- registration platform
   await step("registration platform starts empty and is PMCM-only", async () => {
     const r = await call("GET", `/events/${A}/registration-platform`, s.admin);
     status(r, 200, 404);
@@ -634,7 +617,6 @@ export async function run(ctx) {
     status(await call("POST", `/events/${A}/registration-platform/headcount-import`, s.marco, { headcountSource: "x", importedHeadcount: 1 }), 403);
   });
 
-  // ---------------------------------------------------------------- feedback
   await step("guest feedback validation: consent, rating range, name are 400", async () => {
     const p = `/guest/events/${encodeURIComponent(code)}/feedback`;
     const base = { guestName: "Ana Cruz", rating: 5, comment: "Great", privacyConsentAccepted: true, privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION };
@@ -687,14 +669,12 @@ export async function run(ctx) {
 
   });
 
-  // ---------------------------------------------------------------- portal wiring
   await step("portal wiring: API-only endpoints with no portal caller", async () => {
     const guestSource = readFileSync(join(repoRoot, "apps/guest/src/features/guest-checkin/dashboard/data/guest-dashboard-repository.ts"), "utf8");
     const eventSource = readFileSync(join(repoRoot, "apps/event/src/features/event-dashboard/shell/data/commands/operations-commands.ts"), "utf8");
     expect(guestSource.includes("withdrawFeedbackConsent") && eventSource.includes("revokeOperator"), "consent withdrawal or operator revoke has no portal data caller");
   });
 
-  // ---------------------------------------------------------------- event games smoke
   await step("event games smoke: unknown lobby is 404, bad join is 400, an assigned host can create a lobby", async () => {
     const lobby = await call("GET", `/game-lobbies/no-such-event-slug`);
     expect([404, 400].includes(lobby.status), `unknown lobby -> ${lobby.status}: ${msg(lobby)}`);

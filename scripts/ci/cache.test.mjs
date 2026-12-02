@@ -52,7 +52,6 @@ test('cache retention removes legacy and superseded owned entries while protecti
   const inventory = [entry(1, 'turbo-v2-old', 50), entry(2, 'someone-elses-cache', 100),
     entry(3, 'prism-deps-v1-current', 40, 1), entry(4, 'prism-deps-v1-newer-pr', 30, 4, 'refs/pull/2/merge'),
     entry(5, 'prism-deps-v1-old-pr', 30, 2, 'refs/pull/1/merge'), entry(6, 'prism-playwright-v1-current', 10),
-    // Portal build caches are keyed per revision; only the two most recently used stay.
     entry(7, 'prism-next-v1-Linux-oldest', 1, 3), entry(8, 'prism-next-v1-Linux-recent', 1, 8, 'refs/pull/3/merge'), entry(9, 'prism-next-v1-Linux-newest', 1, 9)];
   const plan = cachePruningPlan(inventory, { keepKeys: ['prism-deps-v1-current'], budgetBytes: 152 });
   assert.deepEqual(plan.remove.map(item => item.id).sort(), [1, 4, 5, 7]);

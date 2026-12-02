@@ -122,7 +122,6 @@ export function SplitTheRoomControls({ state, roundKey, busy, onSubmit }: GameCo
 export function SpinWheelControls({ state }: GameControlProps) {
   const data = gameDataOf(state, "spin-wheel");
   const result = state.sessionResult ?? null;
-  // A guest who opens the page after the spin sees the result straight away; one watching sees it after the wheel stops.
   const [settledId, setSettledId] = useState<string | null>(result?.outcomeId ?? null);
   const showResult = result && settledId === result.outcomeId;
   return (

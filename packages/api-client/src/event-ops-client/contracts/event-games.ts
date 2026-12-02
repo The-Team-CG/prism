@@ -29,7 +29,6 @@ import type {
   ConfirmStorageUploadInput,
 } from "@prism/types";
 
-/** Organizer operations use verified bearer identity; actor identity is not a query parameter. */
 export interface EventOpsEventGamesContract {
   eventGames: {
     listForEvent(eventId: string): Promise<PrismEventGameDefinition[]>;
@@ -40,7 +39,6 @@ export interface EventOpsEventGamesContract {
     createHostSession(eventId: string, gameId: string, input: PrismCreateGameSessionInput): Promise<PrismGameHostSession>;
     executeHostCommand(eventId: string, sessionId: string, input: PrismGameHostCommandInput): Promise<PrismGameHostCommandResult>;
     getHostState(eventId: string, sessionId: string): Promise<PrismGameHostState>;
-    /** Signed read for one of the session's configured pictures, for the room screen. */
     getHostMediaAuthorization(eventId: string, sessionId: string, objectId: string): Promise<PrismEventGameMediaAuthorization>;
     getEventAnalytics(eventId: string): Promise<PrismEventGameAnalytics>;
     ensureLobby(eventId: string): Promise<{ eventSlug: string }>;

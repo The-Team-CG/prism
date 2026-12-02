@@ -5,7 +5,6 @@ import { PASCAL_VERSION, roomScene, withLevelNodes } from "./convert-legacy-plan
 export type VenueWall = "north" | "south" | "east" | "west";
 export const VENUE_WALLS: VenueWall[] = ["north", "south", "east", "west"];
 
-/** What PMCM measures and notes on an ocular visit (FR-81). Dimensions are metres. */
 export interface VenueSurvey {
   widthM: number;
   lengthM: number;
@@ -16,13 +15,11 @@ export interface VenueSurvey {
   loadingBayWall: VenueWall | null;
 }
 
-/** A fixed feature, placed as a rectangle in metres (x, y is its top-left corner). */
 type Fixture = { type: PrismPieceNodeType; variant: string; label?: string; x: number; y: number; w: number; h: number };
 
 const WALL_THICKNESS = 0.2;
 const PILLAR_SIZE = 0.6;
 
-/** A fixture of `length` metres set into `wall`, centred at `fraction` (0 to 1) along it. */
 function onWall(survey: VenueSurvey, wall: VenueWall, fraction: number, length: number) {
   const horizontal = wall === "north" || wall === "south";
   const span = horizontal ? survey.widthM : survey.lengthM;
@@ -31,7 +28,6 @@ function onWall(survey: VenueSurvey, wall: VenueWall, fraction: number, length: 
   return { x: wall === "west" ? 0 : survey.widthM - WALL_THICKNESS, y: along, w: WALL_THICKNESS, h: length };
 }
 
-/** `count` fixtures spread round the four walls, starting from the wall opposite the stage. */
 function spreadOnWalls(survey: VenueSurvey, count: number, variant: string, length: number, offset: number): Fixture[] {
   const opposite: Record<VenueWall, VenueWall> = { north: "south", south: "north", east: "west", west: "east" };
   const start = VENUE_WALLS.indexOf(opposite[survey.stageWall]);
@@ -53,10 +49,6 @@ function pillarCentres(survey: VenueSurvey): Array<[number, number]> {
   });
 }
 
-/**
- * The venue's measured room as a Pascal scene: its perimeter walls, the stage side, loading bay, doors, emergency exits
- * and pillars. Every fixed feature is locked, so a draft from the venue cannot move or delete it.
- */
 export function venueSurveyScene(survey: VenueSurvey, name: string): FloorplanSceneDocument {
   const room = roomScene({ name, widthM: survey.widthM, heightM: survey.lengthM }, PASCAL_VERSION);
   const stageLength = Math.min(6, survey.widthM, survey.lengthM);

@@ -5,7 +5,6 @@ import { GuestApiError } from "@/features/guest-shared/guest-http";
 
 const GUEST_ACCESS_ENDED_STATUSES: readonly number[] = [401, 403, 404, 410];
 
-/** The API no longer accepts this guest's access to the event; the stored session must be dropped. */
 export function isGuestAccessEndedError(error: unknown): boolean {
   return error instanceof GuestApiError && GUEST_ACCESS_ENDED_STATUSES.includes(error.status);
 }
@@ -88,7 +87,6 @@ export function mapGuestDashboardError(
   return fallback;
 }
 
-/** "18:30" → "6:30 PM"; anything unexpected is shown as recorded rather than guessed. */
 export function formatArrivalTime(value?: string): string | undefined {
   const match = value?.match(/^(\d{1,2}):(\d{2})/);
   if (!match) return value || undefined;
@@ -97,14 +95,12 @@ export function formatArrivalTime(value?: string): string | undefined {
   return `${hours % 12 || 12}:${match[2]} ${hours < 12 ? "AM" : "PM"}`;
 }
 
-/** Check-in opens on the event's Philippine calendar day; before that the pass leads with event details. */
 export function isGuestCheckInOpen(eventDate: string, now = new Date()): boolean {
   const day = eventDate.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return true;
   return manilaDateKey(now) >= day;
 }
 
-/** Where the guest is in the event, which decides what the pass leads with. */
 export type GuestPassMoment = "before" | "today" | "after";
 
 export function guestPassMoment(session: Pick<PrismGuestSession, "eventDate" | "feedbackAvailability">, now = new Date()): GuestPassMoment {
@@ -112,10 +108,6 @@ export function guestPassMoment(session: Pick<PrismGuestSession, "eventDate" | "
   return isGuestCheckInOpen(session.eventDate, now) ? "today" : "before";
 }
 
-/**
- * Days, hours and minutes until the doors open, in Philippine time: the confirmed start time, else the start of the
- * day. Nothing once that moment has passed.
- */
 export function guestCountdownParts(session: Pick<PrismGuestSession, "eventDate" | "startTime">, now = new Date()): { days: number; hours: number; minutes: number } | null {
   const day = session.eventDate.slice(0, 10);
   const time = session.startTime?.match(/^(\d{1,2}):(\d{2})/);
@@ -130,15 +122,12 @@ export type ProgrammeMoment = {
   now?: PrismGuestProgrammeSegment;
   next?: PrismGuestProgrammeSegment;
   secondsRemaining?: number;
-  /** How far through the segment on now, from 0 to 1. */
   progress?: number;
-  /** A short window of the day around now, for the track: two before, the one on now, two after. */
   window: Array<PrismGuestProgrammeSegment & { state: "done" | "current" | "next" }>;
 };
 
 type ProgrammeTimer = PrismGuestProgramme["timer"];
 
-/** The segment on now, or the one coming up before the day starts or between segments. */
 function timerSegments(segments: PrismGuestProgrammeSegment[], timer: ProgrammeTimer) {
   const timed = segments.find((segment) => segment.id === timer.segmentId);
   if (timer.status === "active") return { now: timed, upcoming: undefined };
@@ -146,7 +135,6 @@ function timerSegments(segments: PrismGuestProgrammeSegment[], timer: ProgrammeT
   return { now: undefined, upcoming: waiting ? timed : undefined };
 }
 
-/** Where the day is: the segment on now or next, past the end once complete, else the start. */
 function pivotIndexOf(segments: PrismGuestProgrammeSegment[], pivot: PrismGuestProgrammeSegment | undefined, timer: ProgrammeTimer): number {
   if (pivot) return segments.indexOf(pivot);
   return timer.status === "complete" ? segments.length : 0;
@@ -159,7 +147,6 @@ function segmentProgress(timer: ProgrammeTimer): number | undefined {
   return elapsed / (elapsed + remaining);
 }
 
-/** What is on now, what follows, and a short window of the day around it, from the programme and its live timer. */
 export function programmeMoment(programme: PrismGuestProgramme | null): ProgrammeMoment {
   if (!programme?.segments.length) return { window: [] };
   const { segments, timer } = programme;
@@ -177,7 +164,6 @@ export function programmeMoment(programme: PrismGuestProgramme | null): Programm
   return { now, next, secondsRemaining: now ? remaining : undefined, progress, window };
 }
 
-/** "Sat, 1 Dec" for the pass: the weekday matters to a guest planning to come. */
 export function formatPassDate(eventDate: string): string {
   const day = eventDate.slice(0, 10);
   const date = new Date(`${day}T00:00:00Z`);
@@ -185,7 +171,6 @@ export function formatPassDate(eventDate: string): string {
   return new Intl.DateTimeFormat("en-PH", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(date);
 }
 
-/** A map search for the venue, opened only when the guest taps Directions. */
 export function venueDirectionsUrl(venue: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 }
@@ -194,10 +179,6 @@ function icsText(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
-/**
- * A calendar file for the event. A confirmed start time becomes a timed entry in Philippine time; without one the
- * entry is all-day, rather than a guessed hour. No end is given because none is recorded.
- */
 export function guestCalendarFile(session: Pick<PrismGuestSession, "id" | "eventName" | "eventDate" | "venue" | "startTime">, now = new Date()): string {
   const day = session.eventDate.slice(0, 10).replace(/-/g, "");
   const time = session.startTime?.match(/^(\d{1,2}):(\d{2})/);

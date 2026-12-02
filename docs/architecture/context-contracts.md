@@ -1,57 +1,9 @@
 ---
 type: "Architecture Contract Register"
 title: "P.R.I.S.M context contracts"
-description: "Current public context surfaces, dependency direction, read-model composition, and focused seams in the Prism modular monolith."
-tags: [architecture, contracts, boundaries, ddd]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [agents, backend-engineers, reviewers]
-scope: "apps/api/src/modules and kernel seams"
-last_verified: "2026-11-18 public subpaths matched prism-public-context-seams.mjs (19), storage owner/usage registry and new identity/storage seams traced in code; 2026-10-29; context and kernel folders, injection tokens, and public-subpath allowlist checked; 2026-11-07 focused public-export caller trace, module scan, and boundary checks"
-sources:
-  - id: context-source
-    resource: "apps/api/src/modules"
-    title: "Bounded-context source tree"
-  - id: kernel-source
-    resource: "apps/api/src/kernel"
-    title: "Technical kernel source tree"
-  - id: boundary-checker
-    resource: "scripts/check-prism-boundaries.mjs"
-    title: "Prism architecture boundary checker"
-  - id: architecture-reference
-    resource: "docs/architecture/current-architecture.md"
-    title: "Current architecture reference"
-  - id: accepted-domain-ownership
-    resource: "docs/architecture/decisions/adr-0008-domain-owned-postgres-schemas.md"
-    title: "Accepted write-owner and schema decision"
-  - id: approved-model-ownership
-    resource: "apps/api/prisma/domain-ownership.json"
-    title: "Complete model ownership and target-schema inventory"
-  - id: external-reference-policy
-    resource: "apps/api/prisma/domain-reference-policy.json"
-    title: "Cross-domain foreign-key and scalar-reference behavior inventory"
 ---
 # P.R.I.S.M context contracts
-
-## At a glance
-
-- **Purpose:** Define the supported in-process seams between bounded contexts.
-- **Authority:** Normative for backend imports, ports, contracts, and read-model composition.
-- **Scope:** `apps/api/src/modules` and `apps/api/src/kernel`.
-- **Use when:** Adding a context dependency, public index, port, or cross-context query.
-- **Change when:** A supported seam, context owner, or extraction constraint changes.
-- **Verify with:** `scripts/check-prism-boundaries.mjs` and boundary tests.
-
-This register describes in-process dependency seams in the one NestJS
-deployable. A context index or focused port is an application contract; it is
-not a network endpoint and does not imply that the context is already an
-independent service.
-
-Lifecycle binds file-requirement evidence through Platform's `STORED_REQUIREMENT_UPLOAD_READER` in the caller transaction. Only confirmed, available bytes from the same event and an allowed upload owner can fulfil a custom requirement. Requirement templates and bindings stay owned by Lifecycle; stored bytes stay owned by Platform.
-
-Floorplan uses the focused `event-lifecycle/floorplan-reference` capability
-for event gates and projection facts in event-scoped write transactions.
 
 ## Contract rules
 
@@ -76,9 +28,8 @@ for event gates and projection facts in event-scoped write transactions.
 
 ## Context public surfaces
 
-The approved owner column states who owns decisions and writes. It does not
-claim every legacy call site has moved; the seam inventory below identifies
-current transitional writes separately.
+The approved owner column states who owns decisions and writes. The seam
+inventory below lists the transitional writes that still cross owners.
 
 | Context | Public surface | Owns | Cross-context use |
 | --- | --- | --- | --- |
@@ -142,8 +93,7 @@ Adding a subpath requires a checker allowlist entry and a row here.
 
 These rows separate the desired owner from the implementation that currently
 runs. A direct cross-context table mutation listed as transitional does not
-transfer ownership; replace it with an owner capability before removing the
-legacy relation or changing schema placement.
+transfer ownership; replace it with an owner capability before changing schema placement.
 
 | Source | Target or resource | Contract rule | Current treatment |
 | --- | --- | --- | --- |
@@ -183,7 +133,7 @@ legacy relation or changing schema placement.
 ## Persistence seam
 
 Prism currently uses one PostgreSQL database and one Prisma client. The approved
-ADR-0008 and complete model ownership inventory are linked from this register.
+ADR-0003 and the complete model ownership inventory are linked from this register.
 Every business record has one write owner and lives in its write domain's
 schema. Foreign keys may join records owned by the same domain; cross-domain
 references remain scalar identifiers and use a public owner capability when a

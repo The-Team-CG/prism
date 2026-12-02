@@ -7,7 +7,6 @@ import { GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-ty
 
 const RECENT_CALLS = 5;
 
-/** The latest call, large, with the few before it, so a guest who looked away can catch up. */
 function RecentCalls({ calledNumbers }: { calledNumbers: readonly number[] }) {
   const recent = calledNumbers.slice(-RECENT_CALLS).reverse();
   if (!recent.length) return <p className="text-sm text-muted-foreground">The first number is on its way.</p>;
@@ -29,7 +28,6 @@ function RecentCalls({ calledNumbers }: { calledNumbers: readonly number[] }) {
 }
 
 function cellClass(called: boolean, marked: boolean): string {
-  // White cells on the ink screen; your marks in magenta; a called number on your card ringed in amber until you tap it.
   const base = "relative grid aspect-square place-items-center rounded-xl text-lg font-bold transition-all duration-200";
   if (marked) return `${base} bg-primary text-primary-foreground shadow-[0_3px_0_#6e0f3d]`;
   if (called) return `${base} bg-white text-[var(--prism-ink)] outline-dashed outline-[3px] -outline-offset-[3px] outline-[#f5b800] animate-pulse`;

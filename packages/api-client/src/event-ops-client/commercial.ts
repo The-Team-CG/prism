@@ -51,7 +51,6 @@ import { withBase } from "./shared";
 export function createCommercialClient(options: EventOpsClientOptions): Pick<EventOpsClient, "commercial"> {
   const event = (eventId: string, rest: string) => `/events/${eventId}${rest}`;
   const supplier = (supplierId: string, rest = "") => `/suppliers/${encodeURIComponent(supplierId)}${rest}`;
-  /** `?a=b` for a non-empty query, nothing otherwise. */
   const search = (values: object) => {
     const text = toQueryString(values as Record<string, string | number | boolean | null | undefined>);
     return text ? `?${text}` : "";

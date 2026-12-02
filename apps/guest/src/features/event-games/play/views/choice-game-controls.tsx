@@ -5,7 +5,6 @@ import type { PrismGamePublicState, PrismSubmitEventGameActionInput } from "@pri
 import { GameChoiceGrid, type GameChoiceCount } from "@prism/ui/event-games";
 import { gameDataOf, type GameControlProps } from "./game-control-types";
 
-/** One tap sends the choice; the tile stays highlighted while the server confirms it, and clears if it fails. */
 function useOneTapChoice(onSubmit: GameControlProps["onSubmit"]) {
   const [chosen, setChosen] = useState<string | null>(null);
   function choose(option: string, action: PrismSubmitEventGameActionInput) {

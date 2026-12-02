@@ -33,13 +33,11 @@ const CONTROLS: Partial<Record<PrismGamePublicState["game"]["kind"], (props: Con
   "this-or-that-solo": ThisOrThatSoloControls,
 };
 
-/** A guest may act while the game is live, they have not answered this round, and the room's answers are open. */
 function guestCanSubmit(state: PrismGamePublicState, roundKey: string, secondsRemaining: number | null): boolean {
   return state.status === "live" && !state.participant.hasSubmitted && Boolean(roundKey)
     && !state.currentRound?.resultsOpen && secondsRemaining !== 0;
 }
 
-/** Bingo keeps one card for the whole game, so marks survive each new call; every other game resets per round. */
 function controlsKey(state: PrismGamePublicState, roundKey: string): string {
   return state.game.kind === "bingo" ? `bingo-${roundKey}` : `${state.game.kind}-${roundKey}-${state.currentRound?.number ?? 0}`;
 }

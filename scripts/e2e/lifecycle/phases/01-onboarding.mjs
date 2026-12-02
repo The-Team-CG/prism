@@ -1,4 +1,3 @@
-// Phase 1: accounts, public inquiry, PMCM triage, activation, conforme, event creation, briefing.
 import { PRISM_PRIVACY_NOTICE_VERSION } from "@prism/types";
 import { cfg, http, login, msg, step, startPhase, blocked, gap, expect, expectStatus, latestMailTo, tokenFromMail } from "../lib.mjs";
 
@@ -55,7 +54,6 @@ export async function run(ctx) {
     const r = await http("GET", "/inquiries", { token: t });
     expect(r.status === 403, `expected 403, got ${r.status}`);
   });
-  // The decline reason is optional (83b16021); an unknown reason is still refused, and refusing it leaves the inquiry open.
   await step("declining with an unknown reason is refused", async () => {
     if (!s.inquiry) blocked("no inquiry");
     const r = await http("PATCH", `/inquiries/${s.inquiry.id}/status`, { token: s.admin, body: { status: "declined", declineReason: "Because" } });

@@ -1,45 +1,9 @@
 ---
 type: "Product Reference"
 title: "P.R.I.S.M actual system"
-description: "Current product identity, actors, lifecycle, workflows, ownership, and completion evidence for PMCM's event operating system."
-tags: [product, current-state, lifecycle, roles]
 status: canonical
-updated: "2026-11-18"
-authority: informative
-audience: [product, engineering, design, reviewers]
-scope: "PMCM product identity, actors, lifecycle, workflows, and ownership"
-last_verified: "2026-11-18; static documentation review against the feature ledger and shipped portal surfaces, no runtime proof"
-sources:
-  - id: agent-rules
-    resource: "AGENTS.md"
-    title: "Prism product boundaries"
-  - id: architecture
-    resource: "docs/architecture/current-architecture.md"
-    title: "Current technical architecture"
-  - id: feature-ledger
-    resource: "docs/product/feature-ledger.md"
-    title: "Active feature decisions"
 ---
 # P.R.I.S.M actual system
-
-## At a glance
-
-- **Purpose:** Describe what Prism is, who uses it, and how the event lifecycle is owned.
-- **Authority:** Informative product model; feature decisions live in the feature ledger.
-- **Scope:** Actors, role surfaces, lifecycle, product workflows, and completion expectations.
-- **Use when:** Explaining product behavior without reading implementation details.
-- **Change when:** A product boundary, actor responsibility, lifecycle step, or role-visible outcome changes.
-- **Verify with:** The feature ledger, role-boundary ADR, current architecture, and affected route/contract evidence.
-
-This document defines the product model, role ownership, and workflow outcomes.
-It does not inventory current implementation status. For feature decisions and
-implemented slices, use
-[`feature-ledger.md`](feature-ledger.md). For architecture and implementation
-gaps, use the current architecture and accepted architecture decisions. For
-software architecture, app/package/API boundaries, and technical stop rules, use
-[`../architecture/current-architecture.md`](../architecture/current-architecture.md).
-For target maturity, use [`future-state.md`](future-state.md). The `last_verified`
-field records this documentation review, not runtime or browser acceptance.
 
 ## Current correctness limits
 
@@ -169,7 +133,7 @@ P.R.I.S.M is not a public SaaS product. It is not a generic venue, ticketing, su
 | Failure/empty/loading states | Proves operators understand what is missing, blocked, invalid, or waiting. |
 | Audit/notification decision | Proves important actions leave reviewable trace or queued communication intent. |
 | External dependency decision | Proves storage, auth, notifications, QR/camera, and AI are approved or explicitly gated. |
-| Documentation synchronization | Proves the catalog, ledger, calendar, architecture, current state, and future state agree. |
+| Documentation synchronization | Proves the ledger, architecture, current state and future state agree with the code. |
 
 ## External Dependency Policy
 

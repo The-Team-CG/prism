@@ -211,7 +211,6 @@ describe("prismRequest", () => {
       "POST /guest/events/e1/qr-passes",
       "POST /guest/events/e1/qr-check-in",
     ]);
-    // Granting access names the user in the body, which is how the API finds who to add.
     expect(JSON.parse(String(fetchMock.mock.calls[23]?.[1]?.body))).toEqual({ userId: "u1" });
   });
 
@@ -291,7 +290,6 @@ describe("prismRequest", () => {
       "PATCH /ai/pare/p1/approve",
       "PATCH /ai/pare/p1/reject",
     ]);
-    // The abort signal reaches fetch, so a screen can cancel a read, and the start-day body is empty.
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
     expect(fetchMock.mock.calls[12]?.[1]?.signal).toBe(controller.signal);
     expect(JSON.parse(String(fetchMock.mock.calls[7]?.[1]?.body))).toEqual({});
@@ -391,7 +389,6 @@ describe("prismRequest", () => {
       "POST /privacy/retention-review-items/i%2F1/execute",
       "POST /privacy/retention-review-items/i1/dismiss",
     ]);
-    // A correction is sent only when there is one.
     expect(JSON.parse(String(fetchMock.mock.calls[13]?.[1]?.body))).toEqual({ executionNotes: "done" });
     expect(JSON.parse(String(fetchMock.mock.calls[14]?.[1]?.body))).toEqual({ executionNotes: "fixed", correction: { name: "New" } });
   });
@@ -429,7 +426,6 @@ describe("prismRequest", () => {
       "POST /inquiry-triage",
       "GET /storage/objects/events/e%2F1",
     ]);
-    // The triage run names the inquiry in its body, which is how the API finds it.
     expect(JSON.parse(String(fetchMock.mock.calls[9]?.[1]?.body))).toEqual({ inquiryId: "i1" });
     expect(fetchMock.mock.calls.every(([, init]) => (init?.headers as Record<string, string>).Authorization === "Bearer token")).toBe(true);
   });
@@ -534,7 +530,6 @@ describe("prismRequest", () => {
       "POST /events/e1/staffing/coverage",
       "PATCH /events/e1/supplier-status/r1/verify",
     ]);
-    // Archiving sends its override reason under the field name the API reads, even when none is given.
     expect(JSON.parse(String(fetchMock.mock.calls[6]?.[1]?.body))).toEqual({ overrideReason: "reason" });
   });
 
@@ -668,7 +663,6 @@ describe("prismRequest", () => {
       "GET /events/e1/quote-rounds/round%201/comparison",
       "PATCH /events/e1/supplier-quotes/q1/select",
     ]);
-    // The API reads these two bodies by field name, so an omitted argument must still send the field.
     expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({ approvalNotes: "ok" });
     expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))).toEqual({ sourceId: "src1" });
     expect(fetchMock.mock.calls.every(([, init]) => (init?.headers as Record<string, string>).Authorization === "Bearer token")).toBe(true);
@@ -721,7 +715,6 @@ describe("prismRequest", () => {
 
     const url = new URL(String((fetchMock.mock.calls[0] as unknown as [string])[0]));
     expect(url.searchParams.get("eventId")).toBe("evt_1");
-    // Paging and search travel with the event.
     expect(url.searchParams.get("status")).toBe("closed");
     expect(url.searchParams.get("q")).toBe("load-in");
   });
@@ -1130,7 +1123,6 @@ describe("prismRequest", () => {
     vi.stubEnv("PRISM_API_URL", undefined);
     vi.stubEnv("NEXT_PUBLIC_API_URL", "");
     const client = createEventOpsClient({ getAuthToken: () => "role-session" });
-    // Constructing a client during build must not capture a missing binding.
     vi.stubEnv("PRISM_API_URL", "https://internal.example.test/");
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ data: [] })));
     vi.stubGlobal("fetch", fetchMock);
@@ -1600,8 +1592,6 @@ describe("createEventOpsClient", () => {
     );
   });
 
-  // PA-284: supplier reads no longer carry an actor query. Identity is taken from
-  // the session bearer token, so a caller cannot assert a role it does not hold.
   it("loads scoped supplier workspace with no actor query", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ quoteRequests: [] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

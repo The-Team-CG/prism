@@ -6,19 +6,11 @@ import { api, origins, persona, fitsViewport } from './helpers.mjs';
 import { CLIENT_DOSSIER_VIEWS, EVENT_WORKSPACE_ROUTE_TABS, SECTION_ROUTE_ITEMS } from '../../../apps/event/src/features/event-dashboard/shell/model/event-dashboard-routing.ts';
 import { selectClientRecords } from '../../../apps/event/src/features/event-dashboard/shell/model/event-dashboard-selectors.ts';
 
-/**
- * Screenshots of the seeded five-year history as each fixture account sees it: Ana (client), XPERTO (supplier),
- * PMCM and Marco (coordinator). Runs only with BROWSER_SEED_HISTORY=1 and BROWSER_SCREENSHOTS=1; the page-coverage
- * sweep signs in fresh actors, so this is where years of data appear. Event ids follow the history profile
- * (evt_hist_241 is today's live event for Ana; 005 archived, 195 planning, 188 closing out).
- */
 const enabled = process.env.BROWSER_SEED_HISTORY === '1' && process.env.BROWSER_SCREENSHOTS === '1';
 
 const ROUTES = {
   client: ['/dashboard', '/dashboard/events', '/dashboard/events/completed', '/dashboard/events/upcoming', '/dashboard/calendar', '/dashboard/billing', '/dashboard/files', '/dashboard/events/evt_hist_241/overview', '/dashboard/events/evt_hist_005/summary', '/dashboard/notifications'],
   supplier: ['/dashboard', '/dashboard/requests', '/dashboard/bookings', '/dashboard/calendar', '/dashboard/payments', '/dashboard/notifications'],
-  // Every PMCM screen: sections and their sub-views, Ana's client profile ({client} resolves at run time), the
-  // planning event's workspace tabs, today's live event, one closing out and one archived.
   pmcm: [
     '/dashboard', '/dashboard/inquiries', '/dashboard/events', '/dashboard/calendar', '/dashboard/messages', '/dashboard/notifications', '/dashboard/files',
     '/dashboard/clients', ...CLIENT_DOSSIER_VIEWS.map(({ view }) => (view === 'overview' ? '/dashboard/clients/{client}' : `/dashboard/clients/{client}/${view}`)),
@@ -59,13 +51,10 @@ for (const role of Object.keys(ROUTES)) test(`history gallery: ${role}`, async (
       await page.goto(`${origins[ORIGIN[role]]}${path}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('main')).toBeVisible();
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
-      // The coordinator's event data loads after the page; wait for it so the capture shows the work, not a skeleton.
       if (role === 'coordinator') await page.getByText('Loading your tasks, issues and check-ins').waitFor({ state: 'detached', timeout: 20_000 }).catch(() => {});
       if (path.includes('calendar')) {
-        // The history coordinator's opening date has only an event date, so it also uses the month overview.
         const openingView = 'Month';
         await expect(page.getByRole('button', { name: `Calendar view: ${openingView}`, exact: true })).toBeVisible();
-        // Titled "Overdue and up next" or "Up next"; phones start it closed unless something is overdue.
         const highlights = page.getByRole('region', { name: /up next$/i });
         const showHighlights = page.getByRole('button', { name: /^Show .*up next$/ });
         if (!(await highlights.isVisible())) await showHighlights.click();
@@ -109,8 +98,6 @@ for (const role of Object.keys(ROUTES)) test(`history gallery: ${role}`, async (
         await page.getByRole('button', { name: 'Calendar view: Week', exact: true }).click();
         await page.getByRole('menuitem', { name: /^Day/ }).click();
         const agenda = page.getByRole('region', { name: 'Daily agenda' });
-        // The agenda checks need entries on the opening day; PMCM's history calendar has none today, so it only
-        // captures the day view.
         if (role !== 'coordinator') await capture('calendar-day.png');
         else {
           await expect(agenda).toBeVisible();
@@ -144,7 +131,6 @@ for (const role of Object.keys(ROUTES)) test(`history gallery: ${role}`, async (
       await expect(page.locator('main')).not.toContainText(/Application error|Internal Server Error|This page could not be found/);
     }
     if (role === 'coordinator' && process.env.BROWSER_GALLERY_CALENDAR_ONLY !== '1') {
-      // The quick report, opened from the floating button on a phone and the top bar on a desktop.
       await page.goto(`${origins.event}/dashboard`, { waitUntil: 'domcontentloaded' });
       await page.getByText('Loading your tasks, issues and check-ins').waitFor({ state: 'detached', timeout: 20_000 }).catch(() => {});
       await page.getByRole('button', { name: 'Report an issue' }).filter({ visible: true }).first().click();
@@ -157,11 +143,6 @@ for (const role of Object.keys(ROUTES)) test(`history gallery: ${role}`, async (
   }
 });
 
-/**
- * The guest portal, as a guest of today's seeded live event sees it: the landing page, the open page, scanning the
- * event's entry QR straight to the pass, checking in, the games, a personal QR pass, privacy and sign-in. Then the pass
- * of a planning event (before the day) and of one closing out (after it), and the entry QR as PMCM prints it.
- */
 test('history gallery: guest', async ({ browser }, info) => {
   test.skip(!enabled, 'Set BROWSER_SEED_HISTORY=1 and BROWSER_SCREENSHOTS=1 for the history gallery');
   test.setTimeout(10 * 60_000);
@@ -187,7 +168,6 @@ test('history gallery: guest', async ({ browser }, info) => {
     await capture('01-landing.png');
     await page.goto(`${origins.guest}/open`);
     await capture('02-open.png');
-    // The entry QR carries the code: the pass opens with nothing typed.
     await page.goto(`${origins.guest}/open?code=${encodeURIComponent(live.guestAccessCode)}`);
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByLabel('Your name', { exact: true })).toBeVisible();
@@ -218,7 +198,6 @@ test('history gallery: guest', async ({ browser }, info) => {
     await context.close();
   }
 
-  // A planning event's pass is the invitation; a closing-out event's pass leads with feedback.
   for (const [eventId, filename] of [['evt_hist_195', '03-pass-before-the-day.png'], ['evt_hist_188', '12-pass-after-the-event.png']]) {
     const event = await api('GET', `/events/${eventId}`).catch(() => null);
     if (!event?.guestAccessCode) continue;
@@ -236,7 +215,6 @@ test('history gallery: guest', async ({ browser }, info) => {
     }
   }
 
-  // The entry QR as PMCM sees it on the live event's registration tab.
   const pmcm = await persona(browser, 'pmcm', info.project.use);
   try {
     await pmcm.page.goto(`${origins.event}/dashboard/events/${live.id}/registration`, { waitUntil: 'domcontentloaded' });

@@ -5,7 +5,6 @@ import { layoutChecks } from "./layout-checks.js";
 
 type Fields = Record<string, unknown>;
 
-/** A 20 × 15 m room holding the given pieces, each named by its id as its label. */
 function room(pieces: Array<[string, string, Fields]>): FloorplanSceneDocument {
   const { scene, levelId } = roomScene({ name: "Ballroom", widthM: 20, heightM: 15 }, "1.1.6");
   const nodes = Object.fromEntries(

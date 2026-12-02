@@ -11,12 +11,10 @@ import {
 } from "@prism/types";
 import { isHiddenInScene } from "./scene-visibility.js";
 
-/** A banquet run's depth, for counting the runs a U or hollow square is made of. */
 const RUN_DEPTH_M = 0.75;
 
 const WORDS: Record<string, string> = { led: "LED", foh: "FOH", av: "AV", l: "L" };
 
-/** A variant or field value as words: "led-wall" → "LED wall", "cross-back" → "Cross back". */
 export function displayName(value: string): string {
   const words = value.split(/[-_\s]+/).filter(Boolean).map((word) => WORDS[word.toLowerCase()] ?? word.toLowerCase());
   const [first = "", ...rest] = words;
@@ -35,7 +33,6 @@ function add(tally: Tally, group: PrismPullSheetGroup, item: string, quantity: n
   tally.set(key, { group, item, unit, quantity: (line?.quantity ?? 0) + quantity });
 }
 
-/** How many runs of table a table is: one, or the three or four runs of a U or hollow square. */
 const runsOf = (table: PrismTableNode) => (table.shape === "u-shape" ? 3 : table.shape === "hollow-square" ? 4 : 1);
 
 const TABLE_NAMES: Record<PrismTableNode["shape"], (table: PrismTableNode) => string> = {
@@ -54,7 +51,6 @@ const LINEN_FITS: Record<PrismTableNode["shape"], (table: PrismTableNode) => str
   "hollow-square": () => "banquet run, fitted",
 };
 
-/** A table: the table, its chairs and sashes, its linens, overlay or runners, centrepieces and number stand. */
 function tallyTable(tally: Tally, table: PrismTableNode) {
   const runs = runsOf(table);
   add(tally, "Tables", TABLE_NAMES[table.shape](table), 1);
@@ -75,7 +71,6 @@ function tallyBlock(tally: Tally, block: PrismSeatingBlockNode) {
   if (block.style === "ceremony" && block.aisle > 0) add(tally, "Linens & dressing", "Aisle runner", block.depth + 1, "m");
 }
 
-/** The group a plain piece's kind is listed under. */
 const KIND_GROUPS: Partial<Record<PrismEventPiece["type"], PrismPullSheetGroup>> = {
   "prism-stage": "Stage & floor",
   "prism-catering": "Food & bar",
@@ -108,7 +103,6 @@ function tallyPiece(tally: Tally, piece: PrismEventPiece) {
   }
 }
 
-/** A stage with its steps and backdrop, or any other piece by its name and size. */
 function tallyPlain(tally: Tally, piece: Extract<PrismEventPiece, { variant: string }>) {
   const group = KIND_GROUPS[piece.type] ?? "Structures & services";
   if (piece.type === "prism-stage" && piece.variant === "stage") {
@@ -120,11 +114,6 @@ function tallyPlain(tally: Tally, piece: Extract<PrismEventPiece, { variant: str
   add(tally, group, `${piece.label?.trim() || displayName(piece.variant)} ${size(piece.width, piece.depth)}`, 1);
 }
 
-/**
- * What the plan needs brought in: every visible piece counted by what a supplier pulls from stock, so 25 round tables,
- * 250 chiavari chairs and 25 ivory linens come out as three lines. Lines are in pull-sheet group order, then by item.
- * Zones and drawn shapes are not things anyone brings, so they are left out; so is anything hidden on the plan.
- */
 export function pullSheet(scene: FloorplanSceneDocument): PrismPullSheetLine[] {
   const tally: Tally = new Map();
   for (const node of Object.values(scene.nodes)) {

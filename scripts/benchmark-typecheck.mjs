@@ -16,7 +16,6 @@ const observations = [];
 mkdirSync(resolve(root, '.local-dev'), { recursive: true });
 const artifact = resolve(root, '.local-dev/typecheck-benchmark.json');
 for (let iteration = 0; iteration < runs; iteration += 1) {
-  // Rotate execution order so every compiler gets both earlier and later runs.
   const compilers = ['legacy', 'native', 'bun'];
   const ordered = [...compilers.slice(iteration % 3), ...compilers.slice(0, iteration % 3)];
   for (const compiler of ordered) {

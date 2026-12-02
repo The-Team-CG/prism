@@ -8,15 +8,11 @@ import { totp } from '../lifecycle/lib.mjs';
 export const origins = { client: 'http://127.0.0.1:3301', supplier: 'http://127.0.0.1:3302', guest: 'http://127.0.0.1:3303', event: 'http://127.0.0.1:3304' };
 export const adminToken = JSON.parse(readFileSync(join(process.env.BROWSER_RUN_DIRECTORY, 'actors.json'), 'utf8')).adminToken;
 export const password = process.env.PRISM_SEED_PASSWORD_CLIENT;
-// Public submissions (every fixture inquiry) are limited to 10 a minute per address. The suite creates them faster than
-// that late in a run, so a throttled request waits out the API's Retry-After instead of failing the test.
 const THROTTLE_RETRIES = 2;
 async function waitForRetryAfter(response) {
   const seconds = Number(response.headers.get('retry-after'));
   await new Promise(resolve => setTimeout(resolve, (seconds > 0 ? Math.min(seconds, 60) : 5) * 1000));
 }
-// Every inquiry submission, fixture or form, counts against that limit. Spacing them below it up front keeps a form
-// submission from being the one that gets throttled, which the browser cannot retry the way api() does.
 const SUBMISSION_WINDOW_MS = 60_000;
 const SUBMISSIONS_PER_WINDOW = 8;
 const submissionTimes = [];
@@ -80,7 +76,6 @@ export async function acceptedClient(label, options) {
   const mail = await inbox(inquiry.email, '/activate');
   return { inquiry, activation: mailLink(mail, '/activate', origins.client), mail };
 }
-/** Typed signatures for the conforme fixtures: PMCM's approver, and the client's representative. */
 export const CONFORME_APPROVER = { mark: { kind: 'typed', name: 'Browser Approver' }, title: 'Events Director' };
 export const CONFORME_CLIENT = { mark: { kind: 'typed', name: 'Browser Test Client' }, representativeName: 'Browser Test Client', designation: 'Events Lead', companyAddress: '1 Synthetic Street, Makati City' };
 export async function freshEvent(label, options) {
@@ -88,20 +83,17 @@ export async function freshEvent(label, options) {
   await api('POST', '/auth/activate', { token: new URL(activation).searchParams.get('token'), password }, null);
   const client = await api('POST', '/auth/login', { email: inquiry.email, password }, null);
   if (client.privacyNoticeRequired) await api('POST', '/auth/privacy-notice/acknowledge', { version: PRISM_PRIVACY_NOTICE_VERSION }, client.accessToken);
-  // Acceptance opens the event with a briefing-and-proposal portal; the conforme comes after the client approves the proposal.
   const listed = await api('GET', '/events', undefined, client.accessToken);
   const eventId = (listed.items ?? listed).find(event => event.inquiryId === inquiry.id)?.id;
   if (!eventId) throw new Error('Accepting the inquiry did not open the client event.');
   const estimate = await api('POST', `/events/${eventId}/cost-estimates`, { budgetAmount: 100000, lines: [{ category: 'Venue', description: 'Event scope', quantity: 1, unitAmount: 100000 }], notes: '' });
   await api('POST', `/events/${eventId}/proposal/versions`, { costEstimateId: estimate.id, title: 'Event scope proposal', summary: 'Agreed event scope', revisionNote: '' });
   await api('PATCH', `/events/${eventId}/proposal/review`, { action: 'approve' }, client.accessToken);
-  // PMCM prepares the conforme from the approved proposal and signs it as approver; the client's signature completes it.
   const execution = await api('POST', `/inquiries/${inquiry.id}/conforme-executions`, { vatEnabled: false, notes: [], approver: CONFORME_APPROVER });
   const sign = { executionId: execution.id, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256, ...CONFORME_CLIENT };
   const signed = await api('POST', '/client/conforme-execution/sign', sign, client.accessToken);
   return { ...inquiry, eventId: signed.eventId, clientToken: client.accessToken };
 }
-/** A form that sent closes on a short confirmation (a check, what happened, Done); close it to carry on. */
 export async function closeSuccess(page, title) {
   const confirmation = page.getByRole('dialog', { name: title });
   await confirmation.getByRole('button', { name: 'Done', exact: true }).click();
@@ -122,7 +114,6 @@ export async function usePasswordSignIn(page) {
   }).toPass({ timeout: 20_000 });
 }
 
-/** A controlled input can reset during hydration; retry until the page retains the value. */
 export async function fillStable(locator, value) {
   await expect(async () => {
     await locator.fill(value);
@@ -130,7 +121,6 @@ export async function fillStable(locator, value) {
   }).toPass({ timeout: 20_000 });
 }
 export async function privacyIfNeeded(page) {
-  // Coordinators land in their own portal at /coordinator; everyone else on /dashboard.
   await page.waitForURL(/\/privacy|\/dashboard|\/coordinator/, { timeout: 30_000 });
   if (page.url().includes('/privacy')) await page.getByRole('button', { name: 'Agree and continue', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard|\/coordinator/, { timeout: 60_000 });
@@ -143,7 +133,6 @@ export async function signInPmcm(page, email = 'approver@pmcm.test') {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const code = page.getByLabel('Authenticator code');
   const sessionFile = join(process.env.BROWSER_RUN_DIRECTORY, `${email === 'marco@pmcm.test' ? 'coordinator' : 'pmcm'}-session.json`);
-  // PMCM admins must use MFA; coordinators sign straight in. Wait for whichever screen this account gets.
   await expect.poll(async () => (await code.isVisible()) || /\/(privacy|dashboard|coordinator)/.test(page.url()), { timeout: 20_000 }).toBe(true);
   if (!(await code.isVisible())) {
     await privacyIfNeeded(page);
@@ -152,7 +141,6 @@ export async function signInPmcm(page, email = 'approver@pmcm.test') {
   }
   const file = join(process.env.BROWSER_RUN_DIRECTORY, 'browser-mfa.json');
   let secret;
-  // First sign-in shows the key to add to an authenticator app (with Copy key); later ones ask for the code only.
   const enrolling = await page.getByRole('button', { name: 'Copy key', exact: true }).isVisible();
   if (enrolling) {
     secret = (await page.locator('code').first().innerText()).replace(/\s+/g, '');
@@ -168,7 +156,6 @@ export async function signInPmcm(page, email = 'approver@pmcm.test') {
   await verify.click();
   if (enrolling) {
     await expect(page.getByRole('list', { name: 'Backup codes' }).getByRole('listitem')).toHaveCount(10);
-    // Going on waits until the codes are kept: downloading them counts.
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download', exact: true }).click();
     await download;
@@ -197,11 +184,6 @@ export async function persona(browser, role, device = {}) {
   return { context, page };
 }
 
-/**
- * The page's width against the phone or tablet it is shown on, what pushes it wide, and text cut off inside it.
- * Mobile emulation zooms out to fit wide content, which stretches window.innerWidth along with it, so the device width
- * is the root element's clientWidth.
- */
 export async function pageWidths(page) {
   return page.evaluate(() => {
     const scrollWidth = document.documentElement.scrollWidth;
@@ -216,22 +198,18 @@ export async function pageWidths(page) {
       return null;
     };
     const elements = [...document.body.querySelectorAll('*')];
-    // What pushes the page wide: elements past both the screen and their parent, that no ancestor clips or scrolls.
     const culprits = [];
     if (scrollWidth > viewportWidth + 1) {
       for (const element of elements) {
         const right = element.getBoundingClientRect().right;
         const parent = element.parentElement?.getBoundingClientRect().right ?? viewportWidth;
         const position = getComputedStyle(element).position;
-        // An absolutely placed element can escape a scroller that is not its containing block, so it stays a suspect.
         if (right <= viewportWidth + 1 || right <= parent + 1 || position === 'fixed' || (position !== 'absolute' && insideClip(element))) continue;
         if (position !== 'absolute' && !element.checkVisibility()) continue;
         culprits.push(describe(element, right));
         if (culprits.length === 5) break;
       }
     }
-    // Text a hidden-overflow box cuts off without an ellipsis: the page fits, but part of what it says is not shown.
-    // An ellipsis on the way up is a deliberate shortening, and a 1px box is screen-reader text.
     const truncated = (element, box) => {
       for (let node = element; node && node !== box; node = node.parentElement) if (getComputedStyle(node).textOverflow === 'ellipsis') return true;
       return getComputedStyle(box).textOverflow === 'ellipsis';
@@ -239,7 +217,6 @@ export async function pageWidths(page) {
     const clipped = [];
     for (const element of elements) {
       if (element.children.length || !(element.textContent ?? '').trim() || element.closest('[aria-hidden="true"]')) continue;
-      // Not drawn at all, such as a closed <details> row: nothing is cut off that anyone could see.
       if (!element.checkVisibility({ visibilityProperty: true })) continue;
       const box = insideClip(element);
       if (!box || ['auto', 'scroll'].includes(getComputedStyle(box).overflowX) || box.getBoundingClientRect().width <= 1 || truncated(element, box)) continue;

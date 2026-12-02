@@ -78,7 +78,6 @@ const TOOLS: ReadonlyArray<Tool> = [
   },
 ];
 
-/** The plan's tools, in the top bar where Pascal's floating tool dock used to be. The armed tool is in ink. */
 export function ToolGroup() {
   const active = useEditor((state) => TOOLS.find((tool) => tool.isActive(state))?.id ?? null);
   return (

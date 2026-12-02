@@ -47,10 +47,8 @@ describe("portal query", () => {
     const { fetch, resource, wrapper } = setup();
     const { result } = renderHook(() => ({ prefetch: usePrefetch(), load: useFetchResource() }), { wrapper });
     act(() => result.current.prefetch(resource, "evt_3"));
-    // The loader joins the request the prefetch started instead of making a second one.
     await expect(result.current.load(resource, "evt_3")).resolves.toMatchObject({ eventId: "evt_3" });
     expect(fetch).toHaveBeenCalledTimes(1);
-    // After a command the loader asks the API again.
     await expect(result.current.load(resource, "evt_3", { fresh: true })).resolves.toMatchObject({ loadedAt: 2 });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
@@ -64,22 +62,18 @@ describe("portal query", () => {
     }
     function Page({ open, signature }: { open: boolean; signature: string }) {
       const prefetch = usePrefetch();
-      // The route starts the read once, as the shell does.
       useEffect(() => prefetch(resource, "evt_4"), [prefetch]);
       return open ? <Statement signature={signature} /> : <p>closed</p>;
     }
     const view = render(<Page open signature="stmt_1" />, { wrapper });
     await waitFor(() => expect(screen.getByText("read 1")).toBeTruthy());
-    // The first mount uses the prefetched read; it does not ask again.
     expect(fetch).toHaveBeenCalledTimes(1);
 
-    // The screen closes, a statement is sent elsewhere, and the screen opens again: it reads again.
     view.rerender(<Page open={false} signature="stmt_1" />);
     view.rerender(<Page open signature="stmt_1|sent" />);
     await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(1));
     await waitFor(() => expect(screen.getByText(/^read [2-9]/)).toBeTruthy());
     const afterChange = fetch.mock.calls.length;
-    // Reopening with nothing changed does not.
     view.rerender(<Page open={false} signature="stmt_1|sent" />);
     view.rerender(<Page open signature="stmt_1|sent" />);
     await new Promise((resolve) => setTimeout(resolve, 20));

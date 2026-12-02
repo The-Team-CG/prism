@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef } from "react";
 export const BACKGROUND_REFRESH_INTERVAL_MS = 30_000;
 const MAX_RETRY_DELAY_MS = 120_000;
 
-/** `intervalMs` is how often to refresh while enabled; a live screen that must follow someone else's actions sets it shorter. */
 export function useBackgroundRefresh({
   enabled,
   refresh,

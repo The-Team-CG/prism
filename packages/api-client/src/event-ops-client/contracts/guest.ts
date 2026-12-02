@@ -28,13 +28,11 @@ export interface EventOpsGuestContract {
   guest: {
     eventPass(accessCode: string): Promise<PrismGuestEventPass>;
     watermark(accessCode: string): Promise<PrismGuestEventWatermark>;
-    /** The event's published programme, segment titles, times and places only. */
     programme(accessCode: string): Promise<PrismGuestProgramme>;
     checkIn(
       accessCode: string,
       input: CreateGuestCheckInInput,
     ): Promise<PrismGuestCheckInReceipt>;
-    /** Sends a guest's feedback; the API answers with a minimal receipt, not the stored record. */
     feedback(
       accessCode: string,
       input: CreateGuestFeedbackInput,
@@ -44,7 +42,6 @@ export interface EventOpsGuestContract {
       feedbackId: string,
       input: WithdrawGuestFeedbackConsentInput,
     ): Promise<PrismGuestFeedbackReceipt>;
-    /** Sends the file bytes as they are; the API checks the file type and size before storing them. */
     uploadFeedbackMedia(accessCode: string, file: File): Promise<PrismGuestFeedbackMediaUpload>;
     pendingFeedback(
       eventId: string,

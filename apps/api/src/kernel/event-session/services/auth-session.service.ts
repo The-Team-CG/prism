@@ -17,7 +17,6 @@ import {
 
 const TOKEN_HEADER = { alg: 'HS256', typ: 'JWT' } as const;
 
-/** The answer for a token whose device session is missing or signed out; the portals send the person to sign in again. */
 export const DEVICE_SIGNED_OUT_MESSAGE = 'This device has been signed out';
 
 type SessionTokenPayload = {
@@ -27,7 +26,6 @@ type SessionTokenPayload = {
   role: PrismEventOpsActorRole;
   organization: string;
   sessionVersion?: number;
-  /** The browser's session row, which can be signed out on its own. Every token carries one. */
   sid?: string;
   iat: number;
   exp: number;
@@ -38,7 +36,6 @@ export type TwoFactorTokenPurpose = 'setup' | 'challenge';
 export type VerifiedTwoFactorToken = {
   userId: string;
   email: string;
-  /** PMCM admins always have a second step; anyone else who turned two-step sign-in on does too. */
   role: PrismEventOpsActorRole;
   purpose: TwoFactorTokenPurpose;
   challengeId: string;

@@ -5,7 +5,6 @@ import { selectDatabaseConnection } from './db-connection-config.mjs';
 
 export function loadSeedEnvironment(file) {
   if (!file) throw new Error('Supply --env-file (or PRISM_ENV_FILE). No implicit .env is loaded.');
-  // Only the selected file supplies database settings; inherited URLs cannot redirect the command.
   return parseEnv(readFileSync(file, 'utf8'));
 }
 

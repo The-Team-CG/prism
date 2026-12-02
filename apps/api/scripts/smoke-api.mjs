@@ -108,9 +108,6 @@ if (health.status !== 'ok') {
   throw new Error(`health returned unexpected payload: ${JSON.stringify(health)}`);
 }
 
-// Authoring and operational routes require a verified session. Keep login and
-// the two-factor challenge tokenless, then reuse the resulting bearer token for
-// every subsequent guarded request.
 let opsLogin;
 try {
   opsLogin = await expectOk('event ops auth login', '/api/auth/login', {
@@ -177,8 +174,6 @@ await expectBadRequest('reject unknown template field', '/api/templates', {
   }),
 });
 
-// These auth and approval-request calls are public and intentionally omit the
-// operational bearer token.
 bearerToken = null;
 await expectForbidden('reject pending client auth login', '/api/auth/login', {
   method: 'POST',

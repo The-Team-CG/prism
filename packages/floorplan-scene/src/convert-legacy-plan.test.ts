@@ -49,7 +49,6 @@ describe("convertLegacyPlan", () => {
     const unknown = nodeFor(scene, "draw_2");
     expect(unknown).toMatchObject({ type: "prism-decor", variant: "mystery", label: "Sign here" });
     expect(unknown.depth).toBeGreaterThan(0);
-    // Separators around a name never reach the variant, however many there are.
     const dashed = { ...legacyAssets.labelledRect, name: `${"-".repeat(5000)} Mystery ${"-".repeat(5000)}` };
     expect(nodeFor(convert([dashed]), dashed.id)).toMatchObject({ variant: "mystery" });
   });
@@ -76,7 +75,6 @@ describe("convertLegacyPlan", () => {
 
     const validation = validateFloorplanScene(scene);
     expect(validation.ok ? [] : validation.issues).toEqual([]);
-    // Site, building, level, four walls and the floor plate.
     expect(Object.keys(scene.nodes)).toHaveLength(objects.length + 8);
     expect(Object.values(scene.nodes)).toContainEqual(expect.objectContaining({ type: "slab", materialPreset: "library:concrete-polished" }));
     expect(scene.rootNodeIds).toHaveLength(1);

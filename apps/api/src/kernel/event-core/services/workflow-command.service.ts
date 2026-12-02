@@ -14,11 +14,9 @@ export type WorkflowCommandDefinition<TWriteResult, TResult = TWriteResult> = {
   eventId?: string;
   context?: PrismCommandContext;
   sideEffectMode?: PrismSideEffectMode;
-  /** Stable hash of the command input; key reuse with a different hash is rejected. */
   idempotencyPayloadHash?: string;
   validatePermission?: () => Promise<void> | void;
   validateState?: () => Promise<void> | void;
-  /** State checks that must run after the transaction has started. */
   validateStateInTransaction?: (transactionContext: PrismTransactionContext) => Promise<void> | void;
   write: (transactionContext?: PrismTransactionContext) => Promise<TWriteResult>;
   sideEffects?: (result: TWriteResult, transactionContext?: PrismTransactionContext) => Promise<void> | void;

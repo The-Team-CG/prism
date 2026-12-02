@@ -1,8 +1,5 @@
 const { createHash } = require('node:crypto');
 
-// These six data-only seeds were applied before their gates/dates were revised in ee4d671a.
-// Original SQL is preserved in checkpoint e19f7da2f38b6375a060a3a2274e775215e86960.
-// Pin both versions: editing the current SQL must never inherit a historical exception.
 const historicalDataMigrations = new Map([
   ['20261021104500_event-lifecycle_uat_portal_data', ['1768c315c7b0a53c338c6bf18bea731f4e016d6b4fdfbd7579d1478e405ef69e', 'b2007aec777f5189d66486d3dd3437dbdf902da49a536387c74ac825237803c2']],
   ['20261021104600_commercial_uat_supplier_portal', ['cc8c2b6d76bc6522324a4e7a20a5841ed435d7704ecbb5965199750c1695dabd', '6ccab43b24093903f361d155124aeeb4532db1acb4e666b966f168628e16305e']],
@@ -108,8 +105,6 @@ function assertKnownMigrationPrefix(input) {
   };
 }
 
-// Every migration this API ships must be applied, finished, and checksum-identical.
-// Rows the API does not ship are allowed: the database may be ahead during a rollout.
 function assertLocalMigrationsApplied(input) {
   const { local } = validateLocalMigrations(input.localMigrations);
   const unfinished = unfinishedMigrationNames(input.appliedMigrations);

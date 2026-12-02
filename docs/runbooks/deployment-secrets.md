@@ -1,39 +1,9 @@
 ---
 type: "Playbook"
 title: "Deployment secrets and schema cutover controls"
-description: "Configure and verify repository-owned deployment secrets, variables, and database schema cutover gates."
-tags: [runbook, deployment, github-actions, secrets, migrations]
 status: canonical
-updated: "2026-10-29"
-authority: operational
-audience: [developers, reviewers, operators, agents]
-scope: "GitHub Actions deployment configuration and repository-controlled schema cutover gates"
-last_verified: "2026-10-29; deploy, promote, rollback, sync-environment, and schema-cutover-preflight workflow sources reviewed; external provider and deployment settings not verified"
-sources:
-  - id: deploy-workflow
-    resource: ".github/workflows/deploy.yml"
-    title: "Deployment workflow"
-  - id: promotion-workflow
-    resource: ".github/workflows/promote.yml"
-    title: "Staging promotion workflow"
 ---
 # Deployment secrets
-
-## At a glance
-
-- **Purpose:** Configure the Actions inputs required to deploy and safely hold schema-changing workflows.
-- **Authority:** Operational guide for repository-owned workflow behavior.
-- **Scope:** Repository/organization variables and secrets consumed by deployment workflows.
-- **Use when:** Setting up or diagnosing a deployment gate.
-- **Change when:** Workflow inputs or cutover controls change.
-- **Verify with:** The named workflow sources and a successful deployment run; provider state is external.
-
-This runbook covers the repository-owned inputs consumed by
-`.github/workflows/deploy.yml`. The workflow deploys only after a successful
-`CI` run on `staging` or `prod`; it intentionally fails closed when the
-required configuration is absent. The `promote.yml` workflow has no additional
-deployment secret: it runs only after a successful staging `Deploy` workflow
-and inherits its promotion credentials in the shared reusable workflow.
 
 ## Required Actions configuration
 

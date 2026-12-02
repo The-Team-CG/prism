@@ -151,9 +151,6 @@ export class EventLiveOpsCommandService {
     input: UpdateCoordinatorAttendanceInput,
     actor: ResolvedEventOpsActor,
   ) {
-    // PA-298: updateCoordinatorAttendance previously discarded requireEventDayWriteActor's
-    // resolved assignment, letting any Coordinator assigned to the event mark any other
-    // coordinator's attendance by changing the assignmentId path segment.
     const { assignment: actorAssignment, designatedOperator } = await this.requireEventDayWriteActor(
       eventId,
       actor,

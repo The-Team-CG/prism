@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { DocumentTitleProvider } from "@prism/ui/document-title";
 import "./globals.css";
 
-// No title here: the tab title belongs to the page, rendered through DocumentTitleProvider.
 export const metadata: Metadata = {
   description:
     "Guest-facing P.R.I.S.M portal preview for registration, check-in, event engagement, and moderated post-event feedback.",

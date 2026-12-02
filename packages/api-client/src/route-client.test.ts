@@ -57,10 +57,8 @@ describe("route clients", () => {
   it("gives a role only the routes its contract lists", () => {
     const guest = bindRoutes("guest", paymentReceiptRoutes, {});
     expect(Object.keys(guest)).toEqual([]);
-    // Calling a PMCM finance route from another role's client does not compile.
     // @ts-expect-error payment receipts are PMCM-only
     void guest.verify;
-    // A missing path parameter does not compile either.
     // @ts-expect-error verify needs params.receiptId
     void createPmcmClient().paymentReceipts.verify({ body: { notes: "x" } }).catch(() => undefined);
   });

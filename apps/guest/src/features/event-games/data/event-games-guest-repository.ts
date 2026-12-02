@@ -25,11 +25,8 @@ export interface GuestGameParticipantSession {
   eventId: string;
   currentSessionId: string | null;
   participantCredential: string;
-  /** The PIN this credential joined with, so typing the same PIN again rejoins as the same player. */
   joinedWithPin?: string;
-  /** The name the guest plays under in their current game, as the server shows it on the game and the leaderboard. */
   participantAlias?: string;
-  /** The game that just ended, kept so a reload still shows its final results; it can be read, never answered. */
   finishedSessionId?: string;
 }
 
@@ -54,12 +51,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** A stored PIN is optional; when present it is a valid game PIN. */
 function isOptionalGamePin(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && isValidGamePin(value));
 }
 
-/** A stored alias is optional; when present it is the server's short game name. */
 function isOptionalAlias(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && value.length <= 80);
 }
@@ -184,7 +179,6 @@ function isBoundedText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
 }
 
-/** A guest's own checked answer: right or wrong, the points it earned, and what they sent. */
 function sanitizeRoundOutcome(value: unknown): PrismGamePublicState["participant"]["roundOutcome"] | undefined {
   if (!isRecord(value) || typeof value.isCorrect !== "boolean" || !isNonNegativeSafeInteger(value.points)) return undefined;
   return {
@@ -227,7 +221,6 @@ function sanitizeParticipant(value: unknown): PrismGamePublicState["participant"
 
 type GameDataSanitizer = (value: Record<string, unknown>) => PrismGamePublicState["participant"]["gameData"] | undefined;
 
-/** Per-kind sanitizers, tried in order; the first one that accepts the data wins. */
 const GAME_DATA_SANITIZERS: readonly GameDataSanitizer[] = [
   sanitizeTriviaGameData,
   sanitizeBingoGameData,
@@ -252,7 +245,6 @@ function sanitizeParticipantGameData(value: unknown): PrismGamePublicState["part
   return undefined;
 }
 
-/** Presenter Deck round data: choice options, a 5- or 10-point scale, or a word-cloud length limit. */
 function sanitizePresenterDeckGameData(value: Record<string, unknown>): PrismGamePublicState["participant"]["gameData"] | undefined {
   if (value.kind !== "presenter-deck") return undefined;
   if (value.roundType === "choice") {
@@ -270,7 +262,6 @@ function sanitizePresenterDeckGameData(value: Record<string, unknown>): PrismGam
     : undefined;
 }
 
-/** Spin the Wheel segments: an id, a label and points each; weights never reach guests. */
 function sanitizeSpinWheelGameData(value: Record<string, unknown>): PrismGamePublicState["participant"]["gameData"] | undefined {
   if (value.kind !== "spin-wheel" || !Array.isArray(value.outcomes) || value.outcomes.length < 1 || value.outcomes.length > 24) return undefined;
   const outcomes = value.outcomes.map((outcome: unknown) => isRecord(outcome)
@@ -290,7 +281,6 @@ function sanitizeSplitOrAudienceGameData(value: Record<string, unknown>): PrismG
   return sanitizeSplitTheRoomGameData(value) ?? sanitizeAudienceGameData(value);
 }
 
-/** FR-40 Live Poll, Word Cloud and Open Q and A participant data. */
 function sanitizeAudienceGameData(value: Record<string, unknown>): PrismGamePublicState["participant"]["gameData"] | undefined {
   if (value.kind === "live-poll") return sanitizeLivePollGameData(value.options);
   const limit = boundedResponseLimit(value.maxResponseLength);
@@ -378,7 +368,6 @@ function sanitizeThisOrThatGameData(value: Record<string, unknown>): PrismGamePu
   return { kind: "this-or-that", options };
 }
 
-/** Independent Would You Rather and This or That (Solo) participant data: the two options, never an answer key. */
 function sanitizeSoloChoiceGameData(value: Record<string, unknown>): PrismGamePublicState["participant"]["gameData"] | undefined {
   if (value.kind === "would-you-rather") {
     const options = sanitizePublicChoices(value.options);
@@ -641,10 +630,6 @@ function mapPublicParticipantState(state: Record<string, unknown>, expectedSessi
   };
 }
 
-/**
- * Keeps what the server says about the guest's game: the name they play under (so the lobby and PIN screens say the
- * same name), and that a finished game is no longer the current one.
- */
 function rememberGameState(session: GuestGameParticipantSession, state: PrismGamePublicState) {
   const remembered = { ...session, participantAlias: state.participant.participantAlias };
   if (state.status === "completed" || state.status === "cancelled") {
@@ -694,9 +679,6 @@ export const eventGamesGuestRepository = {
     const expectedEventId = await resolveExpectedEventId(expectedEventSlug);
 
     const previous = readSession();
-    // A saved credential goes only where it already belongs: the event the page names, or, with no event named
-    // (`/games/join`), the game whose PIN it joined with. Typing that PIN again rejoins as the same player, and a
-    // credential is never offered to another event's game.
     const belongsHere = expectedEventId ? previous?.eventId === expectedEventId : previous?.joinedWithPin === pin;
     const retainedCredential = previous && belongsHere ? previous.participantCredential : undefined;
     try {
@@ -741,7 +723,6 @@ export const eventGamesGuestRepository = {
 
   async getParticipantState(sessionId: string): Promise<PrismGamePublicState> {
     const session = readSession();
-    // A finished game stays readable so its final results survive a reload; only the current game takes answers.
     if (!session || (session.currentSessionId !== sessionId && session.finishedSessionId !== sessionId)) throw new Error(SESSION_ERROR);
     try {
       const state = sanitizePublicParticipantState(

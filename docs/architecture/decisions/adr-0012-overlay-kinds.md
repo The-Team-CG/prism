@@ -1,29 +1,12 @@
 ---
 type: "Decision"
 title: "Four kinds of overlay"
-description: "Every modal and side panel in the portals is a Confirm, a Form, a Details panel or a Focus page from @prism/ui/overlay, chosen by what the person is doing, with one look and behaviour on desktop and phone."
-tags: [architecture, decision, ui, overlays, ux]
 status: canonical
-updated: "2026-12-01"
-authority: normative
-audience: [agents, frontend-engineers, reviewers]
-scope: "Modals, dialogs, side panels and full-screen editors in the client, supplier, guest, event and coordinator portals"
-last_verified: "@prism/ui typecheck and the overlay behaviour tests in apps/event/src/app/components/overlay.test.tsx"
 decision_date: "2026-12-01"
-sources:
-  - id: overlay
-    resource: "packages/ui/src/overlay/index.ts"
-    title: "ConfirmDialog, FormDialog, DetailsPanel, FocusPage and OverlaySection"
-  - id: mockups
-    resource: "docs/superpowers/specs/2026-12-01-overlay-system-mockups.html"
-    title: "Mockups of the four kinds on desktop and phone, and the mapping of every overlay"
-  - id: plan
-    resource: "docs/superpowers/plans/2026-12-01-overlay-system.md"
-    title: "Migration plan"
 ---
 # ADR-0012: Four kinds of overlay
 
-## At a glance
+## Summary
 
 - **Decision:** an overlay is one of four kinds from `@prism/ui/overlay`, picked by the task, not case by case.
 - **Confirm (`ConfirmDialog`):** a yes-or-no before something that matters. Centered, 420 px; a bottom sheet on

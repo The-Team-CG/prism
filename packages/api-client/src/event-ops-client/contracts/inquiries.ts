@@ -32,12 +32,9 @@ export interface EventOpsInquiryContract {
     updateCompanyName(inquiryId: string, input: UpdateInquiryCompanyNameInput): Promise<PrismCompanyNameChange>;
     contextNotes(inquiryId: string): Promise<PrismInquiryContextNote[]>;
     addContextNote(inquiryId: string, input: CreateInquiryContextNoteInput): Promise<PrismInquiryContextNote>;
-    /** Context notes carried from the inquiry into its pre-conforme event record. */
     preConformeContext(eventId: string): Promise<PrismInquiryContextNote[]>;
-    /** The locked pre-conforme record of an inquiry, or `eventId: null` when none exists yet. */
     existingPreConformeWorkspace(inquiryId: string): Promise<{ eventId: string | null }>;
     createPreConformeWorkspace(inquiryId: string): Promise<{ eventId: string }>;
-    /** The AI triage review as the API returns it; the caller parses it into its own model. */
     triageReview(inquiryId: string): Promise<unknown>;
     runTriage(inquiryId: string): Promise<unknown>;
   };

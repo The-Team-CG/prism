@@ -2,7 +2,6 @@ import type { FloorplanSceneDocument } from "@prism/types";
 
 type NodeInput = { id: string; type: string; parentId: string | null; [field: string]: unknown };
 
-/** A site → building → level scene holding the given nodes under the level. */
 export function sceneWith(levelChildren: NodeInput[], options: { levelVisible?: boolean } = {}): FloorplanSceneDocument {
   const nodes: FloorplanSceneDocument["nodes"] = {
     site_1: { id: "site_1", type: "site", parentId: null, visible: true, children: ["building_1"] },

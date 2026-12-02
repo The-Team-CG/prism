@@ -5,7 +5,6 @@ import { projectDevice } from './browser-devices.mjs';
 import { api, freshEvent, origins, paceInquirySubmission, persona } from './helpers.mjs';
 import { approvedOfficialPlan, approvedProposal, bookedSupplier, closeAll, offsetDate, openBooking, signedInClient, supplierAccount, tokenFor } from './journey-fixtures.mjs';
 
-/** UAT follow-ups for suppliers (8.x), coordinators and event day (9.x, 10.x), and inquiries and the client portal (3.x, 7.x). */
 
 test('coordinators see every issue, take one in their role, and only the designated operator resolves with a note (UAT 10.2, 10.3)', async ({ browser }, info) => {
   const device = projectDevice(info.project.name);
@@ -80,7 +79,6 @@ test('the event day operator logs an asset return at egress, and PMCM sees who h
 
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/live-ops`);
     await pmcm.page.getByText('Attendance, supplier setup and clearance').click();
-    // The event-day activity feed names it too, so read the clearance list itself.
     const clearance = pmcm.page.locator('section', { has: pmcm.page.getByRole('heading', { name: 'Asset returns and venue clearance', exact: true }) });
     await expect(clearance).toContainText('Raffle prizes, 12 boxes');
     await expect(clearance).toContainText('handled by Marco Santos');
@@ -154,7 +152,6 @@ test('PMCM cannot accept a repeat inquiry while the first holds the date, and de
     await expect(dialog.getByRole('button', { name: 'Decline inquiry' })).toBeDisabled();
     await dialog.getByLabel(/^Other reason/).fill('Same client already holds this date');
     await dialog.getByRole('button', { name: 'Decline inquiry' }).click();
-    // A declined inquiry leaves the awaiting-review list, so the stored reason is read back from the API.
     await expect(dialog).toBeHidden();
     await expect.poll(async () => {
       const listed = await api('GET', '/inquiries');
@@ -171,9 +168,7 @@ test('rules and compliance have their own page before the event, with the phase 
   const contexts = [pmcm.context, client.context];
   try {
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/overview`);
-    // The sidebar on a laptop; the bottom bar's More sheet on a phone.
     if (info.project.name === 'mobile') {
-      // The bar renders before the shell hydrates; a tap that early opens nothing.
       await pmcm.page.waitForLoadState('networkidle');
       await pmcm.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).tap();
       const sheet = pmcm.page.getByRole('dialog', { name: 'More' });
@@ -187,7 +182,6 @@ test('rules and compliance have their own page before the event, with the phase 
     await expect(phases.getByRole('button', { name: /^Planning/ })).toHaveAttribute('aria-pressed', 'true');
     await phases.getByRole('button', { name: /^Pre-event/ }).click();
     await expect(phases.getByRole('button', { name: /^Pre-event/ })).toHaveAttribute('aria-pressed', 'true');
-    // The toggle switches what the page shows, not only what Run checks evaluates.
     await expect(pmcm.page.getByText('Showing Pre-event checks.', { exact: false })).toBeVisible();
     await pmcm.page.getByRole('button', { name: 'Run checks' }).click();
     await expect(pmcm.page.getByText(/No compliance checks generated yet/)).toHaveCount(0);

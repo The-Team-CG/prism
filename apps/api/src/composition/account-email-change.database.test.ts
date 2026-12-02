@@ -122,7 +122,6 @@ describe.skipIf(!enabled)('account email change across contexts (PostgreSQL)', (
     expect(lastOf(sent, 2)).toMatchObject({ recipient: newEmail, confirmUrl: expect.stringMatching(/^http:\/\/client\.test\/confirm-email\?token=/) });
     expect(lastOf(sent, 1)).toMatchObject({ recipient: client.email, newEmail });
     await expect(emailChange.pending(client.id)).resolves.toMatchObject({ email: newEmail });
-    // Nothing moves until the link is opened.
     await expect(prisma.opsUser.findUniqueOrThrow({ where: { id: client.id } })).resolves.toMatchObject({ email: client.email });
 
     const token = latestToken();
@@ -132,7 +131,6 @@ describe.skipIf(!enabled)('account email change across contexts (PostgreSQL)', (
     await expect(prisma.opsNotificationChannelPreference.findUnique({ where: { email: newEmail } })).resolves.not.toBeNull();
     await expect(prisma.opsNotificationChannelPreference.findUnique({ where: { email: client.email } })).resolves.toBeNull();
     await expect(prisma.opsNotificationDelivery.findUniqueOrThrow({ where: { id: `${prefix}_delivery` } })).resolves.toMatchObject({ recipient: newEmail });
-    // The log keeps who each message was for at the time.
     await expect(prisma.opsNotificationLog.findUniqueOrThrow({ where: { id: `${prefix}_notice` } })).resolves.toMatchObject({ recipient: client.email });
     await expect(prisma.opsPrivacyRequest.findUniqueOrThrow({ where: { id: `${prefix}_privacy` } })).resolves.toMatchObject({ subjectEmail: newEmail });
     await expect(emailChange.pending(client.id)).resolves.toBeNull();
@@ -186,7 +184,6 @@ describe.skipIf(!enabled)('account email change across contexts (PostgreSQL)', (
     ] });
     await resets.consume(resetToken, 'right-password');
     await expect(confirmation.confirm(beforeReset)).rejects.toThrow(/expired or was already used/);
-    // One used reset link voids the others mailed to the same account.
     await expect(resets.consume(otherResetToken, 'attacker-password')).rejects.toThrow(/invalid or expired/i);
 
     await emailChange.request(await actor(), { newEmail: `${prefix}_hijack3@example.test`, password: 'right-password' });

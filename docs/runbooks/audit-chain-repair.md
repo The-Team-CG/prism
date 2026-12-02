@@ -1,31 +1,12 @@
 ---
 type: "Playbook"
 title: "Prism audit-chain preproduction repair"
-description: "Safely canonicalize and rehash a single preproduction audit chain after PostgreSQL JSONB key reordering made historical hashes unverifiable."
-tags: [runbook, platform-ops, audit, database, integrity, recovery]
 status: canonical
-updated: "2026-10-29"
-authority: operational
-audience: [developers, reviewers, operators, agents]
-scope: "apps/api platform_ops.audit_logs hash verification and the guarded preproduction repair CLI"
-last_verified: "2026-10-29; db:audit:repair script, CLI flags, environment guard, and DIRECT_URL requirement reviewed; not run"
-sources:
-  - id: audit-chain
-    resource: "apps/api/src/modules/platform-ops/application/trust/audit-chain.ts"
-    title: "Platform audit chain writer and verifier"
-  - id: repair-cli
-    resource: "apps/api/scripts/repair-audit-chain.mjs"
-    title: "Guarded audit repair command"
-  - id: audit-schema
-    resource: "apps/api/prisma/schema.prisma"
-    title: "Platform audit persistence model"
 ---
 # Prism audit-chain preproduction repair
 
-## At a glance
+## Summary
 
-- **Purpose:** Repair a single preproduction audit chain when JSONB key
-  reordering prevents the old insertion-order hash from being recomputed.
 - **Target:** Development, staging, or preproduction only. The command refuses
   `NODE_ENV=production` and does not accept `production` as its repair target.
 - **Required evidence:** A restorable full-database backup, the backup reference,

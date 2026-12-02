@@ -54,7 +54,6 @@ describe('AuthSessionService', () => {
 
   it('rejects a validly signed token that names no device session, with the signed-out device message', () => {
     const service = createService();
-    // A token from before devices were tracked: the same signing, issued without a session id.
     const legacy = service.issueSession({ ...pmcmSession }, new Date(), undefined as unknown as string);
 
     expect(() => service.verifyAccessToken(legacy.accessToken)).toThrow(

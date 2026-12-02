@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Resolves the dev/start ports for every P.R.I.S.M surface.
- *
- * The primary checkout always keeps the canonical ports (api 4000, client 3001,
- * supplier 3002, guest 3003, event 3004). Linked git worktrees derive a stable
- * offset from their own path so two worktrees can run the stack at the same
- * time instead of fighting over one port and killing each other's processes.
- */
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -24,9 +16,7 @@ export const PRISM_BASE_PORTS = Object.freeze({
 export const PRISM_APPS = Object.freeze(Object.keys(PRISM_BASE_PORTS));
 export const PRISM_PORTAL_APPS = Object.freeze(PRISM_APPS.filter((app) => app !== "api"));
 
-/** Offsets step by 10 so no two surfaces can ever collide: the bases span 3001-4000. */
 const OFFSET_STEP = 10;
-/** 48 slots keeps the highest derived port (4480) well below the ephemeral range. */
 const OFFSET_SLOTS = 48;
 const SLOT_METADATA_FILE = "prism-port-slots.json";
 
@@ -42,7 +32,6 @@ export function normalizeWorktreePath(value) {
   return raw ? resolveWorktreePath(raw).replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/\/$/, "").toLowerCase() : "";
 }
 
-/** FNV-1a over a normalized path, so the same worktree always gets the same slot. */
 export function hashWorktreePath(value) {
   const normalized = normalizeWorktreePath(value);
   let hash = 0x811c9dc5;
@@ -62,7 +51,6 @@ export function derivePortOffset({ worktreeRoot, isPrimary }) {
   return ((hashWorktreePath(worktreeRoot) % OFFSET_SLOTS) + 1) * OFFSET_STEP;
 }
 
-/** Assigns each existing linked worktree a deterministic, collision-free slot. */
 export function assignPortSlots(worktreePaths, previousAssignments = {}) {
   const normalizedPaths = [...new Set(worktreePaths.map(normalizeWorktreePath).filter(Boolean))].sort();
   const assignments = {};
@@ -117,15 +105,10 @@ export function resolvePortSet(options = {}) {
   return Object.fromEntries(PRISM_APPS.map((app) => [app, resolvePort(app, options)]));
 }
 
-/**
- * Host the browser uses to reach the dev stack. PRISM_PUBLIC_HOST (for example a
- * Tailscale name) lets another device open the portals; localhost stays the default.
- */
 export function publicHostFor(env = process.env) {
   return env.PRISM_PUBLIC_HOST?.trim() || "localhost";
 }
 
-/** The API only accepts browser origins it is told about, so CORS follows the offset. localhost stays allowed beside a public host. */
 export function corsOriginFor(ports, env = process.env) {
   const hosts = [...new Set(["localhost", publicHostFor(env)])];
   return hosts.flatMap((host) => PRISM_PORTAL_APPS.map((app) => `http://${host}:${ports[app]}`)).join(",");
@@ -135,7 +118,6 @@ export function apiUrlFor(ports, env = process.env) {
   return `http://${publicHostFor(env)}:${ports.api}`;
 }
 
-/** Each portal's browser-facing origin on the live port set. The API reads the client, supplier and event origins as PRISM_*_PORTAL_URL. */
 export function portalUrlsFor(ports, env = process.env) {
   return Object.fromEntries(PRISM_PORTAL_APPS.map((app) => [
     `NEXT_PUBLIC_${app.toUpperCase()}_PORTAL_URL`,
@@ -181,7 +163,6 @@ function withMetadataLock(metadataPath, callback) {
       try {
         if (Date.now() - fs.statSync(lockPath).mtimeMs > 30_000) fs.rmSync(lockPath, { force: true });
       } catch {
-        // Another writer may be replacing the lock.
       }
       sleepBriefly();
     }
@@ -214,15 +195,9 @@ function reconcilePortSlots(commonDir, linkedPaths) {
   });
 }
 
-/** Reads the live git layout. Falls back to "primary" when git is unavailable. */
 export function describeCheckout(cwd = process.cwd()) {
   try {
     const worktreeRoot = gitValue(["rev-parse", "--show-toplevel"], cwd);
-    // git reports these relative to the *cwd*, not the worktree root, and it can
-    // return one absolute and one relative in the same breath. Resolving them
-    // against the worktree root therefore pointed above the repo whenever the
-    // cwd was a workspace folder (`npm --workspace <app> run dev`), which made
-    // the primary checkout look like a linked worktree. Let git absolutize both.
     const [gitDir, gitCommonDir] = gitValue(
       ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"],
       cwd,

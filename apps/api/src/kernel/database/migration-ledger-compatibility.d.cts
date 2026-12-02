@@ -22,7 +22,6 @@ export function assertKnownMigrationPrefix(input: {
   appliedMigrations: readonly AppliedMigration[];
 }): KnownMigrationPrefix;
 
-/** Returns the latest local migration name when every shipped migration is applied, finished and checksum-identical. */
 export function assertLocalMigrationsApplied(input: {
   localMigrations: readonly LocalMigration[];
   appliedMigrations: readonly AppliedMigration[];
