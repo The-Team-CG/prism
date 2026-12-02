@@ -143,6 +143,17 @@ const ABANDONED_UPLOAD_CLEANUP_ACTOR: ResolvedEventOpsActor = {
   verified: true,
 };
 
+/** Supplier evidence and issued statements stay on record; only a stored object can be deleted. */
+function assertDeletable(object: { ownerRecordType: string; usage: string; lifecycleState: string }) {
+  if (object.ownerRecordType === 'supplier' && object.usage === 'supplier_document') {
+    throw new ConflictException('Supplier workflow evidence is immutable; submit a new version instead');
+  }
+  if (object.ownerRecordType === 'billing_statement') {
+    throw new ConflictException("This is an issued billing statement's PDF and part of the billing record. Issue a corrected statement instead.");
+  }
+  if (object.lifecycleState !== 'stored') throw new ConflictException('Only a stored object can be deleted');
+}
+
 @Injectable()
 export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore {
   constructor(
@@ -1214,13 +1225,7 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     this.assertSupportedOwner(object.ownerRecordType, object.usage);
     await this.accessPolicy.requireActorRole(input.actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'delete storage object', object.eventId);
     if (object.lifecycleState === 'deleted') return this.mapObject(object);
-    if (object.ownerRecordType === 'supplier' && object.usage === 'supplier_document') {
-      throw new ConflictException('Supplier workflow evidence is immutable; submit a new version instead');
-    }
-    if (object.ownerRecordType === 'billing_statement') {
-      throw new ConflictException("This is an issued billing statement's PDF and part of the billing record. Issue a corrected statement instead.");
-    }
-    if (object.lifecycleState !== 'stored') throw new ConflictException('Only a stored object can be deleted');
+    assertDeletable(object);
     if (!this.adapter) throw new ServiceUnavailableException('Storage provider is not configured');
     await this.adapter.deleteObject({ objectId: object.id, providerObjectKey: object.providerObjectKey ?? '' });
     const updated = await prisma.opsStoredObject.updateMany({

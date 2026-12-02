@@ -48,75 +48,77 @@ function invitationLine(invitation: StageChecklistInputs['invitation']): string 
   return invitation.sentAt ? `invitation sent ${day(invitation.sentAt)}, not opened` : 'invitation sent, not opened';
 }
 
-function briefingProposal(input: StageChecklistInputs): Item[] {
-  const visit = input.ocularVisit;
-  const visitCleared = visit?.status === 'completed' || visit?.status === 'waived';
+function briefingItem(input: StageChecklistInputs): Item {
+  if (input.briefingsCount > 0) return { key: 'briefing', label: 'Client briefing', detail: 'On file', status: 'done', targetTab: 'briefing' };
+  return { key: 'briefing', label: 'Client briefing', detail: `Waiting for the client · ${invitationLine(input.invitation)}`, status: 'waiting', targetTab: 'briefing' };
+}
+
+/** The venue visit: done or waived, scheduled, asked for by the client, or still needed before the official plan. */
+function ocularVisitItem(visit: StageChecklistInputs['ocularVisit']): Item {
+  const item = { key: 'ocular-visit', label: 'Ocular visit', targetTab: 'overview' } as const;
+  if (visit?.status === 'waived') return { ...item, detail: 'Waived', status: 'done' };
+  if (visit?.status === 'completed') return { ...item, detail: 'Done', status: 'done' };
+  if (visit?.status === 'scheduled') return { ...item, detail: visit.scheduledAt ? `Scheduled ${day(visit.scheduledAt)}` : 'The official floor plan waits for it', status: 'waiting' };
+  return { ...item, detail: visit?.status === 'requested' ? 'The client asked for one' : 'The official floor plan waits for it', status: 'todo' };
+}
+
+function supplierQuotesItem(input: StageChecklistInputs): Item {
+  const item = { key: 'supplier-quotes', label: 'Supplier quotes', targetTab: 'suppliers' } as const;
+  if (input.quoteRequestsCount === 0) return { ...item, detail: 'No quote requests yet', status: input.quotesReceivedCount > 0 ? 'done' : 'todo' };
+  return {
+    ...item,
+    detail: `${countNoun(input.quotesReceivedCount, 'quote')} in from ${countNoun(input.quoteRequestsCount, 'request')}`,
+    status: input.quotesReceivedCount > 0 ? 'done' : 'waiting',
+  };
+}
+
+function proposalItems(input: StageChecklistInputs): Item[] {
   const issued = input.issuedProposalCount > 0;
-  return [
-    input.briefingsCount > 0
-      ? { key: 'briefing', label: 'Client briefing', detail: 'On file', status: 'done', targetTab: 'briefing' }
-      : { key: 'briefing', label: 'Client briefing', detail: `Waiting for the client · ${invitationLine(input.invitation)}`, status: 'waiting', targetTab: 'briefing' },
-    {
-      key: 'ocular-visit',
-      label: 'Ocular visit',
-      detail: visitCleared
-        ? visit?.status === 'waived' ? 'Waived' : 'Done'
-        : visit?.status === 'scheduled' && visit.scheduledAt ? `Scheduled ${day(visit.scheduledAt)}` : visit?.status === 'requested' ? 'The client asked for one' : 'The official floor plan waits for it',
-      status: visitCleared ? 'done' : visit?.status === 'scheduled' ? 'waiting' : 'todo',
-      targetTab: 'overview',
-    },
-    {
-      key: 'supplier-quotes',
-      label: 'Supplier quotes',
-      detail: input.quoteRequestsCount === 0
-        ? 'No quote requests yet'
-        : `${countNoun(input.quotesReceivedCount, 'quote')} in from ${countNoun(input.quoteRequestsCount, 'request')}`,
-      status: input.quotesReceivedCount > 0 ? 'done' : input.quoteRequestsCount > 0 ? 'waiting' : 'todo',
-      targetTab: 'suppliers',
-    },
-    {
-      key: 'proposal',
-      label: 'Proposal',
-      detail: issued ? `Version ${input.issuedProposalCount} issued` : 'Not issued yet',
-      status: issued && input.proposalClientStatus !== 'revision_requested' ? 'done' : 'todo',
-      targetTab: 'briefing',
-    },
-    {
-      key: 'client-approval',
-      label: 'Client approval',
-      detail: !issued ? 'After you issue the proposal' : input.proposalClientStatus === 'revision_requested' ? 'The client asked for changes' : 'Waiting for the client',
-      status: !issued ? 'later' : input.proposalClientStatus === 'revision_requested' ? 'todo' : 'waiting',
-      targetTab: 'briefing',
-    },
-  ];
+  const changesAsked = input.proposalClientStatus === 'revision_requested';
+  const proposal: Item = {
+    key: 'proposal',
+    label: 'Proposal',
+    detail: issued ? `Version ${input.issuedProposalCount} issued` : 'Not issued yet',
+    status: issued && !changesAsked ? 'done' : 'todo',
+    targetTab: 'briefing',
+  };
+  const approval = { key: 'client-approval', label: 'Client approval', targetTab: 'briefing' } as const;
+  if (!issued) return [proposal, { ...approval, detail: 'After you issue the proposal', status: 'later' }];
+  if (changesAsked) return [proposal, { ...approval, detail: 'The client asked for changes', status: 'todo' }];
+  return [proposal, { ...approval, detail: 'Waiting for the client', status: 'waiting' }];
+}
+
+function briefingProposal(input: StageChecklistInputs): Item[] {
+  return [briefingItem(input), ocularVisitItem(input.ocularVisit), supplierQuotesItem(input), ...proposalItems(input)];
+}
+
+/** The client's signature: after the conforme goes out, signed, or waiting (late after five days) with the last reminder. */
+function clientSignatureItem(input: StageChecklistInputs): Item {
+  const item = { key: 'client-signature', label: 'Client signature', targetTab: 'overview' } as const;
+  const execution = input.conforme;
+  if (!execution) return { ...item, detail: 'After you send the conforme', status: 'later' };
+  if (execution.status === 'completed') return { ...item, detail: 'Signed', status: 'done' };
+  const waitingDays = daysBetween(dateKey(execution.createdAt), input.todayKey);
+  const reminder = input.lastConformeReminderAt ? `last reminder ${day(input.lastConformeReminderAt)}` : 'no reminder yet';
+  return { ...item, detail: `Waiting ${countNoun(waitingDays, 'day')} · ${reminder}`, status: waitingDays >= 5 ? 'late' : 'waiting' };
+}
+
+function conformeSentItem(execution: StageChecklistInputs['conforme']): Item {
+  if (execution) return { key: 'conforme-sent', label: 'Conforme signed and sent', detail: `Sent ${day(execution.createdAt)}`, status: 'done', targetTab: 'overview' };
+  return { key: 'conforme-sent', label: 'Conforme', detail: 'Prepare it from the approved proposal, sign it and send it', status: 'todo', targetTab: 'overview' };
+}
+
+function downpaymentItem(input: StageChecklistInputs): Item {
+  const sent = input.billingStatementsCount > 0;
+  return { key: 'downpayment', label: 'Downpayment statement', detail: sent ? 'Sent to the client' : 'Goes out automatically when the client signs', status: sent ? 'done' : 'later', targetTab: 'billing' };
 }
 
 function conforme(input: StageChecklistInputs): Item[] {
-  const execution = input.conforme;
-  const waitingDays = execution && execution.status !== 'completed' ? daysBetween(dateKey(execution.createdAt), input.todayKey) : 0;
   return [
     { key: 'proposal-approved', label: 'Proposal approved', detail: input.proposalApprovedAt ? `Approved ${day(input.proposalApprovedAt)}` : 'Approved', status: 'done', targetTab: 'briefing' },
-    execution
-      ? { key: 'conforme-sent', label: 'Conforme signed and sent', detail: `Sent ${day(execution.createdAt)}`, status: 'done', targetTab: 'overview' }
-      : { key: 'conforme-sent', label: 'Conforme', detail: 'Prepare it from the approved proposal, sign it and send it', status: 'todo', targetTab: 'overview' },
-    {
-      key: 'client-signature',
-      label: 'Client signature',
-      detail: !execution
-        ? 'After you send the conforme'
-        : execution.status === 'completed'
-          ? 'Signed'
-          : `Waiting ${countNoun(waitingDays, 'day')} · ${input.lastConformeReminderAt ? `last reminder ${day(input.lastConformeReminderAt)}` : 'no reminder yet'}`,
-      status: !execution ? 'later' : execution.status === 'completed' ? 'done' : waitingDays >= 5 ? 'late' : 'waiting',
-      targetTab: 'overview',
-    },
-    {
-      key: 'downpayment',
-      label: 'Downpayment statement',
-      detail: input.billingStatementsCount > 0 ? 'Sent to the client' : 'Goes out automatically when the client signs',
-      status: input.billingStatementsCount > 0 ? 'done' : 'later',
-      targetTab: 'billing',
-    },
+    conformeSentItem(input.conforme),
+    clientSignatureItem(input),
+    downpaymentItem(input),
   ];
 }
 
@@ -139,49 +141,42 @@ function money(input: StageChecklistInputs): Item {
   };
 }
 
+/** Suppliers booked: none yet, all requests settled, or some still open. */
+function suppliersItem(input: StageChecklistInputs): Item {
+  const item = { key: 'suppliers', label: 'Suppliers booked', targetTab: 'suppliers' } as const;
+  const booked = input.selectedSupplierCount;
+  const open = input.openQuoteRequestsCount;
+  if (booked === 0 && open === 0) return { ...item, detail: 'No suppliers yet', status: 'todo' };
+  const detail = `${countNoun(booked, 'supplier')} booked${open ? ` · ${countNoun(open, 'request')} open` : ''}`;
+  return { ...item, detail, status: booked > 0 && open === 0 ? 'done' : 'waiting' };
+}
+
+function coordinatorsItem(input: StageChecklistInputs): Item {
+  const item = { key: 'coordinators', label: 'Coordinators', targetTab: 'coordinators' } as const;
+  if (input.coordinatorAssignmentsCount === 0) return { ...item, detail: 'Nobody assigned yet', status: 'todo' };
+  if (input.pendingCoordinatorCount > 0) return { ...item, detail: `${countNoun(input.pendingCoordinatorCount, 'assignment')} not confirmed yet`, status: 'waiting' };
+  return { ...item, detail: `${countNoun(input.coordinatorAssignmentsCount, 'coordinator')} confirmed`, status: 'done' };
+}
+
+function floorplanItem(input: StageChecklistInputs): Item {
+  const item = { key: 'floorplan', label: 'Official floor plan', targetTab: 'floorplans' } as const;
+  if (input.approvedFloorplan) return { ...item, detail: 'Approved', status: 'done' };
+  return { ...item, detail: input.floorPlanDraftsCount > 0 ? `${countNoun(input.floorPlanDraftsCount, 'draft')}, none approved` : 'Not started', status: 'todo' };
+}
+
+/** A planning step that is done once it has anything in it. */
+function countedItem(key: string, label: string, targetTab: string, count: number, done: string, empty: string): Item {
+  return { key, label, detail: count > 0 ? done : empty, status: count > 0 ? 'done' : 'todo', targetTab };
+}
+
 function prePlanning(input: StageChecklistInputs): Item[] {
-  const openRequests = input.openQuoteRequestsCount;
   return [
     money(input),
-    {
-      key: 'suppliers',
-      label: 'Suppliers booked',
-      detail: input.selectedSupplierCount === 0 && openRequests === 0
-        ? 'No suppliers yet'
-        : `${countNoun(input.selectedSupplierCount, 'supplier')} booked${openRequests ? ` · ${countNoun(openRequests, 'request')} open` : ''}`,
-      status: input.selectedSupplierCount > 0 && openRequests === 0 ? 'done' : input.selectedSupplierCount === 0 && openRequests === 0 ? 'todo' : 'waiting',
-      targetTab: 'suppliers',
-    },
-    {
-      key: 'coordinators',
-      label: 'Coordinators',
-      detail: input.coordinatorAssignmentsCount === 0
-        ? 'Nobody assigned yet'
-        : input.pendingCoordinatorCount > 0 ? `${countNoun(input.pendingCoordinatorCount, 'assignment')} not confirmed yet` : `${countNoun(input.coordinatorAssignmentsCount, 'coordinator')} confirmed`,
-      status: input.coordinatorAssignmentsCount === 0 ? 'todo' : input.pendingCoordinatorCount > 0 ? 'waiting' : 'done',
-      targetTab: 'coordinators',
-    },
-    {
-      key: 'floorplan',
-      label: 'Official floor plan',
-      detail: input.approvedFloorplan ? 'Approved' : input.floorPlanDraftsCount > 0 ? `${countNoun(input.floorPlanDraftsCount, 'draft')}, none approved` : 'Not started',
-      status: input.approvedFloorplan ? 'done' : 'todo',
-      targetTab: 'floorplans',
-    },
-    {
-      key: 'run-sheet',
-      label: 'Run sheet',
-      detail: input.runSheetSegmentsCount > 0 ? `${countNoun(input.runSheetSegmentsCount, 'segment')} planned` : 'Not started',
-      status: input.runSheetSegmentsCount > 0 ? 'done' : 'todo',
-      targetTab: 'live-ops',
-    },
-    {
-      key: 'guest-roster',
-      label: 'Guest list',
-      detail: input.guestRosterCount > 0 ? `${countNoun(input.guestRosterCount, 'guest')} on the roster` : 'Not imported yet',
-      status: input.guestRosterCount > 0 ? 'done' : 'todo',
-      targetTab: 'registration',
-    },
+    suppliersItem(input),
+    coordinatorsItem(input),
+    floorplanItem(input),
+    countedItem('run-sheet', 'Run sheet', 'live-ops', input.runSheetSegmentsCount, `${countNoun(input.runSheetSegmentsCount, 'segment')} planned`, 'Not started'),
+    countedItem('guest-roster', 'Guest list', 'registration', input.guestRosterCount, `${countNoun(input.guestRosterCount, 'guest')} on the roster`, 'Not imported yet'),
   ];
 }
 

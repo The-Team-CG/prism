@@ -37,6 +37,47 @@ const CLIENT_CONSENT_TEXT = 'I confirm the event arrangements, amounts and payme
  * the client signs the conforme page, which completes it, fixes the contract amounts on the event and opens the full
  * workspace. A version the client has not signed is replaced by the next one.
  */
+type SignableExecution = {
+  status: string;
+  templateVersion: number;
+  documentSha256: string;
+  documentContent: string;
+  document: unknown;
+  inquiry: { status: string; conformeSignedAt: Date | null };
+};
+
+/**
+ * The quotation the client is about to sign, once it is the live version they were shown, unaltered, and its
+ * inquiry can still be signed.
+ */
+function signableDocument(execution: SignableExecution, input: SignConformeExecutionInput) {
+  if (execution.status === 'superseded') throw new ConflictException('PMCM replaced this conforme with a newer version; refresh to sign it');
+  if (execution.status !== 'awaiting_client') throw new ConflictException('This conforme has already been completed');
+  if (execution.templateVersion !== input.templateVersion || execution.documentSha256 !== input.documentSha256.toLowerCase()) {
+    throw new ConflictException('The displayed conforme version has changed; refresh before signing');
+  }
+  if (sha256(execution.documentContent) !== execution.documentSha256) throw new ConflictException('Conforme content integrity check failed');
+  if (execution.inquiry.status !== 'accepted' || execution.inquiry.conformeSignedAt) throw new ConflictException('Inquiry is no longer eligible for conforme signing');
+  const document = conformeDocumentSchema.parse(execution.document);
+  if (document.kind !== 'quotation') throw new ConflictException('This conforme must be prepared again before it can be signed');
+  return document;
+}
+
+/** The client's signature with their consent, representative and mark; the IP and browser are kept only as hashes. */
+function recordClientSignature(tx: Db, executionId: string, actor: PrismVerifiedEventActor, input: SignConformeExecutionInput, requestMetadata: { ip?: string; userAgent?: string }, now: Date) {
+  return tx.opsConformeSignature.create({
+    data: {
+      id: `cfs_${randomUUID()}`, executionId, actorId: actor.actorId, actorRole: 'client',
+      actorName: input.representativeName, actorEmail: actor.actorEmail ?? null,
+      consentTextVersion: CLIENT_CONSENT_VERSION, consentText: CLIENT_CONSENT_TEXT,
+      mark: input.mark as unknown as Prisma.InputJsonValue, title: input.designation, companyAddress: input.companyAddress,
+      ipHash: requestMetadata.ip ? sha256(requestMetadata.ip) : null,
+      userAgentHash: requestMetadata.userAgent ? sha256(requestMetadata.userAgent) : null,
+      signedAt: now,
+    },
+  });
+}
+
 @Injectable()
 export class ConformeSigningService {
   constructor(
@@ -165,39 +206,17 @@ export class ConformeSigningService {
       await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.inquiries WHERE id = ${snapshot.inquiryId} FOR UPDATE`;
       const execution = await tx.opsConformeExecution.findUnique({ where: { id: input.executionId }, include: { inquiry: true, signatures: true } });
       if (!execution) throw new NotFoundException('Conforme execution not found');
-      if (execution.inquiry.normalizedEmail !== email) throw new ForbiddenException('This conforme is not linked to the verified client account');
-      if (actor.eventId) {
-        const linkedEvent = execution.eventId ?? (await tx.opsEvent.findFirst({ where: { inquiryId: execution.inquiryId }, select: { id: true } }))?.id;
-        if (linkedEvent !== actor.eventId) throw new ForbiddenException('This conforme is outside the scoped event session');
-      }
+      await this.assertSignerScope(tx, execution, email, actor);
       const prior = execution.signatures.find((signature) => signature.actorRole === 'client');
       if (prior) {
         if (prior.actorId !== actor.actorId) throw new ForbiddenException('This conforme was signed from a different account');
         return this.toPublicExecution(execution);
       }
-      if (execution.status === 'superseded') throw new ConflictException('PMCM replaced this conforme with a newer version; refresh to sign it');
-      if (execution.status !== 'awaiting_client') throw new ConflictException('This conforme has already been completed');
-      if (execution.templateVersion !== input.templateVersion || execution.documentSha256 !== input.documentSha256.toLowerCase()) {
-        throw new ConflictException('The displayed conforme version has changed; refresh before signing');
-      }
-      if (sha256(execution.documentContent) !== execution.documentSha256) throw new ConflictException('Conforme content integrity check failed');
-      if (execution.inquiry.status !== 'accepted' || execution.inquiry.conformeSignedAt) throw new ConflictException('Inquiry is no longer eligible for conforme signing');
-      const document = conformeDocumentSchema.parse(execution.document);
-      if (document.kind !== 'quotation') throw new ConflictException('This conforme must be prepared again before it can be signed');
+      const document = signableDocument(execution, input);
       await this.inquiriesService.requireConformeReady(tx, execution.inquiryId);
 
       const now = new Date();
-      await tx.opsConformeSignature.create({
-        data: {
-          id: `cfs_${randomUUID()}`, executionId: execution.id, actorId: actor.actorId, actorRole: 'client',
-          actorName: input.representativeName, actorEmail: actor.actorEmail ?? null,
-          consentTextVersion: CLIENT_CONSENT_VERSION, consentText: CLIENT_CONSENT_TEXT,
-          mark: input.mark as unknown as Prisma.InputJsonValue, title: input.designation, companyAddress: input.companyAddress,
-          ipHash: requestMetadata.ip ? sha256(requestMetadata.ip) : null,
-          userAgentHash: requestMetadata.userAgent ? sha256(requestMetadata.userAgent) : null,
-          signedAt: now,
-        },
-      });
+      await recordClientSignature(tx, execution.id, actor, input, requestMetadata, now);
       const { event } = await this.inquiriesService.activateAfterConforme(tx, execution.inquiryId, now);
       await tx.opsEvent.update({ where: { id: event.id }, data: contractAmounts(document) });
       await tx.opsConformeExecution.update({ where: { id: execution.id }, data: { eventId: event.id, status: 'completed', completedAt: now } });
@@ -209,6 +228,14 @@ export class ConformeSigningService {
       }, { prisma: tx, correlationId: `conforme-complete:${execution.id}` });
       return this.toPublicExecution(await this.requireExecution(tx, execution.id));
     }, { isolationLevel: 'Serializable' });
+  }
+
+  /** Only the client the conforme was sent to signs it, and within their event session when it is scoped. */
+  private async assertSignerScope(tx: Db, execution: { inquiryId: string; eventId: string | null; inquiry: { normalizedEmail: string } }, email: string, actor: PrismVerifiedEventActor) {
+    if (execution.inquiry.normalizedEmail !== email) throw new ForbiddenException('This conforme is not linked to the verified client account');
+    if (!actor.eventId) return;
+    const linkedEvent = execution.eventId ?? (await tx.opsEvent.findFirst({ where: { inquiryId: execution.inquiryId }, select: { id: true } }))?.id;
+    if (linkedEvent !== actor.eventId) throw new ForbiddenException('This conforme is outside the scoped event session');
   }
 
   /** The approved package, client, event and payment details the next version is built from. */

@@ -80,6 +80,25 @@ export function mapPostEventAddendum(row: OpsPostEventAddendum): PrismPostEventA
  * client's signature completes it, bills the charges and issues the supplementary billing statement. A version the
  * client has not signed is replaced when PMCM sends the next one.
  */
+/** The client signs only the live version they were shown, and only while its content is unaltered. */
+function assertAddendumSignable(addendum: { status: string; versionNumber: number; documentSha256: string; documentContent: string }, input: SignAddendumInput) {
+  if (addendum.status === 'withdrawn') throw new ConflictException('PMCM replaced this addendum with a newer version; refresh to sign it');
+  if (addendum.versionNumber !== input.versionNumber || addendum.documentSha256 !== input.documentSha256.toLowerCase()) {
+    throw new ConflictException('The displayed addendum version has changed; refresh before signing');
+  }
+  if (hash(addendum.documentContent) !== addendum.documentSha256) throw new ConflictException('Addendum content integrity check failed');
+}
+
+/** The client's signature with their consent, representative and mark; the IP and browser are kept only as hashes. */
+function clientAddendumSignature(actor: ResolvedEventOpsActor, input: SignAddendumInput, metadata: RequestMetadata) {
+  return {
+    id: `pes_${randomUUID()}`, actorId: actor.id!, actorRole: 'client', actorName: input.representativeName,
+    title: input.designation, phone: null, companyAddress: input.companyAddress, mark: input.mark,
+    consentTextVersion: CLIENT_CONSENT_VERSION, consentText: CLIENT_CONSENT_TEXT, signedAt: new Date().toISOString(),
+    ipHash: metadata.ip ? hash(metadata.ip) : null, userAgentHash: metadata.userAgent ? hash(metadata.userAgent) : null,
+  };
+}
+
 @Injectable()
 export class PostEventAddendumService {
   constructor(
@@ -205,17 +224,8 @@ export class PostEventAddendumService {
         if (prior.actorId !== actor.id) throw new ForbiddenException('This addendum was signed from a different account');
         return addendum;
       }
-      if (addendum.status === 'withdrawn') throw new ConflictException('PMCM replaced this addendum with a newer version; refresh to sign it');
-      if (addendum.versionNumber !== input.versionNumber || addendum.documentSha256 !== input.documentSha256.toLowerCase()) {
-        throw new ConflictException('The displayed addendum version has changed; refresh before signing');
-      }
-      if (hash(addendum.documentContent) !== addendum.documentSha256) throw new ConflictException('Addendum content integrity check failed');
-      const clientSignature = {
-        id: `pes_${randomUUID()}`, actorId: actor.id!, actorRole: 'client', actorName: input.representativeName,
-        title: input.designation, phone: null, companyAddress: input.companyAddress, mark: input.mark,
-        consentTextVersion: CLIENT_CONSENT_VERSION, consentText: CLIENT_CONSENT_TEXT, signedAt: new Date().toISOString(),
-        ipHash: metadata.ip ? hash(metadata.ip) : null, userAgentHash: metadata.userAgent ? hash(metadata.userAgent) : null,
-      };
+      assertAddendumSignable(addendum, input);
+      const clientSignature = clientAddendumSignature(actor, input, metadata);
       const completed = await tx.opsPostEventAddendum.update({
         where: { id: addendum.id },
         data: { status: 'completed', completedAt: new Date(), signatures: toPrismaJson([...signatures, clientSignature]) },

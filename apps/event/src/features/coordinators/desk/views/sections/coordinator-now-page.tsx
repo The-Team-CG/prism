@@ -185,6 +185,51 @@ function taskStep(task: Task): { label: string; status: string } | null {
   return task.status === "in_progress" ? { label: "Mark done", status: "done" } : { label: "Start", status: "in_progress" };
 }
 
+/** An open issue: what and where, its deadline, and a tap through to Tasks & issues. */
+function IssueNextRow({ issue, nowMs, onNavigate }: { issue: Extract<ShiftItem, { kind: "issue" }>["issue"]; nowMs: number; onNavigate: (view: CoordinatorNowView) => void }) {
+  const due = dueText(issue.slaDueAt, nowMs, issue.slaStatus === "overdue");
+  return (
+    <li>
+      <button type="button" onClick={() => onNavigate("tasks")} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-raised sm:px-5">
+        <Tile icon={Radio} tone={issueTone(issue)} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-foreground">{issue.title}</span>
+          <span className="block truncate text-xs text-muted-foreground">{[`${capitalize(label(issue.severity))} issue`, issue.affectedArea, issue.ownerName || issue.ownerRole].filter(Boolean).join(" · ")}</span>
+        </span>
+        {due ? <span className={cn("shrink-0 text-xs font-semibold", TEXT_TONE[due.tone])}>{due.text}</span> : null}
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+    </li>
+  );
+}
+
+function taskNextDue(task: Task, nowMs: number) {
+  if (task.status === "blocked") return { text: "Blocked", tone: "urgent" as const };
+  return dueText(taskDue(task), nowMs, task.slaStatus === "overdue");
+}
+
+function taskNextMeta(task: Task): string {
+  if (task.status === "blocked") return task.blockedReason || "Blocked";
+  return task.status === "in_progress" ? "Task · in progress" : "Task";
+}
+
+/** A task: where it stands, how late, and its one step (filled for the first). */
+function TaskNextRow({ task, roleView, nowMs, filled, taskActions }: { task: Task; roleView: PrismCoordinatorRoleView; nowMs: number; filled: boolean; taskActions: CoordinatorTaskActionsModel }) {
+  const due = taskNextDue(task, nowMs);
+  const step = canCoordinatorUpdateTask(task, roleView) ? taskStep(task) : null;
+  return (
+    <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
+      <Tile icon={Clock} tone={taskTone(task)} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-foreground">{task.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{taskNextMeta(task)}</span>
+      </span>
+      {due ? <span className={cn("shrink-0 text-xs font-semibold max-sm:hidden", TEXT_TONE[due.tone])}>{due.text}</span> : null}
+      {step ? <Button type="button" size="sm" variant={filled ? "default" : "outline"} className="min-h-10 shrink-0" disabled={taskActions.busy} onClick={() => taskActions.updateStatus(task.id, step.status)}>{step.label}</Button> : null}
+    </li>
+  );
+}
+
 function NextRow({ item, roleView, nowMs, filled, taskActions, onNavigate }: {
   item: ShiftItem;
   roleView: PrismCoordinatorRoleView;
@@ -193,37 +238,8 @@ function NextRow({ item, roleView, nowMs, filled, taskActions, onNavigate }: {
   taskActions: CoordinatorTaskActionsModel;
   onNavigate: (view: CoordinatorNowView) => void;
 }) {
-  if (item.kind === "issue") {
-    const { issue } = item;
-    const due = dueText(issue.slaDueAt, nowMs, issue.slaStatus === "overdue");
-    return (
-      <li>
-        <button type="button" onClick={() => onNavigate("tasks")} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-raised sm:px-5">
-          <Tile icon={Radio} tone={issueTone(issue)} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-foreground">{issue.title}</span>
-            <span className="block truncate text-xs text-muted-foreground">{[`${capitalize(label(issue.severity))} issue`, issue.affectedArea, issue.ownerName || issue.ownerRole].filter(Boolean).join(" · ")}</span>
-          </span>
-          {due ? <span className={cn("shrink-0 text-xs font-semibold", TEXT_TONE[due.tone])}>{due.text}</span> : null}
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        </button>
-      </li>
-    );
-  }
-  const { task } = item;
-  const due = task.status === "blocked" ? { text: "Blocked", tone: "urgent" as const } : dueText(taskDue(task), nowMs, task.slaStatus === "overdue");
-  const step = canCoordinatorUpdateTask(task, roleView) ? taskStep(task) : null;
-  return (
-    <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
-      <Tile icon={Clock} tone={taskTone(task)} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold text-foreground">{task.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{task.status === "blocked" ? task.blockedReason || "Blocked" : ["Task", task.status === "in_progress" ? "in progress" : null].filter(Boolean).join(" · ")}</span>
-      </span>
-      {due ? <span className={cn("shrink-0 text-xs font-semibold max-sm:hidden", TEXT_TONE[due.tone])}>{due.text}</span> : null}
-      {step ? <Button type="button" size="sm" variant={filled ? "default" : "outline"} className="min-h-10 shrink-0" disabled={taskActions.busy} onClick={() => taskActions.updateStatus(task.id, step.status)}>{step.label}</Button> : null}
-    </li>
-  );
+  if (item.kind === "issue") return <IssueNextRow issue={item.issue} nowMs={nowMs} onNavigate={onNavigate} />;
+  return <TaskNextRow task={item.task} roleView={roleView} nowMs={nowMs} filled={filled} taskActions={taskActions} />;
 }
 
 const NEXT_SHOWN = 3;
@@ -290,6 +306,24 @@ function SupplierRow({ supplier, busy, onAct }: { supplier: SupplierStatus; busy
  * Suppliers on site, one short row each: where it stands, the one thing to do next, and the rest in its menu. Suppliers
  * that need nothing fold away. A note for PMCM goes with the next action.
  */
+/** "4 of 6 checked in · 2 need you". */
+function checkedInLine(total: number, arrived: number, waiting: number): string | undefined {
+  if (!total) return undefined;
+  return `${arrived} of ${total} checked in${waiting ? ` · ${waiting} need you` : ""}`;
+}
+
+/** Suppliers that need nothing fold under the ones waiting on the coordinator. */
+function ShowSettledSuppliers({ settled, all, onToggle }: { settled: SupplierStatus[]; all: boolean; onToggle: () => void }) {
+  if (!settled.length) return null;
+  return (
+    <li>
+      <button type="button" onClick={onToggle} className="w-full px-4 py-3 text-left text-sm font-semibold text-primary hover:bg-surface-raised sm:px-5">
+        {all ? "Show fewer" : `Show ${settled.length} more · ${settled.map((supplier) => supplier.supplierName).join(", ")}`}
+      </button>
+    </li>
+  );
+}
+
 export function CoordinatorSuppliersOnSite({ roleView, actions }: { roleView: PrismCoordinatorRoleView; actions: CoordinatorOperatorActionsModel }) {
   const [note, setNote] = useState("");
   const [noting, setNoting] = useState(false);
@@ -312,7 +346,7 @@ export function CoordinatorSuppliersOnSite({ roleView, actions }: { roleView: Pr
     <PrismSection
       id="coordinator-suppliers-on-site"
       title="Suppliers on site"
-      description={suppliers.length ? `${arrived} of ${suppliers.length} checked in${waiting.length ? ` · ${waiting.length} need you` : ""}` : undefined}
+      description={checkedInLine(suppliers.length, arrived, waiting.length)}
       flush
       action={suppliers.length ? <Button type="button" size="sm" variant="ghost" aria-expanded={noting} onClick={() => setNoting((open) => !open)}>Note for PMCM</Button> : undefined}
     >
@@ -325,13 +359,7 @@ export function CoordinatorSuppliersOnSite({ roleView, actions }: { roleView: Pr
       {suppliers.length === 0 ? <PrismEmptyLine icon={Truck} className="px-5 pb-4">No confirmed suppliers to check in yet.</PrismEmptyLine> : (
         <ul className="divide-y divide-border border-t border-border">
           {shown.map((supplier) => <SupplierRow key={supplier.id} supplier={supplier} busy={actions.supplierBusy} onAct={(action) => act(supplier, action)} />)}
-          {waiting.length && settled.length ? (
-            <li>
-              <button type="button" onClick={() => setAll((open) => !open)} className="w-full px-4 py-3 text-left text-sm font-semibold text-primary hover:bg-surface-raised sm:px-5">
-                {all ? "Show fewer" : `Show ${settled.length} more · ${settled.map((supplier) => supplier.supplierName).join(", ")}`}
-              </button>
-            </li>
-          ) : null}
+          {waiting.length ? <ShowSettledSuppliers settled={settled} all={all} onToggle={() => setAll((open) => !open)} /> : null}
         </ul>
       )}
       {actions.supplierError ? <p role="alert" className={`mx-4 mb-4 sm:mx-5 ${FORM_ALERT}`}>{actions.supplierError}</p> : null}

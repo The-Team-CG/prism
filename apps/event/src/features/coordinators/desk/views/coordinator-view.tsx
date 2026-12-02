@@ -298,6 +298,16 @@ function CoordinatorPanels({ vm, panelState }: { vm: CoordinatorVm; panelState: 
   );
 }
 
+/**
+ * The view to show for the requested one. Registration without the registration role, or games for an event with the
+ * module switched off, falls back to Now.
+ */
+function resolveActiveView(requested: CoordinatorViewId, registrationOpen: boolean, event: CoordinatorVm["event"]): CoordinatorViewId {
+  if (requested === "registration" && !registrationOpen) return "shift";
+  if (requested === "games" && event && !isEventModuleEnabled(event, "games")) return "shift";
+  return requested;
+}
+
 export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
   session: PrismAuthenticatedSession;
   state: PrismCoordinatorWorkspace;
@@ -309,10 +319,8 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
   const unreadNotices = useEventUnreadNotices();
   const compact = useIsMobile();
   const location = useCoordinatorLocation(vm.selectEvent);
-  const registrationOpen = vm.registrationRole && !vm.readOnly;
-  // A games link for an event with the module switched off falls back to Now, as Registration does for other roles.
-  const gamesClosed = Boolean(vm.event && !isEventModuleEnabled(vm.event, "games"));
-  const activeView = (location.requestedView === "registration" && !registrationOpen) || (location.requestedView === "games" && gamesClosed) ? "shift" : location.requestedView;
+  const registrationOpen = Boolean(vm.registrationRole && !vm.readOnly);
+  const activeView = resolveActiveView(location.requestedView, registrationOpen, vm.event);
 
   function navigateTo(view: CoordinatorViewId, eventId = vm.event?.id) {
     location.setActiveView(view);

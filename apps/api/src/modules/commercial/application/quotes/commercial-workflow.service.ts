@@ -145,6 +145,23 @@ function requireVerifiedCommercialActor(
   return { ...actor, id, name, email: email || undefined, verified: true };
 }
 
+/** What a supplier's quote save writes: the amount, whether it is outside the category's range, and the form. */
+type QuoteSave = {
+  amount: number;
+  outsideAcceptableRange: boolean;
+  revisedAt: Date;
+  category: OpsSupplierCategory | null;
+  input: Partial<SubmitSupplierQuoteInput>;
+};
+
+/** The quote deadline as the end of its day in Manila; it cannot already have passed. */
+function futureQuoteDeadline(deadline: string | null | undefined): Date | null {
+  if (!deadline) return null;
+  const dueDate = quoteDeadlineInstant(parseDate(deadline));
+  if (dueDate.getTime() < Date.now()) throw new BadRequestException('Quote deadline is in the past. Choose a deadline that has not passed yet.');
+  return dueDate;
+}
+
 @Injectable()
 export class CommercialWorkflowService implements CommercialWorkflowCommands {
   constructor(
@@ -200,16 +217,7 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
         category = await this.prisma.opsSupplierCategory.findUnique({ where: { id: input.categoryId } });
         if (!category) throw new NotFoundException('Supplier category not found');
 
-        const selectedSuppliers =
-          input.supplierIds && input.supplierIds.length > 0
-            ? await this.prisma.opsSupplier.findMany({
-                where: { id: { in: input.supplierIds }, categoryId: category.id },
-                orderBy: { name: 'asc' },
-              })
-            : await this.prisma.opsSupplier.findMany({
-                where: { categoryId: category.id, tier: 'tier_1' },
-                orderBy: { name: 'asc' },
-              });
+        const selectedSuppliers = await this.suppliersToAsk(category.id, input.supplierIds);
 
         if (selectedSuppliers.length === 0) {
           throw new BadRequestException('Select at least one supplier for this quote request');
@@ -238,14 +246,8 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
           throw new BadRequestException('Selected suppliers already have active quote requests for this event and category');
         }
 
-        if (fileObjectIds.length && (await this.quoteFiles.describeEventLibraryFiles(eventId, fileObjectIds)).size !== fileObjectIds.length) {
-          throw new BadRequestException("An attached file is no longer in this event's files. Choose the files again.");
-        }
-
-        dueDate = input.deadline ? quoteDeadlineInstant(parseDate(input.deadline)) : null;
-        if (dueDate && dueDate.getTime() < Date.now()) {
-          throw new BadRequestException('Quote deadline is in the past. Choose a deadline that has not passed yet.');
-        }
+        await this.assertFilesInEventLibrary(eventId, fileObjectIds);
+        dueDate = futureQuoteDeadline(input.deadline);
       },
       write: () => {
         if (!event || !category) throw new NotFoundException('Supplier category not found');
@@ -619,6 +621,94 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     if (assignedCount >= availability.capacity) throw new BadRequestException('Supplier gap warning: supplier capacity is already committed for the event date');
   }
 
+  /**
+   * A compare-and-swap on the version the supplier was updating: validateState read it outside this transaction, so
+   * of two concurrent updates only one matches; the other is refused instead of silently overwriting it. An answered
+   * ask is closed: the supplier is back to waiting for PMCM.
+   */
+  private async reviseQuoteVersion(tx: Prisma.TransactionClient, quote: OpsSupplierQuote, request: OpsSupplierQuoteRequest, save: QuoteSave) {
+    const { input, category } = save;
+    const { count } = await tx.opsSupplierQuote.updateMany({
+      where: { id: quote.id, revisionNumber: quote.revisionNumber, status: { notIn: [SupplierQuoteStatus.Selected, SupplierQuoteStatus.Locked, SupplierQuoteStatus.NotSelected] } },
+      data: {
+        previousAmount: quote.amount,
+        amount: save.amount,
+        ...(input.inclusions ? { inclusions: toPrismaJson(input.inclusions) } : {}),
+        ...(input.paymentTerms !== undefined ? { paymentTerms: input.paymentTerms } : {}),
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        acceptableMin: category?.acceptableMin ?? quote.acceptableMin ?? null,
+        acceptableMax: category?.acceptableMax ?? quote.acceptableMax ?? null,
+        outsideAcceptableRange: save.outsideAcceptableRange,
+        status: SupplierQuoteStatus.Revised,
+        revisionNumber: { increment: 1 },
+        revisedAt: save.revisedAt,
+      },
+    });
+    if (count === 0) {
+      throw new ConflictException('Your quote changed while this update was being sent. Refresh to see the latest version.');
+    }
+    const saved = await tx.opsSupplierQuote.findUniqueOrThrow({ where: { id: quote.id } });
+    await this.recordQuoteVersion(tx, saved, request.status === SupplierQuoteRequestStatus.RevisionRequested ? request.revisionNote : null);
+    await tx.opsSupplierQuoteRequest.update({
+      where: { id: request.id },
+      data: { status: SupplierQuoteRequestStatus.Revised, revisionNote: null, revisionDueAt: null },
+    });
+    return saved;
+  }
+
+  /**
+   * Two first submissions can both pass validateState before either quote exists. Claiming the request here lets only
+   * one create the quote: the other replays it when it sent the same quote, and is refused otherwise.
+   */
+  private async createFirstQuote(tx: Prisma.TransactionClient, request: OpsSupplierQuoteRequest, save: QuoteSave): Promise<{ quote: OpsSupplierQuote; replay: boolean }> {
+    const { input, category } = save;
+    const claimed = await tx.opsSupplierQuoteRequest.updateMany({
+      where: { id: request.id, status: request.status },
+      data: { status: SupplierQuoteRequestStatus.Submitted },
+    });
+    if (claimed.count === 0) {
+      const winner = await tx.opsSupplierQuote.findFirst({ where: { requestId: request.id } });
+      if (winner && isIdenticalQuoteResend('submit', winner, input)) return { quote: winner, replay: true };
+      throw new ConflictException('A quote was already sent for this request. Refresh to see it, then revise it if needed.');
+    }
+    const saved = await tx.opsSupplierQuote.create({
+      data: {
+        id: `quote_${randomUUID()}`,
+        eventId: request.eventId,
+        requestId: request.id,
+        supplierId: request.supplierId ?? null,
+        categoryId: request.categoryId ?? null,
+        supplierName: request.supplierName,
+        category: request.category,
+        amount: save.amount,
+        inclusions: toPrismaJson(input.inclusions ?? []),
+        paymentTerms: input.paymentTerms ?? '',
+        notes: input.notes ?? '',
+        acceptableMin: category?.acceptableMin ?? null,
+        acceptableMax: category?.acceptableMax ?? null,
+        outsideAcceptableRange: save.outsideAcceptableRange,
+        status: SupplierQuoteStatus.Received,
+        revisionNumber: 1,
+      },
+    });
+    await this.recordQuoteVersion(tx, saved, null);
+    return { quote: saved, replay: false };
+  }
+
+  /** The suppliers PMCM picked in the category, or every Tier 1 supplier in it when PMCM picked none. */
+  private suppliersToAsk(categoryId: string, supplierIds: string[] | undefined) {
+    if (supplierIds?.length) return this.prisma.opsSupplier.findMany({ where: { id: { in: supplierIds }, categoryId }, orderBy: { name: 'asc' } });
+    return this.prisma.opsSupplier.findMany({ where: { categoryId, tier: 'tier_1' }, orderBy: { name: 'asc' } });
+  }
+
+  /** Files attached to a quote request come from the event's own library. */
+  private async assertFilesInEventLibrary(eventId: string, fileObjectIds: string[]) {
+    if (!fileObjectIds.length) return;
+    if ((await this.quoteFiles.describeEventLibraryFiles(eventId, fileObjectIds)).size !== fileObjectIds.length) {
+      throw new BadRequestException("An attached file is no longer in this event's files. Choose the files again.");
+    }
+  }
+
   private async saveSupplierQuote(
     requestId: string,
     input: Partial<SubmitSupplierQuoteInput>,
@@ -660,76 +750,14 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
         }
         return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
           // Transaction scope: DB reads/writes only. No external IO inside this callback.
+          const save: QuoteSave = { amount, outsideAcceptableRange, revisedAt, category, input };
           if (effectiveMode === 'revise') {
             if (!quote) throw new NotFoundException('Supplier quote not found');
-            // A compare-and-swap on the version the supplier was updating: validateState read it outside this
-            // transaction, so of two concurrent updates only one matches; the other is refused instead of
-            // silently overwriting it.
-            const { count } = await tx.opsSupplierQuote.updateMany({
-              where: { id: quote.id, revisionNumber: quote.revisionNumber, status: { notIn: [SupplierQuoteStatus.Selected, SupplierQuoteStatus.Locked, SupplierQuoteStatus.NotSelected] } },
-              data: {
-                previousAmount: quote.amount,
-                amount,
-                ...(input.inclusions ? { inclusions: toPrismaJson(input.inclusions) } : {}),
-                ...(input.paymentTerms !== undefined ? { paymentTerms: input.paymentTerms } : {}),
-                ...(input.notes !== undefined ? { notes: input.notes } : {}),
-                acceptableMin: category?.acceptableMin ?? quote.acceptableMin ?? null,
-                acceptableMax: category?.acceptableMax ?? quote.acceptableMax ?? null,
-                outsideAcceptableRange,
-                status: SupplierQuoteStatus.Revised,
-                revisionNumber: { increment: 1 },
-                revisedAt,
-              },
-            });
-            if (count === 0) {
-              throw new ConflictException('Your quote changed while this update was being sent. Refresh to see the latest version.');
-            }
-            const saved = await tx.opsSupplierQuote.findUniqueOrThrow({ where: { id: quote.id } });
-            await this.recordQuoteVersion(tx, saved, activeRequest.status === SupplierQuoteRequestStatus.RevisionRequested ? activeRequest.revisionNote : null);
-            // An answered ask is closed: the supplier is back to waiting for PMCM.
-            await tx.opsSupplierQuoteRequest.update({
-              where: { id: activeRequest.id },
-              data: { status: SupplierQuoteRequestStatus.Revised, revisionNote: null, revisionDueAt: null },
-            });
-            return saved;
+            return this.reviseQuoteVersion(tx, quote, activeRequest, save);
           }
-
-          // Two first submissions can both pass validateState before either quote exists. Claiming the request here
-          // lets only one create the quote: the other replays it when it sent the same quote, and is refused otherwise.
-          const claimed = await tx.opsSupplierQuoteRequest.updateMany({
-            where: { id: activeRequest.id, status: activeRequest.status },
-            data: { status: SupplierQuoteRequestStatus.Submitted },
-          });
-          if (claimed.count === 0) {
-            const winner = await tx.opsSupplierQuote.findFirst({ where: { requestId: activeRequest.id } });
-            if (winner && isIdenticalQuoteResend('submit', winner, input)) {
-              effectiveMode = 'replay';
-              return winner;
-            }
-            throw new ConflictException('A quote was already sent for this request. Refresh to see it, then revise it if needed.');
-          }
-          const saved = await tx.opsSupplierQuote.create({
-            data: {
-              id: `quote_${randomUUID()}`,
-              eventId: activeRequest.eventId,
-              requestId: activeRequest.id,
-              supplierId: activeRequest.supplierId ?? null,
-              categoryId: activeRequest.categoryId ?? null,
-              supplierName: activeRequest.supplierName,
-              category: activeRequest.category,
-              amount,
-              inclusions: toPrismaJson(input.inclusions ?? []),
-              paymentTerms: input.paymentTerms ?? '',
-              notes: input.notes ?? '',
-              acceptableMin: category?.acceptableMin ?? null,
-              acceptableMax: category?.acceptableMax ?? null,
-              outsideAcceptableRange,
-              status: SupplierQuoteStatus.Received,
-              revisionNumber: 1,
-            },
-          });
-          await this.recordQuoteVersion(tx, saved, null);
-          return saved;
+          const first = await this.createFirstQuote(tx, activeRequest, save);
+          if (first.replay) effectiveMode = 'replay';
+          return first.quote;
         });
       },
       sideEffects: async (saved) => {

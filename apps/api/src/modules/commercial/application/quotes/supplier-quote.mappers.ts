@@ -11,10 +11,17 @@ function timestamp(value: Date) {
   return value.toISOString();
 }
 
+/** An optional moment as ISO, or null. */
+function timestampOrNull(value: Date | null | undefined): string | null {
+  return value ? timestamp(value) : null;
+}
+
+/** The latest contract version's review state, as the supplier reads it. */
+function contractReviewStatusOf(reviewStatus: string | undefined): NonNullable<PrismSupplierQuoteRequest['contractReviewStatus']> {
+  return reviewStatus === 'submitted' || reviewStatus === 'accepted' || reviewStatus === 'changes_requested' ? reviewStatus : 'missing';
+}
+
 export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { contractVersions?: Array<{ reviewStatus: string }>; round?: { roundNumber: number } | null }) {
-  const reviewStatus = request.contractVersions?.[0]?.reviewStatus;
-  const contractReviewStatus: NonNullable<PrismSupplierQuoteRequest['contractReviewStatus']> = reviewStatus === 'submitted' || reviewStatus === 'accepted' || reviewStatus === 'changes_requested'
-    ? reviewStatus : 'missing';
   return {
     id: request.id,
     eventId: request.eventId,
@@ -29,23 +36,23 @@ export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { con
     confidentialBid: request.confidentialBid,
     status: request.status,
     revisionNote: request.revisionNote ?? null,
-    revisionDueAt: request.revisionDueAt ? timestamp(request.revisionDueAt) : null,
+    revisionDueAt: timestampOrNull(request.revisionDueAt),
     assignmentStatus: request.assignmentStatus ?? 'pending_confirmation',
-    assignmentConfirmedAt: request.assignmentConfirmedAt ? timestamp(request.assignmentConfirmedAt) : null,
+    assignmentConfirmedAt: timestampOrNull(request.assignmentConfirmedAt),
     readinessStatus: request.readinessStatus ?? 'not_requested',
-    readinessConfirmedAt: request.readinessConfirmedAt ? timestamp(request.readinessConfirmedAt) : null,
+    readinessConfirmedAt: timestampOrNull(request.readinessConfirmedAt),
     readinessNotes: request.readinessNotes ?? '',
     eventDayStatus: request.eventDayStatus ?? 'not_started',
-    eventDayStatusAt: request.eventDayStatusAt ? timestamp(request.eventDayStatusAt) : null,
+    eventDayStatusAt: timestampOrNull(request.eventDayStatusAt),
     eventDayStatusBy: request.eventDayStatusBy ?? '',
     eventDayNotes: request.eventDayNotes ?? '',
     eventDayVerificationStatus: request.eventDayVerificationStatus ?? SupplierVerificationStatus.SelfReported,
-    eventDayVerifiedAt: request.eventDayVerifiedAt ? timestamp(request.eventDayVerifiedAt) : null,
+    eventDayVerifiedAt: timestampOrNull(request.eventDayVerifiedAt),
     eventDayVerifiedBy: request.eventDayVerifiedBy ?? null,
     eventDayVerificationNotes: request.eventDayVerificationNotes ?? '',
     statusPhotoFileName: request.statusPhotoFileName ?? null,
     contractDocumentId: request.contractDocumentId ?? null,
-    contractReviewStatus: request.contractVersions ? contractReviewStatus : undefined,
+    contractReviewStatus: request.contractVersions ? contractReviewStatusOf(request.contractVersions[0]?.reviewStatus) : undefined,
     createdAt: timestamp(request.createdAt),
   };
 }

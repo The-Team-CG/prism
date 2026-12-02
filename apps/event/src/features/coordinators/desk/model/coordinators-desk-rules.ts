@@ -438,6 +438,15 @@ export type SupplierSiteState = {
   needsYou: boolean;
 };
 
+/** Once a supplier is on site its setup can be verified (until it is) and disputed (until it is). */
+function siteChecks(supplier: SupplierSiteFacts, onSite: boolean): SupplierSiteAction[] {
+  if (!onSite) return [];
+  const checks: SupplierSiteAction[] = [];
+  if (supplier.verificationStatus !== "verified") checks.push({ kind: "verify" });
+  if (supplier.verificationStatus !== "disputed") checks.push({ kind: "dispute" });
+  return checks;
+}
+
 /**
  * Where a supplier stands on site and what the coordinator does next. A setup that is ready but unchecked leads with
  * Verify; before that the next step is reporting arrival or setup; a verified or departed supplier needs nothing.
@@ -446,9 +455,7 @@ export function supplierSiteState(supplier: SupplierSiteFacts): SupplierSiteStat
   const step = nextSupplierSiteStep(supplier);
   const stepAction: SupplierSiteAction | null = step ? { kind: "step", step } : null;
   const onSite = Boolean(supplier.eventDayStatus) && supplier.eventDayStatus !== "not_started";
-  const checks: SupplierSiteAction[] = onSite
-    ? [supplier.verificationStatus !== "verified" ? { kind: "verify" } : null, supplier.verificationStatus !== "disputed" ? { kind: "dispute" } : null].filter((action): action is SupplierSiteAction => action !== null)
-    : [];
+  const checks = siteChecks(supplier, onSite);
   const state = (label: string, tone: SupplierSiteState["tone"], primary: SupplierSiteAction | null, needsYou: boolean): SupplierSiteState => ({
     label, tone, primary, needsYou,
     more: [stepAction, ...checks].filter((action): action is SupplierSiteAction => action !== null && action !== primary && !(primary?.kind === action.kind)),

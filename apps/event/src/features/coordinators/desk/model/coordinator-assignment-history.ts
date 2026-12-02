@@ -85,6 +85,20 @@ function shortDate(value: string | null | undefined): string | undefined {
   return value ? formatPortalDate(value.slice(0, 10)).replace(/, \d{4}$/, "") : undefined;
 }
 
+/** Under the event day: the countdown while it is ahead, Today, or the date once it has passed. */
+function eventDayNote(days: number | null, dateKey: string | null): string | undefined {
+  if (days === null) return "Date to be set";
+  if (days === 0) return "Today";
+  if (days < 0) return shortDate(dateKey);
+  return `In ${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/** On site is done once attendance is marked, and current from the day itself once confirmed. */
+function onSiteState(attended: boolean, confirmed: boolean, reached: boolean): JourneyTrackStep["state"] {
+  if (attended) return "done";
+  return confirmed && reached ? "current" : "next";
+}
+
 /**
  * One assignment's steps as the coordinator lives them: assigned, confirmed, the event day, and being marked on site.
  * The step waiting on them is current: confirming, then the countdown to the day, then arriving.
@@ -94,11 +108,10 @@ export function coordinatorAssignmentJourney(assignment: PrismCoordinatorAssignm
   const days = dateKey ? daysUntil(dateKey, todayKey) : null;
   const reached = days !== null && days <= 0;
   const attended = ATTENDED[assignment.attendanceStatus ?? ""];
-  const dayNote = days === null ? "Date to be set" : days === 0 ? "Today" : days > 0 ? `In ${days} ${days === 1 ? "day" : "days"}` : shortDate(dateKey);
   return [
     { id: "assigned", label: "Assigned", state: "done", note: shortDate(assignment.createdAt) },
     { id: "confirmed", label: "Confirmed", state: confirmed ? "done" : "current", note: confirmed ? shortDate(assignment.acknowledgedAt) : "Needs you" },
-    { id: "day", label: "Event day", state: !confirmed ? "next" : reached ? "done" : "current", note: dayNote },
-    { id: "on-site", label: "On site", state: attended ? "done" : confirmed && reached ? "current" : "next", note: attended?.outcome },
+    { id: "day", label: "Event day", state: !confirmed ? "next" : reached ? "done" : "current", note: eventDayNote(days, dateKey) },
+    { id: "on-site", label: "On site", state: onSiteState(Boolean(attended), confirmed, reached), note: attended?.outcome },
   ];
 }

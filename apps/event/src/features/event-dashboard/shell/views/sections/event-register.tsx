@@ -252,6 +252,26 @@ function StageGroup({ stage, events, data, todayKey, query, onOpenEvent }: { sta
   );
 }
 
+/** Archived and cancelled events, folded until asked for (open while searching or with nothing else to show). */
+function FinishedEvents({ events, data, todayKey, open, onShow, onOpenEvent }: { events: PrismEvent[]; data: EventRegisterData; todayKey: string; open: boolean; onShow: () => void; onOpenEvent: (id: string) => void }) {
+  return (
+    <section aria-labelledby="events-finished" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <h2 id="events-finished" className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-foreground">
+        Archived and cancelled<span className="font-normal tabular-nums text-muted-foreground">{events.length}</span>
+      </h2>
+      {open ? (
+        <ul>{events.map((event) => <EventRow key={event.id} event={event} data={{ ...data, attention: undefined }} todayKey={todayKey} muted onOpenEvent={onOpenEvent} />)}</ul>
+      ) : (
+        <button type="button" aria-expanded={false} onClick={onShow} className={SHOW_MORE}>Show {plural(events.length, "event")}</button>
+      )}
+    </section>
+  );
+}
+
+function RegisterStatus({ total, query }: { total: number; query: string }) {
+  return <p role="status" className="sr-only">{total} event{total === 1 ? "" : "s"} in this view{query ? ` matching “${query}”` : ""}</p>;
+}
+
 /**
  * Every event by lifecycle stage: a strip of the five working stages with their counts and what they need (pick one
  * to narrow the list), then one list grouped by stage, what is on now first. Each row says when, what is paid and
@@ -272,7 +292,7 @@ export function EventRegister({ events, data = {}, onOpenEvent }: { events: Pris
   return (
     <div className="grid gap-5">
       <EventRegisterToolbar activeId={pathname} query={query} onQuery={setQuery} counts={data.viewCounts} />
-      <p role="status" className="sr-only">{total} event{total === 1 ? "" : "s"} in this view{query ? ` matching “${query}”` : ""}</p>
+      <RegisterStatus total={total} query={query} />
       {active > 0 ? <StageStrip counts={plan.counts} byStage={byStage} attention={data.attention} active={stage} onPick={setStage} /> : null}
       {total === 0 ? <NoEvents query={query} /> : null}
       {groups.length > 0 ? (
@@ -281,16 +301,7 @@ export function EventRegister({ events, data = {}, onOpenEvent }: { events: Pris
         </div>
       ) : null}
       {!stage && plan.finished.length > 0 ? (
-        <section aria-labelledby="events-finished" className="overflow-hidden rounded-2xl border border-border bg-card">
-          <h2 id="events-finished" className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-foreground">
-            Archived and cancelled<span className="font-normal tabular-nums text-muted-foreground">{plan.finished.length}</span>
-          </h2>
-          {finishedOpen ? (
-            <ul>{plan.finished.map((event) => <EventRow key={event.id} event={event} data={{ ...data, attention: undefined }} todayKey={todayKey} muted onOpenEvent={onOpenEvent} />)}</ul>
-          ) : (
-            <button type="button" aria-expanded={false} onClick={() => setShowFinished(true)} className={SHOW_MORE}>Show {plural(plan.finished.length, "event")}</button>
-          )}
-        </section>
+        <FinishedEvents events={plan.finished} data={data} todayKey={todayKey} open={finishedOpen} onShow={() => setShowFinished(true)} onOpenEvent={onOpenEvent} />
       ) : null}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Download, FileSignature, FileUp, Plus, X } from "lucide-react";
 import type { PrismInquiry } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
@@ -13,55 +13,54 @@ import { useConformeDialogViewModel, type ConformeDialogViewModel } from "../vie
 
 const MAX_SCAN_BYTES = 10 * 1024 * 1024;
 
-/**
- * UAT 5.1–5.2: PMCM's conforme. The next version is built from the approved proposal as PMCM sets VAT and notes; PMCM
- * signs it as approver and it goes to the client to sign. A client who signs on paper is recorded by uploading the scan.
- */
-export function ConformeDialog({ inquiry, onChanged, onClose }: {
-  inquiry: PrismInquiry;
-  /** Refreshes the inquiry list after a version is sent or a signed scan completes the conforme. */
-  onChanged: () => Promise<void> | void;
-  onClose: () => void;
-}) {
-  const vm = useConformeDialogViewModel(inquiry.id, onChanged);
-  const context = `${inquiry.companyName || inquiry.clientName} · ${inquiry.eventName}`;
-  const close = () => { if (!vm.busy) onClose(); };
-  const pdf = vm.latest ? (
-    <Button type="button" variant="outline" onClick={() => void vm.downloadPdf()} className="gap-2"><Download className="size-4" /> {vm.signed ? "Download PDF" : `PDF of version ${vm.latest.templateVersion}`}</Button>
-  ) : null;
+type Latest = NonNullable<ConformeDialogViewModel["latest"]>;
+type Frame = { context: string; onClose: () => void };
 
-  if (vm.loading || vm.signed || vm.draftError || !vm.preview) {
-    const client = vm.latest?.signatures.find((signature) => signature.actorRole === "client");
-    return (
-      <FocusPage icon={FileSignature} open onClose={close} title="Conforme" context={context} primaryAction={vm.signed ? pdf : undefined}>
-        {vm.error ? <ErrorLine message={vm.error} /> : null}
-        {vm.loading ? <p className="py-10 text-center text-sm text-muted-foreground">Loading the conforme…</p> : null}
-        {!vm.loading && vm.signed && vm.latest ? (
-          <>
-            <p className="text-sm text-foreground">
-              Signed by {client?.actorName ?? "the client"}{client ? ` on ${formatPortalDate(client.signedAt)}` : ""}. The event workspace is open.
-            </p>
-            <ConformeDocument document={vm.latest.document} approver={vm.latest.signatures.find((signature) => signature.actorRole === "pmcm")} client={client} />
-          </>
-        ) : null}
-        {!vm.loading && !vm.signed ? <p className="text-sm text-foreground">{vm.draftError ?? "The conforme can't be prepared yet."}</p> : null}
-      </FocusPage>
-    );
-  }
+function ConformePdfButton({ vm, latest }: { vm: ConformeDialogViewModel; latest: Latest }) {
+  return <Button type="button" variant="outline" onClick={() => void vm.downloadPdf()} className="gap-2"><Download className="size-4" /> {vm.signed ? "Download PDF" : `PDF of version ${latest.templateVersion}`}</Button>;
+}
 
+/** The signed conforme as the client signed it, with who signed and when. */
+function SignedConforme({ latest }: { latest: Latest }) {
+  const client = latest.signatures.find((signature) => signature.actorRole === "client");
+  return (
+    <>
+      <p className="text-sm text-foreground">
+        Signed by {client?.actorName ?? "the client"}{client ? ` on ${formatPortalDate(client.signedAt)}` : ""}. The event workspace is open.
+      </p>
+      <ConformeDocument document={latest.document} approver={latest.signatures.find((signature) => signature.actorRole === "pmcm")} client={client} />
+    </>
+  );
+}
+
+/** Loading, signed, or not ready to prepare: the conforme as it stands, with no form. */
+function ConformeStatusPage({ vm, frame, pdf }: { vm: ConformeDialogViewModel; frame: Frame; pdf: ReactNode }) {
+  return (
+    <FocusPage icon={FileSignature} open onClose={frame.onClose} title="Conforme" context={frame.context} primaryAction={vm.signed ? pdf : undefined}>
+      {vm.error ? <ErrorLine message={vm.error} /> : null}
+      {vm.loading ? <p className="py-10 text-center text-sm text-muted-foreground">Loading the conforme…</p> : null}
+      {!vm.loading && vm.signed && vm.latest ? <SignedConforme latest={vm.latest} /> : null}
+      {!vm.loading && !vm.signed ? <p className="text-sm text-foreground">{vm.draftError ?? "The conforme can't be prepared yet."}</p> : null}
+    </FocusPage>
+  );
+}
+
+function prepareLabel(vm: ConformeDialogViewModel): string {
+  if (vm.busy) return "Sending…";
+  return vm.waiting ? `Sign and send version ${vm.nextVersion}` : "Sign and send to the client";
+}
+
+/** The next version: VAT and notes beside what the client will sign, PMCM's signature, and a paper scan upload. */
+function ConformeDraftPage({ vm, preview, frame, pdf }: { vm: ConformeDialogViewModel; preview: NonNullable<ConformeDialogViewModel["preview"]>; frame: Frame; pdf: ReactNode }) {
   return (
     <FocusPage icon={FileSignature}
       open
-      onClose={close}
+      onClose={frame.onClose}
       title="Conforme"
-      context={context}
+      context={frame.context}
       secondaryActions={pdf}
-      primaryAction={
-        <Button type="button" disabled={!vm.canPrepare || vm.busy} onClick={() => void vm.prepare()}>
-          {vm.busy ? "Sending…" : vm.waiting ? `Sign and send version ${vm.nextVersion}` : "Sign and send to the client"}
-        </Button>
-      }
-      preview={<ConformeDocument document={vm.preview} />}
+      primaryAction={<Button type="button" disabled={!vm.canPrepare || vm.busy} onClick={() => void vm.prepare()}>{prepareLabel(vm)}</Button>}
+      preview={<ConformeDocument document={preview} />}
       previewLabel="What the client signs"
     >
       {vm.error ? <ErrorLine message={vm.error} /> : null}
@@ -75,6 +74,23 @@ export function ConformeDialog({ inquiry, onChanged, onClose }: {
       {vm.waiting ? <SignedScanUpload onUpload={vm.uploadScan} /> : null}
     </FocusPage>
   );
+}
+
+/**
+ * UAT 5.1–5.2: PMCM's conforme. The next version is built from the approved proposal as PMCM sets VAT and notes; PMCM
+ * signs it as approver and it goes to the client to sign. A client who signs on paper is recorded by uploading the scan.
+ */
+export function ConformeDialog({ inquiry, onChanged, onClose }: {
+  inquiry: PrismInquiry;
+  /** Refreshes the inquiry list after a version is sent or a signed scan completes the conforme. */
+  onChanged: () => Promise<void> | void;
+  onClose: () => void;
+}) {
+  const vm = useConformeDialogViewModel(inquiry.id, onChanged);
+  const frame = { context: `${inquiry.companyName || inquiry.clientName} · ${inquiry.eventName}`, onClose: () => { if (!vm.busy) onClose(); } };
+  const pdf = vm.latest ? <ConformePdfButton vm={vm} latest={vm.latest} /> : null;
+  if (vm.loading || vm.signed || vm.draftError || !vm.preview) return <ConformeStatusPage vm={vm} frame={frame} pdf={pdf} />;
+  return <ConformeDraftPage vm={vm} preview={vm.preview} frame={frame} pdf={pdf} />;
 }
 
 function ConformeChoices({ vm }: { vm: ConformeDialogViewModel }) {

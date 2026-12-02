@@ -45,6 +45,23 @@ function ChipGroup<T extends string>({ label, options, value, onChange, classNam
   );
 }
 
+function quickSubmitLabel(detailed: boolean, busy: boolean, type: QuickIssueType | null): string {
+  if (detailed) return coordinatorIssueFormCopy(busy).submitLabel;
+  if (busy) return "Sending…";
+  return type ? "Send to PMCM" : "Pick what kind first";
+}
+
+/** UAT 10.2: check the open issues before reporting the same thing twice. */
+function AlreadyLogged({ logged, onViewIssues }: { logged: number; onViewIssues: () => void }) {
+  if (!logged) return null;
+  return (
+    <button type="button" onClick={onViewIssues} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-muted px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-primary">
+      <span className="font-medium text-foreground">Already logged? Check the open issues</span>
+      <span className="text-muted-foreground">{logged} open ›</span>
+    </button>
+  );
+}
+
 /**
  * Reporting an issue in a few taps, as one Form: what kind, where, an optional note, send. Severity starts at High
  * because that is what most on-site reports are. "More details" swaps in the full fields with what was chosen so far.
@@ -91,9 +108,7 @@ export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOp
     if (sent) onDone();
   }
 
-  const submitLabel = detailed
-    ? coordinatorIssueFormCopy(issueForm.busy).submitLabel
-    : issueForm.busy ? "Sending…" : type ? "Send to PMCM" : "Pick what kind first";
+  const submitLabel = quickSubmitLabel(detailed, issueForm.busy, type);
   return (
     <FormDialog icon={TriangleAlert} iconTone="warning"
       open={open}
@@ -110,12 +125,7 @@ export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOp
     >
       {detailed ? <CoordinatorIssueFormFields issueForm={issueForm} /> : (
         <>
-          {logged ? (
-            <button type="button" onClick={onViewIssues} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-muted px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-primary">
-              <span className="font-medium text-foreground">Already logged? Check the open issues</span>
-              <span className="text-muted-foreground">{logged} open ›</span>
-            </button>
-          ) : null}
+          <AlreadyLogged logged={logged} onViewIssues={onViewIssues} />
           <div className="grid gap-2">
             <p className="text-sm font-medium text-foreground">What kind of problem?</p>
             <ChipGroup

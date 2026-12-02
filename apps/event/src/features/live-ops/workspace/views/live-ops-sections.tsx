@@ -870,6 +870,55 @@ function IssueRow({
   );
 }
 
+const SMALL_BUTTON = "h-8 rounded-md px-2.5 text-xs font-semibold disabled:opacity-60";
+
+/** What the task is, who has it, where it stands, and its deadline. */
+function TaskSummary({ task }: { task: PrismEventDayTask }) {
+  return (
+    <>
+      <p className={`text-sm font-semibold ${task.status === "done" ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
+      <p className="text-xs text-muted-foreground">{coordinatorRoleLabel(task.assignedRole)} · {task.ownerName || "No owner named"} · {label(task.status)}</p>
+      <SlaLine slaStatus={task.slaStatus} slaDueAt={task.slaDueAt} escalationLevel={task.escalationLevel} escalatedBy={task.escalatedBy} />
+    </>
+  );
+}
+
+/** The box that ticks a task done; it stays off while the task is blocked. */
+function TaskDoneBox({ task, disabled, onDone }: { task: PrismEventDayTask; disabled: boolean; onDone: () => Promise<void> }) {
+  const done = task.status === "done";
+  return (
+    <button
+      type="button"
+      aria-label={done ? `${task.title} is done` : `Mark ${task.title} done`}
+      aria-pressed={done}
+      disabled={disabled || done || task.status === "blocked"}
+      onClick={onDone}
+      className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-2 ${done ? "border-success bg-success text-white" : "border-muted-foreground/40 bg-card hover:border-success"} disabled:cursor-default`}
+    >
+      {done ? <Check className="size-3.5" aria-hidden /> : null}
+    </button>
+  );
+}
+
+/** Behind More: block the task (unless it already is) or escalate it. */
+function TaskMoreActions({ task, busy, vm, onEscalate }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm; onEscalate: () => Promise<void> }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {task.status === "blocked" ? null : (
+        <button type="button" disabled={busy || vm.blockingTaskId === task.id} onClick={() => vm.startBlockTask(task.id)} className={`${SMALL_BUTTON} bg-danger-soft text-danger`}>Mark blocked</button>
+      )}
+      <button type="button" disabled={busy} onClick={onEscalate} className={`${SMALL_BUTTON} inline-flex items-center gap-1 bg-danger-soft text-danger`}><BellRing className="size-3.5" aria-hidden />Escalate task</button>
+    </div>
+  );
+}
+
+/** The task's one next step: unblock a blocked task, or start one not yet started. */
+function TaskNextStep({ task, busy, vm, onProgress }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm; onProgress: () => Promise<void> }) {
+  if (task.status === "blocked") return <button type="button" disabled={busy} onClick={() => vm.unblockTask(task.id)} className={`${SMALL_BUTTON} bg-success-soft text-success`}>Unblock</button>;
+  if (task.status === "in_progress") return null;
+  return <button type="button" disabled={busy} onClick={onProgress} className={`${SMALL_BUTTON} border border-border bg-card text-foreground hover:bg-muted`}>Start</button>;
+}
+
 /**
  * One onsite task as a compact row: a box to tick it done, what it is and who has it, and one next step (start it,
  * or unblock it). Blocking and escalating sit behind More, so the list reads as tasks rather than rows of buttons.
@@ -893,47 +942,24 @@ function TaskRow({
 }) {
   const [more, setMore] = useState(false);
   const done = task.status === "done";
-  const blocked = task.status === "blocked";
-  const small = "h-8 rounded-md px-2.5 text-xs font-semibold disabled:opacity-60";
+  const editable = !readOnly && !done;
   return (
     <div className="flex items-start gap-3 border-b border-border py-3 last:border-b-0">
-      <button
-        type="button"
-        aria-label={done ? `${task.title} is done` : `Mark ${task.title} done`}
-        aria-pressed={done}
-        disabled={readOnly || busy || done || blocked}
-        onClick={onDone}
-        className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-2 ${done ? "border-success bg-success text-white" : "border-muted-foreground/40 bg-card hover:border-success"} disabled:cursor-default`}
-      >
-        {done ? <Check className="size-3.5" aria-hidden /> : null}
-      </button>
+      <TaskDoneBox task={task} disabled={readOnly || busy} onDone={onDone} />
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-semibold ${done ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
-        <p className="text-xs text-muted-foreground">{coordinatorRoleLabel(task.assignedRole)} · {task.ownerName || "No owner named"} · {label(task.status)}</p>
-        <SlaLine slaStatus={task.slaStatus} slaDueAt={task.slaDueAt} escalationLevel={task.escalationLevel} escalatedBy={task.escalatedBy} />
-        {blocked ? <TaskBlockerNotice task={task} /> : null}
-        {!readOnly && more && !done ? (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {blocked ? null : (
-              <button type="button" disabled={busy || vm.blockingTaskId === task.id} onClick={() => vm.startBlockTask(task.id)} className={`${small} bg-danger-soft text-danger`}>Mark blocked</button>
-            )}
-            <button type="button" disabled={busy} onClick={onEscalate} className={`${small} inline-flex items-center gap-1 bg-danger-soft text-danger`}><BellRing className="size-3.5" aria-hidden />Escalate task</button>
-          </div>
-        ) : null}
+        <TaskSummary task={task} />
+        {task.status === "blocked" ? <TaskBlockerNotice task={task} /> : null}
+        {editable && more ? <TaskMoreActions task={task} busy={busy} vm={vm} onEscalate={onEscalate} /> : null}
         {!readOnly && vm.blockingTaskId === task.id ? <BlockReasonForm busy={busy} vm={vm} /> : null}
       </div>
-      {readOnly || done ? null : (
+      {editable ? (
         <div className="flex shrink-0 items-center gap-1">
-          {blocked ? (
-            <button type="button" disabled={busy} onClick={() => vm.unblockTask(task.id)} className={`${small} bg-success-soft text-success`}>Unblock</button>
-          ) : task.status !== "in_progress" ? (
-            <button type="button" disabled={busy} onClick={onProgress} className={`${small} border border-border bg-card text-foreground hover:bg-muted`}>Start</button>
-          ) : null}
+          <TaskNextStep task={task} busy={busy} vm={vm} onProgress={onProgress} />
           <button type="button" aria-label="More actions" aria-expanded={more} onClick={() => setMore((value) => !value)} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted">
             <Ellipsis className="size-4" aria-hidden />
           </button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

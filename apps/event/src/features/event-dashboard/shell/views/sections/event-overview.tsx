@@ -115,73 +115,117 @@ function stageProgress(stageChecklist: PrismEventStageChecklist | null): number 
   return items.length ? items.filter((item) => item.status === "done").length / items.length : undefined;
 }
 
-export function stageNotes(stage: PrismLifecycleStage, stageChecklist: PrismEventStageChecklist | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
-  const track = stageChecklist?.track;
-  const checklist = stageChecklist?.checklist ?? [];
+/** "3 of 5 done" (or gates, at close-out) for a stage's checklist; nothing while it is empty. */
+function checklistProgress(stage: PrismLifecycleStage, checklist: PrismStageChecklistItem[]): string | undefined {
+  if (!checklist.length) return undefined;
   const done = checklist.filter((item) => item.status === "done").length;
-  const progress = checklist.length ? (stage === "closure_archive" ? `${done} of ${checklist.length} gates` : `${done} of ${checklist.length} done`) : undefined;
+  return `${done} of ${checklist.length} ${stage === "closure_archive" ? "gates" : "done"}`;
+}
+
+/** The dated milestones under the finished stages: accepted, approved, signed, and the event day. */
+function trackNotes(track: PrismEventStageChecklist["track"] | undefined, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
   const accepted = shortDay(track?.acceptedAt);
   const approved = shortDay(track?.proposalApprovedAt);
   const signed = shortDay(track?.conformeSignedAt);
   const ended = shortDay(track?.endedAt);
-  const notes: Partial<Record<PrismLifecycleStage, string>> = {
+  return {
     inquiry: accepted ? `Accepted ${accepted}` : undefined,
     briefing_proposal: approved ? `Approved ${approved}` : undefined,
     conforme: signed ? `Signed ${signed}` : undefined,
     event_day: ended ? `Ended ${ended}` : shortDay(eventDate),
   };
+}
+
+export function stageNotes(stage: PrismLifecycleStage, stageChecklist: PrismEventStageChecklist | null, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
+  const progress = checklistProgress(stage, stageChecklist?.checklist ?? []);
+  const notes = trackNotes(stageChecklist?.track, eventDate);
   if (stage === "planning" || stage === "closure_archive") notes.planning = stage === "planning" ? progress : "Done";
   notes[stage] = stage === "event_day" ? "Now" : progress ?? notes[stage];
   return notes;
 }
 
-function StepRow({ item, eventId, primary, onOpenTab, onOpenConforme, onRemindConforme }: {
-  item: PrismStageChecklistItem;
+const CONFORME_STEPS = new Set(["conforme-sent", "client-signature"]);
+
+/** The workspace page a step opens, when it is not the overview itself. */
+function stepTab(item: PrismStageChecklistItem): DetailTab | null {
+  return isDetailTab(item.targetTab) && item.targetTab !== "overview" ? item.targetTab : null;
+}
+
+const isActionable = (item: PrismStageChecklistItem) => item.status === "todo" || item.status === "late";
+const awaitsSignature = (item: PrismStageChecklistItem) => item.key === "client-signature" && (item.status === "waiting" || item.status === "late");
+
+type StepHandlers = {
   eventId: string;
-  primary: boolean;
   onOpenTab: (tab: DetailTab) => void;
   onOpenConforme?: () => void;
   onRemindConforme?: () => void;
-}) {
-  const icon = STEP_ICON[item.key] ?? CircleDot;
-  const tab = isDetailTab(item.targetTab) ? item.targetTab : null;
-  const actionable = item.status === "todo" || item.status === "late";
+};
+
+/** While the client has not signed: open the conforme, and remind them (filled once it is late). */
+function RemindAction({ item, actionClass, onOpenConforme, onRemindConforme }: { item: PrismStageChecklistItem; actionClass: string; onOpenConforme?: () => void; onRemindConforme: () => void }) {
+  return (
+    <>
+      {onOpenConforme ? <button type="button" onClick={onOpenConforme} className="h-8 shrink-0 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-muted">Open</button> : null}
+      <button type="button" onClick={onRemindConforme} className={cx(actionClass, item.status === "late" && "border-primary bg-primary text-primary-foreground hover:bg-primary")}>Remind client</button>
+    </>
+  );
+}
+
+/** The step's button: remind the client, open the conforme, jump to the venue visit, or open the step's page. */
+function stepAction(item: PrismStageChecklistItem, actionClass: string, handlers: StepHandlers): ReactNode {
+  const { eventId, onOpenTab, onOpenConforme, onRemindConforme } = handlers;
+  if (awaitsSignature(item) && onRemindConforme) return <RemindAction item={item} actionClass={actionClass} onOpenConforme={onOpenConforme} onRemindConforme={onRemindConforme} />;
+  if (!isActionable(item)) return null;
+  const actionLabel = STEP_ACTION[item.key] ?? "Open";
+  if (CONFORME_STEPS.has(item.key) && onOpenConforme) return <button type="button" onClick={onOpenConforme} className={actionClass}>{actionLabel}</button>;
+  if (item.key === "ocular-visit") return <a href={`#${OCULAR_VISIT_ANCHOR}`} className={actionClass}>{actionLabel}</a>;
+  const tab = stepTab(item);
+  return tab ? <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} className={actionClass}>{actionLabel}</RouteLink> : null;
+}
+
+/** A done step shows a check; one without a button opens its page from a chevron. */
+function stepTrailing(item: PrismStageChecklistItem, hasAction: boolean, { eventId, onOpenTab }: StepHandlers): ReactNode {
+  if (item.status === "done") return <CircleCheck aria-label="Done" className="size-5 shrink-0 text-success" />;
+  const tab = stepTab(item);
+  if (hasAction || !tab) return null;
+  return <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} aria-label={`Open ${item.label}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><ChevronRight aria-hidden className="size-4" /></RouteLink>;
+}
+
+function StepRow({ item, primary, ...handlers }: StepHandlers & { item: PrismStageChecklistItem; primary: boolean }) {
   const actionClass = cx(
     "inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-semibold transition-colors",
     primary ? "bg-primary text-primary-foreground hover:opacity-90" : "border border-border bg-card text-foreground hover:bg-muted",
   );
-  const actionLabel = STEP_ACTION[item.key] ?? "Open";
-  let action: ReactNode = null;
-  if (item.key === "client-signature" && (item.status === "waiting" || item.status === "late") && onRemindConforme) {
-    action = (
-      <>
-        {onOpenConforme ? <button type="button" onClick={onOpenConforme} className="h-8 shrink-0 rounded-lg px-2 text-xs font-semibold text-muted-foreground hover:bg-muted">Open</button> : null}
-        <button type="button" onClick={onRemindConforme} className={cx(actionClass, item.status === "late" && "border-primary bg-primary text-primary-foreground hover:bg-primary")}>Remind client</button>
-      </>
-    );
-  } else if (actionable && (item.key === "conforme-sent" || item.key === "client-signature") && onOpenConforme) {
-    action = <button type="button" onClick={onOpenConforme} className={actionClass}>{actionLabel}</button>;
-  } else if (actionable && item.key === "ocular-visit") {
-    action = <a href={`#${OCULAR_VISIT_ANCHOR}`} className={actionClass}>{actionLabel}</a>;
-  } else if (actionable && tab && tab !== "overview") {
-    action = <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} className={actionClass}>{actionLabel}</RouteLink>;
-  }
-  const trailing = item.status === "done"
-    ? <CircleCheck aria-label="Done" className="size-5 shrink-0 text-success" />
-    : !action && tab && tab !== "overview"
-      ? <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} aria-label={`Open ${item.label}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><ChevronRight aria-hidden className="size-4" /></RouteLink>
-      : null;
+  const action = stepAction(item, actionClass, handlers);
   return (
     <ChecklistRow
-      icon={icon}
+      icon={STEP_ICON[item.key] ?? CircleDot}
       tone={STATUS_TONE[item.status]}
       title={item.label}
       detail={item.detail}
       detailTone={item.status === "late" ? "danger" : undefined}
       muted={item.status === "later"}
-      trailing={<>{action}{trailing}</>}
+      trailing={<>{action}{stepTrailing(item, action !== null, handlers)}</>}
     />
   );
+}
+
+const FOOTER_BUTTON = "inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted";
+
+/** What moves the stage on from its footer: start onsite near the day, or record the end and close out. */
+function StageFooterAction({ event, stage, busy, canStartEventDay, onStartEventDay, onOpenTab }: {
+  event: PrismEvent;
+  stage: PrismLifecycleStage;
+  busy: boolean;
+  canStartEventDay: boolean;
+  onStartEventDay: () => void;
+  onOpenTab: (tab: DetailTab) => void;
+}) {
+  if (stage === "planning" && canStartEventDay && isEventDayClose(event.eventDate)) {
+    return <button type="button" disabled={busy} onClick={onStartEventDay} className={cx(FOOTER_BUTTON, "border-primary bg-primary text-primary-foreground hover:bg-primary")}>Start onsite</button>;
+  }
+  if (stage !== "event_day" && stage !== "closure_archive") return null;
+  return <RouteLink href={eventWorkspaceHref(event.id, "closure")} onNavigate={() => onOpenTab("closure")} className={FOOTER_BUTTON}>{stage === "event_day" ? "Record the end" : "Open close-out"}</RouteLink>;
 }
 
 function StageChecklist({ event, stage, stageChecklist, busy, canStartEventDay, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme }: {
@@ -197,22 +241,14 @@ function StageChecklist({ event, stage, stageChecklist, busy, canStartEventDay, 
   onRemindConforme?: () => void;
 }) {
   const items = stageChecklist?.checklist ?? [];
-  const done = items.filter((item) => item.status === "done").length;
   const firstAction = items.findIndex((item) => item.status === "late" || item.status === "todo");
-  const footerButton = "inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted";
-  let footerAction: ReactNode = null;
-  if (stage === "planning" && canStartEventDay && isEventDayClose(event.eventDate)) {
-    footerAction = <button type="button" disabled={busy} onClick={onStartEventDay} className={cx(footerButton, "border-primary bg-primary text-primary-foreground hover:bg-primary")}>Start onsite</button>;
-  } else if (stage === "event_day" || stage === "closure_archive") {
-    footerAction = <RouteLink href={eventWorkspaceHref(event.id, "closure")} onNavigate={() => onOpenTab("closure")} className={footerButton}>{stage === "event_day" ? "Record the end" : "Open close-out"}</RouteLink>;
-  }
   return (
     <EventPageCard
       id="overview-stage-checklist"
       title={CHECKLIST_TITLE[stage]}
-      aside={items.length ? `${done} of ${items.length} ${stage === "closure_archive" ? "gates" : "done"}` : undefined}
+      aside={checklistProgress(stage, items)}
       action={<button type="button" disabled={busy} onClick={onRunCompliance} className="text-xs font-medium text-primary hover:underline disabled:opacity-50">Check again</button>}
-      footer={<><p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOVES_ON[stage]}</p>{footerAction}</>}
+      footer={<><p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOVES_ON[stage]}</p><StageFooterAction event={event} stage={stage} busy={busy} canStartEventDay={canStartEventDay} onStartEventDay={onStartEventDay} onOpenTab={onOpenTab} /></>}
     >
       {stageChecklist === null ? <p className="py-2 text-sm text-muted-foreground">Checking where this event stands…</p> : null}
       {stageChecklist && items.length === 0 ? <p className="flex items-center gap-2 py-2 text-sm text-muted-foreground"><Check aria-hidden className="size-4 text-success" />Nothing left in this stage.</p> : null}
@@ -260,6 +296,16 @@ function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, stageCheckl
 
 export type PortalInvitationAction = { busy: boolean; onResend: () => void; feedback?: { tone: "success" | "error" | string; text: string } | null };
 
+/** Resend the client's portal invitation, and how the last send went. */
+function InvitationResend({ invitation }: { invitation: PortalInvitationAction }) {
+  return (
+    <>
+      <button type="button" disabled={invitation.busy} onClick={invitation.onResend} className="font-semibold text-primary hover:underline disabled:opacity-50">{invitation.busy ? "Sending…" : "Resend invitation"}</button>
+      {invitation.feedback ? <span role="status" className={invitation.feedback.tone === "error" ? "text-danger" : "text-success"}>{invitation.feedback.text}</span> : null}
+    </>
+  );
+}
+
 function OverviewHeader({ event, stage, stageChecklist, briefing, glance, coverUrl, todayKey, invitation }: {
   event: PrismEvent;
   stage: PrismLifecycleStage;
@@ -283,8 +329,7 @@ function OverviewHeader({ event, stage, stageChecklist, briefing, glance, coverU
         <>
           <span>Client portal <b className="font-semibold text-foreground">{label(event.clientPortalStatus).toLowerCase()}</b></span>
           {activity ? <span className={activity.quiet ? "font-medium text-attention" : undefined}>{activity.text}</span> : null}
-          {invitation ? <button type="button" disabled={invitation.busy} onClick={invitation.onResend} className="font-semibold text-primary hover:underline disabled:opacity-50">{invitation.busy ? "Sending…" : "Resend invitation"}</button> : null}
-          {invitation?.feedback ? <span role="status" className={invitation.feedback.tone === "error" ? "text-danger" : "text-success"}>{invitation.feedback.text}</span> : null}
+          {invitation ? <InvitationResend invitation={invitation} /> : null}
           {event.guestAccessCode ? <span className="inline-flex items-center gap-1.5">Guest code <GuestCode code={event.guestAccessCode} /></span> : null}
         </>
       }

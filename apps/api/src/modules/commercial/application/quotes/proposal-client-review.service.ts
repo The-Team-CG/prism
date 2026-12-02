@@ -20,6 +20,15 @@ function revisionAreas(input: ReviewEventProposalInput): string[] {
 }
 
 // Floorplan owns drafts; the event only carries ids, so the drafts are read through Floorplan's reader.
+/** The next review state, or why this decision is not allowed now. */
+function nextReviewState(current: Parameters<typeof nextProposalClientReview>[0], action: ReviewEventProposalInput['action']) {
+  try {
+    return nextProposalClientReview(current, action);
+  } catch (error) {
+    throw new BadRequestException(error instanceof Error ? error.message : 'Proposal review is not allowed');
+  }
+}
+
 @Injectable()
 export class ProposalClientReviewService {
   constructor(
@@ -78,6 +87,30 @@ export class ProposalClientReviewService {
     return this.loadEventWithDrafts(tx, eventId);
   }
 
+  /** The client decides only while the portal is open, the event is live, and this issued version has no decision yet. */
+  private async assertDecisionOpen(tx: Prisma.TransactionClient, eventId: string, event: { clientPortalStatus: string; archived: boolean }, proposalId: string) {
+    if (!isClientPortalOpen(event.clientPortalStatus)) throw new BadRequestException('Client proposal review is locked');
+    if (event.archived) throw new BadRequestException('Archived events cannot receive proposal decisions');
+    const priorReviews = await this.commercialFacts.listProposalReviewAudits(eventId, tx);
+    const alreadyReviewedVersion = priorReviews.some((review) => (review.metadata as { proposalDocumentId?: string }).proposalDocumentId === proposalId);
+    if (alreadyReviewedVersion) throw new BadRequestException('A newer issued proposal is required for another decision');
+  }
+
+  /** UAT 5.1: approving a two-package proposal names the package; the conforme and billing follow it. */
+  private async approvedOption(tx: Prisma.TransactionClient, eventId: string, input: ReviewEventProposalInput) {
+    const version = await tx.opsProposalVersion.findFirst({
+      where: { eventId, status: 'issued' },
+      orderBy: { versionNumber: 'desc' },
+      select: { id: true, alternativeCostEstimateId: true },
+    });
+    if (input.action !== 'approve') return { version, approvedOption: null };
+    if (!version) throw new BadRequestException('No issued proposal is available for review');
+    const twoPackages = Boolean(version.alternativeCostEstimateId);
+    if (twoPackages && !input.option) throw new BadRequestException('Choose Option A or Option B to approve this proposal');
+    if (!twoPackages && input.option === 'B') throw new BadRequestException('This proposal has one package');
+    return { version, approvedOption: input.option ?? 'A' };
+  }
+
   async review(eventId: string, input: ReviewEventProposalInput, actor: ResolvedEventOpsActor) {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.Client], 'proposal review', eventId);
 
@@ -90,37 +123,9 @@ export class ProposalClientReviewService {
       const replay = await this.replayIfPresent(tx, eventId, reviewKey, input, actor, issuedProposal.id);
       if (replay) return replay;
 
-      if (!isClientPortalOpen(currentEvent.clientPortalStatus)) throw new BadRequestException('Client proposal review is locked');
-      if (currentEvent.archived) throw new BadRequestException('Archived events cannot receive proposal decisions');
-
-      const priorReviews = await this.commercialFacts.listProposalReviewAudits(eventId, tx);
-      const alreadyReviewedVersion = priorReviews.some((review) => {
-        const metadata = review.metadata as { proposalDocumentId?: string };
-        return metadata.proposalDocumentId === issuedProposal.id;
-      });
-      if (alreadyReviewedVersion) throw new BadRequestException('A newer issued proposal is required for another decision');
-
-      const current = { status: currentEvent.proposalClientStatus, revisionCount: currentEvent.proposalRevisionCount };
-      let next: ReturnType<typeof nextProposalClientReview>;
-      try {
-        next = nextProposalClientReview(current, input.action);
-      } catch (error) {
-        throw new BadRequestException(error instanceof Error ? error.message : 'Proposal review is not allowed');
-      }
-
-      // UAT 5.1: approving a two-package proposal names the package; the conforme and billing follow it.
-      const version = await tx.opsProposalVersion.findFirst({
-        where: { eventId, status: 'issued' },
-        orderBy: { versionNumber: 'desc' },
-        select: { id: true, alternativeCostEstimateId: true },
-      });
-      let approvedOption: 'A' | 'B' | null = null;
-      if (input.action === 'approve') {
-        if (!version) throw new BadRequestException('No issued proposal is available for review');
-        if (version.alternativeCostEstimateId && !input.option) throw new BadRequestException('Choose Option A or Option B to approve this proposal');
-        if (!version.alternativeCostEstimateId && input.option === 'B') throw new BadRequestException('This proposal has one package');
-        approvedOption = input.option ?? 'A';
-      }
+      await this.assertDecisionOpen(tx, eventId, currentEvent, issuedProposal.id);
+      const next = nextReviewState({ status: currentEvent.proposalClientStatus, revisionCount: currentEvent.proposalRevisionCount }, input.action);
+      const { version, approvedOption } = await this.approvedOption(tx, eventId, input);
 
       const updatedCount = await this.proposalReviewOwner.updateProposalReview({
         eventId,

@@ -77,6 +77,28 @@ export type CoordinatorViewStatus = "idle" | "loading" | "success" | "error";
 
 export type AssignmentTarget = { eventId: string; assignmentId: string };
 
+/**
+ * The coordinator's assignments and the event in focus: the one they picked, or the next upcoming assigned event
+ * instead of asking them to pick one. Only an event with an active assignment can be in focus.
+ */
+function coordinatorFocus(state: PrismCoordinatorWorkspace, name: string, selectedEventId: string | null) {
+  const assignments = state.assignments.filter((item) => sameCoordinatorName(item.coordinatorName, name));
+  const activeAssignments = assignments.filter(isCoordinatorAssignmentActive);
+  const activeEventIds = new Set(activeAssignments
+    .filter((item) => state.events.some((event) => event.id === item.eventId && !event.archived))
+    .map((item) => item.eventId));
+  const defaultEventId = selectCoordinatorFocusEventId(state.events.filter((event) => activeEventIds.has(event.id)), prismCalendarDateKey());
+  const defaultAssignment = defaultEventId
+    ? pickActiveAssignment(activeAssignments.filter((item) => item.eventId === defaultEventId))
+    : undefined;
+  const eventId = selectedEventId ?? defaultAssignment?.eventId;
+  const event = activeAssignments.some((item) => item.eventId === eventId)
+    ? state.events.find((item) => item.id === eventId)
+    : undefined;
+  const assignment = pickActiveAssignment(assignments.filter((item) => item.eventId === event?.id));
+  return { assignments, event, assignment, activeEventIds, defaultEventId: defaultAssignment?.eventId };
+}
+
 export function useCoordinatorViewModel({
   session,
   state,
@@ -86,24 +108,8 @@ export function useCoordinatorViewModel({
   state: PrismCoordinatorWorkspace;
   onRefresh: () => Promise<void>;
 }) {
-  const assignments = state.assignments.filter((item) =>
-    sameCoordinatorName(item.coordinatorName, session.name),
-  );
-  const activeAssignments = assignments.filter(isCoordinatorAssignmentActive);
-  const activeEventIds = new Set(activeAssignments
-    .filter((item) => state.events.some((event) => event.id === item.eventId && !event.archived))
-    .map((item) => item.eventId));
-  // Open on the next upcoming assigned event instead of asking the coordinator to pick one.
-  const defaultEventId = selectCoordinatorFocusEventId(state.events.filter((event) => activeEventIds.has(event.id)), prismCalendarDateKey());
-  const defaultAssignment = defaultEventId
-    ? pickActiveAssignment(activeAssignments.filter((item) => item.eventId === defaultEventId))
-    : undefined;
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const eventId = selectedEventId ?? defaultAssignment?.eventId;
-  const event = activeAssignments.some((item) => item.eventId === eventId)
-    ? state.events.find((item) => item.id === eventId)
-    : undefined;
-  const assignment = pickActiveAssignment(assignments.filter((item) => item.eventId === event?.id));
+  const { assignments, event, assignment, activeEventIds, defaultEventId } = coordinatorFocus(state, session.name, selectedEventId);
   const readOnly = Boolean(event?.archived);
   // Same rule the API enforces on coordinator marks: the day before through the day after the event, Manila time.
   const attendanceWindowOpen = isCoordinatorAttendanceOpen(event?.eventDate, prismCalendarDateKey());
@@ -567,7 +573,7 @@ export function useCoordinatorViewModel({
 
   function selectEvent(eventId: string | null) {
     if (eventId === selectedEventId) return;
-    if ((eventId ?? defaultAssignment?.eventId) === event?.id) {
+    if ((eventId ?? defaultEventId) === event?.id) {
       setSelectedEventId(eventId);
       return;
     }

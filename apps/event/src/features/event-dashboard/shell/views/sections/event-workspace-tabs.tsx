@@ -70,6 +70,31 @@ function selectedOcularVisit(vm: ReturnType<typeof useEventDashboardLoadedRouteV
   return vm.selectedEventWorkspace?.event.id === vm.selectedEvent.id ? vm.selectedEventWorkspace?.ocularVisit ?? null : null;
 }
 
+type LoadedRouteViewModel = ReturnType<typeof useEventDashboardLoadedRouteViewModel>;
+type InvitationResend = ReturnType<typeof usePortalInvitationResendViewModel>;
+type TrackedInquiry = NonNullable<ReturnType<InvitationResend["trackedInquiry"]>>;
+
+/** The loaded workspace when it belongs to the selected event. */
+function selectedWorkspace(vm: LoadedRouteViewModel) {
+  return vm.selectedEventWorkspace?.event.id === vm.selectedEvent?.id ? vm.selectedEventWorkspace : null;
+}
+
+/** Re-send the client's portal invitation while they have not opened it. */
+function invitationAction(inquiry: TrackedInquiry | undefined, invitations: InvitationResend) {
+  if (!inquiry || !invitations.canResend(inquiry)) return undefined;
+  return {
+    busy: invitations.busyInquiryId === inquiry.id,
+    onResend: () => void invitations.resend(inquiry),
+    feedback: invitations.feedback?.inquiryId === inquiry.id ? invitations.feedback : null,
+  };
+}
+
+/** Open the event's conforme, and remind the client to sign it. */
+function conformeHandlers(inquiry: TrackedInquiry | undefined, vm: LoadedRouteViewModel) {
+  if (!inquiry) return {};
+  return { onOpenConforme: () => void vm.openConformeUpload(inquiry), onRemindConforme: () => void vm.sendConformeReminder(inquiry) };
+}
+
 export function EventWorkspaceOverviewTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const glance = useEventOverviewGlance(vm.selectedEvent?.id ?? null);
@@ -77,7 +102,7 @@ export function EventWorkspaceOverviewTab() {
   const invitations = usePortalInvitationResendViewModel();
   if (!vm.selectedEvent) return null;
   const visit = selectedOcularVisit(vm);
-  const workspace = vm.selectedEventWorkspace?.event.id === vm.selectedEvent.id ? vm.selectedEventWorkspace : null;
+  const workspace = selectedWorkspace(vm);
   // The official floorplan waits on the ocular visit, so its controls stay on the overview until it is completed or waived.
   const visitOpen = !isOcularVisitCleared(visit?.status);
   const found = vm.inquiries.find((candidate) => candidate.id === vm.selectedEvent?.inquiryId);
@@ -92,13 +117,8 @@ export function EventWorkspaceOverviewTab() {
       onStartEventDay={() => void vm.startEventDay()}
       onRunCompliance={() => void vm.runPlanningCompliance()}
       onOpenTab={(tab) => vm.navigateEventTab(tab)}
-      onOpenConforme={inquiry ? () => void vm.openConformeUpload(inquiry) : undefined}
-      onRemindConforme={inquiry ? () => void vm.sendConformeReminder(inquiry) : undefined}
-      invitation={inquiry && invitations.canResend(inquiry) ? {
-        busy: invitations.busyInquiryId === inquiry.id,
-        onResend: () => void invitations.resend(inquiry),
-        feedback: invitations.feedback?.inquiryId === inquiry.id ? invitations.feedback : null,
-      } : undefined}
+      {...conformeHandlers(inquiry, vm)}
+      invitation={invitationAction(inquiry, invitations)}
       followUp={inquiry && stage === "conforme" ? <ConformeDraftReviewView inquiries={[inquiry]} /> : null}
       glance={glance}
       coverUrl={coverUrl}

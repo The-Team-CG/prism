@@ -67,6 +67,18 @@ function nextDueAt(dueAt: string | null | undefined, currentDueDate: PrismFileRe
   return dueAt === null ? null : new Date(dueAt);
 }
 
+/** Omitted keeps the current text; an empty edit clears it. */
+function editedText(edit: string | null | undefined, current: string | null | undefined): string | null {
+  if (edit === undefined) return current ?? null;
+  return edit || null;
+}
+
+/** A date PMCM picks replaces "days before the event"; a number of days replaces a picked date. */
+function nextDueOffset(input: UpdateFileRequirementInput, existing: OpsFileRequirement | null): number | null {
+  if (input.dueOffsetDays !== undefined) return input.dueOffsetDays;
+  return input.dueAt !== undefined ? null : (existing?.dueOffsetDays ?? null);
+}
+
 /** Merges the PMCM edit onto the current item. Derived labels are fixed, and PMCM plus the owner must stay visible. */
 function overridePatch(input: UpdateFileRequirementInput, current: PrismFileRequirementItem, existing: OpsFileRequirement | null) {
   if (input.label !== undefined && current.origin !== 'custom') {
@@ -78,10 +90,9 @@ function overridePatch(input: UpdateFileRequirementInput, current: PrismFileRequ
     visibleToRoles: input.visibleToRoles ?? current.visibleToRoles,
     required: input.required ?? current.required,
     dueAt: nextDueAt(input.dueAt, current.dueDate),
-    notes: input.notes === undefined ? (existing?.notes ?? null) : (input.notes || null),
-    instructions: input.instructions === undefined ? (existing?.instructions ?? null) : (input.instructions || null),
-    // A date PMCM picks replaces "days before the event"; a number of days replaces a picked date.
-    dueOffsetDays: input.dueOffsetDays !== undefined ? input.dueOffsetDays : input.dueAt !== undefined ? null : (existing?.dueOffsetDays ?? null),
+    notes: editedText(input.notes, existing?.notes),
+    instructions: editedText(input.instructions, existing?.instructions),
+    dueOffsetDays: nextDueOffset(input, existing),
     targetSupplierIds: input.targetSupplierIds ?? existing?.targetSupplierIds ?? [],
   };
   if (!next.visibleToRoles.includes(OpsUserRole.PmcmAdmin) || !next.visibleToRoles.includes(next.ownerRole)) {

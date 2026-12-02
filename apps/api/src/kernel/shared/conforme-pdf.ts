@@ -95,6 +95,58 @@ class Writer {
   }
 }
 
+type LetterClient = { companyName: string; contactName: string };
+
+/** The date, then the company (or the contact) and who it is for. */
+function letterHead(w: Writer, issuedOn: string, client: LetterClient) {
+  w.y = 104;
+  w.paragraph(longDate(issuedOn), { gap: 12 });
+  w.paragraph(client.companyName || client.contactName, { gap: 2 });
+  if (client.companyName) w.paragraph(`Attention: ${client.contactName}`, { color: C.muted, gap: 10 });
+  else w.y += 10;
+}
+
+/** The shaded head of the table: what each row is, and AMOUNT on the right. */
+function tableHead(w: Writer, title: string) {
+  w.room(40);
+  w.doc.rect(MARGIN, w.y - 4, CONTENT, 22, C.head);
+  w.doc.text(MARGIN + 10, w.y + 11, title, { size: 8.5, bold: true });
+  w.doc.text(A4.width - MARGIN - 10, w.y + 11, 'AMOUNT', { size: 8.5, bold: true, align: 'right' });
+  w.y += 34;
+}
+
+/** Each payment term with its date ("on" or "by" it) and amount. */
+function paymentTermRows(w: Writer, terms: Array<{ label: string; dueOn?: string | null; amount: number }>, preposition: 'on' | 'by') {
+  for (const term of terms) {
+    w.row([{ text: term.dueOn ? `${term.label}, ${preposition} ${longDate(term.dueOn)}` : term.label }], { text: pesos(term.amount), color: C.muted });
+    w.spacer(4);
+  }
+}
+
+/** Where to pay PMCM, when PMCM has payment details on file. */
+function payToRows(w: Writer, payTo: Array<{ label: string; details: string }>) {
+  if (!payTo.length) return;
+  w.row([{ text: 'PAY to', bold: true }, { text: 'PMCM Events Management' }, ...payTo.map((method) => ({ text: `${method.label}: ${method.details}` }))]);
+  w.spacer(12);
+}
+
+type ConformeLayout = Exclude<PrismConformeExecution['document'], { kind: 'text' }>;
+
+/** The scope of work, each line with its amount (FREE when nothing is charged), then PMCM's notes. */
+function scopeRows(w: Writer, document: ConformeLayout) {
+  for (const line of document.scope) {
+    w.row(
+      [{ text: `${line.letter}. ${line.category}`, bold: true }, ...line.items.map((item) => ({ text: item }))],
+      line.amount === 0 ? { text: 'FREE', bold: true, color: C.free } : { text: pesos(line.amount) },
+    );
+    w.spacer();
+  }
+  for (const note of document.notes) {
+    w.row([{ text: `Note: ${note}`, color: C.muted }]);
+    w.spacer();
+  }
+}
+
 /**
  * UAT 5.1: the conforme as PMCM sends it. Page one: date, client, event, the scope of work with amounts, notes, payment
  * terms, VAT, the total, where to pay and PMCM's signature. The last page is the conforme the client signs.
@@ -104,52 +156,23 @@ export function renderConformePdf(execution: Pick<PrismConformeExecution, 'docum
   if (document.kind === 'text') {
     return renderTextPdf([...wrapPdfText(document.text), '', `Version ${execution.templateVersion}`, `Document SHA-256: ${execution.documentSha256}`]);
   }
-  const pmcm = execution.signatures.find((signature) => signature.actorRole === 'pmcm');
-  const client = execution.signatures.find((signature) => signature.actorRole === 'client');
   const w = new Writer(`Conforme ${document.number} · version ${document.version}`);
-
-  w.y = 104;
-  w.paragraph(longDate(document.issuedOn), { gap: 12 });
-  w.paragraph(document.client.companyName || document.client.contactName, { gap: 2 });
-  if (document.client.companyName) w.paragraph(`Attention: ${document.client.contactName}`, { color: C.muted, gap: 10 });
-  else w.y += 10;
+  letterHead(w, document.issuedOn, document.client);
   w.paragraph(`Event: ${document.event.name.toUpperCase()} on ${longDate(document.event.date)}`, { bold: true, gap: 4 });
   w.paragraph(document.event.description + (document.proposal.option ? ` (Option ${document.proposal.option})` : ''), { color: C.muted, gap: 14 });
 
-  w.room(40);
-  w.doc.rect(MARGIN, w.y - 4, CONTENT, 22, C.head);
-  w.doc.text(MARGIN + 10, w.y + 11, 'SCOPE OF WORK', { size: 8.5, bold: true });
-  w.doc.text(A4.width - MARGIN - 10, w.y + 11, 'AMOUNT', { size: 8.5, bold: true, align: 'right' });
-  w.y += 34;
-
-  for (const line of document.scope) {
-    const free = line.amount === 0;
-    w.row(
-      [{ text: `${line.letter}. ${line.category}`, bold: true }, ...line.items.map((item) => ({ text: item }))],
-      free ? { text: 'FREE', bold: true, color: C.free } : { text: pesos(line.amount) },
-    );
-    w.spacer();
-  }
-  for (const note of document.notes) {
-    w.row([{ text: `Note: ${note}`, color: C.muted }]);
-    w.spacer();
-  }
-  for (const term of document.paymentTerms) {
-    w.row([{ text: term.dueOn ? `${term.label}, on ${longDate(term.dueOn)}` : term.label }], { text: pesos(term.amount), color: C.muted });
-    w.spacer(4);
-  }
+  tableHead(w, 'SCOPE OF WORK');
+  scopeRows(w, document);
+  paymentTermRows(w, document.paymentTerms, 'on');
   w.spacer();
   w.row([{ text: 'Subtotal' }], { text: pesos(document.subtotal) });
   if (document.vatRate > 0) w.row([{ text: `${Math.round(document.vatRate * 100)}% VAT` }], { text: pesos(document.vatAmount) });
   w.row([{ text: 'TOTAL', bold: true }], { text: pesos(document.total), bold: true });
   w.spacer(12);
-  if (document.payTo.length) {
-    w.row([{ text: 'PAY to', bold: true }, { text: 'PMCM Events Management' }, ...document.payTo.map((method) => ({ text: `${method.label}: ${method.details}` }))]);
-    w.spacer(12);
-  }
+  payToRows(w, document.payTo);
 
-  approvedBy(w, pmcm);
-  conformePage(w, document.client.companyName, client, execution.documentSha256);
+  approvedBy(w, execution.signatures.find((signature) => signature.actorRole === 'pmcm'));
+  conformePage(w, document.client.companyName, execution.signatures.find((signature) => signature.actorRole === 'client'), execution.documentSha256);
   return w.doc.toBuffer();
 }
 
@@ -201,6 +224,42 @@ function conformePage(w: Writer, companyName: string, client: PrismConformeSigna
 
 const signedPesos = (amount: number) => `${amount < 0 ? '-' : ''}${pesos(Math.abs(amount))}`;
 
+type AddendumLayout = Exclude<PrismAddendumConformeDocument, { kind: 'text' }>;
+type AddendumLine = AddendumLayout['lines'][number];
+
+/** A line's amount: none for a note, WAIVED for a waived charge, or a signed peso figure. */
+function addendumAmount(line: AddendumLine): { text: string; color?: Rgb } | undefined {
+  if (line.amount === null) return undefined;
+  if (line.waived) return { text: `WAIVED ${pesos(line.amount)}`, color: C.muted };
+  return { text: signedPesos(line.amount) };
+}
+
+function addendumLineRows(w: Writer, lines: AddendumLine[]) {
+  for (const line of lines) {
+    w.row([{ text: line.label, bold: true }, ...(line.detail ? [{ text: line.detail, color: C.muted }] : [])], addendumAmount(line));
+    w.spacer();
+  }
+}
+
+/** VAT when charged, the total due (or the change to the total), and for a change the conforme total before and after. */
+function addendumTotals(w: Writer, document: AddendumLayout, postEvent: boolean) {
+  if (document.vatRate > 0) {
+    w.row([{ text: 'Subtotal' }], { text: signedPesos(document.subtotal) });
+    w.row([{ text: `${Math.round(document.vatRate * 100)}% VAT` }], { text: signedPesos(document.vatAmount) });
+  }
+  w.row([{ text: postEvent ? 'TOTAL DUE' : 'CHANGE TO THE TOTAL', bold: true }], { text: signedPesos(document.total), bold: true });
+  if (!postEvent && document.previousTotal !== null && document.newTotal !== null) {
+    w.row([{ text: 'Conforme total', color: C.muted }], { text: `${pesos(document.previousTotal)} -> ${pesos(document.newTotal)}`, color: C.muted });
+  }
+  w.spacer(12);
+}
+
+/** What the addendum is: a post-event addendum, or a change to the conforme with its title, and the event. */
+function addendumTitle(w: Writer, document: AddendumLayout, postEvent: boolean) {
+  w.paragraph(postEvent ? 'POST-EVENT ADDENDUM TO THE CONFORME' : `ADDENDUM TO THE CONFORME: ${document.title.toUpperCase()}`, { bold: true, gap: 4 });
+  w.paragraph(`${document.event.name} on ${longDate(document.event.date)}${document.summary ? ` · ${document.summary}` : ''}`, { color: C.muted, gap: 14 });
+}
+
 /**
  * UAT CON-3/CON-4: an addendum to the conforme as a PDF in the same layout: what changes or is charged (a waived charge
  * shows its amount as WAIVED), VAT, the total and, for a change, the conforme total before and after; then PMCM's
@@ -211,50 +270,18 @@ export function renderAddendumPdf(input: { document: PrismAddendumConformeDocume
   if (document.kind === 'text') {
     return renderTextPdf([...wrapPdfText(document.text), '', `Version ${input.versionNumber}`, `Document SHA-256: ${input.documentSha256}`]);
   }
-  const pmcm = input.signatures.find((signature) => signature.actorRole === 'pmcm');
-  const client = input.signatures.find((signature) => signature.actorRole === 'client');
   const postEvent = document.purpose === 'post_event';
   const w = new Writer(`${postEvent ? 'Post-event addendum' : 'Addendum'} ${document.number}`);
+  letterHead(w, document.issuedOn, document.client);
+  addendumTitle(w, document, postEvent);
 
-  w.y = 104;
-  w.paragraph(longDate(document.issuedOn), { gap: 12 });
-  w.paragraph(document.client.companyName || document.client.contactName, { gap: 2 });
-  if (document.client.companyName) w.paragraph(`Attention: ${document.client.contactName}`, { color: C.muted, gap: 10 });
-  else w.y += 10;
-  w.paragraph(postEvent ? 'POST-EVENT ADDENDUM TO THE CONFORME' : `ADDENDUM TO THE CONFORME: ${document.title.toUpperCase()}`, { bold: true, gap: 4 });
-  w.paragraph(`${document.event.name} on ${longDate(document.event.date)}${document.summary ? ` · ${document.summary}` : ''}`, { color: C.muted, gap: 14 });
-
-  w.room(40);
-  w.doc.rect(MARGIN, w.y - 4, CONTENT, 22, C.head);
-  w.doc.text(MARGIN + 10, w.y + 11, postEvent ? 'CHARGES AND WAIVERS' : 'WHAT CHANGES', { size: 8.5, bold: true });
-  w.doc.text(A4.width - MARGIN - 10, w.y + 11, 'AMOUNT', { size: 8.5, bold: true, align: 'right' });
-  w.y += 34;
-  for (const line of document.lines) {
-    const amount = line.amount === null ? undefined
-      : line.waived ? { text: `WAIVED ${pesos(line.amount)}`, color: C.muted }
-        : { text: signedPesos(line.amount) };
-    w.row([{ text: line.label, bold: true }, ...(line.detail ? [{ text: line.detail, color: C.muted }] : [])], amount);
-    w.spacer();
-  }
-  if (document.vatRate > 0) {
-    w.row([{ text: 'Subtotal' }], { text: signedPesos(document.subtotal) });
-    w.row([{ text: `${Math.round(document.vatRate * 100)}% VAT` }], { text: signedPesos(document.vatAmount) });
-  }
-  w.row([{ text: postEvent ? 'TOTAL DUE' : 'CHANGE TO THE TOTAL', bold: true }], { text: signedPesos(document.total), bold: true });
-  if (!postEvent && document.previousTotal !== null && document.newTotal !== null) {
-    w.row([{ text: 'Conforme total', color: C.muted }], { text: `${pesos(document.previousTotal)} -> ${pesos(document.newTotal)}`, color: C.muted });
-  }
-  w.spacer(12);
-  for (const term of document.paymentTerms) {
-    w.row([{ text: term.dueOn ? `${term.label}, by ${longDate(term.dueOn)}` : term.label }], { text: pesos(term.amount), color: C.muted });
-    w.spacer(4);
-  }
-  if (document.payTo.length) {
-    w.spacer(8);
-    w.row([{ text: 'PAY to', bold: true }, { text: 'PMCM Events Management' }, ...document.payTo.map((method) => ({ text: `${method.label}: ${method.details}` }))]);
-    w.spacer(12);
-  }
-  approvedBy(w, pmcm);
-  conformePage(w, document.client.companyName, client, input.documentSha256);
+  tableHead(w, postEvent ? 'CHARGES AND WAIVERS' : 'WHAT CHANGES');
+  addendumLineRows(w, document.lines);
+  addendumTotals(w, document, postEvent);
+  paymentTermRows(w, document.paymentTerms, 'by');
+  if (document.payTo.length) w.spacer(8);
+  payToRows(w, document.payTo);
+  approvedBy(w, input.signatures.find((signature) => signature.actorRole === 'pmcm'));
+  conformePage(w, document.client.companyName, input.signatures.find((signature) => signature.actorRole === 'client'), input.documentSha256);
   return w.doc.toBuffer();
 }
