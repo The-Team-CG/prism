@@ -22,6 +22,25 @@ export function isCompliancePhase(value: string): value is CompliancePhase {
   return (COMPLIANCE_PHASES as readonly string[]).includes(value);
 }
 
+/**
+ * Whether a compliance check or rule belongs to a phase. Rules list their phases comma-separated; a check or rule
+ * with no phase is not tied to one, so it shows under every phase.
+ */
+export function appliesToCompliancePhase(phases: string | undefined, phase: CompliancePhase) {
+  const list = (phases ?? "").split(",").map((value) => value.trim()).filter(Boolean);
+  return list.length === 0 || list.includes(phase);
+}
+
+/** Open checks per phase, for the counts on the phase toggles. */
+export function openComplianceChecksByPhase(checks: ReadonlyArray<{ phase?: string; status: string }>) {
+  const counts = Object.fromEntries(COMPLIANCE_PHASES.map((phase) => [phase, 0])) as Record<CompliancePhase, number>;
+  for (const check of checks) {
+    if (check.status !== "open") continue;
+    for (const phase of COMPLIANCE_PHASES) if (check.phase && appliesToCompliancePhase(check.phase, phase)) counts[phase] += 1;
+  }
+  return counts;
+}
+
 /** The compliance phase the event is in now, so a run defaults to it instead of always starting at Planning. */
 export function compliancePhaseForStage(stage: PrismLifecycleStage): CompliancePhase {
   if (stage === "event_day") return "event_day";
@@ -33,7 +52,6 @@ export function compliancePhaseForStage(stage: PrismLifecycleStage): ComplianceP
 export const CLOSURE_TABS = [
   { id: "wrap-up", label: "Wrap up" },
   { id: "feedback", label: "Feedback & reviews" },
-  { id: "compliance", label: "Compliance" },
   { id: "deliverables", label: "Deliverables" },
   { id: "archive", label: "Archive" },
 ] as const;
@@ -43,7 +61,7 @@ export type ClosureTabId = (typeof CLOSURE_TABS)[number]["id"];
 /** Where a close gate is resolved: a closure tab, or another event tab. */
 export type CloseGateDestination =
   | { kind: "closure-tab"; tabId: ClosureTabId; label: string }
-  | { kind: "event-tab"; tab: "billing" | "live-ops"; label: string };
+  | { kind: "event-tab"; tab: "billing" | "live-ops" | "files"; label: string };
 
 const CLOSE_GATE_DESTINATIONS: Record<string, CloseGateDestination> = {
   documents: { kind: "closure-tab", tabId: "deliverables", label: "Open Deliverables" },
@@ -51,6 +69,7 @@ const CLOSE_GATE_DESTINATIONS: Record<string, CloseGateDestination> = {
   logistics: { kind: "closure-tab", tabId: "wrap-up", label: "Open Wrap up" },
   issues: { kind: "event-tab", tab: "live-ops", label: "Open Live ops" },
   feedback: { kind: "closure-tab", tabId: "feedback", label: "Open Feedback & reviews" },
+  requested_files: { kind: "event-tab", tab: "files", label: "Open Files" },
 };
 
 export function closeGateDestination(gateKey: string): CloseGateDestination | null {

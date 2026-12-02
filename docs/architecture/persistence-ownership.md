@@ -67,7 +67,7 @@ not create microservices or a database authorization boundary.
 | Write domain | Schema | Owns |
 | --- | --- | --- |
 | event-lifecycle | event_lifecycle | Inquiry, events, documents, briefing, planning templates and task plans, compliance, risk, ocular visits, decisions, change requests, freeze/addenda, closure, client floorplan grants, conforme signing, client closeout |
-| commercial | commercial | Suppliers, quotes, communications and their attachments, estimates, proposals, billing, receipts, PMCM payment details, supplier evidence, payables and payout confirmations, client option reviews |
+| commercial | commercial | Suppliers, quotes, communications and their attachments, estimates, proposals, billing, receipts, PMCM payment details, supplier evidence, payables and payout confirmations, client option reviews, post-event charges and post-event addenda |
 | operations | operations | Coordinator pool, availability, coverage, assignments, acknowledgment/reliability, guest operations, registration platforms |
 | live-ops | live_ops | Event-day tasks, schedule, operators, handoffs, end-of-day, urgent issues/logs |
 | floorplan | floorplan | Plans (Pascal scenes), templates, official drafts, projection clock, snapshot versions, versioned client reviews |
@@ -282,11 +282,11 @@ and the sign of payment records. Ratings, milestone percentages, quote, estimate
 billing amounts, schedules and capacity are validated by the shared contracts and
 services; milestone balances and adjustments stay signed so refunds remain legal.
 
-Quote-request links carry a bearer token with an expiry and a revocation time
-(`quote_requests.access_token_expires_at`, `access_token_revoked_at`). New
-tokens are 256-bit random values that expire after 90 days; withdrawing a
-supplier assignment revokes its link immediately. The plaintext `access_token`
-column remains for the PMCM link display and is the next retirement step.
+Suppliers answer quote requests only in the supplier portal, signed in: each
+request route checks the request belongs to the caller's supplier record.
+Quote requests carry no link token; `20261203095500_commercial_drop_quote_request_links`
+dropped `access_token` and its expiry and revocation columns. A supplier PMCM
+adds without an account is invited along with its first quote request.
 
 ### Operations and live operations
 
@@ -380,7 +380,8 @@ contract is introduced.
 | --- | --- | --- | --- |
 | `read-models` | `event-lifecycle`, `commercial`, `operations`, `live-ops`, `floorplan`, `platform-ops`, `event-games` | Read scoped rows and map to role contracts | Build PMCM/client/supplier/coordinator projections. Queries stay bounded and read-only; authorization remains in the owning context/controller. |
 | `identity-access` | event, inquiry, supplier, and coordinator participant facts | `@prism/contexts/read-models/participant-facts`; caller transaction is forwarded when supplied | Identity keeps approved-account and role policy, email matching, verified actor stamping, and EventAccessPolicy checks. The read module returns only scoped event identity, supplier assignment/contact, and coordinator assignment/user-link facts; no cross-domain FK or write is introduced. |
-| `event-lifecycle` | Commercial addendum-impact and confirmed-cancellation-fee capabilities | Request owner-applied billing-source/selected-quote changes and fee sources | Implemented through `COMMERCIAL_ADDENDUM_IMPACT_WRITER` and `CONFIRMED_CANCELLATION_FEE_WRITER` in the caller transaction. Current briefing/conforme workflows do not initialize billing. |
+| `event-lifecycle` | Commercial addendum-impact and confirmed-cancellation-fee capabilities | Request owner-applied billing-source/selected-quote changes and fee sources | Implemented through `COMMERCIAL_ADDENDUM_IMPACT_WRITER` and `CONFIRMED_CANCELLATION_FEE_WRITER` in the caller transaction. Signing the conforme records the contract amounts on the event and requests billing; Commercial's billing sweep issues the statement. |
+| `event-lifecycle` | Commercial conforme source | Read the approved proposal package (the client's chosen option) and PMCM's live payment details | Implemented through `CONFORME_COMMERCIAL_SOURCE` (`ConformeCommercialSourceModule`), read-only and in the caller transaction. Lifecycle builds and signs the conforme; it never reads proposals or payment details itself. |
 | `commercial` | event-lifecycle document-vault capability | Register and validate contract/billing document references | Commercial retains business state; lifecycle owns metadata and validates event, kind, and eligibility. |
 | `floorplan` | event-lifecycle reference and projection capabilities | Validate event/conforme/ocular/freeze/archive state and publish a versioned floorplan-state projection | Implemented through `FLOORPLAN_EVENT_REFERENCE_READER` and Lifecycle's compare-and-set `FLOORPLAN_PROJECTION_WRITER`. Floorplan locks Lifecycle state before local draft changes and projection-clock reservation; Lifecycle rejects stale versions. |
 | `live-ops` | Operations staffing and LiveOps-reference capabilities; Lifecycle event-reference capability | Request owner-validated assignment transitions; validate current operator and handoff references and event state | Operations locks and rechecks coordinator profile and event-assignment eligibility in the caller transaction. Lifecycle supplies event state. LiveOps owns designation/handoff history and action authorization. |

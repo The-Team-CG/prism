@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@prism/ui/components/textarea";
 import { PrismPageColumn, PrismSection } from "@prism/ui/page-blocks";
 import { money } from "../../shared/tab-ui";
-import { ClientWalkInPolicyCard } from "./client-walk-in-policy-card";
 import { ClientOwnSuppliers } from "@/features/client-dashboard/own-suppliers/views/client-own-suppliers";
 
 type BriefingValues = {
@@ -63,8 +62,8 @@ function inputFrom(values: BriefingValues): SubmitBriefingInput {
 
 /**
  * The event briefing: what PMCM is working from, read first, with an Edit mode that opens the form in place. Before
- * the first briefing there is nothing to read, so the form is the page. Walk-in guests and the client's own suppliers
- * follow as their own sections.
+ * the first briefing there is nothing to read, so the form is the page. The client's own suppliers follow as their
+ * own section; the walk-in guest policy is on Guests.
  */
 export function ClientBriefingTab({
   eventId,
@@ -110,7 +109,6 @@ export function ClientBriefingTab({
           onCancel={briefing ? () => { setValues(valuesFrom(briefing)); setEditing(false); } : undefined}
         />
       )}
-      <ClientWalkInPolicyCard eventId={eventId} />
       {ownSuppliersEnabled ? <ClientOwnSuppliers eventId={eventId} /> : null}
     </PrismPageColumn>
   );

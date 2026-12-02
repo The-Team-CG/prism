@@ -85,7 +85,7 @@ export function ClientActivityTab({ audit }: { audit: PrismAuditLog[] }) {
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold text-foreground">
                       {actorInitials(item.actor)}
                     </span>
-                    <div className="min-w-0 flex-1 rounded-lg bg-muted/40 px-4 py-3">
+                    <div className="border-t border-border pt-3 min-w-0 flex-1">
                       <p className="text-sm font-semibold text-foreground">
                         {clientActivityTitle(item.action)}
                       </p>

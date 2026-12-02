@@ -85,8 +85,8 @@ describe.skipIf(!live)('supplier contract, schedule, and deliverable workflows a
         eventDate: new Date('2031-04-18T09:00:00.000Z'),
       } });
       await prisma.opsSupplierQuoteRequest.createMany({ data: [
-        { id: requestId, eventId, supplierId, categoryId, supplierName: 'Workflow Supplier', category: 'Supplier Workflow Test', accessToken: `${requestId}-token`, status: 'selected', assignmentStatus: 'confirmed' },
-        { id: otherRequestId, eventId, supplierId: otherSupplierId, categoryId, supplierName: 'Other Workflow Supplier', category: 'Supplier Workflow Test', accessToken: `${otherRequestId}-token`, status: 'selected', assignmentStatus: 'confirmed' },
+        { id: requestId, eventId, supplierId, categoryId, supplierName: 'Workflow Supplier', category: 'Supplier Workflow Test', status: 'selected', assignmentStatus: 'confirmed' },
+        { id: otherRequestId, eventId, supplierId: otherSupplierId, categoryId, supplierName: 'Other Workflow Supplier', category: 'Supplier Workflow Test', status: 'selected', assignmentStatus: 'confirmed' },
       ] });
       await prisma.opsSupplierSchedule.create({ data: {
         id: scheduleId, eventId, requestId, ingressAt: new Date('2031-04-18T06:00:00.000Z'),

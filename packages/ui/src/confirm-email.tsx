@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PrismEmailChangeConfirmed } from "@prism/types";
-import { Alert, AlertDescription } from "./components/ui/alert";
 import { Button } from "./components/ui/button";
 
 export type EmailConfirmationState =
@@ -11,6 +10,14 @@ export type EmailConfirmationState =
   | { status: "failed"; message: string };
 
 const MISSING_TOKEN = "This link is incomplete. Open the link from the email again, or ask for a new one from your account page.";
+const DEAD_LINK = "This link has expired or was already used. Ask for a new one from your account page.";
+
+/** The API's own sentence when it gives one; a bare transport failure ("…request failed: 400") becomes plain words. */
+export function emailConfirmationProblem(cause: unknown): string {
+  const message = cause instanceof Error ? cause.message.trim() : "";
+  if (!message || /request failed|^\d{3}$|bad request|not found/i.test(message)) return DEAD_LINK;
+  return message;
+}
 
 /**
  * Opens the link from a change-of-email message once, as the page loads. On success every session has ended, so the
@@ -33,7 +40,7 @@ export function useEmailConfirmation(confirm: (token: string) => Promise<PrismEm
         onConfirmed?.();
         setState({ status: "done", email: result.email });
       },
-      (cause: unknown) => setState({ status: "failed", message: cause instanceof Error && cause.message ? cause.message : "That did not go through. Try the link again." }),
+      (cause: unknown) => setState({ status: "failed", message: emailConfirmationProblem(cause) }),
     );
   }, [confirm, onConfirmed]);
   return state;
@@ -45,7 +52,7 @@ export function EmailConfirmationResult({ state, signInHref, submitClassName }: 
   if (state.status === "failed") {
     return (
       <div className="flex flex-col gap-4">
-        <Alert variant="destructive" role="alert"><AlertDescription>{state.message}</AlertDescription></Alert>
+        <p role="alert" className="text-sm leading-6 text-destructive">{state.message}</p>
         <Button asChild variant="outline"><a href={signInHref}>Go to sign in</a></Button>
       </div>
     );

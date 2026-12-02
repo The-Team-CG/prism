@@ -13,7 +13,7 @@ const file = (name: string, expiresAt: string | null): ClientLibraryFile => ({
 });
 
 describe("Use a file from another event", () => {
-  it("won't send an expired document again, and says to upload a current one", () => {
+  it("won't send an expired document again, and sends the chosen file only on Send a copy", () => {
     const reuseFile = vi.fn();
     const vm = {
       reuseTarget: { key: "venue_permit", label: "Venue permit" }, reuseQuery: "", setReuseQuery: vi.fn(), closeReuse: vi.fn(),
@@ -22,10 +22,12 @@ describe("Use a file from another event", () => {
     } as unknown as ClientFileLibraryViewModel;
     render(<ClientFileReuseDialog vm={vm} />);
 
-    const expired = screen.getByRole("button", { name: /permit-2025\.pdf/ });
+    const expired = screen.getByRole("radio", { name: /permit-2025\.pdf/ });
     expect(expired.hasAttribute("disabled")).toBe(true);
     expect(expired.textContent).toContain("Expired 2025-12-31. Upload a current one instead.");
-    fireEvent.click(screen.getByRole("button", { name: /permit-2027\.pdf/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /permit-2027\.pdf/ }));
+    expect(reuseFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Send a copy" }));
     expect(reuseFile).toHaveBeenCalledWith(expect.objectContaining({ name: "permit-2027.pdf" }));
   });
 });

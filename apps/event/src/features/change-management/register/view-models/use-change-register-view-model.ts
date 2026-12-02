@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PrismAddendum, PrismDocument, PrismEventFreezeException, PrismSupplierQuote, RequestFreezeExceptionInput } from "@prism/types";
+import type { ConformeApproverInput, PrismAddendum, PrismDocument, PrismEventFreezeException, PrismSupplierQuote, RequestFreezeExceptionInput } from "@prism/types";
 import { changeRegisterRepository } from "../data/change-register-repository";
 import { unusedApprovedExceptions, type IssueAddendumDraft, type RecordDecisionDraft } from "../model/change-register-rules";
-import { issueAddendumUseCase, countersignAddendumConformeUseCase, decideFreezeExceptionUseCase, freezeScopeUseCase, recordEventDecisionUseCase, requestAddendumConformeUseCase, requestFreezeExceptionUseCase, withdrawAddendumUseCase } from "../use-cases/change-register-use-cases";
+import { issueAddendumUseCase, decideFreezeExceptionUseCase, freezeScopeUseCase, recordEventDecisionUseCase, sendAddendumUseCase, requestFreezeExceptionUseCase, withdrawAddendumUseCase } from "../use-cases/change-register-use-cases";
 
 export function useChangeRegisterViewModel(eventId: string, options: { frozen: boolean }) {
   const [addenda, setAddenda] = useState<PrismAddendum[]>([]);
@@ -76,8 +76,8 @@ export function useChangeRegisterViewModel(eventId: string, options: { frozen: b
     approvedExceptions: unusedApprovedExceptions(exceptions),
     recordDecision: (draft: RecordDecisionDraft) => run(() => recordEventDecisionUseCase(eventId, draft, { frozen: options.frozen })),
     issueAddendum: (draft: IssueAddendumDraft) => run(() => issueAddendumUseCase(eventId, draft, bookedQuotes, { frozen: options.frozen })),
-    requestAddendumConforme: (addendumId: string) => run(() => requestAddendumConformeUseCase(eventId, addendumId)),
-    countersignAddendumConforme: (addendum: PrismAddendum) => run(() => countersignAddendumConformeUseCase(eventId, addendum)),
+    addendumPdfUrl: (addendumId: string) => changeRegisterRepository.addendumPdfUrl(eventId, addendumId),
+    sendAddendum: (addendumId: string, approver: ConformeApproverInput) => run(() => sendAddendumUseCase(eventId, addendumId, approver)),
     withdrawAddendum: (addendum: PrismAddendum, reason: string) => run(() => withdrawAddendumUseCase(eventId, addendum.id, { reason })),
   };
 }

@@ -12,6 +12,12 @@ export interface PrismNavItem {
   /** Spoken name for the badge when its visible text is only a number, such as "3 unread messages". */
   badgeLabel?: string;
   disabled?: boolean;
+  /** A destination whose stage has not started yet: still reachable, drawn quietly. */
+  quiet?: boolean;
+  /** A short note where the badge goes, such as when a quiet destination opens ("Dec 11"). */
+  hint?: string;
+  /** A finished stage's destination: a check where the badge goes. */
+  complete?: boolean;
   /** Route this destination opens. When set the item renders as a link, so it can open in a new tab. */
   href?: string;
   subItems?: PrismNavSubItem[];

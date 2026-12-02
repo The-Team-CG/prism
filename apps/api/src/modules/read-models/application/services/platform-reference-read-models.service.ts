@@ -93,6 +93,16 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
     return rows.flatMap((row) => (row.storageKey ? [{ objectId: row.storageKey, documentType: row.type }] : []));
   }
 
+  async findNewInquiryIdsSince(since: Date, limit: number): Promise<string[]> {
+    const rows = await this.prisma.opsInquiry.findMany({
+      where: { status: 'new', createdAt: { gte: since } },
+      select: { id: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    });
+    return rows.map((row) => row.id);
+  }
+
   async findInquiryTriageSource(inquiryId: string): Promise<AiInquiryTriageSource | null> {
     const inquiry = await this.prisma.opsInquiry.findUnique({
       where: { id: inquiryId },

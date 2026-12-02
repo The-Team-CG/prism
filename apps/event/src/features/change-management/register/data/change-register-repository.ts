@@ -1,8 +1,9 @@
-import { eventApi } from "@/lib/prism-api";
+import { resolvePrismApiBaseUrl } from "@prism/api-client";
+import { eventApi, pmcmApi } from "@/lib/prism-api";
 import type {
   DecideFreezeExceptionInput,
+  ConformeApproverInput,
   PrismAddendumConformeExecution,
-  SignAddendumConformeExecutionInput,
   RecordEventDecisionInput,
   FreezeEventInput,
   PrismAddendum,
@@ -48,11 +49,13 @@ export const changeRegisterRepository = {
   recordDecision(eventId: string, input: RecordEventDecisionInput) {
     return eventApi.events.recordDecision(eventId, input);
   },
-  requestAddendumConforme(eventId: string, addendumId: string): Promise<PrismAddendumConformeExecution> {
-    return eventApi.events.requestAddendumConforme(eventId, addendumId);
+  /** PMCM signs the addendum as approver and sends it to the client, whose signature completes it. */
+  sendAddendum(eventId: string, addendumId: string, approver: ConformeApproverInput): Promise<PrismAddendumConformeExecution> {
+    return pmcmApi.addendumConforme.prepare({ params: { eventId, addendumId }, body: { approver } });
   },
-  countersignAddendumConforme(eventId: string, addendumId: string, input: SignAddendumConformeExecutionInput): Promise<PrismAddendumConformeExecution> {
-    return eventApi.events.countersignAddendumConforme(eventId, addendumId, input);
+  /** The addendum's PDF in the conforme layout; the session cookie authorises the download. */
+  addendumPdfUrl(eventId: string, addendumId: string) {
+    return `${resolvePrismApiBaseUrl()}/events/${encodeURIComponent(eventId)}/addenda/${encodeURIComponent(addendumId)}/conforme-execution/pdf`;
   },
   withdrawAddendum(eventId: string, addendumId: string, input: WithdrawAddendumInput): Promise<PrismAddendum> {
     return eventApi.events.withdrawAddendum(eventId, addendumId, input);

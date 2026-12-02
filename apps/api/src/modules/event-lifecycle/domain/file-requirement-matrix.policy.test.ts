@@ -184,7 +184,7 @@ describe('supplier-owned custom requirements', () => {
     expect(item).not.toHaveProperty('uploadedObjectId');
     expect(item).not.toHaveProperty('uploadedAssetId');
     expect(item).not.toHaveProperty('validationStatus');
-    expect(item.detail).toBe('1 of 2 selected supplier(s) submitted');
+    expect(item.detail).toBe('1 of 2 selected suppliers submitted');
   });
 
   it('reports the aggregate as submitted only when every selected supplier has submitted', () => {
@@ -306,7 +306,7 @@ describe('scopeFileRequirementItemsForActor', () => {
 
   it('gives a client the aggregate only, with no supplier breakdown or file ids', () => {
     const [seenByClient] = scopeFileRequirementItemsForActor(visibleFileRequirementItems(items, 'client'), { role: 'client' });
-    expect(seenByClient).toMatchObject({ key: 'insurance_certificate', status: 'missing', detail: '1 of 2 selected supplier(s) submitted' });
+    expect(seenByClient).toMatchObject({ key: 'insurance_certificate', status: 'missing', detail: '1 of 2 selected suppliers submitted' });
     expect(seenByClient).not.toHaveProperty('supplierFulfilments');
     expect(JSON.stringify(seenByClient)).not.toMatch(/Atlas Sound|supplier_a|obj_a|doc_a/);
   });

@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useInvalidate, useResource } from "@prism/portal-query";
 import { useRouter } from "next/navigation";
 import type { PrismAuthenticatedSession } from "@prism/types";
+import { portalAppPath } from "@prism/ui/portal-path";
 import {
   deriveWorkspace,
   initialForm,
@@ -36,6 +37,12 @@ import {
 import { supplierWorkflowRepository } from "../data/supplier-workflow-repository";
 import { supplierWorkspaceResource } from "../data/supplier-workspace-resource";
 
+/** Sign-in that brings the supplier back to this page, with the request or booking it had open. */
+function signInHereHref() {
+  const here = `${portalAppPath(window.location.pathname)}${window.location.search}${window.location.hash}`;
+  return `/sign-in?next=${encodeURIComponent(here)}`;
+}
+
 export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection) {
   const router = useRouter();
   const [session, setSession] = useState<PrismAuthenticatedSession | null>(null);
@@ -51,7 +58,7 @@ export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection)
   useEffect(() => {
     const current = loadSupplierDashboardSession();
     if (!current) {
-      router.replace("/sign-in?next=/dashboard");
+      router.replace(signInHereHref());
       return;
     }
     setSession(current);
@@ -226,7 +233,7 @@ export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection)
     },
     refresh: () => refresh(),
     signOut,
-    goToSignIn: () => router.replace("/sign-in"),
+    goToSignIn: () => router.replace(signInHereHref()),
   };
 
   async function runWorkflowAction(key: string, task: () => Promise<{ notice: string }>) {

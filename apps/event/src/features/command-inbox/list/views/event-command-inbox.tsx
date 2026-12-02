@@ -1,92 +1,40 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  BadgeCheck,
-  Building2,
-  CalendarCheck,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  FileSignature,
-  FileText,
-  Inbox,
-  MapPinned,
-  MessageSquareText,
-  Radio,
-  ReceiptText,
-  RotateCcw,
-  Truck,
-  UsersRound,
-  type LucideIcon,
+  BadgeCheck, Building2, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Clock3, FileSignature, FileText, Inbox, LayoutGrid,
+  MapPinned, MessageSquareText, Radio, ReceiptText, RotateCcw, Truck, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { PrismCommandInboxItem, PrismCommandInboxKind, PrismPmcmCommandInbox } from "@prism/types";
 import { daysUntil, dueLabel, formatPortalDate, formatPortalDateTime, formatPortalTime, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
+import { BesideDetailsPanel, DetailsPanel, FactGrid, OverlayIcon, type OverlayTone } from "@prism/ui/overlay";
+import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
+import { cx } from "@/features/pmcm-kit";
 import { selectCommandInboxTriage } from "../model/command-inbox-selectors";
 import { COMMAND_INBOX_AREA_LABEL, commandInboxActionLabel } from "../model/command-inbox-labels";
-import { Button } from "@prism/ui/components/button";
-import { cx } from "@/features/pmcm-kit";
-import { LoadingState } from "@prism/ui/components/loading-state";
-import { Card } from "@prism/ui/components/card";
-import { PrismListCluster, PrismListRow, type PrismListTone } from "@prism/ui/action-list";
 
 const KIND_ICON: Record<PrismCommandInboxKind, LucideIcon> = {
-  inquiry: FileSignature,
-  conforme: FileSignature,
-  briefing: ClipboardCheck,
-  billing: ReceiptText,
-  document: FileText,
-  floorplan: MapPinned,
-  approval: BadgeCheck,
-  supplier: Truck,
-  coordinator: UsersRound,
-  closure: CalendarCheck,
-  live_ops: Radio,
-  change_request: Building2,
-  addendum: FileSignature,
-  feedback: MessageSquareText,
+  inquiry: FileSignature, conforme: FileSignature, briefing: ClipboardCheck, billing: ReceiptText, document: FileText, floorplan: MapPinned, approval: BadgeCheck,
+  supplier: Truck, coordinator: UsersRound, closure: CalendarCheck, live_ops: Radio, change_request: Building2, addendum: FileSignature, feedback: MessageSquareText,
 };
 
-type InboxTriage = ReturnType<typeof selectCommandInboxTriage>;
-type GroupBy = "priority" | "event";
+const SEVERITY_TONE: Record<PrismCommandInboxItem["severity"], OverlayTone> = { critical: "danger", warning: "warning", attention: "info", info: "neutral" };
 
-const SEVERITY_TONE: Record<PrismCommandInboxItem["severity"], PrismListTone> = { critical: "urgent", warning: "attention", attention: "attention", info: "neutral" };
-
-function dueTone(days: number, urgent: boolean): PrismListTone {
-  if (days < 0 || (urgent && days === 0)) return "urgent";
-  return days <= 1 ? "attention" : "neutral";
-}
+type Filter = "all" | "blockers" | "money" | "event";
+type WhenTone = "late" | "soon" | "quiet";
 
 /** Due phrase when the item has a deadline, otherwise when it was added. */
-export function inboxRowWhen(item: Pick<PrismCommandInboxItem, "dueAt" | "createdAt" | "severity">, todayKey: string): { label: string; tone: PrismListTone; title?: string } | null {
+export function inboxRowWhen(item: Pick<PrismCommandInboxItem, "dueAt" | "createdAt" | "severity">, todayKey: string): { label: string; tone: WhenTone; title?: string } | null {
   const days = item.dueAt ? daysUntil(manilaCalendarKey(item.dueAt), todayKey) : null;
-  if (days !== null && item.dueAt) return { label: dueLabel(days), tone: dueTone(days, item.severity === "critical"), title: formatPortalDateTime(item.dueAt) };
+  if (days !== null && item.dueAt) {
+    const tone: WhenTone = days < 0 || (item.severity === "critical" && days === 0) ? "late" : days <= 1 ? "soon" : "quiet";
+    return { label: dueLabel(days), tone, title: formatPortalDateTime(item.dueAt) };
+  }
   if (!item.createdAt) return null;
-  return { label: `Added ${formatPortalDate(item.createdAt)}`, tone: "neutral", title: formatPortalDateTime(item.createdAt) };
+  return { label: `Added ${formatPortalDate(item.createdAt)}`, tone: "quiet", title: formatPortalDateTime(item.createdAt) };
 }
 
-function InboxRow({ item, todayKey }: { item: PrismCommandInboxItem; todayKey: string }) {
-  const when = inboxRowWhen(item, todayKey);
-  return (
-    <PrismListRow
-      testId="command-inbox-row"
-      icon={KIND_ICON[item.kind] ?? Inbox}
-      tone={SEVERITY_TONE[item.severity]}
-      title={item.label}
-      tag={item.severity === "critical" ? "Blocker" : undefined}
-      meta={[COMMAND_INBOX_AREA_LABEL[item.kind], item.eventName, item.clientName, item.description].filter(Boolean).join(" · ")}
-      metaTitle={item.description || undefined}
-      status={when?.label}
-      statusTone={when?.tone}
-      statusTitle={when?.title}
-      action={commandInboxActionLabel(item)}
-      href={item.href}
-      link={Link}
-    />
-  );
-}
-
-/** Needs action shows this many rows before "Show more"; blockers always show in full. */
-const NEEDS_ACTION_LIMIT = 5;
+const WHEN_TONE: Record<WhenTone, string> = { late: "font-semibold text-danger", soon: "font-semibold text-attention", quiet: "text-muted-foreground" };
 
 /** Three or more items of the same kind and title collapse into one expandable row. */
 const CLUSTER_MIN = 3;
@@ -107,180 +55,203 @@ export function clusterInboxItems(items: PrismCommandInboxItem[]) {
   return clusters.flatMap((cluster) => (cluster.length >= CLUSTER_MIN ? [cluster] : cluster.map((item) => [item])));
 }
 
-function InboxCluster({ items, todayKey }: { items: PrismCommandInboxItem[]; todayKey: string }) {
-  const [first] = items;
-  const events = new Set(items.map((item) => item.eventName).filter(Boolean)).size;
+type Bucket = { id: string; title: string; items: PrismCommandInboxItem[] };
+
+/**
+ * Work by when it is due, so lateness reads before anything else: overdue, today (with blockers that carry no date),
+ * this week, later, then work with no due date.
+ */
+export function inboxBuckets(items: PrismCommandInboxItem[], todayKey: string): Bucket[] {
+  const buckets: Bucket[] = [
+    { id: "overdue", title: "Overdue", items: [] },
+    { id: "today", title: "Today", items: [] },
+    { id: "week", title: "This week", items: [] },
+    { id: "later", title: "Later", items: [] },
+    { id: "undated", title: "No due date", items: [] },
+  ];
+  const [overdue, today, week, later, undated] = buckets;
+  for (const item of items) {
+    const days = item.dueAt ? daysUntil(manilaCalendarKey(item.dueAt), todayKey) : null;
+    if (days === null) (item.severity === "critical" ? today : undated).items.push(item);
+    else if (days < 0) overdue.items.push(item);
+    else if (days === 0) today.items.push(item);
+    else if (days <= 7) week.items.push(item);
+    else later.items.push(item);
+  }
+  return buckets.filter((bucket) => bucket.items.length > 0);
+}
+
+function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandInboxItem; todayKey: string; selected: boolean; onSelect: (item: PrismCommandInboxItem) => void }) {
+  const when = inboxRowWhen(item, todayKey);
   return (
-    <PrismListCluster
-      testId="command-inbox-cluster"
-      icon={KIND_ICON[first.kind] ?? Inbox}
-      tone={SEVERITY_TONE[first.severity]}
-      title={`${items.length} × ${first.label}`}
-      tag={first.severity === "critical" ? "Blocker" : undefined}
-      meta={`${COMMAND_INBOX_AREA_LABEL[first.kind]}${events > 0 ? ` · across ${events} event${events === 1 ? "" : "s"}` : ""}`}
-    >
-      {items.map((item) => <InboxRow key={item.id} item={item} todayKey={todayKey} />)}
-    </PrismListCluster>
+    <li data-testid="command-inbox-row">
+      <button
+        type="button"
+        aria-current={selected ? "true" : undefined}
+        onClick={() => onSelect(item)}
+        className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50", selected && "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)] hover:bg-primary-soft")}
+      >
+        <OverlayIcon icon={KIND_ICON[item.kind] ?? Inbox} tone={SEVERITY_TONE[item.severity]} className="size-9 rounded-lg [&>svg]:size-4" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-foreground">{item.label}</span>
+          <span className="block truncate text-xs text-muted-foreground">{[item.eventName ?? COMMAND_INBOX_AREA_LABEL[item.kind], item.clientName].filter(Boolean).join(" · ")}</span>
+        </span>
+        {when ? <span title={when.title} className={cx("shrink-0 text-xs", WHEN_TONE[when.tone])}>{when.label}</span> : null}
+      </button>
+    </li>
   );
 }
 
-function InboxGroup({
-  id,
-  title,
-  meta,
-  count,
-  items,
-  todayKey,
-  collapsible,
-  limit,
-}: {
+function InboxCluster({ items, todayKey, selectedId, onSelect }: { items: PrismCommandInboxItem[]; todayKey: string; selectedId: string | null; onSelect: (item: PrismCommandInboxItem) => void }) {
+  const [open, setOpen] = useState(items.some((item) => item.id === selectedId));
+  const [first] = items;
+  const events = new Set(items.map((item) => item.eventName).filter(Boolean)).size;
+  return (
+    <li data-testid="command-inbox-cluster">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50">
+        <OverlayIcon icon={KIND_ICON[first.kind] ?? Inbox} tone={SEVERITY_TONE[first.severity]} className="size-9 rounded-lg [&>svg]:size-4" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-foreground">{items.length} × {first.label}</span>
+          <span className="block truncate text-xs text-muted-foreground">{COMMAND_INBOX_AREA_LABEL[first.kind]}{events > 0 ? ` · across ${events} event${events === 1 ? "" : "s"}` : ""}</span>
+        </span>
+        <ChevronRight aria-hidden className={cx("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+      </button>
+      {open ? <ul className="border-t border-border bg-background/40 pl-6">{items.map((item) => <InboxRow key={item.id} item={item} todayKey={todayKey} selected={item.id === selectedId} onSelect={onSelect} />)}</ul> : null}
+    </li>
+  );
+}
+
+function InboxGroup({ id, title, items, todayKey, selectedId, onSelect, folded = false }: {
   id: string;
-  title: ReactNode;
-  meta?: ReactNode;
-  count: number;
+  title: string;
   items: PrismCommandInboxItem[];
   todayKey: string;
-  collapsible?: boolean;
-  /** Show this many rows (a group row counts as one) and fold the rest behind "Show more". */
-  limit?: number;
+  selectedId: string | null;
+  onSelect: (item: PrismCommandInboxItem) => void;
+  folded?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const clusters = clusterInboxItems(items);
-  const shown = limit && !expanded ? clusters.slice(0, limit) : clusters;
-  const hidden = clusters.length - shown.length;
-  const heading = (
-    <span className="flex min-w-0 items-baseline gap-2">
-      <span id={id} className="truncate text-sm font-semibold text-foreground">{title}</span>
-      <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
-      {meta ? <span className="truncate text-xs text-muted-foreground">{meta}</span> : null}
-    </span>
-  );
-  const rows = (
-    <>
-      <ul aria-labelledby={id} className="divide-y divide-border">
-        {shown.map((cluster) =>
-          cluster.length === 1
-            ? <InboxRow key={cluster[0].id} item={cluster[0]} todayKey={todayKey} />
-            : <InboxCluster key={cluster[0].id} items={cluster} todayKey={todayKey} />,
-        )}
-      </ul>
-      {hidden > 0 ? (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="flex min-h-11 w-full items-center gap-1 border-t border-border px-4 text-sm font-medium text-primary hover:bg-surface-raised"
-        >
-          Show {hidden} more <ChevronRight className="size-4 rotate-90" aria-hidden />
-        </button>
-      ) : null}
-    </>
-  );
-  if (collapsible) {
-    return (
-      <details className="group border-t border-border first:border-t-0">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 bg-muted/40 px-4 py-2">
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
-          {heading}
-        </summary>
-        {rows}
-      </details>
-    );
-  }
+  const [open, setOpen] = useState(!folded);
   return (
-    <section className="border-t border-border first:border-t-0">
-      <h2 className="flex min-h-10 items-center bg-muted/40 px-4 py-2">{heading}</h2>
-      {rows}
+    <section aria-labelledby={id}>
+      <h2 className="border-t border-border bg-background/70 px-4 py-2 text-xs font-semibold text-muted-foreground first:border-t-0">
+        {folded ? (
+          <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="flex items-center gap-1.5">
+            <ChevronRight aria-hidden className={cx("size-3.5 transition-transform", open && "rotate-90")} />
+            <span id={id}>{title}</span> · {items.length}
+          </button>
+        ) : <><span id={id}>{title}</span> · {items.length}</>}
+      </h2>
+      {open ? (
+        <ul className="divide-y divide-border">
+          {clusterInboxItems(items).map((cluster) => cluster.length === 1
+            ? <InboxRow key={cluster[0].id} item={cluster[0]} todayKey={todayKey} selected={cluster[0].id === selectedId} onSelect={onSelect} />
+            : <InboxCluster key={cluster[0].id} items={cluster} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} />)}
+        </ul>
+      ) : null}
     </section>
   );
 }
 
 function groupByEvent(items: PrismCommandInboxItem[]) {
-  const groups = new Map<string, { key: string; eventName: string; clientName?: string | null; eventId?: string | null; items: PrismCommandInboxItem[] }>();
+  const groups = new Map<string, { key: string; title: string; items: PrismCommandInboxItem[] }>();
   for (const item of items) {
     const key = item.eventId ?? "no-event";
-    const group = groups.get(key) ?? { key, eventName: item.eventName ?? "Not linked to an event", clientName: item.clientName, eventId: item.eventId, items: [] };
+    const group = groups.get(key) ?? { key, title: [item.eventName ?? "Not linked to an event", item.clientName].filter(Boolean).join(" · "), items: [] };
     group.items.push(item);
     groups.set(key, group);
   }
   return [...groups.values()];
 }
 
-function InboxList({ triage, groupBy, todayKey }: { triage: InboxTriage; groupBy: GroupBy; todayKey: string }) {
-  if (groupBy === "event") {
-    const actionable = [...triage.urgent, ...triage.needsAction];
-    return (
-      <Card className="gap-0 block overflow-hidden rounded-lg border border-border bg-card">
-        {groupByEvent(actionable).map((group) => (
-          <InboxGroup
-            key={group.key}
-            id={`command-inbox-event-${group.key}`}
-            title={group.eventId ? <Link href={`/dashboard/events/${encodeURIComponent(group.eventId)}/overview`} className="hover:text-primary">{group.eventName}</Link> : group.eventName}
-            meta={group.clientName}
-            count={group.items.length}
-            items={group.items}
-            todayKey={todayKey}
-          />
-        ))}
-        {triage.reference.length > 0 ? (
-          <InboxGroup id="command-inbox-reference" title="Updates and reference" count={triage.reference.length} items={triage.reference} todayKey={todayKey} collapsible />
-        ) : null}
-      </Card>
-    );
-  }
+const PANEL_ACTION = "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors";
+
+/** Open the event, and the one action that does the item. */
+function InboxItemFooter({ item }: { item: PrismCommandInboxItem }) {
   return (
-    <Card className="gap-0 block overflow-hidden rounded-lg border border-border bg-card">
-      {triage.urgent.length > 0 ? (
-        <InboxGroup id="command-inbox-urgent" title="Blockers" count={triage.urgent.length} items={triage.urgent} todayKey={todayKey} />
-      ) : null}
-      {triage.needsAction.length > 0 ? (
-        <InboxGroup id="command-inbox-needs-action" title="Needs action" count={triage.needsAction.length} items={triage.needsAction} todayKey={todayKey} limit={NEEDS_ACTION_LIMIT} />
-      ) : null}
-      {triage.reference.length > 0 ? (
-        <InboxGroup id="command-inbox-reference" title="Updates and reference" count={triage.reference.length} items={triage.reference} todayKey={todayKey} collapsible />
-      ) : null}
-    </Card>
+    <>
+      {item.eventId ? <Link href={`/dashboard/events/${encodeURIComponent(item.eventId)}/overview`} className={cx(PANEL_ACTION, "border border-border bg-card text-foreground hover:bg-muted")}>Open event</Link> : null}
+      {item.href ? <Link href={item.href} className={cx(PANEL_ACTION, "bg-primary text-primary-foreground hover:opacity-90")}>{commandInboxActionLabel(item)}</Link> : null}
+    </>
   );
 }
 
-function InboxToolbar({
-  inbox,
-  loadFailed,
-  groupBy,
-  onGroupBy,
-  onRefresh,
-}: {
+/** Whether it blocks the event, its area, when it is due or was added, and what it is about. */
+function InboxItemBody({ item, todayKey }: { item: PrismCommandInboxItem; todayKey: string }) {
+  const when = inboxRowWhen(item, todayKey);
+  return (
+    <div className="grid gap-4">
+      {item.severity === "critical" ? <p className="flex items-center gap-2 text-sm font-semibold text-danger"><CircleAlert aria-hidden className="size-4" />Blocks the event until it is handled</p> : null}
+      <FactGrid facts={[
+        { icon: LayoutGrid, label: "Area", value: COMMAND_INBOX_AREA_LABEL[item.kind] },
+        ...(when ? [{ icon: Clock3, label: item.dueAt ? "Due" : "Added", value: <span className={WHEN_TONE[when.tone]}>{when.label}</span> }] : []),
+        ...(item.dueAt ? [{ icon: CalendarDays, label: "Due date", value: formatPortalDateTime(item.dueAt) }] : []),
+      ]} />
+      {item.description ? <p className="text-sm text-muted-foreground">{item.description}</p> : null}
+    </div>
+  );
+}
+
+function inboxItemHead(item: PrismCommandInboxItem) {
+  return {
+    icon: KIND_ICON[item.kind] ?? Inbox,
+    iconTone: SEVERITY_TONE[item.severity],
+    title: item.label,
+    description: [item.eventName, item.clientName].filter(Boolean).join(" · ") || COMMAND_INBOX_AREA_LABEL[item.kind],
+  };
+}
+
+/** The item beside the list: what it is, whose, when, and the one action that does it. */
+function InboxItemPanel({ item, todayKey, onClose }: { item: PrismCommandInboxItem | null; todayKey: string; onClose: () => void }) {
+  const head = item ? inboxItemHead(item) : null;
+  return (
+    <DetailsPanel
+      open={item !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      icon={head?.icon}
+      iconTone={head?.iconTone}
+      title={head?.title ?? ""}
+      description={head?.description}
+      footer={item ? <InboxItemFooter item={item} /> : undefined}
+    >
+      {item ? <InboxItemBody item={item} todayKey={todayKey} /> : null}
+    </DetailsPanel>
+  );
+}
+
+const FILTERS: Array<{ id: Filter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "blockers", label: "Blockers" },
+  { id: "money", label: "Money" },
+  { id: "event", label: "By event" },
+];
+
+function InboxToolbar({ inbox, loadFailed, filter, counts, onFilter, onRefresh }: {
   inbox: PrismPmcmCommandInbox | null;
   loadFailed: boolean;
-  groupBy: GroupBy;
-  onGroupBy: (value: GroupBy) => void;
+  filter: Filter;
+  counts: Partial<Record<Filter, number>>;
+  onFilter: (value: Filter) => void;
   onRefresh: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label="Group inbox" className="flex gap-1 rounded-md bg-muted p-1">
-        {(["priority", "event"] as const).map((value) => (
+      <div role="group" aria-label="Show" className="flex gap-0.5 rounded-lg bg-muted p-1">
+        {FILTERS.map((option) => (
           <button
-            key={value}
+            key={option.id}
             type="button"
-            aria-pressed={groupBy === value}
-            onClick={() => onGroupBy(value)}
-            className={cx(
-              "rounded px-3 py-1 text-xs font-medium transition-colors",
-              groupBy === value ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
+            aria-pressed={filter === option.id}
+            onClick={() => onFilter(option.id)}
+            className={cx("rounded-md px-3 py-1 text-xs font-semibold transition-colors", filter === option.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
           >
-            {value === "priority" ? "By priority" : "By event"}
+            {option.label}
+            {counts[option.id] !== undefined ? <span className="ml-1 font-normal text-muted-foreground">{counts[option.id]}</span> : null}
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-3">
-        <span className="text-xs text-muted-foreground">
-          {inbox ? `Updated ${formatPortalTime(inbox.generatedAt)}` : loadFailed ? "Updates unavailable" : "Loading updates…"}
-        </span>
-        <Button variant="outline" size="sm" onClick={onRefresh} aria-label="Refresh inbox">
-          <RotateCcw className="size-3.5" aria-hidden />
-          Refresh
-        </Button>
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">{inbox ? `Updated ${formatPortalTime(inbox.generatedAt)}` : loadFailed ? "Updates unavailable" : "Loading updates…"}</span>
+        <Button variant="ghost" size="sm" onClick={onRefresh} aria-label="Refresh inbox"><RotateCcw className="size-3.5" aria-hidden /></Button>
       </div>
     </div>
   );
@@ -301,77 +272,100 @@ function InboxPager({ inbox, onPageChange }: { inbox: PrismPmcmCommandInbox | nu
   );
 }
 
-function InboxBody({
-  inbox,
-  triage,
-  loadFailed,
-  groupBy,
-  todayKey,
-  onRefresh,
-}: {
-  inbox: PrismPmcmCommandInbox | null;
-  triage: InboxTriage;
-  loadFailed: boolean;
-  groupBy: GroupBy;
+type InboxListGroup = { id: string; title: string; items: PrismCommandInboxItem[] };
+
+/** By event, or by when it is due, narrowed to blockers or money. */
+function inboxGroups(filter: Filter, lists: { urgent: PrismCommandInboxItem[]; money: PrismCommandInboxItem[]; actionable: PrismCommandInboxItem[] }, todayKey: string): InboxListGroup[] {
+  if (filter === "event") return groupByEvent(lists.actionable).map((group) => ({ id: `command-inbox-event-${group.key}`, title: group.title, items: group.items }));
+  const shown = filter === "blockers" ? lists.urgent : filter === "money" ? lists.money : lists.actionable;
+  return inboxBuckets(shown, todayKey).map((bucket) => ({ id: `command-inbox-${bucket.id}`, title: bucket.title, items: bucket.items }));
+}
+
+type InboxList = {
+  groups: InboxListGroup[];
+  /** Updates and reference, folded at the end of the full list. */
+  reference: PrismCommandInboxItem[];
   todayKey: string;
-  onRefresh: () => void;
-}) {
-  if (!inbox && !loadFailed) {
-    return (
-      <section className="rounded-lg border border-border bg-card p-6 text-center">
-        <LoadingState label="Loading command inbox..." />
-      </section>
-    );
-  }
+  selectedId: string | null;
+  onSelect: (item: PrismCommandInboxItem) => void;
+};
+
+/** Loading, a failed first load, nothing pending, or the grouped list. */
+function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; onRefresh: () => void }) {
+  if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card p-6 text-center"><LoadingState label="Loading command inbox..." /></section>;
   if (!inbox) {
     return (
-      <section role="alert" className="rounded-lg border border-border bg-card p-6">
+      <section role="alert" className="rounded-2xl border border-border bg-card p-6">
         <p className="text-sm font-semibold text-foreground">Could not load inbox</p>
         <p className="mt-1 text-sm text-muted-foreground">The command inbox did not respond.</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={onRefresh}>Retry</Button>
       </section>
     );
   }
-  if (triage.counts.total === 0) {
+  if (empty) {
     return (
-      <section className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-6 py-10 text-center">
+      <section className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card px-6 py-10 text-center">
         <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success"><BadgeCheck className="size-5" aria-hidden /></span>
         <p className="text-sm font-semibold text-foreground">No pending actions</p>
         <p className="max-w-md text-sm text-muted-foreground">Nothing needs PMCM right now. New inquiries, approvals and event blockers will appear here.</p>
       </section>
     );
   }
-  return <InboxList triage={triage} groupBy={groupBy} todayKey={todayKey} />;
+  const { groups, reference, todayKey, selectedId, onSelect } = list;
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      {groups.map((group) => <InboxGroup key={group.id} id={group.id} title={group.title} items={group.items} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} />)}
+      {groups.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Nothing here right now.</p> : null}
+      {reference.length > 0 ? (
+        <InboxGroup id="command-inbox-reference" title="Updates and reference" items={reference} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} folded />
+      ) : null}
+    </div>
+  );
 }
 
-export function EventCommandInbox({
-  inbox,
-  onRefresh,
-  onPageChange,
-  loadFailed,
-}: {
+/**
+ * PMCM's work across events as a triage list: grouped by when it is due (overdue first), one line per item with
+ * its red, amber or blue tile saying how urgent it is, and the item opening beside the list so the next one is one
+ * click away. Filters narrow to blockers or money, or regroup by event; updates stay folded at the end.
+ */
+export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, lead }: {
   inbox: PrismPmcmCommandInbox | null;
+  /** Shown above the list, such as what is on today; it makes room for an open item like the list does. */
+  lead?: ReactNode;
   onRefresh: () => void;
   onPageChange: (page: number) => void;
   loadFailed: boolean;
 }) {
   const triage = useMemo(() => selectCommandInboxTriage(inbox?.items ?? []), [inbox]);
-  const [groupBy, setGroupBy] = useState<GroupBy>("priority");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const todayKey = manilaDateKey();
+  const actionable = [...triage.urgent, ...triage.needsAction];
+  const money = actionable.filter((item) => item.kind === "billing");
+  const selected = inbox?.items.find((item) => item.id === selectedId) ?? null;
+  const select = (item: PrismCommandInboxItem) => setSelectedId(item.id);
+  const groups = inboxGroups(filter, { urgent: triage.urgent, money, actionable }, todayKey);
+  const list = { groups, reference: filter === "all" ? triage.reference : [], todayKey, selectedId, onSelect: select };
 
   return (
-    <div className="space-y-4">
-      <InboxToolbar inbox={inbox} loadFailed={loadFailed} groupBy={groupBy} onGroupBy={setGroupBy} onRefresh={onRefresh} />
-
+    <BesideDetailsPanel open={selected !== null} className="space-y-4">
+      {lead}
+      <InboxToolbar
+        inbox={inbox}
+        loadFailed={loadFailed}
+        filter={filter}
+        counts={inbox ? { all: actionable.length, blockers: triage.urgent.length, money: money.length } : {}}
+        onFilter={setFilter}
+        onRefresh={onRefresh}
+      />
       {loadFailed && inbox ? (
-        <p role="alert" className="rounded-md bg-attention-soft p-3 text-sm text-attention">
+        <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">
           The latest refresh failed. These are the last loaded updates. Refresh again before making a time-sensitive decision.
         </p>
       ) : null}
-
-      <InboxBody inbox={inbox} triage={triage} loadFailed={loadFailed} groupBy={groupBy} todayKey={todayKey} onRefresh={onRefresh} />
-
+      <InboxBody inbox={inbox} loadFailed={loadFailed} empty={triage.counts.total === 0} list={list} onRefresh={onRefresh} />
       <InboxPager inbox={inbox} onPageChange={onPageChange} />
-    </div>
+      <InboxItemPanel item={selected} todayKey={todayKey} onClose={() => setSelectedId(null)} />
+    </BesideDetailsPanel>
   );
 }

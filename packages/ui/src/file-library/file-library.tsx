@@ -4,7 +4,7 @@ import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } 
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, File, FileImage, FileSpreadsheet, FileText, FileUp, FileVideo, LoaderCircle, Search, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../components/ui/sheet";
+import { DetailsPanel } from "../overlay";
 import { formatPortalDate } from "../format-date";
 import { cn } from "../utils";
 import { fileExpiry, formatFileSize, type FileKind, type FileTone } from "./file-model";
@@ -274,30 +274,25 @@ export function FilePreviewSheet({ open, onClose, kind, name, meta, onStep, canS
     onStep(offset);
   };
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-xl" onKeyDown={step}>
-        <SheetHeader className="border-b border-border pr-12">
-          <div className="flex items-start gap-3">
-            <FileKindIcon kind={kind} />
-            <div className="min-w-0 flex-1">
-              <SheetTitle className="break-words text-base">{name}</SheetTitle>
-              {meta ? <SheetDescription>{meta}</SheetDescription> : null}
-            </div>
-            {onStep ? (
-              <div className="flex shrink-0 gap-1">
-                <Button type="button" variant="ghost" size="icon" aria-label="Previous file" disabled={!canStep.previous} onClick={() => onStep(-1)}><ChevronUp className="size-4" /></Button>
-                <Button type="button" variant="ghost" size="icon" aria-label="Next file" disabled={!canStep.next} onClick={() => onStep(1)}><ChevronDown className="size-4" /></Button>
-              </div>
-            ) : null}
-          </div>
-        </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className={cn("bg-muted/40 p-3", tall ? "h-[55vh]" : "h-40")}>{frame}</div>
-          {children ? <div className="space-y-4 p-4">{children}</div> : null}
-        </div>
-        {footer ? <footer className="flex flex-wrap gap-2 border-t border-border p-4">{footer}</footer> : null}
-      </SheetContent>
-    </Sheet>
+    <DetailsPanel icon={FileText}
+      open={open}
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      size="lg"
+      title={name}
+      description={meta}
+      status={<FileKindIcon kind={kind} />}
+      headerAction={onStep ? (
+        <>
+          <Button type="button" variant="ghost" size="icon" aria-label="Previous file" disabled={!canStep.previous} onClick={() => onStep(-1)}><ChevronUp className="size-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Next file" disabled={!canStep.next} onClick={() => onStep(1)}><ChevronDown className="size-4" /></Button>
+        </>
+      ) : undefined}
+      onKeyDown={step}
+      footer={footer}
+    >
+      <div className={cn("-mx-5 -mt-4 bg-muted/40 p-3 max-sm:-mx-4", tall ? "h-[55vh]" : "h-40")}>{frame}</div>
+      {children}
+    </DetailsPanel>
   );
 }
 
@@ -356,10 +351,12 @@ export type FileDropTarget = ReturnType<typeof useFileDrop>;
  * One requested file: what it is, when it is due or why PMCM sent it back, and the way to send it. Red when it is
  * overdue or was rejected, orange otherwise; a file dragged over it shows where it will go.
  */
-export function FileNeededRow({ label, detail, urgent, note, drop, actions }: {
+export function FileNeededRow({ label, detail, urgent, instructions, note, drop, actions }: {
   label: string;
   detail: string;
   urgent: boolean;
+  /** What PMCM asked to be sent. */
+  instructions?: string | null;
   /** PMCM's reason for sending the last file back. */
   note?: string | null;
   drop?: FileDropTarget;
@@ -379,6 +376,7 @@ export function FileNeededRow({ label, detail, urgent, note, drop, actions }: {
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm font-semibold text-foreground">{label}</p>
         <p className={cn("text-xs", urgent ? "text-danger" : "text-muted-foreground")}>{detail}</p>
+        {instructions ? <p className="mt-0.5 text-xs text-foreground"><span className="text-muted-foreground">What to send:</span> {instructions}</p> : null}
         {note ? <p className="mt-1 text-sm text-foreground"><span className="text-muted-foreground">PMCM:</span> {note}</p> : null}
         {drop?.over ? <p className="mt-1 text-xs font-medium text-primary">Drop to send for {label}</p> : null}
       </div>

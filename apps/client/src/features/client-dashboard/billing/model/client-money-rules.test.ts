@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismPaymentSubmission, PrismStatementMilestone, PrismStatementOfAccount } from "@prism/types";
-import { accountGroups, amountToSend, keptReceipts, milestoneStep, moneyHeadline } from "./client-money-rules";
+import { accountGroups, accountRows, amountToSend, keptReceipts, milestoneStep, moneyHeadline } from "./client-money-rules";
 
 const TODAY = "2026-11-14";
 
@@ -91,5 +91,18 @@ describe("client money rules", () => {
       ["paid", ["done"], 100000],
     ]);
     expect(groups[1].payments[0].eventName).toBe("Summit");
+  });
+
+  it("lists each event's next payment, most overdue first, then soonest due, paid-up events last", () => {
+    const rows = accountRows([
+      statement([milestone({ id: "p", paid: 100000, remaining: 0, settledOn: "2026-10-01" })], { eventId: "paid", eventName: "Paid up" }),
+      statement([milestone({ id: "s", dueDate: "2026-11-20" })], { eventId: "soon", eventName: "Soon" }),
+      statement([milestone({ id: "a", dueDate: "2026-11-07" }), milestone({ id: "b", dueDate: "2026-11-10", amount: 50000, remaining: 50000 }), milestone({ id: "c", dueDate: "2026-12-30" })], { eventId: "late", eventName: "Late" }),
+    ], TODAY);
+    expect(rows.map((row) => row.eventId)).toEqual(["late", "soon", "paid"]);
+    // Every overdue payment counts together, dated from the first one missed.
+    expect(rows[0].next).toEqual({ amount: 150000, dueDate: "2026-11-07", daysLate: 7 });
+    expect(rows[1].next).toMatchObject({ amount: 100000, daysLate: 0 });
+    expect(rows[2]).toMatchObject({ paid: 100000, total: 100000, next: null });
   });
 });

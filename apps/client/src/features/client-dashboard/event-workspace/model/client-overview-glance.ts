@@ -1,31 +1,82 @@
-import { PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, isBeforePrismEventDay, type PrismClientOcularVisit, type PrismEvent, type PrismLifecycleStage, type PrismPaymentMilestone } from "@prism/types";
-import type { DetailTab } from "../../workspace/shared";
+import { PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, type PrismClientOcularVisit, type PrismEvent, type PrismLifecycleStage, type PrismPaymentMilestone } from "@prism/types";
 
-export type GettingStartedStep = { id: string; label: string; done: boolean; tab: DetailTab };
+/** The client's seven steps through an event, in their words. */
+export type JourneyStepId = "request" | "briefing" | "proposal" | "conforme" | "planning" | "event" | "after";
+export type JourneyStep = { id: JourneyStepId; label: string; state: "done" | "current" | "next"; note?: string; progress?: number };
 
-/**
- * The first five things a new event needs from the client, in PMCM's order: briefing, proposal, then the conforme that
- * opens the rest of the portal (UAT 4.1); the downpayment is the earliest payment milestone.
- */
-export function gettingStartedSteps({ event, hasBriefing, hasLayoutIdeas, payments }: {
-  event: Pick<PrismEvent, "clientPortalStatus" | "proposalClientStatus">;
-  hasBriefing: boolean;
-  hasLayoutIdeas: boolean;
-  payments: Pick<PrismPaymentMilestone, "dueDate" | "status">[];
-}): GettingStartedStep[] {
-  const downpayment = [...payments].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-  return [
-    { id: "briefing", label: "Tell us about your event", done: hasBriefing, tab: "briefing" },
-    { id: "proposal", label: "Approve the proposal", done: event.proposalClientStatus === "approved", tab: "proposal" },
-    { id: "conforme", label: "Sign the conforme", done: event.clientPortalStatus === "unlocked", tab: "overview" },
-    { id: "layout", label: "Share your layout ideas", done: hasLayoutIdeas, tab: "floorplan" },
-    { id: "downpayment", label: "Pay the downpayment", done: downpayment?.status === "paid", tab: "billing" },
-  ];
+const JOURNEY: Array<{ id: JourneyStepId; label: string }> = [
+  { id: "request", label: "Request" },
+  { id: "briefing", label: "Briefing" },
+  { id: "proposal", label: "Proposal" },
+  { id: "conforme", label: "Conforme" },
+  { id: "planning", label: "Planning" },
+  { id: "event", label: "Event day" },
+  { id: "after", label: "After" },
+];
+
+/** Where the event is on the client's journey. Before the proposal is approved the briefing comes first. */
+export function journeyPosition(stage: PrismLifecycleStage, hasBriefing: boolean): JourneyStepId {
+  if (stage === "inquiry") return "request";
+  if (stage === "briefing_proposal") return hasBriefing ? "proposal" : "briefing";
+  if (stage === "conforme") return "conforme";
+  if (stage === "planning") return "planning";
+  if (stage === "event_day") return "event";
+  return "after";
 }
 
-/** The checklist stays until every step is done, and is gone once the event day arrives. */
-export function showGettingStarted(event: Parameters<typeof derivePrismLifecycleStage>[0], steps: GettingStartedStep[]): boolean {
-  return isBeforePrismEventDay(derivePrismLifecycleStage(event)) && steps.some((step) => !step.done);
+const shortDay = (value: string) => new Date(value.length === 10 ? `${value}T00:00:00+08:00` : value).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
+
+type JourneyState = JourneyStep["state"];
+
+function journeyState(index: number, current: number): JourneyState {
+  if (index < current) return "done";
+  return index === current ? "current" : "next";
+}
+
+/** When a finished step happened, what is left for the client now, and the event day and feedback ahead. */
+function journeyNote(id: JourneyStepId, state: JourneyState, facts: { done: Partial<Record<JourneyStepId, string | undefined>>; leftForYou: number; eventDate: string }): string | undefined {
+  if (state === "done") return facts.done[id];
+  if (state === "current") return facts.leftForYou ? `${facts.leftForYou} left for you` : "Nothing waiting on you";
+  if (id === "event") return shortDay(facts.eventDate);
+  return id === "after" ? "Feedback" : undefined;
+}
+
+/** How full the current bar is: planning items done, or half once the proposal waits only on the client. */
+function currentProgress(id: JourneyStepId, planning: { done: number; total: number } | undefined, proposalWaiting: boolean): number | undefined {
+  if (id === "planning" && planning?.total) return planning.done / planning.total;
+  return id === "proposal" && proposalWaiting ? 0.5 : undefined;
+}
+
+/**
+ * The seven steps with what is done, the current one, and a short note under each: when a finished step happened,
+ * how much is left in the current one, and when the event day is.
+ */
+export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conformeAt, leftForYou, proposalWaiting = false, planning }: {
+  event: Parameters<typeof derivePrismLifecycleStage>[0] & Pick<PrismEvent, "eventDate">;
+  hasBriefing: boolean;
+  /** When the client sent the briefing, when that was kept. */
+  briefingAt?: string | null;
+  proposalAt: string | null;
+  conformeAt: string | null;
+  /** What the client still owes on this event, for the current step's note. */
+  leftForYou: number;
+  /** PMCM has sent the proposal and only the client's decision is left: the Proposal bar is half full. */
+  proposalWaiting?: boolean;
+  /** The planning items done (floor plan, suppliers, balance), for the Planning bar. */
+  planning?: { done: number; total: number };
+}): JourneyStep[] {
+  const current = JOURNEY.findIndex((step) => step.id === journeyPosition(derivePrismLifecycleStage(event), hasBriefing));
+  const done: Partial<Record<JourneyStepId, string | undefined>> = {
+    briefing: briefingAt ? shortDay(briefingAt) : undefined,
+    proposal: proposalAt ? `Approved ${shortDay(proposalAt)}` : undefined,
+    conforme: conformeAt ? `Signed ${shortDay(conformeAt)}` : undefined,
+  };
+  return JOURNEY.map((step, index) => {
+    const state = journeyState(index, current);
+    const note = journeyNote(step.id, state, { done, leftForYou, eventDate: event.eventDate });
+    const progress = state === "current" ? currentProgress(step.id, planning, proposalWaiting) : undefined;
+    return { ...step, state, note, ...(progress !== undefined ? { progress } : {}) };
+  });
 }
 
 export type SinceLastVisitItem = { id: "messages" | "files" | "notices"; text: string };
@@ -63,15 +114,4 @@ export function paymentTotals(payments: Pick<PrismPaymentMilestone, "amount" | "
     billed: live.reduce((sum, payment) => sum + payment.amount, 0),
     paid: live.reduce((sum, payment) => sum + Math.min(payment.amountPaid, payment.amount), 0),
   };
-}
-
-export type LayoutStep = { id: "ideas" | "official" | "approved"; label: string; done: boolean };
-
-/** The floor plan's three moments for the client: their ideas, PMCM's official layout, and its approval. */
-export function layoutSteps({ preferenceDraftCount, officialStatus }: { preferenceDraftCount: number; officialStatus?: string }): LayoutStep[] {
-  return [
-    { id: "ideas", label: "Your ideas", done: preferenceDraftCount > 0 || Boolean(officialStatus) },
-    { id: "official", label: "Official", done: Boolean(officialStatus) },
-    { id: "approved", label: "Approved", done: officialStatus === "approved" },
-  ];
 }

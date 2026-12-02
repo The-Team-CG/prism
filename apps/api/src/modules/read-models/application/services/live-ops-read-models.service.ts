@@ -19,7 +19,7 @@ import {
 } from '@prism/kernel/event-core';
 import { FLOORPLAN_READER, type FloorplanReader } from '@prism/contexts/floorplan';
 import { GUEST_READER, type GuestReader, STAFFING_READER, type StaffingReader } from '@prism/contexts/operations';
-import { mapSupplierQuoteRequest } from '@prism/contexts/commercial';
+import { mapSupplierQuoteRequest, resolveQuoteRequestStatus } from '@prism/contexts/commercial';
 import { EventReadModelQueries } from '../queries/event-read-models.queries';
 import {
   buildStatusFeed,
@@ -364,15 +364,7 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
   }
 
   private withExpiredQuoteRequestStatus(request: OpsSupplierQuoteRequest) {
-    if (
-      request.dueDate &&
-      request.dueDate.getTime() < Date.now() &&
-      isOpsConstantValue(SupplierQuoteRequestStatus, request.status) &&
-      (request.status === SupplierQuoteRequestStatus.Open || request.status === SupplierQuoteRequestStatus.RevisionRequested)
-    ) {
-      return { ...request, status: SupplierQuoteRequestStatus.Expired } as OpsSupplierQuoteRequest;
-    }
-    return request;
+    return resolveQuoteRequestStatus(request);
   }
 }
 

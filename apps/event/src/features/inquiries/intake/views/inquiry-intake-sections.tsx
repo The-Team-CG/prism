@@ -3,22 +3,12 @@
 import { useId, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { DatePicker } from "@prism/ui/components/date-picker";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@prism/ui/components/sheet";
+import { ConfirmDialog, DetailsPanel, FormDialog, OverlaySection } from "@prism/ui/overlay";
 import { InquiryTriagePanel } from "@/features/inquiries/triage";
-import {
-  AlertCircle,
-  ChevronRight,
-  ClipboardList,
-  MessageSquareText,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ChevronRight, CircleX, ClipboardList, Inbox, PhoneCall, Plus, Search, SlidersHorizontal } from "lucide-react";
 
 import { Input } from "@prism/ui/components/input";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
@@ -26,7 +16,6 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@p
 import type { PrismInquiry } from "@prism/types";
 import { CompanyNameEditor } from "@/features/inquiries/company-name/views/company-name-editor";
 import { BiddingPathEditor } from "@/features/inquiries/bidding-path/views/bidding-path-editor";
-import { ClientLanguageSelect } from "@/features/inquiries/client-language/views/client-language-select";
 import { ContextNotesLog } from "@/features/inquiries/context-notes/views/context-notes-log";
 import { PreConformeDocuments } from "@/features/inquiries/pre-conforme-documents/views/pre-conforme-documents";
 import { compactTimestamp, label } from "@/features/pmcm-kit";
@@ -46,6 +35,7 @@ import {
   inquiryNextStep,
   inquiryWaitingAge,
   clientInquiryHistory,
+  repeatInquiryHoldingDate,
 } from "../model/inquiry-intake-rules";
 
 function DetailField({ label: fieldLabel, value }: { label: string; value?: string | null }) {
@@ -323,6 +313,7 @@ export function InquiryDetailDrawer({
   onDecline,
   allInquiries,
   onMerge,
+  reviewMeetingHref,
 }: {
   inquiry: PrismInquiry;
   busy: boolean;
@@ -332,60 +323,41 @@ export function InquiryDetailDrawer({
   onDecline: () => void;
   allInquiries: PrismInquiry[];
   onMerge: (primary: PrismInquiry, reason: string) => Promise<void>;
+  /** Where PMCM schedules the review meeting: the original inquiry's event, when it has one. */
+  reviewMeetingHref?: (inquiryId: string) => string | null;
 }) {
+  const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
   return (
-    <Sheet open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <SheetContent side="right" showCloseButton={false} className="flex h-full w-full flex-col gap-0 p-0 sm:max-w-xl">
-        <SheetTitle className="sr-only">Review inquiry: {inquiry.eventName}</SheetTitle>
-        <SheetDescription className="sr-only">Review the client’s request and history before accepting, putting it on hold, or declining.</SheetDescription>
-        <InquiryDetailHeader inquiry={inquiry} onClose={onClose} />
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          <InquiryDetailFlags inquiry={inquiry} />
-          <ReturningClientLine inquiry={inquiry} allInquiries={allInquiries} />
-          <InquiryDetailFields inquiry={inquiry} />
-          <InquiryHistorySection inquiry={inquiry} allInquiries={allInquiries} busy={busy} onMerge={onMerge} />
-          <section className="rounded-lg border border-border bg-background px-4 py-3">
-            <div className="flex items-center gap-2">
-              <MessageSquareText className="size-4 text-primary" />
-              <h4 className="text-sm font-semibold text-foreground">Inquiry message</h4>
-            </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-              {inquiry.message || "No message provided."}
-            </p>
-          </section>
-          <InquiryTriagePanel inquiryId={inquiry.id} />
-          <InquiryExtraDetails inquiry={inquiry} />
-        </div>
-        <div className="border-t border-border px-6 py-4">
-          <div className="flex flex-wrap justify-end gap-2">
-            <InquiryDetailActions
-              status={inquiry.status}
-              busy={busy}
-              onAccept={onAccept}
-              onPend={onPend}
-              onDecline={onDecline}
-            />
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function InquiryDetailHeader({ inquiry, onClose }: { inquiry: PrismInquiry; onClose: () => void }) {
-  return (
-    <div className="border-b border-border px-6 py-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">Inquiry</p>
-          <h3 className="mt-1 truncate text-xl font-semibold text-foreground">{inquiry.eventName}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{inquiry.clientName} - {inquiry.companyName || inquiry.clientType}</p>
-        </div>
-        <Button type="button" size="icon" variant="ghost" onClick={onClose} aria-label="Close inquiry detail">
-          <X className="size-4" />
-        </Button>
-      </div>
-    </div>
+    <DetailsPanel icon={Inbox}
+      open
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      size="lg"
+      title={inquiry.eventName}
+      description={`${inquiry.clientName} · ${inquiry.companyName || inquiry.clientType}`}
+      footer={
+        <InquiryDetailActions
+          status={inquiry.status}
+          acceptBlocked={Boolean(holdingDate)}
+          busy={busy}
+          onAccept={onAccept}
+          onPend={onPend}
+          onDecline={onDecline}
+        />
+      }
+    >
+      <InquiryDetailFlags inquiry={inquiry} />
+      {holdingDate ? <RepeatInquiryNotice original={holdingDate} meetingHref={reviewMeetingHref?.(holdingDate.id) ?? null} /> : null}
+      <ReturningClientLine inquiry={inquiry} allInquiries={allInquiries} />
+      <InquiryDetailFields inquiry={inquiry} />
+      <InquiryHistorySection inquiry={inquiry} allInquiries={allInquiries} busy={busy} onMerge={onMerge} />
+      <OverlaySection title="Inquiry message">
+        <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+          {inquiry.message || "No message provided."}
+        </p>
+      </OverlaySection>
+      <InquiryTriagePanel inquiryId={inquiry.id} />
+      <InquiryExtraDetails inquiry={inquiry} />
+    </DetailsPanel>
   );
 }
 
@@ -452,28 +424,30 @@ function InquiryHistorySection({
   const candidates = inquiryMergeCandidates(inquiry, allInquiries);
   const mergeAllowed = canMergeInquiry(inquiry);
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-background px-4 py-3">
+    // One surface; its groups are separated by dividers, not boxed again (no box inside a box).
+    <section className="divide-y divide-border rounded-lg border border-border bg-background px-4">
       <CompanyNameEditor inquiryId={inquiry.id} companyName={inquiry.companyName ?? ""} />
       <BiddingPathEditor inquiry={inquiry} />
-      <ClientLanguageSelect inquiry={inquiry} />
       <ContextNotesLog inquiryId={inquiry.id} />
       <PreConformeDocuments inquiryId={inquiry.id} conformeSigned={Boolean(inquiry.conformeSignedAt)} />
-      <div className="flex items-center gap-2">
-        <ClipboardList className="size-4 text-primary" />
-        <h4 className="text-sm font-semibold text-foreground">Organization and history</h4>
+      <div className="space-y-3 py-3">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="size-4 text-primary" />
+          <h4 className="text-sm font-semibold text-foreground">Organization and history</h4>
+        </div>
+        {cues.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No duplicate, decline, or organization history on record.</p>
+        ) : (
+          <ul className="space-y-1.5 text-sm text-muted-foreground">
+            {cues.map((cue) => (
+              <li key={cue}>{cue}</li>
+            ))}
+          </ul>
+        )}
+        {mergeAllowed && candidates.length > 0 ? (
+          <InquiryMergeForm candidates={candidates} busy={busy} onMerge={onMerge} />
+        ) : null}
       </div>
-      {cues.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No duplicate, decline, or organization history on record.</p>
-      ) : (
-        <ul className="space-y-1.5 text-sm text-muted-foreground">
-          {cues.map((cue) => (
-            <li key={cue}>{cue}</li>
-          ))}
-        </ul>
-      )}
-      {mergeAllowed && candidates.length > 0 ? (
-        <InquiryMergeForm candidates={candidates} busy={busy} onMerge={onMerge} />
-      ) : null}
     </section>
   );
 }
@@ -547,14 +521,33 @@ function InquiryExtraDetails({ inquiry }: { inquiry: PrismInquiry }) {
   );
 }
 
+/** UAT 3.6: a repeat inquiry stays logged, but the first inquiry keeps the date; PMCM reviews it in a meeting. */
+function RepeatInquiryNotice({ original, meetingHref }: { original: PrismInquiry; meetingHref: string | null }) {
+  return (
+    <section aria-label="Repeat inquiry" className="border-l-2 border-attention pl-3 text-sm">
+      <p className="font-semibold text-foreground">This repeats {original.eventName}, which holds the date first</p>
+      <p className="mt-1 text-muted-foreground">
+        Dates are first come, first served, so this inquiry cannot become a second event. Review the change with the client in a meeting from the first event&apos;s details, or merge this inquiry into it below.
+      </p>
+      {meetingHref ? (
+        <a href={meetingHref} className="mt-2 inline-flex text-sm font-semibold text-primary hover:text-primary/80">Schedule the review meeting</a>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">The first inquiry has no event yet; accept or decline it first.</p>
+      )}
+    </section>
+  );
+}
+
 function InquiryDetailActions({
   status,
+  acceptBlocked = false,
   busy,
   onAccept,
   onPend,
   onDecline,
 }: {
   status: string;
+  acceptBlocked?: boolean;
   busy: boolean;
   onAccept: () => void;
   onPend: () => void;
@@ -568,7 +561,7 @@ function InquiryDetailActions({
   }
   return (
     <>
-      <Button size="sm" disabled={busy} onClick={onAccept} className="rounded-lg font-semibold">
+      <Button size="sm" disabled={busy || acceptBlocked} onClick={onAccept} className="rounded-lg font-semibold" title={acceptBlocked ? "The first inquiry holds this date" : undefined}>
         Accept
       </Button>
       {status !== "pending" && (
@@ -597,58 +590,72 @@ export function InquiryDeclineDialog({
   clientName,
   clientEmail,
   declineReason,
+  declineDetail,
   busy,
   onReason,
+  onDetail,
   onCancel,
   onConfirm,
 }: {
   clientName: string;
   clientEmail: string;
   declineReason: string;
+  declineDetail: string;
   busy: boolean;
   onReason: (value: string) => void;
+  onDetail: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const reasonId = useId();
+  const detailId = useId();
+  const needsDetail = declineReason === "Other";
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !busy) onCancel(); }}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>Decline inquiry from {clientName}?</DialogTitle>
-          <DialogDescription>
-            A declined inquiry can&apos;t be reopened. The reason is optional and is kept on the inquiry and in the audit log.
-          </DialogDescription>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">We&apos;ll email {clientEmail} to let them know.</p>
-        <div className="grid gap-1.5">
-          <label htmlFor={reasonId} className="block text-sm font-medium text-foreground">
-            Decline reason <span className="font-normal text-muted-foreground">(optional)</span>
+    <ConfirmDialog icon={CircleX}
+      open
+      onOpenChange={(open) => { if (!open) onCancel(); }}
+      title={`Decline inquiry from ${clientName}?`}
+      description={`It can't be reopened. We'll email ${clientEmail} to let them know.`}
+      actionLabel="Decline inquiry"
+      cancelLabel="Keep inquiry"
+      tone="danger"
+      busy={busy}
+      actionDisabled={needsDetail && !declineDetail.trim()}
+      onAction={onConfirm}
+    >
+      <div className="grid gap-1.5">
+        <label htmlFor={reasonId} className="block text-sm font-medium text-foreground">
+          Decline reason <span className="font-normal text-muted-foreground">(optional)</span>
+        </label>
+        <Select value={declineReason || NO_DECLINE_REASON} onValueChange={(value) => onReason(value === NO_DECLINE_REASON ? "" : value)}>
+          <SelectTrigger id={reasonId} className="h-11 w-full rounded-lg bg-background">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_DECLINE_REASON}>No reason given</SelectItem>
+            {declineReasons.map((reason) => <SelectItem key={reason} value={reason}>{reason}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      {needsDetail ? (
+        <div className="mt-3 grid gap-1.5">
+          <label htmlFor={detailId} className="block text-sm font-medium text-foreground">
+            Other reason<RequiredMark />
           </label>
-          <Select value={declineReason || NO_DECLINE_REASON} onValueChange={(value) => onReason(value === NO_DECLINE_REASON ? "" : value)}>
-            <SelectTrigger id={reasonId} className="h-11 w-full rounded-lg bg-background">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_DECLINE_REASON}>No reason given</SelectItem>
-              {declineReasons.map((reason) => <SelectItem key={reason} value={reason}>{reason}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <textarea
+            id={detailId}
+            required
+            rows={3}
+            maxLength={300}
+            value={declineDetail}
+            onChange={(event) => onDetail(event.target.value)}
+            placeholder="Why PMCM is declining"
+            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          />
+          <p className="text-xs text-muted-foreground">Kept on the inquiry and shown to PMCM if this client inquires again. The client is not shown it.</p>
         </div>
-        <DialogFooter className="mt-5">
-          <Button variant="outline" className="rounded-lg font-semibold" onClick={onCancel} disabled={busy}>
-            Keep inquiry
-          </Button>
-          <Button
-            disabled={busy}
-            onClick={onConfirm}
-            className="rounded-lg border-destructive/25 bg-destructive font-semibold text-white hover:bg-destructive/90"
-          >
-            Decline inquiry
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      ) : null}
+    </ConfirmDialog>
   );
 }
 
@@ -681,70 +688,27 @@ export function InquiryLogOnBehalfForm({
   const missingFields = inquiryLogMissingFields(logForm);
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && logPhase !== "submitting") onClose(); }}>
-      <DialogContent
-        className="max-w-2xl"
-        showCloseButton={false}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          firstFieldRef.current?.focus();
-        }}
-        onInteractOutside={(event) => event.preventDefault()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <DialogHeader className="gap-1">
-            <DialogTitle className="text-base font-semibold text-foreground">Log inquiry on behalf</DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              Record an inquiry a client gave you by phone or in person. Nothing is emailed to the client.
-            </DialogDescription>
-          </DialogHeader>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={logPhase === "submitting"}
-            className="rounded-lg p-1 text-muted-foreground hover:bg-secondary disabled:opacity-50"
-            aria-label="Close"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <InquiryLogFormFields
-          logForm={logForm}
-          setLogForm={setLogForm}
-          todayIso={todayIso}
-          firstFieldRef={firstFieldRef}
-        />
-
-        {logError && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2">
-            <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-            <p className="text-xs text-destructive">{logError}</p>
-          </div>
-        )}
-
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-          {missingFields.length > 0 && logPhase !== "submitting" ? (
-            <p className="mr-auto text-xs text-muted-foreground">Fill in {missingFields.join(", ")} to save.</p>
-          ) : null}
-          <Button
-            variant="outline"
-            className="rounded-lg font-semibold"
-            onClick={onClose}
-            disabled={logPhase === "submitting"}
-          >
-            Cancel
-          </Button>
-          <Button
-            className="rounded-lg font-semibold"
-            disabled={missingFields.length > 0 || logPhase === "submitting"}
-            onClick={onSubmit}
-          >
-            {logPhase === "submitting" ? "Saving…" : "Save inquiry"}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={PhoneCall}
+      open
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      size="lg"
+      title="Log inquiry on behalf"
+      description="An inquiry a client gave you by phone or in person; nothing is emailed to them."
+      submitLabel="Save inquiry"
+      busyLabel="Saving…"
+      busy={logPhase === "submitting"}
+      canSubmit={missingFields.length === 0}
+      error={logError}
+      footerHint={missingFields.length > 0 && logPhase !== "submitting" ? `Fill in ${missingFields.join(", ")} to save.` : undefined}
+      onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
+    >
+      <InquiryLogFormFields
+        logForm={logForm}
+        setLogForm={setLogForm}
+        todayIso={todayIso}
+        firstFieldRef={firstFieldRef}
+      />
+    </FormDialog>
   );
 }
 

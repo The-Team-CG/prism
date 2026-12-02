@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRISM_SESSION_STORAGE_KEYS, type PrismAuthenticatedSession } from "@prism/types";
 import { supplierWorkspaceRepository } from "../data/supplier-workspace-repository";
-import { loadSupplierFileRequirements, signOutSupplier } from "./supplier-workspace-actions";
+import { loadSupplierFileRequirements, signOutSupplier, submitOrReviseQuote } from "./supplier-workspace-actions";
 
 const supplierSession: PrismAuthenticatedSession = {
   id: "supplier_1",
@@ -58,5 +58,22 @@ describe("signOutSupplier", () => {
     await expect(signOutSupplier()).resolves.toBeUndefined();
     expect(logoutRequest).toHaveBeenCalledOnce();
     expect(items.has(PRISM_SESSION_STORAGE_KEYS.supplier)).toBe(false);
+  });
+});
+
+describe("submitOrReviseQuote", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("sends the quote, or the revision, for the request itself under the supplier's sign-in", async () => {
+    const submit = vi.spyOn(supplierWorkspaceRepository, "submitQuote").mockResolvedValue({ quoteId: "quote_1" });
+    const revise = vi.spyOn(supplierWorkspaceRepository, "reviseQuote").mockResolvedValue({ quoteId: "quote_1" });
+    const request = { id: "qr_1" } as never;
+    const form = { amount: "45000", inclusions: "Stage\nLights", paymentTerms: "50% down", notes: "" };
+
+    await submitOrReviseQuote({ request, form });
+    expect(submit).toHaveBeenCalledWith("qr_1", { amount: 45000, inclusions: ["Stage", "Lights"], paymentTerms: "50% down", notes: "" });
+
+    await submitOrReviseQuote({ request, form, existingQuote: { id: "quote_1" } as never });
+    expect(revise).toHaveBeenCalledWith("qr_1", expect.objectContaining({ amount: 45000 }));
   });
 });

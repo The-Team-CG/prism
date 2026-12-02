@@ -282,6 +282,8 @@ describe("LiveOperationsWorkspace event-day task blocking", () => {
     const onBlockTask = vi.fn(async () => {});
     renderDesk(onBlockTask, vi.fn(async () => {}));
 
+    // Blocking sits behind the row's More, so the list reads as tasks rather than rows of buttons.
+    fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Mark blocked" }));
     const confirm = screen.getByRole("button", { name: "Confirm blocked" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);

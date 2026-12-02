@@ -15,7 +15,7 @@ const FIELD_CLASS = "mt-1 block w-full rounded-md border border-border bg-backgr
 
 function saveLabel(mode: "create" | "edit", busy: boolean) {
   if (busy) return "Saving…";
-  return mode === "create" ? "Add requirement" : "Save requirement";
+  return mode === "create" ? "Ask for this file" : "Save";
 }
 
 type SupplierOption = { supplierId: string; supplierName: string };
@@ -63,6 +63,25 @@ function AssignedSuppliersField({
   );
 }
 
+/** Taking a request back asks first; files already sent stay in Library. */
+function RemoveRequest({ busy, onRemove }: { busy: boolean; onRemove: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)} disabled={busy} className="ml-auto rounded-md px-3 py-2 text-sm font-semibold text-destructive hover:bg-destructive/10">
+        Remove request
+      </button>
+    );
+  }
+  return (
+    <span className="ml-auto flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted-foreground">Remove this request? Files already sent stay in Library.</span>
+      <button type="button" onClick={onRemove} disabled={busy} className="rounded-md bg-destructive px-3 py-2 text-sm font-semibold text-white">Remove</button>
+      <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Keep it</button>
+    </span>
+  );
+}
+
 export function FileRequirementEditorForm({
   mode,
   item,
@@ -70,6 +89,7 @@ export function FileRequirementEditorForm({
   error,
   onSave,
   onCancel,
+  onRemove,
   suppliers,
 }: {
   mode: "create" | "edit";
@@ -78,6 +98,8 @@ export function FileRequirementEditorForm({
   error: string | null;
   onSave: (draft: FileRequirementDraft) => void;
   onCancel: () => void;
+  /** Takes the request back; offered when editing one. */
+  onRemove?: () => void;
   suppliers: Array<{ supplierId: string; supplierName: string }>;
 }) {
   const [draft, setDraft] = useState<FileRequirementDraft>(() => (item ? draftFromFileRequirementItem(item) : emptyFileRequirementDraft()));
@@ -103,20 +125,14 @@ export function FileRequirementEditorForm({
 
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-md border border-border bg-background p-4 md:grid-cols-2">
-      {mode === "create" ? (
-        <label className="text-sm">
-          Key
-          <input required pattern="[a-z][a-z0-9_]{1,62}" value={draft.key} onChange={(event) => update("key", event.target.value)} className={FIELD_CLASS} placeholder="venue_permit" />
-        </label>
-      ) : null}
       {canEditLabel ? (
         <label className="text-sm">
-          Label
-          <input required maxLength={120} value={draft.label} onChange={(event) => update("label", event.target.value)} className={FIELD_CLASS} />
+          File
+          <input required maxLength={120} value={draft.label} onChange={(event) => update("label", event.target.value)} className={FIELD_CLASS} placeholder="Venue permit" />
         </label>
       ) : null}
       <div className="text-sm">
-        <span id="file-requirement-owner">Owner</span>
+        <span id="file-requirement-owner">Who sends it</span>
         <Select value={draft.ownerRole} onValueChange={(next) => update("ownerRole", next)}>
           <SelectTrigger aria-labelledby="file-requirement-owner" className="mt-1 h-10 w-full min-w-0 bg-background px-3 text-sm">
             <SelectValue />
@@ -126,12 +142,25 @@ export function FileRequirementEditorForm({
           </SelectContent>
         </Select>
       </div>
-      <div className="text-sm">
-        <label className="text-sm" htmlFor="file-requirement-due-date">Due date</label>
-        <DatePicker id="file-requirement-due-date" value={draft.dueDate} onValueChange={(value) => update("dueDate", value)} aria-label="Due date" className={FIELD_CLASS} />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_7rem] items-end gap-2 text-sm">
+        <div>
+          <label className="text-sm" htmlFor="file-requirement-due-date">Due date</label>
+          <DatePicker id="file-requirement-due-date" value={draft.dueOffsetDays ? "" : draft.dueDate} onValueChange={(value) => setDraft((current) => ({ ...current, dueDate: value, dueOffsetDays: "" }))} aria-label="Due date" className={FIELD_CLASS} />
+        </div>
+        <span className="pb-2 text-xs text-muted-foreground">or</span>
+        <label className="text-sm">
+          Days before the event
+          <input type="number" min={0} max={3650} inputMode="numeric" value={draft.dueOffsetDays} onChange={(event) => update("dueOffsetDays", event.target.value)} className={FIELD_CLASS} />
+        </label>
       </div>
+      {canEditLabel ? (
+        <label className="text-sm md:col-span-2">
+          What to send (the sender sees this)
+          <input maxLength={1000} value={draft.instructions} onChange={(event) => update("instructions", event.target.value)} className={FIELD_CLASS} placeholder="For example: signed by the venue manager, as a PDF" />
+        </label>
+      ) : null}
       <fieldset className="text-sm md:col-span-2">
-        <legend>Visible to</legend>
+        <legend>Who can see it</legend>
         <div className="mt-1 flex flex-wrap gap-4">
           {FILE_REQUIREMENT_ROLE_OPTIONS.map((option) => (
             <label key={option.value} className="flex items-center gap-2">
@@ -148,11 +177,11 @@ export function FileRequirementEditorForm({
       </fieldset>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={draft.required} onChange={(event) => update("required", event.target.checked)} />
-        Required file
+        Required (the sender is reminded until it arrives)
       </label>
       {draft.ownerRole === "supplier" && canEditLabel ? <AssignedSuppliersField draft={draft} suppliers={suppliers} update={update} /> : null}
       <label className="text-sm md:col-span-2">
-        PMCM notes (never shown to clients or suppliers)
+        Note for PMCM only (never shown to clients or suppliers)
         <textarea rows={2} maxLength={1000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} className={FIELD_CLASS} />
       </label>
       {error ? <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p> : null}
@@ -163,6 +192,7 @@ export function FileRequirementEditorForm({
         <button type="button" onClick={onCancel} disabled={busy} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">
           Cancel
         </button>
+        {onRemove ? <RemoveRequest busy={busy} onRemove={onRemove} /> : null}
       </div>
     </form>
   );

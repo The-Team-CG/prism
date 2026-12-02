@@ -55,6 +55,25 @@ describe('logistics close gate', () => {
     logisticsRecord = null;
   });
 
+  it('holds archiving until every required file PMCM asked for is approved, and lets a cancelled event go without them', async () => {
+    const permit = { id: 'freq_permit', eventId: 'evt_file', key: 'venue_permit', label: 'Venue permit', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'], required: true, dueAt: null, sourceWorkflow: 'custom', isCustom: true, notes: null, revision: 1, targetSupplierIds: [], announcedTo: [] };
+    const optional = { ...permit, id: 'freq_logo', key: 'logo', label: 'Logo', required: false };
+    const prisma = createPrisma();
+    prisma.opsFileRequirement.findMany.mockResolvedValue([permit, optional]);
+
+    const open = (await new FileRequirementsMatrixService(prisma as never).closeGates('evt_file')).gates.find((gate) => gate.key === 'requested_files');
+    expect(open).toMatchObject({ label: 'Requested files', passed: false, detail: 'Not approved yet: Venue permit' });
+
+    prisma.opsDocument.findMany.mockResolvedValue([{ id: 'doc_permit', eventId: 'evt_file', type: 'venue_permit', status: 'approved', validationStatus: 'accepted', uploadedAt: new Date() }] as never);
+    const approved = (await new FileRequirementsMatrixService(prisma as never).closeGates('evt_file')).gates.find((gate) => gate.key === 'requested_files');
+    expect(approved?.passed).toBe(true);
+
+    prisma.opsDocument.findMany.mockResolvedValue([]);
+    prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_file', floorPlanStatus: 'approved', status: 'cancelled' } as never);
+    const cancelled = (await new FileRequirementsMatrixService(prisma as never).closeGates('evt_file')).gates.find((gate) => gate.key === 'requested_files');
+    expect(cancelled?.passed).toBe(true);
+  });
+
   it('waives the after-event-day gates for a cancelled event but still requires billing and resolved issues', async () => {
     const prisma = createPrisma();
     prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_file', floorPlanStatus: 'approved', status: 'cancelled' } as never);
@@ -90,7 +109,7 @@ describe('FileRequirementsMatrixService', () => {
     expect(matrix.items.find((item) => item.key === 'supplier_reviews')?.visibleToRoles).toEqual(['pmcm-admin']);
     expect(closeGates.ready).toBe(false);
     expect(closeGates.missingKeys).toEqual(['logistics']);
-    expect(closeGates.gates.map(gate => gate.key)).toEqual(['documents', 'billing', 'logistics', 'issues', 'feedback']);
+    expect(closeGates.gates.map(gate => gate.key)).toEqual(['documents', 'billing', 'logistics', 'issues', 'feedback', 'requested_files']);
     expect(prisma.opsDocument.findMany).toHaveBeenCalledWith({ where: { eventId: 'evt_file' } });
   });
 

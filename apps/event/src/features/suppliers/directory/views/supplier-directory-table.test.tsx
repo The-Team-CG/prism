@@ -24,7 +24,7 @@ const directory = { items: [row], totalCount: 61, page: 0, pageSize: 25, hasNext
 const categories = [{ id: "category-1", name: "Production" }, { id: "category-2", name: "Catering" }] as never;
 
 const cards = (props: Partial<Parameters<typeof SupplierDirectoryCards>[0]> = {}) => (
-  <SupplierDirectoryCards directory={directory} categories={categories} query={query} searchDraft="" loading={false} error={null} view="all" onSearch={vi.fn()} onQueryChange={vi.fn()} onSelectSupplier={vi.fn()} onRefresh={vi.fn()} onRetry={vi.fn()} {...props} />
+  <SupplierDirectoryCards directory={directory} categories={categories} query={query} searchDraft="" loading={false} error={null} onSearch={vi.fn()} onQueryChange={vi.fn()} onRefresh={vi.fn()} onRetry={vi.fn()} {...props} />
 );
 
 describe("SupplierDirectoryCards", () => {
@@ -46,16 +46,13 @@ describe("SupplierDirectoryCards", () => {
     expect(screen.getByTestId("supplier-card").textContent).toContain("Next: Dec 5, 2026 · Founders gala");
   });
 
-  it("opens a supplier from its name and changes pages", () => {
-    const onSelectSupplier = vi.fn();
+  it("links each supplier to its own page and changes pages", () => {
     const onQueryChange = vi.fn();
-    render(cards({ onSelectSupplier, onQueryChange }));
+    render(cards({ onQueryChange }));
 
-    const supplierButton = screen.getByRole("button", { name: "Harborline Production" });
-    fireEvent.click(supplierButton);
+    expect(screen.getByRole("link", { name: "Harborline Production" }).getAttribute("href")).toBe("/dashboard/suppliers/supplier-1");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(onSelectSupplier).toHaveBeenCalledWith("supplier-1", supplierButton);
     expect(onQueryChange).toHaveBeenCalledWith({ page: 1 });
   });
 

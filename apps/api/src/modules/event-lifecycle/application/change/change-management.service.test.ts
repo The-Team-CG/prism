@@ -153,7 +153,7 @@ describe('ChangeManagementService Commercial ownership', () => {
     expect(prisma.opsAddendumImpact.createMany).not.toHaveBeenCalled();
     // The issuance audit entry is readable through client workspaces, so it records supplier quote counts, never quote lines or amounts.
     expect(auditWrite).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'Issued immutable addendum', metadata: expect.objectContaining({ comparison: { contract: [], quoteChangeCount: 1 }, commercialEffect: 'pending_countersignature' }) }),
+      expect.objectContaining({ action: 'Issued immutable addendum', metadata: expect.objectContaining({ comparison: { contract: [], quoteChangeCount: 1 }, commercialEffect: 'pending_client_signature' }) }),
       expect.anything(),
     );
     expect(JSON.stringify(auditWrite.mock.calls)).not.toContain('quote_1');
@@ -179,7 +179,7 @@ describe('ChangeManagementService Commercial ownership', () => {
     const input = issueAddendumSchema.parse({ title: 'Scope change', documentId: 'doc_addendum', contractSnapshot: [], quoteSnapshot: [], freezeExceptionId: 'freeze_ex_2' });
 
     await expect(service.issueAddendum('evt_addendum', input, { id: 'user_pmcm', role: OpsUserRole.PmcmAdmin, name: 'PMCM Admin', explicit: true } satisfies ResolvedEventOpsActor))
-      .rejects.toThrow('Addendum v1 is still pending countersignature');
+      .rejects.toThrow("Addendum v1 is still waiting for the client's signature");
     expect(prisma.opsEventFreezeException.updateMany).not.toHaveBeenCalled();
     expect(prisma.opsAddendum.create).not.toHaveBeenCalled();
   });

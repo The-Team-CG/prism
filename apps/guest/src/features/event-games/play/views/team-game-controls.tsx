@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PRISM_AUTH_INPUT_CLASS_NAME } from "@prism/ui/auth-shell";
 import { Button } from "@prism/ui/components/button";
 import { GameChoiceGrid, PrizeWheel } from "@prism/ui/event-games";
-import { GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
+import { GAME_INPUT, GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
 import { TypedAnswerForm } from "./puzzle-game-controls";
 
 export function FamilyFeudControls({ state, roundKey, canSubmit, busy, onSubmit }: GameControlProps) {
@@ -66,7 +65,7 @@ function SplitResponseForm({ canSubmit, busy, maxLength, onSend }: { canSubmit: 
   return (
     <form className="grid gap-3" onSubmit={submit}>
       <label className="grid gap-1.5 text-sm font-semibold">Your response
-        <textarea value={response} onChange={(event) => setResponse(event.target.value)} maxLength={maxLength} rows={3} autoComplete="off" className={`rounded-2xl bg-background px-4 py-3 text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`} disabled={!canSubmit || busy} />
+        <textarea value={response} onChange={(event) => setResponse(event.target.value)} maxLength={maxLength} rows={3} autoComplete="off" className={`py-3 ${GAME_INPUT}`} disabled={!canSubmit || busy} />
       </label>
       <p className="text-xs text-muted-foreground">Only the host sees your words unless they approve them for the room.</p>
       <Button type="submit" className="h-14 w-full rounded-2xl text-lg" disabled={!response.trim() || !canSubmit || busy}>{busy ? "Sending…" : "Submit response"}</Button>

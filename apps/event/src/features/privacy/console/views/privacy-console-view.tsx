@@ -62,11 +62,11 @@ export function PrivacyConsoleView() {
       ) : null}
       <TabsContent value="queue"><QueueTab vm={vm} /></TabsContent>
       <TabsContent value="log">
-        <section aria-label="Log a privacy request" className="max-w-2xl rounded-xl border border-border bg-card p-4 sm:p-5">
+        <section aria-label="Log a privacy request" className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <PrivacyLogRequestForm vm={vm} />
         </section>
       </TabsContent>
-      {vm.isPmcmAdmin ? <TabsContent value="holds"><div className="max-w-2xl"><PrivacyLegalHoldControls vm={vm} /></div></TabsContent> : null}
+      {vm.isPmcmAdmin ? <TabsContent value="holds"><PrivacyLegalHoldControls vm={vm} /></TabsContent> : null}
       {vm.isPmcmAdmin ? (
         <TabsContent value="retention">
           <section aria-label="Retention policies"><RetentionReviewPanel /></section>

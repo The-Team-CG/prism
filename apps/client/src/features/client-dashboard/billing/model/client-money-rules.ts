@@ -160,3 +160,35 @@ export function accountTotals(statements: PrismStatementOfAccount[]) {
     balance: available.reduce((sum, statement) => sum + statement.balance, 0),
   };
 }
+
+/** One event on the Payments page: what is paid, and the payment that needs the client next. */
+export type AccountRow = {
+  eventId: string;
+  eventName: string;
+  paid: number;
+  total: number;
+  /** The overdue amount (all overdue payments together), else the next payment; null when nothing is owed. */
+  next: { amount: number; dueDate: string; daysLate: number } | null;
+};
+
+/** Each event with a statement, the most overdue first, then by when the next payment is due, paid-up events last. */
+export function accountRows(statements: PrismStatementOfAccount[], todayKey: string): AccountRow[] {
+  const rows = statements.filter((statement) => statement.available && statement.milestones.length > 0).map((statement): AccountRow => {
+    const open = statement.milestones.filter((milestone) => owedNow(milestone) > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const overdue = open.filter((milestone) => (daysUntil(milestone.dueDate, todayKey) ?? 0) < 0);
+    const due = overdue.length > 0 ? overdue : open.slice(0, 1);
+    return {
+      eventId: statement.eventId,
+      eventName: statement.eventName,
+      paid: statement.milestones.reduce((sum, milestone) => sum + milestone.paid, 0),
+      total: statement.milestones.reduce((sum, milestone) => sum + milestone.amount, 0),
+      next: due.length > 0
+        ? { amount: due.reduce((sum, milestone) => sum + owedNow(milestone), 0), dueDate: due[0].dueDate, daysLate: Math.max(0, -(daysUntil(due[0].dueDate, todayKey) ?? 0)) }
+        : null,
+    };
+  });
+  return rows.sort((a, b) => {
+    if (!a.next || !b.next) return a.next ? -1 : b.next ? 1 : a.eventName.localeCompare(b.eventName);
+    return b.next.daysLate - a.next.daysLate || a.next.dueDate.localeCompare(b.next.dueDate);
+  });
+}

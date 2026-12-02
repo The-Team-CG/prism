@@ -46,7 +46,7 @@ describe("useSupplierWorkspaceViewModel", () => {
     // A supplier without a readiness board still gets the workspace.
     expect(result.current?.readinessBoard).toBeNull();
 
-    rerender(renderSection("quotations", result));
+    rerender(renderSection("requests", result));
     expect(result.current?.status).toBe("success");
     expect(result.current?.workspace).toEqual(workspace);
     expect(fetchWorkspace).toHaveBeenCalledTimes(1);

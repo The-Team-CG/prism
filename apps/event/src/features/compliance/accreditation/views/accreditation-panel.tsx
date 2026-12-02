@@ -38,7 +38,7 @@ export function AccreditationPanel({ eventId }: { eventId: string }) {
       {error ? <p role="alert" className="mt-2 text-destructive">{error}</p> : null}
       <ul className="mt-3 space-y-2">
         {items.map((item) => (
-          <li key={item.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 ${item.overdue ? "border-destructive/50" : "border-border"}`}>
+          <li key={item.id} className={`flex flex-wrap items-center justify-between gap-2 border-l-2 py-1 pl-3 ${item.overdue ? "border-destructive" : "border-border"}`}>
             <span><span className="font-semibold">{item.documentName}</span> · due {formatPortalDateTime(item.dueAt)}{item.overdue ? " · overdue" : ""}</span>
             <Select value={item.status} onValueChange={(status) => void setStatus(item.id, status as Status)}>
               <SelectTrigger aria-label={`Status of ${item.documentName}`} size="sm" className="min-w-36 bg-background text-xs">

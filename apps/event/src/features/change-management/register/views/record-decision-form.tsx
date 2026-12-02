@@ -112,7 +112,7 @@ export function RecordDecisionForm({
         {needsDate ? (
           <div className="block text-sm">
             <span className="text-muted-foreground">New event date</span>
-            <DatePicker aria-label="New event date" required value={newEventDate} onValueChange={setNewEventDate} className="mt-1 rounded-md border border-border bg-background px-3 py-2 text-sm" />
+            <DatePicker aria-label="New event date" required value={newEventDate} onValueChange={setNewEventDate} className="border-t border-border pt-2 mt-1 text-sm" />
           </div>
         ) : null}
 
@@ -131,7 +131,7 @@ export function RecordDecisionForm({
           </div>
         ) : null}
 
-        <fieldset className="space-y-3 rounded-lg border border-border p-3">
+        <fieldset className="border-t border-border pt-3 space-y-3">
           <legend className="px-1 text-sm font-semibold text-foreground">Impact review</legend>
           <p className="text-xs text-muted-foreground">Coordinator assignments on this event are released or kept when the decision is recorded. Check the coordinator desk first.</p>
           <div className="block text-sm">

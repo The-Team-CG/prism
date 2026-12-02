@@ -4,7 +4,7 @@ import {
 } from "../model/guest-dashboard-rules";
 import type { CheckInMode } from "../model/guest-dashboard-types";
 import { guestDashboardRepository } from "../data/guest-dashboard-repository";
-import { createGuestFeedbackSchema, parseContract, withdrawGuestFeedbackConsentSchema, type PrismGuestFeedbackReceipt, type PrismGuestSession } from "@prism/types";
+import { createGuestFeedbackSchema, parseContract, withdrawGuestFeedbackConsentSchema, type PrismGuestFeedbackReceipt, type PrismGuestProgramme, type PrismGuestSession } from "@prism/types";
 
 export function loadGuestDashboardSession(): PrismGuestSession | null {
   return guestDashboardRepository.readSession();
@@ -17,6 +17,11 @@ export async function refreshGuestEvent(
   const next = { ...session, ...event };
   guestDashboardRepository.saveSession(next);
   return next;
+}
+
+/** The event's published programme for the pass on the day. */
+export function loadGuestProgramme(session: PrismGuestSession): Promise<PrismGuestProgramme> {
+  return guestDashboardRepository.fetchProgramme(session);
 }
 
 export async function refreshGuestEventIfChanged(
@@ -41,7 +46,7 @@ export async function submitGuestCheckIn(input: {
   const payload = buildCheckInPayload(input);
   await guestDashboardRepository.checkIn(input.session, payload);
   // Remembered on this device, so the pass still says the request went after a reload.
-  let session: PrismGuestSession = { ...input.session, checkInSentAt: now.toISOString() };
+  let session: PrismGuestSession = { ...input.session, checkInSentAt: now.toISOString(), ...(payload.checkInMode === "name_search" ? { checkInName: payload.guestName } : {}) };
   guestDashboardRepository.saveSession(session);
   try {
     session = await refreshGuestEvent(session);

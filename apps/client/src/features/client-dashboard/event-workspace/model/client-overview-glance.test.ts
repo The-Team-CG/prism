@@ -1,23 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { gettingStartedSteps, ocularVisitLine, showGettingStarted, sinceLastVisitItems, stageReachedMessage, layoutSteps, paymentTotals } from "./client-overview-glance";
-
-const event = { clientPortalStatus: "unlocked" as const, proposalClientStatus: "pending" as const, status: "briefing", archived: false };
+import { clientJourney, ocularVisitLine, sinceLastVisitItems, stageReachedMessage, paymentTotals } from "./client-overview-glance";
 
 describe("client overview at a glance", () => {
-  it("checks off a new event's first steps and keeps the checklist until they are done, or the event day arrives", () => {
-    const payments = [{ dueDate: "2026-12-20", status: "pending" }, { dueDate: "2026-11-20", status: "paid" }];
-    const steps = gettingStartedSteps({ event, hasBriefing: true, hasLayoutIdeas: false, payments });
-    expect(steps.map((step) => [step.label, step.done])).toEqual([
-      ["Tell us about your event", true],
-      ["Approve the proposal", false],
-      ["Sign the conforme", true],
-      ["Share your layout ideas", false],
-      // The downpayment is the earliest milestone, whatever order they arrive in.
-      ["Pay the downpayment", true],
+  it("walks the client's seven steps: finished ones with when, the current one with what is left, then the event day", () => {
+    const planning = { status: "planning", archived: false, clientPortalStatus: "unlocked" as const, proposalClientStatus: "approved" as const, eventDate: "2026-12-11" };
+    const steps = clientJourney({ event: planning, hasBriefing: true, briefingAt: "2026-09-14T02:00:00.000Z", proposalAt: "2026-10-02", conformeAt: "2026-10-12", leftForYou: 2 });
+    expect(steps.map((step) => [step.label, step.state, step.note])).toEqual([
+      ["Request", "done", undefined],
+      ["Briefing", "done", "Sep 14"],
+      ["Proposal", "done", "Approved Oct 2"],
+      ["Conforme", "done", "Signed Oct 12"],
+      ["Planning", "current", "2 left for you"],
+      ["Event day", "next", "Dec 11"],
+      ["After", "next", "Feedback"],
     ]);
-    expect(showGettingStarted(event, steps)).toBe(true);
-    expect(showGettingStarted({ ...event, status: "event_day" }, steps)).toBe(false);
-    expect(showGettingStarted(event, steps.map((step) => ({ ...step, done: true })))).toBe(false);
+    // Before the proposal is approved, the briefing comes first until the client sends it.
+    const early = { ...planning, status: "briefing", clientPortalStatus: "limited" as const, proposalClientStatus: "pending" as const };
+    expect(clientJourney({ event: early, hasBriefing: false, proposalAt: null, conformeAt: null, leftForYou: 1 }).find((step) => step.state === "current")?.id).toBe("briefing");
+    expect(clientJourney({ event: early, hasBriefing: true, briefingAt: "2026-11-22", proposalAt: null, conformeAt: null, leftForYou: 0 }).find((step) => step.state === "current")).toMatchObject({ id: "proposal", note: "Nothing waiting on you" });
+  });
+
+  it("fills the current step's bar as far as it has got: planning items done, or half once the proposal waits on the client", () => {
+    const planning = { status: "planning", archived: false, clientPortalStatus: "unlocked" as const, proposalClientStatus: "approved" as const, eventDate: "2026-12-11" };
+    const current = (steps: ReturnType<typeof clientJourney>) => steps.find((step) => step.state === "current");
+    expect(current(clientJourney({ event: planning, hasBriefing: true, proposalAt: null, conformeAt: null, leftForYou: 1, planning: { done: 2, total: 3 } }))?.progress).toBeCloseTo(2 / 3);
+    const reviewing = { ...planning, status: "briefing", clientPortalStatus: "limited" as const, proposalClientStatus: "pending" as const };
+    expect(current(clientJourney({ event: reviewing, hasBriefing: true, proposalAt: null, conformeAt: null, leftForYou: 1, proposalWaiting: true }))).toMatchObject({ id: "proposal", progress: 0.5 });
+    expect(current(clientJourney({ event: reviewing, hasBriefing: true, proposalAt: null, conformeAt: null, leftForYou: 0 }))?.progress).toBeUndefined();
   });
 
   it("says what is new since the last visit, leaving out zeros and counts still loading", () => {
@@ -47,13 +56,6 @@ describe("client overview at a glance", () => {
     expect(paymentTotals([])).toEqual({ billed: 0, paid: 0 });
   });
 
-  it("walks the floor plan from the client's ideas to PMCM's approved layout", () => {
-    const done = (steps: ReturnType<typeof layoutSteps>) => steps.filter((step) => step.done).map((step) => step.id);
-    expect(done(layoutSteps({ preferenceDraftCount: 0 }))).toEqual([]);
-    expect(done(layoutSteps({ preferenceDraftCount: 2 }))).toEqual(["ideas"]);
-    expect(done(layoutSteps({ preferenceDraftCount: 0, officialStatus: "draft" }))).toEqual(["ideas", "official"]);
-    expect(done(layoutSteps({ preferenceDraftCount: 1, officialStatus: "approved" }))).toEqual(["ideas", "official", "approved"]);
-  });
 
   it("announces a stage only when the event has moved on since the client last looked", () => {
     expect(stageReachedMessage("briefing_proposal", "planning")).toBe("Your event moved to Pre-planning");

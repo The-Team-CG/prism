@@ -5,7 +5,8 @@ import { AUDIT_WRITER, type AuditWriter, type ResolvedEventOpsActor, writeAudit 
 import { AuditActionType, AuditCategory } from '@prism/kernel/event-core';
 import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/contexts/read-models/commercial-facts-reader';
 import type { AcknowledgeSupplierGapInput, PrismSupplierGap, RequestSupplierQuotesInput } from '@prism/types';
-
+
+import { countNoun } from '@prism/kernel/shared';
 /** FR-63: PMCM sees supplier gaps per requested category and can acknowledge the risk so the event may proceed. */
 @Injectable()
 export class SupplierGapService {
@@ -29,7 +30,7 @@ export class SupplierGapService {
     if (tier2 === 0) return;
     const gap = (await this.facts.listSupplierGaps(eventId, undefined, [input.categoryId])).find((item) => item.categoryId === input.categoryId);
     if (gap && !gap.tier2EscalationAllowed) {
-      throw new BadRequestException(`${gap.tier1Capable} Tier 1 supplier(s) can serve this event; give an override reason to request Tier 2`);
+      throw new BadRequestException(`${countNoun(gap.tier1Capable, 'Tier 1 supplier')} can serve this event; give an override reason to request Tier 2`);
     }
   }
 

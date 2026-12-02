@@ -15,7 +15,7 @@ export function VenueConfirmationsPanel({ eventId }: { eventId: string }) {
       {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
       <ul className="mt-3 space-y-3">
         {vm.tasks.map((task) => (
-          <li key={task.id} className="rounded-md border border-border p-3 text-sm">
+          <li key={task.id} className="border-t border-border pt-3 text-sm">
             <p className="font-semibold">{task.newEventDate ? `New date ${task.newEventDate}` : "New date to be confirmed"} · {STATUS[task.status] ?? task.status}</p>
             {task.status === "open" ? (
               <div className="mt-2 flex flex-wrap items-end gap-2">

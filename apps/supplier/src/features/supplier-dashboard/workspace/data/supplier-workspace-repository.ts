@@ -7,7 +7,7 @@ import {
   type SubmitSupplierQuoteInput,
   type SupplierWithdrawalInput,
 } from "@prism/types";
-import { prismApi } from "@/lib/prism-api";
+import { prismApi, supplierRoutesApi } from "@/lib/prism-api";
 import type { PrismSupplierReadinessBoard, SupplierWorkspace } from "../model/supplier-workspace-types";
 
 const SESSION_KEY = PRISM_SESSION_STORAGE_KEYS.supplier;
@@ -40,12 +40,12 @@ export const supplierWorkspaceRepository = {
     return prismApi.fileRequirements(eventId, session);
   },
 
-  submitQuote(token: string, input: SubmitSupplierQuoteInput) {
-    return prismApi.submitQuote(token, input);
+  submitQuote(requestId: string, input: SubmitSupplierQuoteInput) {
+    return supplierRoutesApi.quoteRequests.submitQuote({ params: { requestId }, body: input });
   },
 
-  reviseQuote(token: string, input: SubmitSupplierQuoteInput) {
-    return prismApi.reviseQuote(token, input);
+  reviseQuote(requestId: string, input: SubmitSupplierQuoteInput) {
+    return supplierRoutesApi.quoteRequests.reviseQuote({ params: { requestId }, body: input });
   },
 
   confirmAssignment(session: PrismAuthenticatedSession, requestId: string) {

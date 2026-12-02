@@ -51,7 +51,7 @@ export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-border p-3 text-xs">
+    <div className="space-y-2 py-3 text-xs">
       <label className="flex items-center gap-2 font-semibold text-foreground">
         <input type="checkbox" checked={bidding} disabled={busy} onChange={(event) => { setBidding(event.target.checked); if (!event.target.checked) void save(false); }} />
         Bidding path (pitch against other agencies)

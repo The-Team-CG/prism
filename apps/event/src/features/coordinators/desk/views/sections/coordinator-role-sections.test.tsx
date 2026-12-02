@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoordinatorAttendanceControl, CoordinatorRoleData, CoordinatorTaskSheet, type CoordinatorAttendanceFormModel, type CoordinatorTaskFormModel } from "./coordinator-role-sections";
-import { canCheckSuppliers, CoordinatorClearanceLog, CoordinatorDoorAttendance, CoordinatorSupplierChecks, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
+import { canCheckSuppliers, CoordinatorClearanceLog, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
+import { CoordinatorSuppliersOnSite } from "./coordinator-now-page";
 import { COORDINATOR_ATTENDANCE_CHOICES } from "../../model/coordinators-desk-rules";
 import { chooseSelectOption, openSelect } from "../../../../../test-utils/radix-select";
 
@@ -41,14 +42,14 @@ function roleView(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function renderRoleData(view: Record<string, unknown>, actions: { operator?: Record<string, unknown>; taskTitle?: string; taskBlockedReason?: string } = {}, section: "tasks" | "issues" = "tasks") {
+function renderRoleData(view: Record<string, unknown>, actions: { operator?: Record<string, unknown>; taskTitle?: string; taskBlockedReason?: string } = {}) {
   const models = {
     taskForm: { blockedReason: actions.taskBlockedReason ?? null, title: actions.taskTitle ?? "", setTitle: vi.fn(), role: "Floor Director", setRole: vi.fn(), priority: "normal", setPriority: vi.fn(), notes: "", setNotes: vi.fn(), dueAt: "", setDueAt: vi.fn(), assignToMe: false, setAssignToMe: vi.fn(), roleOptions: ["Floor Director"], routesAway: false, busy: false, error: null, submit: vi.fn(async () => true) },
     reassignment: { busy: false, error: null, request: vi.fn() },
     taskActions: { busy: false, error: null, updateStatus: vi.fn(), blockTask: vi.fn(), unblockTask: vi.fn() },
     operatorActions: { busy: false, error: null, supplierBusy: false, supplierError: null, updateAttendance: vi.fn(), verifySupplier: vi.fn(), reportSupplierStatus: vi.fn(), ...actions.operator },
   };
-  const props = { section, roleViewLoading: false, roleViewError: null, roleView: view, registrationRole: false, ...models };
+  const props = { roleViewLoading: false, roleViewError: null, roleView: view, ...models };
   render(<CoordinatorRoleData {...(props as unknown as ComponentProps<typeof CoordinatorRoleData>)} />);
   return models;
 }
@@ -56,12 +57,12 @@ function renderRoleData(view: Record<string, unknown>, actions: { operator?: Rec
 /** Supplier check-ins as Now shows them to the operator and the ingress and egress coordinators. */
 function renderSupplierChecks(view: Record<string, unknown>, operator: Record<string, unknown> = {}) {
   const actions = { busy: false, error: null, supplierBusy: false, supplierError: null, updateAttendance: vi.fn(), verifySupplier: vi.fn(), reportSupplierStatus: vi.fn(), ...operator };
-  render(<CoordinatorSupplierChecks roleView={view as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
+  render(<CoordinatorSuppliersOnSite roleView={view as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
   return { operatorActions: actions };
 }
 
-// Sam's attendance row reads "Sam Cruz · Stage Director · present"; the reassignment picker lists "Sam Cruz · Stage Director" too.
-const samRow = () => screen.getByText(/Sam Cruz · Stage Director · present/).closest("div.rounded-lg") as HTMLElement;
+const openTab = (name: string) => fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${name}`) }));
+const samSwitch = () => within(screen.getByRole("group", { name: "Sam Cruz's attendance" }));
 
 describe("coordinator role queue", () => {
   it("offers Start only on tasks this coordinator is allowed to update", () => {
@@ -79,10 +80,11 @@ describe("coordinator role queue", () => {
     expect(models.taskActions.updateStatus).toHaveBeenCalledWith("own", "in_progress");
   });
 
-  it("moves an in-progress task to done and lets a finished one be reopened", () => {
+  it("moves an in-progress task to done and lets a finished one be reopened from Done", () => {
     const models = renderRoleData(roleView({ tasks: [task({ id: "running", title: "Doors", status: "in_progress" }), task({ id: "finished", title: "Load-in", status: "done" })] }));
 
     fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
+    openTab("Done");
     fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
 
     expect(models.taskActions.updateStatus).toHaveBeenNthCalledWith(1, "running", "done");
@@ -98,57 +100,55 @@ describe("Event Day System Operator controls", () => {
     ...overrides,
   });
 
-  it("marks attendance only for coordinators still working the event", () => {
+  it("marks attendance only for coordinators still working the event, on the Team tab", () => {
     renderRoleData(operatorView());
+    openTab("Team");
 
-    expect(samRow()).toBeTruthy();
+    expect(screen.getByText("Sam Cruz")).toBeTruthy();
     expect(screen.queryByText(/Riley Tan/)).toBeNull();
     expect(screen.queryByText(/Ana Reyes/)).toBeNull();
-    expect(within(samRow()).getByRole("button", { name: "Present" }).hasAttribute("disabled")).toBe(true);
+    expect(samSwitch().getByRole("button", { name: "Present" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("records late arrivals straight away but asks before recording an absence", () => {
     const models = renderRoleData(operatorView());
-    const row = within(samRow());
+    openTab("Team");
 
-    fireEvent.click(row.getByRole("button", { name: "Late arrival" }));
+    fireEvent.click(samSwitch().getByRole("button", { name: "Late arrival" }));
     expect(models.operatorActions.updateAttendance).toHaveBeenCalledWith("asg_sam", "late");
 
-    fireEvent.click(row.getByRole("button", { name: "Absent" }));
+    fireEvent.click(samSwitch().getByRole("button", { name: "Absent" }));
     expect(models.operatorActions.updateAttendance).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/Mark Sam Cruz absent\?/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "Confirm absent" }));
+    const confirm = within(screen.getByRole("dialog", { name: "Mark Sam Cruz absent?" }));
+    fireEvent.click(confirm.getByRole("button", { name: "Mark absent" }));
     expect(models.operatorActions.updateAttendance).toHaveBeenLastCalledWith("asg_sam", "absent");
-    expect(screen.queryByText(/Mark Sam Cruz absent\?/)).toBeNull();
   });
 
   it("drops the absence prompt without recording anything when the operator keeps the status", () => {
     const models = renderRoleData(operatorView());
+    openTab("Team");
 
-    fireEvent.click(within(samRow()).getByRole("button", { name: "Absent" }));
+    fireEvent.click(samSwitch().getByRole("button", { name: "Absent" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep as is" }));
 
     expect(models.operatorActions.updateAttendance).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Mark Sam Cruz absent\?/)).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("requests a reassignment from the event roster without any browser prompt", () => {
-    const prompt = vi.spyOn(window, "prompt");
+  it("asks PMCM to reassign a task from its menu, picking from the event roster", () => {
     const models = renderRoleData(operatorView());
 
-    chooseSelectOption(screen.getByLabelText("Task to reassign"), "Stage cue check");
+    openSelect(screen.getByRole("button", { name: "More for Stage cue check" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reassign" }));
     chooseSelectOption(screen.getByLabelText("New owner role"), "Stage Director");
     openSelect(screen.getByLabelText("New owner coordinator"));
     const owners = within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
-    expect(owners).toEqual(["Any coordinator in this role", "Sam Cruz · Stage Director"]);
+    expect(owners).toEqual(["Anyone in this role", "Sam Cruz · Stage Director"]);
     fireEvent.click(screen.getByRole("option", { name: "Sam Cruz · Stage Director" }));
     fireEvent.change(screen.getByLabelText("Reassignment reason"), { target: { value: "Marco is on the floor" } });
-    fireEvent.click(screen.getByRole("button", { name: "Request reassignment" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask PMCM" }));
 
     expect(models.reassignment.request).toHaveBeenCalledWith("cue", { toOwnerRole: "Stage Director", toOwnerName: "Sam Cruz", reason: "Marco is on the floor" });
-    expect(prompt).not.toHaveBeenCalled();
-    prompt.mockRestore();
   });
 
   it("can check supplier setup even when the operator is not on ingress", () => {
@@ -172,36 +172,49 @@ describe("supplier setup checks", () => {
     ...overrides,
   });
 
-  it("lists only confirmed suppliers to an egress coordinator and passes their note with a dispute", () => {
+  const writeNote = (text: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Note for PMCM" }));
+    fireEvent.change(screen.getByLabelText("Goes with your next update"), { target: { value: text } });
+  };
+
+  it("lists only confirmed suppliers to an egress coordinator and passes their note with a dispute from the row's menu", () => {
     const models = renderSupplierChecks(ingressView());
 
     expect(screen.getByText(/Harvest Table/)).toBeTruthy();
     expect(screen.queryByText(/Pending Florals/)).toBeNull();
     expect(screen.queryByText(/Withdrawn Sound/)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Note for PMCM (optional)"), { target: { value: "Generator not running" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dispute" }));
+    writeNote("Generator not running");
+    openSelect(screen.getByRole("button", { name: "More for Harvest Table" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Dispute setup" }));
 
     expect(models.operatorActions.verifySupplier).toHaveBeenCalledWith("req_ok", "disputed", "Generator not running");
-    expect((screen.getByLabelText("Note for PMCM (optional)") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByLabelText("Goes with your next update")).toBeNull();
   });
 
-  it("offers each confirmed supplier only its next on-site step and passes the note with it", () => {
+  it("gives each supplier one next step, leads a ready setup with Verify, and folds suppliers that need nothing", () => {
     const models = renderSupplierChecks(ingressView({
       supplierStatuses: [
         supplier({ id: "req_new", supplierName: "Harvest Table", eventDayStatus: "not_started" }),
         supplier({ id: "req_set", supplierName: "Sound Co", eventDayStatus: "set_up_ready" }),
+        supplier({ id: "req_ok", supplierName: "Lenshouse", eventDayStatus: "set_up_ready", verificationStatus: "verified" }),
         supplier({ id: "req_done", supplierName: "Florals", eventDayStatus: "done_leaving" }),
-        supplier({ id: "req_unready", supplierName: "Lights", eventDayStatus: "not_started", readinessStatus: "pending" }),
       ],
     }));
 
-    expect(screen.getAllByRole("button", { name: /^Mark / }).map((button) => button.textContent)).toEqual(["Mark arrived", "Mark done and leaving"]);
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Harvest Table.*Not here yet.*Mark arrived/),
+      expect.stringMatching(/^Sound Co.*Set up, not verified.*Verify setup/),
+      "Show 2 more · Lenshouse, Florals",
+    ]);
 
-    fireEvent.change(screen.getByLabelText("Note for PMCM (optional)"), { target: { value: "Truck at dock 2" } });
+    writeNote("Truck at dock 2");
     fireEvent.click(screen.getByRole("button", { name: "Mark arrived" }));
-
     expect(models.operatorActions.reportSupplierStatus).toHaveBeenCalledWith("req_new", "arrived", "Truck at dock 2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Verify setup" }));
+    expect(models.operatorActions.verifySupplier).toHaveBeenCalledWith("req_set", "verified", undefined);
   });
 
   it("shows a failed check to a coordinator who is not the operator", () => {
@@ -274,52 +287,56 @@ describe("coordinator self-attendance window", () => {
 const issue = (overrides: Record<string, unknown>) => ({ id: "iss", eventId: "evt_1", title: "Issue", description: "", severity: "high", status: "open", affectedArea: "", ownerRole: "", ownerName: "", resolution: "", openedBy: "", createdAt: "", updatedAt: "", ...overrides });
 
 describe("coordinator queues", () => {
-  it("lists open issues most serious first and keeps resolved ones apart", () => {
+  it("keeps the coordinator's own issues on Mine and the rest of the event's on Team, where one in their role can be taken (UAT 10.3)", async () => {
+    const takeIssue = vi.fn(async () => undefined);
     renderRoleData(roleView({
-      guestAttendanceCount: 3,
       urgentIssues: [
-        issue({ id: "low", title: "Spare chairs", severity: "low" }),
-        issue({ id: "fixed", title: "Mic feedback", status: "resolved", resolution: "Swapped the receiver" }),
-        issue({ id: "crit", title: "Generator down", severity: "critical", affectedArea: "Main Hall" }),
+        issue({ id: "mine", title: "Aisle blocked", ownerRole: "Floor Director" }),
+        issue({ id: "stage", title: "Mic feedback", ownerRole: "Stage Director", ownerName: "Sam Cruz" }),
       ],
-    }), {}, "issues");
+    }), { operator: { takeIssue } });
+    expect(screen.getByText("Aisle blocked")).toBeTruthy();
+    expect(screen.queryByText("Mic feedback")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "I'm handling this" }));
+    await waitFor(() => expect(takeIssue).toHaveBeenCalledWith("mine"));
 
-    const open = within(screen.getByRole("region", { name: /Open issues/ }));
-    const titles = open.getAllByRole("listitem").map((item) => item.textContent ?? "");
-    expect(titles[0]).toContain("Generator down");
-    expect(titles[1]).toContain("Spare chairs");
-    expect(open.queryByText("Mic feedback")).toBeNull();
-    expect(within(screen.getByRole("region", { name: /Resolved/ })).getByText("Swapped the receiver")).toBeTruthy();
-    expect(screen.getByText("Guest names are hidden for your role.")).toBeTruthy();
+    openTab("Team");
+    const team = within(screen.getByRole("region", { name: /Other issues on the event/ }));
+    expect(team.getByText("Mic feedback")).toBeTruthy();
+    expect(team.queryByRole("button", { name: "I'm handling this" })).toBeNull();
   });
 
-  it("lets only the event day operator resolve an issue, and only with a note (UAT 10.3)", async () => {
-    const issues = [issue({ id: "crit", title: "Generator down", severity: "critical" })];
-    renderRoleData(roleView({ urgentIssues: issues }), {}, "issues");
-    expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Escalate to PMCM" })).toBeNull();
-    expect(screen.getByText(/You report issues and can take one in your role; the event day operator resolves or escalates them/)).toBeTruthy();
-    cleanup();
-
+  it("lets only the event day operator resolve an issue, and only with a note, or escalate it to PMCM (UAT 10.3)", async () => {
     const resolveIssue = vi.fn(async () => undefined);
     const escalateIssue = vi.fn(async () => undefined);
-    renderRoleData(roleView({ urgentIssues: issues, isDesignatedOperator: true }), { operator: { resolveIssue, escalateIssue } }, "issues");
-    fireEvent.click(screen.getByRole("button", { name: "Mark resolved" }));
+    renderRoleData(roleView({ isDesignatedOperator: true, urgentIssues: [issue({ id: "crit", title: "Generator down", severity: "critical" })] }), { operator: { resolveIssue, escalateIssue } });
+    fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
     const resolve = screen.getByRole("button", { name: "Resolve issue" }) as HTMLButtonElement;
     expect(resolve.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Resolution note"), { target: { value: "Backup generator running" } });
     fireEvent.click(resolve);
     await waitFor(() => expect(resolveIssue).toHaveBeenCalledWith("crit", "Backup generator running"));
-    fireEvent.click(screen.getByRole("button", { name: "Escalate to PMCM" }));
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "More for Generator down" }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Escalate to PMCM" }));
     expect(escalateIssue).toHaveBeenCalledWith("crit", "critical", "Generator down");
   });
 
-  it("lets the ingress and egress staff log an asset return with who it belongs to, and lists what was logged (UAT 10.4)", async () => {
+  it("gives the ingress and egress staff the door roster and the clearance log on Team", () => {
+    renderRoleData(roleView({ role: "Ingress and Egress Assistant", canMarkDelegatedAttendance: true, clearanceLogs: [], coordinatorAssignments: [me, { ...sam, attendanceMarkedBy: "Ina Dizon" }] }));
+    openTab("Team");
+    expect(screen.getByText("Sam Cruz")).toBeTruthy();
+    expect(screen.getByText(/marked by Ina Dizon/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log it" })).toBeTruthy();
+  });
+
+  it("logs an asset return with who it belongs to, and lists what was logged (UAT 10.4)", async () => {
     const logClearance = vi.fn(async () => true);
-    const actions = { busy: false, error: null, supplierBusy: false, supplierError: null, updateAttendance: vi.fn(), verifySupplier: vi.fn(), reportSupplierStatus: vi.fn(), resolveIssue: vi.fn(), escalateIssue: vi.fn(), logClearance };
+    const actions = { busy: false, error: null, logClearance };
     const logs = [{ id: "c1", eventId: "evt_1", kind: "venue_clearance", item: "Main Hall", belongsTo: "", status: "cleared", notes: "", handledBy: "Ina Dizon", handledByRole: "Ingress and Egress Assistant", createdAt: "2026-10-01T14:00:00.000Z" }];
     render(<CoordinatorClearanceLog roleView={roleView({ role: "Ingress and Egress Assistant", clearanceLogs: logs }) as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
-    expect(screen.getByText(/Ina Dizon \(Ingress and Egress Assistant\)/)).toBeTruthy();
+    expect(screen.getByText(/Ina Dizon/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Item"), { target: { value: "Raffle prizes" } });
     fireEvent.change(screen.getByLabelText("Belongs to"), { target: { value: "Client" } });
     fireEvent.click(screen.getByRole("button", { name: "Damaged" }));
@@ -331,36 +348,29 @@ describe("coordinator queues", () => {
     expect(screen.getByRole("button", { name: "Needs follow-up" })).toBeTruthy();
   });
 
-  it("shows the door attendance roster to the ingress and egress staff but not to the operator, who has it in operator controls", () => {
-    const actions = { busy: false, error: null, updateAttendance: vi.fn() } as unknown as CoordinatorOperatorActionsModel;
-    const ingress = roleView({ role: "Ingress and Egress Assistant", canMarkDelegatedAttendance: true, coordinatorAssignments: [me, { ...sam, attendanceStatus: "present", attendanceMarkedBy: "Marco Santos" }] });
-    render(<CoordinatorDoorAttendance roleView={ingress as never} operatorActions={actions} />);
-    expect(screen.getByText("Coordinators arriving")).toBeTruthy();
-    expect(screen.getByText(/by Marco Santos/)).toBeTruthy();
-    cleanup();
-    render(<CoordinatorDoorAttendance roleView={{ ...ingress, isDesignatedOperator: true } as never} operatorActions={actions} />);
-    expect(screen.queryByText("Coordinators arriving")).toBeNull();
-  });
-
-  it("lists every issue, and offers to take only an open one in the coordinator's own role (UAT 10.3)", async () => {
-    const takeIssue = vi.fn(async () => undefined);
+  it("lists open issues most serious first above the tasks, and keeps resolved ones under Done", () => {
     renderRoleData(roleView({
+      tasks: [task({ id: "todo", title: "Aisle sweep" })],
       urgentIssues: [
-        issue({ id: "mine", title: "Aisle blocked", ownerRole: "Floor Director", ownerName: "" }),
-        issue({ id: "stage", title: "Mic feedback", ownerRole: "Stage Director", ownerName: "Sam Cruz" }),
-        issue({ id: "taken", title: "Spill at table 4", ownerRole: "Floor Director", ownerName: "Marco Santos" }),
+        issue({ id: "low", title: "Spare chairs", severity: "low", ownerRole: "Floor Director" }),
+        issue({ id: "fixed", title: "Mic feedback", status: "resolved", resolution: "Swapped the receiver", ownerRole: "Floor Director" }),
+        issue({ id: "crit", title: "Generator down", severity: "critical", affectedArea: "Main Hall", openedBy: "Marco Santos" }),
       ],
-    }), { operator: { takeIssue } }, "issues");
-    expect(screen.getByText("Mic feedback")).toBeTruthy();
-    const takes = screen.getAllByRole("button", { name: "I'm handling this" });
-    expect(takes).toHaveLength(1);
-    fireEvent.click(takes[0]);
-    await waitFor(() => expect(takeIssue).toHaveBeenCalledWith("mine"));
-    expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
+    }));
+
+    const headings = screen.getAllByRole("heading").map((heading) => heading.textContent);
+    expect(headings).toEqual(["Issues2", "Tasks1"]);
+    const issues = within(screen.getByRole("region", { name: /^Issues/ })).getAllByRole("listitem").map((item) => item.textContent ?? "");
+    expect(issues[0]).toContain("Generator down");
+    expect(issues[1]).toContain("Spare chairs");
+    expect(screen.queryByText("Mic feedback")).toBeNull();
+
+    openTab("Done");
+    expect(within(screen.getByRole("region", { name: /Resolved issues/ })).getByText("Swapped the receiver")).toBeTruthy();
   });
 
-  it("groups tasks by where they stand, blocked first", () => {
-    renderRoleData(roleView({
+  it("orders tasks blocked, started, then to do, fills only the first step, and blocks from the menu", () => {
+    const models = renderRoleData(roleView({
       tasks: [
         task({ id: "todo", title: "Aisle sweep" }),
         task({ id: "stuck", title: "Stage power", status: "blocked", blockedReason: "Waiting on the venue" }),
@@ -368,10 +378,15 @@ describe("coordinator queues", () => {
       ],
     }));
 
-    const groups = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")).filter(Boolean);
-    expect(groups.slice(0, 3)).toEqual(["Blocked", "In progress", "To do"]);
+    const rows = within(screen.getByRole("region", { name: /^Tasks/ })).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getAllByRole("button")[0].textContent)).toEqual(["Unblock", "Mark done", "Start"]);
     expect(screen.getByText("Waiting on the venue")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Unblock" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unblock" }).dataset.variant).toBe("outline");
+
+    openSelect(screen.getByRole("button", { name: "More for Aisle sweep" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Blocked…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Waiting on venue" }));
+    expect(models.taskActions.blockTask).toHaveBeenCalledWith("todo", "Waiting on venue");
   });
 
   it("tells a coordinator who cannot log tasks why", () => {
@@ -383,7 +398,7 @@ describe("coordinator queues", () => {
   it("says when nothing is assigned", () => {
     renderRoleData(roleView({ tasks: [] }));
 
-    expect(screen.getByText(/No tasks assigned to you yet/)).toBeTruthy();
+    expect(screen.getByText(/Nothing open for you/)).toBeTruthy();
   });
 
   it("closes the Log a task panel once the task is saved", async () => {
@@ -397,4 +412,5 @@ describe("coordinator queues", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });
+
 

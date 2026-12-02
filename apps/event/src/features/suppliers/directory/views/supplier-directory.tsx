@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { ChevronDown, Plus, Users } from "lucide-react";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
@@ -13,7 +13,6 @@ import { SupplierApplicationsInboxView, supplierApplicationsInbox } from "@/feat
 import { pmcmSupplierNextBookings } from "@/features/pmcm-overview";
 import { useSupplierDirectoryViewModel } from "../view-models/use-supplier-directory-view-model";
 import type { SupplierActionResult } from "../use-cases/save-supplier-action";
-import { SupplierDetailDrawer } from "./supplier-detail-drawer";
 import { SupplierDirectoryCards } from "./supplier-directory-table";
 import styles from "./supplier-workspace.module.css";
 
@@ -23,34 +22,12 @@ function useSupplierNextBookings() {
   return useMemo(() => (upcoming ? new Map(upcoming.map((booking) => [booking.supplierId, booking] as const)) : undefined), [upcoming]);
 }
 
-export function SupplierDirectory({
-  view,
-  session,
-  onOpenEvent,
-}: {
-  view: string;
-  session: EventSession | null;
-  onOpenEvent: (eventId: string) => void;
-}) {
-  const directory = useSupplierDirectoryViewModel({ view, session });
+export function SupplierDirectory({ session }: { session: EventSession | null }) {
+  const directory = useSupplierDirectoryViewModel({ session });
   const nextBookings = useSupplierNextBookings();
   const [applicationsOpen, setApplicationsOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState<CreateSupplierInput>({ categoryId: "", name: "", tier: "pending_first_event" });
-  const returnFocusRef = useRef<HTMLButtonElement | null>(null);
-  const previousSupplierId = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (previousSupplierId.current && !directory.selectedSupplierId) {
-      window.setTimeout(() => {
-        const opener = returnFocusRef.current;
-        if (opener?.isConnected) opener.focus();
-        else document.getElementById("supplier-directory-heading")?.focus();
-      }, 0);
-    }
-    previousSupplierId.current = directory.selectedSupplierId;
-  }, [directory.selectedSupplierId]);
-
   useEffect(() => {
     if (!createForm.categoryId && directory.categories[0]?.id) setCreateForm((form) => ({ ...form, categoryId: directory.categories[0].id }));
   }, [createForm.categoryId, directory.categories]);
@@ -77,7 +54,7 @@ export function SupplierDirectory({
         onToggleApplications={() => setApplicationsOpen((open) => !open)}
         onToggleCreate={() => setCreateOpen((open) => !open)}
       />
-      {directory.actionResult?.saved && directory.actionResult.refreshFailed && !directory.selectedSupplierId ? <SavedRefreshWarning onRetry={() => { void directory.refresh().catch(() => undefined); }} /> : null}
+      {directory.actionResult?.saved && directory.actionResult.refreshFailed ? <SavedRefreshWarning onRetry={() => { void directory.refresh().catch(() => undefined); }} /> : null}
       {createOpen ? <SupplierCreateForm form={createForm} categories={directory.categories} actionSaving={directory.actionSaving} actionResult={directory.actionResult} onChange={(patch) => setCreateForm((current) => ({ ...current, ...patch }))} onSubmit={(event) => void createSupplier(event)} /> : null}
       {applicationsOpen ? <SupplierApplicationsPanel /> : null}
       {directory.categoriesError ? <SupplierCategoryNotice message={directory.categoriesError} loaded={directory.categoriesLoaded} /> : null}
@@ -89,51 +66,13 @@ export function SupplierDirectory({
         searchDraft={directory.searchDraft}
         loading={directory.directoryLoading}
         error={directory.directoryError}
-        view={directory.view}
-        selectedSupplierId={directory.selectedSupplierId}
         nextBookings={nextBookings}
         onSearch={directory.setSearchDraft}
         onQueryChange={directory.updateQuery}
-        onSelectSupplier={(supplierId, trigger) => {
-          returnFocusRef.current = trigger;
-          directory.openSupplier(supplierId);
-        }}
         onRefresh={() => { void directory.refresh().catch(() => undefined); }}
         onRetry={() => { void directory.refresh().catch(() => undefined); }}
       />
 
-      {directory.selectedSupplierId ? (
-        <SupplierDetailDrawer
-          key={`${session?.id ?? ""}:${directory.selectedSupplierId}`}
-          supplierId={directory.selectedSupplierId}
-          profile={directory.profile}
-          profileLoading={directory.profileLoading}
-          profileError={directory.profileError}
-          categories={directory.categories}
-          engagements={directory.engagements}
-          engagementsLoading={directory.engagementsLoading}
-          engagementsError={directory.engagementsError}
-          reviews={directory.reviews}
-          reviewsLoading={directory.reviewsLoading}
-          certifications={directory.certifications}
-          certificationsLoading={directory.certificationsLoading}
-          records={directory.records}
-          recordsLoading={directory.recordsLoading}
-          recordsError={directory.recordsError}
-          profilePeriod={directory.profilePeriod}
-          recordsPeriod={directory.recordsPeriod}
-          engagementPage={directory.engagementPage}
-          actionSaving={directory.actionSaving}
-          actionResult={directory.actionResult}
-          onClose={directory.closeSupplier}
-          onRetry={() => { void directory.refresh().catch(() => undefined); }}
-          onOpenEvent={onOpenEvent}
-          onProfilePeriodChange={directory.setProfilePeriod}
-          onRecordsPeriodChange={directory.setRecordsPeriod}
-          onEngagementPageChange={directory.setEngagementPage}
-          onSubmitAction={directory.submitAction}
-        />
-      ) : null}
 
     </div>
   );

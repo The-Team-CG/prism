@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, type FormEvent, type MouseEvent } from "react";
+import { useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { RotateCcw } from "lucide-react";
 import type { PrismSubmitEventGameActionInput } from "@prism/types";
-import { PRISM_AUTH_INPUT_CLASS_NAME } from "@prism/ui/auth-shell";
 import { Button } from "@prism/ui/components/button";
-import { GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
+import { cn } from "@/app/components/ui/utils";
+import { GAME_INPUT, GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
 
-const INPUT_CLASS = `min-h-14 rounded-2xl bg-background px-4 text-lg ${PRISM_AUTH_INPUT_CLASS_NAME}`;
+const INPUT_CLASS = `min-h-14 text-xl ${GAME_INPUT}`;
 
 /** A single typed answer: the shared form behind Word Scramble, both picture games and Family Feud. */
-export function TypedAnswerForm({ label, submitLabel, canSubmit, busy, onAnswer, sentAnswer }: {
+export function TypedAnswerForm({ label, submitLabel, canSubmit, busy, onAnswer, sentAnswer, value, onValue, after }: {
   label: string;
   submitLabel: string;
   canSubmit: boolean;
@@ -17,21 +18,30 @@ export function TypedAnswerForm({ label, submitLabel, canSubmit, busy, onAnswer,
   onAnswer: (answer: string) => void;
   /** What this guest already sent, once the server shares it back. */
   sentAnswer?: string;
+  /** Controlled answer, for a game that also fills it by tapping. */
+  value?: string;
+  onValue?: (value: string) => void;
+  /** Shown between the box and the button, such as letter tiles. */
+  after?: ReactNode;
 }) {
-  const [answer, setAnswer] = useState("");
+  const [own, setOwn] = useState("");
+  const answer = value ?? own;
+  const setAnswer = onValue ?? setOwn;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (canSubmit && !busy && answer.trim()) onAnswer(answer.trim());
   }
-  if (sentAnswer) return <p className="rounded-2xl bg-muted px-4 py-3 text-sm">You answered <strong>{sentAnswer}</strong></p>;
+  if (sentAnswer) return <p className="rounded-2xl bg-muted px-4 py-3 text-center text-base">You answered <strong>{sentAnswer}</strong></p>;
   // Once answers close, an empty box that cannot be used only adds noise.
   if (!canSubmit && !busy) return null;
   return (
-    <form className="grid gap-3" onSubmit={submit}>
-      <label className="grid gap-1.5 text-sm font-semibold">{label}
-        <input value={answer} onChange={(event) => setAnswer(event.target.value)} maxLength={120} autoComplete="off" className={INPUT_CLASS} disabled={!canSubmit || busy} />
+    <form className="grid gap-4" onSubmit={submit}>
+      <label className="grid gap-1.5">
+        <span className="sr-only">{label}</span>
+        <input value={answer} onChange={(event) => setAnswer(event.target.value)} maxLength={120} autoComplete="off" placeholder={label} className={INPUT_CLASS} disabled={!canSubmit || busy} />
       </label>
-      <Button type="submit" className="h-14 w-full rounded-2xl text-lg" disabled={!answer.trim() || !canSubmit || busy}>{busy ? "Sending…" : submitLabel}</Button>
+      {after}
+      <Button type="submit" className="h-14 w-full rounded-2xl text-lg font-semibold shadow-[0_5px_0_#6e0f3d]" disabled={!answer.trim() || !canSubmit || busy}>{busy ? "Sending…" : submitLabel}</Button>
     </form>
   );
 }
@@ -40,14 +50,63 @@ function sender(onSubmit: GameControlProps["onSubmit"], build: (answer: string) 
   return (answer: string) => { void onSubmit(build(answer)); };
 }
 
+/**
+ * The scrambled letters as chunky tiles: tapping one adds it to the answer and dims it, Clear starts over. Typing
+ * still works, and a typed answer dims the letters it uses.
+ */
+function LetterTiles({ letters, answer, disabled, onTap, onClear }: { letters: string[]; answer: string; disabled: boolean; onTap: (letter: string) => void; onClear: () => void }) {
+  const left = [...answer.toUpperCase()];
+  const used = letters.map((letter) => {
+    const at = left.indexOf(letter);
+    if (at === -1) return false;
+    left.splice(at, 1);
+    return true;
+  });
+  return (
+    <div className="grid gap-3">
+      <div role="group" aria-label="Scrambled letters" className="flex flex-wrap justify-center gap-2">
+        {letters.map((letter, index) => (
+          <button
+            key={`${letter}-${index}`}
+            type="button"
+            aria-label={`Add ${letter}`}
+            disabled={disabled || used[index]}
+            onClick={() => onTap(letter)}
+            className={cn(
+              "grid h-16 w-13 place-items-center rounded-2xl bg-white text-3xl font-bold text-[var(--prism-ink)] shadow-[0_5px_0_rgba(0,0,0,0.35)] transition active:translate-y-0.5 sm:h-20 sm:w-16 sm:text-4xl",
+              used[index] && "translate-y-1 bg-white/25 text-white/40 shadow-none",
+            )}
+          >
+            {letter}
+          </button>
+        ))}
+      </div>
+      {answer ? (
+        <button type="button" onClick={onClear} disabled={disabled} className="inline-flex min-h-10 items-center justify-center gap-1.5 justify-self-center rounded-xl px-3 text-sm font-semibold text-white/80 hover:text-white">
+          <RotateCcw className="size-4" aria-hidden />Clear
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The letters of the scrambled word, from the prompt the server sends; spaces and punctuation stay out. */
+function scrambledLetters(prompt: string | null): string[] {
+  return [...(prompt ?? "").toUpperCase()].filter((char) => /\p{L}|\p{N}/u.test(char));
+}
+
 export function WordScrambleControls({ state, roundKey, canSubmit, busy, onSubmit }: GameControlProps) {
+  const [answer, setAnswer] = useState("");
   if (!gameDataOf(state, "word-scramble")) return null;
+  const letters = scrambledLetters(state.currentPrompt);
   return (
     <section className={GAME_PANEL} aria-label="Word Scramble">
       <TypedAnswerForm
-        label="Unscrambled word" submitLabel="Submit answer" canSubmit={canSubmit} busy={busy}
+        label="Type or tap the letters" submitLabel="Submit" canSubmit={canSubmit} busy={busy}
+        value={answer} onValue={setAnswer}
+        after={letters.length > 1 && letters.length <= 14 ? <LetterTiles letters={letters} answer={answer} disabled={!canSubmit || busy} onTap={(letter) => setAnswer(answer + letter)} onClear={() => setAnswer("")} /> : null}
         sentAnswer={state.participant.roundOutcome?.answer}
-        onAnswer={sender(onSubmit, (answer) => ({ templateId: "word-scramble", roundKey, actionKind: "answer", payload: { answer } }))}
+        onAnswer={sender(onSubmit, (value) => ({ templateId: "word-scramble", roundKey, actionKind: "answer", payload: { answer: value } }))}
       />
     </section>
   );
@@ -131,7 +190,7 @@ function clampPercent(value: string): number {
 function KeyboardMarkForm({ disabled, onAdd }: { disabled: boolean; onAdd: (mark: DifferenceMark) => void }) {
   const [x, setX] = useState(50);
   const [y, setY] = useState(50);
-  const inputClass = `min-h-10 rounded-lg bg-background px-3 ${PRISM_AUTH_INPUT_CLASS_NAME}`;
+  const inputClass = `min-h-10 ${GAME_INPUT}`;
   return (
     <details className="rounded-2xl border border-border px-4 py-3 text-sm">
       <summary className="cursor-pointer font-semibold">Mark by position instead</summary>

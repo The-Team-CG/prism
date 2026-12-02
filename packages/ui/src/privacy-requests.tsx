@@ -4,10 +4,9 @@ import { useId, useState, type ReactNode } from "react";
 import { Ban, CheckCircle2, ChevronRight, CircleSlash, Download, FileText, PencilLine, Plus, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
 import type { PrismOwnPrivacyRequest, PrismPrivacyExportBundle } from "@prism/types";
 import { Button } from "./components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./components/ui/dialog";
 import { Input } from "./components/ui/input";
 import { LoadingState } from "./components/ui/loading-state";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "./components/ui/sheet";
+import { DetailsPanel, FormDialog, type OverlayTone } from "./overlay";
 import { Textarea } from "./components/ui/textarea";
 import { eventCountdown } from "./event-cards/event-card-model";
 import { formatPortalDate, manilaCalendarKey } from "./format-date";
@@ -28,6 +27,8 @@ export const PRIVACY_REQUEST_CHOICES: readonly ChoiceLook[] = [
 const choiceOf = (type: string) => PRIVACY_REQUEST_CHOICES.find((choice) => choice.value === type) ?? PRIVACY_REQUEST_CHOICES[0];
 
 /** The icon and colour each kind of request keeps everywhere, PMCM's queue included. */
+const TILE_TONE: Record<PrivacyRequestChoice, OverlayTone> = { access: "info", export: "primary", correction: "warning", deletion: "danger" };
+
 export function privacyRequestLook(type: string): { icon: LucideIcon; tile: string } {
   const choice = choiceOf(type);
   return { icon: choice.icon, tile: choice.tile };
@@ -163,22 +164,23 @@ function CancelControl({ request, cancel }: { request: PrismOwnPrivacyRequest; c
 /** A request's details: the full track, its dates, what PMCM says, and withdrawing it while PMCM has not started. */
 function RequestPanel({ request, today, cancel, onClose }: { request: PrismOwnPrivacyRequest | null; today: string; cancel: PrivacyCancel; onClose: () => void }) {
   return (
-    <Sheet open={request !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <DetailsPanel
+      open={request !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title={request ? choiceOf(request.type).name : ""}
+      icon={request ? choiceOf(request.type).icon : undefined}
+      iconTone={request ? TILE_TONE[choiceOf(request.type).value] : undefined}
+      description={request ? <span className="flex flex-wrap items-center gap-2">{sentLine(request)}{isOpen(request) ? <DuePill dueAt={request.dueAt} today={today} /> : null}</span> : undefined}
+      footer={request ? <CancelControl request={request} cancel={cancel} /> : undefined}
+    >
       {request ? (
-        <SheetContent className="gap-0 sm:max-w-md">
-          <SheetHeader className="border-b border-border pr-12">
-            <SheetTitle className="text-lg">{choiceOf(request.type).name}</SheetTitle>
-            <SheetDescription className="flex flex-wrap items-center gap-2">{sentLine(request)}{isOpen(request) ? <DuePill dueAt={request.dueAt} today={today} /> : null}</SheetDescription>
-          </SheetHeader>
-          <div className="space-y-4 p-4 text-sm">
-            {isOpen(request) ? <StepTrack step={privacyRequestStep(request)} /> : null}
-            <p className="text-foreground">{request.outcomeMessage}</p>
-            {cancel.error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-danger">{cancel.error}</p> : null}
-          </div>
-          <SheetFooter><CancelControl request={request} cancel={cancel} /></SheetFooter>
-        </SheetContent>
+        <div className="space-y-4 text-sm">
+          {isOpen(request) ? <StepTrack step={privacyRequestStep(request)} /> : null}
+          <p className="text-foreground">{request.outcomeMessage}</p>
+          {cancel.error ? <p role="alert" className="text-danger">{cancel.error}</p> : null}
+        </div>
       ) : null}
-    </Sheet>
+    </DetailsPanel>
   );
 }
 
@@ -297,23 +299,22 @@ function NewRequestDialog({ open, draft, onClose, onSent }: { open: boolean; dra
   };
   const back = () => setStep(step === 2 && isDownload(draft.type) ? 0 : step - 1);
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
-      <DialogContent className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
-        <DialogHeader>
-          <DialogTitle>{step === 0 ? "New request" : choiceOf(draft.type).title}</DialogTitle>
-          <DialogDescription asChild><div><StepNames step={step} /></div></DialogDescription>
-        </DialogHeader>
-        <form id="privacy-new-request" className="min-w-0" onSubmit={(event) => { event.preventDefault(); if (stepReady(step, draft)) void advance(); }}>
-          {step === 0 ? <ChoiceCards value={draft.type} onChange={draft.setType} /> : null}
-          {step === 1 ? <DetailsStep draft={draft} /> : null}
-          {step === 2 ? <ConfirmStep draft={draft} /> : null}
-        </form>
-        <DialogFooter className="flex-row justify-between gap-2 sm:justify-between">
-          {step > 0 ? <Button type="button" variant="outline" onClick={back}>Back</Button> : <span />}
-          <Button type="submit" form="privacy-new-request" variant={step === 2 && draft.type === "deletion" ? "destructive" : "default"} disabled={!stepReady(step, draft)}>{nextLabel(step, draft)}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={ShieldCheck}
+      open={open}
+      onOpenChange={(next) => { if (!next) close(); }}
+      title={step === 0 ? "New request" : choiceOf(draft.type).title}
+      description={<StepNames step={step} />}
+      submitLabel={nextLabel(step, draft)}
+      busy={draft.busy}
+      canSubmit={stepReady(step, draft)}
+      tone={step === 2 && draft.type === "deletion" ? "danger" : "default"}
+      secondaryAction={step > 0 ? <Button type="button" variant="outline" onClick={back} className="max-sm:h-12 max-sm:w-full">Back</Button> : undefined}
+      onSubmit={(event) => { event.preventDefault(); if (stepReady(step, draft)) void advance(); }}
+    >
+      {step === 0 ? <ChoiceCards value={draft.type} onChange={draft.setType} /> : null}
+      {step === 1 ? <DetailsStep draft={draft} /> : null}
+      {step === 2 ? <ConfirmStep draft={draft} /> : null}
+    </FormDialog>
   );
 }
 

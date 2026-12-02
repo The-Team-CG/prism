@@ -42,6 +42,7 @@ export const EVENT_TAB_ROUTES: Record<DetailTab, string> = {
   coordinators: "coordinators",
   "live-ops": "live-ops",
   billing: "billing",
+  compliance: "compliance",
   closure: "closure",
   decisions: "decision-log",
   messages: "messages",
@@ -120,6 +121,7 @@ export const EVENT_WORKSPACE_ROUTE_ITEMS: Record<string, string> = {
   messages: "event-messages",
   "live-ops": "event-timeline",
   "run-sheet": "event-timeline",
+  compliance: "event-compliance",
   closure: "event-report",
 };
 
@@ -130,17 +132,7 @@ export const SECTION_ROUTE_ITEMS: Record<string, Record<string, string>> = {
     availability: "team-availability",
     archived: "team-archived",
   },
-  suppliers: {
-    all: "suppliers-all",
-    preferred: "suppliers-preferred",
-    venues: "suppliers-venues",
-    catering: "suppliers-catering",
-    "photography-videography": "suppliers-media",
-    "lights-sounds": "suppliers-lights",
-    decorations: "suppliers-decor",
-    transportation: "suppliers-transport",
-  },
-  finance: { receipts: "finance-receipts", "payment-details": "finance-payment-details" },
+  finance: { clients: "finance-clients", suppliers: "finance-suppliers", receipts: "finance-receipts", "payment-details": "finance-payment-details" },
 };
 
 export const SIDEBAR_STATIC_ROUTES: Record<string, string> = {
@@ -170,14 +162,8 @@ export const SIDEBAR_STATIC_ROUTES: Record<string, string> = {
   "team-all": "/dashboard/team",
   "team-availability": "/dashboard/team/availability",
   "team-archived": "/dashboard/team/archived",
-  "suppliers-all": "/dashboard/suppliers",
-  "suppliers-preferred": "/dashboard/suppliers/preferred",
-  "suppliers-venues": "/dashboard/suppliers/venues",
-  "suppliers-catering": "/dashboard/suppliers/catering",
-  "suppliers-media": "/dashboard/suppliers/photography-videography",
-  "suppliers-lights": "/dashboard/suppliers/lights-sounds",
-  "suppliers-decor": "/dashboard/suppliers/decorations",
-  "suppliers-transport": "/dashboard/suppliers/transportation",
+  "finance-clients": "/dashboard/finance/clients",
+  "finance-suppliers": "/dashboard/finance/suppliers",
   "finance-receipts": "/dashboard/finance/receipts",
   "finance-payment-details": "/dashboard/finance/payment-details",
 };
@@ -193,6 +179,7 @@ export const EVENT_DETAIL_ROUTES: Record<string, string> = {
   "event-messages": "messages",
   "event-timeline": "live-ops",
   "event-report": "closure",
+  "event-compliance": "compliance",
   "event-games": "registration",
 };
 
@@ -284,9 +271,9 @@ export function routeStateForSidebarItem(id: string): RouteState | undefined {
 }
 
 export function activeSidebarItemFromRoute(routeState: RouteState): string | undefined {
-  // Receipts and payment details are not tied to an event, so each keeps its own highlight even if an event was selected before.
+  // Finance's tabs are not tied to an event: Finance stays lit even if an event was selected before.
   const financeItem = routeState.section === "finance" && routeState.view ? SECTION_ROUTE_ITEMS.finance[routeState.view] : undefined;
-  if (financeItem) return financeItem;
+  if (financeItem) return "finance";
   const eventScopedItem = EVENT_SCOPED_SIDEBAR_ITEM[routeState.section];
   if (eventScopedItem && routeState.eventId) return eventScopedItem;
   const sectionItem = SECTION_SIDEBAR_ITEM[routeState.section];
@@ -326,8 +313,8 @@ const ROUTE_DESCRIPTIONS: Partial<Record<DashboardSection, string>> = {
   finance: "What needs you across events: money overdue, to verify and to apply, disputes, and what PMCM owes suppliers.",
   account: "Who you are, how you sign in, and how PMCM reaches you.",
   settings: "The rules every event is checked against, reusable templates, who can sign in, and integrations.",
-  inquiries: "From first contact to a signed conforme. Each step opens its list.",
-  "events-list": "Every confirmed event. Open one to work inside it.",
+  inquiries: "New requests to accept or decline.",
+  "events-list": "Every event by stage. Open one to work inside it.",
   dashboard: "What needs PMCM, across every event. Every item opens the work it belongs to.",
 };
 

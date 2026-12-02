@@ -1,10 +1,9 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 const useCases = vi.hoisted(() => ({
   requestClientEmailCode: vi.fn(async () => ({ kind: "sent" as const })),
   signInClientWithEmailCode: vi.fn(async () => ({ kind: "signed_in" as const, session: { name: "Ana" }, redirectTo: "/dashboard" })),
@@ -17,9 +16,16 @@ vi.mock("../use-cases/sign-in", () => useCases);
 
 import { SignInView } from "./sign-in-view";
 
+// "Trouble signing in?" links to the guest and supplier portals.
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_GUEST_PORTAL_URL", "http://guest.test");
+  vi.stubEnv("NEXT_PUBLIC_SUPPLIER_PORTAL_URL", "http://supplier.test");
+});
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
 });
 
 function typeCode(digits: string) {
@@ -42,7 +48,7 @@ describe("client sign-in (sign-in redesign)", () => {
 
     typeCode("123456");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await waitFor(() => expect(useCases.signInClientWithEmailCode).toHaveBeenCalledWith({ email: "ana@client.test", code: "123456", nextPath: null }));
+    await waitFor(() => expect(useCases.signInClientWithEmailCode).toHaveBeenCalledWith({ email: "ana@client.test", code: "123456", nextPath: null, finish: useCases.finishFrontDoorSignIn }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
   });
 
@@ -53,7 +59,6 @@ describe("client sign-in (sign-in redesign)", () => {
   });
 
   it("the shared \"Sign in to P.R.I.S.M.\" page sends a supplier on to the supplier portal", async () => {
-    vi.stubEnv("NEXT_PUBLIC_GUEST_PORTAL_URL", "http://guest.test");
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign, search: "" });
     useCases.signInClientWithEmailCode.mockResolvedValueOnce({ kind: "signed_in", session: { name: "Sam" }, redirectTo: "http://supplier.test/sign-in" });
@@ -70,7 +75,6 @@ describe("client sign-in (sign-in redesign)", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("http://supplier.test/sign-in"));
     expect(useCases.signInClientWithEmailCode).toHaveBeenCalledWith(expect.objectContaining({ finish: useCases.finishFrontDoorSignIn }));
     vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
   });
 
   it("still signs in with a password for clients who prefer it", async () => {
@@ -82,5 +86,15 @@ describe("client sign-in (sign-in redesign)", () => {
 
     await waitFor(() => expect(useCases.signInClient).toHaveBeenCalled());
     expect(useCases.requestClientEmailCode).not.toHaveBeenCalled();
+    // The client portal's own page sends a supplier or PMCM account on to its portal, as the shared page does.
+    expect(useCases.signInClient).toHaveBeenCalledWith(expect.objectContaining({ finish: useCases.finishFrontDoorSignIn }));
+  });
+
+  it("keeps the other ways in behind \"Trouble signing in?\"", () => {
+    render(<SignInView />);
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByText("Trouble signing in?")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "I have an event code" }).getAttribute("href")).toBe("http://guest.test");
+    expect(screen.getByRole("link", { name: "I want to supply PMCM events" }).getAttribute("href")).toBe("http://supplier.test/apply");
   });
 });

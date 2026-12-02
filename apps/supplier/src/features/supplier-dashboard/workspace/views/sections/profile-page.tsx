@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronRight, ShieldCheck } from "lucide-react";
 import type { PrismAuthenticatedSession, PrismSupplier } from "@prism/types";
 import { formatPortalDate, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
-import { PrismEmptyLine, PrismHero, PrismPageColumn, PrismSection, PrismStatRow } from "@prism/ui/page-blocks";
+import { PrismEmptyLine, PrismHero, PrismPageColumn, PrismSection } from "@prism/ui/page-blocks";
 import { pmcmSupportContactFromEnvironment } from "@/lib/portal-urls";
 import { serviceInclusionList, supplierContactPerson, supplierTrackRecord } from "../../model/supplier-profile";
 import type { PrismSupplierQuote, PrismSupplierQuoteRequest, PrismSupplierReadinessBoard } from "../../model/supplier-workspace-types";
@@ -46,16 +46,27 @@ export function ProfilePage({ supplier, session, quotes, bookings, readinessBoar
         title={supplier.name}
         meta={<p>On PMCM&apos;s roster since {formatPortalDate(supplier.applicationDate)}.</p>}
         figure={{ value: record.bookings, label: record.bookings === 1 ? "booking with PMCM" : "bookings with PMCM" }}
-      />
-      <PrismStatRow
-        label="Your work with PMCM"
-        stats={[
-          { label: "Quotes sent", value: record.quotesSent },
-          { label: "Events completed", value: record.completed, empty: record.bookings === 0 },
-          { label: "Last event", value: record.lastEvent ? formatPortalDate(record.lastEvent) : "—", empty: !record.lastEvent },
-          { label: "Next event", value: !record.nextEvent ? "—" : manilaCalendarKey(record.nextEvent) === manilaDateKey() ? "Today" : formatPortalDate(record.nextEvent), empty: !record.nextEvent },
-        ]}
-      />
+      >
+        <dl aria-label="Your work with PMCM" className="flex flex-wrap gap-x-10 gap-y-3">
+          {[
+            ["Quotes sent", String(record.quotesSent)],
+            ["Events completed", String(record.completed)],
+            ["Last event", record.lastEvent ? formatPortalDate(record.lastEvent) : "—"],
+            ["Next event", !record.nextEvent ? "—" : manilaCalendarKey(record.nextEvent) === manilaDateKey() ? "Today" : formatPortalDate(record.nextEvent)],
+          ].map(([label, value]) => (
+            <div key={label}><dt className="text-xs text-ink-foreground/70">{label}</dt><dd className="font-heading text-lg font-bold tabular-nums">{value}</dd></div>
+          ))}
+        </dl>
+      </PrismHero>
+      <PrismSection id="profile-services" title="What you offer" description="PMCM sends you requests that match these.">
+        {inclusions.length ? (
+          <ul aria-label="Service inclusions" className="flex flex-wrap gap-2">
+            {inclusions.map((item) => <li key={item} className="rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground">{item}</li>)}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">PMCM has not recorded what your services include yet. Send them your package (setup, equipment, staffing) to add it.</p>
+        )}
+      </PrismSection>
       <PrismSection id="profile-contact" title="How PMCM reaches you" description="PMCM keeps these details. Ask PMCM to change anything that is out of date." action={askToUpdate}>
         <dl className="divide-y divide-border">
           <Field label="Contact person" value={supplierContactPerson(supplier)} missing="No contact person on file" />
@@ -67,15 +78,6 @@ export function ProfilePage({ supplier, session, quotes, bookings, readinessBoar
             </Link>
           </Field>
         </dl>
-      </PrismSection>
-      <PrismSection id="profile-services" title="What you offer" description={`What PMCM has on file for your ${supplier.categoryName} services.`}>
-        {inclusions.length ? (
-          <ul aria-label="Service inclusions" className="flex flex-wrap gap-2">
-            {inclusions.map((item) => <li key={item} className="rounded-lg bg-muted px-3 py-1.5 text-sm text-foreground">{item}</li>)}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">PMCM has not recorded what your services include yet. Send them your package (setup, equipment, staffing) to add it.</p>
-        )}
       </PrismSection>
       <PrismEmptyLine icon={ShieldCheck}>
         You see only the requests PMCM sends you and your own quotes. Other suppliers&apos; quotes and PMCM&apos;s internal reviews are never shown here, and your quotes are never shown to other suppliers.

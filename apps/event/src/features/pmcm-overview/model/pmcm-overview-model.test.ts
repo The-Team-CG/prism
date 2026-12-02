@@ -1,23 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { PrismPmcmCalendarItem, PrismPmcmEventSummary } from "@prism/types";
-import { eventShortcutCounts, summariesByEvent } from "./event-summary-labels";
+import type { PrismPmcmCalendarItem } from "@prism/types";
 import { calendarWindow, toCalendarEntries } from "./pmcm-calendar-items";
 import { clientActivityLine, eventComingUp } from "./event-overview-glance";
-
-const summary = (overrides: Partial<PrismPmcmEventSummary> = {}): PrismPmcmEventSummary => ({ eventId: "e1", balanceDue: 0, nextPaymentDue: null, overdueMilestones: 0, unreadMessages: 0, ...overrides });
-
-describe("event list summaries", () => {
-  it("finds an event's summary by its id", () => {
-    expect(summariesByEvent([summary({ eventId: "e7" })]).get("e7")?.eventId).toBe("e7");
-  });
-});
-
-describe("event card shortcut counts", () => {
-  it("counts overdue payments, open file requirements and unread messages, and leaves out what has not loaded", () => {
-    expect(eventShortcutCounts(undefined, undefined)).toEqual({ billing: undefined, files: undefined, messages: undefined });
-    expect(eventShortcutCounts(summary({ overdueMilestones: 2, unreadMessages: 5 }), { eventId: "e1", total: 8, open: 3, overdue: 1 })).toEqual({ billing: 2, files: 3, messages: 5 });
-  });
-});
 
 describe("PMCM calendar entries", () => {
   const item = (overrides: Partial<PrismPmcmCalendarItem>): PrismPmcmCalendarItem => ({ id: "x", kind: "event", eventId: "e1", eventName: "Gala", date: "2026-11-20", detail: "Event day", ...overrides });

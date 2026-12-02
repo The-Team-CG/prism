@@ -121,3 +121,55 @@ export function newPayoutReleases(payables: PrismSupplierPayableMilestone[], see
   const since = seenBefore ?? new Date(now.getTime() - NEW_WITHOUT_VISIT_DAYS * 86_400_000).toISOString();
   return new Set(payables.flatMap((payable) => payable.history.filter((record) => record.kind === "release" && record.recordedAt > since).map((record) => record.id)));
 }
+
+/** The one thing a booking's payments need from the supplier: confirm a transfer arrived, send its receipt, or chase a late one. */
+export type PayoutRowAction =
+  | { kind: "confirm"; record: PrismSupplierPayoutRecord; payable: PrismSupplierPayableMilestone }
+  | { kind: "receipt"; record: PrismSupplierPayoutRecord; payable: PrismSupplierPayableMilestone }
+  | { kind: "ask" };
+
+export type PayoutRow = {
+  booking: SupplierBooking;
+  paid: number;
+  total: number;
+  /** Everything late together, dated from the first one missed; else the next payout; null once all is paid. */
+  next: { amount: number; dueDate: string | null; daysLate: number } | null;
+  action: PayoutRowAction | null;
+};
+
+function receiptAction(payables: PrismSupplierPayableMilestone[]): PayoutRowAction | null {
+  for (const want of ["unconfirmed", "confirmed"] as const) {
+    for (const payable of payables) {
+      const record = payable.history.find((item) => item.kind === "release" && payoutReceiptState(item, payable.history) === want);
+      if (record) return { kind: want === "unconfirmed" ? "confirm" : "receipt", record, payable };
+    }
+  }
+  return null;
+}
+
+/**
+ * One row per booking with a payment schedule: what is paid of what was scheduled, the payout that matters next and the
+ * one thing to do. Bookings with money late come first (most late first), then by next due date, then paid-up ones.
+ */
+export function payoutRows(bookings: SupplierBooking[], todayKey: string): PayoutRow[] {
+  const rows = bookings.filter((booking) => booking.payables.length > 0).map((booking): PayoutRow => {
+    const open = booking.payables.filter((payable) => payable.remainingBalance > 0);
+    const daysTo = (payable: PrismSupplierPayableMilestone) => (payable.dueDate ? daysUntil(payable.dueDate.slice(0, 10), todayKey) : null);
+    const late = open.filter((payable) => (daysTo(payable) ?? 0) < 0);
+    const due = late.length > 0 ? late : open.slice(0, 1);
+    const next = due.length > 0
+      ? { amount: due.reduce((sum, payable) => sum + payable.remainingBalance, 0), dueDate: due[0].dueDate, daysLate: Math.max(0, -(daysTo(due[0]) ?? 0)) }
+      : null;
+    return {
+      booking,
+      paid: booking.payables.reduce((sum, payable) => sum + payable.amountReleased, 0),
+      total: booking.payables.reduce((sum, payable) => sum + payable.amount, 0),
+      next,
+      action: receiptAction(booking.payables) ?? (late.length > 0 ? { kind: "ask" } : null),
+    };
+  });
+  return rows.sort((a, b) => {
+    if (!a.next || !b.next) return a.next ? -1 : b.next ? 1 : a.booking.eventName.localeCompare(b.booking.eventName);
+    return b.next.daysLate - a.next.daysLate || (a.next.dueDate ?? "9999").localeCompare(b.next.dueDate ?? "9999");
+  });
+}

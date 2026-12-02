@@ -5,7 +5,7 @@ import { Users } from "lucide-react";
 import type { PrismCommunicationParticipantChoice } from "@prism/types";
 import { roleName, type ChatThread } from "@prism/ui/chat";
 import { Button } from "@prism/ui/components/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@prism/ui/components/sheet";
+import { Avatar, DetailsPanel, OverlaySection } from "@prism/ui/overlay";
 import { addableChoices, removalBlocker } from "../model/conversation-members";
 import type { EventMessageManage } from "../view-models/use-event-messages-view-model";
 
@@ -54,91 +54,89 @@ export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread
   }, [open, thread.eventId, manage]);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="shadow-none">
-          <Users />
-          People
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>People in {thread.subject}</SheetTitle>
-          <SheetDescription>Members see each other&apos;s names. Emails stay private.</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-6 px-4 pb-4">
-          <section aria-label="Members" className="space-y-2">
-            <ul className="space-y-2">
-              {members.map((member) => {
-                const blocker = removalBlocker(members, member.actorId);
-                const name = member.name?.trim() || roleName(member.actorRole);
-                return (
-                  <li key={member.actorId} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate">
-                      {name} <span className="text-xs text-muted-foreground">{roleName(member.actorRole)}</span>
+    <>
+      <Button type="button" variant="outline" size="sm" className="shadow-none" onClick={() => setOpen(true)}>
+        <Users />
+        People
+      </Button>
+      <DetailsPanel icon={Users}
+        open={open}
+        onOpenChange={setOpen}
+        title={`People in ${thread.subject}`}
+        description="Members see each other's names; emails stay private."
+        footer={closed ? (
+          <Button type="button" variant="outline" className="shadow-none" disabled={change.busy} onClick={() => void change.run(() => manage.setStatus(thread, "open"))}>
+            Reopen conversation
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" className="shadow-none" disabled={change.busy} onClick={() => void change.run(() => manage.setStatus(thread, "closed"))}>
+            Close conversation
+          </Button>
+        )}
+      >
+        <OverlaySection title="Members">
+          <ul className="space-y-1">
+            {members.map((member) => {
+              const blocker = removalBlocker(members, member.actorId);
+              const name = member.name?.trim() || roleName(member.actorRole);
+              return (
+                <li key={member.actorId} className="flex min-h-12 items-center gap-3 text-sm">
+                  <Avatar name={name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-foreground">{name}</span>
+                    <span className="block text-xs text-muted-foreground">{roleName(member.actorRole)}</span>
+                  </span>
+                  <Button type="button" variant="ghost" size="sm" className="shadow-none" disabled={change.busy || Boolean(blocker)} title={blocker} onClick={() => void change.run(() => manage.removePerson(thread, member.actorId))}>
+                    Remove
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </OverlaySection>
+
+        <OverlaySection title="Add people" description="They'll see earlier messages in this conversation.">
+          {choices.length ? (
+            <ul className="space-y-1">
+              {choices.map((person) => (
+                <li key={person.id}>
+                  <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(person.id)}
+                      onChange={() => setSelected((current) => (current.includes(person.id) ? current.filter((id) => id !== person.id) : [...current, person.id]))}
+                    />
+                    <Avatar name={person.name?.trim() || roleName(person.role)} className="size-8" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-foreground">{person.name?.trim() || roleName(person.role)}</span>
+                      <span className="block text-xs text-muted-foreground">{roleName(person.role)}</span>
                     </span>
-                    <Button type="button" variant="ghost" size="sm" className="shadow-none" disabled={change.busy || Boolean(blocker)} title={blocker} onClick={() => void change.run(() => manage.removePerson(thread, member.actorId))}>
-                      Remove
-                    </Button>
-                  </li>
-                );
-              })}
+                  </label>
+                </li>
+              ))}
             </ul>
-          </section>
-
-          <section aria-label="Add people" className="space-y-2">
-            <h3 className="text-sm font-semibold text-foreground">Add people</h3>
-            {choices.length ? (
-              <ul className="space-y-1">
-                {choices.map((person) => (
-                  <li key={person.id}>
-                    <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(person.id)}
-                        onChange={() => setSelected((current) => (current.includes(person.id) ? current.filter((id) => id !== person.id) : [...current, person.id]))}
-                      />
-                      <span className="min-w-0 truncate">{person.name?.trim() || roleName(person.role)}</span>
-                      <span className="text-xs text-muted-foreground">{roleName(person.role)}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">Everyone eligible for this event is already here.</p>
-            )}
-            <p className="text-xs text-muted-foreground">They&apos;ll see earlier messages in this conversation.</p>
-            <Button
-              type="button"
-              size="sm"
-              className="shadow-none"
-              disabled={change.busy || selected.length === 0}
-              onClick={() =>
-                void change.run(async () => {
-                  await manage.addPeople(thread, selected);
-                  setSelected([]);
-                })
-              }
-            >
-              Add people
-            </Button>
-          </section>
-
-          {change.error ? <p role="alert" className="text-xs text-danger">{change.error}</p> : null}
-        </div>
-        <SheetFooter>
-          {closed ? (
-            <Button type="button" variant="outline" className="shadow-none" disabled={change.busy} onClick={() => void change.run(() => manage.setStatus(thread, "open"))}>
-              Reopen conversation
-            </Button>
           ) : (
-            <Button type="button" variant="outline" className="shadow-none" disabled={change.busy} onClick={() => void change.run(() => manage.setStatus(thread, "closed"))}>
-              Close conversation
-            </Button>
+            <p className="text-sm text-muted-foreground">Everyone eligible for this event is already here.</p>
           )}
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+          <Button
+            type="button"
+            size="sm"
+            className="w-fit shadow-none"
+            disabled={change.busy || selected.length === 0}
+            onClick={() =>
+              void change.run(async () => {
+                await manage.addPeople(thread, selected);
+                setSelected([]);
+              })
+            }
+          >
+            Add people
+          </Button>
+        </OverlaySection>
+
+        {change.error ? <p role="alert" className="text-sm text-danger">{change.error}</p> : null}
+      </DetailsPanel>
+    </>
   );
 }
 

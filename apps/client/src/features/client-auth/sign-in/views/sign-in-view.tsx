@@ -1,13 +1,12 @@
 "use client";
 
-import { PrismAccountHelp } from "@prism/ui/account-help";
 import { FormEvent } from "react";
 import { PrismAuthShell, prismAuthSubmitClassName } from "@prism/ui/auth-shell";
-import { PrismAuthAlternative, PrismAuthEmailField, PrismAuthError, PrismAuthLinks, PrismAuthPasswordField, PrismAuthSubmit, PrismEmailCodeStep } from "@prism/ui/auth-form";
+import { PrismAuthAlternative, PrismAuthEmailField, PrismAuthError, PrismAuthHelp, PrismAuthPasswordField, PrismAuthSubmit, PrismEmailCodeStep } from "@prism/ui/auth-form";
 import { Button } from "@prism/ui/components/button";
 import { EMAIL_SIGN_IN_CODE_TTL_MINUTES, portalUrlFor } from "@prism/types";
 import { SignInCodeStep } from "@prism/ui/sign-in-code-step";
-import { CLIENT_PORTAL_POINTS, CLIENT_PORTAL_STATEMENT, FRONT_DOOR_POINTS, FRONT_DOOR_STATEMENT } from "../model/client-portal-copy";
+import { CLIENT_PORTAL_STATEMENT, FRONT_DOOR_STATEMENT } from "../model/client-portal-copy";
 import { pmcmSupportContactFromEnvironment, portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { useSignInViewModel } from "../view-models/use-sign-in-view-model";
 
@@ -15,44 +14,42 @@ type SignInVm = ReturnType<typeof useSignInViewModel>;
 
 const ERROR_ID = "sign-in-error";
 
-/** `frontDoor`: the shared "Sign in to P.R.I.S.M." page for clients, suppliers and PMCM staff alike. */
+/** The other ways in, and how to reach PMCM, behind "Trouble signing in?". */
+function SignInHelp({ frontDoor }: { frontDoor: boolean }) {
+  const urls = portalUrlsFromEnvironment();
+  return (
+    <PrismAuthHelp
+      contact={pmcmSupportContactFromEnvironment()}
+      topic="signing in"
+      links={[
+        { href: portalUrlFor("guest", urls), label: "I have an event code" },
+        { href: "/inquiry", label: "I'm new to PMCM: start an inquiry" },
+        { href: `${portalUrlFor("supplier", urls)}/apply`, label: "I want to supply PMCM events" },
+        ...(frontDoor ? [] : [{ href: "/sign-up", label: "How client accounts work" }]),
+      ]}
+    />
+  );
+}
+
+/**
+ * One sign-in for everyone with an account. The shared "Sign in to P.R.I.S.M." page (`frontDoor`) and the client
+ * portal's own sign-in look and work the same: clients stay here, suppliers and PMCM staff go on to their portal.
+ */
 export function SignInView({ frontDoor = false }: { frontDoor?: boolean } = {}) {
   const vm = useSignInViewModel({ frontDoor });
-
-  if (frontDoor) {
-    return (
-      <PrismAuthShell
-        portal="client"
-        portalName="P.R.I.S.M. by PMCM"
-        statement={FRONT_DOOR_STATEMENT}
-        points={FRONT_DOOR_POINTS}
-        homeHref="/"
-        title="Sign in to P.R.I.S.M."
-        description="Use the email PMCM has on file for you."
-        footer={<PrismAccountHelp contact={pmcmSupportContactFromEnvironment()} topic="signing in" />}
-      >
-        {vm.twoStepToken ? <CodeForm vm={vm} /> : vm.codeSentTo ? <EmailCodeForm vm={vm} /> : <SignInForm vm={vm} frontDoor />}
-      </PrismAuthShell>
-    );
-  }
+  const form = vm.signedInUser ? <SignedInCard user={vm.signedInUser} /> : vm.twoStepToken ? <CodeForm vm={vm} /> : vm.codeSentTo ? <EmailCodeForm vm={vm} /> : <SignInForm vm={vm} />;
 
   return (
     <PrismAuthShell
       portal="client"
-      portalName="Client portal"
-      statement={CLIENT_PORTAL_STATEMENT}
-      points={CLIENT_PORTAL_POINTS}
+      portalName={frontDoor ? "Every portal" : "Client portal"}
+      statement={frontDoor ? FRONT_DOOR_STATEMENT : CLIENT_PORTAL_STATEMENT}
       homeHref="/"
-      title="Sign in to the client portal"
-      description="Access opens when PMCM accepts your inquiry: first your briefing and proposal, then the full portal once your conforme is signed."
-      footer={
-        <>
-          <p>Clients whose inquiry PMCM has accepted.</p>
-          <PrismAccountHelp contact={pmcmSupportContactFromEnvironment()} topic="client portal access" />
-        </>
-      }
+      title={frontDoor ? "Sign in to P.R.I.S.M." : "Sign in"}
+      description="Use the email PMCM has for you."
+      footer={<SignInHelp frontDoor={frontDoor} />}
     >
-      {vm.signedInUser ? <SignedInCard user={vm.signedInUser} /> : vm.twoStepToken ? <CodeForm vm={vm} /> : vm.codeSentTo ? <EmailCodeForm vm={vm} /> : <SignInForm vm={vm} />}
+      {form}
     </PrismAuthShell>
   );
 }
@@ -112,7 +109,7 @@ function EmailCodeForm({ vm }: { vm: SignInVm }) {
   );
 }
 
-function SignInForm({ vm, frontDoor = false }: { vm: SignInVm; frontDoor?: boolean }) {
+function SignInForm({ vm }: { vm: SignInVm }) {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void vm.submit();
@@ -136,15 +133,10 @@ function SignInForm({ vm, frontDoor = false }: { vm: SignInVm; frontDoor?: boole
       <PrismAuthError id={ERROR_ID} message={vm.error} />
       <PrismAuthSubmit portal="client" busy={vm.busy} label={byCode ? "Email me a sign-in code" : "Sign in"} busyLabel={byCode ? "Sending..." : "Signing in..."} />
       <PrismAuthAlternative>
-        <Button type="button" variant="outline" className="h-12 w-full rounded-lg text-sm font-semibold" onClick={() => vm.chooseMethod(byCode ? "password" : "code")}>
+        <Button type="button" variant="outline" className="h-11 w-full rounded-lg text-sm font-semibold" onClick={() => vm.chooseMethod(byCode ? "password" : "code")}>
           {byCode ? "Sign in with password" : "Email me a code instead"}
         </Button>
       </PrismAuthAlternative>
-      {frontDoor ? (
-        <PrismAuthLinks primary={{ href: portalUrlFor("guest", portalUrlsFromEnvironment()), label: "Have an event code? Guest entry" }} secondary={{ href: "/inquiry", label: "No account? Start an inquiry" }} />
-      ) : (
-        <PrismAuthLinks primary={{ href: "/sign-up", label: "Need access? Request here" }} secondary={{ href: "/inquiry", label: "No inquiry yet?" }} />
-      )}
     </form>
   );
 }

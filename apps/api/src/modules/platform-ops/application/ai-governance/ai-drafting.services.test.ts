@@ -107,15 +107,43 @@ describe('inquiry triage', () => {
     expect(input.referralDetails).toHaveLength(1_000);
   });
 
-  function setup(gatewayResult: unknown, source: typeof INQUIRY_SOURCE | null = INQUIRY_SOURCE) {
+  function setup(gatewayResult: unknown, source: typeof INQUIRY_SOURCE | null = INQUIRY_SOURCE, liveUseCases: string[] = ['inquiry.triage']) {
     const prisma = {
-      opsAiApprovalRecord: { create: vi.fn(async ({ data }: { data: unknown }) => data), findFirst: vi.fn() },
+      opsAiApprovalRecord: { create: vi.fn(async ({ data }: { data: unknown }) => data), findFirst: vi.fn(), findMany: vi.fn(async (_args: unknown) => [] as Array<{ sourceDispatchId: string }>) },
     };
     const gateway = { run: vi.fn(async () => gatewayResult), stream: vi.fn() };
-    const references = { findInquiryTriageSource: vi.fn(async () => source) };
-    const service = new InquiryTriageService(prisma as never, gateway as never, policy() as never, references as never);
-    return { service, prisma, gateway };
+    const references = { findInquiryTriageSource: vi.fn(async () => source), findNewInquiryIdsSince: vi.fn(async (_since: Date, _limit: number) => ['inq_1', 'inq_2']) };
+    const service = new InquiryTriageService(prisma as never, gateway as never, policy() as never, references as never, { liveUseCases: new Set(liveUseCases) } as never);
+    return { service, prisma, gateway, references };
   }
+
+  it('scores each new inquiry once on its own, skips advised ones, and never retries a failure', async () => {
+    const { service, prisma, gateway, references } = setup({ outcome: 'completed', output: TRIAGE_OUTPUT, evidence: evidence('inquiry.triage') });
+    prisma.opsAiApprovalRecord.findMany.mockResolvedValue([{ sourceDispatchId: 'inquiry-triage:inq_2:req_0' }]);
+
+    await expect(service.triageNewInquiries(NOW)).resolves.toBe(1);
+    expect(references.findNewInquiryIdsSince).toHaveBeenCalledWith(new Date(NOW.getTime() - 86_400_000), 20);
+    expect(gateway.run).toHaveBeenCalledOnce();
+    expect(prisma.opsAiApprovalRecord.create).toHaveBeenCalledWith({ data: expect.objectContaining({ requestedBy: 'P.R.I.S.M (automatic)', sourceDispatchId: 'inquiry-triage:inq_1:req_1' }) });
+
+    // The next sweep leaves both alone: inq_1 was scored, inq_2 already had advice.
+    await expect(service.triageNewInquiries(NOW)).resolves.toBe(0);
+    expect(gateway.run).toHaveBeenCalledOnce();
+
+    // A failed score is not retried by the sweep; PMCM can still run it from the inquiry.
+    const failing = setup(blocked('provider_unavailable'));
+    await expect(failing.service.triageNewInquiries(NOW)).resolves.toBe(0);
+    await failing.service.triageNewInquiries(NOW);
+    expect(failing.gateway.run).toHaveBeenCalledTimes(2);
+    expect(failing.prisma.opsAiApprovalRecord.create).not.toHaveBeenCalled();
+  });
+
+  it('calls no provider and writes no audit while inquiry triage is not live', async () => {
+    const { service, gateway, references } = setup({ outcome: 'completed', output: TRIAGE_OUTPUT, evidence: evidence('inquiry.triage') }, INQUIRY_SOURCE, ['pare.budget']);
+    await expect(service.triageNewInquiries(NOW)).resolves.toBe(0);
+    expect(references.findNewInquiryIdsSince).not.toHaveBeenCalled();
+    expect(gateway.run).not.toHaveBeenCalled();
+  });
 
   it('stores advice as an advisory record linked to the gateway audit row', async () => {
     const { service, prisma, gateway } = setup({ outcome: 'completed', output: TRIAGE_OUTPUT, evidence: evidence('inquiry.triage') });

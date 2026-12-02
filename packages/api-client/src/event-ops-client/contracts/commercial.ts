@@ -45,7 +45,6 @@ import type {
   CommsDraftResult,
   CreateClientReviewItemInput,
   CreateCostEstimateInput,
-  CreateProposalCommentInput,
   IssueProposalVersionInput,
   PrismClientMessageTriggerState,
   PrismClientReviewItem,
@@ -53,7 +52,6 @@ import type {
   PrismEstimateLineSource,
   PrismEventProposalResponse,
   PrismPreviousCostEstimate,
-  PrismProposalComment,
   PrismProposalVersion,
   ProposalDraftRequest,
   ProposalDraftResponse,
@@ -147,8 +145,6 @@ export interface EventOpsCommercialContract {
     selectedQuoteLines(eventId: string): Promise<PrismEstimateLineSource[]>;
     previousCostEstimates(eventId: string): Promise<PrismPreviousCostEstimate[]>;
     draftProposalWording(input: ProposalDraftRequest): Promise<ProposalDraftResponse>;
-    proposalComments(eventId: string): Promise<PrismProposalComment[]>;
-    addProposalComment(eventId: string, input: CreateProposalCommentInput): Promise<PrismProposalComment>;
     clientReviewItems(eventId: string): Promise<PrismClientReviewItem[]>;
     issueClientReviewItem(eventId: string, input: CreateClientReviewItemInput): Promise<PrismClientReviewItem>;
     clientMessageTriggers(eventId: string): Promise<PrismClientMessageTriggerState[]>;

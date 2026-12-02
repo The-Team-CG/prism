@@ -41,33 +41,55 @@ function createHarness(options: {
   openSuppliers?: HarnessSupplier[];
   /** When stored files stop being valid, by object id. */
   expiries?: Map<string, Date>;
+  /** Open events holding file requests, which the sweep checks for senders not told yet. */
+  announceEvents?: string[];
+  /** The event's client portal access; nobody hears about requests while it is locked. */
+  clientPortalStatus?: string;
 } = {}) {
   const selectedSuppliers = options.suppliers ?? [];
   // Open quote requests exist on the event but are not selected: they resolve the actor's event scope, never a booking.
   const quoteRequests = [...selectedSuppliers, ...(options.openSuppliers ?? [])];
   // Only the stored upload's owner is known to the matrix stand-in, mirroring the real object-owner mapping.
   const supplierOwnerOf = (storageKey: unknown) => (options.storedUpload?.id === storageKey && options.storedUpload?.ownerRecordType === 'supplier' ? options.storedUpload.ownerRecordId as string : null);
-  const rows: Row[] = [...(options.rows ?? [])];
+  // Every stored request has a list of who was told; seeded rows count as already announced to nobody.
+  const rows: Row[] = (options.rows ?? []).map((row) => ({ announcedTo: [], ...row }));
   const documents: Row[] = [];
   const templates: Row[] = [];
   const audits: Array<Record<string, any>> = [];
   const outbox: Array<Record<string, any>> = [];
   // Only the suppliers selected on the event have contact emails read for reminders.
   const accountContacts = { findSelectedSupplierContacts: vi.fn(async () => selectedSuppliers.map((supplier) => ({ supplierId: supplier.supplierId, email: supplier.email || null }))) };
+  const event = {
+    id: eventId, eventName: 'UAT Gala', archived: false, eventDate: new Date('2026-12-01T00:00:00.000Z'), eventType: 'wedding',
+    clientPortalStatus: options.clientPortalStatus ?? 'unlocked',
+  };
   const tx = {
     opsEvent: {
-      findUnique: vi.fn(async () => ({ id: eventId, archived: false, eventDate: new Date('2026-12-01T00:00:00.000Z'), inquiry: { eventType: 'wedding' } })),
-      findMany: vi.fn(async (_query?: { where?: { id?: { gt?: string } }; take?: number }) => (options.dueEvents ?? []).map((id) => ({ id }))),
+      findUnique: vi.fn(async () => event),
+      findUniqueOrThrow: vi.fn(async () => event),
+      // The announcement pass asks for open events holding requests; the reminder pass for events with something due.
+      findMany: vi.fn(async (query?: { where?: { id?: { gt?: string }; fileRequirements?: { some?: { isCustom?: boolean } } }; take?: number }) => (
+        query?.where?.fileRequirements?.some?.isCustom ? options.announceEvents ?? [] : options.dueEvents ?? []).map((id) => ({ id }))),
     },
     opsFileRequirement: {
       findUnique: vi.fn(async ({ where }: { where: { eventId_key: { eventId: string; key: string } } }) => rows.find((row) => row.key === where.eventId_key.key) ?? null),
       findMany: vi.fn(async ({ where }: { where: Row }) => rows.filter((row) => row.eventId === where.eventId)),
       create: vi.fn(async ({ data }: { data: Row }) => {
-        const row = { revision: 1, dueAt: null, notes: null, ...data, id: `freq_${rows.length + 1}` };
+        const row = { revision: 1, dueAt: null, notes: null, announcedTo: [], ...data, id: `freq_${rows.length + 1}` };
         rows.push(row);
         return row;
       }),
-      updateMany: vi.fn(async ({ where, data }: { where: { id: string; revision: number }; data: Row }) => {
+      delete: vi.fn(async ({ where }: { where: { id: string } }) => {
+        const index = rows.findIndex((row) => row.id === where.id);
+        return rows.splice(index, 1)[0];
+      }),
+      updateMany: vi.fn(async ({ where, data }: { where: { id: string | { in: string[] }; revision?: number }; data: Row }) => {
+        if (typeof where.id === 'object') {
+          // Marks who was told about a set of requests.
+          const told = rows.filter((row) => (where.id as { in: string[] }).in.includes(row.id));
+          told.forEach((row) => { row.announcedTo = [...row.announcedTo, data.announcedTo.push]; });
+          return { count: told.length };
+        }
         const row = rows.find((candidate) => candidate.id === where.id && candidate.revision === where.revision);
         if (!row) return { count: 0 };
         Object.assign(row, data, { revision: row.revision + 1 });
@@ -138,7 +160,7 @@ function createHarness(options: {
     findStoredFileExpiries: vi.fn(async ({ objectIds }: { objectIds: string[] }) => new Map([...(options.expiries ?? new Map())].filter(([id]) => objectIds.includes(id)))),
   };
   const service = new FileRequirementCommandsService(prisma as never, matrix as never, accessPolicy as never, auditWriter as never, notificationOutboxWriter as never, storedRequirementUploads as never, accountContacts as never);
-  return { service, rows, audits, outbox, tx, prisma, matrix, documents, templates, storedRequirementUploads, accessPolicy };
+  return { service, rows, audits, outbox, tx, prisma, matrix, documents, templates, storedRequirementUploads, accessPolicy, event, suppliers: selectedSuppliers };
 }
 
 describe('FileRequirementCommandsService', () => {
@@ -235,14 +257,17 @@ describe('FileRequirementCommandsService', () => {
     const eventIds = Array.from({ length: 205 }, (_, index) => `evt_${String(index + 1).padStart(3, '0')}`);
     const harness = createHarness({ rows: [overdueRow] });
     harness.prisma.opsEvent.findMany.mockImplementation(async (query) => {
+      // No request is waiting to be announced; the reminder pass pages through every event.
+      if (query?.where?.fileRequirements?.some?.isCustom) return [];
       const afterId = query?.where?.id?.gt;
       return eventIds.filter((id) => !afterId || id > afterId).slice(0, query?.take ?? 100).map((id) => ({ id }));
     });
 
     const result = await harness.service.runReminderSweep(new Date('2026-10-20T00:00:00.000Z'));
 
-    expect(harness.prisma.opsEvent.findMany).toHaveBeenCalledTimes(3);
-    expect(harness.prisma.opsEvent.findMany.mock.calls.map(([query]) => query?.where?.id?.gt ?? null)).toEqual([null, 'evt_100', 'evt_200']);
+    const reminderPages = harness.prisma.opsEvent.findMany.mock.calls.filter(([query]) => !query?.where?.fileRequirements?.some?.isCustom);
+    expect(reminderPages).toHaveLength(3);
+    expect(reminderPages.map(([query]) => query?.where?.id?.gt ?? null)).toEqual([null, 'evt_100', 'evt_200']);
     expect(new Set(result.reminders.map((reminder) => reminder.eventId))).toEqual(new Set(eventIds));
     expect(harness.outbox).toHaveLength(eventIds.length * 2);
     expect(new Set(harness.outbox.map((entry) => entry.idempotencyKey)).size).toBe(harness.outbox.length);
@@ -476,14 +501,14 @@ describe('FileRequirementCommandsService', () => {
 
     const expiring = await harness.service.sendReminders(eventId, pmcm, new Date('2026-10-20T00:00:00.000Z'));
     expect(expiring.reminders.map(({ reason, recipient }) => [reason, recipient])).toEqual([['expiring', 'Client'], ['expiring', 'PMCM Admin']]);
-    expect(harness.outbox[0]?.message).toBe('Required file "Venue permit" expires on 2026-11-05. Upload a current one in the event file hub.');
+    expect(harness.outbox[0]?.message).toBe('Your file for "Venue permit" stops being valid on Nov 5, 2026. Send a current one from your Files page.');
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-10-21T00:00:00.000Z'));
     expect(harness.outbox).toHaveLength(2);
 
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-11-06T00:00:00.000Z'));
     expect(harness.outbox.slice(2).map((entry) => [entry.recipient, entry.message])).toEqual([
-      ['Client', 'Required file "Venue permit" expired on 2026-11-05. Upload a current one in the event file hub.'],
-      ['PMCM Admin', 'Required file "Venue permit" expired on 2026-11-05. Upload a current one in the event file hub.'],
+      ['Client', 'Your file for "Venue permit" stopped being valid on Nov 5, 2026. Send a current one from your Files page.'],
+      ['PMCM Admin', 'Your file for "Venue permit" stopped being valid on Nov 5, 2026. Send a current one from your Files page.'],
     ]);
   });
 
@@ -496,14 +521,14 @@ describe('FileRequirementCommandsService', () => {
 
     // 9am Manila on the valid-until day: still valid, only the expiring warning goes out.
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-11-05T01:00:00.000Z'));
-    expect(harness.outbox.map((entry) => entry.message).filter((message) => message.includes('expired'))).toEqual([]);
-    expect(harness.outbox.every((entry) => entry.message.includes('expires on 2026-11-05'))).toBe(true);
+    expect(harness.outbox.map((entry) => entry.message).filter((message) => message.includes('stopped being valid'))).toEqual([]);
+    expect(harness.outbox.every((entry) => entry.message.includes('stops being valid on Nov 5, 2026'))).toBe(true);
 
     // 00:30 Manila the next day: expired, and the date names the Manila valid-until day.
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-11-05T16:30:00.000Z'));
     expect(harness.outbox.slice(2).map((entry) => [entry.recipient, entry.message])).toEqual([
-      ['Client', 'Required file "Venue permit" expired on 2026-11-05. Upload a current one in the event file hub.'],
-      ['PMCM Admin', 'Required file "Venue permit" expired on 2026-11-05. Upload a current one in the event file hub.'],
+      ['Client', 'Your file for "Venue permit" stopped being valid on Nov 5, 2026. Send a current one from your Files page.'],
+      ['PMCM Admin', 'Your file for "Venue permit" stopped being valid on Nov 5, 2026. Send a current one from your Files page.'],
     ]);
   });
 
@@ -520,7 +545,7 @@ describe('FileRequirementCommandsService', () => {
     expiries.set('obj_sonic', new Date('2026-11-01T00:00:00.000Z'));
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-10-20T00:00:00.000Z'));
     expect(harness.outbox.map((entry) => [entry.recipient, entry.message])).toEqual([
-      [sonic.email, 'Required file "Insurance certificate" expires on 2026-11-01. Upload a current one in the event file hub.'],
+      [sonic.email, 'Your file for "Insurance certificate" stops being valid on Nov 1, 2026. Send a current one from your Files page.'],
     ]);
   });
 
@@ -536,7 +561,59 @@ describe('FileRequirementCommandsService', () => {
     expect(first.eventType).toBe('wedding');
     expect(second.createdKeys).toEqual([]);
     expect(second.skippedExistingCount).toBe(2);
-    expect(harness.rows.find((row) => row.key === 'venue_permit')?.dueAt.toISOString()).toBe('2026-11-01T00:00:00.000Z');
+    // 30 days before the 1 Dec event is the end of 1 Nov in Manila, and the request keeps the rule so it can move.
+    const permit = harness.rows.find((row) => row.key === 'venue_permit');
+    expect(permit?.dueAt.toISOString()).toBe('2026-11-01T15:59:59.000Z');
+    expect(permit).toMatchObject({ dueOffsetDays: 30, fromChecklist: 'wedding' });
     expect(harness.rows).toHaveLength(2);
+  });
+
+  it('applies the checklist PMCM picks, and tells the client about every new file in one message', async () => {
+    const harness = createHarness();
+    await harness.service.upsertRequirementTemplate({ eventType: 'Gala', requirements: [
+      { key: 'guest_list', label: 'Guest list', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'], required: true, instructions: 'Names and companies, as a spreadsheet' },
+      { key: 'speaker_ids', label: 'Speaker IDs', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'], required: true },
+    ] }, pmcm);
+
+    const applied = await harness.service.applyRequirementTemplate(eventId, pmcm, { eventType: 'Gala' });
+
+    expect(applied.createdKeys).toEqual(['guest_list', 'speaker_ids']);
+    expect(harness.rows.find((row) => row.key === 'guest_list')).toMatchObject({ instructions: 'Names and companies, as a spreadsheet', fromChecklist: 'gala', announcedTo: ['client'] });
+    expect(harness.outbox.map((entry) => [entry.recipient, entry.message])).toEqual([
+      ['Client', 'PMCM needs 2 files for UAT Gala: "Guest list" and "Speaker IDs". Send them from your Files page.'],
+    ]);
+  });
+
+  it('tells nobody while the event is closed to the client, then tells each sender once, including a supplier booked later', async () => {
+    const harness = createHarness({ clientPortalStatus: 'locked', suppliers: [atlas], announceEvents: [eventId] });
+    await harness.service.createRequirement(eventId, { ...(createInput as object), key: 'insurance_certificate', label: 'Insurance certificate', ownerRole: 'supplier', visibleToRoles: ['pmcm-admin', 'supplier'], notes: undefined } as never, pmcm);
+    expect(harness.outbox).toHaveLength(0);
+
+    harness.event.clientPortalStatus = 'unlocked';
+    await harness.service.runReminderSweep(new Date('2026-10-01T00:00:00.000Z'));
+    await harness.service.runReminderSweep(new Date('2026-10-01T00:10:00.000Z'));
+    expect(harness.outbox.map((entry) => entry.recipient)).toEqual([atlas.email]);
+
+    harness.suppliers.push(sonic);
+    await harness.service.runReminderSweep(new Date('2026-10-01T00:20:00.000Z'));
+    expect(harness.outbox.map((entry) => [entry.recipient, entry.message])).toEqual([
+      [atlas.email, expect.stringContaining('PMCM needs "Insurance certificate" for UAT Gala')],
+      [sonic.email, expect.stringContaining('PMCM needs "Insurance certificate" for UAT Gala')],
+    ]);
+  });
+
+  it('reminds whoever has not sent a file, at most once a day, and takes a request back', async () => {
+    const harness = createHarness({ rows: [insuranceRequirement('2026-12-30T00:00:00.000Z')], suppliers: [atlas, sonic], supplierDocuments: [{ id: 'doc_atlas', type: 'insurance_certificate', ownerSupplierId: atlas.supplierId }] });
+
+    const first = await harness.service.remindRequest(eventId, 'insurance_certificate', pmcm, new Date('2026-10-20T01:00:00.000Z'));
+    await harness.service.remindRequest(eventId, 'insurance_certificate', pmcm, new Date('2026-10-20T05:00:00.000Z'));
+
+    expect(first.reminded).toEqual(['Sonic Line Events']);
+    expect(harness.outbox.map((entry) => entry.recipient)).toEqual([sonic.email]);
+    await expect(harness.service.remindRequest(eventId, 'insurance_certificate', { ...(pmcm as object), role: 'client' } as never)).rejects.toBeInstanceOf(ForbiddenException);
+
+    await expect(harness.service.removeRequirement(eventId, 'insurance_certificate', pmcm)).resolves.toMatchObject({ removed: true });
+    expect(harness.rows).toHaveLength(0);
+    expect(harness.audits[harness.audits.length - 1]).toMatchObject({ action: 'Removed file request' });
   });
 });

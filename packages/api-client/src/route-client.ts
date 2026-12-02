@@ -1,5 +1,14 @@
 import {
+  endOfDayRecapRoutes,
   paymentReceiptRoutes,
+  proposalRoutes,
+  quoteRevisionRoutes,
+  conformeRoutes,
+  addendumConformeRoutes,
+  postEventAddendumRoutes,
+  fileRequestRoutes,
+  eventStageRoutes,
+  supplierQuoteRequestRoutes,
   prismRoutePath,
   type PrismRole,
   type PrismRoute,
@@ -79,7 +88,36 @@ export function bindRoutes<G extends RouteGroup, Role extends PrismRole>(role: R
 export function createPmcmClient(options: EventOpsClientOptions = {}) {
   return {
     paymentReceipts: bindRoutes("pmcm", paymentReceiptRoutes, options),
+    endOfDayRecap: bindRoutes("pmcm", endOfDayRecapRoutes, options),
+    proposals: bindRoutes("pmcm", proposalRoutes, options),
+    quoteRevisions: bindRoutes("pmcm", quoteRevisionRoutes, options),
+    conforme: bindRoutes("pmcm", conformeRoutes, options),
+    addendumConforme: bindRoutes("pmcm", addendumConformeRoutes, options),
+    postEventAddenda: bindRoutes("pmcm", postEventAddendumRoutes, options),
+    fileRequests: bindRoutes("pmcm", fileRequestRoutes, options),
+    eventStage: bindRoutes("pmcm", eventStageRoutes, options),
   };
 }
 
 export type PrismPmcmClient = ReturnType<typeof createPmcmClient>;
+
+/** The client portal's client, with only the routes whose contract lists the client role. */
+export function createClientClient(options: EventOpsClientOptions = {}) {
+  return {
+    proposals: bindRoutes("client", proposalRoutes, options),
+    conforme: bindRoutes("client", conformeRoutes, options),
+    addendumConforme: bindRoutes("client", addendumConformeRoutes, options),
+    postEventAddenda: bindRoutes("client", postEventAddendumRoutes, options),
+  };
+}
+
+export type PrismClientClient = ReturnType<typeof createClientClient>;
+
+/** The supplier portal's client, with only the routes whose contract lists the supplier role. */
+export function createSupplierClient(options: EventOpsClientOptions = {}) {
+  return {
+    quoteRequests: bindRoutes("supplier", supplierQuoteRequestRoutes, options),
+  };
+}
+
+export type PrismSupplierClient = ReturnType<typeof createSupplierClient>;

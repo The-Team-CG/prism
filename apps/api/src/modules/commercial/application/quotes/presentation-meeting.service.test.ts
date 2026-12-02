@@ -8,7 +8,7 @@ const pmcm = { id: 'usr_pmcm', role: OpsUserRole.PmcmAdmin, name: 'Maxine', emai
 const client = { id: 'usr_client', role: OpsUserRole.Client, name: 'Ana', email: 'ana@test', explicit: true, verified: true };
 const slots = [{ startsAt: '2027-01-10T02:00:00.000Z', endsAt: '2027-01-10T03:00:00.000Z' }, { startsAt: '2027-01-11T06:00:00.000Z', endsAt: '2027-01-11T07:00:00.000Z' }];
 
-function fixture(zoom: { create: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> } | null = null) {
+function fixture() {
   const rows: Array<Record<string, unknown> & { id: string; status: string }> = [];
   const table = {
     findMany: vi.fn(async () => rows.filter((row) => row.status !== 'superseded')),
@@ -24,31 +24,20 @@ function fixture(zoom: { create: ReturnType<typeof vi.fn>; remove: ReturnType<ty
   };
   const events = { findEventReadAccess: vi.fn(async () => ({ id: 'evt_1', clientPortalStatus: 'unlocked', inquiry: { email: 'ana@test' } })) };
   const notices: Array<{ recipient: string; message: string }> = [];
-  const service = new PresentationMeetingService(prisma as never, access as never, { write: vi.fn(async () => undefined) } as never, events as never, { write: vi.fn(async (notice: { recipient: string; message: string }) => { notices.push(notice); }) } as never, zoom as never);
+  const service = new PresentationMeetingService(prisma as never, access as never, { write: vi.fn(async () => undefined) } as never, events as never, { write: vi.fn(async (notice: { recipient: string; message: string }) => { notices.push(notice); }) } as never);
   return Object.assign(service, { notices });
 }
 
 describe('FR-61 presentation meetings', () => {
-  it('creates the Zoom meeting when the client books, and deletes it when PMCM reschedules', async () => {
-    await expect(fixture().propose('evt_1', { title: 'Walkthrough', slots, createZoomMeeting: true }, pmcm)).rejects.toThrow('Zoom is not configured');
-    const zoom = { create: vi.fn(async () => ({ meetingId: 'zm_1', joinUrl: 'https://zoom.us/j/1' })), remove: vi.fn(async () => undefined) };
-    const service = fixture(zoom);
-    const offered = await service.propose('evt_1', { title: 'Walkthrough', slots, createZoomMeeting: true }, pmcm);
-    expect(offered).toMatchObject({ zoomMeeting: true, meetingLink: null });
-    expect(zoom.create).not.toHaveBeenCalled();
+  it('emails the client and PMCM the booked time with the link PMCM pasted', async () => {
+    const service = fixture();
+    const offered = await service.propose('evt_1', { title: 'Walkthrough', slots, meetingLink: 'https://us02web.zoom.us/j/1' }, pmcm);
     const booked = await service.choose('evt_1', offered.id, { startsAt: slots[0]!.startsAt }, client);
-    expect(zoom.create).toHaveBeenCalledWith({ topic: 'Walkthrough', startsAt: new Date(slots[0]!.startsAt), durationMinutes: 60 });
-    expect(booked).toMatchObject({ status: 'scheduled', meetingLink: 'https://zoom.us/j/1' });
+    expect(booked).toMatchObject({ status: 'scheduled', meetingLink: 'https://us02web.zoom.us/j/1' });
     // UAT 7.6: the client and PMCM are both emailed the booked time and the join link.
     const bookedNotices = service.notices.filter((notice) => notice.message.includes('is booked') || notice.message.includes('booked "'));
     expect(bookedNotices.map((notice) => notice.recipient).sort()).toEqual(['PMCM Admin', 'ana@test']);
-    expect(bookedNotices.every((notice) => notice.message.includes('Join: https://zoom.us/j/1') && notice.message.includes('Jan 10, 2027, 10:00 AM (Philippine time)'))).toBe(true);
-    // PMCM sees whether Zoom is connected; the client does not.
-    expect((await service.list('evt_1', pmcm)).zoomAvailable).toBe(true);
-    expect((await fixture().list('evt_1', pmcm)).zoomAvailable).toBe(false);
-    expect((await service.list('evt_1', client)).zoomAvailable).toBeUndefined();
-    await service.propose('evt_1', { title: 'Walkthrough', slots }, pmcm);
-    expect(zoom.remove).toHaveBeenCalledWith('zm_1');
+    expect(bookedNotices.every((notice) => notice.message.includes('Join: https://us02web.zoom.us/j/1') && notice.message.includes('Jan 10, 2027, 10:00 AM (Philippine time)'))).toBe(true);
   });
 
   it('lets the client pick only an offered time, replaces the open proposal on reschedule, and gives a calendar file', async () => {

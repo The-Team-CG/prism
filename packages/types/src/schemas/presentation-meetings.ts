@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/* FR-61 Presentation meeting scheduler. PMCM pastes a meeting link, or asks for a Zoom meeting created when the client books. */
+/* FR-61 Presentation meeting scheduler. PMCM picks the platform and pastes the meeting link (UAT 7.6: no deep integration). */
 /** UAT 7.6: the video platforms PMCM meets clients on. */
 export const PRESENTATION_MEETING_PLATFORMS = ["zoom", "google_meet", "teams"] as const;
 export type PresentationMeetingPlatform = (typeof PRESENTATION_MEETING_PLATFORMS)[number];
@@ -26,11 +26,6 @@ export function meetingLinkPlatform(link: string | null | undefined): Presentati
   }
 }
 
-/** The platform of a proposed or booked meeting: a Zoom meeting P.R.I.S.M creates, or the pasted link's platform. */
-export function presentationMeetingPlatform(meeting: Pick<PrismPresentationMeeting, "zoomMeeting" | "meetingLink">): PresentationMeetingPlatform | null {
-  return meeting.zoomMeeting ? "zoom" : meetingLinkPlatform(meeting.meetingLink);
-}
-
 const slotSchema = z.object({ startsAt: z.string().datetime(), endsAt: z.string().datetime() }).strict()
   .refine((slot) => Date.parse(slot.endsAt) > Date.parse(slot.startsAt), "A slot must end after it starts");
 
@@ -38,13 +33,9 @@ export const proposePresentationMeetingSchema = z.object({
   title: z.string().trim().min(1).max(160),
   slots: z.array(slotSchema).min(2).max(4),
   meetingLink: z.string().trim().url().max(500).optional(),
-  /** Create the Zoom meeting for the booked time; needs the deployment's Zoom account. */
-  createZoomMeeting: z.boolean().optional(),
   /** UAT 7.6: the platform PMCM chose; a pasted link must belong to it. */
   platform: z.enum(PRESENTATION_MEETING_PLATFORMS).optional(),
 }).strict()
-  .refine((input) => !(input.createZoomMeeting && input.meetingLink), { message: "Paste a meeting link or create a Zoom meeting, not both", path: ["meetingLink"] })
-  .refine((input) => !(input.createZoomMeeting && input.platform && input.platform !== "zoom"), { message: "Only Zoom meetings can be created automatically", path: ["platform"] })
   .refine((input) => !(input.platform && input.meetingLink && meetingLinkPlatform(input.meetingLink) !== input.platform), { message: "The meeting link does not match the chosen platform", path: ["meetingLink"] });
 export type ProposePresentationMeetingInput = z.infer<typeof proposePresentationMeetingSchema>;
 
@@ -63,8 +54,6 @@ export interface PrismPresentationMeeting {
   slots: Array<{ startsAt: string; endsAt: string }>;
   chosen: { startsAt: string; endsAt: string } | null;
   meetingLink: string | null;
-  /** The Zoom meeting is created when the client books; meetingLink is its join link once booked. */
-  zoomMeeting: boolean;
   status: PresentationMeetingStatus;
   createdAt: string;
 }
@@ -73,8 +62,6 @@ export interface PrismPresentationMeetings {
   meetings: PrismPresentationMeeting[];
   /** Two no-shows in a row. */
   atRisk: boolean;
-  /** Whether this deployment is connected to Zoom, so PMCM can have the meeting created on booking. Sent to PMCM only. */
-  zoomAvailable?: boolean;
 }
 
 /** An iCalendar file for one scheduled meeting, so each party can add it to their own calendar. */

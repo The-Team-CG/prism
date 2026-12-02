@@ -29,6 +29,7 @@ export type CreateInquiryInput = {
 export type UpdateInquiryStatusInput = {
   status: string;
   declineReason?: string;
+  declineReasonDetail?: string;
 };
 
 export interface InquiryWorkflowContext {

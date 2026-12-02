@@ -1,4 +1,5 @@
 import {
+  createClientClient,
   createEventOpsClient,
   enablePrismSessionCookies,
   resolvePrismApiOrigin,
@@ -58,6 +59,13 @@ export function storedClientAccessToken() {
 
 /** Role-scoped API client construction. Feature operations stay in feature data adapters. */
 export const clientApi = createEventOpsClient({
+  getAuthToken: storedClientAccessToken,
+  onUnauthorized: expireClientSession,
+  onPrivacyNoticeRequired: showClientPrivacyNotice,
+});
+
+/** Client routes that have moved to shared route contracts (ADR-0011): only routes a client may call, with checked answers. */
+export const clientRoutesApi = createClientClient({
   getAuthToken: storedClientAccessToken,
   onUnauthorized: expireClientSession,
   onPrivacyNoticeRequired: showClientPrivacyNotice,

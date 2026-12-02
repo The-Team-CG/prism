@@ -112,7 +112,7 @@ export function EventSettingsWorkspace({
         <CardBody className="grid gap-3 md:grid-cols-3">
           <EventPrivacyControl selectedEvent={selectedEvent} onSetEventPrivacy={onSetEventPrivacy} />
           {canManageClientEventDayView && (
-            <div className="rounded-md border border-border bg-muted/20 px-4 py-3">
+            <div className="border-t border-border pt-3">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p id="client-event-day-view-label" className="text-sm font-semibold text-foreground">

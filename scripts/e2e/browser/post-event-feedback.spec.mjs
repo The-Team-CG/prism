@@ -37,7 +37,18 @@ test('after the event ends a guest sends feedback and the client a testimonial; 
     await row.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(row).toHaveCount(0);
 
-    await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/summary`);
+    // The client reaches Closeout & feedback from inside the event once its end is recorded: the sidebar on a
+    // laptop, the bottom bar's More sheet on a phone.
+    await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/overview`);
+    if (info.project.name === 'mobile') {
+      await client.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).click();
+      const sheet = client.page.getByRole('dialog', { name: 'More' });
+      await expect(sheet).toBeVisible();
+      await sheet.getByRole('link', { name: 'Closeout & feedback' }).click();
+    } else {
+      await client.page.getByRole('link', { name: 'Closeout & feedback' }).first().click();
+    }
+    await expect(client.page).toHaveURL(new RegExp(`/dashboard/events/${event.eventId}/summary$`));
     const feedback = client.page.getByRole('region', { name: 'Your feedback' });
     await feedback.getByRole('radio', { name: '5 of 5', exact: true }).click();
     await feedback.getByLabel('Feedback', { exact: true }).fill('PMCM kept every supplier on schedule.');

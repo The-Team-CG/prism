@@ -1,4 +1,4 @@
-import { createCostEstimateSchema, issueProposalVersionSchema, parseContract, proposalDraftRequestSchema } from "@prism/types";
+import { createCostEstimateSchema, issueProposalVersionSchema, parseContract, proposalDraftRequestSchema, proposalPackage, type PrismProposalPackage } from "@prism/types";
 
 export type EstimateLineDraft = { key: string; category: string; description: string; quantity: string; unitAmount: string };
 
@@ -13,6 +13,18 @@ export function appendEstimateLines(current: EstimateLineDraft[], incoming: Arra
 
 export function emptyEstimateLine(key: string): EstimateLineDraft {
   return { key, category: "", description: "", quantity: "1", unitAmount: "" };
+}
+
+/** Saved estimate lines as editable drafts, for starting a version from the one before it. */
+export function draftLinesFrom(lines: ReadonlyArray<{ category: string; description: string; quantity: number; unitAmount: number }>, nextKey: () => string): EstimateLineDraft[] {
+  return lines.map((line) => ({ key: nextKey(), category: line.category, description: line.description, quantity: String(line.quantity), unitAmount: String(line.unitAmount) }));
+}
+
+/** UAT 4.7: the draft lines as the client will read them: by category with subtotals, no item prices. */
+export function draftPackage(lines: readonly EstimateLineDraft[]): PrismProposalPackage {
+  return proposalPackage(lines
+    .filter((line) => line.category.trim() || line.description.trim())
+    .map((line) => ({ category: line.category, description: line.description, quantity: Number(line.quantity) || 0, totalAmount: lineTotal(line) })));
 }
 
 function lineTotal(line: EstimateLineDraft) {
@@ -35,7 +47,7 @@ export function formatPeso(amount: number) {
 
 /** Reads a peso amount typed with or without the ₱ sign and thousands separators. Empty or non-numeric input is NaN. */
 export function parsePesoAmount(value: string): number {
-  const digits = value.replace(/[₱,s]/g, "");
+  const digits = value.replace(/[₱,\s]/g, "");
   return digits === "" ? Number.NaN : Number(digits);
 }
 

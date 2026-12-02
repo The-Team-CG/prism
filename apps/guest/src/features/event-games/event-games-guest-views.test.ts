@@ -49,7 +49,8 @@ describe("guest event-game views", () => {
     expect(markup).not.toContain("type=\"file\"");
   });
 
-  it("shows only public Independent game summaries and does not ask for a PIN or profile", () => {
+  it("shows the public games to play on your own beside the host's PIN, without asking for a profile", () => {
+    viewModels.join.mockReturnValue({ pin: "", status: "idle", error: null, currentSession: null, canSubmit: false, busy: false, updatePin: vi.fn(), submit: vi.fn(), clearSavedSession: vi.fn() });
     viewModels.lobby.mockReturnValue({
       lobby: {
         eventId: "event-a",
@@ -76,10 +77,10 @@ describe("guest event-game views", () => {
     expect(markup).toContain("#312E81");
     expect(markup).toContain("#0F766E");
     expect(markup).toContain("Word Scramble");
-    expect(markup).not.toMatch(/<input[^>]*(?:name|id)=\"pin\"/i);
+    expect(markup).toContain("Game PIN");
     expect(markup).not.toContain("Your name");
     expect(markup).not.toContain("Upload a photo");
-    expect(markup).toContain("does not verify who you are or which device you use");
+    expect(markup).toContain("You play as Guest 1234");
   });
 
   it("keeps the answer and the room's tally hidden while a guest is locked in, then shows how they did", () => {
@@ -180,7 +181,7 @@ describe("guest event-game views", () => {
 
     render(createElement(EventGamePlayView, { sessionId: "session-expired-round" }));
 
-    expect(screen.getByLabelText("Time remaining: 00:00")).toBeTruthy();
+    expect(screen.getByLabelText("Time remaining: 0:00")).toBeTruthy();
     expect(screen.getByText("Answers are closed")).toBeTruthy();
     expect(screen.getByText("Choice A")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Choice A/ })).toBeNull();
@@ -321,7 +322,8 @@ describe("guest event-game views", () => {
     expect(markup).not.toContain("acceptedAnswers");
   });
 
-  it("renders Word Scramble with only the scrambled prompt and a private answer control", () => {
+  it("lays out Word Scramble's letters as tiles to tap, fills the answer from them, and sends it without the answer key", () => {
+    const submitAction = vi.fn(async () => null);
     viewModels.play.mockReturnValue({
       state: {
         sessionId: "session-word", game: { title: "Word Scramble", kind: "word-scramble" }, status: "live",
@@ -329,16 +331,17 @@ describe("guest event-game views", () => {
         currentPrompt: "tac", participant: { hasSubmitted: false, score: 0, gameData: { kind: "word-scramble" } }, aggregateResults: [],
       },
       status: "ready", actionBusy: false, mediaUrl: null, comparisonMediaUrl: null, mediaError: null,
-      participantAlias: "Guest 1234", error: null, refresh: vi.fn(), exitGames: vi.fn(), submitAction: vi.fn(),
+      participantAlias: "Guest 1234", error: null, refresh: vi.fn(), exitGames: vi.fn(), submitAction,
     });
-    const markup = renderToStaticMarkup(createElement(EventGamePlayView, { sessionId: "session-word" }));
+    render(createElement(EventGamePlayView, { sessionId: "session-word" }));
 
-    expect(markup).toContain("tac");
-    expect(markup).toContain("Unscrambled word");
-    expect(markup).toContain("Submit answer");
-    expect(markup).not.toContain("Shared results");
-    // Match the answer as a word: class names such as "truncate" contain its letters.
-    expect(markup).not.toMatch(/cat/);
+    expect(screen.getByText("Unscramble the word")).toBeTruthy();
+    for (const letter of ["C", "A", "T"]) fireEvent.click(screen.getByRole("button", { name: `Add ${letter}` }));
+    expect((screen.getByPlaceholderText("Type or tap the letters") as HTMLInputElement).value).toBe("CAT");
+    expect(screen.getByRole("button", { name: "Add C" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(submitAction).toHaveBeenCalledWith({ templateId: "word-scramble", roundKey: "word-1", actionKind: "answer", payload: { answer: "CAT" } });
+    expect(screen.queryByText("Shared results")).toBeNull();
   });
 
   it("renders a Singleplayer picture reveal and answer form without exposing accepted answers", () => {
@@ -580,5 +583,30 @@ describe("guest event-game views", () => {
     expect(markup).toContain("Your response and vote are recorded.");
     expect(markup).toContain("Approved response");
     expect(markup).not.toContain("pending response");
+  });
+
+  it("ends a shared game with the podium, the guest's score and place, and a way back to the event's games", () => {
+    viewModels.play.mockReturnValue({
+      state: {
+        sessionId: "session-end", game: { title: "Live Trivia", kind: "live-trivia" }, status: "completed",
+        startedAt: "2026-10-17T10:00:00.000Z", currentRound: null, currentPrompt: null,
+        participant: { participantAlias: "Guest 1234", hasSubmitted: true, score: 640 },
+        leaderboard: [
+          { rank: 1, label: "Kuya Ben", score: 820 },
+          { rank: 2, label: "Guest 1234", score: 640 },
+          { rank: 3, label: "Aira", score: 610 },
+        ],
+        aggregateResults: [],
+      },
+      status: "ready", actionBusy: false, mediaUrl: null, comparisonMediaUrl: null, mediaError: null,
+      participantAlias: "Guest 1234", error: null, refresh: vi.fn(), exitGames: vi.fn(), submitAction: vi.fn(),
+    });
+    render(createElement(EventGamePlayView, { sessionId: "session-end" }));
+
+    expect(screen.getByText("On the podium!")).toBeTruthy();
+    expect(screen.getByLabelText("640 points, 2nd of 3")).toBeTruthy();
+    const podium = screen.getByRole("list", { name: "Podium" });
+    expect([...podium.querySelectorAll("li")].map((step) => step.textContent)).toEqual([expect.stringMatching(/You640/), expect.stringMatching(/Kuya Ben820/), expect.stringMatching(/Aira610/)]);
+    expect(screen.getByRole("link", { name: "More games" }).getAttribute("href")).toBe("/games/join");
   });
 });

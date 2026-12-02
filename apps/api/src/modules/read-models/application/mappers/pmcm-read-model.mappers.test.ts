@@ -49,12 +49,25 @@ describe('PMCM mapEvent', () => {
     expect(mapBillingEvent({ ...event, status: 'cancelled', freezeStatus: 'open', freezeDeadlineAt: null } as never).freezeDeadlineAt).toBeNull();
   });
 
+  it('shows the venue from the latest briefing, and none before the client has sent one', () => {
+    const briefed = { ...event, briefings: [{ venue: 'Manila Hotel Fiesta Pavilion' }] } as never;
+    for (const mapped of [mapEvent(briefed, dependencies), mapBillingEvent(briefed)]) expect(mapped.venue).toBe('Manila Hotel Fiesta Pavilion');
+    expect(mapBillingEvent({ ...event, briefings: [] } as never).venue).toBeUndefined();
+  });
+
   it('exposes the recorded actual end so PMCM closure can correct it, without the recording staff id', () => {
     const mapped = mapEvent({ ...event, actualEndedAt: new Date('2026-09-08T22:00:00.000Z'), actualEndedBy: 'usr_pmcm' } as never, dependencies);
     expect(mapped).toMatchObject({ actualEndedAt: '2026-09-08T22:00:00.000Z' });
     // This mapper serves every actor, including clients; the PMCM user id stays internal.
     expect(mapped).not.toHaveProperty('actualEndedBy');
     expect(mapEvent({ ...event, actualEndedAt: null, actualEndedBy: null } as never, dependencies)).toMatchObject({ actualEndedAt: null });
+  });
+
+  it('gives the client workspace the recorded actual end, which opens Closeout & feedback, without the recording staff id', () => {
+    const mapped = mapBillingEvent({ ...event, actualEndedAt: new Date('2026-09-08T22:00:00.000Z'), actualEndedBy: 'usr_pmcm' } as never);
+    expect(mapped).toMatchObject({ actualEndedAt: '2026-09-08T22:00:00.000Z' });
+    expect(mapped).not.toHaveProperty('actualEndedBy');
+    expect(mapBillingEvent({ ...event, actualEndedAt: null } as never)).toMatchObject({ actualEndedAt: null });
   });
 
   it('returns the full compliance contract so closure can show evidence, with safe defaults for older runs', () => {

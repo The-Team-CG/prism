@@ -1,185 +1,232 @@
 "use client";
 
-import { FormEvent } from "react";
-import { ClipboardList } from "lucide-react";
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { BadgeCheck, CircleSlash, ClipboardList, FileText } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
-import { EventCard, EventCardFooter, EventCardGrid, EventCardHeader, EventCover } from "@prism/ui/event-cards";
-import { PrismHero } from "@prism/ui/page-blocks";
+import { DateTile, DetailsPanel, FocusPage, OverlayIcon, OverlaySection } from "@prism/ui/overlay";
 import { cn } from "@/app/components/ui/utils";
 import { formatMoney, initialForm, requestsForQuoting } from "../../model/supplier-workspace-rules";
 import { orderRequestCards, requestCardFacts, type DeadlineTone, type RequestCardFacts } from "../../model/request-cards";
-import type { PrismSupplierQuote, PrismSupplierQuoteRequest, PrismSupplierReadinessBoard, QuoteFormState, SupplierWorkspace } from "../../model/supplier-workspace-types";
-import { useEventCoverUrl } from "../../view-models/use-event-cover-url";
-import { supplierWorkTargetHash, useSupplierWorkTarget } from "../../view-models/use-supplier-work-target";
-import { RequestQuoteCard } from "./request-quote-card";
-import { Card, CardBody } from "./shell-ui";
+import { quoteHistory, type QuoteHistoryRow } from "../../model/quote-history";
+import { supplierBookingPageHref, type PrismSupplierQuote, type PrismSupplierQuoteRequest, type PrismSupplierReadinessBoard, type QuoteFormState, type SupplierWorkspace } from "../../model/supplier-workspace-types";
+import { useSupplierWorkTarget } from "../../view-models/use-supplier-work-target";
+import { QuoteReadOnly, RequestBrief, RequestQuoteCard } from "./request-quote-card";
 
-const DEADLINE_TONE: Record<DeadlineTone, string> = {
-  overdue: "bg-danger text-white",
-  soon: "bg-attention-soft text-attention",
-  later: "bg-white/90 text-neutral-800",
-};
+type View = "to-quote" | "sent" | "decided";
+const DECIDED_SHOWN = 8;
 
-/** The quote deadline on the cover's corner, coloured by how close it is. */
-function DeadlinePill({ deadline }: { deadline: NonNullable<RequestCardFacts["deadline"]> }) {
-  return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", DEADLINE_TONE[deadline.tone])}>{deadline.label}</span>;
-}
+const DEADLINE_TEXT: Record<DeadlineTone, string> = { overdue: "text-danger", soon: "text-attention", later: "text-muted-foreground" };
 
-function RequestCover({ card, small = false }: { card: RequestCardFacts; small?: boolean }) {
-  const coverUrl = useEventCoverUrl(card.request.eventId, card.coverObjectId);
+/** How many quotes PMCM picked, what they booked, and how many wait on PMCM now. */
+function QuoteStats({ history }: { history: ReturnType<typeof quoteHistory> }) {
+  const sent = history.rows.length;
+  const rate = sent ? Math.round((history.selected.count / sent) * 100) : 0;
   return (
-    <div className="relative">
-      <EventCover eventType={card.eventType} imageUrl={coverUrl} small={small} />
-      {card.deadline ? <span className="absolute right-3 top-3"><DeadlinePill deadline={card.deadline} /></span> : null}
-    </div>
+    <dl className="flex flex-wrap gap-x-10 gap-y-3">
+      <div><dt className="text-xs text-muted-foreground">Selected by PMCM</dt><dd className="font-heading text-2xl font-bold tabular-nums text-foreground">{history.selected.count} of {sent} <span className="text-sm font-semibold text-muted-foreground">{rate}%</span></dd></div>
+      <div><dt className="text-xs text-muted-foreground">Booked through quotes</dt><dd className="font-heading text-2xl font-bold tabular-nums text-foreground">{formatMoney(history.selected.amount)}</dd></div>
+      <div><dt className="text-xs text-muted-foreground">With PMCM now</dt><dd className="font-heading text-2xl font-bold tabular-nums text-foreground">{history.pending}</dd></div>
+    </dl>
   );
 }
 
-/** One request: the event, the service asked for, how long is left, where the quote stands and the one thing to do. */
-function RequestCard({ card, onOpen }: { card: RequestCardFacts; onOpen: () => void }) {
-  const closed = card.stage === "closed";
+/** One open request: when, what PMCM asked for, the deadline and where the quote stands, and its one button. */
+function RequestRow({ card, onOpen }: { card: RequestCardFacts; onOpen: () => void }) {
   const yours = card.stage === "to-quote";
   return (
-    <EventCard urgent={card.deadline?.tone === "overdue" && yours} compact={closed} cover={<RequestCover card={card} small={closed} />}>
-      <EventCardHeader
-        onCover
-        date={card.eventDate ?? ""}
-        title={card.eventName}
-        href={supplierWorkTargetHash(card.request.id)}
-        onNavigate={onOpen}
-        details={card.request.category}
-        muted={closed}
-      />
-      {card.request.message && !closed ? <p className="line-clamp-2 text-sm text-muted-foreground">{card.request.message}</p> : null}
-      <div className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5", yours ? "bg-primary-soft" : "bg-muted")}>
-        <div className="min-w-0">
-          <p className="text-[11px] text-muted-foreground">{card.status.owner}</p>
-          <p className="font-semibold text-foreground">{card.status.title}</p>
-        </div>
-        <Button type="button" size="sm" variant={yours ? "default" : "outline"} className="relative z-10 ml-auto shrink-0 rounded-md" onClick={onOpen}>
-          {card.action}
-        </Button>
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_170px_auto] items-center gap-4 border-b border-border px-5 py-3 last:border-b-0 max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-y-1">
+      {card.eventDate ? <DateTile date={card.eventDate} /> : <span className="size-14" />}
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-foreground">{card.eventName}<span className="font-normal text-muted-foreground"> · {card.request.category}</span></p>
+        <p className="line-clamp-1 text-xs text-muted-foreground">{card.request.message || "PMCM sent the brief with the request."}</p>
       </div>
-      <EventCardFooter>
-        {card.quote ? (
-          <>
-            <span className="font-semibold tabular-nums text-foreground">{formatMoney(card.quote.amount)}</span>
-            <span className="min-w-0 truncate text-muted-foreground">{card.quote.paymentTerms || "No payment terms given"}</span>
-          </>
-        ) : (
-          <span className="text-muted-foreground">{card.request.dueDate ? `Quote due ${formatPortalDate(card.request.dueDate)}` : "No quote deadline"}</span>
-        )}
-      </EventCardFooter>
-    </EventCard>
+      <div className="text-xs max-md:order-4 max-md:col-span-3">
+        <p className={cn("font-semibold", card.deadline ? DEADLINE_TEXT[card.deadline.tone] : "text-muted-foreground")}>{card.asked ? "PMCM asked for a revision" : card.deadline?.label ?? "No deadline"}</p>
+        <p className="tabular-nums text-muted-foreground">{card.quote ? `Version ${card.quote.revisionNumber ?? 1} sent · ${formatMoney(card.quote.amount)}` : "Not quoted yet"}</p>
+      </div>
+      <Button type="button" size="sm" variant={yours ? "default" : "outline"} className="max-md:order-3" onClick={onOpen}>{card.action}</Button>
+    </li>
   );
 }
 
-function RequestSection({ id, title, description, cards, onOpen }: { id: string; title: string; description?: string; cards: RequestCardFacts[]; onOpen: (id: string) => void }) {
-  if (cards.length === 0) return null;
+/** One decided quote: selected (opens its booking), not selected or closed (opens the quote as sent). */
+function DecidedRow({ row, onOpen }: { row: QuoteHistoryRow; onOpen: () => void }) {
+  const selected = row.outcome === "selected";
   return (
-    <section aria-labelledby={id} className="grid gap-3">
-      <div>
-        <h2 id={id} className="flex items-baseline gap-2 text-base font-semibold text-foreground">{title}<span className="text-sm font-normal tabular-nums text-muted-foreground">{cards.length}</span></h2>
-        {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
+    <li className="flex items-center gap-3 border-b border-border px-5 py-3 last:border-b-0">
+      <OverlayIcon icon={selected ? BadgeCheck : CircleSlash} tone={selected ? "success" : "neutral"} className="size-9 rounded-lg [&>svg]:size-4" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-foreground">{row.eventName}</p>
+        <p className="truncate text-xs text-muted-foreground">{selected ? "Selected" : row.outcome === "not-selected" ? "Not selected" : "Closed"} · {formatPortalDate(row.quote.revisedAt ?? row.quote.createdAt)} · {formatMoney(row.quote.amount)}</p>
       </div>
-      <EventCardGrid>{cards.map((card) => <RequestCard key={card.request.id} card={card} onOpen={() => onOpen(card.request.id)} />)}</EventCardGrid>
-    </section>
+      {selected && row.quote.requestId
+        ? <Link href={supplierBookingPageHref(row.quote.requestId)} className="shrink-0 text-sm font-semibold text-primary hover:underline">Open booking</Link>
+        : <button type="button" onClick={onOpen} className="shrink-0 text-sm font-semibold text-primary hover:underline">View quote</button>}
+    </li>
   );
 }
 
-/** "8 / days left" while the deadline is ahead; the event countdown takes over once the quote is sent. */
-function leadFigure(card: RequestCardFacts) {
-  if (!card.deadline) return undefined;
-  if (card.deadline.days < 0) return { value: String(-card.deadline.days), label: card.deadline.days === -1 ? "day overdue" : "days overdue" };
-  if (card.deadline.days === 0) return { value: "Today", label: "Quote due" };
-  return { value: String(card.deadline.days), label: card.deadline.days === 1 ? "day left to quote" : "days left to quote" };
-}
-
-function RequestLead({ card }: { card: RequestCardFacts }) {
-  const coverUrl = useEventCoverUrl(card.request.eventId, card.coverObjectId);
+/** The facts above the quote form: where the request stands and its dates. */
+function RequestFacts({ card }: { card: RequestCardFacts }) {
   return (
-    <div className="px-4 pb-4 pt-12 sm:px-5">
-      <PrismHero
-        label={`${card.request.category} request`}
-        title={card.eventName}
-        meta={<p>{[card.eventDate ? `Event ${formatPortalDate(card.eventDate)}` : "Event date to be confirmed", card.request.dueDate ? `Quote due ${formatPortalDate(card.request.dueDate)}` : null].filter(Boolean).join(" · ")}</p>}
-        figure={card.stage === "to-quote" ? leadFigure(card) : undefined}
-        backdrop={<EventCover eventType={card.eventType} imageUrl={coverUrl} tag={false} className="h-full" />}
-      >
-        <p className="text-sm text-ink-foreground/70">{card.status.owner}</p>
-        <p className="mt-0.5 text-base font-semibold">{card.status.title}</p>
-      </PrismHero>
+    <div className="min-w-0">
+      <p className="text-sm text-muted-foreground">{card.status.owner}</p>
+      <p className="mt-0.5 text-base font-semibold text-foreground">{card.status.title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{[card.eventDate ? `Event ${formatPortalDate(card.eventDate)}` : "Event date to be confirmed", card.request.dueDate ? `Quote due ${formatPortalDate(card.request.dueDate)}` : null].filter(Boolean).join(" · ")}</p>
     </div>
   );
 }
 
-/**
- * Every request PMCM sent, as cards in three groups: to price, sent and with PMCM, and closed. Each card leads with
- * the deadline and the next step; the request's brief and the quote form open in a side panel, full screen on a
- * phone. Requests PMCM selected move to Bookings.
- */
-export function RequestsPage({
-  workspace, quoteByRequest, readinessBoard, forms, busy,
-  onUpdateForm, onSubmitQuote,
-}: {
-  workspace: SupplierWorkspace;
-  quoteByRequest: Map<string, PrismSupplierQuote>;
-  readinessBoard: PrismSupplierReadinessBoard | null;
+function NoRequests() {
+  return (
+    <Empty className="rounded-2xl border border-border bg-card p-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><ClipboardList /></EmptyMedia>
+        <EmptyTitle>No quote requests yet.</EmptyTitle>
+        <EmptyDescription>PMCM will send scoped quote requests when events are ready.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+type Groups = ReturnType<typeof orderRequestCards>;
+
+/** Open on the first list with something in it. */
+function initialView(groups: Groups): View {
+  if (groups["to-quote"].length) return "to-quote";
+  return groups.sent.length ? "sent" : "decided";
+}
+
+function RequestTabs({ tabs, view, onPick }: { tabs: Array<{ id: View; label: string; count: number }>; view: View; onPick: (view: View) => void }) {
+  return (
+    <div role="tablist" aria-label="Requests and quotes" className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
+      {tabs.map((tab) => (
+        <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => onPick(tab.id)}
+          className={cn("rounded-md px-3 py-1.5 text-sm font-medium", view === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          {tab.label} <span className="tabular-nums text-muted-foreground">{tab.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Requests to quote, or quotes with PMCM, each opening its brief and form. */
+function OpenRequestList({ rows, view, onOpen }: { rows: RequestCardFacts[]; view: View; onOpen: (requestId: string) => void }) {
+  if (!rows.length) return <p className="px-5 py-6 text-sm text-muted-foreground">{view === "to-quote" ? "Nothing to quote right now. New requests from PMCM appear here." : "No quotes waiting on PMCM."}</p>;
+  return <ul>{rows.map((card) => <RequestRow key={card.request.id} card={card} onOpen={() => onOpen(card.request.id)} />)}</ul>;
+}
+
+/** Quotes PMCM decided on, the first few shown and the rest a tap away. */
+function DecidedList({ decided, onOpen }: { decided: QuoteHistoryRow[]; onOpen: (quoteId: string) => void }) {
+  const [all, setAll] = useState(false);
+  if (!decided.length) return <p className="px-5 py-6 text-sm text-muted-foreground">PMCM hasn&apos;t decided on any of your quotes yet.</p>;
+  return (
+    <>
+      <ul>{(all ? decided : decided.slice(0, DECIDED_SHOWN)).map((row) => <DecidedRow key={row.quote.id} row={row} onOpen={() => onOpen(row.quote.id)} />)}</ul>
+      {decided.length > DECIDED_SHOWN ? (
+        <button type="button" className="w-full border-t border-border px-5 py-3 text-left text-sm font-semibold text-primary hover:bg-muted/50" onClick={() => setAll((value) => !value)}>
+          {all ? "Show fewer" : `Show ${decided.length - DECIDED_SHOWN} more`}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+type QuoteFormProps = {
   forms: Record<string, QuoteFormState>;
   busy: string | null;
   onUpdateForm: (id: string, patch: Partial<QuoteFormState>) => void;
   onSubmitQuote: (ev: FormEvent<HTMLFormElement>, req: PrismSupplierQuoteRequest) => void;
+};
+
+/** One request opened: what PMCM asked for beside the quote form. */
+function QuoteFormPage({ open, onClose, forms, busy, onUpdateForm, onSubmitQuote }: QuoteFormProps & { open: RequestCardFacts | undefined; onClose: () => void }) {
+  return (
+    <FocusPage icon={ClipboardList}
+      open={Boolean(open)}
+      onClose={onClose}
+      title={open ? `${open.request.category} quote` : "Quote"}
+      context={open?.eventName}
+      editLabel="Your quote"
+      previewLabel="The request"
+      preview={open ? <RequestBrief req={open.request} quote={open.quote} /> : undefined}
+    >
+      {open ? (
+        <>
+          <RequestFacts card={open} />
+          <RequestQuoteCard
+            req={open.request}
+            quote={open.quote}
+            form={forms[open.request.id] ?? initialForm(open.quote)}
+            busy={busy}
+            deadline={open.deadline?.label}
+            onUpdateForm={onUpdateForm}
+            onSubmitQuote={onSubmitQuote}
+          />
+        </>
+      ) : null}
+    </FocusPage>
+  );
+}
+
+/** A decided quote as sent, with what PMCM asked for when the request had a note. */
+function DecidedQuotePanel({ row, onClose }: { row: QuoteHistoryRow | null; onClose: () => void }) {
+  const asked = row?.request?.message;
+  return (
+    <DetailsPanel icon={FileText}
+      open={row !== null}
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      title={row?.eventName ?? "Quote"}
+      description={row ? `${row.quote.category} · sent ${formatPortalDate(row.quote.createdAt)}` : undefined}
+    >
+      {row ? (
+        <>
+          {asked ? <OverlaySection title="What PMCM asked for"><p className="whitespace-pre-wrap text-sm text-foreground">{asked}</p></OverlaySection> : null}
+          <OverlaySection title={asked ? "Your quote" : undefined}><QuoteReadOnly quote={row.quote} /></OverlaySection>
+        </>
+      ) : null}
+    </DetailsPanel>
+  );
+}
+
+/**
+ * Requests & quotes in one place: how many quotes PMCM picked, then one list filtered to what needs a quote, what is
+ * with PMCM, or what PMCM decided. An open request opens its brief and the quote form; a selected quote opens its booking.
+ */
+export function RequestsPage({
+  workspace, quoteByRequest, readinessBoard, ...formProps
+}: QuoteFormProps & {
+  workspace: SupplierWorkspace;
+  quoteByRequest: Map<string, PrismSupplierQuote>;
+  readinessBoard: PrismSupplierReadinessBoard | null;
 }) {
   const requests = requestsForQuoting(workspace.quoteRequests, quoteByRequest);
   const target = useSupplierWorkTarget(requests.map((request) => request.id));
-  if (!requests.length) {
-    return (
-      <Card><CardBody>
-        <Empty className="border-0 p-6 md:p-8">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><ClipboardList /></EmptyMedia>
-            <EmptyTitle>{workspace.quoteRequests.length ? "No open quote requests." : "No quote requests yet."}</EmptyTitle>
-            <EmptyDescription>{workspace.quoteRequests.length ? "Selected quotes are in Bookings. New requests from PMCM will appear here." : "PMCM will send scoped quote requests when events are ready."}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </CardBody></Card>
-    );
-  }
   const cards = requests.map((request) => requestCardFacts(request, quoteByRequest.get(request.id), readinessBoard?.items.find((item) => item.requestId === request.id)));
   const groups = orderRequestCards(cards);
-  const open = cards.find((card) => card.request.id === target.openId);
+  const history = quoteHistory(workspace.supplierQuotes, workspace.quoteRequests, readinessBoard?.items ?? []);
+  const decided = history.rows.filter((row) => row.outcome !== "pending");
+  const [view, setView] = useState<View>(() => initialView(groups));
+  const [openQuoteId, setOpenQuoteId] = useState<string | null>(null);
+
+  if (!workspace.quoteRequests.length) return <NoRequests />;
+  const tabs: Array<{ id: View; label: string; count: number }> = [
+    { id: "to-quote", label: "To quote", count: groups["to-quote"].length },
+    { id: "sent", label: "With PMCM", count: groups.sent.length },
+    { id: "decided", label: "Decided", count: decided.length },
+  ];
   return (
-    <div className="grid gap-6">
-      <RequestSection id="requests-to-quote" title="Needs your quote" cards={groups["to-quote"]} onOpen={target.open} />
-      <RequestSection id="requests-sent" title="Sent to PMCM" description="PMCM is reviewing these. Selected quotes move to Bookings." cards={groups.sent} onOpen={target.open} />
-      <RequestSection id="requests-closed" title="Closed" cards={groups.closed} onOpen={target.open} />
-      <Sheet open={Boolean(open)} onOpenChange={(next) => { if (!next) target.open(null); }}>
-        <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
-          {open ? (
-            <>
-              <SheetHeader className="sr-only">
-                <SheetTitle>{open.eventName}</SheetTitle>
-                <SheetDescription>{open.request.category} · {open.status.title}</SheetDescription>
-              </SheetHeader>
-              <RequestLead card={open} />
-              <div className="px-4 pb-6 sm:px-6">
-                <RequestQuoteCard
-                  req={open.request}
-                  quote={open.quote}
-                  form={forms[open.request.id] ?? initialForm(open.quote)}
-                  busy={busy}
-                  deadline={open.deadline?.label}
-                  onUpdateForm={onUpdateForm}
-                  onSubmitQuote={onSubmitQuote}
-                />
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+    <div className="grid gap-5">
+      {history.rows.length ? <QuoteStats history={history} /> : null}
+      <RequestTabs tabs={tabs} view={view} onPick={setView} />
+      <div role="tabpanel" className="overflow-hidden rounded-2xl border border-border bg-card">
+        {view === "decided" ? <DecidedList decided={decided} onOpen={setOpenQuoteId} /> : <OpenRequestList rows={groups[view]} view={view} onOpen={target.open} />}
+      </div>
+      <QuoteFormPage open={cards.find((card) => card.request.id === target.openId)} onClose={() => target.open(null)} {...formProps} />
+      <DecidedQuotePanel row={history.rows.find((row) => row.quote.id === openQuoteId) ?? null} onClose={() => setOpenQuoteId(null)} />
     </div>
   );
 }

@@ -197,6 +197,7 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
     findApprovedTrustRecipientEmail: async () => null,
     findApprovedPmcmOperator: async () => null,
     findInquiryTriageSource: async () => null,
+    findNewInquiryIdsSince: async () => [],
     findProposalDraftEventSource: async () => null,
     findClientMessageTriggerFacts: async () => null,
     findAiAdvisoryFacts: async () => null,
@@ -613,7 +614,7 @@ const REAL_CONTEXT: PAREContext = {
     {
       supplierId: 'sup_real_1', supplierName: 'Mabuhay Feasts', tier: 'tier_1', quotedAmount: 125_000,
       reliabilityScore: 0.88, halal: true, priorPmcmEvents: 4,
-      reason: 'Tier 1, reliability score 0.88, halal-certified, 4 prior PMCM event(s), quote on file: 125000',
+      reason: 'Tier 1, reliability score 0.88, halal-certified, 4 prior PMCM events, quote on file: 125000',
     },
     {
       supplierId: 'sup_real_2', supplierName: 'Casa Verde Catering', tier: 'tier_2', quotedAmount: 98_000,

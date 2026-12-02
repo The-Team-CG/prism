@@ -1,27 +1,25 @@
-import { createHash } from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import type { PrepareConformeInput } from '@prism/types';
 import { ConformeSigningService } from './conforme-signing.service';
 
-const documentContent = 'Conforme v1 for client and event';
-const templateContent = 'Conforme {{clientName}} {{eventName}}';
-const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const clientActor = { actorId: 'client-user', actorRole: 'client', actorName: 'Client Person', actorEmail: 'client@example.test' };
-const pmcmActor = { actorId: 'pmcm-user', actorRole: 'pmcm-admin', actorName: 'PMCM Person', actorEmail: 'pmcm@example.test' };
+const pmcmActor = { actorId: 'pmcm-user', actorRole: 'pmcm-admin', actorName: 'Mys Sandico', actorEmail: 'pmcm@example.test' };
+const mark = { kind: 'drawn' as const, strokes: [[[0.1, 0.5], [0.4, 0.2], [0.8, 0.6]] as Array<[number, number]>] };
+const prepareInput: PrepareConformeInput = { vatEnabled: true, notes: ['Crew meals by the client'], approver: { mark, title: 'CEO & Founder', phone: '0917 8344978' } };
+const clientSignature = { mark: { kind: 'typed' as const, name: 'JL Botor' }, representativeName: 'JL Botor', designation: 'President', companyAddress: 'C2 Building, Bonifacio Global City' };
 
+/** An in-memory inquiry, event and conforme store behind the transaction client the service uses. */
 function createFixture() {
-  const inquiry: { id: string; status: string; normalizedEmail: string; email: string; clientName: string; companyName: string; eventName: string; eventDate: Date; conformeSignedAt: Date | null } = {
-    id: 'inq_1', status: 'accepted', normalizedEmail: 'client@example.test', email: 'client@example.test',
-    clientName: 'Client Person', companyName: '', eventName: 'Launch', eventDate: new Date('2027-03-01T00:00:00Z'),
-    conformeSignedAt: null,
+  const inquiry = {
+    id: 'inq_1', status: 'accepted', normalizedEmail: 'client@example.test', email: 'client@example.test', clientName: 'Client Person',
+    companyName: 'HIMAP', eventName: 'Year End Party', eventDate: new Date('2026-12-10T00:00:00Z'), conformeSignedAt: null as Date | null, conformeSentAt: null as Date | null,
   };
-  const execution = {
-    id: 'cfx_1', inquiryId: inquiry.id, eventId: null, templateVersion: 1,
-    templateContent, templateSha256: sha256(templateContent), documentContent,
-    documentSha256: sha256(documentContent), status: 'awaiting_client', createdAt: new Date('2026-10-16T00:00:00Z'), completedAt: null,
-  };
+  const event: Record<string, unknown> = { id: 'evt_1', inquiryId: inquiry.id };
+  const executions: Array<Record<string, unknown>> = [];
   const signatures: Array<Record<string, unknown>> = [];
-  const event = { id: 'evt_1', inquiryId: inquiry.id, status: 'briefing', archived: false, clientPortalStatus: 'unlocked' };
+  const withSignatures = (execution: Record<string, unknown> | undefined) => execution && ({ ...execution, inquiry, signatures: signatures.filter((signature) => signature.executionId === execution.id) });
+  const latest = () => [...executions].sort((a, b) => (b.templateVersion as number) - (a.templateVersion as number))[0];
   const tx = {
     $queryRaw: vi.fn(async () => [{ id: 'locked' }]),
     opsInquiry: {
@@ -29,133 +27,123 @@ function createFixture() {
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(inquiry, data)),
     },
     opsConformeExecution: {
-      findUnique: vi.fn(async () => ({ ...execution, inquiry, signatures: [...signatures] })),
-      findFirst: vi.fn(async () => execution),
-      update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
-        Object.assign(execution, data);
-        return { ...execution, inquiry, signatures: [...signatures] };
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => withSignatures(executions.find((execution) => execution.id === where.id)) ?? null),
+      findFirst: vi.fn(async () => withSignatures(latest()) ?? null),
+      findMany: vi.fn(async ({ where }: { where: { status: string } }) => executions.filter((execution) => execution.status === where.status).map(withSignatures)),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        executions.push({ ...data, eventId: null, createdAt: new Date('2026-11-23T01:00:00Z'), completedAt: null });
+        return data;
       }),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => Object.assign(executions.find((execution) => execution.id === where.id)!, data)),
     },
     opsConformeSignature: {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
-        signatures.push({ ...data, signedAt: new Date('2026-10-16T01:00:00Z') });
-        return signatures[signatures.length - 1];
+        signatures.push({ title: null, phone: null, companyAddress: null, signedAt: new Date('2026-11-23T02:00:00Z'), ...data });
+        return data;
       }),
-      findMany: vi.fn(async () => [...signatures]),
+      findFirst: vi.fn(async () => null),
     },
     opsEvent: {
-      findFirst: vi.fn(async () => null),
-      findUnique: vi.fn(async () => event),
-      create: vi.fn(async () => event),
+      findFirst: vi.fn(async () => event),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(event, data)),
     },
-    opsPostEventDocument: { createMany: vi.fn(async () => ({ count: 2 })) },
   };
-  const prisma = {
-    ...tx,
-    $transaction: vi.fn(async (work: (transaction: typeof tx) => Promise<unknown>) => work(tx)),
-    opsConformeExecution: {
-      ...tx.opsConformeExecution,
-      findUnique: vi.fn(async () => ({ inquiryId: inquiry.id })),
-    },
-  };
+  const prisma = { ...tx, $transaction: vi.fn(async (work: (transaction: typeof tx) => Promise<unknown>) => work(tx)) };
   const auditWriter = { write: vi.fn(async () => undefined) };
   const notifications = { write: vi.fn(async () => undefined) };
   const inquiriesService = {
-    activateAfterConforme: vi.fn(async (_transaction: unknown, inquiryId: string, signedAt: Date) => {
+    requireConformeReady: vi.fn(async () => ({ eventId: 'evt_1', briefing: { venue: 'Shangri-La BGC', confirmedDate: null } as Record<string, unknown> | null })),
+    activateAfterConforme: vi.fn(async (_tx: unknown, _inquiryId: string, signedAt: Date) => {
       inquiry.conformeSignedAt = signedAt;
       return { event, inquiry };
     }),
-    requireConformeReady: vi.fn(async () => ({ eventId: 'evt_1', briefing: null as null | Record<string, unknown> })),
-    // Acceptance, not signing, sends the client invitation; signing must never reach this.
-    sendClientPortalInvitationAfterCommit: vi.fn(async () => undefined),
   };
-  const service = new ConformeSigningService(prisma as never, inquiriesService as never, auditWriter as never, notifications as never);
-  return { service, tx, prisma, inquiry, execution, signatures, event, auditWriter, notifications, inquiriesService };
+  const commercial = {
+    approvedPackage: vi.fn(async () => ({
+      versionNumber: 2, title: 'Event management', option: 'B' as 'A' | 'B' | null,
+      package: { total: 130_000, categories: [
+        { category: 'Onsite Event Management', subtotal: 130_000, items: [{ description: 'Crew', quantity: 10 }] },
+        { category: 'Game Master', subtotal: 0, items: [{ description: 'Male game master', quantity: 1 }] },
+      ] },
+    }) as unknown),
+    payTo: vi.fn(async () => [{ label: 'BDO current account', details: '00 143 802 4101' }]),
+  };
+  const service = new ConformeSigningService(prisma as never, inquiriesService as never, commercial as never, auditWriter as never, notifications as never);
+  return { service, inquiry, event, executions, signatures, inquiriesService, commercial, notifications };
 }
 
 describe('ConformeSigningService', () => {
-  it('returns the same prepared version on an exact request retry without duplicate audit or notice', async () => {
+  it('builds the conforme from the approved option, signs it for PMCM and replaces a version the client has not signed', async () => {
     const f = createFixture();
-    const result = await f.service.createExecution('inq_1', { templateVersion: 1, templateContent }, pmcmActor as never);
-    expect(result).toMatchObject({ id: 'cfx_1', templateVersion: 1, documentSha256: sha256(documentContent) });
-    expect(f.auditWriter.write).not.toHaveBeenCalled();
-    expect(f.notifications.write).not.toHaveBeenCalled();
-  });
-
-  it('activates the event only after client and PMCM acknowledgments for the displayed hash/version', async () => {
-    const f = createFixture();
-    const signed = { executionId: 'cfx_1', templateVersion: 1, documentSha256: sha256(documentContent), consentAccepted: true as const };
-
-    const clientResult = await f.service.signForClient(signed, clientActor as never, { ip: '127.0.0.1', userAgent: 'test' });
-    expect(clientResult.status).toBe('awaiting_pmcm');
-    expect(f.inquiriesService.activateAfterConforme).not.toHaveBeenCalled();
-    expect(f.inquiriesService.sendClientPortalInvitationAfterCommit).not.toHaveBeenCalled();
-    expect(f.signatures.map((signature) => signature.actorRole)).toEqual(['client']);
-    await expect(f.service.signForClient(signed, clientActor as never, {})).resolves.toMatchObject({ status: 'awaiting_pmcm' });
-    expect(f.signatures).toHaveLength(1);
-
-    const pmcmResult = await f.service.signForPmcm('inq_1', signed, pmcmActor as never, { ip: '127.0.0.1', userAgent: 'test' });
-    expect(pmcmResult.status).toBe('completed');
-    expect(pmcmResult.eventId).toBe('evt_1');
-    expect(f.inquiriesService.activateAfterConforme).toHaveBeenCalledOnce();
-    expect(f.prisma.$transaction).toHaveBeenCalledTimes(3);
+    const first = await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
+    expect(first.document).toMatchObject({
+      kind: 'quotation', version: 1, proposal: { versionNumber: 2, option: 'B' },
+      subtotal: 130_000, vatAmount: 15_600, total: 145_600,
+      scope: [{ letter: 'A', amount: 130_000 }, { letter: 'B', amount: 0 }],
+      payTo: [{ label: 'BDO current account' }],
+    });
+    expect(first.signatures).toEqual([expect.objectContaining({ actorRole: 'pmcm', title: 'CEO & Founder', phone: '0917 8344978', mark })]);
+    expect(first.status).toBe('awaiting_client');
     expect(f.notifications.write).toHaveBeenCalledOnce();
-    expect(f.auditWriter.write).toHaveBeenCalledTimes(2);
-    expect(pmcmResult.signatures).toHaveLength(2);
-    expect(pmcmResult.signatures[0]).not.toHaveProperty('ipHash');
-    expect(f.inquiriesService.sendClientPortalInvitationAfterCommit).not.toHaveBeenCalled();
-    await expect(f.service.signForPmcm('inq_1', signed, pmcmActor as never, {})).resolves.toMatchObject({ status: 'completed' });
+
+    const second = await f.service.prepare('inq_1', { ...prepareInput, vatEnabled: false }, pmcmActor as never);
+    expect(second.document).toMatchObject({ version: 2, vatAmount: 0, total: 130_000 });
+    expect(f.executions.map((execution) => execution.status)).toEqual(['superseded', 'awaiting_client']);
+  });
+
+  it('refuses to prepare before the client approves the proposal, or without their option choice', async () => {
+    const f = createFixture();
+    f.inquiriesService.requireConformeReady.mockRejectedValueOnce(new Error('The conforme comes after the proposal'));
+    await expect(f.service.prepare('inq_1', prepareInput, pmcmActor as never)).rejects.toThrow(/after the proposal/);
+    f.commercial.approvedPackage.mockResolvedValueOnce(null);
+    await expect(f.service.prepare('inq_1', prepareInput, pmcmActor as never)).rejects.toThrow(/Option A or B/);
+    expect(f.executions).toHaveLength(0);
+  });
+
+  it('completes on the client signature: opens the workspace and fixes the signed amounts on the event; a retry changes nothing', async () => {
+    const f = createFixture();
+    const prepared = await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
+    const sign = { ...clientSignature, executionId: prepared.id, templateVersion: prepared.templateVersion, documentSha256: prepared.documentSha256 };
+
+    await expect(f.service.signForClient({ ...sign, documentSha256: 'f'.repeat(64) }, clientActor as never, {})).rejects.toThrow(/version has changed/);
+    await expect(f.service.signForClient(sign, { ...clientActor, actorEmail: 'someone@else.test' } as never, {})).rejects.toBeInstanceOf(ForbiddenException);
+
+    const completed = await f.service.signForClient(sign, clientActor as never, { ip: '127.0.0.1' });
+    expect(completed.status).toBe('completed');
+    expect(completed.signatures.find((signature) => signature.actorRole === 'client')).toMatchObject({ actorName: 'JL Botor', title: 'President', companyAddress: 'C2 Building, Bonifacio Global City' });
+    expect(f.event).toMatchObject({ contractSubtotal: 130_000, contractVatAmount: 15_600, contractTotal: 145_600 });
     expect(f.inquiriesService.activateAfterConforme).toHaveBeenCalledOnce();
-    expect(f.inquiriesService.sendClientPortalInvitationAfterCommit).not.toHaveBeenCalled();
-    expect(f.notifications.write).toHaveBeenCalledOnce();
-    expect(f.auditWriter.write).toHaveBeenCalledTimes(2);
+
+    await expect(f.service.signForClient(sign, clientActor as never, {})).resolves.toMatchObject({ status: 'completed' });
+    expect(f.signatures).toHaveLength(2);
+    expect(f.inquiriesService.activateAfterConforme).toHaveBeenCalledOnce();
   });
 
-  it('refuses to prepare or sign the conforme before the client approves the proposal (UAT 5.2)', async () => {
+  it('keeps a superseded version from being signed', async () => {
     const f = createFixture();
-    f.inquiriesService.requireConformeReady.mockRejectedValue(new Error('The conforme comes after the proposal'));
-    f.tx.opsConformeExecution.findUnique.mockResolvedValueOnce(null as never);
-    await expect(f.service.createExecution('inq_1', { templateVersion: 2, templateContent }, pmcmActor as never)).rejects.toThrow(/after the proposal/);
-    const signed = { executionId: 'cfx_1', templateVersion: 1, documentSha256: sha256(documentContent), consentAccepted: true as const };
-    await expect(f.service.signForClient(signed, clientActor as never, {})).rejects.toThrow(/after the proposal/);
-    expect(f.signatures).toHaveLength(0);
+    const first = await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
+    await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
+    await expect(f.service.signForClient({ ...clientSignature, executionId: first.id, templateVersion: 1, documentSha256: first.documentSha256 }, clientActor as never, {}))
+      .rejects.toThrow(/newer version/);
   });
 
-  it('fills the conforme from the latest briefing (UAT 5.1)', async () => {
+  it('lets only PMCM prepare and only the client sign', async () => {
     const f = createFixture();
-    f.inquiriesService.requireConformeReady.mockResolvedValue({ eventId: 'evt_1', briefing: { venue: 'Grand Ballroom', guestCount: 250, confirmedDate: null, confirmedStartTime: '18:00', confirmedEndTime: '22:00', moodAndStyling: 'Gatsby' } });
-    f.tx.opsConformeExecution.findUnique.mockResolvedValueOnce(null as never);
-    f.tx.opsConformeExecution.findFirst.mockResolvedValueOnce(null as never);
-    const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...data, createdAt: new Date(), completedAt: null, eventId: null, signatures: [] }));
-    (f.tx.opsConformeExecution as Record<string, unknown>).create = create;
-    await f.service.createExecution('inq_1', { templateVersion: 2, templateContent: '{{clientName}} at {{venue}} for {{guestCount}}, {{programTime}}, theme {{eventTheme}}' }, pmcmActor as never);
-    expect(create.mock.calls[0]![0].data.documentContent).toBe('Client Person at Grand Ballroom for 250, 18:00 – 22:00, theme Gatsby');
+    await expect(f.service.prepare('inq_1', prepareInput, clientActor as never)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(f.service.prepare('inq_1', prepareInput, { ...pmcmActor, actorRole: 'supplier' } as never)).rejects.toBeInstanceOf(ForbiddenException);
+    const prepared = await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
+    await expect(f.service.signForClient({ ...clientSignature, executionId: prepared.id, templateVersion: 1, documentSha256: prepared.documentSha256 }, pmcmActor as never, {}))
+      .rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('rejects a stale displayed document hash without recording a signature', async () => {
+  it('prints the conforme in PMCM format with its amounts, FREE lines and the approver', async () => {
     const f = createFixture();
-    await expect(f.service.signForClient({ executionId: 'cfx_1', templateVersion: 1, documentSha256: 'f'.repeat(64), consentAccepted: true }, clientActor as never, {})).rejects.toThrow(/version has changed/);
-    expect(f.signatures).toHaveLength(0);
-  });
-
-  it('rejects client and supplier actors from PMCM countersignature', async () => {
-    const f = createFixture();
-    await expect(f.service.signForPmcm('inq_1', { executionId: 'cfx_1', templateVersion: 1, documentSha256: sha256(documentContent), consentAccepted: true }, clientActor as never, {})).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(f.service.signForPmcm('inq_1', { executionId: 'cfx_1', templateVersion: 1, documentSha256: sha256(documentContent), consentAccepted: true }, { ...pmcmActor, actorRole: 'supplier' } as never, {})).rejects.toBeInstanceOf(ForbiddenException);
-  });
-
-  it('gives PMCM a printable PDF of the latest conforme document with its hash, and refuses client and supplier actors', async () => {
-    const f = createFixture();
+    await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
     const { fileName, pdf } = await f.service.pdfForPmcm('inq_1', pmcmActor as never);
     const text = pdf.toString('latin1');
-
-    expect(fileName).toBe('conforme-v1.pdf');
+    expect(fileName).toMatch(/^CF-\d{4}-1-v1\.pdf$/);
     expect(text.startsWith('%PDF-1.4')).toBe(true);
-    expect(text).toContain('Conforme v1 for client and event');
-    expect(text).toContain(`Document SHA-256: ${sha256(documentContent)}`);
-
+    for (const expected of ['PHP 130,000.00', 'FREE', '12% VAT', 'PHP 145,600.00', 'CEO & Founder', 'CONFORME']) expect(text).toContain(expected);
     await expect(f.service.pdfForPmcm('inq_1', clientActor as never)).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(f.service.pdfForPmcm('inq_1', { ...pmcmActor, actorRole: 'supplier' } as never)).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

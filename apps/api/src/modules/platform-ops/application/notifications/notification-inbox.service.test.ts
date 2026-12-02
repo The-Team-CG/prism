@@ -41,6 +41,14 @@ describe('recipient notification inbox', () => {
     expect((await service.mine(actor, 30)).hasMore).toBe(false);
   });
 
+  it('lists in-app notices alongside emailed and Viber ones', async () => {
+    const { service, actor, delegate } = setup();
+    await service.mine(actor, 10);
+    expect(delegate.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ notification: { channel: { in: expect.arrayContaining(['email', 'viber', 'in_app']) } } }),
+    }));
+  });
+
   it('marks only the signed-in account notices read', async () => {
     const { service, actor, rows } = setup();
     await expect(service.markAllRead(actor)).resolves.toEqual({ marked: 1 });

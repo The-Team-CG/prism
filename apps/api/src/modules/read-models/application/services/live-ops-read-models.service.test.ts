@@ -29,6 +29,9 @@ function eventFixture(): OpsEvent & { floorPlanDrafts: OpsFloorPlanDraft[] } {
     inquiryId: 'inq_1',
     eventType: 'Corporate Event',
     coverObjectId: null,
+    contractSubtotal: null,
+    contractVatAmount: null,
+    contractTotal: null,
     disabledModules: [],
     clientName: 'Ana Reyes',
     eventName: 'Ayala Summit',
@@ -130,10 +133,9 @@ function supplierRequestFixture(): OpsSupplierQuoteRequest {
     category: 'Technicals',
     message: 'Provide event-day support.',
     dueDate: null,
-    accessToken: 'secret-quote-token',
-    accessTokenExpiresAt: null,
-    accessTokenRevokedAt: null,
     confidentialBid: true,
+    revisionNote: null,
+    revisionDueAt: null,
     status: 'open',
     assignmentStatus: 'confirmed',
     assignmentConfirmedAt: CREATED_AT,
@@ -390,7 +392,6 @@ describe('LiveOpsReadModelsService', () => {
       eventDayStatus: 'set_up_ready',
       verificationStatus: 'verified',
     }]);
-    expect(result.supplierStatuses[0]).not.toHaveProperty('accessToken');
     expect(result.supplierStatuses[0]).not.toHaveProperty('confidentialBid');
     expect(result.supplierStatuses[0]).not.toHaveProperty('eventDayVerificationNotes');
   });

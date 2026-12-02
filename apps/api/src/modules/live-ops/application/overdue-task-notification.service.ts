@@ -66,7 +66,7 @@ export class LiveOpsOverdueTaskNotificationService {
             eventId: task.eventId,
             recipient,
             message: `Overdue onsite task: ${task.title} (${task.assignedRole}). Review it in the PMCM command inbox.`,
-            channel: 'email',
+            channel: 'in_app',
             correlationId: idempotencyKey,
             idempotencyKey,
             action: eventSectionAction(task.eventId, 'live_ops'),

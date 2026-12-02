@@ -30,7 +30,6 @@ import type {
   PrismEstimateLineSource,
   PrismEventProposalResponse,
   PrismPreviousCostEstimate,
-  PrismProposalComment,
   PrismProposalVersion,
   ProposalDraftResponse,
   PrismAdditionalBilling,
@@ -137,10 +136,6 @@ export function createCommercialClient(options: EventOpsClientOptions): Pick<Eve
         prismRequest<PrismPreviousCostEstimate[]>(event(eventId, "/cost-estimates/previous"), withBase(options)),
       draftProposalWording: (input) =>
         prismRequest<ProposalDraftResponse>("/proposal-drafts", withBase(options, { method: "POST", body: input })),
-      proposalComments: (eventId) =>
-        prismRequest<PrismProposalComment[]>(event(eventId, "/proposal/comments"), withBase(options)),
-      addProposalComment: (eventId, input) =>
-        prismRequest<PrismProposalComment>(event(eventId, "/proposal/comments"), withBase(options, { method: "POST", body: input })),
       clientReviewItems: (eventId) =>
         prismRequest<PrismClientReviewItem[]>(event(eventId, "/client-review-items"), withBase(options)),
       issueClientReviewItem: (eventId, input) =>

@@ -203,8 +203,7 @@ databaseSuite("actor-scoped event reads PostgreSQL behavior", () => {
           eventId: id,
           supplierId,
           supplierName: "P0 supplier",
-          category: "P0 category",
-          accessToken: `${prefix}_token_${id}`,
+          category: "P0 category",
         })),
       });
       await prisma.opsCoordinator.create({

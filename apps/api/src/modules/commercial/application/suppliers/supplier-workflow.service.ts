@@ -561,7 +561,7 @@ export class SupplierWorkflowService {
     const message = receiptId
       ? `${who} sent their official receipt for the ₱${record.amount.toLocaleString('en-PH')} PMCM paid them.`
       : `${who} confirmed the ₱${record.amount.toLocaleString('en-PH')} PMCM sent reached them.`;
-    await writeNotification(this.notifications, record.eventId, 'PMCM Admin', message, undefined, {
+    await writeNotification(this.notifications, record.eventId, 'PMCM Admin', message, 'in_app', {
       idempotencyKey: `supplier-payout-received:${record.id}:${receiptId ?? 'confirmed'}`,
       action: eventSectionAction(record.eventId, 'billing'),
     }, context);

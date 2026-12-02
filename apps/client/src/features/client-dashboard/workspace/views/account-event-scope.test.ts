@@ -11,7 +11,7 @@ const milestone = (id: string, label: string, dueDate: string, amount: number, p
 const statement = (eventId: string, eventName: string, milestones: ReturnType<typeof milestone>[]) => ({
   eventId, eventName, generatedAt: "2026-11-14T00:00:00.000Z", available: true, statementNumber: `BS-${eventId}`,
   billed: milestones.reduce((sum, item) => sum + item.amount, 0), received: 0, refunded: 0, creditHeld: 0,
-  balance: milestones.reduce((sum, item) => sum + item.remaining, 0), disputedOnStatement: 0, paymentMethods: [], submissions: [], lines: [], milestones,
+  balance: milestones.reduce((sum, item) => sum + item.remaining, 0), disputedOnStatement: 0, payTo: [], payToChangedSinceIssued: false, submissions: [], lines: [], milestones,
 });
 
 const mocks = vi.hoisted(() => ({
@@ -46,6 +46,11 @@ vi.mock("@prism/portal-query", async (importOriginal) => ({
   useResource: (resource: { name: string }, eventId: string | null) => {
     if (resource.name === "client.event-stored-files") return { status: "ready", data: [], error: null, refreshing: false };
     if (resource.name === "client.statements-of-account") return { status: "ready", data: mocks.statements, error: null, refreshing: false };
+    if (resource.name === "client.account-stored-files") return { status: "ready", data: [], error: null, refreshing: false };
+    if (resource.name === "client.account-file-requirements") {
+      const items = [{ key: "permit", label: "Venue permit", ownerRole: "client", origin: "custom", status: "missing", required: true, overdue: false }];
+      return { status: "ready", data: String(eventId).split(",").map((id) => ({ eventId: id, items: id === "event-a" ? items : [] })), error: null, refreshing: false };
+    }
     if (resource.name === "client.event-file-requirements") {
       const items = eventId === "event-a" ? [{ key: "permit", label: "Venue permit", ownerRole: "client", origin: "custom", status: "missing", required: true, overdue: false }] : [];
       return { status: "ready", data: { eventId, items }, error: null, refreshing: false };
@@ -62,7 +67,7 @@ afterEach(() => {
 });
 
 describe("account pages with multiple events", () => {
-  it("shows billing for every event on one page, with what is overdue first and each event linked", () => {
+  it("leads billing with what is due now, then each event with the most overdue first, each linked to pay", () => {
     mocks.statements = [
       statement("event-a", "Event A", [milestone("a1", "Downpayment", "2020-01-01", 100000, 100000), milestone("a2", "Balance", "2020-02-01", 50000, 0)]),
       statement("event-b", "Event B", [milestone("b1", "Downpayment", "2099-01-01", 80000, 0)]),
@@ -70,22 +75,23 @@ describe("account pages with multiple events", () => {
     const markup = renderToStaticMarkup(createElement(ClientPortalBillingView));
 
     expect(markup).not.toContain("Choose an event");
-    expect(markup.indexOf("Overdue")).toBeLessThan(markup.indexOf("Later"));
-    expect(markup).toContain("₱50,000 overdue");
+    expect(markup).toContain("Due now");
+    expect(markup).toContain("₱50,000");
     expect(markup).toContain("Paid so far");
+    expect(markup.indexOf("Event A")).toBeLessThan(markup.indexOf("Event B"));
     expect(markup).toContain('href="/dashboard/events/event-a/billing"');
     expect(markup).toContain('href="/dashboard/events/event-b/billing"');
   });
 
-  it("starts Files on a card per event saying how many requested files are in, keeping past events for later", () => {
+  it("starts Files with what PMCM needs from upcoming events, what PMCM sent across events, and each event's library", () => {
     const markup = renderToStaticMarkup(createElement(ClientFilesView));
-    expect(markup).toContain("Upcoming");
-    expect(markup).toContain("Past");
+    expect(markup).toContain("PMCM needs from you");
+    expect(markup).toContain("Venue permit");
+    expect(markup).toContain("From PMCM");
+    expect(markup).toContain("run-of-show.pdf");
+    expect(markup).toContain("agreement.pdf");
     expect(markup).toContain('href="?event=event-a"');
     expect(markup).toContain('href="?event=event-b"');
-    expect(markup).toContain("0 of 1 files in");
-    expect(markup).toContain("1 still needed");
-    expect(markup).not.toContain("run-of-show.pdf");
   });
 
   it("shows one event's library with what PMCM still needs and only that event's files", () => {

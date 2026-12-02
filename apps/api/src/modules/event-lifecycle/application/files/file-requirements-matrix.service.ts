@@ -27,6 +27,11 @@ export type FileRequirementsMatrix = PrismFileRequirementsMatrix;
 /** Selected quote requests per event; a bound event has a handful, so the cap only guards against runaway rows. */
 const MAX_SELECTED_SUPPLIERS = 200;
 
+/** "1 payment", "3 payments". */
+function count(value: number, noun: string) {
+  return `${value} ${noun}${value === 1 ? '' : 's'}`;
+}
+
 function trackedDeliverablesStatus(documents: OpsPostEventDocument[]): FileRequirementStatus {
   return documents.length > 0 && documents.every(document => document.status === 'submitted') ? 'complete' : 'missing';
 }
@@ -142,9 +147,9 @@ export class FileRequirementsMatrixService {
       ...this.itemsForEvent(event, visibleDocuments, postEventDocuments, billingStatements, milestones, supplierReviews, clientCloseoutResponse, visibleStoredConforme, digitalConforme, billingReferenceable),
       this.logisticsItem(logisticsCompletion),
       {
-        key: 'issues', label: 'Issues', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin'],
+        key: 'issues', label: 'Urgent issues', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin'],
         sourceWorkflow: 'live_ops', status: issues.length === 0 ? 'complete' : 'pending', auditCategory: 'events',
-        detail: `${issues.length} unresolved urgent issue(s)`,
+        detail: issues.length === 0 ? 'No urgent issue is still open' : `${count(issues.length, 'urgent issue')} still open`,
       },
     ];
     // Overrides change ownership, visibility, required state, and due dates only; close gates read derived status.
@@ -163,10 +168,11 @@ export class FileRequirementsMatrixService {
       : this.gate(key, label, item);
     const gates = [
       afterEventDay('documents', 'Deliverables', byKey.get('post_event_documents')),
-      this.gate('billing', 'Billing and payment schedule', byKey.get('billing_statement')),
+      this.gate('billing', 'Billing and payments', byKey.get('billing_statement')),
       afterEventDay('logistics', 'Logistics', byKey.get('logistics')),
-      this.gate('issues', 'Issues', byKey.get('issues')),
-      afterEventDay('feedback', 'Client feedback indicator', byKey.get('client_feedback')),
+      this.gate('issues', 'Urgent issues', byKey.get('issues')),
+      afterEventDay('feedback', 'Client feedback', byKey.get('client_feedback')),
+      this.requestedFilesGate(matrix.items, event?.status === 'cancelled'),
     ];
 
     return {
@@ -206,9 +212,9 @@ export class FileRequirementsMatrixService {
     return {
       key: 'logistics', label: 'Logistics', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin'],
       sourceWorkflow: 'closure', status: recorded ? 'complete' : 'missing', auditCategory: 'events',
-      detail: recorded && record
-        ? `Logistics completion recorded by PMCM on ${record.recordedAt.toISOString()}; asset returns verified`
-        : 'Logistics completion is not recorded. PMCM must verify asset returns and record completion or document an archive override.',
+      detail: recorded
+        ? 'Rented items are back and checked'
+        : 'Not recorded yet: check that rented items came back, then record it under Wrap up',
     };
   }
 
@@ -220,7 +226,10 @@ export class FileRequirementsMatrixService {
       key: 'signed_conforme', label: 'Signed conforme', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin', 'client'],
       sourceWorkflow: 'client_onboarding', status, uploadedAssetId: stored?.id, generatedDocumentId: digital?.id,
       auditCategory: 'documents',
-      detail: digital ? 'Completed client and PMCM acknowledgments for an immutable conforme version.' : 'A confirmed signed file and PMCM acceptance are required; metadata alone is pending.',
+      detail: digital ? 'Signed by the client and PMCM'
+        : status === 'submitted' ? 'Signed copy uploaded and accepted'
+          : status === 'pending' ? 'Signed copy uploaded; waiting for PMCM to accept it'
+            : 'Not signed yet',
     };
   }
 
@@ -229,17 +238,20 @@ export class FileRequirementsMatrixService {
     return {
       key: 'post_event_documents', label: 'Post-event documents', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin', 'client'],
       sourceWorkflow: 'closure', status: trackedDeliverablesStatus(documents), generatedDocumentId: documents[0]?.id,
-      auditCategory: 'documents', detail: `${documents.length} tracked deliverable(s); ${pendingCount} awaiting submission`,
+      auditCategory: 'documents',
+      detail: documents.length === 0 ? 'No post-event documents added yet' : `${documents.length - pendingCount} of ${documents.length} submitted`,
     };
   }
 
   private billingItem(statements: OpsBillingStatement[], milestones: OpsPaymentMilestone[], referenceable: boolean): DerivedFileRequirementItem {
     const unpaid = milestones.filter((milestone) => milestone.status !== 'paid' || milestone.remainingBalance > 0).length;
     return {
-      key: 'billing_statement', label: 'Billing and payment schedule', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin', 'client'],
+      key: 'billing_statement', label: 'Billing and payments', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin', 'client'],
       sourceWorkflow: 'commercial', status: statements.length > 0 && milestones.length > 0 && unpaid === 0 ? 'complete' : 'pending',
       generatedDocumentId: referenceable ? statements[0]?.id : undefined, auditCategory: 'finance',
-      detail: statements.length === 0 ? 'No billing statement generated' : `${milestones.length} payment milestone(s); ${unpaid} still unpaid`,
+      detail: statements.length === 0 ? 'No billing statement yet'
+        : unpaid === 0 ? `All ${count(milestones.length, 'payment')} paid`
+          : `${unpaid} of ${count(milestones.length, 'payment')} still unpaid`,
     };
   }
 
@@ -247,15 +259,15 @@ export class FileRequirementsMatrixService {
     return {
       key: 'official_floorplan', label: 'Official floorplan', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin', 'client', 'coordinator'],
       sourceWorkflow: 'floorplans', status: event?.floorPlanStatus === 'approved' ? 'approved' : 'pending',
-      auditCategory: 'events', detail: `Floorplan status is ${event?.floorPlanStatus ?? 'unknown'}`,
+      auditCategory: 'events', detail: event?.floorPlanStatus === 'approved' ? 'Official layout approved' : 'Official layout not approved yet',
     };
   }
 
   private supplierReviewItem(reviews: OpsSupplierReview[]): DerivedFileRequirementItem {
     return {
-      key: 'supplier_reviews', label: 'Supplier review capture', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin'],
+      key: 'supplier_reviews', label: 'Supplier reviews', ownerRole: 'pmcm-admin', visibleToRoles: ['pmcm-admin'],
       sourceWorkflow: 'supplier_network', status: reviews.length > 0 ? 'complete' : 'missing', auditCategory: 'suppliers',
-      detail: `${reviews.length} supplier review(s) recorded`,
+      detail: reviews.length === 0 ? 'No supplier reviewed yet' : `${count(reviews.length, 'supplier review')} recorded`,
     };
   }
 
@@ -265,10 +277,23 @@ export class FileRequirementsMatrixService {
       ...documents.filter((document) => document.type === 'client_feedback' && ['submitted', 'approved'].includes(document.status)),
     ];
     return {
-      key: 'client_feedback', label: 'Client feedback indicator', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'],
+      key: 'client_feedback', label: 'Client feedback', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'],
       sourceWorkflow: 'closure', status: feedbackDocs.length > 0 || response ? 'submitted' : 'missing',
       uploadedAssetId: feedbackDocs[0]?.id, auditCategory: 'documents',
-      detail: response ? `Client submitted feedback (rating ${response.rating}/5) at ${response.submittedAt.toISOString()}` : `${feedbackDocs.length} feedback document(s) recorded`,
+      detail: response ? `The client rated the event ${response.rating} out of 5`
+        : feedbackDocs.length > 0 ? 'Client feedback file received' : "Waiting for the client's feedback",
+    };
+  }
+
+  /** Every required file PMCM asked for is approved; a cancelled event owes none. */
+  private requestedFilesGate(items: FileRequirementMatrixItem[], cancelled: boolean) {
+    if (cancelled) return { key: 'requested_files', label: 'Requested files', passed: true, detail: 'Not needed: the event was cancelled' };
+    const open = items.filter((item) => item.origin === 'custom' && item.required && item.status !== 'approved').map((item) => item.label);
+    return {
+      key: 'requested_files',
+      label: 'Requested files',
+      passed: open.length === 0,
+      detail: open.length === 0 ? 'Every required file is approved' : `Not approved yet: ${open.join(', ')}`,
     };
   }
 

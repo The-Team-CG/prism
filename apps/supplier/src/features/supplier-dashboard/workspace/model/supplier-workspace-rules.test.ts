@@ -42,7 +42,6 @@ function makeRequest(
   overrides: Partial<PrismSupplierQuoteRequest> & { id: string },
 ): PrismSupplierQuoteRequest {
   return {
-    accessToken: "tok",
     eventId: "e1",
     category: "Lighting",
     message: "Need lights",
@@ -226,9 +225,9 @@ describe("supplier-workspace-rules", () => {
       ["supplier_insurance", "event_selected", ["booking_selected"]],
     ]);
     expect(rows[0]?.item).toMatchObject({ dueDate: "2026-10-01T00:00:00.000Z", overdue: true });
-    expect(supplierBookingHref("booking_selected")).toBe("/dashboard/bookings#supplier-work-booking_selected");
+    expect(supplierBookingHref("booking_selected")).toBe("/dashboard/bookings/booking_selected");
     expect(supplierWorkHref({ quoteStatus: "open", requestId: "request_open" })).toBe("/dashboard/requests#supplier-work-request_open");
-    expect(supplierWorkHref({ quoteStatus: "selected", requestId: "booking_selected" })).toBe("/dashboard/bookings#supplier-work-booking_selected");
+    expect(supplierWorkHref({ quoteStatus: "selected", requestId: "booking_selected" })).toBe("/dashboard/bookings/booking_selected");
   });
 
   it("routes every readiness item to the section where it is actioned", () => {
@@ -313,13 +312,18 @@ describe("supplier-workspace-rules", () => {
     expect(requestsForQuoting(requests, new Map()).map((request) => request.id)).toEqual(["sooner", "later", "closed"]);
   });
 
-  it("keeps a quote revisable at any version until PMCM selects it, and says why it locked", () => {
-    const open = makeRequest({ id: "r", status: "open" });
-    expect(isQuoteLocked(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 1 }))).toBe(false);
-    expect(isQuoteLocked(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 4 }))).toBe(false);
-    expect(closedRequestReason(open, makeQuote({ id: "q", requestId: "r", revisionNumber: 4 }))).toBe("PMCM is reviewing this quote.");
-    expect(isQuoteLocked(makeRequest({ id: "r", status: "selected" }), makeQuote({ id: "q", requestId: "r" }))).toBe(true);
-    expect(isQuoteLocked(open, null)).toBe(false);
+  it("locks a quote once the deadline passes or PMCM selects it, opens it again for PMCM's ask, and says why", () => {
+    const beforeDeadline = new Date("2026-05-14T12:00:00+08:00");
+    const afterDeadline = new Date("2026-05-15T12:00:00+08:00");
+    const sent = makeRequest({ id: "r", status: "submitted" });
+    const quote = makeQuote({ id: "q", requestId: "r", revisionNumber: 4 });
+    expect(isQuoteLocked(sent, quote, beforeDeadline)).toBe(false);
+    expect(isQuoteLocked(sent, quote, afterDeadline)).toBe(true);
+    expect(closedRequestReason(sent, quote)).toMatch(/may ask you to revise/);
+    const asked = makeRequest({ id: "r", status: "revision_requested", revisionNote: "Lower it.", revisionDueAt: "2026-05-17T15:59:59.999Z" });
+    expect(isQuoteLocked(asked, quote, afterDeadline)).toBe(false);
+    expect(isQuoteLocked(makeRequest({ id: "r", status: "selected" }), makeQuote({ id: "q", requestId: "r" }), beforeDeadline)).toBe(true);
+    expect(isQuoteLocked(makeRequest({ id: "r", status: "open" }), null, beforeDeadline)).toBe(false);
   });
 
   it("counts events this month", () => {

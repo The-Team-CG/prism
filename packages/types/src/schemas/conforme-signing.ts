@@ -1,23 +1,10 @@
 import { z } from 'zod';
+import { conformeClientSignatureSchema } from './conforme-document.js';
 
-export const createConformeExecutionSchema = z.object({
-  templateVersion: z.number().int().positive(),
-  templateContent: z.string().trim().min(20).max(50_000),
-});
-export type CreateConformeExecutionInput = z.infer<typeof createConformeExecutionSchema>;
-
-export const signConformeExecutionSchema = z.object({
+/** The client signs the exact conforme version shown: its id, version and SHA-256, with their signature and details. */
+export const signConformeExecutionSchema = conformeClientSignatureSchema.extend({
   executionId: z.string().trim().min(1).max(128),
   templateVersion: z.number().int().positive(),
   documentSha256: z.string().regex(/^[a-f0-9]{64}$/i),
-  consentAccepted: z.literal(true),
 });
 export type SignConformeExecutionInput = z.infer<typeof signConformeExecutionSchema>;
-
-export const signAddendumConformeExecutionSchema = z.object({
-  executionId: z.string().trim().min(1).max(128),
-  versionNumber: z.number().int().positive(),
-  documentSha256: z.string().regex(/^[a-f0-9]{64}$/i),
-  consentAccepted: z.literal(true),
-});
-export type SignAddendumConformeExecutionInput = z.infer<typeof signAddendumConformeExecutionSchema>;

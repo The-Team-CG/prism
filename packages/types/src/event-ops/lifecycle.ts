@@ -1,5 +1,4 @@
 import type { PrismAccountInvitationOutcome, PrismProjectLike, PrismUserRole } from "./core.js";
-import type { PrismLifecycleStage } from "../lifecycle.js";
 import type { FloorplanSceneDocument } from "../schemas/floorplan-scene.js";
 
 /** A client portal invitation re-sent for an inquiry, with the inquiry as it now stands. */
@@ -67,8 +66,6 @@ export interface PrismInquiry {
   portalInvitationSentAt?: string | null;
   portalInvitationOpenedAt?: string | null;
   portalInvitationExpiresAt?: string | null;
-  /** FR-55: the language of this client's automated messages. */
-  preferredLanguage?: "en" | "fil";
   /** FR-50: on the public receipt only. The submitter's edit link token and when the edit window closes. */
   editToken?: string;
   editableUntil?: string;
@@ -275,40 +272,6 @@ export interface PrismArchiveComparisonRow extends PrismArchivedEventSearchHit {
   topSuppliers: Array<{ category: string; supplierName: string; rating: number }>;
 }
 
-export interface PrismDefenseReadinessAction {
-  key: string;
-  label: string;
-  detail: string;
-  status: "done" | "attention" | "blocked";
-  targetTab: string;
-}
-
-export interface PrismDefenseReadiness {
-  eventId: string;
-  eventName: string;
-  overallStatus: "ready" | "attention" | "blocked";
-  lifecycleStage: PrismLifecycleStage;
-  score: number;
-  summary: {
-    briefingSubmitted: boolean;
-    officialFloorplanApproved: boolean;
-    quoteRequests: number;
-    selectedSuppliers: number;
-    coordinatorAssignments: number;
-    pendingCoordinatorAcknowledgments: number;
-    openLiveOpsItems: number;
-    billingStatements: number;
-    unpaidMilestones: number;
-    guestAttendanceCount: number;
-    pendingFeedbackModeration: number;
-    closureReady: boolean;
-  };
-  nextActions: PrismDefenseReadinessAction[];
-  liveAiBlocked: boolean;
-  deferredScope: string[];
-  generatedAt: string;
-}
-
 export interface PrismDocument {
   id: string;
   eventId: string;
@@ -373,6 +336,12 @@ export interface PrismFileRequirementItem {
   validationStatus?: "accepted" | "rejected";
   /** PMCM-only notes; stripped for every other role. */
   notes?: string;
+  /** What the sender should send; shown to them. */
+  instructions?: string;
+  /** The event type whose file checklist added this request. */
+  fromChecklist?: string;
+  /** Due this many days before the event; the due date follows the event when it moves. */
+  dueOffsetDays?: number;
   uploadedAssetId?: string;
   /** Stored file that currently fulfils a custom requirement, so portals can show the upload beside its requirement. */
   uploadedObjectId?: string;

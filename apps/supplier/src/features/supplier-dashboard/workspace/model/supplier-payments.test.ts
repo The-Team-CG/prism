@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismSupplierPayableMilestone } from "@prism/types";
-import { newPayoutReleases, payoutReceiptState, payoutStep, supplierBookings, supplierPaymentTotals, unscheduledBookings } from "./supplier-payments";
+import { newPayoutReleases, payoutReceiptState, payoutRows, payoutStep, supplierBookings, supplierPaymentTotals, unscheduledBookings } from "./supplier-payments";
 
 const TODAY = "2026-11-14";
 
@@ -108,5 +108,21 @@ describe("supplier payments", () => {
     expect([...newPayoutReleases(payables, "2026-11-10T00:00:00.000Z", now)]).toEqual(["recent"]);
     expect([...newPayoutReleases(payables, null, now)]).toEqual(["recent"]);
     expect(newPayoutReleases(payables, "2026-11-13T00:00:00.000Z", now).size).toBe(0);
+  });
+
+  it("gives each scheduled booking one row: the late money first, then what is next, and the one thing to do", () => {
+    const booking = (requestId: string, eventName: string, payables: PrismSupplierPayableMilestone[]) => ({ requestId, eventName, category: null, contract: null, terms: "", payables, unscheduled: 0 });
+    const rows = payoutRows([
+      booking("paidup", "Paid up", [payable({ id: "p1", requestId: "paidup", amountReleased: 100000, remainingBalance: 0, history: [{ ...release("2026-10-01", 100000), receivedAt: "2026-10-02", officialReceipt: { objectId: "o", fileName: "OR.pdf" } }] })]),
+      booking("next", "Next", [payable({ id: "p2", requestId: "next", dueDate: "2026-11-20T08:00:00.000Z", amountReleased: 50000, remainingBalance: 50000, history: [release("2026-11-01", 50000)] })]),
+      booking("late", "Late", [payable({ id: "p3", requestId: "late", dueDate: "2026-11-01T08:00:00.000Z" }), payable({ id: "p4", requestId: "late", dueDate: "2026-11-10T08:00:00.000Z", amount: 50000, remainingBalance: 50000 })]),
+      booking("none", "No schedule", []),
+    ], TODAY);
+    expect(rows.map((row) => row.booking.eventName)).toEqual(["Late", "Next", "Paid up"]);
+    // Every late payout counts together, dated from the first one missed, and the row asks PMCM about it.
+    expect(rows[0]).toMatchObject({ next: { amount: 150000, daysLate: 13 }, action: { kind: "ask" } });
+    // A transfer PMCM sent but the supplier has not confirmed comes before anything else.
+    expect(rows[1]).toMatchObject({ paid: 50000, total: 100000, next: { amount: 50000, daysLate: 0 }, action: { kind: "confirm" } });
+    expect(rows[2]).toMatchObject({ next: null, action: null });
   });
 });

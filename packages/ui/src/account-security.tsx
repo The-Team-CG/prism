@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { CheckCircle2, KeyRound, UserRound, XCircle } from "lucide-react";
 import type { PrismOwnSignIn } from "@prism/types";
-import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { formatPortalDateTime } from "./format-date";
+import { FormDialog } from "./overlay";
 import { cn } from "./utils";
 
 /** A change the page sends to the API; resolves with the reason when it was refused, null when it went through. */
@@ -27,9 +27,9 @@ export function accountChange<Input>(call: (input: Input) => Promise<unknown>, t
 function Field({ label, type = "text", value, onChange, autoComplete, hint }: { label: string; type?: string; value: string; onChange: (value: string) => void; autoComplete?: string; hint?: string }) {
   const id = useId();
   return (
-    <div className="space-y-1 text-sm">
+    <div className="space-y-1.5 text-sm">
       <label htmlFor={id} className="block font-medium text-foreground">{label}</label>
-      <Input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} maxLength={200} />
+      <Input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} maxLength={200} className="h-11 max-sm:text-base" />
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
@@ -49,20 +49,27 @@ function useSubmit<Input>(change: AccountChange<Input>, onDone: () => void) {
   return { busy, error, run };
 }
 
-/** Editing one's own name in place; the sidebar shows it after the next sign-in, since sessions carry the name. */
-export function NameEditor({ name, save, onDone, onSaved }: { name: string; save: AccountChange<{ name: string }>; onDone: () => void; onSaved?: () => void }) {
+/** Editing one's own name; the sidebar shows it after the next sign-in, since sessions carry the name. */
+export function NameDialog({ open, onOpenChange, name, save, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; name: string; save: AccountChange<{ name: string }>; onSaved?: () => void }) {
   const [value, setValue] = useState(name);
-  const submit = useSubmit(save, () => { onSaved?.(); onDone(); });
-  const onSubmit = (event: FormEvent) => { event.preventDefault(); void submit.run({ name: value.trim() }); };
+  useEffect(() => { if (open) setValue(name); }, [open, name]);
+  const submit = useSubmit(save, () => { onSaved?.(); onOpenChange(false); });
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-sm space-y-2" aria-label="Edit your name">
-      <Field label="Your name" value={value} onChange={setValue} autoComplete="name" hint="The menu shows your new name the next time you sign in." />
-      {submit.error ? <p role="alert" className="text-sm text-danger">{submit.error}</p> : null}
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={submit.busy || value.trim().length < 2 || value.trim() === name}>{submit.busy ? "Saving…" : "Save"}</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onDone}>Cancel</Button>
-      </div>
-    </form>
+    <FormDialog icon={UserRound}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Your name"
+      description="How PMCM and your events show you."
+      submitLabel="Save"
+      busyLabel="Saving…"
+      busy={submit.busy}
+      error={submit.error}
+      canSubmit={value.trim().length >= 2 && value.trim() !== name}
+      dirty={value.trim() !== name}
+      onSubmit={(event) => { event.preventDefault(); void submit.run({ name: value.trim() }); }}
+    >
+      <Field label="Your name" value={value} onChange={setValue} autoComplete="name" hint="The menu shows it the next time you sign in." />
+    </FormDialog>
   );
 }
 
@@ -81,25 +88,32 @@ function passwordProblem(current: string, next: string, repeat: string): string 
  * Changing the password while signed in. It ends every session, this one included, so the portal signs the person
  * out afterwards and they sign in with the new password.
  */
-export function PasswordChanger({ change, onCancel }: { change: AccountChange<{ currentPassword: string; newPassword: string }>; onCancel: () => void }) {
+export function PasswordDialog({ open, onOpenChange, change }: { open: boolean; onOpenChange: (open: boolean) => void; change: AccountChange<{ currentPassword: string; newPassword: string }> }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
+  useEffect(() => { if (!open) { setCurrent(""); setNext(""); setRepeat(""); } }, [open]);
   const submit = useSubmit(change, () => undefined);
   const problem = passwordProblem(current, next, repeat);
-  const onSubmit = (event: FormEvent) => { event.preventDefault(); if (!problem) void submit.run({ currentPassword: current, newPassword: next }); };
   return (
-    <form onSubmit={onSubmit} className="space-y-3" aria-label="Change your password">
+    <FormDialog icon={KeyRound}
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Change your password"
+      description="You'll sign in again everywhere with the new one."
+      submitLabel="Change and sign out"
+      busyLabel="Changing…"
+      busy={submit.busy}
+      error={submit.error}
+      canSubmit={problem === null}
+      dirty={Boolean(current || next || repeat)}
+      onSubmit={(event) => { event.preventDefault(); if (!problem) void submit.run({ currentPassword: current, newPassword: next }); }}
+    >
       <Field label="Current password" type="password" value={current} onChange={setCurrent} autoComplete="current-password" />
       <Field label="New password" type="password" value={next} onChange={setNext} autoComplete="new-password" hint={`At least ${MIN_PASSWORD} characters.`} />
       <Field label="New password again" type="password" value={repeat} onChange={setRepeat} autoComplete="new-password" />
-      {current && next && problem ? <p className="text-xs text-muted-foreground">{problem}</p> : null}
-      {submit.error ? <p role="alert" className="text-sm text-danger">{submit.error}</p> : null}
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={submit.busy || problem !== null}>{submit.busy ? "Changing…" : "Change and sign out"}</Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
-      </div>
-    </form>
+      {current && next && problem ? <p className="text-sm text-muted-foreground">{problem}</p> : null}
+    </FormDialog>
   );
 }
 

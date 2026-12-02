@@ -64,6 +64,14 @@ export class AccountContactReadModelsService implements AccountContactReadModel 
     return requests.flatMap(({ supplierId, supplier }) => (supplierId ? [{ supplierId, email: supplier?.email.trim() || null }] : []));
   }
 
+  async findApprovedRoleByEmail(email: string): Promise<string | null> {
+    const account = await this.prisma.opsUser.findFirst({
+      where: { email: { equals: email.trim(), mode: 'insensitive' }, approvalStatus: 'approved' },
+      select: { role: true },
+    });
+    return account?.role ?? null;
+  }
+
   async findApprovedEmailByRole(role: string): Promise<string | null> {
     const account = await this.prisma.opsUser.findFirst({
       where: { role, approvalStatus: 'approved' },

@@ -206,7 +206,7 @@ export function PrivacyCorrectionForm({ busy, isGuest, onApply }: { busy: boolea
 export function PrivacyLogRequestForm({ vm }: { vm: PrivacyConsoleViewModel }) {
   const form = vm.privacyForm;
   return (
-    <FieldGroup className="grid gap-3 rounded-md border border-border bg-background p-3 sm:grid-cols-2">
+    <FieldGroup className="grid gap-3 rounded-md border border-border bg-background p-3 sm:grid-cols-2 lg:grid-cols-4">
       <Select value={form.subjectType} onValueChange={(value) => vm.setPrivacyForm((current) => ({ ...current, subjectType: value as typeof form.subjectType }))}>
         <SelectTrigger aria-label="Subject type for new request" className="w-full min-w-0">
           <SelectValue />
@@ -235,10 +235,10 @@ export function PrivacyLogRequestForm({ vm }: { vm: PrivacyConsoleViewModel }) {
         aria-label="New request notes"
         value={form.requestNotes}
         onChange={(event) => vm.setPrivacyForm((current) => ({ ...current, requestNotes: event.target.value }))}
-        className="min-h-20 sm:col-span-2"
+        className="min-h-20 sm:col-span-2 lg:col-span-4"
         placeholder="Request notes"
       />
-      <Field className="sm:col-span-2">
+      <Field className="sm:col-span-2 lg:col-span-4">
         <div>
           <Button type="button" disabled={vm.busy || (!form.subjectEmail && !form.subjectName)} onClick={vm.logPrivacyRequest}>
             Log privacy request
@@ -262,7 +262,7 @@ export function PrivacyLegalHoldControls({ vm }: { vm: PrivacyConsoleViewModel }
           Active holds stop matching deletion and correction requests. Guest identity uses the full name; an all-events hold applies to matching names across events.
         </p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Select value={form.subjectType} onValueChange={(value) => vm.setLegalHoldForm((current) => ({ ...current, subjectType: value as typeof current.subjectType }))}>
           <SelectTrigger aria-label="Legal hold subject type" className="w-full min-w-0">
             <SelectValue />
@@ -304,10 +304,10 @@ export function PrivacyLegalHoldControls({ vm }: { vm: PrivacyConsoleViewModel }
           aria-label="Legal hold reason"
           value={form.reason}
           onChange={(event) => vm.setLegalHoldForm((current) => ({ ...current, reason: event.target.value }))}
-          className="h-10 bg-white sm:col-span-2"
+          className="h-10 bg-white sm:col-span-2 lg:col-span-4"
           placeholder="Reason for placing the hold"
         />
-        <Field className="sm:col-span-2">
+        <Field className="sm:col-span-2 lg:col-span-4">
           <div>
             <Button
               type="button"

@@ -29,7 +29,7 @@ test('a guest joins a live poll with the host PIN and votes; the host sees the v
   try {
     await guest.goto(`${origins.guest}/games/join`);
     await guest.getByLabel('Game PIN', { exact: true }).fill(pin);
-    await guest.getByRole('button', { name: 'Join game' }).click();
+    await guest.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(guest).toHaveURL(/\/games\/session\/[^/]+$/);
     await guest.getByRole('button', { name: 'Dancing Queen', exact: true }).click();
     await expect(guest.getByText('Vote recorded.', { exact: false })).toBeVisible();

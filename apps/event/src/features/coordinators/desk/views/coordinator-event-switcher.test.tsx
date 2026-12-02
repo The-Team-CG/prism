@@ -119,7 +119,7 @@ it("keeps archived coordinator actions disabled while the event switcher remains
 it("keeps the chosen event and work view in the URL", async () => {
   render(<CoordinatorView session={session} state={{ events, assignments } as never} onRefresh={async () => {}} />);
   chooseSelectOption(screen.getByLabelText("Assigned event"), "Summit 2026 — Oct 4, 2026");
-  fireEvent.click(screen.getByRole("link", { name: "Tasks" }));
+  fireEvent.click(screen.getByRole("link", { name: "Tasks & issues" }));
   expect(new URLSearchParams(window.location.search).get("event")).toBe("evt_current");
   expect(new URLSearchParams(window.location.search).get("view")).toBe("tasks");
   expect(new URLSearchParams(window.location.search).has("section")).toBe(false);
@@ -127,7 +127,7 @@ it("keeps the chosen event and work view in the URL", async () => {
 
 it("gives each sidebar view a real link to its readable URL", () => {
   render(<CoordinatorView session={session} state={{ events, assignments } as never} onRefresh={async () => {}} />);
-  expect(screen.getByRole("link", { name: "Issues" }).getAttribute("href")).toBe("/coordinator?view=issues&event=evt_current");
+  expect(screen.getByRole("link", { name: "Tasks & issues" }).getAttribute("href")).toBe("/coordinator?view=tasks&event=evt_current");
 });
 
 it("keeps a non-registration coordinator on Now when opening a registration bookmark", () => {
@@ -168,7 +168,7 @@ it("titles the tab after the view on screen, including a coordinator redirected 
   navigation.pathname = "/coordinator";
   window.history.replaceState(null, "", "/coordinator?view=tasks&event=evt_current");
   render(<CoordinatorView session={session} state={{ events, assignments } as never} onRefresh={async () => {}} />);
-  expect(document.title).toBe("Tasks · P.R.I.S.M");
+  expect(document.title).toBe("Tasks & issues · P.R.I.S.M");
 });
 
 it("sends an old section link to Now with the outside-portal notice and keeps the event", () => {
@@ -187,12 +187,12 @@ it("opens the issue form from the top bar in one step, before the event's data h
   expect(screen.getByRole("button", { name: "Supplier" })).toBeTruthy();
 });
 
-it("sends a coordinator on an archived event to Issues instead of opening the form", () => {
+it("sends a coordinator on an archived event to Tasks & issues instead of opening the form", () => {
   window.history.replaceState(null, "", "/dashboard?event=evt_past");
   render(<CoordinatorView session={session} state={{ events, assignments } as never} onRefresh={async () => {}} />);
 
   fireEvent.click(screen.getAllByRole("button", { name: "Report an issue" })[0]);
 
   expect(screen.queryByRole("dialog", { name: "Report an issue" })).toBeNull();
-  expect(new URLSearchParams(window.location.search).get("view")).toBe("issues");
+  expect(new URLSearchParams(window.location.search).get("view")).toBe("tasks");
 });

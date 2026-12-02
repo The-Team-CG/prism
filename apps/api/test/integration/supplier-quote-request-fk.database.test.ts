@@ -61,8 +61,7 @@ describe.skipIf(!live)('Commercial quote-request referential integrity', () => {
           supplierId,
           categoryId,
           supplierName: 'Quote FK Test Supplier',
-          category: 'Quote FK Test Category',
-          accessToken: requestId + '-token',
+          category: 'Quote FK Test Category',
         },
       });
       await prisma.opsSupplierQuote.create({

@@ -80,7 +80,7 @@ export function CoordinatorRegistrationDesk({
 
         <RegistrationRoster vm={vm} />
 
-        <form onSubmit={submitWalkIn} className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
+        <form onSubmit={submitWalkIn} className="border-t border-border pt-4 space-y-3">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Register a walk-in</h3>
             <p className="mt-1 text-xs text-muted-foreground">Walk-ins follow event policy and join the roster pending verification. Verify them before check-in.</p>

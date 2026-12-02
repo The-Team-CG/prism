@@ -29,8 +29,8 @@ const DEAD_VIEW_REDIRECTS = [
   { source: `${DASHBOARD}/suppliers/payments`, destination: `${DASHBOARD}/finance` },
   { source: `${DASHBOARD}/messages/:view`, destination: `${DASHBOARD}/messages` },
   { source: `${DASHBOARD}/files/:view`, destination: `${DASHBOARD}/files` },
-  // Receipts and payment details are real pages; every other finance path still falls back to the finance desk.
-  { source: `${DASHBOARD}/finance/:view((?!(?:receipts|payment-details)$)[^/]+)`, destination: `${DASHBOARD}/finance` },
+  // Each Finance tab is a real page; every other finance path still falls back to the finance desk.
+  { source: `${DASHBOARD}/finance/:view((?!(?:clients|suppliers|receipts|payment-details)$)[^/]+)`, destination: `${DASHBOARD}/finance` },
   { source: `${DASHBOARD}/settings/system-logs`, destination: `${DASHBOARD}/audit` },
   { source: `${DASHBOARD}/settings/:view`, destination: `${DASHBOARD}/settings` },
 ];

@@ -58,7 +58,7 @@ function eventData(eventId: string) {
     data: {
       liveOps: { event: { id: eventId }, tasks: [], urgentIssues: [], guestAttendanceCount: 0 },
       statusFeed: { event: { id: eventId }, items: [] },
-      defenseReadiness: null,
+      stageChecklist: null,
       registrationPlatform: null,
       guestPrivacyClassification: { eventId, classification: "unclassified" },
     },
@@ -167,7 +167,7 @@ describe("PMCM event-day live updates", () => {
   it("loads only what an event tab renders: readiness on the overview, templates on floorplans", async () => {
     const { rerender } = renderWorkspace("evt_1", "events", "overview");
 
-    await waitFor(() => expect(loadEventCommandData).toHaveBeenCalledWith("evt_1", ["readiness"], true));
+    await waitFor(() => expect(loadEventCommandData).toHaveBeenCalledWith("evt_1", ["stage"], true));
     expect(eventWorkspaceRepository.loadWorkspace).toHaveBeenCalledWith("evt_1");
     // Event pages render from the small PMCM reference plus their own workspace.
     expect(loadPmcmReferenceMock).toHaveBeenCalled();

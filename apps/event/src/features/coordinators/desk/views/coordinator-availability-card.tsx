@@ -124,7 +124,7 @@ export function CoordinatorAvailabilityCard({ eventId, eventDate, coordinators, 
         </Select>
         {loading && <LoadingState label="Loading dates…" />}
         {coordinatorId && hasUnavailableAssignmentConflict(eventId, eventDate, coordinatorId, assignments, entries) && (
-          <p role="alert" className="rounded-lg border border-attention/25 bg-attention/8 px-3 py-2 text-xs font-semibold text-attention">
+          <p role="alert" className="border-t border-border pt-2 border-attention/25 bg-attention/8 text-xs font-semibold text-attention">
             An unavailable date overlaps this event assignment. Review coordinator coverage for {eventDate}.
           </p>
         )}

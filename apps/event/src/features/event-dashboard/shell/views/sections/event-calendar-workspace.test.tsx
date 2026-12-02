@@ -409,9 +409,8 @@ describe("EventCalendarWorkspace", () => {
     const { onOpenItem, cell } = renderCalendar();
     fireEvent.click(within(cell()).getByRole("button", { name: /Lights quote due/ }));
 
-    const panel = screen.getByRole("dialog");
-    expect(within(panel).getByText("Lights quote due")).toBeTruthy();
-    expect(within(panel).getByText("Nov 10, 2026", { selector: "[data-slot=sheet-description]" })).toBeTruthy();
+    const panel = screen.getByRole("dialog", { name: "Lights quote due" });
+    expect(within(panel).getAllByText(/Nov 10, 2026/).length).toBeGreaterThan(0);
     expect(onOpenItem).not.toHaveBeenCalled();
 
     fireEvent.click(within(panel).getByRole("button", { name: "Open suppliers" }));

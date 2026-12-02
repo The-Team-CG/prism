@@ -73,7 +73,7 @@ export function GameSessionSection({
       <CardBody>
         <CurrentRoundSection hostState={hostState} />
         {hostState.sessionResult?.kind === "spin-wheel" ? (
-          <section className="mb-4 rounded-md border border-border bg-background p-4" aria-label="Wheel result">
+          <section className="border-t border-border pt-4 mb-4" aria-label="Wheel result">
             <p className="text-sm font-semibold">Wheel result</p>
             <p role="status" className="mt-1">{hostState.sessionResult.label} · {hostState.sessionResult.points} points</p>
           </section>

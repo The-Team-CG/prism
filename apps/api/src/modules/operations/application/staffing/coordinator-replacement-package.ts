@@ -1,5 +1,6 @@
 import type { PrismCoordinatorReplacementCandidate, PrismCoordinatorSuggestion } from '@prism/types';
-
+
+import { countNoun } from '@prism/kernel/shared';
 /**
  * FR-AI-04 PARE coordinator mode. The package follows the PARE stages: event context (role, event, time left),
  * replacement search (free same-role coordinators ranked by skills), risk, and a drafted message to the first pick.
@@ -20,7 +21,7 @@ export function buildCoordinatorReplacementPackage(input: {
   const critical = candidates.length === 0 || hoursToEvent <= 24;
   const riskSummary = candidates.length === 0
     ? `No free ${input.role} coordinator on the event date, ${hoursToEvent} hours out. Consider reassigning from another role or bringing in an outside coordinator.`
-    : `${input.role} is uncovered ${hoursToEvent} hours before the event. ${candidates.length} free coordinator(s) found; the first has ${candidates[0]!.missingSkills.length} missing skill(s).`;
+    : `${input.role} is uncovered ${hoursToEvent} hours before the event. ${countNoun(candidates.length, 'free coordinator')} found; the first has ${countNoun(candidates[0]!.missingSkills.length, 'missing skill')}.`;
   const day = input.eventDate.toISOString().slice(0, 10);
   const draftMessage = candidates.length
     ? `Hi ${candidates[0]!.name}, PMCM needs a ${input.role} for ${input.eventName} on ${day} after ${input.withdrawnCoordinatorName} withdrew. Please acknowledge the assignment in your coordinator portal as soon as you can.`

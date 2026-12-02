@@ -2,7 +2,7 @@
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { ChevronDown, RefreshCw, Trophy } from "lucide-react";
+import { ChevronDown, Gamepad2, RefreshCw, Trophy } from "lucide-react";
 import type {
   PrismCreateEventGameInput,
   PrismEventGameAnalytics,
@@ -18,7 +18,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty
 import { Input } from "@prism/ui/components/input";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { FocusPage } from "@prism/ui/overlay";
 import { Textarea } from "@prism/ui/components/textarea";
 import { Card, CardBody, CardHeader } from "@/features/event-dashboard/shell/views/sections/shell-ui";
 import { EVENT_GAME_OPTIONS, eventGameModeLabel } from "../model/event-game-catalog";
@@ -87,22 +87,14 @@ export function EventGameCreateSheet({
   onCreate: (input: PrismCreateEventGameInput) => Promise<unknown>;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader>
-          <SheetTitle>Create a game</SheetTitle>
-          <SheetDescription>The template you pick decides whether the game is Active (Multiplayer) or Independent (Singleplayer).</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-6">
-          <EventGameDraftForm busy={busy} onCreate={async (input) => {
-            const created = await onCreate(input);
-            if (created) onOpenChange(false);
-            return created;
-          }} />
-          <InlineError message={error} />
-        </div>
-      </SheetContent>
-    </Sheet>
+    <FocusPage icon={Gamepad2} open={open} onClose={() => onOpenChange(false)} title="Create a game" context="The template decides whether it's Multiplayer or Singleplayer">
+      <EventGameDraftForm busy={busy} onCreate={async (input) => {
+        const created = await onCreate(input);
+        if (created) onOpenChange(false);
+        return created;
+      }} />
+      <InlineError message={error} />
+    </FocusPage>
   );
 }
 
@@ -211,7 +203,7 @@ export function EventGameCatalogCard({
         <p className="mt-1 text-sm text-muted-foreground">A new game stays a draft until its questions or settings are complete and you publish it.</p>
       </CardHeader>
       <CardBody>
-        {games.length ? <ul className="divide-y divide-border rounded-lg border border-border">{games.map(renderGame)}</ul> : (
+        {games.length ? <ul className="border-t border-border pt-3 divide-y divide-border">{games.map(renderGame)}</ul> : (
           <Empty className="border-0 p-4 md:p-4">
             <EmptyHeader>
               <EmptyDescription>No games exist for this event yet.</EmptyDescription>
@@ -389,7 +381,7 @@ export function EventGameAnalyticsCard({
                   {content}
                 </button>
               ) : (
-                <div key={session.sessionId} className="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2 text-left">
+                <div key={session.sessionId} className="border-t border-border pt-2 flex w-full items-center justify-between gap-3 text-left">
                   {content}
                 </div>
               );

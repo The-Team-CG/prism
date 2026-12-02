@@ -42,7 +42,7 @@ describe("billing sources and payment details", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("cannot be issued yet");
     expect(screen.getByRole("link", { name: "Add payment details" }).getAttribute("href")).toBe("/dashboard/finance/payment-details");
-    const generate = screen.getByRole("button", { name: "Generate statement" }) as HTMLButtonElement;
+    const generate = screen.getByRole("button", { name: "Issue statement" }) as HTMLButtonElement;
     expect(generate.disabled).toBe(true);
     expect(generate.title).toContain("Add your payment details first");
   });
@@ -50,7 +50,7 @@ describe("billing sources and payment details", () => {
   it("lets a statement be generated, with no warning, once a payment method is turned on", async () => {
     renderTab([bpi]);
 
-    const generate = (await screen.findByRole("button", { name: "Generate statement" })) as HTMLButtonElement;
+    const generate = (await screen.findByRole("button", { name: "Issue statement" })) as HTMLButtonElement;
     await vi.waitFor(() => expect(detailsFetch).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(generate.disabled).toBe(false);

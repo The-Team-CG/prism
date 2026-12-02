@@ -20,6 +20,7 @@ import {
 import type { ClientDashboardRoute, ClientPortalView, ClientSidebarLink, ClientSidebarNavItem, ClientSidebarSubItem, DetailTab } from "./client-dashboard-types";
 import type { PrismAccountMenuItem, PrismMobileBar } from "@prism/ui";
 import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
+import { formatPortalDate } from "@prism/ui/format-date";
 import type { PrismEvent } from "@prism/types";
 import { isPastClientEvent, orderClientEvents } from "../../home/model/client-home-summary";
 
@@ -103,7 +104,7 @@ export const CLIENT_PORTAL_MOBILE_BAR: PrismMobileBar = {
  * of the workspace under More. The event switch in the top bar is the way back to all events.
  */
 export const CLIENT_EVENT_MOBILE_BAR: PrismMobileBar = {
-  tabs: ["event-overview", "event-progress", "event-proposal", "event-billing"],
+  tabs: ["event-overview", "event-proposal", "event-billing", "event-floorplan"],
   header: ["event-messages"],
 };
 
@@ -126,20 +127,18 @@ export const CLIENT_LIMITED_EVENT_MOBILE_BAR: PrismMobileBar = {
 
 export const EVENT_WORKSPACE_NAV_ITEMS: ClientSidebarSubItem[] = [
   { id: "event-overview", label: "Overview", route: "overview", requiresEvent: true, eventScoped: true },
-  { id: "event-progress", label: "Planning", route: "progress", requiresEvent: true, eventScoped: true },
   { id: "event-briefing", label: "Briefing", route: "briefing", requiresEvent: true, eventScoped: true },
   { id: "event-proposal", label: "Proposal", route: "proposal", requiresEvent: true, eventScoped: true },
-  { id: "event-guests", label: "Guest access", route: "guests", requiresEvent: true, eventScoped: true },
+  { id: "event-billing", label: "Payments", route: "billing", requiresEvent: true, eventScoped: true },
   { id: "event-floorplan", label: "Floor plan", route: "floorplan", requiresEvent: true, eventScoped: true },
-  { id: "event-billing", label: "Billing", route: "billing", requiresEvent: true, eventScoped: true },
+  { id: "event-guests", label: "Guests", route: "guests", requiresEvent: true, eventScoped: true },
   { id: "event-files", label: "Files", route: "documents", requiresEvent: true, eventScoped: true },
   { id: "event-messages", label: "Messages", route: "messages", requiresEvent: true, eventScoped: true },
-  { id: "event-closeout", label: "Closeout & feedback", route: "summary", requiresEvent: true, eventScoped: true },
+  { id: "event-closeout", label: "Feedback", route: "summary", requiresEvent: true, eventScoped: true },
 ];
 
 const EVENT_NAV_ICONS: Record<string, LucideIcon> = {
   "event-overview": LayoutGrid,
-  "event-progress": ClipboardList,
   "event-briefing": PRISM_NAV_ICONS.Briefing,
   "event-guests": TicketCheck,
   "event-floorplan": MapPinned,
@@ -150,24 +149,42 @@ const EVENT_NAV_ICONS: Record<string, LucideIcon> = {
   "event-closeout": PackageCheck,
 };
 
+/** The briefing, proposal and conforme are one place once the conforme is signed: what the event was agreed on. */
+export const AGREED_LABEL = "Proposal & conforme";
+
+type ClientEventNavFacts = Pick<PrismEvent, "actualEndedAt" | "archived"> & Partial<Pick<PrismEvent, "clientPortalStatus" | "eventDate">>;
+
 /**
- * Inside one event the sidebar is that event's workspace instead of the portal sidebar plus a second
- * row of tabs. The event switcher above names the event and carries the way back to all events, so
- * the pages sit in the unlabelled portal group.
+ * Inside one event the sidebar is that event's workspace, ordered by the client's journey. Before the conforme it is
+ * the briefing and proposal, with what opens after the conforme drawn quietly below. After it, the briefing, proposal
+ * and conforme are one entry, and Feedback waits quietly under After the event until the event ends. An archived
+ * event keeps only its feedback. The event switcher above names the event and leads back to all events.
  */
-export function clientEventSidebarItems(eventId?: string, event?: Pick<PrismEvent, "actualEndedAt" | "archived"> & Partial<Pick<PrismEvent, "clientPortalStatus">>) {
-  const closeoutAvailable = Boolean(event?.actualEndedAt || event?.archived);
-  const eventItems = EVENT_WORKSPACE_NAV_ITEMS.filter((item) =>
-    (event?.archived ? item.route === "summary" : item.route !== "summary" || closeoutAvailable)
-    && (!item.route || isClientRouteOpen(item.route, event)),
-  );
-  return eventItems.map((item) => ({
-    id: item.id,
-    label: item.label,
-    icon: EVENT_NAV_ICONS[item.id] ?? LayoutGrid,
-    section: "Client Portal",
-    href: eventId ? dashboardHref(item.route, eventId) : undefined,
-  }));
+export function clientEventSidebarItems(eventId?: string, event?: ClientEventNavFacts) {
+  const href = (route: ClientDashboardRoute) => (eventId ? dashboardHref(route, eventId) : undefined);
+  const item = (id: string, overrides: Partial<{ label: string; shortLabel: string; section: string; quiet: boolean; hint: string }> = {}) => {
+    const nav = EVENT_WORKSPACE_NAV_ITEMS.find((entry) => entry.id === id)!;
+    return { id: nav.id, label: nav.label, icon: EVENT_NAV_ICONS[nav.id] ?? LayoutGrid, section: "Client Portal", href: href(nav.route), ...overrides };
+  };
+  if (event?.archived) return [item("event-closeout")];
+  if (event?.clientPortalStatus === "limited") {
+    const later = { section: "After the conforme", quiet: true };
+    return [
+      item("event-overview"), item("event-briefing"), item("event-proposal"), item("event-messages"),
+      item("event-billing", later), item("event-floorplan", later), item("event-guests", later),
+    ];
+  }
+  const ended = Boolean(event?.actualEndedAt);
+  return [
+    item("event-overview"),
+    item("event-proposal", { label: AGREED_LABEL, shortLabel: "Proposal" }),
+    item("event-billing"),
+    item("event-floorplan"),
+    item("event-guests"),
+    item("event-files"),
+    item("event-messages"),
+    item("event-closeout", { section: "After the event", ...(ended ? {} : { quiet: true, hint: event?.eventDate ? formatPortalDate(event.eventDate).replace(/, \d{4}$/, "") : undefined }) }),
+  ];
 }
 
 const OPEN_EVENT_NAV_PREFIX = "open-event:";
@@ -210,7 +227,8 @@ export function findClientEventNavItem(id: string) {
 export const PORTAL_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, string>> = {
   home: "client-dashboard",
   "shared-floorplans": "my-events",
-  request: "client-dashboard",
+  // A new event request, and the drafts of one, belong with the events.
+  request: "my-events",
   events: "my-events",
   calendar: "calendar",
   files: "files",
@@ -229,8 +247,8 @@ export const CLIENT_ACCOUNT_MENU_ITEMS: PrismAccountMenuItem[] = [
 
 export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, string>> = {
   overview: "event-overview",
-  actions: "event-progress",
-  progress: "event-progress",
+  actions: "event-overview",
+  progress: "event-overview",
   guests: "event-guests",
   briefing: "event-briefing",
   floorplan: "event-floorplan",
@@ -240,9 +258,15 @@ export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, strin
   payments: "event-billing",
   messages: "event-messages",
   files: "event-files",
-  changes: "event-progress",
+  changes: "event-overview",
   summary: "event-closeout",
 };
+
+/** The event sidebar entry lit for a route; once the conforme is signed the briefing sits under Proposal & conforme. */
+export function clientEventActiveNavItem(route: ClientDashboardRoute, event?: Partial<Pick<PrismEvent, "clientPortalStatus">> | null): string {
+  if (route === "briefing" && event && event.clientPortalStatus !== "limited") return "event-proposal";
+  return EVENT_ROUTE_TO_NAV_ITEM[route] ?? "event-overview";
+}
 
 export const ROUTE_TO_DETAIL_TAB: Partial<Record<ClientDashboardRoute, DetailTab>> = {
   overview: "overview",
@@ -310,7 +334,7 @@ export const CLIENT_PORTAL_VIEW_META: Record<ClientPortalView, { title: string; 
   "files-quotations": { title: "Quotations", description: "Client-facing quotation files and references." },
   "files-invoices-receipts": { title: "Invoices / Receipts", description: "Invoices, billing statements, receipts, and payment proof." },
   "files-event-layouts": { title: "Event layouts", description: "Official layouts and client-safe floor plan files." },
-  "billing-overview": { title: "Billing & Payments", description: "What is due, what you paid, and every payment across your events." },
+  "billing-overview": { title: "Billing & Payments", description: "What is due now, what you paid, and each event's next payment." },
 };
 
 function isPortalChromeView(portalView: ClientPortalView) {

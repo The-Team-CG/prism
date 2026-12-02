@@ -1,9 +1,12 @@
 import { Body, Controller, Get, Inject, NotFoundException, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { EventAccessPolicyService, resolveFileEventScope } from '@prism/kernel/access-control';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
-import { zodBody } from '@prism/kernel/shared';
+import { Endpoint, RouteParam, zodBody } from '@prism/kernel/shared';
 import {
+  applyFileRequirementTemplateSchema,
   createFileRequirementSchema,
+  fileRequestRoutes,
+  type ApplyFileRequirementTemplateInput,
   bindFileRequirementUploadSchema,
   fileRequirementKeySchema,
   updateFileRequirementSchema,
@@ -77,9 +80,13 @@ export class OpsEventFileRequirementsController {
 
   @Post(':eventId/file-requirements/apply-template')
   @UseGuards(EventSessionGuard)
-  applyFileRequirementTemplate(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
+  applyFileRequirementTemplate(
+    @Param('eventId') eventId: string,
+    @Body(zodBody(applyFileRequirementTemplateSchema)) input: ApplyFileRequirementTemplateInput,
+    @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
+  ) {
     const actor = this.eventAccessPolicyService.resolveEventScopedActor(verifiedActor);
-    return this.fileRequirementCommands.applyRequirementTemplate(eventId, actor);
+    return this.fileRequirementCommands.applyRequirementTemplate(eventId, actor, input ?? {});
   }
 
   @Post(':eventId/file-requirements/:key/upload')
@@ -127,4 +134,38 @@ export class FileRequirementTemplatesController {
     @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
     return this.fileRequirementCommands.upsertRequirementTemplate(input, this.eventAccessPolicyService.resolveEventScopedActor(verifiedActor));
   }
+}
+
+/** A file PMCM asked for: taken back, or chased with a reminder. Routes come from `fileRequestRoutes` (ADR-0011). */
+@Controller()
+@UseGuards(EventSessionGuard)
+export class FileRequestsController {
+  constructor(
+    @Inject(FILE_REQUIREMENT_COMMANDS) private readonly fileRequirementCommands: FileRequirementCommands,
+    private readonly eventAccessPolicyService: EventAccessPolicyService,
+  ) {}
+
+  @Endpoint(fileRequestRoutes.remove)
+  remove(
+    @RouteParam(fileRequestRoutes.remove, 'eventId') eventId: string,
+    @RouteParam(fileRequestRoutes.remove, 'key') key: string,
+    @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
+  ) {
+    return this.fileRequirementCommands.removeRequirement(eventId, requestKey(key), this.eventAccessPolicyService.resolveEventScopedActor(verifiedActor));
+  }
+
+  @Endpoint(fileRequestRoutes.remind)
+  remind(
+    @RouteParam(fileRequestRoutes.remind, 'eventId') eventId: string,
+    @RouteParam(fileRequestRoutes.remind, 'key') key: string,
+    @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
+  ) {
+    return this.fileRequirementCommands.remindRequest(eventId, requestKey(key), this.eventAccessPolicyService.resolveEventScopedActor(verifiedActor));
+  }
+}
+
+function requestKey(key: string) {
+  const parsed = fileRequirementKeySchema.safeParse(key);
+  if (!parsed.success) throw new NotFoundException('File request not found');
+  return parsed.data;
 }

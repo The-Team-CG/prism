@@ -4,11 +4,11 @@ title: "Prism environments and fixture commands"
 description: "Explicit database selection, repeatable portal scenarios, and migration history inspection."
 tags: [runbook, environments, fixtures, uat]
 status: canonical
-updated: "2026-11-18"
+updated: "2026-12-01"
 authority: operational
 audience: [developers, QA, agents]
 scope: "database selection, synthetic accounts, and portal UAT scenarios"
-last_verified: "2026-11-18 seeded notification tables re-checked against portal-uat.json; 2026-11-11; seed CLI flags, target guards, account catalog, history profile (applied, verified and re-run on a disposable local database) and db-doctor history mode reviewed; hosted identity unverified"
+last_verified: "2026-12-01 showcase profile applied, rerun, verified and read back through the client, supplier, coordinator, guest and PMCM APIs on local; 2026-11-18 seeded notification tables re-checked against portal-uat.json; 2026-11-11; seed CLI flags, target guards, account catalog, history profile (applied, verified and re-run on a disposable local database) and db-doctor history mode reviewed; hosted identity unverified"
 sources:
   - id: seed-cli
     resource: "apps/api/scripts/seed.mjs"
@@ -19,6 +19,9 @@ sources:
   - id: seed-accounts
     resource: "apps/api/src/fixtures/seed-accounts.mjs"
     title: "Accounts profile catalog"
+  - id: showcase-catalog
+    resource: "apps/api/src/fixtures/showcase/showcase-catalog.mjs"
+    title: "Showcase profile catalog"
 ---
 # Environments and fixture commands
 
@@ -166,6 +169,102 @@ npm --workspace prism-api run db:seed:verify -- --profile history --scenario-dat
 ```
 
 It can share a database with `portal-uat`; their records do not overlap.
+
+### Showcase
+
+`showcase` fills every portal for four real accounts with 30 events, five at each lifecycle stage. Unlike the other
+profiles it is meant to be edited and rerun: the catalog is
+[`showcase-catalog.mjs`](../../apps/api/src/fixtures/showcase/showcase-catalog.mjs) (accounts, suppliers,
+coordinators, and each event's stage, step, company, venue, guests and package lines), and
+[`showcase-rows.mjs`](../../apps/api/src/fixtures/showcase/showcase-rows.mjs) turns every entry into the records its
+stage and step would have. Change the catalog and run the command again.
+
+| Account | Role | Portal |
+| --- | --- | --- |
+| `antoneeeeetorres@gmail.com` | PMCM admin | event (3004) |
+| `anthony.torres.cics@ust.edu.ph` | Coordinator, leads every event from pre-planning on | event (3004) |
+| `torres.antoneeeee@gmail.com` | Supplier (Torres Lights and Sound), quotes on every event from briefing on | supplier (3002) |
+| `t.anthony.playz@gmail.com` | Client, owns all 30 events | client (3001) |
+
+| Stage | The five events |
+| --- | --- |
+| Inquiry | new web inquiry; logged by phone and pending; bid being prepared; bid submitted; declined |
+| Briefing & proposal | briefing not started; briefing submitted (ocular visit requested); proposal in draft (the supplier account still has to quote); proposal sent with Options A and B; revision requested |
+| Conforme | approved, conforme not prepared; approved Option B; conforme sent; resent as version 2; sent 12 days ago with a reminder |
+| Pre-planning | downpayment due, booking and coordinator assignment to confirm; client reported a payment to check; suppliers confirmed with a creative task and a scope change to review; HIMAP Year End Party with guests, run of show and games; final week, frozen |
+| Onsite (the scenario date) | registration open; program running; urgent audio issue; lights and sound crew late; wrapping up |
+| Post-event | wrap-up pending; collecting guest feedback; balance overdue and disputed, one supplier payout late; closeout complete; archived |
+
+Each event carries what its stage would have: briefing, ocular visit, competing supplier quotes, cost estimates and
+the issued proposal, a conforme built and hashed by the app's own `buildConformeQuotation` (contract amounts on the
+event, billing issued from them with 12% VAT), statements, payments and receipts, supplier bookings, schedules,
+payables and payouts, coordinators and coverage, guests with check-ins, run of show, event-day tasks and issues, word
+scramble games, messages, file requests, wrap-up, feedback, closeout and supplier reviews, plus each account's
+notifications.
+
+Floor plans follow the floorplan workflow: the client's layout ideas from the proposal on; PMCM's official layout once
+the conforme is signed, as a draft (downpayment due), in client review (payment reported), then approved with the
+client's approval recorded, and the invited guests seated at their tables. Each layout is a real scene sized to the
+venue's guest count (stage, LED wall, round tables of 10, buffet, registration, photo wall), built with the app's
+scene converter and clear of every layout check.
+
+Files are real PDFs in storage, recorded the way the app records them: each issued proposal and billing statement
+rendered by the app's own renderers, every confirmed supplier's signed contract (accepted, or waiting for review while
+the downpayment is checked), the client's program flow and brand guide from the signed conforme on, and the client's
+proof for the reported payment. The conforme, receipts and statements of account are rendered on request, as in the
+app.
+
+**Rerun replaces the showcase.** Apply deletes every showcase record (ids start with `shw_`) and everything the app
+has since attached to a showcase event, children first by the database's foreign keys, then inserts the catalog
+again, in one transaction; edits made by clicking around showcase events are lost. Audit log entries are kept
+(the log is hash-chained). Accounts, suppliers, supplier categories and coordinators are matched by email or slug:
+an existing record is reused as it is, and a missing one is created once and never changed by later runs, so
+passwords, 2FA and trusted devices survive. An existing user with one of the account emails but another role stops
+the run before any change. New accounts need these private file values (12 characters or more); reruns need none:
+
+```dotenv
+PRISM_SEED_PASSWORD_SHOWCASE_PMCM=<private value>
+PRISM_SEED_PASSWORD_SHOWCASE_COORDINATOR=<private value>
+PRISM_SEED_PASSWORD_SHOWCASE_SUPPLIER=<private value>
+PRISM_SEED_PASSWORD_SHOWCASE_CLIENT=<private value>
+```
+
+The files go to the storage the API reads, so the env file also needs the API's storage settings
+(`PRISM_STORAGE_PROVIDER` and its `PRISM_STORAGE_*` values); the run stops without them. Locally, start the stack with
+storage (`PRISM_LOCAL_SUPABASE_STORAGE=1` before `start-prism.cmd`; see [portal storage](portal-storage.md)) and copy
+the four `PRISM_STORAGE_*` lines from `.local-dev/api.env`. Files the app stored on showcase events are deleted with
+their records when the refresh commits.
+
+```powershell
+npm --workspace prism-api run db:seed -- --profile showcase --scenario-date 2026-12-02 --env-file <absolute-private-file> --dry-run
+npm --workspace prism-api run db:seed -- --profile showcase --scenario-date 2026-12-02 --env-file <absolute-private-file>
+npm --workspace prism-api run db:seed:verify -- --profile showcase --scenario-date 2026-12-02 --env-file <absolute-private-file>
+```
+
+Use the day you want "today" to be as the scenario date; rerun with a new date to move everything. For hosted UAT,
+pin the target first (`--show-target`, `PRISM_SEED_ENV=uat`, `PRISM_SEED_TARGET`) as above. The running API reacts to
+the seeded events like real ones: compliance checks, payment-at-risk and wrap-up reminders, and readiness requests.
+On a hosted environment with mail turned on, those reach the four real inboxes; synthetic suppliers and coordinators
+use `.test` addresses. Accounts accept the privacy notice and PMCM enrolls an authenticator at first sign-in.
+
+Guest pass codes (guest portal `/open`):
+
+| Event | Code |
+| --- | --- |
+| Ayala Land Brokers Summit | `AYALA-LAND-OSIT` |
+| Mabuhay Airlines Cabin Crew Graduation | `MABUHAY-AIRLINES-HECK` |
+| Orion Tech Hackathon Finals | `ORION-TECH-IERS` |
+| HIMAP Year End Party | `HIMAP-YEAR-REND` |
+| Sterling Bank Christmas Gala | `STERLING-BANK-OZEN` |
+| Philippine Fintech Forum | `PHILIPPINE-FINTECH-TION` |
+| Unilab Wellness Fair | `UNILAB-WELLNESS-GRAM` |
+| Robinsons Retail Excellence Awards | `ROBINSONS-RETAIL-SSUE` |
+| DLSU Alumni Homecoming | `DLSU-ALUMNI-LATE` |
+| Jollibee Foods Team Builder | `JOLLIBEE-FOODS-PING` |
+| Megaworld Lifestyle Malls Tenant Night | `MEGAWORLD-LIFESTYLE-APUP` |
+| Globe Business Innovation Day | `GLOBE-BUSINESS-BACK` |
+| Cebu Pacific Pilots Ball | `CEBU-PACIFIC-RDUE` |
+| San Miguel Brewery Oktoberfest Kickoff | `SAN-MIGUEL-EOUT` |
 
 Scenarios cover conforme/briefing, supplier workflows, guest/coordinator operations,
 live schedules, games, and privacy review. Seeded notices are written straight into

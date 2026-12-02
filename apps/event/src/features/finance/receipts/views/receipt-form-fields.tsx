@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import { useResource } from "@prism/portal-query";
 import { PAYMENT_RECEIPT_METHODS, type PrismEvent } from "@prism/types";
+import { Landmark, ReceiptText, Smartphone } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { ChoiceCards } from "@prism/ui/overlay";
 import { money } from "@/features/pmcm-kit";
 import { paymentAllocationTargets } from "../data/receipts-repository";
 import type { ReceiptMethod } from "../use-cases/receipt-commands";
@@ -39,11 +41,20 @@ function SelectField({ label, hint, value, onChange, children }: { label: string
   );
 }
 
+const METHOD_ICON = { "Bank Transfer": Landmark, GCash: Smartphone, Cheque: ReceiptText } as const;
+
+/** How money moved, as three cards to tap; spans the whole row of a two-column form. */
 export function MethodField({ label, value, onChange }: { label: string; value: ReceiptMethod; onChange: (value: ReceiptMethod) => void }) {
   return (
-    <SelectField label={label} value={value} onChange={(next) => onChange(next as ReceiptMethod)}>
-      {PAYMENT_RECEIPT_METHODS.map((method) => <SelectItem key={method} value={method}>{method}</SelectItem>)}
-    </SelectField>
+    <div className="grid gap-1.5 text-sm font-semibold text-foreground sm:col-span-2">
+      <span>{label}</span>
+      <ChoiceCards
+        label={label}
+        value={value}
+        onChange={onChange}
+        options={PAYMENT_RECEIPT_METHODS.map((method) => ({ value: method, label: method === "Bank Transfer" ? "Bank transfer" : method, icon: METHOD_ICON[method] }))}
+      />
+    </div>
   );
 }
 

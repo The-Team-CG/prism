@@ -4,9 +4,11 @@ import { PostEventDeliverablesPanel } from "@/features/closure/deliverables/view
 
 
 import { useEffect, useState, type ReactNode } from "react";
-import { FileCheck2, Gavel, Sparkles } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@prism/ui/components/sheet";
+import { FileCheck2, Gavel, ShieldCheck, Sparkles } from "lucide-react";
+import { DetailsPanel } from "@prism/ui/overlay";
 import { Button } from "@prism/ui/components/button";
+import Link from "next/link";
+import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { PAREPanel } from "@/features/pare/panel";
 import { CLOSURE_TABS, Phase4Workspace, type CloseGateDestination, type ClosureStep, type ClosureTabId } from "@/features/closure/phase4";
@@ -19,6 +21,8 @@ import { EventPlanPanel } from "@/features/planning/event-plan";
 import { DateImpactPanel } from "@/features/planning/date-impact";
 import { isScopeFrozen } from "@/features/change-management/register/model/change-register-rules";
 import { EventWorkspaceOverview } from "./event-overview";
+import { usePortalInvitationResendViewModel } from "@/features/clients/onboarding";
+import { ConformeDraftReviewView } from "@/features/inquiries/conforme-drafts";
 import { useEventCoverUrl, useEventOverviewGlance } from "@/features/pmcm-overview";
 import { EventOcularVisitTask } from "./event-ocular-visit-task";
 import { FinancialWorkspace } from "@/features/finance/workspace";
@@ -49,7 +53,6 @@ import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-
 import { PmcmClientReviewPanel } from "@/features/commercial/client-review/views/pmcm-client-review-panel";
 import { VenueScoutingPanel } from "@/features/commercial/venue-scouting/views/venue-scouting-panel";
 import { PmcmProposalIssuerPanel } from "@/features/commercial/proposal-issuer/views/pmcm-proposal-issuer-panel";
-import { PmcmProposalComments } from "@/features/commercial/proposal-comments/views/pmcm-proposal-comments";
 import { PmcmRoleBriefEditor } from "@/features/coordinators/role-briefs/views/pmcm-role-brief-editor";
 import { CoordinatorReplacementPanel } from "@/features/pare/coordinator/views/coordinator-replacement-panel";
 import { PreConformeContextPanel } from "@/features/inquiries/context-notes/views/context-notes-log";
@@ -69,32 +72,58 @@ function selectedOcularVisit(vm: ReturnType<typeof useEventDashboardLoadedRouteV
   return vm.selectedEventWorkspace?.event.id === vm.selectedEvent.id ? vm.selectedEventWorkspace?.ocularVisit ?? null : null;
 }
 
+type LoadedRouteViewModel = ReturnType<typeof useEventDashboardLoadedRouteViewModel>;
+type InvitationResend = ReturnType<typeof usePortalInvitationResendViewModel>;
+type TrackedInquiry = NonNullable<ReturnType<InvitationResend["trackedInquiry"]>>;
+
+/** The loaded workspace when it belongs to the selected event. */
+function selectedWorkspace(vm: LoadedRouteViewModel) {
+  return vm.selectedEventWorkspace?.event.id === vm.selectedEvent?.id ? vm.selectedEventWorkspace : null;
+}
+
+/** Re-send the client's portal invitation while they have not opened it. */
+function invitationAction(inquiry: TrackedInquiry | undefined, invitations: InvitationResend) {
+  if (!inquiry || !invitations.canResend(inquiry)) return undefined;
+  return {
+    busy: invitations.busyInquiryId === inquiry.id,
+    onResend: () => void invitations.resend(inquiry),
+    feedback: invitations.feedback?.inquiryId === inquiry.id ? invitations.feedback : null,
+  };
+}
+
+/** Open the event's conforme, and remind the client to sign it. */
+function conformeHandlers(inquiry: TrackedInquiry | undefined, vm: LoadedRouteViewModel) {
+  if (!inquiry) return {};
+  return { onOpenConforme: () => void vm.openConformeUpload(inquiry), onRemindConforme: () => void vm.sendConformeReminder(inquiry) };
+}
+
 export function EventWorkspaceOverviewTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const glance = useEventOverviewGlance(vm.selectedEvent?.id ?? null);
   const coverUrl = useEventCoverUrl(vm.selectedEvent?.id ?? "", vm.selectedEvent?.coverObjectId);
+  const invitations = usePortalInvitationResendViewModel();
   if (!vm.selectedEvent) return null;
   const visit = selectedOcularVisit(vm);
-  const workspace = vm.selectedEventWorkspace?.event.id === vm.selectedEvent.id ? vm.selectedEventWorkspace : null;
-  // The official floorplan waits on the ocular visit, so it stays on the overview until it is completed or waived.
+  const workspace = selectedWorkspace(vm);
+  // The official floorplan waits on the ocular visit, so its controls stay on the overview until it is completed or waived.
   const visitOpen = !isOcularVisitCleared(visit?.status);
+  const found = vm.inquiries.find((candidate) => candidate.id === vm.selectedEvent?.inquiryId);
+  const inquiry = found ? invitations.trackedInquiry(found) : undefined;
+  const stage = vm.stageChecklist?.lifecycleStage;
   return (
     <EventWorkspaceOverview
       event={vm.selectedEvent}
-      readiness={vm.defenseReadiness}
-      drafts={vm.drafts}
-      activeDraft={vm.activeDraft}
-      quoteRequestCount={vm.quoteRequests.length}
-      quoteCount={vm.quotes.length}
-      openCheckCount={vm.openCheckCount}
+      stageChecklist={vm.stageChecklist}
       canStartEventDay={isPmcmAdmin(vm.session.role) && canStartEventDay(vm.selectedEvent)}
       busy={Boolean(vm.busy)}
       onStartEventDay={() => void vm.startEventDay()}
       onRunCompliance={() => void vm.runPlanningCompliance()}
       onOpenTab={(tab) => vm.navigateEventTab(tab)}
+      {...conformeHandlers(inquiry, vm)}
+      invitation={invitationAction(inquiry, invitations)}
+      followUp={inquiry && stage === "conforme" ? <ConformeDraftReviewView inquiries={[inquiry]} /> : null}
       glance={glance}
       coverUrl={coverUrl}
-      visitRequested={visit?.status === "requested"}
       briefing={workspace?.briefings.at(-1) ?? null}
       milestones={workspace?.paymentMilestones}
       ocularVisit={visitOpen ? (
@@ -229,7 +258,7 @@ type BriefingSubTab = WorkspaceSubTab & { adminOnly?: boolean; hidden?: boolean 
  * follow-up opens `?part=follow-ups`) land on the tab that holds that section, scrolled to it.
  */
 export const PLANNING_PART_ALIASES: Record<string, string> = {
-  reviews: "proposal",
+  reviews: "venue",
   "follow-ups": "proposal",
   "date-change": "changes",
   "pre-conforme": "briefing",
@@ -291,16 +320,23 @@ export function EventWorkspaceBriefingTab() {
             <PlanningPart id="proposal">
               <PmcmProposalIssuerPanel eventId={selectedEvent.id} />
               <PresentationMeetingsPanel eventId={selectedEvent.id} />
-              <PmcmProposalComments eventId={selectedEvent.id} />
             </PlanningPart>
           ) : null}
-          <PlanningPart id="reviews">
-            {admin && isEventModuleEnabled(selectedEvent, "venue_scouting") ? <VenueScoutingPanel eventId={selectedEvent.id} /> : null}
-            {admin ? <ThemeSuggestionsPanel eventId={selectedEvent.id} /> : null}
-            <PmcmClientReviewPanel eventId={selectedEvent.id} />
-          </PlanningPart>
           {admin ? <PlanningPart id="follow-ups"><PmcmClientFollowUps eventId={selectedEvent.id} /></PlanningPart> : null}
         </div>
+      ),
+    },
+    {
+      // Venue scouting, theme ideas and the client's venue and styling decisions: their own tab, so the proposal page
+      // is the estimate and what the client reads.
+      id: "venue",
+      label: "Venue & styling",
+      render: () => (
+        <PlanningPart id="reviews">
+          {admin && isEventModuleEnabled(selectedEvent, "venue_scouting") ? <VenueScoutingPanel eventId={selectedEvent.id} /> : null}
+          {admin ? <ThemeSuggestionsPanel eventId={selectedEvent.id} /> : null}
+          <PmcmClientReviewPanel eventId={selectedEvent.id} />
+        </PlanningPart>
       ),
     },
     {
@@ -321,18 +357,12 @@ export function EventWorkspaceBriefingTab() {
   ];
   const tabs: WorkspaceSubTab[] = entries.filter((entry) => !entry.hidden && (admin || !entry.adminOnly)).map(({ adminOnly: _adminOnly, hidden: _hidden, ...tab }) => tab);
   const assistant = admin ? (
-    <Sheet open={assistantOpen} onOpenChange={setAssistantOpen}>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline" size="sm"><Sparkles aria-hidden className="size-4" />Ask P.R.I.S.M</Button>
-      </SheetTrigger>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>Ask P.R.I.S.M</SheetTitle>
-          <SheetDescription>Questions about {selectedEvent.eventName}, answered from its records.</SheetDescription>
-        </SheetHeader>
-        <div className="px-4 pb-6"><OperationsAssistantPanel eventId={selectedEvent.id} /></div>
-      </SheetContent>
-    </Sheet>
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={() => setAssistantOpen(true)}><Sparkles aria-hidden className="size-4" />Ask P.R.I.S.M</Button>
+      <DetailsPanel icon={Sparkles} open={assistantOpen} onOpenChange={setAssistantOpen} size="lg" title="Ask P.R.I.S.M" description={`Questions about ${selectedEvent.eventName}, answered from its records.`}>
+        <OperationsAssistantPanel eventId={selectedEvent.id} />
+      </DetailsPanel>
+    </>
   ) : null;
   return <WorkspaceSubTabs label="Planning sections" tabs={tabs} intro={assistant} selectedId={alias ?? part} onSelect={setPart} />;
 }
@@ -370,6 +400,7 @@ export function EventWorkspaceSuppliersTab() {
           }}
         />
         <SupplierQuotePlanner
+          eventId={event.id}
           focusCategoryId={service || undefined}
           key={event.id}
           categories={vm.supplierCategories}
@@ -381,6 +412,7 @@ export function EventWorkspaceSuppliersTab() {
           onSelectQuote={vm.selectSupplierQuote}
           onCompareRound={vm.compareSupplierQuoteRound}
           onSetAvailability={vm.setSupplierAvailability}
+          onAskRevision={vm.askQuoteRevision}
           busy={Boolean(vm.busy)}
         />
         <section id="supplier-bookings" aria-labelledby="supplier-bookings-title" className="scroll-mt-24 space-y-3">
@@ -500,36 +532,27 @@ export function EventWorkspaceLiveOpsTab() {
   return <WorkspaceSubTabs label="Live operations sections" tabs={tabs} />;
 }
 
+/**
+ * Billing on one page, built around the statements the client gets: the money at the top, each statement with what it
+ * bills and whether it was sent, anything still to bill, the payments, then charges after the event and disputes.
+ */
 export function EventWorkspaceBillingTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;
   const event = vm.selectedEvent;
-  const outstanding = vm.payments.filter((payment) => payment.status !== "paid" && !payment.supersededAt).length;
-  const tabs: WorkspaceSubTab[] = [
-    {
-      id: "payments",
-      label: "Statements & payments",
-      count: outstanding,
-      attention: outstanding > 0,
-      render: () => (
-        <FinancialWorkspace
-          event={event}
-          inquiry={vm.selectedInquiry}
-          billingStatements={vm.billingStatements}
-          payments={vm.payments}
-          notificationLogs={vm.notificationLogs}
-          busy={Boolean(vm.busy)}
-          onRecordPayment={vm.recordPayment}
-          onSendBilling={vm.sendBillingStatement}
-          onMarkPayment={vm.markPayment}
-        />
-      ),
-    },
-    {
-      id: "sources",
-      label: "Billing sources",
-      count: vm.billingSources.length,
-      render: () => (
+  return (
+    <FinancialWorkspace
+      event={event}
+      inquiry={vm.selectedInquiry}
+      billingStatements={vm.billingStatements}
+      billingSources={vm.billingSources}
+      payments={vm.payments}
+      notificationLogs={vm.notificationLogs}
+      busy={Boolean(vm.busy)}
+      onRecordPayment={vm.recordPayment}
+      onSendBilling={vm.sendBillingStatement}
+      onMarkPayment={vm.markPayment}
+      toBill={(
         <BillingSourcesTab
           eventId={event.id}
           eventName={event.eventName}
@@ -541,15 +564,50 @@ export function EventWorkspaceBillingTab() {
           onApprove={vm.approveBillingSource}
           onGenerate={vm.generateBillingStatement}
         />
-      ),
-    },
-    {
-      id: "adjustments",
-      label: "Adjustments & disputes",
-      render: () => <BillingAdjustmentsPanel eventId={event.id} statements={vm.billingStatements} billingSources={vm.billingSources} payments={vm.payments} urgentIssues={vm.liveOps?.urgentIssues ?? []} />,
-    },
-  ];
-  return <WorkspaceSubTabs label="Billing sections" tabs={tabs} />;
+      )}
+      adjustments={<BillingAdjustmentsPanel eventId={event.id} statements={vm.billingStatements} billingSources={vm.billingSources} payments={vm.payments} urgentIssues={vm.liveOps?.urgentIssues ?? []} />}
+    />
+  );
+}
+
+/** What the post-event workspace reads and does, shared by Post-event and Planning › Rules & compliance. */
+function phase4WorkspaceData(vm: ReturnType<typeof useEventDashboardLoadedRouteViewModel>, event: NonNullable<ReturnType<typeof useEventDashboardLoadedRouteViewModel>["selectedEvent"]>) {
+  return {
+    event,
+    rules: vm.complianceRules,
+    checks: vm.checks,
+    billingSources: vm.billingSources,
+    billingStatements: vm.billingStatements,
+    insights: vm.eventInsights,
+    supplierCategories: vm.supplierCategories,
+    suppliers: vm.suppliers,
+    quoteRequests: vm.quoteRequests,
+    canReviewSuppliers: isPmcmAdmin(vm.session.role),
+    busy: Boolean(vm.busy),
+    onRunCompliance: vm.runComplianceChecks,
+    onResolveCompliance: vm.resolveComplianceCheck,
+    onOverrideCompliance: vm.overrideComplianceCheck,
+    onLoadCloseGates: vm.loadCloseGates,
+    onArchive: vm.archiveSelectedEvent,
+    onRecordActualEventEnd: vm.recordActualEventEnd,
+    onLoadInsights: vm.loadEventInsights,
+    onGenerateInsights: vm.generateEventInsights,
+    onAddReview: vm.addSupplierReview,
+  };
+}
+
+/**
+ * UAT 7.9: the event's rules and compliance on their own page, open at every stage. They used to be a Post-event step,
+ * which stays locked until the event has ended. PMCM-only, like the API behind it.
+ */
+export function EventWorkspaceComplianceTab() {
+  const vm = useEventDashboardLoadedRouteViewModel();
+  if (!vm.selectedEvent) return null;
+  if (!isPmcmAdmin(vm.session.role)) {
+    return <Empty><EmptyHeader><EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia><EmptyTitle>Rules and compliance are PMCM-only</EmptyTitle><EmptyDescription>PMCM administrators run and resolve the event's compliance checks.</EmptyDescription></EmptyHeader></Empty>;
+  }
+  // The compliance step carries its own History and risks panel, filed under the phase on show.
+  return <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />;
 }
 
 export function EventWorkspaceClosureTab() {
@@ -564,6 +622,9 @@ export function EventWorkspaceClosureTab() {
         <section aria-labelledby="closure-not-yet" className="rounded-xl border border-border bg-card px-5 py-4">
           <h2 id="closure-not-yet" className="text-base font-semibold text-foreground">Post-event opens after {formatPortalDate(event.eventDate)}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">The close gates, wrap-up, feedback and archive start once the event has ended.</p>
+          {isPmcmAdmin(vm.session.role) ? (
+            <Button asChild variant="outline" size="sm" className="mt-3"><Link href={eventWorkspaceHref(event.id, "compliance")}>Open rules and compliance</Link></Button>
+          ) : null}
         </section>
         {vm.postEventDocuments.length ? <PostEventDeliverablesPanel eventId={event.id} documents={vm.postEventDocuments} archived={event.archived} actualEndedAt={event.actualEndedAt ?? null} /> : null}
       </div>
@@ -582,26 +643,7 @@ export function EventWorkspaceClosureTab() {
         if (destination.kind === "closure-tab") setClosurePart(destination.tabId);
         else vm.navigateEventTab(destination.tab);
       }}
-      event={event}
-      rules={vm.complianceRules}
-      checks={vm.checks}
-      billingSources={vm.billingSources}
-      billingStatements={vm.billingStatements}
-      insights={vm.eventInsights}
-      supplierCategories={vm.supplierCategories}
-      suppliers={vm.suppliers}
-      quoteRequests={vm.quoteRequests}
-      canReviewSuppliers={isPmcmAdmin(vm.session.role)}
-      busy={Boolean(vm.busy)}
-      onRunCompliance={vm.runComplianceChecks}
-      onResolveCompliance={vm.resolveComplianceCheck}
-      onOverrideCompliance={vm.overrideComplianceCheck}
-      onLoadCloseGates={vm.loadCloseGates}
-      onArchive={vm.archiveSelectedEvent}
-      onRecordActualEventEnd={vm.recordActualEventEnd}
-      onLoadInsights={vm.loadEventInsights}
-      onGenerateInsights={vm.generateEventInsights}
-      onAddReview={vm.addSupplierReview}
+      {...phase4WorkspaceData(vm, event)}
     />
   );
   // Closure in the order it happens; each step is one screen. Deliverables gate Archive, so it sits before it.
@@ -615,7 +657,6 @@ export function EventWorkspaceClosureTab() {
         </div>
       ),
     },
-    compliance: { count: vm.openCheckCount, attention: vm.openCheckCount > 0, render: () => closureStep("compliance") },
     deliverables: {
       count: vm.postEventDocuments.length,
       render: () => <PostEventDeliverablesPanel eventId={event.id} documents={vm.postEventDocuments} archived={event.archived} actualEndedAt={event.actualEndedAt ?? null} />,

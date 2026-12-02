@@ -64,8 +64,8 @@ export function useSupplierFilePreview(session: PrismAuthenticatedSession, file:
 }
 
 /**
- * The supplier's Files page: every booked event with how many asked-for files are in, and for the chosen one what PMCM
- * still needs and every file sent for it. With no event chosen the files are the certifications on the supplier record.
+ * The supplier's Files page. Before an event is chosen: what PMCM still needs across every booking, what the supplier
+ * sent, and the certifications on their record. For a chosen event: what PMCM still needs for it and every file sent for it.
  */
 export function useSupplierFileLibraryViewModel(input: {
   workspace: SupplierWorkspace;
@@ -93,8 +93,10 @@ export function useSupplierFileLibraryViewModel(input: {
   const events = useMemo(() => buildSupplierFileEvents(rows, input.readinessBoard?.items ?? [], manilaDateKey()), [rows, input.readinessBoard]);
   const event = events.find((entry) => entry.eventId === input.eventId) ?? null;
   const scopeId = event?.eventId ?? null;
-  const scoped = useMemo(() => files.filter((file) => (scopeId ? file.eventId === scopeId : file.group === "certification")), [files, scopeId]);
-  const needed = useMemo(() => buildSupplierNeededFiles(rows, eventNames).filter((item) => item.eventId === scopeId), [rows, eventNames, scopeId]);
+  // One event's files once chosen; before that, what the supplier sent across every booking. Certifications are the record.
+  const scoped = useMemo(() => files.filter((file) => (scopeId ? file.eventId === scopeId : file.group !== "certification")), [files, scopeId]);
+  const record = useMemo(() => files.filter((file) => file.group === "certification"), [files]);
+  const needed = useMemo(() => buildSupplierNeededFiles(rows, eventNames).filter((item) => !scopeId || item.eventId === scopeId), [rows, eventNames, scopeId]);
 
   /** Sets or clears when one of the supplier's own booking documents stops being valid. */
   async function setExpiry(file: SupplierLibraryFile, expiresAt: string | null) {
@@ -127,10 +129,11 @@ export function useSupplierFileLibraryViewModel(input: {
     event,
     needed,
     files: useMemo(() => filterSupplierFiles(scoped, filter, query), [scoped, filter, query]),
+    record,
     counts: countSupplierFiles(scoped),
     filter, setFilter,
     query, setQuery,
-    preview: scoped.find((file) => file.id === previewId) ?? null,
+    preview: files.find((file) => file.id === previewId) ?? null,
     openPreview: setPreviewId,
     closePreview: () => setPreviewId(null),
   };

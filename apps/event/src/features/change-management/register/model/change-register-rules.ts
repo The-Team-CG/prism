@@ -12,13 +12,12 @@ export function wholePesos(value: string): number {
   return Number.isInteger(amount) && amount >= 0 ? amount : Number.NaN;
 }
 
-export type AddendumConformeAction = "request" | "countersign" | "awaiting_client" | "none";
+export type AddendumConformeAction = "send" | "awaiting_client" | "none";
 
-/** The one step PMCM can take next on an addendum conforme; the server enforces the same order. */
+/** What PMCM can do next on an addendum: sign and send it, then wait for the client's signature. */
 export function addendumConformeAction(addendum: Pick<PrismAddendum, "status" | "conforme">): AddendumConformeAction {
   if (addendum.status === "withdrawn") return "none";
-  if (!addendum.conforme) return "request";
-  if (addendum.conforme.status === "awaiting_pmcm") return "countersign";
+  if (!addendum.conforme) return "send";
   if (addendum.conforme.status === "awaiting_client") return "awaiting_client";
   return "none";
 }
@@ -110,7 +109,7 @@ type AddendumQuote = Pick<PrismSupplierQuote, "id" | "supplierName" | "category"
 /**
  * The addendum body the API expects. Each snapshot is the full state after this addendum: every contract term, and
  * every booked supplier's amount. The server compares them with the last effective addendum to show what changed and
- * applies a changed supplier amount only once PMCM countersigns.
+ * applies a changed supplier amount only once the client signs it.
  */
 export function issueAddendumBody(draft: IssueAddendumDraft, bookedQuotes: readonly AddendumQuote[]) {
   const terms = [...new Set(draft.contractTerms.split("\n").map((line) => line.trim()).filter(Boolean))];

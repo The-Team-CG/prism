@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PrismIssuedProposalSummary, PrismPreviousCostEstimate } from "@prism/types";
+import type { PrismIssuedProposalSummary, PrismPreviousCostEstimate, PrismProposalDraftSource } from "@prism/types";
+import type { ProposalDocumentContent } from "@prism/ui/proposal-document";
 import { composeProposalDraftSections } from "@prism/types";
 import { proposalIssuerRepository } from "../data/proposal-issuer-repository";
 import {
@@ -9,6 +10,8 @@ import {
   buildIssueProposalInput,
   buildProposalDraftRequest,
   appendEstimateLines,
+  draftLinesFrom,
+  draftPackage,
   emptyEstimateLine,
   estimateTotal,
   type EstimateLineDraft,
@@ -29,7 +32,10 @@ export function useProposalIssuerViewModel(eventId: string) {
   // What the form held before the last AI draft, so one click restores typed text.
   const [beforeDraft, setBeforeDraft] = useState<{ title: string; summary: string; revisionNote: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [optionB, setOptionB] = useState<{ id: string; total: number } | null>(null);
+  // Option B's saved estimate; its lines are kept only to preview it.
+  const [optionB, setOptionB] = useState<{ id: string; total: number; lines: EstimateLineDraft[] } | null>(null);
+  // UAT 4.6: the issued version this draft started from, so a revision edits it instead of rebuilding it.
+  const [startedFrom, setStartedFrom] = useState<number | null>(null);
   const [packageOverrideReason, setPackageOverrideReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   // Kept between attempts so a failed issue retries against the estimate it already created.
@@ -39,15 +45,31 @@ export function useProposalIssuerViewModel(eventId: string) {
   const currentEventId = useRef(eventId);
   currentEventId.current = eventId;
 
+  /** Fills the form with the latest issued version, ready to edit into the next one. */
+  const startFrom = useCallback((source: PrismProposalDraftSource | null) => {
+    setStartedFrom(source?.versionNumber ?? null);
+    setBudgetAmount(source ? String(source.budgetAmount) : "");
+    setNotes(source?.notes ?? "");
+    setLines(source && source.lines.length ? draftLinesFrom(source.lines, () => newLine().key) : [newLine()]);
+    setTitle(source?.title ?? "");
+    setSummary(source?.summary ?? "");
+    setRevisionNote("");
+    setOptionB(source?.optionB ? { id: source.optionB.costEstimateId, total: source.optionB.totalAmount, lines: draftLinesFrom(source.optionB.lines, () => newLine().key) } : null);
+    setPackageOverrideReason(source?.packageOverrideReason ?? "");
+    setBeforeDraft(null);
+  }, []);
+
   const load = useCallback(async () => {
     const requestedEventId = eventId;
     try {
-      const result = await proposalIssuerRepository.latest(requestedEventId);
-      if (currentEventId.current === requestedEventId) setLatest(result.proposal);
+      const [result, source] = await Promise.all([proposalIssuerRepository.latest(requestedEventId), proposalIssuerRepository.draftSource(requestedEventId)]);
+      if (currentEventId.current !== requestedEventId) return;
+      setLatest(result.proposal);
+      startFrom(source.draft);
     } catch (cause) {
       if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not load the issued proposal.");
     }
-  }, [eventId]);
+  }, [eventId, startFrom]);
 
   useEffect(() => {
     setLatest(null);
@@ -138,7 +160,7 @@ export function useProposalIssuerViewModel(eventId: string) {
     setError(null);
     try {
       const estimate = await proposalIssuerRepository.createEstimate(eventId, buildCostEstimateInput({ budgetAmount, notes, lines, title, summary, revisionNote }));
-      setOptionB({ id: estimate.id, total: estimate.totalAmount });
+      setOptionB({ id: estimate.id, total: estimate.totalAmount, lines });
       setLines([newLine()]);
       setNotice("Option B is saved. Build Option A, then issue the proposal with both packages.");
     } catch (cause) {
@@ -168,14 +190,7 @@ export function useProposalIssuerViewModel(eventId: string) {
       createdEstimateId.current = null;
       issueKey.current = null;
       setNotice(`Version ${version.versionNumber} is issued. The client can now review it.`);
-      setTitle("");
-      setSummary("");
-      setRevisionNote("");
-      setNotes("");
-      setBudgetAmount("");
-      setLines([newLine()]);
-      setOptionB(null);
-      setPackageOverrideReason("");
+      // The form now holds the version just issued, so the next revision starts from it.
       await load();
     } catch (cause) {
       if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not issue this proposal.");
@@ -184,7 +199,18 @@ export function useProposalIssuerViewModel(eventId: string) {
     }
   }
 
+  const preview: ProposalDocumentContent = {
+    title: title.trim() || "Untitled proposal",
+    versionNumber: null,
+    revisionNote,
+    summary,
+    packages: [draftPackage(lines), ...(optionB ? [draftPackage(optionB.lines)] : [])],
+  };
+
   return {
+    startedFrom,
+    preview,
+    categorySubtotals: draftPackage(lines).categories,
     optionB,
     clearOptionB: () => setOptionB(null),
     saveAsOptionB,

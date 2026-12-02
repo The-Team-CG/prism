@@ -4,13 +4,12 @@ import Link from "next/link";
 import { CheckCircle2, Download, FileText, LoaderCircle, Upload } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import { LoadingState } from "@prism/ui/components/loading-state";
-import { EventCardGrid, EventCover } from "@prism/ui/event-cards";
 import {
   FILE_TONE,
   FileDetail,
   FileDownloadButton,
-  FileEventCard,
   FileEventHeading,
+  FileEventList,
   FileFilterBar,
   FileLibraryPanel,
   FileNeededList,
@@ -18,21 +17,21 @@ import {
   FilePreviewFrame,
   FilePreviewSheet,
   FileReviewNote,
+  FileStartList,
+  FileStartNeeded,
   FileTable,
   FileTableRow,
   FileValidUntil,
-  fileEventHref,
   useFileDrop,
   useFileEventChoice,
 } from "@prism/ui/file-library";
-import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
+import { formatPortalDate } from "@prism/ui/format-date";
 import { PrismEmptyLine, PrismPageColumn } from "@prism/ui/page-blocks";
 import type { PrismAuthenticatedSession, PrismSupplierReadinessBoard, PrismSupplierWorkflowWorkspace } from "@prism/types";
 import { formatDate } from "../../model/supplier-workspace-rules";
 import { supplierBookingHref } from "../../model/supplier-next-step";
 import type { SupplierWorkspace } from "../../model/supplier-workspace-types";
 import type { SupplierFileEvent, SupplierFileFilter, SupplierLibraryFile, SupplierNeededFile } from "../../model/supplier-file-library";
-import { useEventCoverUrl } from "../../view-models/use-event-cover-url";
 import { useSupplierFileLibraryViewModel, useSupplierFilePreview, type SupplierFileLibraryViewModel } from "../../view-models/use-supplier-file-library-view-model";
 
 const FILTERS: ReadonlyArray<{ id: SupplierFileFilter; label: string }> = [
@@ -88,6 +87,7 @@ function NeededRow({ item, vm }: { item: SupplierNeededFile; vm: SupplierFileLib
       label={item.label}
       detail={neededDetail(item)}
       urgent={item.overdue || Boolean(item.reviewReason)}
+      instructions={item.instructions}
       note={item.reviewReason}
       drop={drop}
       actions={action}
@@ -148,52 +148,54 @@ function FileList({ vm, inEvent, empty, onDownloadObject }: { vm: SupplierFileLi
   );
 }
 
-function SupplierFileEventCard({ event, todayKey, onOpen }: { event: SupplierFileEvent; todayKey: string; onOpen: (eventId: string) => void }) {
-  const coverUrl = useEventCoverUrl(event.eventId, event.coverObjectId);
-  return (
-    <FileEventCard
-      cover={<EventCover eventType={event.eventType} imageUrl={coverUrl} />}
-      date={event.eventDate}
-      title={event.eventName}
-      titleLabel={`Open files: ${event.eventName}`}
-      href={fileEventHref(event.eventId)}
-      onNavigate={() => onOpen(event.eventId)}
-      details={[event.categories, "for PMCM"].filter(Boolean).join(" · ")}
-      todayKey={todayKey}
-      finished={event.past}
-      tally={event.tally}
-    />
-  );
-}
-
-function CardSection({ id, title, events, todayKey, onOpen }: { id: string; title: string; events: SupplierFileEvent[]; todayKey: string; onOpen: (eventId: string) => void }) {
-  if (events.length === 0) return null;
-  return (
-    <section aria-labelledby={id} className="grid gap-3">
-      <h2 id={id} className="flex items-baseline gap-2 text-base font-semibold text-foreground">{title}<span className="text-sm font-normal tabular-nums text-muted-foreground">{events.length}</span></h2>
-      <EventCardGrid>{events.map((event) => <SupplierFileEventCard key={event.eventId} event={event} todayKey={todayKey} onOpen={onOpen} />)}</EventCardGrid>
-    </section>
-  );
-}
-
-/** Files' start page: each booked event as the Files card every portal shares, then the certifications PMCM keeps on file. */
+/**
+ * Files' start page, the one every portal shares: what PMCM still needs across every booking (each with its drop
+ * zone), the certifications on the supplier's record, what the supplier sent PMCM, then each booking's files.
+ */
 function StartPage({ vm, onOpen, onDownloadObject }: { vm: SupplierFileLibraryViewModel; onOpen: (eventId: string) => void; onDownloadObject: (objectId: string) => void }) {
-  const todayKey = manilaDateKey();
+  const byEvent = [...Map.groupBy(vm.needed, (item) => item.eventId).values()];
   return (
     <>
       <Notices vm={vm} />
-      {vm.events.length === 0 ? (
-        <PrismEmptyLine icon={FileText}>No bookings yet. The files PMCM asks for appear here once you are booked for an event.</PrismEmptyLine>
-      ) : (
-        <>
-          <CardSection id="supplier-files-upcoming" title="Upcoming" events={vm.events.filter((event) => !event.past)} todayKey={todayKey} onOpen={onOpen} />
-          <CardSection id="supplier-files-past" title="Past" events={vm.events.filter((event) => event.past)} todayKey={todayKey} onOpen={onOpen} />
-        </>
-      )}
-      <FileLibraryPanel
+      <FileStartNeeded
+        id="supplier-files-needed"
+        count={vm.needed.length}
+        groups={byEvent.map((items) => (
+          <FileNeededList key={items[0].eventId} id={`supplier-files-needed-${items[0].eventId}`} count={items.length} title={items[0].eventName}>
+            {items.map((item) => <NeededRow key={`${item.eventId}:${item.key}`} item={item} vm={vm} />)}
+          </FileNeededList>
+        ))}
+      />
+      <FileStartList
+        id="supplier-files-record"
         title="Your supplier record"
-        description="Certifications PMCM keeps on file for you. They count for every booking."
-        files={<FileList vm={vm} inEvent={false} empty="PMCM has no certifications on file for you yet." onDownloadObject={onDownloadObject} />}
+        aside="Counts for every booking"
+        fromLabel="From"
+        empty="PMCM has no certifications on file for you yet."
+        rows={vm.record.map((file) => <FileRow key={file.id} file={file} vm={vm} inEvent={false} onDownloadObject={onDownloadObject} />)}
+      />
+      <FileStartList
+        id="supplier-files-sent"
+        title="What you sent PMCM"
+        fromLabel="From"
+        filters={FILTERS.map((entry) => ({ ...entry, count: vm.counts[entry.id] }))}
+        filter={vm.filter}
+        onFilter={vm.setFilter}
+        query={vm.query}
+        onQuery={vm.setQuery}
+        searchLabel="Search what you sent"
+        empty={vm.query || vm.filter !== "all" ? "No files match." : "Files you send PMCM for your bookings are kept here."}
+        rows={vm.files.map((file) => <FileRow key={`${file.group}:${file.id}`} file={file} vm={vm} inEvent={false} onDownloadObject={onDownloadObject} />)}
+      />
+      <FileEventList
+        title="Every file, by booking"
+        events={vm.events.map((event) => ({
+          id: event.eventId,
+          name: event.eventName,
+          date: event.eventDate,
+          detail: [event.categories, event.tally.open ? `${event.tally.open} still needed` : event.tally.total ? "All in" : null].filter(Boolean).join(" · "),
+        }))}
+        onOpen={onOpen}
       />
     </>
   );
@@ -284,8 +286,8 @@ function PreviewSheet({ vm, session, onDownloadObject }: { vm: SupplierFileLibra
 }
 
 /**
- * The supplier's Files, drawn after PMCM's: every booked event as a card saying how many of the files PMCM asked for
- * are in, then the chosen event's library with what PMCM still needs and every file sent for it.
+ * The supplier's Files: the start page every portal shares (what PMCM needs, the supplier record, what was sent, each
+ * booking), then the chosen booking's library with what PMCM still needs and every file sent for it.
  */
 export function FilesPage({
   workspace,

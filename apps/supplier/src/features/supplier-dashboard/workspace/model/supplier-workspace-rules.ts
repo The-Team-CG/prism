@@ -1,3 +1,4 @@
+import { supplierQuoteWindow, type SupplierQuoteWindow } from "@prism/types";
 import type {
   PrismAuthenticatedSession,
   PrismFileRequirementItem,
@@ -270,14 +271,23 @@ export function requestsForQuoting(
 }
 
 /**
- * A supplier keeps revising until PMCM and the supplier agree: the quote locks only once PMCM selects, locks or
- * passes on it, or the request closes. Every version stays on record.
+ * When the supplier can change their quote, by the same rule the API applies: freely until the deadline, after it only
+ * while PMCM's ask for a revised quote is open, and never once the request is decided.
  */
-export function isQuoteLocked(
-  req: Pick<PrismSupplierQuoteRequest, "status">,
+export function quoteWindow(
+  req: Pick<PrismSupplierQuoteRequest, "status" | "dueDate" | "revisionDueAt">,
   quote?: Pick<PrismSupplierQuote, "status"> | null,
+  now: Date = new Date(),
+): SupplierQuoteWindow {
+  return supplierQuoteWindow({ status: req.status, dueDate: req.dueDate, revisionDueAt: req.revisionDueAt, quoteStatus: quote?.status }, now);
+}
+
+export function isQuoteLocked(
+  req: Pick<PrismSupplierQuoteRequest, "status" | "dueDate" | "revisionDueAt">,
+  quote?: Pick<PrismSupplierQuote, "status"> | null,
+  now: Date = new Date(),
 ): boolean {
-  return isRequestClosed(req, quote);
+  return isRequestClosed(req, quote) || quoteWindow(req, quote, now) === "closed";
 }
 
 export function isRequestClosed(
@@ -307,7 +317,7 @@ export function closedRequestReason(
     return "PMCM did not select this quote.";
   }
   if (!isRequestClosed(req, quote)) {
-    return "PMCM is reviewing this quote.";
+    return "The deadline has passed. PMCM is comparing quotes and may ask you to revise yours.";
   }
   return "PMCM closed this request.";
 }
@@ -409,10 +419,6 @@ export function sectionMeta(
     calendar: {
       title: "Calendar",
       description: "Event days, quote deadlines, arrivals, deliverables and payments.",
-    },
-    quotations: {
-      title: "Requests & quotes",
-      description: "Every quote you have sent and what PMCM decided.",
     },
     messages: {
       title: "Messages",

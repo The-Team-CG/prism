@@ -7,6 +7,8 @@ export const ACCOUNT_CONTACT_READ_MODEL = Symbol.for('prism.readModels.accountCo
 export interface AccountContactReadModel {
   findApprovedEmailByRole(role: string): Promise<string | null>;
   findApprovedEmailByName(name: string): Promise<string | null>;
+  /** The role of the approved account that signs in with this email; null when there is none. */
+  findApprovedRoleByEmail(email: string): Promise<string | null>;
   searchApprovedClientAccounts(query: string, requester: ResolvedEventOpsActor, limit: number): Promise<PrismApprovedClientAccount[]>;
   getApprovedClientAccounts(userIds: string[], requester: ResolvedEventOpsActor): Promise<PrismApprovedClientAccount[]>;
   isApprovedClientAccount(userId: string): Promise<boolean>;

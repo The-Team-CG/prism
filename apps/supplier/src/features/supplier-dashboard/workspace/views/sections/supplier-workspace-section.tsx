@@ -1,7 +1,6 @@
 "use client";
 
 import type { FormEvent } from "react";
-import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import type { PrismAuthenticatedSession } from "@prism/types";
@@ -14,16 +13,15 @@ import type {
   SupplierDashboardSection,
   SupplierWorkspace,
 } from "../../model/supplier-workspace-types";
-import { supplierSectionHref } from "../../model/supplier-workspace-types";
 import type { SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
 import { BookingsPage } from "./bookings-page";
+import { BookingPage } from "./booking-page";
 import { CalendarPage } from "./calendar-page";
 import { DashboardPage } from "./dashboard-page";
 import { FilesPage } from "./files-page";
 import { MessagesPage } from "./messages-page";
 import { PaymentsPage } from "./payments-page";
 import { ProfilePage } from "./profile-page";
-import { QuotationsPage } from "./quotations-page";
 import { RequestsPage } from "./requests-page";
 import { SupplierPrivacyRequestsView } from "../../../privacy";
 import { SupplierAccountView } from "../../../account";
@@ -33,6 +31,8 @@ import { Card, CardBody } from "./shell-ui";
 
 export type SupplierWorkspaceSectionProps = {
   section: SupplierDashboardSection;
+  /** One booking's own page, inside Bookings. */
+  bookingId?: string;
   session: PrismAuthenticatedSession;
   workspace: SupplierWorkspace | null;
   workflowWorkspace: PrismSupplierWorkflowWorkspace | null;
@@ -77,6 +77,9 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
     <DashboardPage
       readinessBoard={p.readinessBoard}
       quoteByRequest={p.quoteByRequest}
+      workspace={p.workspace}
+      workflowWorkspace={p.workflowWorkspace}
+      supplierName={p.workspace.supplier.name}
       refreshing={p.busy === "refresh"}
       onRefresh={p.onRefresh}
     />
@@ -92,7 +95,30 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
       onSubmitQuote={p.onSubmitQuote}
     />
   ),
-  bookings: (p) => (
+  bookings: (p) => p.bookingId ? (
+    <BookingPage
+      bookingId={p.bookingId}
+      selectedRequests={p.selectedRequests}
+      quoteByRequest={p.quoteByRequest}
+      readinessBoard={p.readinessBoard}
+      readinessNotes={p.readinessNotes}
+      workflowWorkspace={p.workflowWorkspace}
+      statusNotes={p.statusNotes}
+      busy={p.busy}
+      onReadinessNoteChange={p.onReadinessNoteChange}
+      onStatusNoteChange={p.onStatusNoteChange}
+      onConfirmAssignment={p.onConfirmAssignment}
+      onWithdraw={p.onWithdraw}
+      onConfirmReadiness={p.onConfirmReadiness}
+      onSaveContract={p.onSaveContract}
+      onUpdateStatus={p.onUpdateStatus}
+      onAcknowledgeSchedule={p.onAcknowledgeSchedule}
+      onRequestScheduleChange={p.onRequestScheduleChange}
+      onUpdateProgress={p.onUpdateProgress}
+      onSubmitCreativeTask={p.onSubmitCreativeTask}
+      onDownloadObject={p.onDownloadObject}
+    />
+  ) : (
     <BookingsPage
       selectedRequests={p.selectedRequests}
       session={p.session}
@@ -116,7 +142,6 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
     />
   ),
   calendar: (p) => <CalendarPage workspace={p.workspace} readinessBoard={p.readinessBoard} workflowWorkspace={p.workflowWorkspace} />,
-  quotations: (p) => <QuotationsPage workspace={p.workspace} readinessBoard={p.readinessBoard} />,
   messages: (p) => <MessagesPage session={p.session} selectedRequests={p.selectedRequests} readinessBoard={p.readinessBoard} />,
   payments: (p) => <PaymentsPage workspace={p.workspace} workflowWorkspace={p.workflowWorkspace} selectedQuotes={p.selectedQuotes} readinessBoard={p.readinessBoard} freshPayouts={p.freshPayouts} />,
   files: (p) => <FilesPage workspace={p.workspace} session={p.session} workflowWorkspace={p.workflowWorkspace} readinessBoard={p.readinessBoard} onDownloadObject={p.onDownloadObject} />,
@@ -143,28 +168,5 @@ export function SupplierWorkspaceSection(props: SupplierWorkspaceSectionProps) {
       </Card>
     ) : null;
   }
-  const content = SECTION_RENDERERS[props.section]({ ...props, workspace: props.workspace });
-  if (props.section !== "requests" && props.section !== "quotations") return content;
-  return (
-    <div className="space-y-5">
-      <nav aria-label="Requests and quotes" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
-        {([
-          { section: "requests", label: "Requests" },
-          { section: "quotations", label: "Submitted quotes" },
-        ] as const).map((item) => (
-          <Link
-            key={item.section}
-            href={supplierSectionHref(item.section)}
-            aria-current={props.section === item.section ? "page" : undefined}
-            className={props.section === item.section
-              ? "rounded-md bg-card px-3 py-2 text-sm font-medium text-foreground shadow-sm"
-              : "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      {content}
-    </div>
-  );
+  return SECTION_RENDERERS[props.section]({ ...props, workspace: props.workspace });
 }

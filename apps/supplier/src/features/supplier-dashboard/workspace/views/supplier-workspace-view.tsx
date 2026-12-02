@@ -7,12 +7,33 @@ import { useSupplierWorkspaceViewModel } from "../view-models/use-supplier-works
 import { useSupplierUnreadMessages } from "../view-models/use-supplier-unread-messages";
 import { useSupplierUnreadNotices } from "../../notifications/view-models/use-supplier-unread-notices";
 import { useNewPayouts } from "../view-models/use-new-payouts";
-import { SUPPLIER_MOBILE_BAR, supplierAccountMenuItems, supplierActiveNavId, supplierCommandActions, supplierNavItems } from "../model/supplier-workspace-nav";
+import { SUPPLIER_MOBILE_BAR, supplierAccountMenuItems, supplierCommandActions, supplierNavItems } from "../model/supplier-workspace-nav";
 import type { SupplierDashboardSection } from "../model/supplier-workspace-types";
 import { SupplierWorkspaceBanners, SupplierWorkspaceLoading, SupplierWorkspaceSkeleton, SupplierWrongPortalView } from "./sections/supplier-workspace-states";
 import { SupplierWorkspaceSection } from "./sections/supplier-workspace-section";
 
-export function SupplierWorkspaceView({ section: routeSection }: { section: SupplierDashboardSection }) {
+const ACCOUNT_MENU_SECTIONS: ReadonlySet<string> = new Set(["support", "account", "privacy"]);
+
+type SupplierVm = ReturnType<typeof useSupplierWorkspaceViewModel>;
+
+/** A booking's page leads with the event itself, so its title is kept for screen readers and the breadcrumb. */
+function bookingNameOf(bookingId: string | undefined, readinessBoard: SupplierVm["readinessBoard"]): string | null {
+  if (!bookingId) return null;
+  return readinessBoard?.items.find((item) => item.requestId === bookingId)?.eventName ?? "Booking";
+}
+
+/** The shell's title and breadcrumb: a booking's event, or the section. Account menu pages name themselves. */
+function shellHeading(bookingName: string | null, meta: NonNullable<SupplierVm["meta"]>, section: SupplierDashboardSection) {
+  if (bookingName) return { title: bookingName, description: undefined, titleClassName: "sr-only", breadcrumb: ["Bookings", bookingName] };
+  return { title: meta.title, description: meta.description, titleClassName: undefined, breadcrumb: ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined };
+}
+
+/** Calendar, Messages and a booking's page use the full width; the rest keep a readable column. */
+function contentWidth(section: SupplierDashboardSection, booking: boolean): string {
+  return section === "calendar" || section === "messages" || booking ? "space-y-5" : "max-w-5xl space-y-5";
+}
+
+export function SupplierWorkspaceView({ section: routeSection, bookingId }: { section: SupplierDashboardSection; bookingId?: string }) {
   const vm = useSupplierWorkspaceViewModel(routeSection);
   const { session, workspace, readinessBoard, section, setSection, error, notice, busy, derived, meta } = vm;
   const messagesUnread = useSupplierUnreadMessages(session);
@@ -23,6 +44,8 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
   if (session.role !== "supplier") return <SupplierWrongPortalView onSignIn={vm.goToSignIn} />;
   if (!meta) return <SupplierWorkspaceLoading />;
   const loading = !workspace && !error;
+  const bookingName = bookingNameOf(bookingId, readinessBoard);
+  const heading = shellHeading(bookingName, meta, section);
 
   const {
     quoteByRequest,
@@ -39,10 +62,11 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
     <PrismDashboardShell
       portal="supplier"
       roleLabel="Supplier portal"
-      title={meta.title}
-      description={meta.description}
-      breadcrumb={section === "support" ? [meta.title] : undefined}
-      activeItemId={supplierActiveNavId(section)}
+      title={heading.title}
+      description={heading.description}
+      titleClassName={heading.titleClassName}
+      breadcrumb={heading.breadcrumb}
+      activeItemId={section}
       navItems={supplierNavItems({
         needsActionCount,
         quoteNeedingSubmission,
@@ -59,7 +83,7 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
         quoteNeedingSubmission,
         openRequestCount: openRequests.length,
         handoffPending,
-        readinessInfoCount: readinessBoard ? readinessBoard.counts.info : null,
+        readinessInfoCount: readinessBoard?.counts.info ?? null,
         onNavigate: setSection,
       })}
       accountMenuItems={supplierAccountMenuItems(setSection)}
@@ -76,10 +100,11 @@ export function SupplierWorkspaceView({ section: routeSection }: { section: Supp
       {loading ? (
         <SupplierWorkspaceSkeleton />
       ) : (
-      <div className={section === "calendar" || section === "messages" ? "space-y-5" : "max-w-5xl space-y-5"}>
+      <div className={contentWidth(section, bookingName !== null)}>
         <SupplierWorkspaceBanners error={error} notice={notice} />
         <SupplierWorkspaceSection
           section={section}
+          bookingId={bookingId}
           session={session}
           workspace={workspace}
           workflowWorkspace={vm.workflowWorkspace}

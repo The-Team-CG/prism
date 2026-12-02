@@ -1,4 +1,4 @@
-import type { PrismApprovalRequest, PrismDefenseReadiness, PrismEventDayStatusFeed, PrismLiveOps, PrismPmcmEventWorkspace } from "@prism/types";
+import type { PrismApprovalRequest, PrismEventDayStatusFeed, PrismLiveOps, PrismPmcmEventWorkspace } from "@prism/types";
 import {
   eventWorkspaceRepository,
   type EventCommandData,
@@ -8,11 +8,11 @@ import {
 
 export type { EventCommandData, EventCommandDataErrors, EventCommandPart };
 
-/** The event command data a screen renders: live ops on the live desk, registration on registration and games, readiness elsewhere. */
+/** The event command data a screen renders: live ops on the live desk, registration on registration and games, the stage checklist elsewhere. */
 export function eventCommandPartsFor(section: string, tab: string): EventCommandPart[] {
   if (section === "events" && tab === "live-ops") return ["liveOps"];
   if (section === "events" && (tab === "registration" || tab === "games")) return ["registration"];
-  return ["readiness"];
+  return ["stage"];
 }
 
 export function loadEventWorkspace(eventId: string): Promise<PrismPmcmEventWorkspace> {
@@ -41,8 +41,4 @@ export function loadLiveOps(eventId: string): Promise<PrismLiveOps> {
 
 export function loadStatusFeed(eventId: string): Promise<PrismEventDayStatusFeed> {
   return eventWorkspaceRepository.loadStatusFeed(eventId);
-}
-
-export function loadDefenseReadiness(eventId: string): Promise<PrismDefenseReadiness> {
-  return eventWorkspaceRepository.loadDefenseReadiness(eventId);
 }

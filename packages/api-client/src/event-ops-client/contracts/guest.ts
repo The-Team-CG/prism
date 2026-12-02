@@ -13,6 +13,7 @@ import type {
   PrismGuestRosterEntry,
   PrismGuestEventPass,
   PrismGuestEventWatermark,
+  PrismGuestProgramme,
   PrismGuestFeedbackMediaUpload,
   PrismGuestFeedbackReceipt,
   PrismGuestFeedback,
@@ -27,6 +28,8 @@ export interface EventOpsGuestContract {
   guest: {
     eventPass(accessCode: string): Promise<PrismGuestEventPass>;
     watermark(accessCode: string): Promise<PrismGuestEventWatermark>;
+    /** The event's published programme, segment titles, times and places only. */
+    programme(accessCode: string): Promise<PrismGuestProgramme>;
     checkIn(
       accessCode: string,
       input: CreateGuestCheckInInput,

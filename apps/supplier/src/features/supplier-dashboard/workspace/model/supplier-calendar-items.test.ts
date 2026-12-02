@@ -52,7 +52,7 @@ describe("buildSupplierCalendarItems", () => {
       ["arrival", "Arrive", "Gala"],
       ["departure", "Leave", "Gala"],
     ]);
-    expect(items.find((item) => item.kind === "event")?.href).toBe("/dashboard/bookings#supplier-work-won");
+    expect(items.find((item) => item.kind === "event")?.href).toBe("/dashboard/bookings/won");
     expect(items.find((item) => item.kind === "deadline")?.href).toBe("/dashboard/requests#supplier-work-open");
     expect(items.find((item) => item.kind === "payment")?.href).toBe("/dashboard/payments");
 

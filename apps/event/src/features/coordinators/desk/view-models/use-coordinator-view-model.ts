@@ -27,6 +27,7 @@ import {
 } from "@prism/types";
 import {
   acknowledgeAndRefreshRoleView,
+  acknowledgeCoordinatorAssignment,
   withdrawAndRefreshWorkspace,
   createTaskAndRefreshRoleView,
   createUrgentIssueAndRefreshRoleView,
@@ -74,6 +75,30 @@ import { coordinatorTaskLoggingBlockedCopy } from "../model/coordinator-view-cop
 
 export type CoordinatorViewStatus = "idle" | "loading" | "success" | "error";
 
+export type AssignmentTarget = { eventId: string; assignmentId: string };
+
+/**
+ * The coordinator's assignments and the event in focus: the one they picked, or the next upcoming assigned event
+ * instead of asking them to pick one. Only an event with an active assignment can be in focus.
+ */
+function coordinatorFocus(state: PrismCoordinatorWorkspace, name: string, selectedEventId: string | null) {
+  const assignments = state.assignments.filter((item) => sameCoordinatorName(item.coordinatorName, name));
+  const activeAssignments = assignments.filter(isCoordinatorAssignmentActive);
+  const activeEventIds = new Set(activeAssignments
+    .filter((item) => state.events.some((event) => event.id === item.eventId && !event.archived))
+    .map((item) => item.eventId));
+  const defaultEventId = selectCoordinatorFocusEventId(state.events.filter((event) => activeEventIds.has(event.id)), prismCalendarDateKey());
+  const defaultAssignment = defaultEventId
+    ? pickActiveAssignment(activeAssignments.filter((item) => item.eventId === defaultEventId))
+    : undefined;
+  const eventId = selectedEventId ?? defaultAssignment?.eventId;
+  const event = activeAssignments.some((item) => item.eventId === eventId)
+    ? state.events.find((item) => item.id === eventId)
+    : undefined;
+  const assignment = pickActiveAssignment(assignments.filter((item) => item.eventId === event?.id));
+  return { assignments, event, assignment, activeEventIds, defaultEventId: defaultAssignment?.eventId };
+}
+
 export function useCoordinatorViewModel({
   session,
   state,
@@ -83,24 +108,8 @@ export function useCoordinatorViewModel({
   state: PrismCoordinatorWorkspace;
   onRefresh: () => Promise<void>;
 }) {
-  const assignments = state.assignments.filter((item) =>
-    sameCoordinatorName(item.coordinatorName, session.name),
-  );
-  const activeAssignments = assignments.filter(isCoordinatorAssignmentActive);
-  const activeEventIds = new Set(activeAssignments
-    .filter((item) => state.events.some((event) => event.id === item.eventId && !event.archived))
-    .map((item) => item.eventId));
-  // Open on the next upcoming assigned event instead of asking the coordinator to pick one.
-  const defaultEventId = selectCoordinatorFocusEventId(state.events.filter((event) => activeEventIds.has(event.id)), prismCalendarDateKey());
-  const defaultAssignment = defaultEventId
-    ? pickActiveAssignment(activeAssignments.filter((item) => item.eventId === defaultEventId))
-    : undefined;
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const eventId = selectedEventId ?? defaultAssignment?.eventId;
-  const event = activeAssignments.some((item) => item.eventId === eventId)
-    ? state.events.find((item) => item.id === eventId)
-    : undefined;
-  const assignment = pickActiveAssignment(assignments.filter((item) => item.eventId === event?.id));
+  const { assignments, event, assignment, activeEventIds, defaultEventId } = coordinatorFocus(state, session.name, selectedEventId);
   const readOnly = Boolean(event?.archived);
   // Same rule the API enforces on coordinator marks: the day before through the day after the event, Manila time.
   const attendanceWindowOpen = isCoordinatorAttendanceOpen(event?.eventDate, prismCalendarDateKey());
@@ -224,50 +233,51 @@ export function useCoordinatorViewModel({
     if (!attendanceAssignmentUsable) setPendingAttendanceChoice(null);
   }, [attendanceAssignmentUsable]);
 
-  async function acknowledge(decision: "acknowledged" | "declined" = "acknowledged", reason?: string) {
-    if (!isWritableCoordinatorEvent(event) || !assignment) return;
+  const [assignmentError, setAssignmentError] = useState<string | null>(null);
+  const selectedTarget: AssignmentTarget | null = event && assignment ? { eventId: event.id, assignmentId: assignment.id } : null;
+  const writableTarget = (target: AssignmentTarget | null): target is AssignmentTarget =>
+    Boolean(target && isWritableCoordinatorEvent(state.events.find((item) => item.id === target.eventId)));
+
+  /** Confirms or declines any of the coordinator's assignments; the open event's data reloads when it is that one. */
+  async function answer(target: AssignmentTarget | null, decision: "acknowledged" | "declined", reason?: string) {
+    if (!writableTarget(target)) return;
+    const input = parseContract(coordinatorAssignmentAcknowledgementSchema, { decision, reason }, "Coordinator assignment acknowledgement");
     setBusy(true);
+    setAssignmentError(null);
     try {
-      setRoleViewStatus("loading");
-      setRoleViewError(null);
-      const input = parseContract(
-        coordinatorAssignmentAcknowledgementSchema,
-        { decision, reason },
-        "Coordinator assignment acknowledgement",
-      );
-      try {
-        setRoleView(
-          await acknowledgeAndRefreshRoleView({
-            session,
-            eventId: event.id,
-            assignmentId: assignment.id,
-            input,
-          }),
-        );
-        setRoleViewStatus("success");
-      } catch (err) {
-        if (!shouldPreserveRoleViewOnAcknowledgeFailure()) {
-          setRoleView(null);
+      if (target.eventId !== event?.id) {
+        await acknowledgeCoordinatorAssignment(target.eventId, target.assignmentId, input);
+      } else {
+        setRoleViewStatus("loading");
+        setRoleViewError(null);
+        try {
+          setRoleView(await acknowledgeAndRefreshRoleView({ session, eventId: target.eventId, assignmentId: target.assignmentId, input }));
+          setRoleViewStatus("success");
+        } catch (err) {
+          if (!shouldPreserveRoleViewOnAcknowledgeFailure()) setRoleView(null);
+          setRoleViewStatus("error");
+          setRoleViewError(err instanceof Error ? err.message : "Unable to refresh role-safe event data.");
         }
-        setRoleViewStatus("error");
-        setRoleViewError(err instanceof Error ? err.message : "Unable to refresh role-safe event data.");
       }
       await onRefresh();
+    } catch (err) {
+      setAssignmentError(err instanceof Error ? err.message : "Unable to answer this assignment.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function withdraw() {
-    if (!isWritableCoordinatorEvent(event) || !assignment) return;
-    const reason = window.prompt("Why are you withdrawing this assignment?")?.trim() ?? "";
+  /** Withdraws from any of the coordinator's assignments, with the reason PMCM needs to find a replacement. */
+  async function withdraw(target: AssignmentTarget | null, reason: string) {
+    if (!writableTarget(target)) return;
+    const input = parseContract(withdrawCoordinatorAssignmentSchema, { reason }, "Coordinator assignment withdrawal");
+    setBusy(true);
+    setAssignmentError(null);
     try {
-      const input = parseContract(withdrawCoordinatorAssignmentSchema, { reason }, "Coordinator assignment withdrawal");
-      setBusy(true);
-      await withdrawAndRefreshWorkspace({ session, eventId: event.id, assignmentId: assignment.id, input });
+      await withdrawAndRefreshWorkspace({ session, eventId: target.eventId, assignmentId: target.assignmentId, input });
       await onRefresh();
     } catch (err) {
-      setRoleViewError(err instanceof Error ? err.message : "Unable to withdraw this assignment.");
+      setAssignmentError(err instanceof Error ? err.message : "Unable to withdraw this assignment.");
     } finally {
       setBusy(false);
     }
@@ -563,7 +573,7 @@ export function useCoordinatorViewModel({
 
   function selectEvent(eventId: string | null) {
     if (eventId === selectedEventId) return;
-    if ((eventId ?? defaultAssignment?.eventId) === event?.id) {
+    if ((eventId ?? defaultEventId) === event?.id) {
       setSelectedEventId(eventId);
       return;
     }
@@ -597,9 +607,12 @@ export function useCoordinatorViewModel({
     selectedEventId,
     registrationRole: isCoordinatorAssignmentActive(assignment ?? {}) && isRegistrationCoordinatorRole(assignment?.role),
     // Bound so views can pass it straight to onClick without the click event becoming the decision.
-    acknowledge: () => acknowledge("acknowledged"),
-    decline: (reason?: string) => acknowledge("declined", reason),
-    withdraw,
+    acknowledge: () => answer(selectedTarget, "acknowledged"),
+    decline: (reason: string) => answer(selectedTarget, "declined", reason),
+    withdraw: (reason: string) => withdraw(selectedTarget, reason),
+    answerAssignment: answer,
+    withdrawAssignment: withdraw,
+    assignmentError,
     selectEvent,
     taskForm: {
       title: taskTitle,

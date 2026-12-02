@@ -26,21 +26,12 @@ afterEach(() => {
 });
 
 describe("PresentationMeetingsPanel (UAT 7.6)", () => {
-  it("has P.R.I.S.M create the Zoom meeting by default once Zoom is connected", async () => {
-    repository.list.mockResolvedValue({ meetings: [], atRisk: false, zoomAvailable: true });
+  it("sends the chosen platform and the pasted link, with no option to have P.R.I.S.M create the meeting", async () => {
+    repository.list.mockResolvedValue({ meetings: [], atRisk: false });
     render(<PresentationMeetingsPanel eventId="evt_1" />);
 
-    const create = await screen.findByRole("checkbox", { name: /Create the Zoom meeting/ });
-    expect((create as HTMLInputElement).checked).toBe(true);
-    expect(await offerTwoTimes()).toMatchObject({ platform: "zoom", createZoomMeeting: true });
-  });
-
-  it("asks for a pasted link while Zoom is not connected, and for Meet or Teams", async () => {
-    repository.list.mockResolvedValue({ meetings: [], atRisk: false, zoomAvailable: false });
-    render(<PresentationMeetingsPanel eventId="evt_1" />);
-
-    expect(await screen.findByText(/Zoom is not connected yet/)).toBeTruthy();
-    expect(screen.queryByRole("checkbox", { name: /Create the Zoom meeting/ })).toBeNull();
+    expect(await screen.findByLabelText("Zoom meeting link")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "google_meet" } });
     fireEvent.change(screen.getByLabelText("Google Meet meeting link"), { target: { value: "https://meet.google.com/abc-defg-hij" } });

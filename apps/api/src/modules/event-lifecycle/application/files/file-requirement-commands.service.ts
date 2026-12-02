@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { OpsFileRequirement, Prisma } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
 import { AUDIT_WRITER, EventAccessPolicyService, scopeActorToEvent, writeAudit, type AuditWriter, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { AuditActionType, AuditCategory, OpsUserRole, type OpsUserRole as OpsUserRoleValue } from '@prism/kernel/event-core';
@@ -15,6 +15,7 @@ import {
   type FileRequirementTemplateItemInput,
   type PrismFileRequirementItem,
   type PrismFileRequirementTemplate,
+  type ApplyFileRequirementTemplateInput,
   type UpsertFileRequirementTemplateInput,
   type UpdateFileRequirementInput,
   type BindFileRequirementUploadInput,
@@ -22,8 +23,20 @@ import {
 } from '@prism/types';
 import type { FileRequirementCommands, FileRequirementReminder, FileRequirementReminderReason } from '../../contracts/file-requirement-commands.port';
 import { FileRequirementsMatrixService } from './file-requirements-matrix.service';
+import { addChecklistRequests } from './file-checklists';
 import { readEventAccessScope } from '@prism/contexts/read-models/event-scope';
 import { scopeFileRequirementItemsForActor, visibleFileRequirementItems } from '../../domain/file-requirement-matrix.policy';
+import {
+  dueAtBeforeEvent,
+  fileRequestAnnouncement,
+  fileRequestDay,
+  fileRequestNudge,
+  fileRequestRecipients,
+  FILE_REQUEST_DUE_SOON_DAYS,
+  isFileRequestDueSoon,
+  type FileRequestRecipient,
+  type FileRequestSupplier,
+} from '../../domain/file-request-rules';
 
 const MANAGEMENT_RESOURCE = 'file requirement management';
 const REMINDER_SWEEP_EVENT_PAGE_SIZE = 100;
@@ -54,6 +67,18 @@ function nextDueAt(dueAt: string | null | undefined, currentDueDate: PrismFileRe
   return dueAt === null ? null : new Date(dueAt);
 }
 
+/** Omitted keeps the current text; an empty edit clears it. */
+function editedText(edit: string | null | undefined, current: string | null | undefined): string | null {
+  if (edit === undefined) return current ?? null;
+  return edit || null;
+}
+
+/** A date PMCM picks replaces "days before the event"; a number of days replaces a picked date. */
+function nextDueOffset(input: UpdateFileRequirementInput, existing: OpsFileRequirement | null): number | null {
+  if (input.dueOffsetDays !== undefined) return input.dueOffsetDays;
+  return input.dueAt !== undefined ? null : (existing?.dueOffsetDays ?? null);
+}
+
 /** Merges the PMCM edit onto the current item. Derived labels are fixed, and PMCM plus the owner must stay visible. */
 function overridePatch(input: UpdateFileRequirementInput, current: PrismFileRequirementItem, existing: OpsFileRequirement | null) {
   if (input.label !== undefined && current.origin !== 'custom') {
@@ -65,7 +90,9 @@ function overridePatch(input: UpdateFileRequirementInput, current: PrismFileRequ
     visibleToRoles: input.visibleToRoles ?? current.visibleToRoles,
     required: input.required ?? current.required,
     dueAt: nextDueAt(input.dueAt, current.dueDate),
-    notes: input.notes === undefined ? (existing?.notes ?? null) : (input.notes || null),
+    notes: editedText(input.notes, existing?.notes),
+    instructions: editedText(input.instructions, existing?.instructions),
+    dueOffsetDays: nextDueOffset(input, existing),
     targetSupplierIds: input.targetSupplierIds ?? existing?.targetSupplierIds ?? [],
   };
   if (!next.visibleToRoles.includes(OpsUserRole.PmcmAdmin) || !next.visibleToRoles.includes(next.ownerRole)) {
@@ -75,15 +102,28 @@ function overridePatch(input: UpdateFileRequirementInput, current: PrismFileRequ
 }
 
 const REMINDER_MESSAGES: Record<FileRequirementReminderReason, (label: string, date: string) => string> = {
-  overdue: (label, date) => `Required file "${label}" is overdue (due ${date}). Upload it in the event file hub.`,
-  rejected: (label) => `Required file "${label}" was rejected. Upload a replacement in the event file hub.`,
-  expiring: (label, date) => `Required file "${label}" expires on ${date}. Upload a current one in the event file hub.`,
-  expired: (label, date) => `Required file "${label}" expired on ${date}. Upload a current one in the event file hub.`,
+  due_soon: (label, date) => `"${label}" is due ${date}. Send it from your Files page.`,
+  overdue: (label, date) => `"${label}" was due ${date} and PMCM has not received it. Send it from your Files page.`,
+  rejected: (label) => `PMCM could not accept your file for "${label}". Send a new one from your Files page.`,
+  expiring: (label, date) => `Your file for "${label}" stops being valid on ${date}. Send a current one from your Files page.`,
+  expired: (label, date) => `Your file for "${label}" stopped being valid on ${date}. Send a current one from your Files page.`,
 };
 
 /** Names only the requirement and the date or upload: the message never names another supplier. Dated anchors start with the date. */
 function reminderMessage(reason: FileRequirementReminderReason, label: string, anchor: string) {
-  return REMINDER_MESSAGES[reason](label, anchor.slice(0, 10));
+  const day = /^\d{4}-\d{2}-\d{2}/.test(anchor) ? fileRequestDay(anchor.slice(0, 10)) : '';
+  return REMINDER_MESSAGES[reason](label, day);
+}
+
+/** A short, stable id for a set of requests, so a notice about them is written once. */
+function requestSetKey(ids: string[]) {
+  return createHash('sha256').update([...ids].sort().join(',')).digest('hex').slice(0, 16);
+}
+
+/** A due date given as "days before the event" or as a date; the first moves with the event. */
+function dueFrom(input: { dueAt?: string | null; dueOffsetDays?: number }, eventDate: Date): { dueAt: Date | null; dueOffsetDays: number | null } {
+  if (input.dueOffsetDays !== undefined) return { dueAt: dueAtBeforeEvent(eventDate, input.dueOffsetDays), dueOffsetDays: input.dueOffsetDays };
+  return { dueAt: input.dueAt ? new Date(input.dueAt) : null, dueOffsetDays: null };
 }
 
 /**
@@ -156,18 +196,20 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
         if (await tx.opsFileRequirement.findUnique({ where: { eventId_key: { eventId, key: input.key } } })) {
           throw new ConflictException('A file requirement with this key already exists for the event');
         }
+        const event = await tx.opsEvent.findUniqueOrThrow({ where: { id: eventId }, select: { eventDate: true } });
         const row = await tx.opsFileRequirement.create({
           data: {
             id: `freq_${randomUUID()}`, eventId, key: input.key, label: input.label, ownerRole: input.ownerRole,
-            visibleToRoles: input.visibleToRoles, required: input.required, dueAt: input.dueAt ? new Date(input.dueAt) : null,
-            sourceWorkflow: input.sourceWorkflow, isCustom: true, notes: input.notes || null, updatedBy: actor.id ?? actor.name,
-            targetSupplierIds: input.targetSupplierIds ?? [],
+            visibleToRoles: input.visibleToRoles, required: input.required, ...dueFrom(input, event.eventDate),
+            sourceWorkflow: input.sourceWorkflow, isCustom: true, notes: input.notes || null, instructions: input.instructions || null,
+            updatedBy: actor.id ?? actor.name, targetSupplierIds: input.targetSupplierIds ?? [],
           },
         });
         await this.audit(tx, actor, row, 'Created file requirement', AuditActionType.Create, {
           ownerRole: row.ownerRole, visibleToRoles: row.visibleToRoles, required: row.required,
-          dueAt: row.dueAt?.toISOString() ?? null, sourceWorkflow: row.sourceWorkflow,
+          dueAt: row.dueAt?.toISOString() ?? null, dueOffsetDays: row.dueOffsetDays, sourceWorkflow: row.sourceWorkflow,
         });
+        await this.announceRequests(tx, eventId);
         return this.itemFor(eventId, row.key, tx);
       });
     } catch (error) {
@@ -212,34 +254,118 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return this.mapRequirementTemplate(row);
   }
 
-  async applyRequirementTemplate(eventId: string, actor: ResolvedEventOpsActor) {
+  /**
+   * Adds a file checklist's requests to an event: the checklist for the event's own type, or the one PMCM picks.
+   * Requests already on the event are kept as they are.
+   */
+  async applyRequirementTemplate(eventId: string, actor: ResolvedEventOpsActor, input: ApplyFileRequirementTemplateInput = {}) {
     await this.accessPolicy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'apply file requirement template', eventId);
     return this.writeRequirement(async (tx) => {
-      const event = await tx.opsEvent.findUnique({ where: { id: eventId }, include: { inquiry: { select: { eventType: true } } } });
+      const event = await tx.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, archived: true, eventDate: true, eventType: true } });
       if (!event) throw new NotFoundException('Event not found');
       if (event.archived) throw new BadRequestException('Archived event file requirements are read-only');
-      const eventType = normalizeEventType(event.inquiry.eventType);
-      const template = await tx.opsFileRequirementTemplate.findUnique({ where: { eventType } });
-      if (!template) throw new NotFoundException(`No file requirement template is configured for ${event.inquiry.eventType}`);
+      const eventType = normalizeEventType(input.eventType ?? event.eventType ?? '');
+      const template = eventType ? await tx.opsFileRequirementTemplate.findUnique({ where: { eventType } }) : null;
+      if (!template) throw new NotFoundException(`There is no file checklist for ${input.eventType ?? event.eventType ?? 'this kind of event'}`);
+      const created = await addChecklistRequests(tx, this.auditWriter, event, template, actor);
+      await this.announceRequests(tx, eventId);
       const requirements = template.requirements as unknown as FileRequirementTemplateItemInput[];
-      const existing = await tx.opsFileRequirement.findMany({ where: { eventId }, select: { key: true } });
-      const existingKeys = new Set(existing.map(({ key }) => key));
-      const created: string[] = [];
-      // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: the event-type template is a short PMCM-configured list, applied once per event.
-      for (const requirement of requirements) {
-        if (existingKeys.has(requirement.key)) continue;
-        const dueAt = requirement.dueOffsetDays === undefined ? null : new Date(event.eventDate);
-        if (dueAt && requirement.dueOffsetDays !== undefined) dueAt.setUTCDate(dueAt.getUTCDate() - requirement.dueOffsetDays);
-        const row = await tx.opsFileRequirement.create({ data: {
-          id: `freq_${randomUUID()}`, eventId, key: requirement.key, label: requirement.label, ownerRole: requirement.ownerRole,
-          visibleToRoles: requirement.visibleToRoles, required: requirement.required, dueAt, sourceWorkflow: 'custom', isCustom: true,
-          notes: requirement.notes ?? null, updatedBy: actor.id ?? actor.name,
-        } });
-        await this.audit(tx, actor, row, 'Applied event file requirement template', AuditActionType.Create, { eventType, templateId: template.id });
-        created.push(row.key);
-      }
       return { eventId, eventType, templateId: template.id, createdKeys: created, skippedExistingCount: requirements.length - created.length };
     });
+  }
+
+  /** Takes back a file PMCM asked for. Files already sent for it stay on the event. */
+  async removeRequirement(eventId: string, key: string, actor: ResolvedEventOpsActor) {
+    await this.accessPolicy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], MANAGEMENT_RESOURCE, eventId);
+    return this.writeRequirement(async (tx) => {
+      await this.requireWritableEvent(eventId, tx);
+      const row = await tx.opsFileRequirement.findUnique({ where: { eventId_key: { eventId, key } } });
+      if (!row || !row.isCustom) throw new NotFoundException('File request not found');
+      await tx.opsFileRequirement.delete({ where: { id: row.id } });
+      await this.audit(tx, actor, row, 'Removed file request', AuditActionType.Update, { label: row.label, ownerRole: row.ownerRole, removed: true });
+      return { eventId, key, removed: true as const };
+    });
+  }
+
+  /**
+   * PMCM chases a file: everyone who owes it and has not sent it hears about it, at most once a day each. Returns who
+   * was reminded; an empty list means everyone has sent theirs.
+   */
+  async remindRequest(eventId: string, key: string, actor: ResolvedEventOpsActor, now = new Date()) {
+    await this.accessPolicy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], MANAGEMENT_RESOURCE, eventId);
+    const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { eventName: true, archived: true } });
+    if (!event) throw new NotFoundException('Event not found');
+    if (event.archived) throw new BadRequestException('Archived event file requirements are read-only');
+    const item = await this.itemFor(eventId, key, this.prisma as unknown as Prisma.TransactionClient);
+    if (item.origin !== 'custom') throw new NotFoundException('File request not found');
+    const waiting = await this.waitingRecipients(eventId, item);
+    const day = now.toISOString().slice(0, 10);
+    const reminded: string[] = [];
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one recipient per owner role or booked supplier.
+    for (const recipient of waiting) {
+      const idempotencyKey = `file-requirement-nudge:${eventId}:${item.key}:${day}:${recipient.key}`;
+      await writeNotification(this.notificationOutboxWriter, eventId, recipient.address, fileRequestNudge(event.eventName, item.label, item.dueDate), undefined,
+        { idempotencyKey, correlationId: idempotencyKey, action: { kind: 'event_section', eventId, section: 'files' } });
+      reminded.push(recipient.name);
+    }
+    return { eventId, key, reminded };
+  }
+
+  /** Who still owes a file: the owner when nothing usable has arrived, or each booked supplier that has not sent theirs. */
+  private async waitingRecipients(eventId: string, item: PrismFileRequirementItem): Promise<FileRequestRecipient[]> {
+    const persisted = await this.prisma.opsFileRequirement.findUnique({ where: { eventId_key: { eventId, key: item.key } }, select: { targetSupplierIds: true } });
+    const recipients = fileRequestRecipients({ ownerRole: item.ownerRole, targetSupplierIds: persisted?.targetSupplierIds ?? [] }, await this.bookedSuppliers(eventId));
+    if (!item.supplierFulfilments) return item.status === 'missing' ? recipients : [];
+    const owing = new Set(item.supplierFulfilments.filter((fulfilment) => fulfilment.status === 'missing').map((fulfilment) => `supplier:${fulfilment.supplierId}`));
+    return recipients.filter((recipient) => owing.has(recipient.key));
+  }
+
+  /** The event's booked suppliers, by name, with the contact email to reach each. */
+  private async bookedSuppliers(eventId: string, db: Prisma.TransactionClient = this.prisma as unknown as Prisma.TransactionClient): Promise<FileRequestSupplier[]> {
+    const [bookings, contacts] = await Promise.all([
+      db.opsSupplierQuoteRequest.findMany({ where: { eventId, status: 'selected', supplierId: { not: null } }, select: { supplierId: true, supplierName: true }, orderBy: { id: 'asc' }, take: 200 }),
+      this.accountContacts.findSelectedSupplierContacts(eventId),
+    ]);
+    const emails = new Map(contacts.map(({ supplierId, email }) => [supplierId, email]));
+    const suppliers = new Map<string, FileRequestSupplier>();
+    for (const booking of bookings) {
+      if (booking.supplierId && !suppliers.has(booking.supplierId)) {
+        suppliers.set(booking.supplierId, { supplierId: booking.supplierId, supplierName: booking.supplierName, email: emails.get(booking.supplierId) ?? null });
+      }
+    }
+    return [...suppliers.values()];
+  }
+
+  /**
+   * Tells each sender about the files they have not heard about yet, one message per sender, and remembers who was
+   * told. A supplier booked later hears about the supplier requests already on the event. Nobody is told while the
+   * event is still closed to the client.
+   */
+  private async announceRequests(tx: Prisma.TransactionClient, eventId: string) {
+    const event = await tx.opsEvent.findUnique({ where: { id: eventId }, select: { eventName: true, archived: true, clientPortalStatus: true } });
+    if (!event || event.archived || event.clientPortalStatus === 'locked') return 0;
+    const rows = await tx.opsFileRequirement.findMany({ where: { eventId, isCustom: true }, orderBy: { label: 'asc' }, take: 200 });
+    if (rows.length === 0) return 0;
+    const suppliers = rows.some((row) => row.ownerRole === OpsUserRole.Supplier) ? await this.bookedSuppliers(eventId, tx) : [];
+    const pending = new Map<string, { recipient: FileRequestRecipient; rows: OpsFileRequirement[] }>();
+    for (const row of rows) {
+      for (const recipient of fileRequestRecipients(row, suppliers)) {
+        if (row.announcedTo.includes(recipient.key)) continue;
+        const entry = pending.get(recipient.key) ?? { recipient, rows: [] };
+        entry.rows.push(row);
+        pending.set(recipient.key, entry);
+      }
+    }
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one notice per sender, each marking at most the event's requests.
+    for (const { recipient, rows: told } of pending.values()) {
+      const idempotencyKey = `file-requirement-requested:${eventId}:${recipient.key}:${requestSetKey(told.map((row) => row.id))}`;
+      await writeNotification(this.notificationOutboxWriter, eventId, recipient.address,
+        fileRequestAnnouncement(event.eventName, told.map((row) => ({ label: row.label, dueAt: row.dueAt }))), undefined,
+        { idempotencyKey, correlationId: idempotencyKey, action: { kind: 'event_section', eventId, section: 'files' } },
+        { prisma: tx, correlationId: idempotencyKey });
+      await tx.opsFileRequirement.updateMany({ where: { id: { in: told.map((row) => row.id) } }, data: { announcedTo: { push: recipient.key } } });
+    }
+    return pending.size;
   }
 
   async bindRequirementUpload(eventId: string, key: string, input: BindFileRequirementUploadInput, actor: ResolvedEventOpsActor): Promise<PrismFileRequirementItem> {
@@ -299,7 +425,7 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
   private notifyPmcmOfSubmission(tx: Prisma.TransactionClient, eventId: string, label: string, fileName: string, documentId: string, sender: ResolvedEventOpsActor) {
     const who = sender.role === OpsUserRole.Client ? 'The client' : sender.role === OpsUserRole.Supplier ? `Supplier ${sender.name}` : sender.name;
     const idempotencyKey = `file-requirement-submitted:${eventId}:${documentId}`;
-    return writeNotification(this.notificationOutboxWriter, eventId, ROLE_RECIPIENT[OpsUserRole.PmcmAdmin]!, `${who} sent "${fileName}" for "${label}". It is waiting for your review.`, undefined,
+    return writeNotification(this.notificationOutboxWriter, eventId, ROLE_RECIPIENT[OpsUserRole.PmcmAdmin]!, `${who} sent "${fileName}" for "${label}". It is waiting for your review.`, 'in_app',
       { idempotencyKey, correlationId: idempotencyKey, action: { kind: 'event_section', eventId, section: 'files' } },
       { prisma: tx, correlationId: idempotencyKey });
   }
@@ -460,8 +586,10 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     }
   }
 
-  async runReminderSweep(now = new Date()): Promise<{ reminders: FileRequirementReminder[] }> {
+  async runReminderSweep(now = new Date()): Promise<{ reminders: FileRequirementReminder[]; announced: number }> {
+    const announced = await this.announceAcrossEvents();
     const reminders: FileRequirementReminder[] = [];
+    const dueSoonCutoff = new Date(now.getTime() + (FILE_REQUEST_DUE_SOON_DAYS + 1) * 24 * 60 * 60 * 1000);
     let afterId: string | undefined;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: keyset pages cover the complete eligible event set.
     while (true) {
@@ -469,7 +597,7 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
         where: {
           archived: false,
           OR: [
-            { fileRequirements: { some: { required: true, dueAt: { lte: now } } } },
+            { fileRequirements: { some: { required: true, dueAt: { lte: dueSoonCutoff } } } },
             { documents: { some: { OR: [{ validationStatus: 'rejected' }, { status: 'rejected' }] } } },
           ],
           ...(afterId ? { id: { gt: afterId } } : {}),
@@ -492,7 +620,33 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
       if (events.length < REMINDER_SWEEP_EVENT_PAGE_SIZE) break;
       afterId = events[events.length - 1]!.id;
     }
-    return { reminders };
+    return { reminders, announced };
+  }
+
+  /** Tells senders about requests they have not heard of, on every open event that has any. */
+  private async announceAcrossEvents(): Promise<number> {
+    let announced = 0;
+    let afterId: string | undefined;
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: keyset pages over the open events that hold file requests.
+    while (true) {
+      const events = await this.prisma.opsEvent.findMany({
+        where: { archived: false, clientPortalStatus: { not: 'locked' }, fileRequirements: { some: { isCustom: true } }, ...(afterId ? { id: { gt: afterId } } : {}) },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: REMINDER_SWEEP_EVENT_PAGE_SIZE,
+      });
+      // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one bounded page of events per iteration.
+      for (const event of events) {
+        try {
+          announced += await this.prisma.$transaction((tx) => this.announceRequests(tx, event.id));
+        } catch (error) {
+          this.logger.warn(`File request notice skipped for event ${event.id}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      if (events.length < REMINDER_SWEEP_EVENT_PAGE_SIZE) break;
+      afterId = events[events.length - 1]!.id;
+    }
+    return announced;
   }
 
   /** Queues one event's reminders as of `now`; the sweep and PMCM's manual send both come through here. */
@@ -527,6 +681,7 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
   private requirementReasons(item: PrismFileRequirementItem, rejectedByType: Map<string, string>, expiries: ReadonlyMap<string, Date>, now: Date) {
     const reasons: Array<[FileRequirementReminderReason, string]> = [];
     if (item.overdue && item.dueDate) reasons.push(['overdue', item.dueDate]);
+    if (item.origin === 'custom' && !item.supplierFulfilments && item.status === 'missing' && isFileRequestDueSoon(item.dueDate, now)) reasons.push(['due_soon', item.dueDate!]);
     const rejectedId = rejectedAnchor(item, rejectedByType);
     if (rejectedId) reasons.push(['rejected', rejectedId]);
     const expiry = item.supplierFulfilments ? null : expiryReason(item.uploadedObjectId, item.status, expiries, now);
@@ -549,6 +704,7 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     for (const fulfilment of item.supplierFulfilments ?? []) {
       const email = emailBySupplier.get(fulfilment.supplierId) ?? null;
       if (fulfilment.overdue && item.dueDate) reminders.push(...await this.queueSupplierReminder(eventId, item, 'overdue', item.dueDate, fulfilment.supplierId, email));
+      if (fulfilment.status === 'missing' && isFileRequestDueSoon(item.dueDate, now)) reminders.push(...await this.queueSupplierReminder(eventId, item, 'due_soon', item.dueDate!, fulfilment.supplierId, email));
       if ((fulfilment.validationStatus === 'rejected' || fulfilment.reviewReason) && fulfilment.uploadedAssetId) {
         reminders.push(...await this.queueSupplierReminder(eventId, item, 'rejected', fulfilment.uploadedAssetId, fulfilment.supplierId, email));
       }
@@ -613,7 +769,7 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     key: string,
     current: PrismFileRequirementItem,
     existing: OpsFileRequirement | null,
-    next: { label: string; ownerRole: string; visibleToRoles: string[]; required: boolean; dueAt: Date | null; notes: string | null; targetSupplierIds: string[] },
+    next: { label: string; ownerRole: string; visibleToRoles: string[]; required: boolean; dueAt: Date | null; notes: string | null; instructions: string | null; dueOffsetDays: number | null; targetSupplierIds: string[] },
     actor: ResolvedEventOpsActor,
   ) {
     const updatedBy = actor.id ?? actor.name;
@@ -622,7 +778,7 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
         data: {
           id: `freq_${randomUUID()}`, eventId, key, sourceWorkflow: current.sourceWorkflow, isCustom: false,
           label: next.label, ownerRole: next.ownerRole, visibleToRoles: next.visibleToRoles, required: next.required,
-          dueAt: next.dueAt, notes: next.notes, updatedBy,
+          dueAt: next.dueAt, notes: next.notes, instructions: next.instructions, dueOffsetDays: next.dueOffsetDays, updatedBy,
           targetSupplierIds: next.targetSupplierIds,
         },
       });

@@ -5,7 +5,7 @@ import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { InquiriesService, inquiryDeclinedMessage } from './inquiries.service';
 import { mapInquirySummary } from './inquiry.mappers';
 
-import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
+import { PRISM_PRIVACY_NOTICE_VERSION, buildConformeQuotation } from '@prism/types';
 function inquiry(overrides: Record<string, unknown> = {}) {
   return {
     id: 'inq_existing',
@@ -51,6 +51,16 @@ function inquiry(overrides: Record<string, unknown> = {}) {
 
 const invitedOutcome = { outcome: 'invited', sentAt: '2026-10-25T00:00:00.000Z', expiresAt: '2026-11-01T00:00:00.000Z' };
 
+/** A conforme PMCM prepared for printing: 100,000 with 12% VAT. */
+const preparedQuotation = buildConformeQuotation({
+  number: 'CF-2026-EXIST', version: 1, issuedOn: '2026-11-23',
+  client: { companyName: 'Acme', contactName: 'Client', email: 'client@example.test' },
+  event: { name: 'Launch', date: '2027-03-01', venue: '' },
+  proposal: { versionNumber: 1, title: 'Event management', option: null },
+  categories: [{ category: 'Event management', subtotal: 100_000, items: [] }],
+  payTo: [],
+}, { vatEnabled: true, notes: [] });
+
 function createService(
   existing = [inquiry()],
   accountProvisioning: { provision: (input: never) => Promise<unknown> } = { provision: vi.fn(async (_input: unknown) => invitedOutcome) },
@@ -63,6 +73,7 @@ function createService(
   const notifications: any[] = [];
   const audits: any[] = [];
   const merges: any[] = [];
+  const fileRequests: any[] = [];
   const conformeExecutions: any[] = [];
   const transaction = {
     $queryRaw: vi.fn(async () => []),
@@ -82,16 +93,23 @@ function createService(
       update: vi.fn(async ({ where, data }) => { const row = events.find((item) => item.id === where.id); Object.assign(row, data); return row; }),
     },
     opsPostEventDocument: { createMany: vi.fn(async () => ({ count: 2 })) },
+    // PMCM keeps a file checklist for corporate events: a new corporate event starts with its requests.
+    opsFileRequirementTemplate: {
+      findUnique: vi.fn(async ({ where }: { where: { eventType: string } }) => (where.eventType === 'corporate'
+        ? { id: 'frt_corporate', eventType: 'corporate', requirements: [{ key: 'guest_list', label: 'Guest list', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'], required: true, dueOffsetDays: 14 }] }
+        : null)),
+    },
+    opsFileRequirement: {
+      findMany: vi.fn(async () => fileRequests.map(({ key }) => ({ key }))),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => { const row = { revision: 1, ...data }; fileRequests.push(row); return row; }),
+    },
     opsBriefing: { findFirst: vi.fn(async () => null) },
     opsStoredObject: {
       findUnique: vi.fn(async ({ where }) => ({ id: where.id, eventId: events[0]?.id, usage: 'signed_conforme', lifecycleState: 'stored' })),
     },
     opsConformeExecution: {
-      updateMany: vi.fn(async ({ where, data }) => {
-        const hits = conformeExecutions.filter((row) => row.inquiryId === where.inquiryId && where.status.in.includes(row.status));
-        hits.forEach((row) => Object.assign(row, data));
-        return { count: hits.length };
-      }),
+      findFirst: vi.fn(async ({ where }) => conformeExecutions.find((row) => row.inquiryId === where.inquiryId && row.status === where.status) ?? null),
+      update: vi.fn(async ({ where, data }) => Object.assign(conformeExecutions.find((row) => row.id === where.id), data)),
     },
     opsDocument: {
       create: vi.fn(async ({ data }) => { const row = { ...data }; documents.push(row); return row; }),
@@ -153,7 +171,7 @@ function createService(
     accountProvisioning as any,
     { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' },
   );
-  return { service, records, notifications, audits, prisma, merges, accountProvisioning, nameChanges, transaction, conformeExecutions, events };
+  return { service, records, notifications, audits, prisma, merges, accountProvisioning, nameChanges, transaction, conformeExecutions, events, fileRequests };
 }
 
 const pmcmActor = {
@@ -176,6 +194,8 @@ describe('inquiryDeclinedMessage', () => {
     { declineReason: 'Other', expected: declineGenericEmail },
     { declineReason: undefined, expected: declineGenericEmail },
   ])('writes the client copy for reason $declineReason', ({ declineReason, expected }) => {
+    // UAT 3.7: PMCM's own words for "Other" stay internal; the client gets the generic copy.
+    if (declineReason === 'Other') expect(inquiryDeclinedMessage('Ayala Summit', 'Other: Venue is outside Metro Manila')).toBe(declineGenericEmail);
     expect(inquiryDeclinedMessage('Ayala Summit', declineReason)).toBe(expected);
   });
 });
@@ -234,6 +254,7 @@ describe('InquiriesService', () => {
         create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => { events.push(data); return data; }),
       },
       opsPostEventDocument: { createMany: vi.fn(async () => ({ count: 2 })) },
+      opsFileRequirementTemplate: { findUnique: vi.fn(async () => null) },
     }));
     const first = await service.ensurePreConformeWorkspace('inq_1', pmcmActor);
     const second = await service.ensurePreConformeWorkspace('inq_1', pmcmActor);
@@ -465,6 +486,31 @@ describe('InquiriesService', () => {
     });
   });
 
+  it('keeps a repeat inquiry but refuses to make it a second event while the first holds the date (UAT 3.6)', async () => {
+    const { service, records, events } = createService([
+      inquiry({ id: 'inq_first', eventName: 'Ayala Summit', status: 'accepted' }),
+      inquiry({ id: 'inq_repeat', eventName: 'Ayala Summit again', duplicateOfInquiryId: 'inq_first' }),
+    ]);
+
+    await expect(service.updateInquiryStatus('inq_repeat', { status: 'accepted' }, pmcmActor))
+      .rejects.toThrow('This inquiry repeats Ayala Summit (inq_first), which holds the date first');
+    expect(records.find((row) => row.id === 'inq_repeat')).toMatchObject({ status: 'new' });
+    expect(events).toHaveLength(0);
+    // It can still be put on hold or declined.
+    await expect(service.updateInquiryStatus('inq_repeat', { status: 'pending' }, pmcmActor)).resolves.toMatchObject({ status: 'pending' });
+
+    // Once the first inquiry is declined, the date is free and the repeat may be accepted.
+    records.find((row) => row.id === 'inq_first').status = 'declined';
+    await expect(service.updateInquiryStatus('inq_repeat', { status: 'accepted' }, pmcmActor)).resolves.toMatchObject({ status: 'accepted' });
+  });
+
+  it("stores PMCM's words when an inquiry is declined as Other (UAT 3.7)", async () => {
+    const { service, records, audits } = createService();
+    await service.updateInquiryStatus('inq_existing', { status: 'declined', declineReason: 'Other', declineReasonDetail: 'Venue is outside Metro Manila' }, pmcmActor);
+    expect(records[0]).toMatchObject({ status: 'declined', declineReason: 'Other: Venue is outside Metro Manila' });
+    expect(audits.map(([input]) => input)).toContainEqual(expect.objectContaining({ action: 'Declined inquiry for Ana Reyes: Other: Venue is outside Metro Manila' }));
+  });
+
   it.each([
     { label: 'without a reason', declineReason: undefined, auditAction: 'Declined inquiry for Ana Reyes with no reason given' },
     { label: 'with a reason', declineReason: 'Budget Too Low', auditAction: 'Declined inquiry for Ana Reyes: Budget Too Low' },
@@ -582,21 +628,23 @@ describe('InquiriesService', () => {
     expect(prisma.opsBillingStatement.create).not.toHaveBeenCalled();
   });
 
-  it('closes the in-app conforme still awaiting signatures when a stored scanned conforme activates the event', async () => {
+  it('takes the signed amounts from the prepared conforme when its signed scan activates the event, and closes the in-app version', async () => {
     const { service, records, conformeExecutions, events } = createService([inquiry({ status: 'accepted' })]);
     events.push({ id: 'evt_existing', inquiryId: 'inq_existing', clientPortalStatus: 'limited', status: 'planning', proposalClientStatus: 'approved', archived: false });
-    conformeExecutions.push(
-      { id: 'cfx_open', inquiryId: 'inq_existing', status: 'awaiting_pmcm' },
-      { id: 'cfx_other', inquiryId: 'inq_other', status: 'awaiting_client' },
-    );
 
+    // A scan of nothing PMCM prepared has no amounts to bill from.
+    await expect(service.uploadConforme('inq_existing', { fileName: 'signed-conforme.pdf', storageObjectId: 'obj_conforme' }, pmcmActor)).rejects.toThrow(/Prepare the conforme first/);
+    expect(records[0].conformeSignedAt).toBeFalsy();
+
+    conformeExecutions.push(
+      { id: 'cfx_open', inquiryId: 'inq_existing', status: 'awaiting_client', document: preparedQuotation },
+      { id: 'cfx_other', inquiryId: 'inq_other', status: 'awaiting_client', document: preparedQuotation },
+    );
     await service.uploadConforme('inq_existing', { fileName: 'signed-conforme.pdf', storageObjectId: 'obj_conforme' }, pmcmActor);
 
     expect(records[0].conformeSignedAt).toBeInstanceOf(Date);
-    expect(conformeExecutions).toEqual([
-      { id: 'cfx_open', inquiryId: 'inq_existing', status: 'superseded' },
-      { id: 'cfx_other', inquiryId: 'inq_other', status: 'awaiting_client' },
-    ]);
+    expect(events[0]).toMatchObject({ clientPortalStatus: 'unlocked', contractSubtotal: 100_000, contractVatAmount: 12_000, contractTotal: 112_000 });
+    expect(conformeExecutions.map((row) => row.status)).toEqual(['superseded', 'awaiting_client']);
   });
 
   it('rejects non-conforme document types before activating the portal', async () => {
@@ -658,11 +706,12 @@ describe('InquiriesService', () => {
     expect(records[records.length - 1]).toMatchObject({ organizationKey: 'cruzholdings', duplicateOfInquiryId: null });
   });
 
-  it('queues PMCM notifications for duplicate and deterministic high-fit inquiries only', async () => {
+  it('emails PMCM once per new inquiry with any duplicate or high-fit flag, and not for an inquiry PMCM logged itself', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-05-01T00:00:00.000Z'));
     try {
       const { service, notifications } = createService([inquiry({ eventDate: new Date('2026-06-18T00:00:00.000Z') })]);
+      const pmcmEmails = () => notifications.filter(([input]) => input.recipient === 'pmcm-inquiry-desk').map(([input]) => input);
 
       // Same email within the 14-day window, corporate client with a named organization, event still ahead.
       await service.createInquiry({
@@ -671,11 +720,10 @@ describe('InquiriesService', () => {
         eventName: 'Ayala Summit Follow-up', eventDate: '2026-07-01', clientType: 'Corporate',
         message: 'Second planning window', privacyConsentAccepted: true,
       });
-      const pmcmMessages = notifications.filter(([input]) => input.recipient === 'pmcm-inquiry-desk');
-      expect(pmcmMessages.map(([input]) => input.idempotencyKey).sort()).toEqual([
-        expect.stringMatching(/^inquiry-triage:.+:duplicate$/),
-        expect.stringMatching(/^inquiry-triage:.+:high-fit$/),
-      ]);
+      expect(pmcmEmails()).toEqual([expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^inquiry-new:/),
+        message: expect.stringMatching(/^New inquiry from Ana Reyes \(Ayala Corp\) for Ayala Summit Follow-up\. It looks like a high fit for PMCM\. It may repeat inquiry \S+, so check that one before replying\./),
+      })]);
 
       notifications.length = 0;
       await service.createInquiry({
@@ -683,7 +731,12 @@ describe('InquiriesService', () => {
         clientName: 'Walk Client', email: 'walk@example.test', eventName: 'Quiet Party',
         eventDate: '2026-07-20', clientType: 'Individual', message: 'Small gathering', privacyConsentAccepted: true,
       });
-      expect(notifications.filter(([input]) => input.recipient === 'pmcm-inquiry-desk')).toHaveLength(0);
+      expect(pmcmEmails()).toEqual([expect.objectContaining({ message: 'New inquiry from Walk Client for Quiet Party. Review it in the PMCM inquiry log.' })]);
+
+      notifications.length = 0;
+      const pmcm = { id: 'pmcm_1', role: OpsUserRole.PmcmAdmin, name: 'Marco', email: 'marco@pmcm.test', explicit: true, verified: true } satisfies ResolvedEventOpsActor;
+      await service.logInquiryOnBehalf({ privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION, clientName: 'Phone Client', email: 'phone@example.test', eventName: 'Phone Gala', eventDate: '2026-07-25' }, pmcm);
+      expect(pmcmEmails()).toHaveLength(0);
     } finally {
       vi.useRealTimers();
     }
@@ -748,14 +801,15 @@ describe('client portal invitation after acceptance', () => {
   const invitedPayload = { role: 'client', source: 'inquiry_acceptance', sourceId: 'inq_existing', actor: { id: 'usr_pmcm', name: 'PMCM Admin', role: 'pmcm-admin' } };
 
   it.each([
-    ['a new login', invitedOutcome, { portalInvitationStatus: 'sent', portalInvitationSentAt: new Date(invitedOutcome.sentAt), portalInvitationExpiresAt: new Date(invitedOutcome.expiresAt) }],
-    ['an account that already signs in', { outcome: 'existing_account' }, { portalInvitationStatus: 'opened', portalInvitationOpenedAt: expect.any(Date) }],
-    ['a delivery failure', { outcome: 'delivery_failed' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }],
-    ['an account not yet approved', { outcome: 'account_not_active' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }],
-    ['a role conflict', { outcome: 'role_conflict' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }],
-  ])('accepting an inquiry provisions the client once and records %s', async (_label, outcome, expected) => {
+    // The invitation is an invited client's acceptance email; every other client gets one acceptance notice instead.
+    ['a new login', invitedOutcome, { portalInvitationStatus: 'sent', portalInvitationSentAt: new Date(invitedOutcome.sentAt), portalInvitationExpiresAt: new Date(invitedOutcome.expiresAt) }, null],
+    ['an account that already signs in', { outcome: 'existing_account' }, { portalInvitationStatus: 'opened', portalInvitationOpenedAt: expect.any(Date) }, 'Sign in with your existing P.R.I.S.M account'],
+    ['a delivery failure', { outcome: 'delivery_failed' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }, 'PMCM will send you a link'],
+    ['an account not yet approved', { outcome: 'account_not_active' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }, 'PMCM will send you a link'],
+    ['a role conflict', { outcome: 'role_conflict' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }, 'PMCM will send you a link'],
+  ])('accepting an inquiry provisions the client once and records %s', async (_label, outcome, expected, acceptanceNotice) => {
     const accountProvisioning = { provision: vi.fn(async (_input: unknown) => outcome) };
-    const { service, records } = createService([inquiry({ status: 'pending' })], accountProvisioning);
+    const { service, records, notifications } = createService([inquiry({ status: 'pending' })], accountProvisioning);
 
     await service.updateInquiryStatus('inq_existing', { status: 'accepted' }, pmcmAccepter);
 
@@ -764,6 +818,8 @@ describe('client portal invitation after acceptance', () => {
       email: 'ana@ayala.test', name: 'Ana Reyes', organization: 'Ayala Corp', ...invitedPayload,
     }));
     expect(records[0]).toMatchObject(expected);
+    const clientNotices = notifications.filter(([input]) => input.recipient === 'ana@ayala.test').map(([input]) => input.message as string);
+    expect(clientNotices).toEqual(acceptanceNotice ? [expect.stringContaining(acceptanceNotice)] : []);
   });
 
   it('accepting an inquiry opens a briefing-and-proposal portal, not the conforme (UAT 4.1)', async () => {
@@ -774,6 +830,15 @@ describe('client portal invitation after acceptance', () => {
     expect(events).toEqual([expect.objectContaining({ inquiryId: 'inq_existing', clientPortalStatus: 'limited', status: 'briefing' })]);
     // The conforme is sent after the proposal, so its reminder clock has not started.
     expect(records[0].conformeSentAt ?? null).toBeNull();
+  });
+
+  it('starts a new event with the file checklist for its kind, due relative to the event date', async () => {
+    const { service, fileRequests } = createService([inquiry({ status: 'pending' })]);
+
+    await service.updateInquiryStatus('inq_existing', { status: 'accepted' }, pmcmAccepter);
+    await service.updateInquiryStatus('inq_existing', { status: 'accepted' }, pmcmAccepter);
+
+    expect(fileRequests).toEqual([expect.objectContaining({ key: 'guest_list', label: 'Guest list', fromChecklist: 'corporate', dueOffsetDays: 14, isCustom: true })]);
   });
 
   it('a repeat accept provisions nothing and announces nothing new', async () => {
@@ -820,8 +885,9 @@ describe('client portal invitation after acceptance', () => {
   });
 
   it('does not send a client invitation when a stored conforme activates the portal', async () => {
-    const { service, accountProvisioning, records, events } = createService([inquiry({ status: 'accepted' })]);
+    const { service, accountProvisioning, records, events, conformeExecutions } = createService([inquiry({ status: 'accepted' })]);
     events.push({ id: 'evt_existing', inquiryId: 'inq_existing', clientPortalStatus: 'limited', status: 'planning', proposalClientStatus: 'approved', archived: false });
+    conformeExecutions.push({ id: 'cfx_open', inquiryId: 'inq_existing', status: 'awaiting_client', document: preparedQuotation });
     const actor = { role: OpsUserRole.PmcmAdmin, name: 'PMCM Admin', explicit: true, verified: true, id: 'usr_pmcm' };
 
     await service.uploadConforme('inq_existing', { fileName: 'signed-conforme.pdf', storageObjectId: 'obj_conforme' }, actor as ResolvedEventOpsActor);

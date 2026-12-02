@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import type { PrismUser, PrismUserRole } from "@prism/types";
 import { formatPortalDate } from "@prism/ui/format-date";
-import { Search, UserRound } from "lucide-react";
+import { KeyRound, Search, UserRound } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { ConfirmDialog } from "@prism/ui/overlay";
 import { Input } from "@prism/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
 import { Panel, SegmentedControl, cx, roleLabel } from "@/features/pmcm-kit";
@@ -69,7 +69,7 @@ export function AccountAdminPanel({
           </label>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-border bg-white">
+        <div className="border-t border-border pt-3">
           {visible.length === 0 ? (
             <p className="px-4 py-5 text-sm text-muted-foreground">{users.length === 0 ? "No accounts loaded." : "No account matches these filters."}</p>
           ) : (
@@ -110,18 +110,15 @@ export function AccountAdminPanel({
 function AccountActionConfirmation({ vm }: { vm: AccountAdminVm }) {
   const copy = vm.pendingAction ? pendingActionCopy(vm.pendingAction) : null;
   return (
-    <Dialog open={copy !== null} onOpenChange={(open) => { if (!open) vm.cancelPendingAction(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{copy?.title}</DialogTitle>
-          <DialogDescription>{copy?.description}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={vm.cancelPendingAction}>Cancel</Button>
-          <Button type="button" onClick={vm.confirmPendingAction}>{copy?.confirmLabel}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog icon={KeyRound}
+      open={copy !== null}
+      onOpenChange={(open) => { if (!open) vm.cancelPendingAction(); }}
+      title={copy?.title ?? ""}
+      description={copy?.description}
+      actionLabel={copy?.confirmLabel ?? "Confirm"}
+      tone={copy?.danger ? "danger" : "default"}
+      onAction={vm.confirmPendingAction}
+    />
   );
 }
 

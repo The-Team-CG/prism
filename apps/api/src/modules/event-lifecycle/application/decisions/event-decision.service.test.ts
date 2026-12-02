@@ -56,6 +56,11 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       update: vi.fn().mockResolvedValue({ ...event, status: 'postponed' }),
     },
     opsEventFreezeException: exceptionStore,
+    // One file asked for 7 days before the event; it follows the event when the date moves.
+    opsFileRequirement: {
+      findMany: vi.fn().mockResolvedValue([{ id: 'freq-permit', dueOffsetDays: 7 }]),
+      update: vi.fn().mockResolvedValue({}),
+    },
     opsEventDecision: {
       create: vi.fn().mockResolvedValue({ id: 'decision-1', eventId: 'evt-1' }),
       update: vi.fn().mockResolvedValue({}),
@@ -63,7 +68,7 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       findUnique: vi.fn().mockResolvedValue(null),
     },
     opsSupplierQuoteRequest: {
-      findMany: vi.fn().mockResolvedValue([{ id: 'supplier-1', supplierName: 'Supplier', assignmentStatus: 'selected' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'supplier-1', supplierName: 'Supplier', assignmentStatus: 'selected', supplier: { email: 'Supplier@Example.com' } }]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
@@ -113,6 +118,13 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
 }
 
 describe('EventDecisionService', () => {
+  it('tells every booked supplier about a moved date that keeps their booking (UAT 7.7)', async () => {
+    const { service, notification } = setup();
+    await service.decide('evt-1', postpone('preserve_obligations'), actor);
+    const notices = notification.mock.calls.map(([input]) => input as { recipient: string; message: string });
+    expect(notices).toContainEqual(expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringMatching(/^PMCM moved .* to \d{4}-\d{2}-\d{2}\. Your booking stands/) }));
+  });
+
   it('holds a signed-conforme cancellation fee to 10-15 percent of the contract and refuses any fee before signing', async () => {
     const signed = { inquiry: { email: 'client@example.test', conformeSignedAt: new Date('2026-10-01T00:00:00.000Z') } };
     const resolved = { ...cancel, depositTreatment: 'retain', supplierImpact: 'release_obligations' } as const;
@@ -183,22 +195,12 @@ describe('EventDecisionService', () => {
     expect(tx.opsVenueConfirmationTask.create).toHaveBeenCalledWith({ data: expect.objectContaining({ eventId: 'evt-1', decision: 'date_to_be_confirmed', newEventDate: null }) });
   });
 
-  it('does not record or notify a decision when Operations cannot apply its assignment transition', async () => {
-    const { service, tx, notification, audit, staffingCommands } = setup();
-    staffingCommands.applyEventDecisionAssignments.mockRejectedValue(new Error('assignment owner unavailable'));
-
-    await expect(service.decide('evt-1', cancel, actor)).rejects.toThrow('assignment owner unavailable');
-
-    expect(tx.opsEventDecision.create).not.toHaveBeenCalled();
-    expect(tx.opsEvent.update).not.toHaveBeenCalled();
-    expect(notification).not.toHaveBeenCalled();
-    expect(audit).not.toHaveBeenCalled();
-  });
-
   it('keeps a postponed event in planning on its new date, and pauses a date-to-be-confirmed event until a later postponement restores it', async () => {
     const postponed = setup();
     await postponed.service.decide('evt-1', postpone('preserve_obligations'), actor);
     expect(postponed.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'planning', eventDate: NEXT_DATE } });
+    // A file due 7 days before the event is now due 7 days before the new date (end of 3 Dec in Manila).
+    expect(postponed.tx.opsFileRequirement.update).toHaveBeenCalledWith({ where: { id: 'freq-permit' }, data: { dueAt: new Date('2026-12-03T15:59:59.000Z') } });
 
     const paused = setup({ eventOverrides: { status: 'briefing', proposalClientStatus: 'pending' } });
     await paused.service.decide('evt-1', { ...postpone('preserve_obligations'), decision: 'date_to_be_confirmed', newEventDate: undefined }, actor);

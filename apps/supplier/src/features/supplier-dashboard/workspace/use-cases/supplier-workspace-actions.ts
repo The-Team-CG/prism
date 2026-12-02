@@ -65,10 +65,10 @@ export async function submitOrReviseQuote(input: {
     throw new Error(parsed.error);
   }
   if (input.existingQuote) {
-    await supplierWorkspaceRepository.reviseQuote(input.request.accessToken, parsed);
+    await supplierWorkspaceRepository.reviseQuote(input.request.id, parsed);
     return { notice: quoteSubmitSuccessNotice(true) };
   }
-  await supplierWorkspaceRepository.submitQuote(input.request.accessToken, parsed);
+  await supplierWorkspaceRepository.submitQuote(input.request.id, parsed);
   return { notice: quoteSubmitSuccessNotice(false) };
 }
 

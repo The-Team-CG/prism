@@ -25,3 +25,15 @@ export interface PrismViberLink {
   code: string;
   expiresAt: string;
 }
+
+/** UAT 7.5: PMCM emails itself the day's recap so far, on demand, besides the automatic 18:00 recap. */
+export const endOfDayRecapSendResultSchema = z.object({
+  status: z.enum(["queued", "no_activity"]),
+  /** The Philippine calendar day the recap covers, YYYY-MM-DD. */
+  day: z.string(),
+  /** How many recorded actions the recap covers. */
+  actions: z.number().int().nonnegative(),
+  /** Where the recap was sent; empty when nothing was sent. */
+  recipient: z.string(),
+});
+export type EndOfDayRecapSendResult = z.infer<typeof endOfDayRecapSendResultSchema>;

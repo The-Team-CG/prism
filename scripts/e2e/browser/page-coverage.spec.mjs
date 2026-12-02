@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 import { api, origins, password, persona, freshEvent, privacyIfNeeded, fillStable, usePasswordSignIn, fitsViewport, pageWidths } from './helpers.mjs';
 import { pageCoverageCases } from './page-coverage-cases.mjs';
+import { bookedSupplier, supplierAccount } from './journey-fixtures.mjs';
 import { assertPageCoverageComplete, pageCoverageApps } from './page-coverage-report.mjs';
 import { phoneNavigationGaps, phoneOverflowReport, phoneViewport } from './phone-coverage.mjs';
 import { projectDevice } from './browser-devices.mjs';
@@ -134,10 +135,8 @@ async function pageFixture(app) {
     await api('POST', `/events/${fixture.eventId}/floorplans/${draft.id}/approve`);
     fixture.draftId = draft.id;
   }
-  if (app === 'supplier') {
-    const requests = await api('POST', `/events/${fixture.eventId}/quote-requests`, { categoryId: 'supcat_digital_registration', supplierIds: ['sup_xperto'], deadline: fixture.eventDate });
-    fixture.quoteToken = requests[0].accessToken;
-  }
+  if (app === 'supplier') fixture.requestId = (await bookedSupplier(fixture)).request.id;
+  if (app === 'event') fixture.supplierId = supplierAccount.supplierId;
   if (app === 'event') {
     const workspace = await api('GET', '/pmcm/reference');
     fixture.clientId = selectClientRecords(workspace.events, workspace.inquiries).find(client => client.inquiries.some(inquiry => inquiry.id === fixture.id))?.id;
@@ -160,7 +159,6 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
   const saveReport = () => writeFileSync(report, JSON.stringify({ checkedAt: new Date().toISOString(), project: info.project.name, app, records, phoneChecks, overflowPages, clippedPages }, null, 2));
   saveReport();
   const fixture = await pageFixture(app);
-  const redact = text => fixture.quoteToken ? text.replaceAll(fixture.quoteToken, '[invitation]') : text;
   const supplierPrefix = `Pagination coverage ${info.project.name} ${fixture.eventId}`;
   if (app === 'event') {
     for (let index = 0; index < 26; index += 1) {
@@ -191,7 +189,7 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
       // The code opens the pass in one step; going on before it arrives cancels one navigation with the other.
       await page.waitForURL(/\/dashboard/);
       await page.goto(`${origins.guest}/games/events/${lobby.eventSlug}`);
-      await page.getByRole('button', { name: /^Play / }).first().click();
+      await page.getByRole('button', { name: 'Play', exact: true }).first().click();
       await expect(page).toHaveURL(/\/games\/session\/[^/]+$/);
       fixture.gameSessionId = new URL(page.url()).pathname.split('/').at(-1);
     }
@@ -232,32 +230,32 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         if (info.project.name !== 'desktop' && signedIn) {
           // Phones and the narrowest sidebar width record sideways scrolling for follow-up rather than failing on it.
           const dimensions = await pageWidths(page);
-          overflow = phoneOverflowReport(redact(item.path), dimensions.scrollWidth, dimensions.viewportWidth, dimensions.culprits);
+          overflow = phoneOverflowReport(item.path, dimensions.scrollWidth, dimensions.viewportWidth, dimensions.culprits);
           if (overflow) overflowPages.push(overflow);
-          if (dimensions.clipped.length) clippedPages.push({ path: redact(item.path), clipped: dimensions.clipped });
+          if (dimensions.clipped.length) clippedPages.push({ path: item.path, clipped: dimensions.clipped });
         }
         let tapSignature = null;
         if (info.project.name === 'mobile' && signedIn) {
           const navigation = await assertPhoneNavigation(page, app, item.path);
-          phoneChecks.push({ path: redact(item.path), navigation: !navigation.applicable ? 'not-applicable' : navigation.missingDestinations.length ? 'failed' : 'passed', compared: navigation.compared ?? 0, missingDestinations: navigation.missingDestinations, overflow: overflow ? { scrollWidth: overflow.scrollWidth, viewportWidth: overflow.viewportWidth, pixels: overflow.overflow } : null });
+          phoneChecks.push({ path: item.path, navigation: !navigation.applicable ? 'not-applicable' : navigation.missingDestinations.length ? 'failed' : 'passed', compared: navigation.compared ?? 0, missingDestinations: navigation.missingDestinations, overflow: overflow ? { scrollWidth: overflow.scrollWidth, viewportWidth: overflow.viewportWidth, pixels: overflow.overflow } : null });
           if (navigation.missingDestinations.length) throw new Error(`Phone navigation cannot reach sidebar destinations: ${navigation.missingDestinations.join(', ')}`);
           if (navigation.applicable && !tappedBars.has(navigation.signature)) tapSignature = navigation.signature;
         }
         // A guest has no sidebar to compare with, but once a pass is open the same phone bar must still work by thumb.
         if (info.project.name === 'mobile' && app === 'guest' && !tappedBars.has('guest') && await page.locator('nav[aria-label="Main"]').count()) {
           tapSignature = 'guest';
-          phoneChecks.push({ path: redact(item.path), navigation: 'not-applicable', compared: 0, missingDestinations: [], overflow: null });
+          phoneChecks.push({ path: item.path, navigation: 'not-applicable', compared: 0, missingDestinations: [], overflow: null });
         }
-        await screenshot(page, info.project.name, app, redact(item.path), false, order + 1);
+        await screenshot(page, info.project.name, app, item.path, false, order + 1);
         if (tapSignature !== null) {
           // Each distinct bar (the portal's, one inside an event) is tapped through once, from the first page showing it.
           tappedBars.add(tapSignature);
           phoneChecks.at(-1).tapped = await tapPhoneBar(page, app, `${origins[app]}${item.path}`);
         }
-        records.push({ app, template: item.template, path: redact(item.path), expectedState: item.state, result: 'passed' });
+        records.push({ app, template: item.template, path: item.path, expectedState: item.state, result: 'passed' });
       } catch (error) {
-        await screenshot(page, info.project.name, app, redact(item.path), true, order + 1);
-        const failure = { app, template: item.template, path: redact(item.path), error: redact(error.message) };
+        await screenshot(page, info.project.name, app, item.path, true, order + 1);
+        const failure = { app, template: item.template, path: item.path, error: error.message };
         records.push({ ...failure, result: 'failed' });
         failures.push(failure);
         console.log(`Page coverage ${info.project.name}: failed ${app} ${item.template}: ${failure.error.slice(0, 200)}`);
@@ -309,7 +307,7 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         console.log(`Page coverage ${info.project.name}: supplier pagination failed: ${error.message.slice(0, 200)}`);
       }
     }
-    assertPageCoverageComplete(cases.map(item => ({ ...item, path: redact(item.path) })), records);
+    assertPageCoverageComplete(cases.map(item => ({ ...item, path: item.path })), records);
   } finally {
     saveReport();
     await actor.context.close();
@@ -333,7 +331,7 @@ test('coordinator phone route coverage', async ({ browser }, info) => {
   test.skip(info.project.name !== 'mobile', 'Coordinator phone checks run only in the mobile project.');
   test.setTimeout(5 * 60_000);
   const actor = await persona(browser, 'coordinator', projectDevice('mobile'));
-  const views = ['shift', 'tasks', 'issues', 'run-sheet', 'calendar', 'assignments', 'notifications', 'messages', 'account'];
+  const views = ['shift', 'tasks', 'run-sheet', 'script', 'calendar', 'assignments', 'notifications', 'messages', 'account'];
   const checks = [];
   const overflowPages = [];
   const page = actor.page;

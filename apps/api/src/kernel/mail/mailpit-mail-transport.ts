@@ -1,10 +1,10 @@
 import { mailpitEmailAcceptedSchema as acceptedSchema } from '@prism/types';
-import type { MailMessage, MailSendResult, MailTransport } from './mail-transport.port';
+import type { MailProvider, MailSendResult, RenderedMail } from './mail-transport.port';
 
-export class MailpitMailTransport implements MailTransport {
+export class MailpitMailTransport implements MailProvider {
   constructor(private readonly url: string) {}
 
-  async send(message: MailMessage): Promise<MailSendResult> {
+  async send(message: RenderedMail): Promise<MailSendResult> {
     try {
       const response = await fetch(`${this.url}/api/v1/send`, {
         method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),

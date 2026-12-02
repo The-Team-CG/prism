@@ -205,7 +205,7 @@ function AuditAdvancedFilters({
           </SelectContent>
         </Select>
       </Field>
-      <div className="rounded-md bg-white p-3 text-xs leading-5 text-muted-foreground md:col-span-2">
+      <div className="border-t border-border pt-3 text-xs leading-5 text-muted-foreground md:col-span-2">
         Audit rows are append-only in the UI/API surface. Each new service-created log receives a tamper-evident hash and previous-hash pointer.
       </div>
     </div>
@@ -296,7 +296,7 @@ export function SecurityAlertsPanel({ alerts }: { alerts: PrismSecurityAlert[] }
       <div className="space-y-3">
         {alerts.length === 0 ? <p className="text-sm text-muted-foreground">No security alerts have been triggered.</p> : null}
         {alerts.slice(0, 6).map((alert) => (
-          <div key={alert.id} className="rounded-md border border-border bg-background p-3 text-sm">
+          <div key={alert.id} className="border-t border-border pt-3 text-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold">{alert.title}</p>

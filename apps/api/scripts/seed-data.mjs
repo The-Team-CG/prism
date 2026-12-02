@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { accountRows } from '../src/fixtures/seed-accounts.mjs';
 import { historyRows } from '../src/fixtures/history-rows.mjs';
+import { removeStaleShowcaseFiles, runShowcase } from '../src/fixtures/showcase/showcase-seed.mjs';
 import { inspectMigrationHistory } from './db-migration-history.mjs';
 
 export const portalRows = JSON.parse(readFileSync(new URL('../src/fixtures/portal-uat.json', import.meta.url), 'utf8'));
@@ -28,7 +29,7 @@ export async function inspectRows(client, rows, anchor) {
   return inspected;
 }
 
-export async function seedProfile(client, { profile, anchor, mode = 'apply', passwordFor = () => '' }) {
+export async function seedProfile(client, { profile, anchor, scenarioDate, mode = 'apply', passwordFor = () => '', storage }) {
   const readOnly = mode !== 'apply';
   await client.query(readOnly ? 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY' : 'BEGIN');
   try {
@@ -39,6 +40,12 @@ export async function seedProfile(client, { profile, anchor, mode = 'apply', pas
     if (!readOnly) await client.query("SELECT pg_advisory_xact_lock(hashtext('prism-cli-fixtures-v1'))");
     const history = await inspectMigrationHistory(client);
     if (history.issues.length) throw new Error('Migration history needs review. Run db:doctor -- --mode=runtime --migration-history before seeding.');
+    if (profile === 'showcase') {
+      // The showcase brings its own accounts and refreshes its records; it does not need the fixture accounts.
+      const result = await runShowcase(client, { scenarioDate, anchor, mode, passwordFor, storage });
+      await client.query('COMMIT');
+      return removeStaleShowcaseFiles(storage, result);
+    }
     const accounts = await inspectRows(client, accountRows, anchor);
     const prerequisites = accounts.filter(item => !item.present);
     if (profile !== 'accounts' && prerequisites.length) {

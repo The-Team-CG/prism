@@ -4,7 +4,7 @@ import { useState, type FormEvent, type ReactElement } from "react";
 import type { PrismGamePublicState } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { GameChoiceGrid } from "@prism/ui/event-games";
-import { GAME_PANEL, type GameControlProps, type GameDataOf } from "./game-control-types";
+import { GAME_INPUT, GAME_PANEL, type GameControlProps, type GameDataOf } from "./game-control-types";
 
 /** FR-40: guest controls for Live Poll, Word Cloud and Open Q and A; Presenter Deck prompts reuse the same patterns. */
 type TextMode = "word-cloud" | "open-qa";
@@ -105,7 +105,7 @@ function AudienceTextControls({ state, roundKey, text, busy, onSubmit }: Control
 function AudienceTextForm({ state, roundKey, text, busy, onSubmit }: ControlsInput & { text: TextSpec }) {
   const [response, setResponse] = useState("");
   const canSend = answersOpen(state) && Boolean(roundKey) && !busy;
-  const fieldClass = "rounded-2xl border border-border bg-background px-4 text-base";
+  const fieldClass = GAME_INPUT;
   const field = { value: response, maxLength: text.maxResponseLength, disabled: !canSend, onChange: (event: { target: { value: string } }) => setResponse(event.target.value) };
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,7 +145,7 @@ function WordCloud({ responses }: { responses?: readonly string[] }) {
   if (!terms.length) return null;
   const top = terms[0]!.count;
   return (
-    <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 rounded-2xl bg-background p-4" aria-label="Approved word cloud">
+    <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 rounded-2xl bg-white/[0.06] p-5" aria-label="Approved word cloud">
       {terms.map(({ term, count }, index) => <span key={term} style={{ fontSize: `${0.875 + (count / top) * 1.25}rem` }} className={`font-bold ${CLOUD_TONES[index % CLOUD_TONES.length]}`}>{term}</span>)}
     </div>
   );

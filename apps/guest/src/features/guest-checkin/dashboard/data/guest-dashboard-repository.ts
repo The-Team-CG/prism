@@ -5,6 +5,7 @@ import {
   type PrismGuestCheckInReceipt,
   type PrismGuestEventPass,
   type PrismGuestEventWatermark,
+  type PrismGuestProgramme,
   type PrismGuestFeedbackMediaUpload,
   type PrismGuestFeedbackReceipt,
   type PrismGuestSession,
@@ -124,6 +125,10 @@ export const guestDashboardRepository = {
 
   fetchWatermark(session: PrismGuestSession): Promise<PrismGuestEventWatermark> {
     return guestCall(() => guestApi.guest.watermark(session.guestAccessCode));
+  },
+
+  fetchProgramme(session: PrismGuestSession): Promise<PrismGuestProgramme> {
+    return guestCall(() => guestApi.guest.programme(session.guestAccessCode));
   },
 
   checkIn(session: PrismGuestSession, payload: CheckInPayload): Promise<PrismGuestCheckInReceipt> {

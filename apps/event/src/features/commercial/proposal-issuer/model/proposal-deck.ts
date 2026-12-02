@@ -5,13 +5,15 @@ const peso = (amount: number) => `PHP ${Math.round(amount).toLocaleString("en-PH
 /** FR-59: the slides of an issued proposal, as plain data so the layout can be tested without a PowerPoint library. */
 export function proposalDeckSlides(proposal: PrismIssuedProposalSummary): Array<{ title: string; body: string[] }> {
   const summary = proposal.summary.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
-  const investment = proposal.alternativeTotalAmount
-    ? [`Option A: ${peso(proposal.totalAmount)}`, `Option B: ${peso(proposal.alternativeTotalAmount)}`]
-    : [`Total: ${peso(proposal.totalAmount)}`];
+  // UAT 4.7: each package by category with subtotals and the total, the same as the client portal; no item prices.
+  const packageSlides = proposal.packages.map((pkg, index) => ({
+    title: proposal.packages.length > 1 ? `Option ${index === 0 ? "A" : "B"}` : "What's included",
+    body: [...pkg.categories.map((category) => `${category.category}: ${peso(category.subtotal)}`), `Total: ${peso(pkg.total)}`],
+  }));
   return [
     { title: proposal.title, body: [`Proposal version ${proposal.versionNumber}`, `Issued ${proposal.issuedAt.slice(0, 10)}`] },
     ...(summary.length ? summary.slice(0, 6).map((part, index) => ({ title: index === 0 ? "Overview" : "Overview (continued)", body: part.split("\n").slice(0, 12) })) : []),
-    { title: "Investment", body: investment },
+    ...packageSlides,
     { title: "Next steps", body: ["Review the proposal in your P.R.I.S.M client portal.", "Approve it, or request a revision with your comments."] },
   ];
 }

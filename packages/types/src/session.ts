@@ -5,8 +5,8 @@ export interface PrismGuestSession extends PrismGuestEventPass {
   feedbackReceiptId?: string;
   /** When this device sent a check-in request. The API receipt says only that it was accepted, so this is all the pass can show. */
   checkInSentAt?: string;
-  /** The event's game lobby, remembered once the guest opens it, so the Games tab can lead back to it. */
-  gamesLobbySlug?: string;
+  /** The name this device checked in with, so feedback afterwards starts with it. */
+  checkInName?: string;
 }
 
 export const PRISM_SESSION_STORAGE_KEYS = {
@@ -28,6 +28,8 @@ export const PRISM_SESSION_STORAGE_KEYS = {
   trustedDevices: "prism:trusted-devices",
   /** When PMCM last opened the finance desk, to mark work that arrived since. A per-browser convenience. */
   pmcmFinanceLastSeen: "prism:pmcm-finance-last-seen",
+  /** Accounts whose owner dismissed the suggestion to turn on two-step sign-in, by account id. A per-browser convenience. */
+  twoStepSuggestionDismissed: "prism:two-step-suggestion-dismissed",
 } as const;
 
 export type PrismSessionStorageKey =

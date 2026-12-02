@@ -1,16 +1,13 @@
 import type { PrismAuthStepProgress } from "@prism/ui/auth-shell";
 
-export const EVENT_SIGN_IN_STEPS = [
-  { id: "password", label: "Password" },
-  { id: "two-factor", label: "Authenticator code" },
-] as const;
-
 export type EventSignInPhase = "password" | "setup" | "verify" | "backup-codes";
 
-/** Step indicator for the two-factor phases; the password step has no indicator. */
+/**
+ * Securing a new PMCM account takes two steps after the password: connect an authenticator app, then save the backup
+ * codes. A normal sign-in has no steps to show.
+ */
 export function eventSignInProgress(phase: EventSignInPhase): PrismAuthStepProgress | undefined {
-  if (phase === "password") return undefined;
-  if (phase === "backup-codes") return { current: EVENT_SIGN_IN_STEPS.length, total: EVENT_SIGN_IN_STEPS.length, label: "Save your backup codes" };
-  const index = EVENT_SIGN_IN_STEPS.findIndex((step) => step.id === "two-factor");
-  return { current: index + 1, total: EVENT_SIGN_IN_STEPS.length, label: EVENT_SIGN_IN_STEPS[index].label };
+  if (phase === "setup") return { current: 1, total: 2, label: "Connect your authenticator app" };
+  if (phase === "backup-codes") return { current: 2, total: 2, label: "Save your backup codes" };
+  return undefined;
 }

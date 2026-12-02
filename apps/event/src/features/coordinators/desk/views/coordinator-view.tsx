@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { formatPortalDate } from "@prism/ui/format-date";
-import { Bell, BellRing, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, Clock, Gamepad2, MessageSquare, Plus, Radio, ScrollText, UserRound, UsersRound } from "lucide-react";
+import { Bell, CalendarDays, ClipboardCheck, Clock, Gamepad2, MessageSquare, Plus, Radio, ScrollText, UserRound, UsersRound } from "lucide-react";
 import { CoordinatorScriptPage } from "@/features/coordinators/role-briefs/views/coordinator-role-brief-card";
 import { EventMessagesWorkspace } from '@/features/event-dashboard/messages/views/event-messages-workspace';
 import { EventAccountView } from '@/features/account';
@@ -11,7 +11,7 @@ import { useEventUnreadMessages } from '@/features/event-dashboard/messages/view
 import { unreadNavBadge } from "@prism/ui/chat";
 import { unreadNoticeBadge } from "@prism/ui/notifications";
 import { useEventUnreadNotices } from "@/features/account-notifications/view-models/use-event-unread-notices";
-import { isEventModuleEnabled, type PrismAuthenticatedSession, type PrismCoordinatorWorkspace } from "@prism/types";
+import { isEventModuleEnabled, prismCalendarDateKey, type PrismAuthenticatedSession, type PrismCoordinatorWorkspace } from "@prism/types";
 import { PrismDashboardShell, useIsMobile } from "@prism/ui";
 import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
 import { Button } from "@prism/ui/components/button";
@@ -39,9 +39,10 @@ import { CoordinatorTimelineCard } from "./sections/coordinator-view-sections";
 import { CoordinatorRoleData, CoordinatorTaskSheet } from "./sections/coordinator-role-sections";
 import { CoordinatorNowPage } from "./sections/coordinator-now-page";
 import { coordinatorMobileBar, CoordinatorPhoneTitle, PageStatusLine, ReportIssueSheet } from "./coordinator-on-site";
-import { issuesSummary, tasksSummary } from "../model/coordinator-shift";
+import { eventPhase, isOpenTask, openIssues as openIssueList, workSummary } from "../model/coordinator-shift";
 import { CoordinatorAssignmentsPage } from "./sections/coordinator-assignments-page";
 import { AccountNotificationsView } from "@/features/account-notifications/views/account-notifications-view";
+import { CoordinatorTwoStepSuggestion } from "@/features/account";
 
 type CoordinatorVm = ReturnType<typeof useCoordinatorViewModel>;
 type NavigateTo = (view: CoordinatorViewId) => void;
@@ -53,14 +54,12 @@ function viewHref(view: CoordinatorViewId, eventId?: string | null): string {
 
 type Panels = { onReportIssue: () => void; onLogTask: () => void };
 
-function CoordinatorRoleSection({ vm, section }: { vm: CoordinatorVm; section: "tasks" | "issues" }) {
+function CoordinatorWorkSection({ vm }: { vm: CoordinatorVm }) {
   return (
     <CoordinatorRoleData
-      section={section}
       roleViewLoading={vm.roleViewLoading}
       roleViewError={vm.roleViewError}
       roleView={vm.roleView}
-      registrationRole={vm.registrationRole && !vm.readOnly}
       taskForm={vm.taskForm}
       reassignment={vm.reassignment}
       taskActions={vm.taskActions}
@@ -93,7 +92,6 @@ function CoordinatorNowSection({ vm, event, onNavigate }: { vm: CoordinatorVm; e
       onAcknowledge={vm.acknowledge}
       onDecline={vm.decline}
       onWithdraw={vm.withdraw}
-      gamesEnabled={isEventModuleEnabled(event, "games")}
       onNavigate={onNavigate}
     />
   );
@@ -113,7 +111,7 @@ function CoordinatorCalendarSection({ vm, onOpen }: { vm: CoordinatorVm; onOpen:
 
 /** Views that stay usable on an archived event: reading the run sheet, messages and everything account-wide. */
 /** Views showing the open event's live data, which carry the "Updated … ago" line. */
-const LIVE_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "issues", "run-sheet", "games"];
+const LIVE_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "games"];
 
 const READ_ONLY_SAFE_VIEWS: CoordinatorViewId[] = ["run-sheet", "messages", "calendar", "notifications", "account", "assignments"];
 
@@ -128,7 +126,15 @@ const ACCOUNT_VIEWS: Partial<Record<CoordinatorViewId, (vm: CoordinatorVm, onOpe
 function coordinatorDescription(view: CoordinatorViewId, event: CoordinatorVm['event'], roleName: string) {
   if (view === 'messages') return 'Conversations PMCM has invited you to across your assigned events.';
   if (view === 'account') return 'Who you are, how you sign in, and how PMCM reaches you.';
-  return event ? `${event.eventName} · ${formatPortalDate(event.eventDate)} · ${roleName}` : 'Choose an assigned event to get started.';
+  if (!event) return 'Choose an assigned event to get started.';
+  // Now is titled with the event itself, so its line says when, where and as what.
+  if (view === 'shift') return [eventPhase(event.eventDate, prismCalendarDateKey(), event) === 'day' ? 'Today' : formatPortalDate(event.eventDate), event.venue, roleName].filter(Boolean).join(' · ');
+  return `${event.eventName} · ${formatPortalDate(event.eventDate)} · ${roleName}`;
+}
+
+/** Now leads with the event's name; every other page with its own. */
+function coordinatorTitle(view: CoordinatorViewId, event: CoordinatorVm['event']): string {
+  return view === 'shift' && event ? event.eventName : COORDINATOR_VIEW_LABELS[view];
 }
 
 /** Pages for the open event. Without one, the coordinator is asked to choose. */
@@ -142,26 +148,23 @@ function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }:
 }) {
   if (!vm.event) return <p role="status" className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">{vm.selectedEventId ? "That event is not available to this account. Choose an assigned event." : "Choose an assigned event to see your work."}</p>;
   switch (view) {
-    case "tasks": return <CoordinatorRoleSection vm={vm} section="tasks" />;
-    case "issues": return <CoordinatorRoleSection vm={vm} section="issues" />;
+    case "tasks": return <CoordinatorWorkSection vm={vm} />;
     case "run-sheet": return <CoordinatorTimelineCard roleView={vm.roleView} readOnly={vm.readOnly} onCheckAgain={() => void vm.refreshRoleView()} />;
     case "script": return <CoordinatorScriptPage eventId={vm.event.id} role={vm.assignment?.role} />;
     case "assignments": return (
       <CoordinatorAssignmentsPage
-        event={vm.event}
-        assignment={vm.assignment}
         assignments={vm.assignments}
         events={events}
         busy={vm.busy}
-        onAcknowledge={vm.acknowledge}
-        onDecline={vm.decline}
-        onWithdraw={vm.withdraw}
+        error={vm.assignmentError}
+        onAnswer={(target, decision, reason) => void vm.answerAssignment(target, decision, reason)}
+        onWithdraw={(target, reason) => void vm.withdrawAssignment(target, reason)}
         onOpenEvent={(eventId) => onOpenItem("shift", eventId)}
       />
     );
     case "registration": return <CoordinatorRegistrationSection vm={vm} />;
     case "games": return <EventGamesHostView key={vm.event.id} eventId={vm.event.id} role={session.role} eventStatus={vm.event.status} archived={vm.event.archived} actualEndedAt={vm.event.actualEndedAt} />;
-    default: return <CoordinatorNowSection vm={vm} event={vm.event} onNavigate={onNavigate} />;
+    default: return <div className="space-y-4"><CoordinatorTwoStepSuggestion /><CoordinatorNowSection vm={vm} event={vm.event} onNavigate={onNavigate} /></div>;
   }
 }
 
@@ -212,7 +215,7 @@ function useCoordinatorLocation(selectEvent: (eventId: string | null) => void) {
 /** The sidebar from a tablet up: every coordinator page, with open counts and unread badges. */
 function coordinatorSidebarItems(vm: CoordinatorVm, unreadMessages: number | undefined, unreadNotices: number | undefined) {
   const eventId = vm.event?.id;
-  const openIssues = vm.roleView?.urgentIssues.filter((issue) => issue.status !== "resolved").length;
+  const openWork = vm.roleView ? openIssueList(vm.roleView.urgentIssues).length + vm.roleView.tasks.filter(isOpenTask).length : undefined;
   const registration = vm.registrationRole && !vm.readOnly
     ? [{ id: "registration", icon: ClipboardCheck, label: COORDINATOR_VIEW_LABELS.registration, section: "Coordinator", href: viewHref("registration", eventId) }]
     : [];
@@ -221,8 +224,7 @@ function coordinatorSidebarItems(vm: CoordinatorVm, unreadMessages: number | und
     : [];
   return [
     { id: "shift", icon: Clock, label: COORDINATOR_VIEW_LABELS.shift, section: "Coordinator", href: viewHref("shift", eventId) },
-    { id: "tasks", icon: PRISM_NAV_ICONS.Tasks, label: COORDINATOR_VIEW_LABELS.tasks, section: "Coordinator", badge: optionalNavBadge(vm.roleView?.tasks.length), href: viewHref("tasks", eventId) },
-    { id: "issues", icon: BellRing, label: COORDINATOR_VIEW_LABELS.issues, section: "Coordinator", badge: optionalNavBadge(openIssues), href: viewHref("issues", eventId) },
+    { id: "tasks", icon: PRISM_NAV_ICONS.Tasks, label: COORDINATOR_VIEW_LABELS.tasks, section: "Coordinator", badge: optionalNavBadge(openWork), href: viewHref("tasks", eventId) },
     { id: "run-sheet", icon: PRISM_NAV_ICONS["Run sheet"], label: COORDINATOR_VIEW_LABELS["run-sheet"], section: "Coordinator", href: viewHref("run-sheet", eventId) },
     { id: "script", icon: ScrollText, label: COORDINATOR_VIEW_LABELS.script, section: "Coordinator", href: viewHref("script", eventId) },
     { id: "calendar", icon: CalendarDays, label: COORDINATOR_VIEW_LABELS.calendar, section: "Coordinator", href: viewHref("calendar", eventId) },
@@ -248,31 +250,25 @@ function useCoordinatorPanels(vm: CoordinatorVm, navigateTo: NavigateTo) {
     logging,
     setLogging,
     panels: {
-      onReportIssue: () => (canReport ? setReporting(true) : navigateTo("issues")),
+      onReportIssue: () => (canReport ? setReporting(true) : navigateTo("tasks")),
       onLogTask: () => (writable ? setLogging(true) : navigateTo("tasks")),
     } satisfies Panels,
     issueReported: () => {
       setReporting(false);
-      navigateTo("issues");
+      navigateTo("tasks");
     },
     viewIssues: () => {
       setReporting(false);
-      navigateTo("issues");
+      navigateTo("tasks");
     },
   };
 }
 
-/** Each live page's status: Tasks and Issues count their work and carry their action; Now and Run sheet only say when. */
+/** Each live page's status: Tasks & issues counts its work and carries Add a task; Now and Run sheet only say when. */
 function pageStatus(view: CoordinatorViewId, vm: CoordinatorVm, panels: Panels) {
-  if (!vm.roleView) return {};
-  if (view === "tasks") {
-    if (vm.taskForm.blockedReason) return { summary: tasksSummary(vm.roleView.tasks) };
-    return { summary: tasksSummary(vm.roleView.tasks), action: <Button type="button" size="sm" variant="outline" className="min-h-10" onClick={panels.onLogTask}><Plus className="size-4" aria-hidden />Log a task</Button> };
-  }
-  if (view === "issues") {
-    return { summary: issuesSummary(vm.roleView.urgentIssues, vm.roleView.guestAttendanceCount), action: <Button type="button" size="sm" variant="outline" className="hidden min-h-10 md:inline-flex" onClick={panels.onReportIssue}><Radio className="size-4" aria-hidden />Report an issue</Button> };
-  }
-  return {};
+  if (!vm.roleView || view !== "tasks") return {};
+  if (vm.taskForm.blockedReason) return { summary: workSummary(vm.roleView) };
+  return { summary: workSummary(vm.roleView), action: <Button type="button" size="sm" variant="outline" className="min-h-10" onClick={panels.onLogTask}><Plus className="size-4" aria-hidden />Add a task</Button> };
 }
 
 function PageNotices({ vm, view, panels, outsideNotice, onDismiss, live }: { vm: CoordinatorVm; view: CoordinatorViewId; panels: Panels; outsideNotice: boolean; onDismiss: () => void; live: boolean }) {
@@ -292,14 +288,24 @@ function PageNotices({ vm, view, panels, outsideNotice, onDismiss, live }: { vm:
   );
 }
 
-function CoordinatorPanels({ vm, panelState, compact }: { vm: CoordinatorVm; panelState: ReturnType<typeof useCoordinatorPanels>; compact: boolean }) {
-  const side = compact ? "bottom" : "right";
+/** Report an issue and Log a task: Forms that are bottom sheets on a phone and centered on a larger screen. */
+function CoordinatorPanels({ vm, panelState }: { vm: CoordinatorVm; panelState: ReturnType<typeof useCoordinatorPanels> }) {
   return (
     <>
-      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} side={side} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} onViewIssues={panelState.viewIssues} />
-      <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} side={side} onOpenChange={panelState.setLogging} />
+      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} onViewIssues={panelState.viewIssues} />
+      <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} onOpenChange={panelState.setLogging} />
     </>
   );
+}
+
+/**
+ * The view to show for the requested one. Registration without the registration role, or games for an event with the
+ * module switched off, falls back to Now.
+ */
+function resolveActiveView(requested: CoordinatorViewId, registrationOpen: boolean, event: CoordinatorVm["event"]): CoordinatorViewId {
+  if (requested === "registration" && !registrationOpen) return "shift";
+  if (requested === "games" && event && !isEventModuleEnabled(event, "games")) return "shift";
+  return requested;
 }
 
 export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
@@ -313,10 +319,8 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
   const unreadNotices = useEventUnreadNotices();
   const compact = useIsMobile();
   const location = useCoordinatorLocation(vm.selectEvent);
-  const registrationOpen = vm.registrationRole && !vm.readOnly;
-  // A games link for an event with the module switched off falls back to Now, as Registration does for other roles.
-  const gamesClosed = Boolean(vm.event && !isEventModuleEnabled(vm.event, "games"));
-  const activeView = (location.requestedView === "registration" && !registrationOpen) || (location.requestedView === "games" && gamesClosed) ? "shift" : location.requestedView;
+  const registrationOpen = Boolean(vm.registrationRole && !vm.readOnly);
+  const activeView = resolveActiveView(location.requestedView, registrationOpen, vm.event);
 
   function navigateTo(view: CoordinatorViewId, eventId = vm.event?.id) {
     location.setActiveView(view);
@@ -340,7 +344,8 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
       portal="event"
       productLabel="P.R.I.S.M"
       roleLabel="Coordinator Portal"
-      title={COORDINATOR_VIEW_LABELS[activeView]}
+      title={coordinatorTitle(activeView, vm.event)}
+      titleClassName={activeView === "shift" && vm.event ? "max-md:sr-only" : undefined}
       description={coordinatorDescription(activeView, vm.event, roleName)}
       activeItemId={activeView}
       breadcrumb={[COORDINATOR_VIEW_LABELS[activeView]]}
@@ -358,6 +363,7 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
       commandActions={buildCoordinatorCommandActions(
         { canMark: vm.attendanceForm.canMark, hasAssignment: vm.attendanceForm.hasAssignment, windowOpen: vm.attendanceForm.windowOpen },
         navigateTo,
+        panelState.panels.onReportIssue,
       )}
       commandGroups={buildCoordinatorRecordGroups({ tasks: vm.roleView?.tasks ?? [], issues: vm.roleView?.urgentIssues ?? [] }, navigateTo)}
       sidebarContext={eventSwitcher}
@@ -374,7 +380,7 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
             onOpenItem={openEventView}
           />
         </fieldset>
-        <CoordinatorPanels vm={vm} panelState={panelState} compact={compact} />
+        <CoordinatorPanels vm={vm} panelState={panelState} />
       </div>
     </PrismDashboardShell>
   );

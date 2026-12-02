@@ -1,29 +1,29 @@
-import type { PrismApprovalRequest, PrismDefenseReadiness, PrismEventDayStatusFeed, PrismGuestPrivacyClassification, PrismLiveOps, PrismPmcmEventWorkspace, PrismRegistrationPlatform } from "@prism/types";
-import { eventApi } from "@/lib/prism-api";
+import type { PrismApprovalRequest, PrismEventDayStatusFeed, PrismEventStageChecklist, PrismGuestPrivacyClassification, PrismLiveOps, PrismPmcmEventWorkspace, PrismRegistrationPlatform } from "@prism/types";
+import { eventApi, pmcmApi } from "@/lib/prism-api";
 
 type TimedCache<T> = { value: T; loadedAt: number };
 export type EventCommandData = {
   liveOps: PrismLiveOps | null;
   statusFeed: PrismEventDayStatusFeed | null;
-  defenseReadiness: PrismDefenseReadiness | null;
+  stageChecklist: PrismEventStageChecklist | null;
   registrationPlatform: PrismRegistrationPlatform | null;
   guestPrivacyClassification: PrismGuestPrivacyClassification | null;
 };
 
 /**
  * Event command data comes in parts, each fetched only by the screens that render it:
- * readiness (overview, home, tasks), live ops (live desk) and registration (registration and games).
+ * the stage checklist (overview), live ops (live desk) and registration (registration and games).
  */
-export type EventCommandPart = "readiness" | "liveOps" | "registration";
+export type EventCommandPart = "stage" | "liveOps" | "registration";
 
 const EMPTY_COMMAND_DATA: EventCommandData = {
-  liveOps: null, statusFeed: null, defenseReadiness: null, registrationPlatform: null, guestPrivacyClassification: null,
+  liveOps: null, statusFeed: null, stageChecklist: null, registrationPlatform: null, guestPrivacyClassification: null,
 };
 
 export type EventCommandDataErrors = {
   liveOps?: string;
   statusFeed?: string;
-  defenseReadiness?: string;
+  stageChecklist?: string;
   registrationPlatform?: string;
   guestPrivacyClassification?: string;
 };
@@ -55,10 +55,6 @@ export const eventWorkspaceRepository = {
     return eventApi.lifecycle.eventDayStatusFeed(eventId);
   },
 
-  loadDefenseReadiness(eventId: string): Promise<PrismDefenseReadiness> {
-    return eventApi.lifecycle.defenseReadiness(eventId);
-  },
-
   getCachedApprovalRequests() {
     return approvalRequestsCache;
   },
@@ -83,7 +79,7 @@ export const eventWorkspaceRepository = {
 
   /** Every cached part for the event, and when the oldest requested part was loaded (0 if one is missing). */
   getCachedEventCommandData(eventId: string, parts: readonly EventCommandPart[]): TimedCache<EventCommandData> | undefined {
-    const all: EventCommandPart[] = ["readiness", "liveOps", "registration"];
+    const all: EventCommandPart[] = ["stage", "liveOps", "registration"];
     const cachedParts = all.map((part) => eventCommandPartCache.get(partKey(eventId, part))).filter((entry) => entry !== undefined);
     if (cachedParts.length === 0) return undefined;
     const value = Object.assign({}, EMPTY_COMMAND_DATA, ...cachedParts.map((entry) => entry.value));
@@ -114,9 +110,9 @@ function settle<T>(errors: EventCommandDataErrors, label: keyof EventCommandData
 
 async function fetchPart(eventId: string, part: EventCommandPart): Promise<PartResult> {
   const errors: EventCommandDataErrors = {};
-  if (part === "readiness") {
-    const defenseReadiness = await settle(errors, "defenseReadiness", eventApi.lifecycle.defenseReadiness(eventId));
-    return { data: { defenseReadiness }, errors };
+  if (part === "stage") {
+    const stageChecklist = await settle(errors, "stageChecklist", pmcmApi.eventStage.checklist({ params: { eventId } }));
+    return { data: { stageChecklist }, errors };
   }
   if (part === "liveOps") {
     const [liveOps, statusFeed] = await Promise.all([

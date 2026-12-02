@@ -14,6 +14,7 @@ export const STORED_RECEIPT_EVIDENCE_READER = Symbol('STORED_RECEIPT_EVIDENCE_RE
 export const GUEST_FEEDBACK_MEDIA_STORE = Symbol('GUEST_FEEDBACK_MEDIA_STORE');
 export const STORED_COMMUNICATION_ATTACHMENT_READER = Symbol('STORED_COMMUNICATION_ATTACHMENT_READER');
 export const COMMUNICATION_ATTACHMENT_GATE = Symbol('COMMUNICATION_ATTACHMENT_GATE');
+export const QUOTE_REQUEST_FILE_STORE = Symbol('QUOTE_REQUEST_FILE_STORE');
 
 export type GuestFeedbackMediaReference = {
   id: string;
@@ -106,6 +107,21 @@ export interface StoredCommunicationAttachmentReader {
   findStoredCommunicationAttachments(input: { objectIds: string[]; context?: PrismTransactionContext }): Promise<Map<string, StoredCommunicationAttachmentRecord>>;
   /** Attachments that are stored and not deleted; any other object is absent. */
   describeCommunicationAttachments(objectIds: string[]): Promise<Map<string, StoredCommunicationAttachment>>;
+}
+
+/** UAT PRO-4: a file from an event's library that PMCM attached to a quote request. */
+export type QuoteRequestFile = { id: string; fileName: string; contentType: string; byteSize: number };
+
+/**
+ * Commercial owns quote requests and checks the supplier's link; storage owns the bytes. Only the event's library
+ * (PMCM's files and the client's documents) and files PMCM uploaded for suppliers can be attached, so a supplier never
+ * reaches another supplier's upload, a receipt or a conversation file.
+ */
+export interface QuoteRequestFileStore {
+  /** The given objects that are stored, attachable files of this event; any other id is absent. */
+  describeEventLibraryFiles(eventId: string, objectIds: string[]): Promise<Map<string, QuoteRequestFile>>;
+  /** One attachable file of this event with its bytes, or null once it was removed. */
+  readEventLibraryFile(eventId: string, objectId: string): Promise<{ file: QuoteRequestFile; bytes: Uint8Array } | null>;
 }
 
 /** What storage needs to know about a conversation to authorize a file in it. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismCoordinatorAssignment, PrismEvent } from "@prism/types";
-import { coordinatorAssignmentHistory } from "./coordinator-assignment-history";
+import { coordinatorAssignmentHistory, coordinatorAssignmentJourney } from "./coordinator-assignment-history";
 
 const assignment = (overrides: Partial<PrismCoordinatorAssignment>): PrismCoordinatorAssignment => ({
   id: "a", eventId: "e", coordinatorName: "Marco Santos", role: "General Coordinator", status: "acknowledged", doubleBookingWarning: false, ...overrides,
@@ -53,3 +53,19 @@ describe("coordinatorAssignmentHistory", () => {
     expect(past).toEqual([{ year: "Undated", rows: [expect.objectContaining({ eventName: "Event", outcome: "Attendance not recorded" })] }]);
   });
 });
+
+describe("coordinatorAssignmentJourney", () => {
+  const shape = (steps: ReturnType<typeof coordinatorAssignmentJourney>) => steps.map((step) => `${step.label}:${step.state}${step.note ? `(${step.note})` : ""}`);
+
+  it("waits on the coordinator to confirm, then counts down to the day, then to being marked on site", () => {
+    expect(shape(coordinatorAssignmentJourney(assignment({ status: "assigned", createdAt: "2026-11-02T03:00:00Z" }), "2027-01-11", TODAY))).toEqual([
+      "Assigned:done(Nov 2)", "Confirmed:current(Needs you)", "Event day:next(In 52 days)", "On site:next",
+    ]);
+    expect(shape(coordinatorAssignmentJourney(assignment({ acknowledgedAt: "2026-11-05T03:00:00Z" }), "2026-11-29", TODAY)).slice(1)).toEqual([
+      "Confirmed:done(Nov 5)", "Event day:current(In 9 days)", "On site:next",
+    ]);
+    expect(shape(coordinatorAssignmentJourney(assignment({}), TODAY, TODAY)).slice(2)).toEqual(["Event day:done(Today)", "On site:current"]);
+    expect(shape(coordinatorAssignmentJourney(assignment({ attendanceStatus: "present" }), TODAY, TODAY)).at(-1)).toBe("On site:done(Present)");
+  });
+});
+

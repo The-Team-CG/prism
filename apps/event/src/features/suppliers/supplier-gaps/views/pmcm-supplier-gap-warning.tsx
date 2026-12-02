@@ -15,7 +15,7 @@ export function PmcmSupplierGapWarning({ eventId, refreshKey }: { eventId: strin
       {vm.error ? <p className="mt-2 text-sm text-destructive">{vm.error}</p> : null}
       <ul className="mt-3 space-y-3">
         {vm.gaps.map((gap) => (
-          <li key={gap.categoryId} className="rounded-md border border-border bg-card p-3">
+          <li key={gap.categoryId} className="border-t border-border pt-3">
             <p className="text-sm font-semibold text-foreground">{gap.categoryName}</p>
             {gap.acknowledgement ? (
               <p className="mt-1 text-xs text-muted-foreground">Risk acknowledged by {gap.acknowledgement.acknowledgedBy} on {formatPortalDateTime(gap.acknowledgement.acknowledgedAt)}: {gap.acknowledgement.reason}</p>

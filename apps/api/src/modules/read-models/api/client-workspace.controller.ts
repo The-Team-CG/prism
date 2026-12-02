@@ -6,7 +6,7 @@ import type { PrismVerifiedEventActor } from '@prism/types';
 import { mapAuditLog } from '@prism/contexts/platform-ops';
 import { mapBillingEvent } from '../application/mappers/billing-read-model.mappers';
 import { mapNotificationLog } from '../application/mappers/pmcm-read-model.mappers';
-import { mapBriefingSummary, mapDocument, mapOnboardingFloorPlanDraft } from '@prism/contexts/event-lifecycle';
+import { mapBriefing, mapDocument, mapOnboardingFloorPlanDraft } from '@prism/contexts/event-lifecycle';
 import { createClientWorkspaceMappers } from '../application/mappers/event-read-model.mappers';
 import { EventReadModelsService } from '../application/services/event-read-models.service';
 
@@ -26,7 +26,8 @@ export class OpsClientController {
       createClientWorkspaceMappers({
         mapEvent: mapBillingEvent,
         mapDocument,
-        mapBriefing: mapBriefingSummary,
+        // The client reads its whole briefing back: the confirmed date and times, program and styling budget.
+        mapBriefing,
         mapBillingStatement,
         mapClientBillingDispute,
         mapPaymentMilestone,

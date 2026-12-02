@@ -180,7 +180,7 @@ function eventRows(event) {
     }, ['inquiry_id']),
     row('event_lifecycle.conforme_executions', {
       id: `conf_hist_${event.id}`, inquiry_id: `inq_hist_${event.id}`, event_id: `evt_hist_${event.id}`, template_version: 1,
-      template_content: CONFORME_TEXT, template_sha256: CONFORME_SHA, document_content: CONFORME_TEXT, document_sha256: CONFORME_SHA,
+      template_content: CONFORME_TEXT, template_sha256: CONFORME_SHA, document: { kind: 'text', text: CONFORME_TEXT }, document_content: CONFORME_TEXT, document_sha256: CONFORME_SHA,
       status: 'completed', completed_at: at(event.days - 143),
     }, ['inquiry_id', 'event_id']),
     row('event_lifecycle.conforme_signatures', {
@@ -220,7 +220,7 @@ function supplierRows(event) {
     const request = row('commercial.quote_requests', {
       id: requestId, event_id: `evt_hist_${event.id}`, supplier_id: supplier.id, category_id: supplier.category_id, supplier_name: supplier.name,
       category: supplier.category, message: `Quote request for ${event.name}.`, due_date: at(event.days - 100),
-      access_token: sql("replace(gen_random_uuid()::text, '-', '')"), status: settled ? 'selected' : 'open',
+      status: settled ? 'selected' : 'open',
       assignment_status: settled ? 'confirmed' : 'pending_confirmation', assignment_confirmed_at: settled ? at(event.days - 90) : null,
       readiness_status: settled ? 'confirmed' : 'not_requested', readiness_confirmed_at: settled ? at(event.days - 14) : null,
       event_day_status: past ? 'done_leaving' : 'not_started', event_day_status_at: past ? at(event.days, 23) : null, created_at: at(event.days - 110),
@@ -244,8 +244,8 @@ function proposalRows(event) {
     total,
     rows: [
       row('commercial.cost_estimates', { id: estimateId, event_id: `evt_hist_${event.id}`, budget_amount: event.budget, total_amount: total, status: 'ready', notes: 'Synthetic history estimate.', created_at: at(event.days - 95), updated_at: at(event.days - 95) }, ['event_id']),
-      ...lines.map(({ supplier, index, amount }) => row('commercial.cost_estimate_lines', { id: `cel_hist_${event.id}_${index}`, estimate_id: estimateId, category: supplier.category, description: `${supplier.name} quote`, quantity: 1, unit_amount: amount, total_amount: amount }, ['estimate_id'])),
-      row('commercial.cost_estimate_lines', { id: `cel_hist_${event.id}_fee`, estimate_id: estimateId, category: 'Management', description: 'PMCM event management fee', quantity: 1, unit_amount: fee, total_amount: fee }, ['estimate_id']),
+      ...lines.map(({ supplier, index, amount }) => row('commercial.cost_estimate_lines', { id: `cel_hist_${event.id}_${index}`, estimate_id: estimateId, category: supplier.category, description: `${supplier.category} package`, position: index, quantity: 1, unit_amount: amount, total_amount: amount }, ['estimate_id'])),
+      row('commercial.cost_estimate_lines', { id: `cel_hist_${event.id}_fee`, estimate_id: estimateId, position: lines.length, category: 'Management', description: 'PMCM event management fee', quantity: 1, unit_amount: fee, total_amount: fee }, ['estimate_id']),
       row('commercial.proposal_versions', { id: `proposal_hist_${event.id}`, event_id: `evt_hist_${event.id}`, cost_estimate_id: estimateId, version_number: 1, title: `${event.name} proposal`, summary: `Full event management for ${event.guestCount} guests at ${event.venue}.`, total_amount: total, status: 'issued', issued_at: at(event.days - 94), created_at: at(event.days - 94) }, ['event_id', 'cost_estimate_id']),
     ],
   };

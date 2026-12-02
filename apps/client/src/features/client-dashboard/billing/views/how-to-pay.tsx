@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Copy, Download, Landmark, QrCode } from "lucide-react";
 import type { PaymentMethod } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@prism/ui/components/dialog";
+import { DetailsPanel } from "@prism/ui/overlay";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@prism/ui/components/tabs";
 import { formatPeso } from "@prism/ui/payment-track";
 import { payToPanels, qrFileName, type PayToPanel } from "../model/how-to-pay";
@@ -116,7 +116,7 @@ function Nothing({ messagesHref }: { messagesHref: string }) {
 
 /**
  * Where to send the money, with everything the client needs to pay: the amount to send, the reference to write, and each
- * account PMCM has turned on with its own copy buttons and QR. A dialog, and a bottom sheet on a phone.
+ * account PMCM has turned on with its own copy buttons and QR, in a panel beside the bill.
  */
 export function HowToPay({ eventId, payTo, changedSinceIssued, statementNumber, amount, messagesHref }: {
   eventId: string;
@@ -127,25 +127,20 @@ export function HowToPay({ eventId, payTo, changedSinceIssued, statementNumber, 
   messagesHref: string;
 }) {
   const panels = payToPanels(payTo);
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline"><Landmark className="size-4" aria-hidden /> How to pay</Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] gap-4 overflow-y-auto max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>How to pay</DialogTitle>
-          <DialogDescription>Send the payment, then choose I&apos;ve paid and add a screenshot or PDF of the transfer.</DialogDescription>
-        </DialogHeader>
+    <>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Landmark className="size-4" aria-hidden /> How to pay</Button>
+      <DetailsPanel icon={Landmark} open={open} onOpenChange={setOpen} title="How to pay" description="Send it, then choose I've paid and add the receipt.">
         {changedSinceIssued && panels.length > 0 ? (
-          <p role="status" className="rounded-md border border-attention/40 bg-attention-soft px-3 py-2 text-sm text-attention">
+          <p role="status" className="border-t border-border pt-2 border-attention/40 bg-attention-soft text-sm text-attention">
             PMCM updated its payment details after this statement was issued. Use the details below, not an older copy.
           </p>
         ) : null}
         {amount > 0 ? <CopyRow label="Amount to send" value={formatPeso(amount)} copy={String(amount)} strong /> : null}
         {statementNumber ? <CopyRow label="Reference to write" value={statementNumber} /> : null}
         {panels.length > 0 ? <Methods eventId={eventId} panels={panels} /> : <Nothing messagesHref={messagesHref} />}
-      </DialogContent>
-    </Dialog>
+      </DetailsPanel>
+    </>
   );
 }

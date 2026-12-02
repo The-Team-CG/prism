@@ -1,5 +1,6 @@
 import type { ComplianceEvaluation, ComplianceEvaluationContext, ComplianceRuleDefinition } from './compliance-rule-registry';
-
+
+import { countNoun } from '@prism/kernel/shared';
 /**
  * FR-06 Layer 2: conditional rules that apply only to one event type. Inquiry event types are free text,
  * so each group matches on keywords. Six groups with three rules each give the eighteen event-type rules.
@@ -35,17 +36,17 @@ function supplierCheck(service: string, keywords: string[], confirmedOnly: boole
     const active = matching.filter((supplier) => statuses.includes(supplier.assignmentStatus.toLowerCase()));
     return active.length > 0
       ? ok(`${service}: ${active.map((supplier) => supplier.supplierName || supplier.id).join(', ')} (${active[0].assignmentStatus}).`)
-      : missing(`No ${confirmedOnly ? 'confirmed' : 'active'} ${service.toLowerCase()} supplier among ${context.suppliers.length} supplier request(s).`);
+      : missing(`No ${confirmedOnly ? 'confirmed' : 'active'} ${service.toLowerCase()} supplier among ${countNoun(context.suppliers.length, 'supplier request')}.`);
   };
 }
 
 const guestRoster: Check = (context) => context.guestRosterCount > 0
-  ? ok(`Guest roster has ${context.guestRosterCount} guest(s).`)
+  ? ok(`Guest roster has ${countNoun(context.guestRosterCount, 'guest')}.`)
   : missing('The guest roster is empty.');
 
 const program: Check = (context) => {
   const steps = context.briefings.reduce((count, briefing) => count + (Array.isArray(briefing.program) ? briefing.program.length : 0), 0);
-  return steps > 0 ? ok(`The briefing program has ${steps} item(s).`) : missing('The briefing has no program or run of show.');
+  return steps > 0 ? ok(`The briefing program has ${countNoun(steps, 'item')}.`) : missing('The briefing has no program or run of show.');
 };
 
 const venueType: Check = (context) => {
@@ -54,7 +55,7 @@ const venueType: Check = (context) => {
 };
 
 const coverageDefined: Check = (context) => context.coverageRequirements.length > 0
-  ? ok(`${context.coverageRequirements.length} coordinator coverage requirement(s) are set.`)
+  ? ok(`${countNoun(context.coverageRequirements.length, 'coordinator coverage requirement')} are set.`)
   : missing('No coordinator coverage requirement is set for crowd control.');
 
 const catering = supplierCheck('Catering', ['cater', 'food'], true);

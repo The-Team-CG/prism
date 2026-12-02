@@ -13,6 +13,9 @@
     "./account-page": "./src/account-page.tsx",
     "./account-sessions": "./src/account-sessions.tsx",
     "./account-two-step": "./src/account-two-step.tsx",
+    "./authenticator-setup": "./src/authenticator-setup.tsx",
+    "./overlay": "./src/overlay/index.ts",
+    "./two-step-suggestion": "./src/two-step-suggestion.tsx",
     "./account-email": "./src/account-email.tsx",
     "./confirm-email": "./src/confirm-email.tsx",
     "./authenticator-code-input": "./src/authenticator-code-input.tsx",
@@ -29,6 +32,7 @@
     "./notification-preferences": "./src/notification-preferences.tsx",
     "./notifications": "./src/notifications/index.ts",
     "./event-cards": "./src/event-cards/index.ts",
+    "./event-page": "./src/event-page/index.tsx",
     "./event-games": "./src/event-games/index.ts",
     "./public-blocks": "./src/public-blocks.tsx",
     "./format-date": "./src/format-date.ts",
@@ -39,7 +43,10 @@
     "./payment-track": "./src/payment-track.tsx",
     "./nav-badge": "./src/nav-badge.ts",
     "./nav-icons": "./src/nav-icons.ts",
-    "./components/*": "./src/components/ui/*.tsx"
+    "./components/*": "./src/components/ui/*.tsx",
+    "./proposal-document": "./src/proposal-document.tsx",
+    "./conforme-document": "./src/conforme-document.tsx",
+    "./signature": "./src/signature.tsx"
   },
   "scripts": {
     "typecheck": "node ../../scripts/typescript.mjs -p tsconfig.json --noEmit",

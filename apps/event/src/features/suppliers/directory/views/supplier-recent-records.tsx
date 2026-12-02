@@ -59,7 +59,7 @@ export function SupplierRecentRecords({
             </div>
             <p role="img" aria-label={chartDescription} className="mt-1 text-2xs leading-tight text-muted-foreground">{chartDescription}</p>
           </div>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2">
             {[
               { label: "Total records", value: records.counts.total, Icon: Activity },
               { label: "Reviews", value: records.counts.reviews, Icon: Star },

@@ -2,16 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import type { PrismGamePublicState } from "@prism/types";
-import { Star } from "lucide-react";
 import { PrismGuestShell } from "@prism/ui";
-import { useGuestTabs } from "@/features/guest-shared/guest-tabs";
+import { useGuestGamesHref, useGuestTabs } from "@/features/guest-shared/guest-tabs";
 import { GameIdentityHelp } from "../../lobby/views/event-game-lobby-view";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
 import { guestGamePhase, isScoredGame, showsStandings, waitsOnRoom, type GuestGamePhase } from "../model/guest-game-phase";
 import { useServerRoundCountdown } from "../model/server-round-countdown";
+import { useRoundTimeShare } from "../model/round-time-share";
 import { useEventGamePlayViewModel } from "../view-models/use-event-game-play-view-model";
 import { ActiveGameControls } from "./game-controls";
+import { GamePlayFrame } from "./game-play-frame";
 import { FinishedPanel, ownStanding, PhaseStatus, RevealBanner, StandingsPanel, WaitingPanel } from "./game-phase-panels";
 import { useRankMovement } from "./use-rank-movement";
 
@@ -20,9 +21,11 @@ type PlayViewModel = ReturnType<typeof useEventGamePlayViewModel>;
 export function EventGamePlayView({ sessionId }: { sessionId: string }) {
   const vm = useEventGamePlayViewModel(sessionId);
   const tabs = useGuestTabs("games");
+  const closeHref = useGuestGamesHref();
   const gameState = vm.state;
   const deadlineAt = gameState?.currentRound?.deadlineAt;
   const secondsRemaining = useServerRoundCountdown(deadlineAt, gameState?.serverTime, gameState?.status === "paused");
+  const timeShare = useRoundTimeShare(gameState?.currentRound?.key, secondsRemaining);
   const expiryRefreshKey = useRef<string | null>(null);
 
   useEffect(() => {
@@ -33,16 +36,30 @@ export function EventGamePlayView({ sessionId }: { sessionId: string }) {
     void vm.refresh();
   }, [deadlineAt, gameState, secondsRemaining, vm.refresh]);
 
-  // The game refreshes itself, so the header carries no Refresh or Leave buttons; forgetting the game is under the help.
+  // A game with no state yet that cannot be opened stays in the pass, with a way forward.
+  if (!gameState) {
+    return (
+      <PrismGuestShell eventName="Event game" tabs={tabs} layout="column" lead={<span />}>
+        <SessionAvailability vm={vm} />
+      </PrismGuestShell>
+    );
+  }
+  // The game refreshes itself, so the frame carries no Refresh; forgetting the game is under the help.
   return (
-    <PrismGuestShell
-      eventName={gameState?.game.title ?? "Event game"}
-      tabs={tabs}
-      layout={gameState && !vm.error ? "split" : "column"}
-      lead={gameState && !vm.error ? <GameSessionLead state={gameState} secondsRemaining={secondsRemaining} /> : <span />}
+    <GamePlayFrame
+      title={gameState.game.title}
+      detail={progressLabel(gameState)}
+      rounds={gameState.currentRound && gameState.game.kind !== "bingo" ? { number: gameState.currentRound.number, total: gameState.currentRound.total } : null}
+      score={isScoredGame(gameState.game.kind) ? gameState.participant.score ?? 0 : null}
+      closeHref={closeHref}
+      secondsRemaining={showsCountdown(gameState, secondsRemaining) ? secondsRemaining : null}
+      timeShare={timeShare}
+      paused={gameState.status === "paused"}
     >
-      <SessionAvailability vm={vm} secondsRemaining={secondsRemaining} />
-    </PrismGuestShell>
+      {vm.error ? <p role="alert" className="rounded-2xl bg-danger/20 px-4 py-3 text-sm font-semibold text-white">{vm.error}</p> : null}
+      <GamePrompt state={gameState} />
+      <GameSessionContent vm={vm} state={gameState} secondsRemaining={secondsRemaining} moreGamesHref={closeHref} />
+    </GamePlayFrame>
   );
 }
 
@@ -55,70 +72,24 @@ function progressLabel(state: PrismGamePublicState): string | null {
   return `${noun} ${round.number} of ${round.total}`;
 }
 
-/** The game's name, then one line with progress, the clock and the score: everything else gives the prompt room. */
-function GameSessionLead({ state, secondsRemaining }: { state: PrismGamePublicState; secondsRemaining: number | null }) {
-  const progress = progressLabel(state);
-  return (
-    <div className="grid gap-2 pt-1">
-      <h1 id="event-game-title" className="font-heading text-2xl font-semibold leading-tight text-foreground">{state.game.title}</h1>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        {progress ? <p className="font-semibold">{progress}</p> : null}
-        <span className="ml-auto flex items-center gap-2">
-          {isScoredGame(state.game.kind) ? <ScoreChip score={state.participant.score} /> : null}
-          {showsCountdown(state, secondsRemaining) ? <RoundCountdown state={state} secondsRemaining={secondsRemaining ?? 0} /> : null}
-        </span>
-      </div>
-      <GamePrompt state={state} />
-    </div>
-  );
-}
-
-/** The clock matters while the room can answer; once the round's results window opens it would only read 00:00. */
+/** The clock matters while the room can answer; once the round's results window opens it would only read 0:00. */
 function showsCountdown(state: PrismGamePublicState, secondsRemaining: number | null): boolean {
   if (secondsRemaining === null || state.currentRound?.resultsOpen) return false;
   return state.status === "live" || state.status === "paused";
 }
 
-function ScoreChip({ score }: { score: number | null }) {
-  return (
-    <p className="inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 font-semibold text-foreground ring-1 ring-border">
-      <Star className="size-3.5 fill-[#f2b134] text-[#f2b134]" aria-hidden="true" />
-      <span className="sr-only">Score</span>
-      <span className="tabular-nums">{score ?? 0}</span>
-    </p>
-  );
-}
-
-/** What the prompt card says when there is no question: before the start, between rounds, or after the end. */
-function fallbackPrompt(status: PrismGamePublicState["status"]): string {
-  if (status === "lobby" || status === "scheduled") return "The host will start this game soon.";
-  if (status === "completed" || status === "cancelled") return "Thanks for playing!";
-  return "The next prompt is not available yet.";
-}
-
+/** The question or word, large on the ink; nothing before the game starts or after it ends, where the panels speak. */
 function GamePrompt({ state }: { state: PrismGamePublicState }) {
-  const prompt = state.currentPrompt ?? fallbackPrompt(state.status);
-  const short = Boolean(state.currentPrompt && state.currentPrompt.length <= 16);
+  if (!state.currentPrompt || state.status === "lobby" || state.status === "scheduled" || state.status === "completed" || state.status === "cancelled") return null;
+  // Word Scramble lays its letters out as tiles to tap, so the prompt says what to do instead of repeating them.
+  if (state.game.kind === "word-scramble" && state.currentPrompt.replace(/[^\p{L}\p{N}]/gu, "").length <= 14 && !state.participant.roundOutcome) {
+    return <section aria-label="Current prompt" className="pt-4 text-center"><p className="font-heading text-2xl font-semibold tracking-tight text-white/90">Unscramble the word</p></section>;
+  }
+  const short = state.currentPrompt.length <= 16;
   return (
-    <article className="relative mt-1 overflow-hidden rounded-3xl bg-[var(--prism-ink)] px-5 py-8 text-center text-white shadow-md lg:py-14">
-      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-[var(--prism-magenta)] opacity-40 blur-2xl" />
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -left-10 size-40 rounded-full bg-[var(--prism-orange)] opacity-30 blur-2xl" />
-      <h2 className="sr-only">Current prompt</h2>
-      <p className={`relative break-words font-heading font-bold leading-tight ${short ? "text-4xl tracking-[0.12em] lg:text-5xl" : "text-2xl lg:text-3xl"}`}>{prompt}</p>
-    </article>
-  );
-}
-
-function RoundCountdown({ state, secondsRemaining }: { state: PrismGamePublicState; secondsRemaining: number }) {
-  const minutes = Math.floor(secondsRemaining / 60).toString().padStart(2, "0");
-  const seconds = (secondsRemaining % 60).toString().padStart(2, "0");
-  const display = `${minutes}:${seconds}`;
-  const urgent = secondsRemaining > 0 && secondsRemaining <= 10;
-  return (
-    <p className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${urgent ? "animate-pulse bg-destructive text-white" : "bg-card text-foreground ring-1 ring-border"}`}>
-      {state.status === "paused" ? <span className="font-normal text-muted-foreground">Paused</span> : null}
-      <time aria-label={`Time remaining: ${display}`} className="font-mono tabular-nums">{display}</time>
-    </p>
+    <section aria-label="Current prompt" className="py-2 text-center">
+      <p className={`break-words font-heading font-semibold leading-tight tracking-tight ${short ? "text-4xl tracking-[0.12em] sm:text-6xl" : "text-[26px] sm:text-[40px]"}`}>{state.currentPrompt}</p>
+    </section>
   );
 }
 
@@ -147,16 +118,8 @@ function SessionUnavailable({ message }: { message: string | null }) {
   );
 }
 
-function SessionAvailability({ vm, secondsRemaining }: { vm: PlayViewModel; secondsRemaining: number | null }) {
-  // A failed refresh or action keeps the last good game on screen; only a game with no state yet is replaced by the error.
-  if (vm.state) {
-    return (
-      <>
-        {vm.error ? <p role="alert" className="mb-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{vm.error}</p> : null}
-        <GameSessionContent vm={vm} state={vm.state} secondsRemaining={secondsRemaining} />
-      </>
-    );
-  }
+/** Before a game has state: opening it, or why it cannot be opened from this device. */
+function SessionAvailability({ vm }: { vm: PlayViewModel }) {
   if (vm.error) return <SessionUnavailable message={vm.error} />;
   if (vm.status === "loading") {
     return <p role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Opening your game…</p>;
@@ -176,14 +139,14 @@ function showsPhaseStatus(state: PrismGamePublicState, phase: GuestGamePhase): b
 }
 
 /** One screen per moment of the round: get ready, answer, wait, see how you did, then the standings. */
-function GameSessionContent({ vm, state, secondsRemaining }: { vm: PlayViewModel; state: PrismGamePublicState; secondsRemaining: number | null }) {
+function GameSessionContent({ vm, state, secondsRemaining, moreGamesHref }: { vm: PlayViewModel; state: PrismGamePublicState; secondsRemaining: number | null; moreGamesHref: string }) {
   const phase = guestGamePhase(state, secondsRemaining);
   const rank = ownStanding(state)?.rank ?? null;
   const movement = useRankMovement(state.currentRound?.key, rank);
   return (
-    <section aria-labelledby="event-game-title" className="grid gap-4">
+    <section aria-labelledby="event-game-title" className="grid gap-4 [&>details]:justify-self-center">
       {phase === "waiting" ? <WaitingPanel alias={vm.participantAlias} /> : null}
-      {phase === "finished" ? <FinishedPanel state={state} scored={isScoredGame(state.game.kind)} /> : null}
+      {phase === "finished" ? <FinishedPanel state={state} scored={isScoredGame(state.game.kind)} moreGamesHref={moreGamesHref} /> : null}
       {phase === "reveal" ? <RevealBanner state={state} standing={{ rank, movement }} /> : null}
       {showsControls(phase) ? (
         <ActiveGameControls
@@ -197,8 +160,8 @@ function GameSessionContent({ vm, state, secondsRemaining }: { vm: PlayViewModel
         />
       ) : null}
       {showsPhaseStatus(state, phase) ? <PhaseStatus phase={phase} paused={state.status === "paused"} scored={isScoredGame(state.game.kind)} /> : null}
-      {showsStandings(state, phase) ? <StandingsPanel state={state} title={phase === "finished" ? "Final standings" : "Standings"} /> : null}
-      <GameIdentityHelp alias={vm.participantAlias} onLeave={vm.exitGames} />
+      {showsStandings(state, phase) ? <StandingsPanel state={state} title={phase === "finished" ? "Where everyone finished" : "Standings"} /> : null}
+      <GameIdentityHelp alias={vm.participantAlias} onLeave={vm.exitGames} onInk />
     </section>
   );
 }

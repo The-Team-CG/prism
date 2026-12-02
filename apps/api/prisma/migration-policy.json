@@ -761,5 +761,13 @@
       "schema": "platform_ops",
       "note": "Storage metadata, audit, notification, security, and AI governance records."
     }
+  },
+  "schemaMoveMigrations": {
+    "20261203095700_commercial_proposal_approved_option": {
+      "owner": "commercial",
+      "coordinatedDomains": ["event-lifecycle"],
+      "moves": [],
+      "note": "Reads the client's proposal decision from event_lifecycle.events to backfill approved_option; moves no tables."
+    }
   }
 }

@@ -1,4 +1,5 @@
 import type {
+  ConformeApproverInput,
   CreateAdditionalBillingInput,
   CreateBillingDisputeInput,
   RequestBillingCorrectionInput,
@@ -6,7 +7,8 @@ import type {
   ResolveBillingDisputeInput,
   WaiveAdditionalBillingInput,
 } from "@prism/types";
-import { eventApi } from "@/lib/prism-api";
+import { resolvePrismApiBaseUrl } from "@prism/api-client";
+import { eventApi, pmcmApi } from "@/lib/prism-api";
 
 export const billingAdjustmentRepository = {
   loadBilling: () => eventApi.billing.list(),
@@ -19,6 +21,11 @@ export const billingAdjustmentRepository = {
   createAdditionalBilling: (eventId: string, input: CreateAdditionalBillingInput) => eventApi.commercial.createAdditionalBilling(eventId, input),
   waiveAdditionalBilling: (eventId: string, additionalBillingId: string, input: WaiveAdditionalBillingInput) =>
     eventApi.commercial.waiveAdditionalBilling(eventId, additionalBillingId, input),
+  postEventAddendumPdfUrl: (eventId: string, addendumId: string) =>
+    `${resolvePrismApiBaseUrl()}/events/${encodeURIComponent(eventId)}/post-event-addenda/${encodeURIComponent(addendumId)}/pdf`,
+  postEventAddenda: async (eventId: string) => (await pmcmApi.postEventAddenda.list({ params: { eventId } })).addenda,
+  /** UAT CON-4: PMCM signs the open charges and waivers as one post-event addendum and sends it to the client. */
+  sendPostEventAddendum: (eventId: string, approver: ConformeApproverInput) => pmcmApi.postEventAddenda.prepare({ params: { eventId }, body: { approver } }),
 };
 
 export type BillingAdjustmentWriter = typeof billingAdjustmentRepository;

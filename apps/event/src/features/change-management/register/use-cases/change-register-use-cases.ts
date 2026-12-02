@@ -1,14 +1,14 @@
 import {
   decideFreezeExceptionSchema,
-  signAddendumConformeExecutionSchema,
+  conformeApproverSchema,
   withdrawAddendumSchema,
   issueAddendumSchema,
   recordEventDecisionSchema,
   freezeEventSchema,
   requestFreezeExceptionSchema,
+  type ConformeApproverInput,
   type DecideFreezeExceptionInput,
   type FreezeEventInput,
-  type PrismAddendum,
   type RequestFreezeExceptionInput,
   type WithdrawAddendumInput,
   type PrismSupplierQuote,
@@ -21,28 +21,16 @@ function parseOrThrow<T>(result: { success: true; data: T } | { success: false; 
   return result.data;
 }
 
-/** PMCM issues a pending addendum; it changes billing and supplier amounts only once countersigned. */
+/** PMCM issues a pending addendum; it changes billing and supplier amounts only once the client signs it. */
 export function issueAddendumUseCase(eventId: string, draft: IssueAddendumDraft, bookedQuotes: readonly PrismSupplierQuote[], options: { frozen: boolean }) {
   const problem = issueAddendumProblems(draft, bookedQuotes, options.frozen)[0];
   if (problem) throw new Error(problem);
   return changeRegisterRepository.issueAddendum(eventId, parseOrThrow(issueAddendumSchema.safeParse(issueAddendumBody(draft, bookedQuotes))));
 }
 
-export function requestAddendumConformeUseCase(eventId: string, addendumId: string) {
-  return changeRegisterRepository.requestAddendumConforme(eventId, addendumId);
-}
-
-/** PMCM countersigns the exact version shown in the register; the server refuses it until the client has acknowledged. */
-export function countersignAddendumConformeUseCase(eventId: string, addendum: PrismAddendum) {
-  const execution = addendum.conforme;
-  if (!execution) throw new Error("Request the addendum conforme before countersigning it.");
-  const input = parseOrThrow(signAddendumConformeExecutionSchema.safeParse({
-    executionId: execution.id,
-    versionNumber: addendum.versionNumber,
-    documentSha256: execution.documentSha256,
-    consentAccepted: true,
-  }));
-  return changeRegisterRepository.countersignAddendumConforme(eventId, addendum.id, input);
+/** UAT CON-3: PMCM signs the addendum in the conforme's format and sends it; the client's signature completes it. */
+export function sendAddendumUseCase(eventId: string, addendumId: string, approver: ConformeApproverInput) {
+  return changeRegisterRepository.sendAddendum(eventId, addendumId, parseOrThrow(conformeApproverSchema.safeParse(approver)));
 }
 
 /** PMCM closes a pending addendum with a reason. The server refuses it once the addendum is effective. */

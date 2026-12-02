@@ -6,7 +6,7 @@ import type { AddSupplierQuoteInput } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { FormDialog } from "@prism/ui/overlay";
 import { Textarea } from "@prism/ui/components/textarea";
 import { formatPortalDate } from "@prism/ui/format-date";
 import type { SupplierQuoteRequestRow, SupplierQuoteRow } from "@/features/pmcm-kit";
@@ -66,37 +66,35 @@ function LogQuoteSheet({ request, busy, onClose, onLogQuote }: { request: Suppli
     }
   }
   return (
-    <Sheet open={Boolean(request)} onOpenChange={(open) => { if (!open) close(); }}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Log a quote</SheetTitle>
-          <SheetDescription>{request ? `${request.supplierName} · ${request.category}` : ""}</SheetDescription>
-        </SheetHeader>
-        <form aria-label={request ? `Quote from ${request.supplierName}` : "Log a quote"} className="grid min-w-0 content-start gap-4 px-4 pb-6" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <Field>
-            <FieldLabel htmlFor="logged-quote-amount">Amount (PHP)</FieldLabel>
-            <Input id="logged-quote-amount" inputMode="numeric" value={draft.amount} onChange={(event) => set("amount", event.target.value)} placeholder="45,000" />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="logged-quote-inclusions">Inclusions, one per line</FieldLabel>
-            <Textarea id="logged-quote-inclusions" rows={3} value={draft.inclusions} onChange={(event) => set("inclusions", event.target.value)} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="logged-quote-terms">Payment terms</FieldLabel>
-            <Input id="logged-quote-terms" value={draft.paymentTerms} onChange={(event) => set("paymentTerms", event.target.value)} placeholder="50% down payment" />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="logged-quote-notes">How it arrived (optional)</FieldLabel>
-            <Input id="logged-quote-notes" value={draft.notes} onChange={(event) => set("notes", event.target.value)} placeholder="Emailed by the supplier on Nov 20" />
-            <FieldDescription>Kept with the quote so the comparison shows where it came from.</FieldDescription>
-          </Field>
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy || !draft.amount.trim()}>Save quote</Button>
-            <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
-          </div>
-        </form>
-      </SheetContent>
-    </Sheet>
+    <FormDialog icon={PhoneIncoming}
+      open={Boolean(request)}
+      onOpenChange={(open) => { if (!open) close(); }}
+      title="Log a quote"
+      description={request ? `${request.supplierName} · ${request.category}` : undefined}
+      submitLabel="Save quote"
+      busy={busy}
+      canSubmit={Boolean(draft.amount.trim())}
+      error={error}
+      dirty={Boolean(draft.amount.trim() || draft.inclusions.trim())}
+      onSubmit={(event) => { event.preventDefault(); void save(); }}
+    >
+      <Field>
+        <FieldLabel htmlFor="logged-quote-amount">Amount (PHP)</FieldLabel>
+        <Input id="logged-quote-amount" inputMode="numeric" value={draft.amount} onChange={(event) => set("amount", event.target.value)} placeholder="45,000" />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="logged-quote-inclusions">Inclusions, one per line</FieldLabel>
+        <Textarea id="logged-quote-inclusions" rows={3} value={draft.inclusions} onChange={(event) => set("inclusions", event.target.value)} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="logged-quote-terms">Payment terms</FieldLabel>
+        <Input id="logged-quote-terms" value={draft.paymentTerms} onChange={(event) => set("paymentTerms", event.target.value)} placeholder="50% down payment" />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="logged-quote-notes">How it arrived (optional)</FieldLabel>
+        <Input id="logged-quote-notes" value={draft.notes} onChange={(event) => set("notes", event.target.value)} placeholder="Emailed by the supplier on Nov 20" />
+        <FieldDescription>Kept with the quote so the comparison shows where it came from.</FieldDescription>
+      </Field>
+    </FormDialog>
   );
 }

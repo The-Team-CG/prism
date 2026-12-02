@@ -4,14 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PrismBillingCorrection, PrismUrgentIssue } from "@prism/types";
 import { BillingAdjustmentsPanel } from "./billing-adjustments-panel";
 
-const { loadBilling, resolveCorrection, readStoredEventSession } = vi.hoisted(() => ({
+const { loadBilling, resolveCorrection, postEventAddenda, readStoredEventSession } = vi.hoisted(() => ({
   loadBilling: vi.fn(),
   resolveCorrection: vi.fn(),
+  postEventAddenda: vi.fn(async () => []),
   readStoredEventSession: vi.fn(),
 }));
 vi.mock("@/app/lib/session", () => ({ readStoredEventSession }));
 vi.mock("../data/billing-adjustment-repository", () => ({
-  billingAdjustmentRepository: { loadBilling, resolveCorrection },
+  billingAdjustmentRepository: { loadBilling, resolveCorrection, postEventAddenda },
 }));
 
 afterEach(() => {
@@ -88,7 +89,7 @@ describe("BillingAdjustmentsPanel correction approval", () => {
 });
 
 describe("BillingAdjustmentsPanel creation flows", () => {
-  it("keeps each creation form closed until its button opens it, and links additional billing to the event's urgent issues", async () => {
+  it("keeps each creation form closed until its button opens it, and links a post-event charge to the event's urgent issues", async () => {
     readStoredEventSession.mockReturnValue({ id: "usr_pmcm", name: "Ms. Mys" });
     loadBilling.mockResolvedValue({ billingCorrections: [], billingDisputes: [], additionalBillings: [] });
     render(
@@ -101,11 +102,13 @@ describe("BillingAdjustmentsPanel creation flows", () => {
       />,
     );
 
-    expect(screen.queryByLabelText("Linked urgent issue")).toBeNull();
-    fireEvent.click(buttonFor("Issue additional billing"));
+    expect(screen.queryByLabelText("Urgent issue behind it")).toBeNull();
+    // Nothing is open yet, so there is no addendum to send.
+    expect(screen.queryByRole("button", { name: /Sign and send addendum/ })).toBeNull();
+    fireEvent.click(buttonFor("Add a charge"));
 
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Linked urgent issue" }), { key: "Enter" });
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["No linked issue", "Walk-in queue"]);
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Urgent issue behind it" }), { key: "Enter" });
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["None", "Walk-in queue"]);
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
     expect(buttonFor("Close form").getAttribute("aria-expanded")).toBe("true");
   });

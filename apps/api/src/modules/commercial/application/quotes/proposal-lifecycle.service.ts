@@ -5,7 +5,7 @@ import { AUDIT_WRITER, EventAccessPolicyService, type AuditWriter, type Resolved
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { DOCUMENT_VAULT, PROPOSAL_REVIEW_OWNER, type DocumentVault, type ProposalReviewOwner } from '@prism/contexts/event-lifecycle';
 import { OPERATIONS_EVENT_REFERENCE_READER, type OperationsEventReferenceReader } from '@prism/contexts/event-lifecycle/operations-reference';
-import { isClientPortalOpen, proposalPackageLimit, type CreateCostEstimateInput, type IssueProposalVersionInput, type PrismCostEstimate, type PrismEstimateLineSource, type PrismEventProposalResponse, type PrismPreviousCostEstimate, type PrismProposalVersion, type PrismVerifiedEventActor } from '@prism/types';
+import { isClientPortalOpen, proposalPackage, proposalPackageLimit, type PrismProposalDraftSource, type PrismProposalPackage, type CreateCostEstimateInput, type IssueProposalVersionInput, type PrismCostEstimate, type PrismEstimateLineSource, type PrismEventProposalResponse, type PrismPreviousCostEstimate, type PrismProposalVersion, type PrismVerifiedEventActor } from '@prism/types';
 import { StorageObjectService } from '@prism/contexts/platform-ops';
 import { createHash, randomUUID } from 'node:crypto';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
@@ -47,20 +47,22 @@ export class ProposalLifecycleService {
       const totalAmount = input.lines.reduce((sum, line) => sum + Math.round(line.quantity * line.unitAmount), 0);
       const estimate = await tx.opsCostEstimate.create({ data: {
         id: `ce_${randomUUID()}`, eventId, budgetAmount: input.budgetAmount, totalAmount, notes: input.notes,
-        lines: { create: input.lines.map((line) => ({ id: `cel_${randomUUID()}`, category: line.category, description: line.description, quantity: line.quantity, unitAmount: line.unitAmount, totalAmount: Math.round(line.quantity * line.unitAmount), sourceLineId: line.sourceLineId ?? null })) },
+        lines: { create: input.lines.map((line, position) => ({ id: `cel_${randomUUID()}`, position, category: line.category, description: line.description, quantity: line.quantity, unitAmount: line.unitAmount, totalAmount: Math.round(line.quantity * line.unitAmount), sourceLineId: line.sourceLineId ?? null })) },
       }, include: { lines: true } });
       await writeAudit(this.audit, eventId, actor.email ?? actor.name, 'Created cost estimate', { actorRole: actor.role, actionType: 'create', category: 'billing', affectedType: 'cost_estimate', affectedId: estimate.id, metadata: { budgetAmount: input.budgetAmount, totalAmount, alignment: totalAmount <= input.budgetAmount ? 'within_budget' : 'over_budget', reusedEstimateId: input.reuseEstimateId ?? null } }, { prisma: tx, correlationId: estimate.id, actorId: actor.id });
       return this.mapEstimate(estimate);
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** The latest issued proposal as the client sees it. PMCM reads the same summary; neither sees superseded versions here. */
-  /** FR-19: the event's selected supplier quotes as estimate lines, one per supplier. */
+  /**
+   * FR-19: the event's selected supplier quotes as estimate lines, one per supplier. The line is named for the category,
+   * not the supplier, because the client reads estimate lines in the proposal; PMCM adjusts the price and wording.
+   */
   async selectedQuoteLines(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEstimateLineSource[]> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'cost estimate sources', eventId);
     // QUERY_AUDIT_ALLOW_UNBOUNDED: one event's selected quotes, at most one per requested category and supplier.
     const quotes = await this.prisma.opsSupplierQuote.findMany({ where: { eventId, status: 'selected' }, orderBy: [{ category: 'asc' }, { supplierName: 'asc' }], select: { category: true, supplierName: true, amount: true } });
-    return quotes.map((quote) => ({ category: quote.category, description: `${quote.supplierName} quote`, quantity: 1, unitAmount: quote.amount }));
+    return quotes.map((quote) => ({ category: quote.category, description: `${quote.category} package`, quantity: 1, unitAmount: quote.amount }));
   }
 
   /** FR-19: up to three latest estimates from the same client's other events, by contact email. */
@@ -94,6 +96,36 @@ export class ProposalLifecycleService {
     return results;
   }
 
+  /** UAT 4.7: what each package of a version includes, grouped by category; Option A, then Option B when offered. */
+  private async proposalPackages(costEstimateId: string, alternativeCostEstimateId: string | null, db: Pick<Prisma.TransactionClient, 'opsCostEstimateLine'> = this.prisma): Promise<PrismProposalPackage[]> {
+    const ids = [costEstimateId, ...(alternativeCostEstimateId ? [alternativeCostEstimateId] : [])];
+    // QUERY_AUDIT_ALLOW_UNBOUNDED: the lines of at most two estimates of one proposal version.
+    const lines = await db.opsCostEstimateLine.findMany({ where: { estimateId: { in: ids } }, orderBy: [{ position: 'asc' }, { id: 'asc' }], select: { estimateId: true, category: true, description: true, quantity: true, totalAmount: true } });
+    return ids.map((id) => proposalPackage(lines.filter((line) => line.estimateId === id).map((line) => ({ ...line, quantity: Number(line.quantity) }))));
+  }
+
+  /** UAT 4.6: the latest issued version's estimate and wording, so PMCM's next version starts from it. */
+  async proposalDraftSource(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismProposalDraftSource | null> {
+    await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'proposal draft', eventId);
+    const version = await this.prisma.opsProposalVersion.findFirst({ where: { eventId, status: 'issued' }, orderBy: { versionNumber: 'desc' }, include: { costEstimate: { include: { lines: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } } } } });
+    if (!version) return null;
+    const toDraftLine = (line: { category: string; description: string; quantity: Prisma.Decimal; unitAmount: number }) => ({ category: line.category, description: line.description, quantity: Number(line.quantity), unitAmount: line.unitAmount });
+    const alternative = version.alternativeCostEstimateId
+      ? await this.prisma.opsCostEstimate.findFirst({ where: { id: version.alternativeCostEstimateId, eventId }, include: { lines: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } } })
+      : null;
+    const optionB = alternative ? { costEstimateId: alternative.id, totalAmount: alternative.totalAmount, lines: alternative.lines.map(toDraftLine) } : null;
+    return {
+      versionNumber: version.versionNumber,
+      title: version.title,
+      summary: version.summary,
+      budgetAmount: version.costEstimate.budgetAmount,
+      notes: version.costEstimate.notes,
+      lines: version.costEstimate.lines.map(toDraftLine),
+      optionB,
+      packageOverrideReason: version.packageOverrideReason,
+    };
+  }
+
   async getLatestIssuedProposal(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventProposalResponse> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client], 'proposal', eventId);
     // A client owns an event through its inquiry's primary contact email, so the inquiry must be loaded.
@@ -104,7 +136,8 @@ export class ProposalLifecycleService {
     const version = await this.prisma.opsProposalVersion.findFirst({ where: { eventId, status: 'issued' }, orderBy: { versionNumber: 'desc' } });
     if (!version?.issuedAt) return { proposal: null };
     const decider = { name: event.clientName, isYou: isPrimaryClientContact(actor.email, event.inquiry.email) };
-    return { proposal: { id: version.id, eventId, versionNumber: version.versionNumber, title: version.title, summary: version.summary, totalAmount: version.totalAmount, alternativeTotalAmount: version.alternativeTotalAmount ?? null, revisionNote: version.revisionNote, issuedAt: version.issuedAt.toISOString(), clientStatus: parseClientProposalStatus(event.proposalClientStatus), decider } };
+    const packages = await this.proposalPackages(version.costEstimateId, version.alternativeCostEstimateId);
+    return { proposal: { id: version.id, eventId, versionNumber: version.versionNumber, title: version.title, summary: version.summary, totalAmount: version.totalAmount, alternativeTotalAmount: version.alternativeTotalAmount ?? null, revisionNote: version.revisionNote, issuedAt: version.issuedAt.toISOString(), clientStatus: parseClientProposalStatus(event.proposalClientStatus), decider, packages } };
   }
 
   async issueProposalVersion(eventId: string, input: IssueProposalVersionInput, actor: ResolvedEventOpsActor, verified: PrismVerifiedEventActor): Promise<PrismProposalVersion> {
@@ -144,7 +177,7 @@ export class ProposalLifecycleService {
         status: 'issued',
         verifiedActor: verified,
       }, { prisma: tx, correlationId: version.id, actorId: actor.id });
-      await this.attachProposalPdf(actor, eventId, document.id, version, event.eventName, estimate.totalAmount, { prisma: tx, correlationId: version.id, actorId: actor.id });
+      await this.attachProposalPdf(actor, eventId, document.id, version, event.eventName, await this.proposalPackages(version.costEstimateId, version.alternativeCostEstimateId, tx), { prisma: tx, correlationId: version.id, actorId: actor.id });
       await writeAudit(this.audit, eventId, actor.email ?? actor.name, 'Issued proposal version', { actorRole: actor.role, actionType: 'create', category: 'events', affectedType: 'proposal_version', affectedId: version.id, metadata: { versionNumber, costEstimateId: estimate.id, totalAmount: estimate.totalAmount, idempotencyKey: input.idempotencyKey ?? null, title: input.title, summary: input.summary, revisionNote: input.revisionNote, policy: { issuedVersionsImmutable: PROPOSAL_LIFECYCLE_POLICY.issuedVersionsImmutable, versionNumbering: PROPOSAL_LIFECYCLE_POLICY.versionNumbering, revisionMode: PROPOSAL_LIFECYCLE_POLICY.revisionMode, revisionsAllowed: PROPOSAL_LIFECYCLE_POLICY.revisionsAllowed } } }, { prisma: tx, correlationId: version.id, actorId: actor.id });
       return { version, documentId: document.id, eventName: event.eventName, totalAmount: estimate.totalAmount };
     }, { isolationLevel: 'Serializable' });
@@ -188,10 +221,10 @@ export class ProposalLifecycleService {
     documentId: string,
     version: { id: string; versionNumber: number; title: string; summary: string; revisionNote: string; issuedAt: Date | null },
     eventName: string,
-    totalAmount: number,
+    packages: PrismProposalPackage[],
     context: PrismTransactionContext,
   ) {
-    const pdf = renderProposalPdf({ eventName, versionNumber: version.versionNumber, title: version.title, summary: version.summary, revisionNote: version.revisionNote, totalAmount, issuedAt: version.issuedAt ?? new Date() });
+    const pdf = renderProposalPdf({ eventName, versionNumber: version.versionNumber, title: version.title, summary: version.summary, revisionNote: version.revisionNote, packages, issuedAt: version.issuedAt ?? new Date() });
     const file = await this.storeProposalPdf(actor, eventId, version.id, pdf, version.versionNumber, context);
     if (!file.storageKey) throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
     await this.documentVault.attachStoredFile({ eventId, documentId, storageBucket: 'document-vault', storageKey: file.storageKey, mimeType: 'application/pdf', sizeBytes: file.sizeBytes, generatedFileName: file.fileName }, context);

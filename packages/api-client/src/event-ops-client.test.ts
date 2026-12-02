@@ -45,24 +45,6 @@ describe("rendered files", () => {
 });
 
 describe("prismRequest", () => {
-  it("keeps a session token off the public supplier quote link requests, and on the signed-in ones", async () => {
-    vi.stubGlobal("window", undefined);
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({}), { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const client = createEventOpsClient({ baseUrl: "https://api.example.test/api", getAuthToken: () => "supplier-session" });
-
-    await client.supplierWorkspace.submitQuoteByLink("link/1", { amount: 1 } as never);
-    await client.supplierWorkspace.reviseQuoteByLink("link/1", { amount: 2 } as never);
-    await client.supplierWorkspace.detail();
-
-    const sent = fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${String(url).replace("https://api.example.test/api", "")}`);
-    expect(sent).toEqual(["POST /quote-requests/link%2F1/quote", "PATCH /quote-requests/link%2F1/quote", "GET /supplier/workspace"]);
-    const authorization = (index: number) => (fetchMock.mock.calls[index]?.[1]?.headers as Record<string, string>).Authorization;
-    expect(authorization(0)).toBeUndefined();
-    expect(authorization(1)).toBeUndefined();
-    expect(authorization(2)).toBe("Bearer supplier-session");
-  });
-
   it("sends the guest requests by access code with no token, and a feedback file as raw bytes with its own headers", async () => {
     vi.stubGlobal("window", undefined);
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ data: { id: "x" } }), { status: 200 }));
@@ -119,8 +101,6 @@ describe("prismRequest", () => {
     await client.clientPortal.createFloorplanPreference("e1", any);
     await client.clientPortal.floorplanSnapshot("e/1", "d/1", "approved");
     await client.clientPortal.sharedFloorplans();
-    await client.clientPortal.conformeExecutions();
-    await client.clientPortal.signConforme(any);
     await client.clientPortal.saveInquiryDraft("t/1", any);
     await client.clientPortal.inquiryDraft("t/1");
     await client.clientPortal.discardInquiryDraft("t/1");
@@ -148,8 +128,6 @@ describe("prismRequest", () => {
       "POST /events/e1/floorplan-preferences",
       "GET /events/e%2F1/floorplans/d%2F1/snapshot?type=approved",
       "GET /client/shared-floorplans",
-      "GET /client/conforme-execution",
-      "POST /client/conforme-execution/sign",
       "PUT /public-inquiries/drafts/t%2F1",
       "GET /public-inquiries/drafts/t%2F1",
       "DELETE /public-inquiries/drafts/t%2F1",
@@ -332,8 +310,6 @@ describe("prismRequest", () => {
     await commercial.selectedQuoteLines("e1");
     await commercial.previousCostEstimates("e1");
     await commercial.draftProposalWording(any);
-    await commercial.proposalComments("e1");
-    await commercial.addProposalComment("e1", any);
     await commercial.clientReviewItems("e1");
     await commercial.issueClientReviewItem("e1", any);
     await commercial.clientMessageTriggers("e1");
@@ -348,8 +324,6 @@ describe("prismRequest", () => {
       "GET /events/e1/cost-estimates/supplier-quote-lines",
       "GET /events/e1/cost-estimates/previous",
       "POST /proposal-drafts",
-      "GET /events/e1/proposal/comments",
-      "POST /events/e1/proposal/comments",
       "GET /events/e1/client-review-items",
       "POST /events/e1/client-review-items",
       "GET /events/e1/client-message-triggers",
@@ -422,7 +396,7 @@ describe("prismRequest", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[14]?.[1]?.body))).toEqual({ executionNotes: "fixed", correction: { name: "New" } });
   });
 
-  it("sends inquiry intake, notes, conforme execution, triage and event storage requests to their endpoints", async () => {
+  it("sends inquiry intake, notes, pre-conforme workspace, triage and event storage requests to their endpoints", async () => {
     vi.stubGlobal("window", undefined);
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({}), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -430,7 +404,6 @@ describe("prismRequest", () => {
     const any = {} as never;
 
     await client.inquiries.setIntakePath("i1", any);
-    await client.inquiries.setLanguage("i/1", any);
     await client.inquiries.companyNameChanges("i1");
     await client.inquiries.updateCompanyName("i1", any);
     await client.inquiries.contextNotes("i1");
@@ -438,9 +411,6 @@ describe("prismRequest", () => {
     await client.inquiries.preConformeContext("e1");
     await client.inquiries.existingPreConformeWorkspace("i1");
     await client.inquiries.createPreConformeWorkspace("i1");
-    await client.inquiries.latestConformeExecution("i1");
-    await client.inquiries.createConformeExecution("i1", any);
-    await client.inquiries.signConformeExecution("i1", "x/1", any);
     await client.inquiries.triageReview("i1");
     await client.inquiries.runTriage("i1");
     await client.events.storageObjects("e/1");
@@ -448,7 +418,6 @@ describe("prismRequest", () => {
     const sent = fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${String(url).replace("https://api.example.test/api", "")}`);
     expect(sent).toEqual([
       "PATCH /inquiries/i1/intake-path",
-      "PATCH /inquiries/i%2F1/language",
       "GET /inquiries/i1/company-name-changes",
       "PATCH /inquiries/i1/company-name",
       "GET /inquiries/i1/context-notes",
@@ -456,15 +425,12 @@ describe("prismRequest", () => {
       "GET /events/e1/pre-conforme-context",
       "GET /inquiries/i1/pre-conforme-workspace",
       "POST /inquiries/i1/pre-conforme-workspace",
-      "GET /inquiries/i1/conforme-executions/latest",
-      "POST /inquiries/i1/conforme-executions",
-      "POST /inquiries/i1/conforme-executions/x%2F1/sign",
       "GET /inquiry-triage/i1",
       "POST /inquiry-triage",
       "GET /storage/objects/events/e%2F1",
     ]);
     // The triage run names the inquiry in its body, which is how the API finds it.
-    expect(JSON.parse(String(fetchMock.mock.calls[13]?.[1]?.body))).toEqual({ inquiryId: "i1" });
+    expect(JSON.parse(String(fetchMock.mock.calls[9]?.[1]?.body))).toEqual({ inquiryId: "i1" });
     expect(fetchMock.mock.calls.every(([, init]) => (init?.headers as Record<string, string>).Authorization === "Bearer token")).toBe(true);
   });
 
@@ -484,7 +450,6 @@ describe("prismRequest", () => {
     await client.compliance.runs("e1");
     await client.compliance.risks("e1");
     await client.compliance.createRisk("e1", any);
-    await client.lifecycle.defenseReadiness("e1");
     await client.lifecycle.eventDayStatusFeed("e1");
     await client.lifecycle.cancellationSummary("e1");
     await client.lifecycle.venueConfirmations("e1");
@@ -503,7 +468,6 @@ describe("prismRequest", () => {
       "GET /events/e1/compliance/runs",
       "GET /events/e1/compliance/risks",
       "POST /events/e1/compliance/risks",
-      "GET /events/e1/defense-readiness",
       "GET /events/e1/event-day/status-feed",
       "GET /events/e1/decisions/cancellation-summary",
       "GET /events/e1/decisions/venue-confirmations",

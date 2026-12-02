@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Info } from "lucide-react";
+import { CalendarDays, Info } from "lucide-react";
 import { CalendarFilters, CalendarToolbar, type CalendarDayLayout, type CalendarTiming } from "./calendar-toolbar";
 import { monthOfDateKey } from "./calendar-grid";
 import { CalendarHighlights, lateLabel, lookOf, pickCalendarHighlights, relatedCalendarItems } from "./calendar-highlights";
@@ -25,7 +25,7 @@ import {
   type VisibleRange,
 } from "./calendar-views";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "./components/ui/sheet";
+import { DateTile, DetailsPanel } from "./overlay";
 import { formatPortalDate } from "./format-date";
 import { cn } from "./utils";
 
@@ -403,19 +403,15 @@ type PanelProps<Item extends PortalCalendarItem> = {
   onSelect: (id: string) => void;
 };
 
-/** What the entry is, its name, and when: its date and time with a countdown, or how many days late it is. */
-function PanelHeader({ item, kinds, today }: { item: PortalCalendarItem; kinds: Record<string, PortalCalendarKind>; today: string }) {
+/** What the entry is, with how many days late it is or a countdown; it sits above the title in the panel header. */
+function PanelStatus({ item, kinds, today }: { item: PortalCalendarItem; kinds: Record<string, PortalCalendarKind>; today: string }) {
   const kind = lookOf(kinds, item);
   const late = lateLabel(item, today);
   return (
-    <SheetHeader className="border-b border-border pr-12">
-      <p className="flex items-center gap-2 text-xs text-muted-foreground"><span aria-hidden className={cn("size-2 rounded-full", kind.dot)} />{kind.label}</p>
-      <SheetTitle className="break-words text-lg">{item.title}</SheetTitle>
-      <SheetDescription className="flex flex-wrap items-center gap-2">
-        {[formatPortalDate(item.date), timeRange(item)].filter(Boolean).join(" · ")}
-        {late ? <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-danger">{late}</span> : <CountdownPill date={item.date} todayKey={today} />}
-      </SheetDescription>
-    </SheetHeader>
+    <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("size-2 rounded-full", kind.dot)} />{kind.label}</span>
+      {late ? <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-danger">{late}</span> : <CountdownPill date={item.date} todayKey={today} />}
+    </span>
   );
 }
 
@@ -423,7 +419,7 @@ function PanelHeader({ item, kinds, today }: { item: PortalCalendarItem; kinds: 
 function PanelBody<Item extends PortalCalendarItem>({ item, related, kinds, today, eventKind, detail, onSelect }: Omit<PanelProps<Item>, "cover"> & { item: Item }) {
   const facts = [...(item.eventName ? [{ label: "Event", value: item.eventName }] : []), ...(detail.facts?.(item) ?? [])];
   return (
-    <div className="space-y-3 p-4 text-sm">
+    <div className="space-y-3 text-sm">
       <PanelFacts facts={facts} />
       {item.detail && !detail.facts ? <p className="break-words text-foreground">{item.detail}</p> : null}
       {detail.body?.(item)}
@@ -432,26 +428,26 @@ function PanelBody<Item extends PortalCalendarItem>({ item, related, kinds, toda
   );
 }
 
-const CLOSE_ON_PICTURE = "[&>button:last-child]:rounded-full [&>button:last-child]:bg-card [&>button:last-child]:p-1 [&>button:last-child]:opacity-100 [&>button:last-child]:shadow-sm";
-
-function PanelContent<Item extends PortalCalendarItem>({ item, cover, detail, ...rest }: PanelProps<Item> & { item: Item }) {
-  const picture = cover?.(item, "banner");
-  return (
-    <SheetContent className={cn("gap-0 overflow-y-auto sm:max-w-md", picture && CLOSE_ON_PICTURE)}>
-      {picture ? <div className="shrink-0">{picture}</div> : null}
-      <PanelHeader item={item} kinds={rest.kinds} today={rest.today} />
-      <PanelBody item={item} detail={detail} {...rest} />
-      {detail.action ? <SheetFooter>{detail.action(item)}</SheetFooter> : null}
-    </SheetContent>
-  );
-}
-
 /** An item's details: its event's picture, what it is and when, the same facts layout on every portal, then the event's other entries. */
-function ItemPanel<Item extends PortalCalendarItem>({ item, onClose, ...panel }: PanelProps<Item> & { item: Item | null; onClose: () => void }) {
+function ItemPanel<Item extends PortalCalendarItem>({ item, onClose, cover, detail, ...rest }: PanelProps<Item> & { item: Item | null; onClose: () => void }) {
+  const picture = item ? cover?.(item, "banner") : null;
   return (
-    <Sheet open={item !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      {item ? <PanelContent item={item} {...panel} /> : null}
-    </Sheet>
+    <DetailsPanel icon={CalendarDays}
+      open={item !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      cover={picture ?? undefined}
+      coverBadge={item ? <DateTile date={item.date} /> : undefined}
+      title={item?.title ?? ""}
+      description={item ? [formatPortalDate(item.date), timeRange(item)].filter(Boolean).join(" · ") : undefined}
+      status={item ? <PanelStatus item={item} kinds={rest.kinds} today={rest.today} /> : undefined}
+      footer={item && detail.action ? detail.action(item) : undefined}
+    >
+      {item ? (
+        <>
+          <PanelBody item={item} detail={detail} {...rest} />
+        </>
+      ) : null}
+    </DetailsPanel>
   );
 }
 

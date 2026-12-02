@@ -110,23 +110,15 @@ describe("billing adjustment use cases", () => {
     expect(writer.resolveCorrection).toHaveBeenCalledWith("evt_1", "corr_1", { action: "reject", resolutionNotes: "Tax line is correct as issued" });
   });
 
-  it("requires additional billing to name an approved source and an urgent issue", async () => {
+  it("records a post-event charge with a description and a whole amount; the urgent issue is optional (UAT CON-4)", async () => {
     const writer = createWriter();
 
-    await expect(submitAdditionalBilling(writer, "evt_1", {
-      urgentIssueId: "issue_1",
-      billingSourceId: "   ",
-      description: "Overtime",
-      amount: 5000,
-    })).rejects.toThrow();
+    await expect(submitAdditionalBilling(writer, "evt_1", { description: "   ", amount: 5000 })).rejects.toThrow();
+    await expect(submitAdditionalBilling(writer, "evt_1", { description: "Overtime", amount: 0 })).rejects.toThrow();
     expect(writer.createAdditionalBilling).not.toHaveBeenCalled();
 
-    await submitAdditionalBilling(writer, "evt_1", {
-      urgentIssueId: "issue_1",
-      billingSourceId: "bsrc_approved",
-      description: "Overtime",
-      amount: 5000,
-    });
-    expect(writer.createAdditionalBilling).toHaveBeenCalledTimes(1);
+    await submitAdditionalBilling(writer, "evt_1", { description: "Overtime", amount: 5000 });
+    await submitAdditionalBilling(writer, "evt_1", { urgentIssueId: "issue_1", description: "Generator rental", amount: 8000 });
+    expect(writer.createAdditionalBilling).toHaveBeenCalledTimes(2);
   });
 });

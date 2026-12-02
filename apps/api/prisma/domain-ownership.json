@@ -3,7 +3,7 @@
     "totalTables": 164,
     "targetSchemas": 8,
     "tableMoves": 83,
-    "currentCrossSchemaFks": 51,
+    "currentCrossSchemaFks": 52,
     "targetSameDomainFks": 136,
     "crossDomainFksToDrop": 45,
     "crossDomainPairsToDrop": {
@@ -1183,15 +1183,6 @@
       "introducedAfterCutover": true
     },
     {
-      "model": "OpsProposalComment",
-      "currentSchema": "commercial",
-      "table": "proposal_comments",
-      "domain": "commercial",
-      "targetSchema": "commercial",
-      "columnCount": 9,
-      "introducedAfterCutover": true
-    },
-    {
       "model": "OpsSupplierCreativeTask",
       "currentSchema": "commercial",
       "table": "supplier_creative_tasks",
@@ -1316,6 +1307,15 @@
       "targetSchema": "commercial",
       "columnCount": 9,
       "introducedAfterCutover": true
+    },
+    {
+      "model": "OpsPostEventAddendum",
+      "currentSchema": "commercial",
+      "table": "post_event_addenda",
+      "domain": "commercial",
+      "targetSchema": "commercial",
+      "introducedAfterCutover": true,
+      "columnCount": 12
     },
     {
       "model": "OpsInquiryCompanyNameChange",
@@ -1828,6 +1828,21 @@
       "targetCurrentSchema": "event_core",
       "targetTable": "events",
       "sameDomain": false
+    },
+    {
+      "schema": "finance_ops",
+      "table": "additional_billings",
+      "name": "additional_billings_addendum_id_fkey",
+      "kind": "f",
+      "definition": "FOREIGN KEY (addendum_id) REFERENCES commercial.post_event_addenda(id) ON UPDATE CASCADE ON DELETE SET NULL",
+      "columns": [
+        "addendum_id"
+      ],
+      "sourceDomain": "commercial",
+      "targetDomain": "commercial",
+      "targetCurrentSchema": "commercial",
+      "targetTable": "post_event_addenda",
+      "sameDomain": true
     },
     {
       "schema": "finance_ops",
@@ -3694,21 +3709,6 @@
     },
     {
       "schema": "commercial",
-      "table": "proposal_comments",
-      "name": "proposal_comments_proposal_version_fkey",
-      "kind": "f",
-      "definition": "FOREIGN KEY (proposal_version_id) REFERENCES commercial.proposal_versions(id) ON DELETE CASCADE ON UPDATE CASCADE",
-      "columns": [
-        "proposal_version_id"
-      ],
-      "sourceDomain": "commercial",
-      "targetDomain": "commercial",
-      "targetCurrentSchema": "commercial",
-      "targetTable": "proposal_versions",
-      "sameDomain": true
-    },
-    {
-      "schema": "commercial",
       "table": "supplier_creative_tasks",
       "name": "supplier_creative_tasks_request_id_fkey",
       "kind": "f",
@@ -4221,6 +4221,12 @@
       "currentSchema": "floorplan",
       "table": "published_snapshots",
       "retiredBy": "20261127090000_floorplan_drop_legacy_plan_columns"
+    },
+    {
+      "domain": "commercial",
+      "currentSchema": "commercial",
+      "table": "proposal_comments",
+      "retiredBy": "20261203093000_commercial_proposal_conversation"
     }
   ]
 }

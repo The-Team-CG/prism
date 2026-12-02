@@ -11,13 +11,14 @@ import {
   filterClientLibrary,
   isNewClientFile,
   clientAccountFiles,
+  clientFilesFromPmcm,
   sortClientLibrary,
 } from "./client-file-library";
 
 const doc = (id: string, type: string, fileName = `${id}.pdf`, uploadedAt = "2026-10-28T12:00:00Z"): PrismDocument =>
   ({ id, eventId: "event-a", type, fileName, status: "approved", uploadedAt });
 const object = (id: string, patch: Partial<PrismStoredObject> = {}) =>
-  ({ id, originalFileName: `${id}.pdf`, usage: "client_document", uploaderActorRole: "client", lifecycleState: "stored", storedAt: "2026-11-01T00:00:00Z", createdAt: "2026-11-01T00:00:00Z", ...patch }) as PrismStoredObject;
+  ({ id, originalFileName: `${id}.pdf`, usage: "client_document", ownerRecordType: "event", uploaderActorRole: "client", lifecycleState: "stored", storedAt: "2026-11-01T00:00:00Z", createdAt: "2026-11-01T00:00:00Z", ...patch }) as PrismStoredObject;
 const requirement = (key: string, patch: Partial<PrismFileRequirementItem> = {}) =>
   ({ key, label: key, ownerRole: "client", origin: "custom", status: "submitted", required: true, overdue: false, ...patch }) as PrismFileRequirementItem;
 
@@ -32,6 +33,14 @@ describe("client file library", () => {
     expect(counts).toMatchObject({ all: 4, "files-quotations": 0, other: 1 });
     expect(clientFileFilterForView("files-quotations")).toBe("files-quotations");
     expect(clientFileFilterForView("files-all")).toBe("all");
+  });
+
+  it("shelves a stored file by what it belongs to when its name says nothing, such as a numbered statement", () => {
+    const files = buildClientFileLibrary([
+      object("SHW-019", { usage: "event_deliverable", ownerRecordType: "billing_statement", uploaderActorRole: "pmcm-admin" }),
+      object("proposal-v1", { usage: "event_deliverable", ownerRecordType: "proposal_version", uploaderActorRole: "pmcm-admin" }),
+    ], [], []);
+    expect(files.map((file) => [file.name, file.category])).toEqual(expect.arrayContaining([["SHW-019.pdf", "files-invoices-receipts"], ["proposal-v1.pdf", "files-quotations"]]));
   });
 
   it("shows who added each upload and the review state of the requirement it was sent for", () => {
@@ -81,6 +90,8 @@ describe("client file library", () => {
     );
 
     expect(files.map((file) => file.id)).toEqual(["doc_statement", "obj_conforme", "obj_proposal"]);
+    // The proposal shows under its record's name and downloads its stored PDF.
+    expect(files[2]).toMatchObject({ name: "Proposal v3 - Garden package.pdf", objectId: "obj_proposal" });
     expect(files[2].category).toBe("files-quotations");
     expect(files[1].category).toBe("files-contracts");
     expect(filterClientLibrary(files, "all", "guest").map((file) => file.id)).toEqual(["obj_conforme"]);
@@ -155,5 +166,21 @@ describe("client file library", () => {
     expect(byId.get("obj_v2")).toMatchObject({ status: "In review", requirementLabel: "Guest list", replaceable: true });
     expect(byId.get("obj_v1")).toMatchObject({ status: "Replaced", tone: "neutral", requirementLabel: "Guest list", reviewReason: "Missing dietary column" });
     expect(byId.get("obj_v1")?.replaceable).toBeUndefined();
+  });
+
+  it("lists what PMCM sent across events with each one's event, newest first, without the client's own uploads", () => {
+    const files = clientFilesFromPmcm(
+      [
+        object("SHW-019", { eventId: "event-a", ownerRecordType: "billing_statement", uploaderActorRole: "pmcm-admin", storedAt: "2026-11-05T00:00:00Z" }),
+        object("logo", { eventId: "event-b", uploaderActorRole: "client" }),
+      ],
+      [doc("conforme", "signed_conforme", "conforme.pdf", "2026-10-12T00:00:00Z"), { ...doc("photos", "event_photos"), eventId: "event-b" }],
+      new Map([["event-a", "HIMAP Party"], ["event-b", "Oktoberfest"]]),
+    );
+    expect(files.map((file) => [file.name, file.eventName])).toEqual([
+      ["SHW-019.pdf", "HIMAP Party"],
+      ["photos.pdf", "Oktoberfest"],
+      ["conforme.pdf", "HIMAP Party"],
+    ]);
   });
 });

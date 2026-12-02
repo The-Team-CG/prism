@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveMobileBar } from "@prism/ui";
 import { navIconDrift, phoneBarIconClashes } from "@prism/ui/nav-icons";
 import type { PrismEvent } from "@prism/types";
-import { CLIENT_EVENT_MOBILE_BAR, CLIENT_PORTAL_MOBILE_BAR, clientEventSidebarItems, clientOpenEventSidebarItems, clientPortalSidebarItems } from "./client-dashboard-navigation";
+import { CLIENT_EVENT_MOBILE_BAR, CLIENT_PORTAL_MOBILE_BAR, clientEventActiveNavItem, clientEventSidebarItems, clientOpenEventSidebarItems, clientPortalSidebarItems } from "./client-dashboard-navigation";
 
 const upcoming = [
   { id: "evt_a", eventName: "Ayala Gala", eventDate: "2099-03-01", status: "planning", archived: false },
@@ -29,12 +29,35 @@ describe("client phone bars", () => {
     expect(bar.more).toEqual([]);
   });
 
-  it("inside an event keeps Overview, Planning, Proposal and Billing, with the rest of the workspace under More", () => {
+  it("inside an event keeps Overview, Proposal, Payments and Floor plan, with the rest of the workspace under More", () => {
     const bar = resolveMobileBar(CLIENT_EVENT_MOBILE_BAR, clientEventSidebarItems("evt_a", { actualEndedAt: "2099-03-02T00:00:00Z", archived: false }));
 
-    expect(labels(bar.tabs)).toEqual(["Overview", "Planning", "Proposal", "Billing"]);
+    expect(labels(bar.tabs)).toEqual(["Overview", "Proposal", "Payments", "Floor plan"]);
     expect(bar.header.map((item) => item.id)).toEqual(["event-messages"]);
-    expect(bar.more.map((item) => item.label)).toEqual(["Briefing", "Guest access", "Floor plan", "Files", "Closeout & feedback"]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Guests", "Files", "Feedback"]);
+  });
+});
+
+describe("client event sidebar", () => {
+  const shape = (items: ReturnType<typeof clientEventSidebarItems>) => items.map((item) => [item.label, item.section, Boolean(item.quiet), item.hint ?? null]);
+
+  it("before the conforme shows the briefing and proposal, with what opens after the conforme drawn quietly", () => {
+    expect(shape(clientEventSidebarItems("evt_a", { actualEndedAt: null, archived: false, clientPortalStatus: "limited" }))).toEqual([
+      ["Overview", "Client Portal", false, null], ["Briefing", "Client Portal", false, null], ["Proposal", "Client Portal", false, null], ["Messages", "Client Portal", false, null],
+      ["Payments", "After the conforme", true, null], ["Floor plan", "After the conforme", true, null], ["Guests", "After the conforme", true, null],
+    ]);
+  });
+
+  it("after the conforme folds the briefing into Proposal & conforme and keeps Feedback quiet until the event ends", () => {
+    const planning = clientEventSidebarItems("evt_a", { actualEndedAt: null, archived: false, clientPortalStatus: "unlocked", eventDate: "2099-12-11" });
+    expect(planning.map((item) => item.label)).toEqual(["Overview", "Proposal & conforme", "Payments", "Floor plan", "Guests", "Files", "Messages", "Feedback"]);
+    expect(shape(planning).at(-1)).toEqual(["Feedback", "After the event", true, "Dec 11"]);
+    expect(clientEventActiveNavItem("briefing", { clientPortalStatus: "unlocked" })).toBe("event-proposal");
+    expect(clientEventActiveNavItem("briefing", { clientPortalStatus: "limited" })).toBe("event-briefing");
+
+    const ended = clientEventSidebarItems("evt_a", { actualEndedAt: "2099-12-12T00:00:00Z", archived: false, clientPortalStatus: "unlocked" });
+    expect(shape(ended).at(-1)).toEqual(["Feedback", "After the event", false, null]);
+    expect(clientEventSidebarItems("evt_a", { actualEndedAt: "2099-12-12T00:00:00Z", archived: true }).map((item) => item.label)).toEqual(["Feedback"]);
   });
 });
 

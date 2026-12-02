@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrismInquiry } from "@prism/types";
 import {
+  repeatInquiryHoldingDate,
   AWAITING_REVIEW,
   canMergeInquiry,
   compareIntakeInquiries,
@@ -8,7 +9,6 @@ import {
   inquiryHistoryCues,
   inquiryMatchesIntakeFilters,
   clientInquiryHistory,
-  inquiryFunnel,
   inquiryMergeCandidates,
   inquiryNextStep,
   inquiryLogMissingFields,
@@ -215,15 +215,6 @@ describe("inquiry funnel", () => {
     expect(inquiryWaitingAge({ status: "accepted", createdAt: "2026-11-14T01:00:00.000Z" }, now)).toBeNull();
   });
 
-  it("counts what is new, what waits for a signed conforme and what was signed this month", () => {
-    expect(inquiryFunnel([
-      { status: "new" },
-      { status: "accepted", acceptedAt: "2026-11-02" },
-      { status: "accepted", acceptedAt: "2026-11-01", conformeSignedAt: "2026-11-05T02:00:00.000Z" },
-      { status: "accepted", acceptedAt: "2026-09-01", conformeSignedAt: "2026-09-05T02:00:00.000Z" },
-      { status: "declined" },
-    ], now)).toEqual({ toReview: 1, waitingForConforme: 1, signedThisMonth: 1 });
-  });
 });
 
 describe("returning client", () => {
@@ -238,5 +229,16 @@ describe("returning client", () => {
     ]);
     expect(history).toEqual({ earlier: 3, accepted: 2, lastEventName: "Gala 2026" });
     expect(clientInquiryHistory(current, [])).toBeNull();
+  });
+});
+
+describe("repeatInquiryHoldingDate (UAT 3.6)", () => {
+  it("blocks a repeat only while the first inquiry still holds the date", () => {
+    const first = inquiryRow({ id: "inq_first", status: "accepted" });
+    const repeat = inquiryRow({ id: "inq_repeat", status: "new", duplicateOfInquiryId: "inq_first" });
+    expect(repeatInquiryHoldingDate(repeat, [first, repeat])?.id).toBe("inq_first");
+    expect(repeatInquiryHoldingDate(repeat, [{ ...first, status: "declined" }, repeat])).toBeNull();
+    expect(repeatInquiryHoldingDate({ ...repeat, status: "declined" }, [first, repeat])).toBeNull();
+    expect(repeatInquiryHoldingDate(inquiryRow({ id: "inq_other", status: "new" }), [first])).toBeNull();
   });
 });

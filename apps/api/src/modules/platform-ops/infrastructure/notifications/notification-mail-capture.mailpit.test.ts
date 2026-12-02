@@ -5,6 +5,7 @@ import { NotificationOutboxService } from '../../application/notifications/notif
 import { NotificationRecipientDeliveryService } from '../../application/notifications/notification-recipient-delivery.service';
 import { NotificationInboxService } from '../../application/notifications/notification-inbox.service';
 import { MailpitMailTransport } from '../../../../kernel/mail/mailpit-mail-transport';
+import { BrandedMailTransport } from '../../../../kernel/mail/branded-mail-transport';
 import { MailNotificationDeliveryAdapter } from './mail-notification-delivery.adapter';
 
 /**
@@ -22,7 +23,7 @@ describe.skipIf(!live || !mailCapture)('queued email through real local mail cap
     const prisma = new PrismaService();
     const recipient = `comms-${randomUUID()}@example.test`;
     const message = 'Your event instruction is ready for review.';
-    const adapter = new MailNotificationDeliveryAdapter(new MailpitMailTransport('http://127.0.0.1:55439'), {} as never, new NotificationRecipientDeliveryService(prisma));
+    const adapter = new MailNotificationDeliveryAdapter(new BrandedMailTransport(new MailpitMailTransport('http://127.0.0.1:55439'), { logoUrl: 'http://localhost:3001/email/prism-mark.png' }), { findApprovedRoleByEmail: async () => null } as never, new NotificationRecipientDeliveryService(prisma));
     const outbox = new NotificationOutboxService(prisma, adapter);
     const row = await outbox.queue(undefined, recipient, message);
     try {
@@ -31,7 +32,7 @@ describe.skipIf(!live || !mailCapture)('queued email through real local mail cap
       expect(delivery.providerReceipt).toMatch(/^mailpit:/);
       const captured = await fetch(`http://127.0.0.1:55439/api/v1/message/${encodeURIComponent(delivery.providerReceipt!.slice('mailpit:'.length))}`);
       expect(captured.ok).toBe(true);
-      expect(await captured.json()).toMatchObject({ Text: message });
+      expect((await captured.json() as { Text: string }).Text).toContain(message);
       const inbox = new NotificationInboxService(prisma, {} as never, { write: vi.fn() } as never);
       const actor = { id: 'mail-test', role: 'client', email: recipient, name: 'Test recipient' } as never;
       const [notice] = (await inbox.mine(actor, 30)).items;

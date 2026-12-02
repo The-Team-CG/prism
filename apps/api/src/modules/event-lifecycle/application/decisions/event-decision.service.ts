@@ -14,11 +14,23 @@ import { CANCELLATION_FEE_POLICY, cancellationFeeBounds, derivePrismLifecycleSta
 import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/contexts/read-models/commercial-facts-reader';
 import { STAFFING_COMMANDS, type StaffingCommands } from '@prism/contexts/operations';
 import { CONFIRMED_CANCELLATION_FEE_WRITER, type ConfirmedCancellationFeeWriter, EVENT_DECISION_SUPPLIER_OWNER, type EventDecisionSupplierOwner } from '@prism/contexts/commercial';
+import { moveFileRequestDueDates } from '../files/file-request-due-dates';
 
 const DATE_TO_BE_CONFIRMED = 'date_to_be_confirmed';
 /** "postponed" is the status the older rule left on a postponed event; a postponement now keeps the status. */
 const PAUSED_STATUSES = new Set([DATE_TO_BE_CONFIRMED, 'postponed']);
 const TERMINAL_STATUSES = new Set(['cancelled', 'archived']);
+
+function longDate(dateKey: string) {
+  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${dateKey}T00:00:00.000Z`));
+}
+
+/** What the client is told about a decision on their event, in plain words. The internal reason is not included. */
+export function eventDecisionClientNotice(eventName: string, decision: EventDecisionInput['decision'], newEventDate: string | null) {
+  if (decision === 'cancelled') return `${eventName} has been cancelled. PMCM will contact you about the next steps.`;
+  if (decision === 'postponed' && newEventDate) return `${eventName} has moved to ${longDate(newEventDate)}. PMCM is confirming the venue for the new date.`;
+  return `${eventName} is on hold while the new date is confirmed. PMCM will tell you once the date is set.`;
+}
 
 @Injectable()
 export class EventDecisionService {
@@ -116,21 +128,9 @@ export class EventDecisionService {
         }, { id: actor.id ?? '', name: actor.name, role: actor.role, email: actor.email }, { prisma: tx, actorId: actor.id, correlationId: decisionId }) : null;
         const decision = await this.createDecision(tx, decisionId, eventId, input, actor, priorState, impacts.assignmentImpact, freezeExceptionId, fee?.id ?? null);
         await this.applyTransition(tx, eventId, input, nextStatus, nextDate);
-        if (input.decision !== 'cancelled') {
-          // FR-97: a moved date needs the venue re-confirmed; the downpayment carries over and no fee applies.
-          await tx.opsVenueConfirmationTask.create({ data: {
-            id: `vct_${randomUUID()}`, eventId, decisionId: decision.id, decision: input.decision,
-            newEventDate: input.newEventDate ? new Date(`${input.newEventDate}T00:00:00.000Z`) : null,
-          } });
-        }
+        if (input.decision !== 'cancelled') await this.queueVenueConfirmation(tx, eventId, input, decision.id);
         await this.queueNotification(tx, event, eventId, input, decision.id);
-        if (input.decision === 'cancelled' || input.supplierImpact === 'release_obligations') {
-          // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each affected supplier receives a durable decision-scoped notice.
-          for (const supplier of impacts.supplierRows) {
-            const recipient = supplier.supplierEmail?.trim().toLowerCase();
-            if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM released your supplier assignment for ${event.eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`, 'email', { idempotencyKey: `supplier-release:${decision.id}:${supplier.id}` }, { prisma: tx, correlationId: decision.id });
-          }
-        }
+        await this.notifySuppliersOfDecision(tx, event.eventName, eventId, input, decision.id, impacts.supplierRows);
         await this.recordAudit(tx, eventId, input, actor, decision.id, priorState, impacts);
         return decision;
       }, { isolationLevel: 'Serializable' });
@@ -140,6 +140,14 @@ export class EventDecisionService {
       if (!replay) throw error;
       return this.requireMatchingReplay(replay, eventId, input);
     }
+  }
+
+  /** FR-97: a moved date needs the venue re-confirmed; the downpayment carries over and no fee applies. */
+  private async queueVenueConfirmation(tx: Prisma.TransactionClient, eventId: string, input: EventDecisionInput, decisionId: string) {
+    await tx.opsVenueConfirmationTask.create({ data: {
+      id: `vct_${randomUUID()}`, eventId, decisionId, decision: input.decision,
+      newEventDate: input.newEventDate ? new Date(`${input.newEventDate}T00:00:00.000Z`) : null,
+    } });
   }
 
   private requireMatchingReplay(replay: OpsEventDecision, eventId: string, input: EventDecisionInput) {
@@ -266,6 +274,7 @@ export class EventDecisionService {
 
   private async applyTransition(tx: Prisma.TransactionClient, eventId: string, input: EventDecisionInput, nextStatus: string, nextDate: Date) {
     await tx.opsEvent.update({ where: { id: eventId }, data: { status: nextStatus, eventDate: nextDate } });
+    await moveFileRequestDueDates(tx, eventId, nextDate);
     if (input.decision === 'cancelled' || input.supplierImpact === 'release_obligations') {
       await this.supplierDecisionOwner.releaseEventSupplierObligations(eventId, {
         prisma: tx,
@@ -274,9 +283,34 @@ export class EventDecisionService {
     }
   }
 
+  /**
+   * A release or cancellation tells each booked supplier their assignment is released. A moved date that keeps the
+   * bookings still reaches every booked supplier, so no one turns up on the old day (UAT 7.7).
+   */
+  private async notifySuppliersOfDecision(
+    tx: Prisma.TransactionClient,
+    eventName: string,
+    eventId: string,
+    input: EventDecisionInput,
+    decisionId: string,
+    supplierRows: Array<{ id: string; supplierEmail?: string | null }>,
+  ) {
+    const released = input.decision === 'cancelled' || input.supplierImpact === 'release_obligations';
+    const when = input.newEventDate ? `to ${input.newEventDate}` : 'to a date still to be confirmed';
+    const message = released
+      ? `PMCM released your supplier assignment for ${eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`
+      : `PMCM moved ${eventName} ${when}. Your booking stands; PMCM will send the updated schedule. Reason: ${input.reason}`;
+    const keyPrefix = released ? 'supplier-release' : 'supplier-reschedule';
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each affected supplier receives a durable decision-scoped notice.
+    for (const supplier of supplierRows) {
+      const recipient = supplier.supplierEmail?.trim().toLowerCase();
+      if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, message, 'email', { idempotencyKey: `${keyPrefix}:${decisionId}:${supplier.id}` }, { prisma: tx, correlationId: decisionId });
+    }
+  }
+
   private async queueNotification(tx: Prisma.TransactionClient, event: Awaited<ReturnType<EventDecisionService['requireEvent']>>, eventId: string, input: EventDecisionInput, decisionId: string) {
     const recipient = event.inquiry?.email?.trim().toLowerCase();
-    if (recipient && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return writeNotification(this.notificationWriter, eventId, recipient, `Event ${event.eventName} decision recorded: ${input.decision}`, 'email', { idempotencyKey: `event-decision:${decisionId}` }, { prisma: tx, correlationId: decisionId });
+    if (recipient && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient)) return writeNotification(this.notificationWriter, eventId, recipient, eventDecisionClientNotice(event.eventName, input.decision, input.newEventDate ?? null), 'email', { idempotencyKey: `event-decision:${decisionId}` }, { prisma: tx, correlationId: decisionId });
     await tx.opsEventDecision.update({ where: { id: decisionId }, data: { notificationIntent: 'not_queued', notificationReason: 'missing_verified_recipient' } });
   }
 

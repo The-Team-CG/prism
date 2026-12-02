@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, FileCheck2, Handshake, Star } from "lucide-react";
+import { CheckCircle2, FileCheck2, Handshake, PackageCheck, Star } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { FormDialog } from "@prism/ui/overlay";
 import { Field, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { LoadingState } from "@prism/ui/components/loading-state";
@@ -130,22 +130,22 @@ function AcknowledgeDialog({ target, busy, onClose, onConfirm }: { target: AckTa
   const [note, setNote] = useState("");
   useEffect(() => setNote(""), [target]);
   return (
-    <Dialog open={target !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Confirm you received {target?.title}?</DialogTitle>
-          <DialogDescription>PMCM sees your confirmation and any note you add.</DialogDescription>
-        </DialogHeader>
-        <Field>
-          <FieldLabel htmlFor="closeout-note">Note for PMCM (optional)</FieldLabel>
-          <Input id="closeout-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} />
-        </Field>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button type="button" onClick={() => void onConfirm(note)} disabled={busy}>{busy ? "Confirming…" : "Confirm receipt"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={PackageCheck} iconTone="success"
+      open={target !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title={`Confirm you received ${target?.title ?? "it"}?`}
+      description="PMCM sees your confirmation and any note."
+      submitLabel="Confirm receipt"
+      success={{ title: "Receipt confirmed", description: "PMCM sees it straight away." }}
+      busyLabel="Confirming…"
+      busy={busy}
+      onSubmit={(event) => { event.preventDefault(); void onConfirm(note); }}
+    >
+      <Field>
+        <FieldLabel htmlFor="closeout-note">Note for PMCM (optional)</FieldLabel>
+        <Input id="closeout-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} />
+      </Field>
+    </FormDialog>
   );
 }
 

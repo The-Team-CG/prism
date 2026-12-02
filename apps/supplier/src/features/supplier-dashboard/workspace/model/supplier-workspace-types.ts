@@ -16,7 +16,6 @@ export const SUPPLIER_DASHBOARD_SECTIONS = [
   "requests",
   "bookings",
   "calendar",
-  "quotations",
   "messages",
   "files",
   "payments",
@@ -38,9 +37,14 @@ export function supplierSectionHref(section: SupplierDashboardSection) {
   return section === "dashboard" ? "/dashboard" : `/dashboard/${section}`;
 }
 
-/** Links straight to one request or booking row, which opens on arrival. */
+/** A booking's own page. */
+export function supplierBookingPageHref(requestId: string) {
+  return `/dashboard/bookings/${encodeURIComponent(requestId)}`;
+}
+
+/** Links straight to one request (which opens on arrival) or one booking's own page. */
 export function supplierWorkTargetHref(section: "requests" | "bookings", requestId: string) {
-  return `${supplierSectionHref(section)}#supplier-work-${encodeURIComponent(requestId)}`;
+  return section === "bookings" ? supplierBookingPageHref(requestId) : `${supplierSectionHref(section)}#supplier-work-${encodeURIComponent(requestId)}`;
 }
 
 export type QuoteFormState = {

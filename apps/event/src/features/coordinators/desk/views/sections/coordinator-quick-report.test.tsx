@@ -17,7 +17,12 @@ describe("quick issue report", () => {
   it("sends a kind, a place and a note in a few taps, titled by its kind", async () => {
     const form = issueForm();
     const onDone = vi.fn();
-    render(<CoordinatorQuickReport issueForm={form} areas={["Main Hall", "Kitchen"]} onDone={onDone} />);
+    const onViewIssues = vi.fn();
+    render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={["Main Hall", "Kitchen"]} onDone={onDone} logged={2} onViewIssues={onViewIssues} />);
+
+    // UAT 10.2: check the open issues first, so the same thing is not reported twice.
+    fireEvent.click(screen.getByRole("button", { name: /Already logged\? Check the open issues/ }));
+    expect(onViewIssues).toHaveBeenCalledTimes(1);
 
     expect(screen.getByRole("button", { name: "Pick what kind first" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Supplier" }));
@@ -32,7 +37,7 @@ describe("quick issue report", () => {
   it("stays open with what was chosen when sending fails", async () => {
     const form = issueForm({ submit: vi.fn(async () => false), error: "No signal. Your report was not sent." });
     const onDone = vi.fn();
-    render(<CoordinatorQuickReport issueForm={form} areas={[]} onDone={onDone} />);
+    render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={[]} onDone={onDone} logged={0} onViewIssues={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Equipment" }));
     fireEvent.click(screen.getByRole("button", { name: "Send to PMCM" }));
@@ -45,7 +50,7 @@ describe("quick issue report", () => {
 
   it("carries what was picked into the full form behind More details", () => {
     const form = issueForm();
-    render(<CoordinatorQuickReport issueForm={form} areas={["Stage"]} onDone={vi.fn()} />);
+    render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={["Stage"]} onDone={vi.fn()} logged={0} onViewIssues={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Guest" }));
     fireEvent.click(screen.getByRole("button", { name: "Stage" }));

@@ -98,7 +98,7 @@ function PAREApprovalCard({
     <Card className="gap-0 block rounded-lg border border-border bg-card overflow-hidden">
       <PareApprovalHeader record={record} />
       <div className="space-y-5 p-5">
-        <div className="flex items-start gap-3 rounded-lg border border-danger/25 bg-danger-soft px-4 py-3">
+        <div className="border-t border-border pt-3 flex items-start gap-3 border-danger/25 bg-danger-soft">
           <UserX className="size-4 shrink-0 text-danger mt-0.5" />
           <div>
             <p className="text-sm font-semibold text-danger">Supplier withdrawn</p>

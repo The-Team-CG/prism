@@ -2,50 +2,24 @@ import {
   pmcmSupplierDirectoryQuerySchema,
   type PmcmSupplierDirectoryQuery,
   type PrismSupplierCategory,
-  type PrismSupplierQuoteVersion,
 } from "@prism/types";
 
 /** Pure supplier directory rules. */
-
-/** Category slugs as the Prism supplier-category seeds write them. */
-const SUPPLIER_VIEW_CATEGORY_SLUGS: Record<string, string> = {
-  venues: "venues",
-  catering: "catering",
-  "photography-videography": "photo-video",
-  "lights-sounds": "production",
-  decorations: "venue-styling",
-  transportation: "transport",
-};
-
-const KNOWN_SUPPLIER_VIEWS = new Set([
-  "all",
-  "preferred",
-  "venues",
-  "catering",
-  "photography-videography",
-  "lights-sounds",
-  "decorations",
-  "transportation",
-]);
 
 function parseOrDefault<T>(schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } }, value: unknown, fallback: T): T {
   const parsed = schema.safeParse(value);
   return parsed.success ? parsed.data : fallback;
 }
 
-export function normalizeSupplierDirectoryRoute(
-  view: string,
-  search: URLSearchParams,
-  categories: PrismSupplierCategory[],
-): { view: string; supplierId: string | null; query: PmcmSupplierDirectoryQuery } {
-  const normalizedView = KNOWN_SUPPLIER_VIEWS.has(view) ? view : "all";
+/** The directory's filters from its URL; a malformed value falls back to that filter's default. */
+export function normalizeSupplierDirectoryQuery(search: URLSearchParams): PmcmSupplierDirectoryQuery {
   const queryFields = ["q", "categoryId", "tier", "rating", "sort", "direction", "page", "pageSize"];
   const input = Object.fromEntries(queryFields.flatMap((field) => {
     const value = search.get(field);
     return value === null ? [] : [[field, value]];
   }));
   const defaults = pmcmSupplierDirectoryQuerySchema.parse({});
-  const query = {
+  return {
     q: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.q, input.q, defaults.q),
     categoryId: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.categoryId, input.categoryId, undefined),
     tier: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.tier, input.tier, undefined),
@@ -55,16 +29,6 @@ export function normalizeSupplierDirectoryRoute(
     page: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.page, input.page, defaults.page),
     pageSize: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.pageSize, input.pageSize, defaults.pageSize),
   };
-  const hasCategoryFilter = search.has("categoryId");
-  const hasTierFilter = search.has("tier");
-
-  if (normalizedView === "preferred" && !hasTierFilter) query.tier = "tier_1";
-  const categorySlug = SUPPLIER_VIEW_CATEGORY_SLUGS[normalizedView];
-  if (categorySlug && !hasCategoryFilter) {
-    query.categoryId = categories.find((category) => category.slug === categorySlug)?.id ?? `unmatched-preset:${categorySlug}`;
-  }
-
-  return { view: normalizedView, supplierId: search.get("supplierId") || null, query };
 }
 
 export function normalizeSupplierName(name: string): string {
@@ -139,10 +103,31 @@ export function isQuoteClosed(status: string) {
   return CLOSED_QUOTE_STATUSES.has(status);
 }
 
-export function quoteCardAccentClass(quote: { status: string; outsideAcceptableRange?: boolean }) {
-  if (quote.status === "selected" || quote.status === "locked") return "border-success/25 bg-success-soft/70";
-  if (quote.outsideAcceptableRange) return "border-danger/25 bg-danger-soft/70";
+/** A bid card's edge: green once selected, red when outside the budget range, otherwise the plain border. */
+export function quoteRowAccentClass(quote: { status: string; outsideAcceptableRange?: boolean }) {
+  if (quote.status === "selected" || quote.status === "locked") return "border-success ring-1 ring-success";
+  if (quote.outsideAcceptableRange) return "border-danger";
   return "border-border";
+}
+
+/**
+ * Whether PMCM can ask a supplier for a revised quote, and the ask that is open. PMCM asks as often as it needs, one
+ * ask at a time: a sent quote that is not decided yet, on a request without an open ask.
+ */
+export function quoteRevisionState(
+  quote: { status: string },
+  request?: { status: string; revisionNote?: string | null; revisionDueAt?: string | null },
+): { canAsk: boolean; asked: { note: string; dueAt: string } | null } {
+  const decided = ["selected", "locked", "not_selected"].includes(quote.status);
+  const asked = request?.status === "revision_requested" && request.revisionDueAt
+    ? { note: request.revisionNote ?? "", dueAt: request.revisionDueAt }
+    : null;
+  return { canAsk: !decided && !asked && ["submitted", "revised"].includes(request?.status ?? ""), asked };
+}
+
+/** Three days from today, the default due date for a revised quote. */
+export function defaultRevisionDueDate(now = new Date()) {
+  return new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export function quoteSelectButtonClass(status: string) {
@@ -207,8 +192,3 @@ export function loggedQuoteInput(request: { id: string; supplierId?: string; cat
   };
 }
 
-/** A quote's versions before the current one, newest first. */
-export function earlierQuoteVersions(quote: { revisionNumber?: number; versions?: PrismSupplierQuoteVersion[] }) {
-  const current = quote.revisionNumber ?? 1;
-  return (quote.versions ?? []).filter((version) => version.versionNumber < current).sort((left, right) => right.versionNumber - left.versionNumber);
-}

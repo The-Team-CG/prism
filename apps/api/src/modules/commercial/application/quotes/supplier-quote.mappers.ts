@@ -2,7 +2,6 @@ import type { OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierQuoteVersion
 import { CONFIDENTIAL_EVENT_NAME, SupplierVerificationStatus, isSupplierBidIdentityHidden } from '@prism/kernel/event-core';
 import type { PrismSupplierQuoteRequest, PrismSupplierQuoteVersion, PrismSupplierSchedule } from '@prism/types';
 import { manilaCalendarDate } from '../../domain/supplier-quote-request.policy';
-import type { QuoteRequestTokenDetail } from './commercial-workflow.service';
 
 function isoDate(value: Date) {
   return value.toISOString().slice(0, 10);
@@ -12,10 +11,17 @@ function timestamp(value: Date) {
   return value.toISOString();
 }
 
+/** An optional moment as ISO, or null. */
+function timestampOrNull(value: Date | null | undefined): string | null {
+  return value ? timestamp(value) : null;
+}
+
+/** The latest contract version's review state, as the supplier reads it. */
+function contractReviewStatusOf(reviewStatus: string | undefined): NonNullable<PrismSupplierQuoteRequest['contractReviewStatus']> {
+  return reviewStatus === 'submitted' || reviewStatus === 'accepted' || reviewStatus === 'changes_requested' ? reviewStatus : 'missing';
+}
+
 export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { contractVersions?: Array<{ reviewStatus: string }>; round?: { roundNumber: number } | null }) {
-  const reviewStatus = request.contractVersions?.[0]?.reviewStatus;
-  const contractReviewStatus: NonNullable<PrismSupplierQuoteRequest['contractReviewStatus']> = reviewStatus === 'submitted' || reviewStatus === 'accepted' || reviewStatus === 'changes_requested'
-    ? reviewStatus : 'missing';
   return {
     id: request.id,
     eventId: request.eventId,
@@ -27,25 +33,26 @@ export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { con
     category: request.category,
     message: request.message,
     dueDate: request.dueDate ? manilaCalendarDate(request.dueDate) : null,
-    accessToken: request.accessToken,
     confidentialBid: request.confidentialBid,
     status: request.status,
+    revisionNote: request.revisionNote ?? null,
+    revisionDueAt: timestampOrNull(request.revisionDueAt),
     assignmentStatus: request.assignmentStatus ?? 'pending_confirmation',
-    assignmentConfirmedAt: request.assignmentConfirmedAt ? timestamp(request.assignmentConfirmedAt) : null,
+    assignmentConfirmedAt: timestampOrNull(request.assignmentConfirmedAt),
     readinessStatus: request.readinessStatus ?? 'not_requested',
-    readinessConfirmedAt: request.readinessConfirmedAt ? timestamp(request.readinessConfirmedAt) : null,
+    readinessConfirmedAt: timestampOrNull(request.readinessConfirmedAt),
     readinessNotes: request.readinessNotes ?? '',
     eventDayStatus: request.eventDayStatus ?? 'not_started',
-    eventDayStatusAt: request.eventDayStatusAt ? timestamp(request.eventDayStatusAt) : null,
+    eventDayStatusAt: timestampOrNull(request.eventDayStatusAt),
     eventDayStatusBy: request.eventDayStatusBy ?? '',
     eventDayNotes: request.eventDayNotes ?? '',
     eventDayVerificationStatus: request.eventDayVerificationStatus ?? SupplierVerificationStatus.SelfReported,
-    eventDayVerifiedAt: request.eventDayVerifiedAt ? timestamp(request.eventDayVerifiedAt) : null,
+    eventDayVerifiedAt: timestampOrNull(request.eventDayVerifiedAt),
     eventDayVerifiedBy: request.eventDayVerifiedBy ?? null,
     eventDayVerificationNotes: request.eventDayVerificationNotes ?? '',
     statusPhotoFileName: request.statusPhotoFileName ?? null,
     contractDocumentId: request.contractDocumentId ?? null,
-    contractReviewStatus: request.contractVersions ? contractReviewStatus : undefined,
+    contractReviewStatus: request.contractVersions ? contractReviewStatusOf(request.contractVersions[0]?.reviewStatus) : undefined,
     createdAt: timestamp(request.createdAt),
   };
 }
@@ -74,16 +81,23 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
-function mapQuoteVersion(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
+/** One stored version, as PMCM sees it. `mapQuoteVersionForSupplier` drops the PMCM-only range flag. */
+export function mapQuoteVersion(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
   return {
     versionNumber: version.versionNumber,
     amount: version.amount,
     inclusions: stringList(version.inclusions),
     paymentTerms: version.paymentTerms,
     notes: version.notes,
+    askedNote: version.askedNote,
     outsideAcceptableRange: version.outsideAcceptableRange,
-    savedAt: timestamp(version.createdAt),
+    createdAt: timestamp(version.createdAt),
   };
+}
+
+export function mapQuoteVersionForSupplier(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
+  const { outsideAcceptableRange: _pmcmOnly, ...safe } = mapQuoteVersion(version);
+  return safe;
 }
 
 export function mapSupplierQuote(quote: SupplierQuoteRow) {
@@ -105,6 +119,7 @@ export function mapSupplierQuote(quote: SupplierQuoteRow) {
     outsideAcceptableRange: quote.outsideAcceptableRange,
     status: quote.status,
     revisionNumber: quote.revisionNumber ?? 1,
+    previousAmount: quote.previousAmount ?? null,
     revisedAt: quote.revisedAt ? timestamp(quote.revisedAt) : null,
     selectedAt: quote.selectedAt ? timestamp(quote.selectedAt) : null,
     lockedAt: quote.lockedAt ? timestamp(quote.lockedAt) : null,
@@ -137,24 +152,5 @@ export function mapSupplierQuoteForSupplier(quote: SupplierQuoteRow) {
   return {
     ...safeQuote,
     ...(versions ? { versions: versions.map(({ outsideAcceptableRange: _pmcmOnly, ...version }) => version) } : {}),
-  };
-}
-
-export function mapQuoteRequestTokenDetail({ request, event, quote }: QuoteRequestTokenDetail) {
-  const hidden = isSupplierBidIdentityHidden(request);
-  const briefing = event.briefings[0];
-  return {
-    request: mapSupplierQuoteRequestForSupplier(request),
-    quote: quote ? mapSupplierQuoteForSupplier(quote) : null,
-    eventId: event.id,
-    eventName: hidden ? CONFIDENTIAL_EVENT_NAME : event.eventName,
-    clientName: hidden ? null : event.clientName,
-    eventDate: isoDate(event.eventDate),
-    eventType: event.inquiry.eventType,
-    guestCount: briefing?.guestCount ?? null,
-    venueType: briefing?.venueType ?? null,
-    serviceRequirements: Array.isArray(briefing?.serviceRequirements)
-      ? briefing.serviceRequirements.filter((value): value is string => typeof value === 'string')
-      : [],
   };
 }

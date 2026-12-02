@@ -569,3 +569,48 @@ describe('CommunicationService message attachments', () => {
     await expect(service.sendMessage('thread_1', { body: '', attachmentObjectIds: ['obj_a', 'obj_b'], idempotencyKey: 'key_1' }, sender as never)).resolves.toMatchObject({ attachments: [{ id: 'obj_a' }, { id: 'obj_b' }] });
   });
 });
+
+describe('the proposal conversation (UAT 4.7)', () => {
+  function proposalStore() {
+    const threads: Array<{ id: string; eventId: string; topic: string | null; subject: string }> = [];
+    const participants: Array<{ threadId: string; actorId: string; actorRole: string }> = [];
+    const prisma = {
+      opsCommunicationThread: {
+        findUnique: vi.fn(async ({ where }: { where: { eventId_topic: { eventId: string; topic: string } } }) => threads.find((thread) => thread.eventId === where.eventId_topic.eventId && thread.topic === where.eventId_topic.topic) ?? null),
+        create: vi.fn(async ({ data }: { data: { id: string; eventId: string; topic: string; subject: string } }) => { threads.push(data); return { id: data.id }; }),
+      },
+      opsCommunicationParticipant: {
+        createMany: vi.fn(async ({ data }: { data: Array<{ threadId: string; actorId: string; actorRole: string }> }) => {
+          const fresh = data.filter((row) => !participants.some((existing) => existing.threadId === row.threadId && existing.actorId === row.actorId));
+          participants.push(...fresh);
+          return { count: fresh.length };
+        }),
+      },
+    };
+    const people = {
+      resolveForEvent: vi.fn(async (id: string) => ({ id, role: id.startsWith('client') ? 'client' : 'pmcm-admin', name: id, email: `${id}@test` })),
+      listPmcmAdmins: vi.fn(async () => [{ id: 'pmcm_1', role: 'pmcm-admin', name: 'Myra' }]),
+      listEligibleForEvent: vi.fn(async () => [
+        { id: 'client_ana', role: 'client', name: 'Ana', email: 'ana@test' },
+        { id: 'client_ben', role: 'client', name: 'Ben', email: 'ben@test' },
+        { id: 'supplier_1', role: 'supplier', name: 'Lights Co', email: 'lights@test' },
+      ]),
+    };
+    const access = { requireActorRole: vi.fn(async (actor: { role: string }, roles: string[]) => { if (!roles.includes(actor.role)) throw new ForbiddenException('no'); }) };
+    const service = new CommunicationService(prisma as never, access as never, people as never, { write: vi.fn() } as never, { write: vi.fn() } as never, noAttachments as never);
+    return { service, threads, participants };
+  }
+
+  it('is one conversation per event, holding PMCM and the event\'s client contacts but never its suppliers', async () => {
+    const { service, threads, participants } = proposalStore();
+    const client = { id: 'client_ana', role: 'client', name: 'Ana', email: 'ana@test' };
+
+    const first = await service.openProposalConversation('evt_1', client as never);
+    const again = await service.openProposalConversation('evt_1', { id: 'pmcm_1', role: 'pmcm-admin', name: 'Myra' } as never);
+
+    expect(again.threadId).toBe(first.threadId);
+    expect(threads).toEqual([expect.objectContaining({ eventId: 'evt_1', topic: 'proposal', subject: 'Proposal' })]);
+    expect(participants.map((member) => member.actorId).sort()).toEqual(['client_ana', 'client_ben', 'pmcm_1']);
+    await expect(service.openProposalConversation('evt_1', { id: 'supplier_1', role: 'supplier', name: 'Lights Co' } as never)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});

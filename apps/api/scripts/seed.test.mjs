@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -96,4 +97,43 @@ test('history profile: five deterministic years covering every lifecycle stage, 
   const again = await import(`../src/fixtures/history-rows.mjs?again=${Date.now()}`);
   assert.deepEqual(again.historyRows.map((row) => row.select), historyRows.map((row) => row.select), 'the same rows every run');
   assert.equal(parseSeedOptions(['--profile', 'history', '--scenario-date', '2026-11-11']).profile, 'history');
+});
+
+test('showcase profile: five events in each lifecycle stage, deterministic showcase-only ids, and the CLI profile', async () => {
+  const { buildShowcaseRows, showcaseEventStages, SHOWCASE_ID_PREFIX } = await import('../src/fixtures/showcase/showcase-rows.mjs');
+  const stages = {};
+  for (const { stage } of showcaseEventStages()) stages[stage] = (stages[stage] ?? 0) + 1;
+  assert.deepEqual(stages, { inquiry: 5, briefing_proposal: 5, conforme: 5, planning: 5, event_day: 5, closure_archive: 5 });
+  const ids = { users: { pmcm: 'u_p', coordinator: 'u_c', supplier: 'u_s', client: 'u_cl' }, categories: {}, suppliers: {}, coordinators: {} };
+  const people = Object.fromEntries(['pmcm', 'coordinator', 'supplier', 'client'].map((key) => [key, { name: key, email: `${key}@example.test` }]));
+  const { rows, files } = await buildShowcaseRows({ scenarioDate: '2026-12-01', ids, people, providerName: 'local-filesystem-development' });
+  const keys = rows.map((row) => `${row.table}/${row.id}`);
+  assert.equal(new Set(keys).size, keys.length, 'every seeded key is unique');
+  // The refresh deletes by this prefix, so no showcase row may carry an id outside it.
+  assert.ok(rows.every((row) => String(row.id).startsWith(SHOWCASE_ID_PREFIX)), 'every row id is a showcase id');
+  // Scenes carry the editor's random node ids; the records, and so what a refresh replaces, are the same every run.
+  assert.deepEqual((await buildShowcaseRows({ scenarioDate: '2026-12-01', ids, people, providerName: 'local-filesystem-development' })).rows.map((row) => `${row.table}/${row.id}`), keys, 'the same records every run');
+  assert.equal(parseSeedOptions(['--profile', 'showcase', '--scenario-date', '2026-12-01']).profile, 'showcase');
+
+  const value = (row, column) => row.values[row.columns.indexOf(column)];
+  const jsonValue = (row, column) => JSON.parse(value(row, column).replace(/^'|'::jsonb$/g, '').replaceAll("''", "'"));
+  const text = (row, column) => value(row, column)?.replace(/^'|'$/g, '');
+  // Every floor plan opens in the editor and passes the layout checks PMCM sees.
+  const { validateFloorplanScene, layoutChecks } = await import('@prism/floorplan-scene');
+  for (const plan of rows.filter((row) => row.table === 'floorplan.floor_plans')) {
+    const scene = jsonValue(plan, 'scene');
+    assert.equal(validateFloorplanScene(scene).ok, true, `${plan.id} is a valid scene`);
+    assert.deepEqual(layoutChecks(scene), [], `${plan.id} passes the layout checks`);
+  }
+  // Every stored-object row points at a PDF the seed writes, with the declared size and checksum.
+  const byKey = new Map(files.map((file) => [file.key, file]));
+  const objects = rows.filter((row) => row.table === 'platform_ops.stored_objects');
+  assert.equal(objects.length, files.length);
+  for (const object of objects) {
+    const file = byKey.get(text(object, 'provider_object_key'));
+    assert.ok(file && Buffer.from(file.bytes).subarray(0, 5).toString() === '%PDF-', `${object.id} has its PDF`);
+    assert.equal(Number(value(object, 'declared_byte_size')), file.bytes.byteLength);
+    assert.equal(text(object, 'checksum_sha256'), createHash('sha256').update(file.bytes).digest('hex'));
+  }
+  assert.ok(rows.filter((row) => row.table === 'commercial.billing_statements').every((row) => text(row, 'storage_state') === 'stored'), 'every statement has its PDF');
 });

@@ -28,7 +28,7 @@ import type {
 
 type EventRef = PmcmInboxEvent;
 type ClientEventRef = EventRef &
-  Partial<Pick<OpsEvent, 'actualEndedAt' | 'archived' | 'proposalClientStatus' | 'proposalReviewedAt' | 'proposalRevisionCount'>> & {
+  Partial<Pick<OpsEvent, 'actualEndedAt' | 'archived' | 'proposalClientStatus' | 'proposalReviewedAt' | 'proposalRevisionCount' | 'inquiryId' | 'clientPortalStatus'>> & {
     inquiry?: { email: string } | null;
   };
 type BriefingRef = { eventId: string };
@@ -129,6 +129,8 @@ export function collectClientActionItems(input: {
   scopeChanges?: ClientScopeChangeRef[];
   addenda?: ClientAddendumActionRef[];
   proposalVersions?: ClientProposalVersionRef[];
+  /** Conformes PMCM sent that wait for the client's signature, by the event's inquiry. */
+  conformesAwaitingSignature?: Array<{ inquiryId: string; createdAt: Date }>;
   /** The signed-in client's email: only the event's primary contact can decide on its proposal. */
   actorEmail?: string | null;
   now?: Date;
@@ -151,6 +153,7 @@ export function collectClientActionItems(input: {
     ...collectClientChangeRequestItems(input.changeRequests ?? [], input.visibleEvents, now),
     ...collectClientScopeChangeItems(input.scopeChanges ?? [], input.visibleEvents),
     ...collectClientAddendumActionItems(input.addenda ?? [], input.visibleEvents, now),
+    ...collectClientConformeActionItems(input.conformesAwaitingSignature ?? [], input.visibleEvents),
   ];
   items.sort((left, right) => {
     const priority = priorityRank(left.priority) - priorityRank(right.priority);
@@ -163,8 +166,8 @@ export function collectClientActionItems(input: {
 }
 
 /**
- * An addendum is the client's to sign, then PMCM's to countersign, then settled. A settled addendum stays as
- * recent history for the same window as a decided change request.
+ * PMCM signs an addendum when sending it; it is then the client's to sign, which settles it. A settled addendum stays
+ * as recent history for the same window as a decided change request.
  */
 function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], events: ClientEventRef[], now: Date) {
   const items: PrismClientActionItem[] = [];
@@ -187,18 +190,9 @@ function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], ev
         priority: 'attention',
         label: `Sign addendum ${addendum.versionNumber}: ${addendum.title}`,
         // The amount travels in `decision`, so the portal states it once beside the decision.
-        description: 'Takes effect once PMCM countersigns after you.',
+        description: 'PMCM has signed it. Your signature completes it.',
         status: 'awaiting_client',
         decision: { kind: 'addendum', addendumId: addendum.id, versionNumber: addendum.versionNumber, financialDelta: addendum.financialDelta },
-      });
-    } else if (execution.status === 'awaiting_pmcm') {
-      items.push({
-        ...base,
-        stage: 'with_pmcm',
-        priority: 'info',
-        label: `Addendum ${addendum.versionNumber} signed by you`,
-        description: `PMCM still needs to countersign ${addendum.title}.`,
-        status: 'awaiting_pmcm',
       });
     } else if (execution.status === 'completed' && execution.completedAt && execution.completedAt.getTime() >= settledSince) {
       items.push({
@@ -213,6 +207,21 @@ function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], ev
     }
   }
   return items;
+}
+
+/** A conforme PMCM sent is the client's to sign; signing opens the full event workspace. */
+function collectClientConformeActionItems(conformes: Array<{ inquiryId: string; createdAt: Date }>, events: ClientEventRef[]) {
+  const sentByInquiry = new Map(conformes.map((conforme) => [conforme.inquiryId, conforme.createdAt]));
+  return events.flatMap((event): PrismClientActionItem[] => {
+    const sentAt = event.inquiryId ? sentByInquiry.get(event.inquiryId) : undefined;
+    if (!sentAt || event.archived || event.clientPortalStatus === 'unlocked') return [];
+    return [{
+      id: `conforme:${event.id}`, stage: 'needs_client', kind: 'conforme', priority: 'attention',
+      label: 'Sign the conforme',
+      description: `PMCM signed the conforme for ${event.eventName}. Signing it confirms your event and opens your full event workspace.`,
+      status: 'awaiting_client', eventId: event.id, eventName: event.eventName, href: '/conforme',
+    }];
+  });
 }
 
 function collectClientEventActionItems(events: ClientEventRef[], briefingEventIds: Set<string>) {
@@ -855,11 +864,16 @@ function billingInboxItem(
 }
 
 /** Money waiting on PMCM: payments to check, disputes to answer, corrections to review, and suppliers paid late. */
+/** A statement issued but not sent to the client yet. */
+export type PmcmInboxUnsentStatement = { id: string; eventId: string; number: string; totalAmount: number; generatedAt: Date };
+
 export type PmcmInboxFinance = {
   receiptsToVerify: PmcmInboxReceiptToVerify[];
   disputes: PmcmInboxBillingDispute[];
   corrections: PmcmInboxBillingCorrection[];
   supplierPayouts: PmcmInboxSupplierPayout[];
+  /** Absent for callers that do not read them. */
+  unsentStatements?: PmcmInboxUnsentStatement[];
 };
 
 function eventFields(eventId: string | null, eventsById: Map<string, EventRef>) {
@@ -889,19 +903,24 @@ function collectFinanceInboxItems(finance: PmcmInboxFinance | undefined, eventsB
   const disputes = finance.disputes.map((dispute): PrismCommandInboxItem => ({
     id: `billing-dispute:${dispute.id}`, kind: 'billing', severity: 'warning', label: 'Answer a billing dispute',
     description: `The client questions ${peso(dispute.amount)}${eventsById.get(dispute.eventId) ? ` on ${eventsById.get(dispute.eventId)!.eventName}` : ''}.`,
-    status: 'open', ...eventFields(dispute.eventId, eventsById), createdAt: toIso(dispute.createdAt), href: `/dashboard/events/${dispute.eventId}/billing?part=adjustments`,
+    status: 'open', ...eventFields(dispute.eventId, eventsById), createdAt: toIso(dispute.createdAt), href: `/dashboard/events/${dispute.eventId}/billing`,
   }));
   const corrections = finance.corrections.map((correction): PrismCommandInboxItem => ({
     id: `billing-correction:${correction.id}`, kind: 'billing', severity: 'attention', label: 'Review a billing correction',
     description: correction.reason, status: 'pending', ...eventFields(correction.eventId, eventsById), createdAt: toIso(correction.createdAt),
-    href: `/dashboard/events/${correction.eventId}/billing?part=adjustments`,
+    href: `/dashboard/events/${correction.eventId}/billing`,
   }));
   const payouts = finance.supplierPayouts.map((payout): PrismCommandInboxItem => ({
     id: `supplier-payout:${payout.id}`, kind: 'supplier', severity: 'critical', label: 'Supplier payment overdue',
     description: `${payout.supplier.name}: ${payout.label}, ${peso(payout.amount)}${payout.dueDate ? `, due ${shortDate(payout.dueDate)}` : ''}.`,
     status: 'overdue', ...eventFields(payout.eventId, eventsById), dueAt: toIso(payout.dueDate), href: `/dashboard/events/${payout.eventId}/suppliers`,
   }));
-  return [...finance.receiptsToVerify.map((receipt) => receiptInboxItem(receipt, eventsById)), ...disputes, ...corrections, ...payouts];
+  const unsent = (finance.unsentStatements ?? []).map((statement): PrismCommandInboxItem => ({
+    id: `send-statement:${statement.id}`, kind: 'billing', severity: 'warning', label: `Send statement ${statement.number}`,
+    description: `${peso(statement.totalAmount)}${eventsById.get(statement.eventId) ? ` for ${eventsById.get(statement.eventId)!.eventName}` : ''}. The client cannot see it or pay against it until it is sent.`,
+    status: 'not_sent', ...eventFields(statement.eventId, eventsById), createdAt: toIso(statement.generatedAt), href: `/dashboard/events/${statement.eventId}/billing`,
+  }));
+  return [...unsent, ...finance.receiptsToVerify.map((receipt) => receiptInboxItem(receipt, eventsById)), ...disputes, ...corrections, ...payouts];
 }
 
 function collectSupplierInboxItems(requests: PmcmInboxQuoteRequest[], eventsById: Map<string, EventRef>) {
@@ -1008,11 +1027,13 @@ function closureInboxItem(
   eventsById: Map<string, EventRef>,
 ): PrismCommandInboxItem | null {
   const event = eventsById.get(document.eventId);
-  if (!event || document.status === 'complete') return null;
+  // Closeout documents exist from the start, but they are work only once the event is over, and done once submitted
+  // (what "complete deliverable" writes and the closeout gate counts).
+  if (!event || event.status !== 'completed' || ['submitted', 'complete'].includes(document.status)) return null;
   return {
     id: `closure:${document.id}`,
     kind: 'closure',
-    severity: event.status === 'completed' ? 'warning' : 'info',
+    severity: 'warning',
     label: 'Closeout document pending',
     description: `${document.title} for ${event.eventName} is ${document.status.replaceAll('_', ' ')}.`,
     status: document.status,

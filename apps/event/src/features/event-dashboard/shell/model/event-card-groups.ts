@@ -1,61 +1,75 @@
-import { derivePrismLifecycleStage, type PrismCommandInboxItem, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
+import { derivePrismLifecycleStage, isPrismCloseOutOwed, type PrismCommandInboxItem, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
 import type { AttentionLine } from "@prism/ui/event-cards";
 import { daysUntil, manilaCalendarKey } from "@prism/ui/format-date";
 
 /** Something on the event waits on PMCM; an event with only informational items is not urgent. */
 export function needsPmcm(attention: PrismPmcmEventAttention | undefined): boolean {
-  if (!attention) return false;
-  return attention.counts.critical + attention.counts.warning + attention.counts.attention > 0;
+  return pmcmWaitingCount(attention) > 0;
 }
 
-function isDone(event: PrismEvent): boolean {
-  return derivePrismLifecycleStage(event) === "closure_archive" || /^cancelled$/i.test(event.status);
+/** How many items on an event wait on PMCM; informational items do not count. */
+export function pmcmWaitingCount(attention: PrismPmcmEventAttention | undefined): number {
+  return attention ? attention.counts.critical + attention.counts.warning + attention.counts.attention : 0;
 }
 
 const byDate = (a: PrismEvent, b: PrismEvent) => a.eventDate.localeCompare(b.eventDate);
 
-/** Events this close get a full card; the rest are rows. */
-export const EVENT_CARD_WINDOW_DAYS = 14;
+/** The stages PMCM works events through, in lifecycle order: the Events page's strip. */
+export const EVENT_WORK_STAGES: PrismLifecycleStage[] = ["briefing_proposal", "conforme", "planning", "event_day", "closure_archive"];
 
-/** The stages an event can be in while PMCM still works it, in order. */
-export const ACTIVE_EVENT_STAGES: PrismLifecycleStage[] = ["conforme", "briefing_proposal", "planning", "event_day"];
+/** The list's group order: what is happening now first, then what comes soonest, then close-out. */
+const GROUP_ORDER: PrismLifecycleStage[] = ["event_day", "planning", "conforme", "briefing_proposal", "closure_archive"];
 
-export type EventRegisterPlan = {
-  /** On today or within the card window, soonest first: drawn as full cards. */
-  near: PrismEvent[];
-  /** Everything else still being worked, as rows: events whose date has passed first (they are owed a close-out), then by date. */
-  later: PrismEvent[];
-  /** Finished or cancelled, newest first. */
-  done: PrismEvent[];
-  /** How many active events sit in each stage, for the stage filter. */
-  stages: Array<{ stage: PrismLifecycleStage; count: number }>;
+/** Archived or cancelled: nothing left to work. */
+export function isFinishedEvent(event: PrismEvent): boolean {
+  return event.archived || /^cancelled$/i.test(event.status);
+}
+
+/** Where an event sits on the Events page: its lifecycle stage, with a pre-conforme record counted under briefing and proposal. */
+export function eventWorkStage(event: PrismEvent): PrismLifecycleStage {
+  const stage = derivePrismLifecycleStage(event);
+  return stage === "inquiry" ? "briefing_proposal" : stage;
+}
+
+function urgency(event: PrismEvent, attention: PrismPmcmEventAttention | undefined, todayKey: string): number {
+  if (attention?.counts.critical || isPrismCloseOutOwed(event, todayKey)) return 0;
+  return needsPmcm(attention) ? 1 : 2;
+}
+
+export type EventStagePlan = {
+  /** Events still being worked, by stage in the list's order; empty stages are left out. */
+  groups: Array<{ stage: PrismLifecycleStage; events: PrismEvent[] }>;
+  /** How many events each stage holds, for the strip. */
+  counts: Record<PrismLifecycleStage, number>;
+  /** Archived or cancelled, newest first. */
+  finished: PrismEvent[];
 };
 
 /**
- * The Events page's layout: full cards only for what is close, one row each for the rest, finished events last. It
- * replaces a grid of large cards for every event, most of which repeated the same three pending items.
+ * The Events page by lifecycle stage. Within a stage, events waiting on PMCM come first (anything critical before
+ * the rest), then by date: soonest first, or most recent first after the event.
  */
-export function planEventRegister(events: PrismEvent[], todayKey: string): EventRegisterPlan {
-  const near: PrismEvent[] = [];
-  const later: PrismEvent[] = [];
-  const done: PrismEvent[] = [];
+export function planEventStages(events: PrismEvent[], todayKey: string, attention?: Map<string, PrismPmcmEventAttention>): EventStagePlan {
+  const byStage = new Map<PrismLifecycleStage, PrismEvent[]>();
+  const finished: PrismEvent[] = [];
   for (const event of events) {
-    if (isDone(event)) {
-      done.push(event);
+    if (isFinishedEvent(event)) {
+      finished.push(event);
       continue;
     }
-    const days = daysUntil(event.eventDate.slice(0, 10), todayKey);
-    if (days !== null && days >= 0 && days <= EVENT_CARD_WINDOW_DAYS) near.push(event);
-    else later.push(event);
+    const stage = eventWorkStage(event);
+    byStage.set(stage, [...(byStage.get(stage) ?? []), event]);
   }
-  near.sort(byDate);
-  later.sort(byDate);
-  done.sort((a, b) => byDate(b, a));
-  const active = [...near, ...later];
-  const stages = ACTIVE_EVENT_STAGES
-    .map((stage) => ({ stage, count: active.filter((event) => derivePrismLifecycleStage(event) === stage).length }))
-    .filter((entry) => entry.count > 0);
-  return { near, later, done, stages };
+  const counts = Object.fromEntries(EVENT_WORK_STAGES.map((stage) => [stage, byStage.get(stage)?.length ?? 0])) as Record<PrismLifecycleStage, number>;
+  const groups = GROUP_ORDER.flatMap((stage) => {
+    const list = byStage.get(stage);
+    if (!list?.length) return [];
+    const after = stage === "closure_archive";
+    list.sort((a, b) => urgency(a, attention?.get(a.id), todayKey) - urgency(b, attention?.get(b.id), todayKey) || (after ? byDate(b, a) : byDate(a, b)));
+    return [{ stage, events: list }];
+  });
+  finished.sort((a, b) => byDate(b, a));
+  return { groups, counts, finished };
 }
 
 /** A waiting item is worth chasing once it has sat this many days. */

@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import { SpotifyMusicControl } from "../spotify-music";
-import { portalBackgroundStyle } from "./portal-background";
-import { ChevronRight, ChevronsUpDown, Search } from "lucide-react";
+import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import type { PrismAppShellProps, PrismCommandGroup, PrismNavItem, PrismPageAction } from "./types";
 import { AccountMenuEntries, initialsFor } from "./account-menu";
 import { findTrail, groupNav, hasBadge, isItemActive, navLinkClick, resolveMobileBar, type ResolvedMobileBar } from "./nav-model";
@@ -77,13 +76,18 @@ function SidebarBrand({ href, title, detail }: { href: string; title: string; de
 const NAV_ROW_ACTIVE_CLASS =
   "relative data-[active=true]:font-semibold data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:left-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full data-[active=true]:before:bg-[var(--prism-portal-current)]";
 
+/** A later stage's destination: still a link, drawn quietly until its stage starts. */
+const NAV_ROW_QUIET_CLASS = "text-muted-foreground/80 data-[active=true]:text-sidebar-accent-foreground";
+/** Room for the hint at the row's end, so a long name is cut short instead of running under it. */
+const NAV_ROW_HINT_CLASS = "pr-16 [&>span:last-child]:truncate";
+
 type NavRowProps = { item: PrismNavItem; activeId: string; onSelect: (id: string) => void };
 
 /** A plain destination: a real link so it opens in a new tab, with client-side navigation on a plain click. */
 function NavLinkRow({ item, activeId, onSelect }: NavRowProps) {
   const current = item.id === activeId;
   return (
-    <SidebarMenuButton asChild className={NAV_ROW_ACTIVE_CLASS} isActive={current} tooltip={item.label}>
+    <SidebarMenuButton asChild className={cn(NAV_ROW_ACTIVE_CLASS, item.quiet && NAV_ROW_QUIET_CLASS, item.hint && NAV_ROW_HINT_CLASS)} isActive={current} tooltip={item.label}>
       <a data-nav-id={item.id} href={portalHref(item.href ?? "")} aria-current={current ? "page" : undefined} onClick={(event) => navLinkClick(event, () => onSelect(item.id))}>
         <item.icon aria-hidden="true" />
         <span>{item.label}</span>
@@ -141,7 +145,7 @@ function NavButtonRow({ item, activeId, onSelect, open, setOpen }: NavRowProps &
   return (
     <SidebarMenuButton
       data-nav-id={item.id}
-      className={NAV_ROW_ACTIVE_CLASS}
+      className={cn(NAV_ROW_ACTIVE_CLASS, item.quiet && NAV_ROW_QUIET_CLASS, item.hint && NAV_ROW_HINT_CLASS)}
       isActive={item.id === activeId || (isItemActive(item, activeId) && !open)}
       tooltip={item.label}
       disabled={item.disabled}
@@ -156,6 +160,13 @@ function NavButtonRow({ item, activeId, onSelect, open, setOpen }: NavRowProps &
       {hasSub ? <ChevronRight aria-hidden="true" className={cn("ml-auto size-3.5 text-muted-foreground transition-transform", open && "rotate-90")} /> : null}
     </SidebarMenuButton>
   );
+}
+
+/** Beside an item without sub-items: its count, a check once it is done, or a short hint. */
+function NavItemBadge({ item }: { item: PrismNavItem }) {
+  if (hasBadge(item.badge)) return <SidebarMenuBadge aria-label={item.badgeLabel}>{item.badge}</SidebarMenuBadge>;
+  if (item.complete) return <SidebarMenuBadge aria-label="Done"><Check aria-hidden="true" className="size-3.5 text-success" /></SidebarMenuBadge>;
+  return item.hint ? <SidebarMenuBadge className="font-normal text-muted-foreground">{item.hint}</SidebarMenuBadge> : null;
 }
 
 function NavItemRow({ item, activeId, onSelect }: NavRowProps) {
@@ -178,7 +189,7 @@ function NavItemRow({ item, activeId, onSelect }: NavRowProps) {
       ) : (
         <NavButtonRow item={item} activeId={activeId} onSelect={hasSub ? onSelect : selectAndClose} open={open} setOpen={setOpen} />
       )}
-      {hasBadge(item.badge) && !hasSub ? <SidebarMenuBadge aria-label={item.badgeLabel}>{item.badge}</SidebarMenuBadge> : null}
+      {hasSub ? null : <NavItemBadge item={item} />}
       {hasSub && open ? <NavSubItems items={item.subItems ?? []} activeId={activeId} onSelect={selectAndClose} /> : null}
     </SidebarMenuItem>
   );
@@ -433,7 +444,7 @@ export function PrismPortalShell({
           </SidebarFooter>
           <SidebarRail />
         </Sidebar>
-        <SidebarInset style={portalBackgroundStyle} className="min-w-0 md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
+        <SidebarInset className="min-w-0 bg-background md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
           <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:px-6">
             <SidebarTrigger className={cn("-ml-1.5", phone.trigger)} />
             <Separator orientation="vertical" className="hidden !h-4 sm:block" />

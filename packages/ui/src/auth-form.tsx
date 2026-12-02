@@ -9,13 +9,14 @@ import { Field } from "./components/ui/field";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { AuthenticatorCodeInput } from "./authenticator-code-input";
+import { PrismAccountHelp, type PrismSupportContact } from "./account-help";
 
 /**
  * The pieces every portal's sign-in is built from, so the client, supplier and PMCM portals look and read the same.
  * Portals keep their own view-models (which roles they accept, where they store the session); these only render.
  */
 
-const INPUT = `h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`;
+const INPUT = `h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`;
 
 export function PrismAuthEmailField({ value, onChange, placeholder = "name@company.com", errorId, required = true, autoFocus }: {
   value: string;
@@ -180,3 +181,44 @@ export function PrismEmailCodeStep({ email, code, onCodeChange, busy, invalid, e
     </div>
   );
 }
+
+export interface PrismAuthHelpLink {
+  href: string;
+  label: string;
+}
+
+/**
+ * The one quiet way to get help on an access page: "Trouble signing in?" opens the other ways in (an event code, an
+ * inquiry, a supplier application) and how to reach PMCM, instead of stacking them all under the form.
+ */
+export function PrismAuthHelp({ links = [], contact, topic, summary = "Trouble signing in?", children }: {
+  links?: readonly PrismAuthHelpLink[];
+  /** Anything else that helps here, such as a request for access. */
+  children?: ReactNode;
+  contact: PrismSupportContact;
+  /** What the email to PMCM is about, e.g. "signing in". */
+  topic: string;
+  summary?: string;
+}) {
+  return (
+    <details className="group">
+      <summary className="cursor-pointer list-none text-sm text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <span className="underline decoration-border underline-offset-4 group-open:no-underline">{summary}</span>
+      </summary>
+      <div className="mt-3 space-y-3">
+        {links.length ? (
+          <ul className="space-y-2">
+            {links.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className="text-sm font-medium text-foreground transition-colors hover:text-primary">{link.label}</a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {children}
+        <PrismAccountHelp contact={contact} topic={topic} />
+      </div>
+    </details>
+  );
+}
+

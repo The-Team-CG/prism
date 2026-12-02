@@ -1,77 +1,148 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, CheckCircle2, WalletCards } from "lucide-react";
+import { CircleCheck, Send, WalletCards } from "lucide-react";
 import { useResource } from "@prism/portal-query";
 import type { PrismStatementOfAccount } from "@prism/types";
-import { Card } from "@prism/ui/components/card";
-import { manilaDateKey } from "@prism/ui/format-date";
-import { formatPeso, MoneyTile, MoneyTiles, PaymentEventCard, PaymentTimeline } from "@prism/ui/payment-track";
+import { Button } from "@prism/ui/components/button";
+import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
+import { formatPeso } from "@prism/ui/payment-track";
+import { cn } from "@/app/components/ui/utils";
 import { dashboardHref, useClientWorkspace } from "../../workspace/shared";
 import { ClientListEmpty } from "../../shared/client-list-ui";
 import { clientStatementsOfAccount, statementsKey } from "../data/statement-of-account-resource";
-import { accountGroups, accountTotals, milestoneStep, moneyHeadline, type AccountGroup, type MoneyTone } from "../model/client-money-rules";
+import { accountGroups, accountRows, accountTotals, amountToSend, type AccountRow } from "../model/client-money-rules";
+import { useReportPaymentViewModel } from "../view-models/use-report-payment-view-model";
+import { HowToPay } from "./how-to-pay";
+import { ReportPaymentDialog } from "./report-payment-dialog";
 
-const TONE_TEXT: Record<MoneyTone, string> = { danger: "text-danger", attention: "text-attention", info: "text-info", success: "text-success", neutral: "text-foreground" };
+const ROWS_SHOWN = 6;
+const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
-function Tiles({ groups, statements }: { groups: AccountGroup[]; statements: PrismStatementOfAccount[] }) {
-  const group = (id: AccountGroup["id"]) => groups.find((item) => item.id === id)!;
+/** How to pay and I've paid, for the event that needs paying first. */
+function PayFirst({ statement }: { statement: PrismStatementOfAccount }) {
+  const report = useReportPaymentViewModel(statement.eventId, statement.milestones);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <HowToPay eventId={statement.eventId} payTo={statement.payTo} changedSinceIssued={statement.payToChangedSinceIssued} statementNumber={statement.statementNumber} amount={amountToSend(statement, manilaDateKey())} messagesHref={dashboardHref("messages", statement.eventId)} />
+      <Button size="sm" variant="ghost" className="text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground" onClick={() => report.start()}><Send className="size-4" aria-hidden /> I&apos;ve paid</Button>
+      <ReportPaymentDialog vm={report} milestones={statement.milestones} />
+    </div>
+  );
+}
+
+type AccountGroup = ReturnType<typeof accountGroups>[number];
+
+function overdueDetail(rows: AccountRow[]): string {
+  const late = rows.filter((row) => row.next && row.next.daysLate > 0);
+  const balances = late.length === 1 ? "1 balance" : `${late.length} balances`;
+  return `${balances} overdue · up to ${days(Math.max(...late.map((row) => row.next!.daysLate)))}`;
+}
+
+function dueSoonDetail(soon: AccountGroup): string {
+  const payments = soon.payments.length === 1 ? "1 payment" : `${soon.payments.length} payments`;
+  return `${payments}, the first on ${formatPortalDate(soon.payments[0].dueDate)}`;
+}
+
+/** The headline figure: what is overdue, else what is due within two weeks, else the next payment or a thank-you. */
+function dueNowFigure(overdue: AccountGroup, soon: AccountGroup, rows: AccountRow[], first: AccountRow | null): [string, number, string] {
+  if (overdue.total > 0) return ["Due now", overdue.total, overdueDetail(rows)];
+  if (soon.total > 0) return ["Due in the next two weeks", soon.total, dueSoonDetail(soon)];
+  return ["Nothing due now", 0, first?.next ? `Next: ${formatPeso(first.next.amount)} on ${formatPortalDate(first.next.dueDate)}` : "Every payment is made. Thank you."];
+}
+
+/** What needs paying now across every event, and how to pay the first of it. */
+function DueNow({ statements, rows, todayKey }: { statements: PrismStatementOfAccount[]; rows: AccountRow[]; todayKey: string }) {
+  const groups = accountGroups(statements, todayKey);
+  const overdue = groups.find((group) => group.id === "overdue")!;
+  const soon = groups.find((group) => group.id === "due-soon")!;
+  const first = rows[0]?.next ? rows[0] : null;
+  const firstStatement = first ? statements.find((statement) => statement.eventId === first.eventId) : undefined;
+  const [label, amount, detail] = dueNowFigure(overdue, soon, rows, first);
+  return (
+    <section aria-labelledby="payments-due-now" className="grid content-start gap-2 rounded-2xl bg-ink p-5 text-ink-foreground">
+      <h2 id="payments-due-now" className="text-sm text-ink-foreground/70">{label}</h2>
+      <p className="font-heading text-4xl font-bold leading-none tabular-nums">{formatPeso(amount)}</p>
+      <p className={cn("text-sm", overdue.total > 0 ? "text-[#ffb3d1]" : "text-ink-foreground/70")}>{detail}</p>
+      {first && firstStatement && (overdue.total > 0 || soon.total > 0) ? (
+        <div className="mt-2 grid gap-2 border-t border-ink-foreground/15 pt-3">
+          <p className="text-xs text-ink-foreground/70">Start with <span className="font-semibold text-ink-foreground">{first.eventName}</span>: {formatPeso(first.next!.amount)}</p>
+          <PayFirst statement={firstStatement} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function PaidSoFar({ statements, rows, todayKey }: { statements: PrismStatementOfAccount[]; rows: AccountRow[]; todayKey: string }) {
   const totals = accountTotals(statements);
-  const overdue = group("overdue");
-  const soon = group("due-soon");
-  const count = (n: number) => (n === 1 ? "1 payment" : `${n} payments`);
+  const soon = accountGroups(statements, todayKey).find((group) => group.id === "due-soon")!;
   return (
-    <MoneyTiles count={4}>
-      <MoneyTile icon={AlertTriangle} label="Overdue" value={formatPeso(overdue.total)} detail={overdue.payments.length ? count(overdue.payments.length) : "Nothing overdue"} tone={overdue.total > 0 ? "bg-danger-soft text-danger" : "bg-muted text-muted-foreground"} />
-      <MoneyTile icon={CalendarClock} label="Due in two weeks" value={formatPeso(soon.total)} detail={soon.payments.length ? count(soon.payments.length) : "Nothing due soon"} tone={soon.total > 0 ? "bg-attention-soft text-attention" : "bg-muted text-muted-foreground"} />
-      <MoneyTile icon={CheckCircle2} label="Paid so far" value={formatPeso(totals.paid)} detail={`of ${formatPeso(totals.billed)} billed`} tone="bg-success-soft text-success" />
-      <MoneyTile icon={WalletCards} label="Left to pay" value={formatPeso(totals.balance)} detail={`across ${statements.filter((statement) => statement.available).length} events`} tone="bg-primary-soft text-primary" />
-    </MoneyTiles>
+    <section aria-labelledby="payments-paid" className="grid content-center gap-3 rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="payments-paid" className="text-sm text-muted-foreground">Paid so far</h2>
+        <p className="font-heading text-2xl font-bold tabular-nums text-foreground">{formatPeso(totals.paid)}</p>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-success" style={{ width: `${totals.billed > 0 ? Math.min(100, (totals.paid / totals.billed) * 100) : 0}%` }} /></div>
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+        <span>of {formatPeso(totals.billed)} across {rows.length === 1 ? "1 event" : `${rows.length} events`}</span>
+        {soon.total > 0 ? <span>{formatPeso(soon.total)} due in two weeks</span> : null}
+      </p>
+    </section>
   );
 }
 
-function EventCard({ statement, todayKey }: { statement: PrismStatementOfAccount; todayKey: string }) {
-  const headline = moneyHeadline(statement, todayKey);
-  if (!headline) return null;
-  const steps = statement.milestones.map((milestone) => milestoneStep(milestone, todayKey));
-  return (
-    <PaymentEventCard
-      title={statement.eventName}
-      detail={headline.title}
-      detailTone={`font-medium tabular-nums ${TONE_TEXT[headline.tone]}`}
-      paid={steps.reduce((sum, step) => sum + step.paid, 0)}
-      total={steps.reduce((sum, step) => sum + step.amount, 0)}
-      steps={steps}
-      href={dashboardHref("billing", statement.eventId)}
-      link={Link}
-    />
-  );
+function NextCell({ row }: { row: AccountRow }) {
+  if (!row.next) return <span className="flex items-center gap-1.5 font-semibold text-success"><CircleCheck aria-hidden className="size-4" />Paid in full</span>;
+  return row.next.daysLate > 0
+    ? <span className="font-semibold text-danger">{formatPeso(row.next.amount)} · {days(row.next.daysLate)} late</span>
+    : <span className="font-semibold text-foreground">{formatPeso(row.next.amount)} · {formatPortalDate(row.next.dueDate)}</span>;
 }
 
-function GroupTimeline({ group }: { group: AccountGroup }) {
-  if (group.payments.length === 0) return null;
-  const byStep = new Map(group.payments.map((payment) => [payment.step.id, payment]));
+/** One line per event: what is paid, what is next, and Pay, which opens that event's billing. */
+function EventRows({ rows, eventDates }: { rows: AccountRow[]; eventDates: Map<string, string> }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, ROWS_SHOWN);
   return (
-    <section aria-labelledby={`billing-group-${group.id}`} className="space-y-3">
-      <h3 id={`billing-group-${group.id}`} className="flex items-baseline justify-between text-sm font-semibold text-foreground">
-        {group.title}
-        <span className="text-xs font-normal tabular-nums text-muted-foreground">{formatPeso(group.total)}</span>
-      </h3>
-      <PaymentTimeline
-        label={group.title}
-        steps={group.payments.map((payment) => payment.step)}
-        heading={(step) => {
-          const payment = byStep.get(step.id);
-          return payment ? <Link className="hover:text-primary" href={dashboardHref("billing", payment.eventId)}>{payment.eventName}</Link> : null;
-        }}
-      />
+    <section aria-labelledby="payments-by-event" className="overflow-hidden rounded-2xl border border-border bg-card">
+      <h2 id="payments-by-event" className="sr-only">By event</h2>
+      <div aria-hidden className="grid grid-cols-[minmax(0,1fr)_220px_190px_72px] gap-4 border-b border-border px-5 py-2.5 text-xs font-semibold text-muted-foreground max-md:hidden">
+        <span>Event</span><span>Paid</span><span>Next</span><span />
+      </div>
+      <ul>
+        {shown.map((row, index) => {
+          const date = eventDates.get(row.eventId);
+          return (
+            <li key={row.eventId} className="grid grid-cols-[minmax(0,1fr)_220px_190px_72px] items-center gap-4 border-b border-border px-5 py-3 text-sm last:border-b-0 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-2">
+              <div className="min-w-0">
+                <Link href={dashboardHref("billing", row.eventId)} className="block truncate font-semibold text-foreground hover:text-primary">{row.eventName}</Link>
+                {date ? <p className="text-xs text-muted-foreground">{formatPortalDate(date)}</p> : null}
+              </div>
+              <div className="max-md:order-3 max-md:col-span-2">
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-success" style={{ width: `${row.total > 0 ? Math.min(100, (row.paid / row.total) * 100) : 0}%` }} /></div>
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">{row.next ? `${formatPeso(row.paid)} of ${formatPeso(row.total)}` : formatPeso(row.total)}</p>
+              </div>
+              <div className="text-xs tabular-nums max-md:order-4 max-md:col-span-2"><NextCell row={row} /></div>
+              <div className="flex justify-end max-md:order-2">
+                {row.next ? <Button asChild size="sm" variant={index === 0 && row.next.daysLate > 0 ? "default" : "outline"} className="w-16"><Link href={dashboardHref("billing", row.eventId)}>Pay</Link></Button> : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length > ROWS_SHOWN ? (
+        <button type="button" className="w-full border-t border-border px-5 py-3 text-left text-sm font-semibold text-primary hover:bg-muted/50" onClick={() => setAll((value) => !value)}>
+          {all ? "Show fewer" : `Show ${rows.length - ROWS_SHOWN} more`}
+        </button>
+      ) : null}
     </section>
   );
 }
 
 /**
- * Billing across every event on one page: what is overdue and due soon at the top, each event's progress, then every
- * payment on a timeline grouped by when it needs the client. Paid payments fold away at the bottom.
+ * Payments across every event: what is due now with how to pay it, what is paid so far, then one line per event
+ * with its next payment. Each event's own billing page has every payment, receipt and statement.
  */
 export function ClientPortalBillingView() {
   const { events } = useClientWorkspace();
@@ -85,24 +156,15 @@ export function ClientPortalBillingView() {
   }
   if (!result.data) return <p className="text-sm text-muted-foreground">Loading your billing…</p>;
 
-  const groups = accountGroups(statements, todayKey);
-  const paid = groups.find((group) => group.id === "paid")!;
+  const rows = accountRows(statements, todayKey);
+  const eventDates = new Map(events.map((event) => [event.id, event.eventDate]));
   return (
-    <div className="space-y-5">
-      <Tiles groups={groups} statements={statements} />
-      <div className="grid gap-3 md:grid-cols-2">
-        {statements.map((statement) => <EventCard key={statement.eventId} statement={statement} todayKey={todayKey} />)}
+    <div className="@container space-y-4">
+      <div className="grid gap-4 @3xl:grid-cols-[1.3fr_1fr]">
+        <DueNow statements={statements} rows={rows} todayKey={todayKey} />
+        <PaidSoFar statements={statements} rows={rows} todayKey={todayKey} />
       </div>
-      <Card className="gap-6 p-4 sm:p-5">
-        <h2 className="text-sm font-semibold text-foreground">Every payment</h2>
-        {groups.filter((group) => group.id !== "paid").map((group) => <GroupTimeline key={group.id} group={group} />)}
-        {paid.payments.length > 0 ? (
-          <details className="border-t border-border pt-4">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">Paid <span className="font-normal tabular-nums text-muted-foreground">{paid.payments.length} · {formatPeso(paid.total)}</span></summary>
-            <div className="mt-4"><GroupTimeline group={{ ...paid, title: "Paid payments" }} /></div>
-          </details>
-        ) : null}
-      </Card>
+      <EventRows rows={rows} eventDates={eventDates} />
     </div>
   );
 }

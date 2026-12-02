@@ -126,9 +126,7 @@ describe("CoordinatorAssignmentDesk skill suggestions", () => {
     fireEvent.click(ana.getByLabelText("Field Ana Reyes"));
     fireEvent.click(ana.getByRole("button", { name: /^Usher/ }));
 
-    expect(await screen.findByText("1 of 1 required skills matched")).toBeTruthy();
-    expect(screen.getByText("Matched: guest flow")).toBeTruthy();
-    expect(screen.getByText("Missing: None")).toBeTruthy();
+    expect(await screen.findByText("1 of 1 skills")).toBeTruthy();
     expect(onLoadSuggestions).toHaveBeenCalledWith("Usher", []);
     fireEvent.click(screen.getByRole("button", { name: "Assign Riley Tan" }));
     expect(props.onAssign).toHaveBeenCalledWith({ id: "coord_4", name: "Riley Tan" }, "Usher");

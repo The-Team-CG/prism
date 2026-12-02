@@ -67,7 +67,7 @@ export function EventArchiveSearchView() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="divide-y divide-border rounded-lg border border-border">
+          <div className="border-t border-border pt-3 divide-y divide-border">
             {vm.visible.map((hit) => (
               <label key={hit.id} className="flex cursor-pointer flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <span className="flex items-start gap-3">

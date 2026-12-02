@@ -69,8 +69,7 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
     await prisma.opsSupplier.create({ data: { id: id('supplier'), categoryId: id('category'), name: 'Financials Supplier', email: `${id('supplier')}@example.test` } });
     for (const [key, category, amount, status] of [['q1', 'Catering', 60000, 'selected'], ['q2', 'Sound', 30000, 'locked'], ['q3', 'Catering', 99000, 'received']] as const) {
       await prisma.opsSupplierQuoteRequest.create({ data: {
-        id: id(`${key}req`), eventId, supplierId: id('supplier'), categoryId: id('category'), supplierName: 'Financials Supplier', category, accessToken: `${id(key)}-token`,
-        status: 'selected', assignmentStatus: 'confirmed',
+        id: id(`${key}req`), eventId, supplierId: id('supplier'), categoryId: id('category'), supplierName: 'Financials Supplier', category, status: 'selected', assignmentStatus: 'confirmed',
       } });
       await prisma.opsSupplierQuote.create({ data: {
         id: id(key), eventId, requestId: id(`${key}req`), supplierId: id('supplier'), categoryId: id('category'), supplierName: 'Financials Supplier', category, amount, status,

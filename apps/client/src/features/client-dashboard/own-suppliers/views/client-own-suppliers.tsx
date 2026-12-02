@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Store } from "lucide-react";
 import { createClientOwnedSupplierSchema, parseContract, type PrismClientOwnedSupplier } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { FormDialog } from "@prism/ui/overlay";
 import { Field, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
@@ -61,35 +61,30 @@ export function ClientOwnSuppliers({ eventId }: { eventId: string }) {
       ) : (
         <PrismEmptyLine icon={Store}>No suppliers of your own yet. PMCM books the rest.</PrismEmptyLine>
       )}
-      <Dialog open={adding} onOpenChange={(open) => { setAdding(open); if (!open) setError(null); }}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add a supplier you booked</DialogTitle>
-            <DialogDescription>PMCM uses this to plan their arrival and set-up.</DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(async () => ownSuppliersRepository.create(eventId, parseContract(createClientOwnedSupplierSchema, form, "Supplier"))).then((saved) => {
-                if (saved) { setForm(empty); setAdding(false); }
-              });
-            }}
-          >
-            <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-              <Field><FieldLabel htmlFor="own-supplier-service">Service</FieldLabel><Input id="own-supplier-service" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} placeholder="Photography" /></Field>
-              <Field><FieldLabel htmlFor="own-supplier-name">Supplier</FieldLabel><Input id="own-supplier-name" value={form.supplierName} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></Field>
-              <Field><FieldLabel htmlFor="own-supplier-contact">Contact (optional)</FieldLabel><Input id="own-supplier-contact" value={form.contact} onChange={(event) => setForm({ ...form, contact: event.target.value })} /></Field>
-              <Field><FieldLabel htmlFor="own-supplier-notes">Arrival and set-up notes</FieldLabel><Input id="own-supplier-notes" value={form.operationalNotes} onChange={(event) => setForm({ ...form, operationalNotes: event.target.value })} /></Field>
-            </div>
-            {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
-              <Button type="submit" disabled={!form.category.trim() || !form.supplierName.trim()}>Add supplier</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <FormDialog icon={Store}
+        open={adding}
+        onOpenChange={(open) => { setAdding(open); if (!open) setError(null); }}
+        title="Add a supplier you booked"
+        description="PMCM plans their arrival and set-up."
+        submitLabel="Add supplier"
+        success={{ title: "Supplier added", description: "PMCM plans their arrival and set-up." }}
+        canSubmit={Boolean(form.category.trim() && form.supplierName.trim())}
+        error={adding ? error : null}
+        dirty={Object.values(form).some((value) => String(value).trim())}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void run(async () => ownSuppliersRepository.create(eventId, parseContract(createClientOwnedSupplierSchema, form, "Supplier"))).then((saved) => {
+            if (saved) { setForm(empty); setAdding(false); }
+          });
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field><FieldLabel htmlFor="own-supplier-service">Service</FieldLabel><Input id="own-supplier-service" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} placeholder="Photography" /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-name">Supplier</FieldLabel><Input id="own-supplier-name" value={form.supplierName} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-contact">Contact (optional)</FieldLabel><Input id="own-supplier-contact" value={form.contact} onChange={(event) => setForm({ ...form, contact: event.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-notes">Arrival and set-up notes</FieldLabel><Input id="own-supplier-notes" value={form.operationalNotes} onChange={(event) => setForm({ ...form, operationalNotes: event.target.value })} /></Field>
+        </div>
+      </FormDialog>
     </PrismSection>
   );
 }

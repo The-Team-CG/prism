@@ -92,7 +92,20 @@ function hasPrivateCrossContextImport(normalized, source) {
   return false;
 }
 
+/** The phone bar's More menu is navigation, not an overlay, and keeps its own sheet. */
+const overlayPrimitiveExceptions = new Set(["packages/ui/src/shell/phone-bar.tsx"]);
+const overlayPrimitiveImport = /from\s+["'](?:@prism\/ui\/components\/(?:dialog|sheet)|(?:\.\.?\/)+components\/ui\/(?:dialog|sheet))["']/;
+
 export const boundaryRules = [
+  {
+    name: "use @prism/ui/overlay (ConfirmDialog, FormDialog, DetailsPanel, FocusPage) instead of the raw dialog or sheet primitives (ADR-0012)",
+    filePattern: /^(?:apps\/|packages\/ui\/src\/)/,
+    check: (file, source) =>
+      !file.startsWith("packages/ui/src/components/") &&
+      !file.startsWith("packages/ui/src/overlay/") &&
+      !overlayPrimitiveExceptions.has(file) &&
+      overlayPrimitiveImport.test(source),
+  },
   {
     name: "shared floorplan canvas must not import apps, portals, UI or API clients",
     filePattern: /^packages\/floorplan-canvas\//,

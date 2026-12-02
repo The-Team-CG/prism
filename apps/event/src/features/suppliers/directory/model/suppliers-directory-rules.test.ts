@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  earlierQuoteVersions,
   isQuoteClosed,
   loggedQuoteInput,
   requestsAwaitingQuote,
@@ -12,7 +11,7 @@ import {
   submittedBidCopy,
   supplierMatchesDirectoryFilters,
   toggleSupplierSelection,
-  normalizeSupplierDirectoryRoute,
+  normalizeSupplierDirectoryQuery,
 } from "./suppliers-directory-rules";
 
 describe("suppliers-directory-rules", () => {
@@ -20,28 +19,10 @@ describe("suppliers-directory-rules", () => {
     expect(normalizeSupplierName("  Acme   Lights ")).toBe("Acme Lights");
   });
 
-  it("maps each supplier category route to its seeded category and keeps missing presets empty", () => {
-    const categories = [
-      { id: "cat-catering", slug: "catering", name: "Catering", sortOrder: 1, active: true, reviewDimensions: [] },
-      { id: "cat-photo", slug: "photo-video", name: "Photo & Video", sortOrder: 2, active: true, reviewDimensions: [] },
-      { id: "cat-lights", slug: "production", name: "Production", sortOrder: 3, active: true, reviewDimensions: [] },
-    ];
-    const categoryFor = (view: string) => normalizeSupplierDirectoryRoute(view, new URLSearchParams(), categories).query.categoryId;
-    expect(categoryFor("catering")).toBe("cat-catering");
-    expect(categoryFor("photography-videography")).toBe("cat-photo");
-    expect(categoryFor("lights-sounds")).toBe("cat-lights");
-    expect(categoryFor("venues")).toBe("unmatched-preset:venues");
-  });
-
-  it("normalizes malformed URL filters and retains explicit filters over route presets", () => {
-    const categories = [{ id: "cat-food", slug: "food-and-beverages", name: "Food and beverages", sortOrder: 1, active: true, reviewDimensions: [] }];
-    const preferred = normalizeSupplierDirectoryRoute("preferred", new URLSearchParams("q=  catering  "), categories);
-    expect(preferred.query).toMatchObject({ q: "catering", tier: "tier_1", page: 0, pageSize: 25 });
-    const explicit = normalizeSupplierDirectoryRoute("catering", new URLSearchParams("categoryId=cat-tech&page=bad&rating=invalid"), categories);
-    expect(explicit.query.categoryId).toBe("cat-tech");
-    expect(explicit.query.page).toBe(0);
-    expect(explicit.query.rating).toBe("all");
-    expect(normalizeSupplierDirectoryRoute("old-unknown-view", new URLSearchParams("supplierId=sup_1"), categories)).toMatchObject({ view: "all", supplierId: "sup_1" });
+  it("reads the directory filters from the URL, dropping malformed values to their defaults", () => {
+    expect(normalizeSupplierDirectoryQuery(new URLSearchParams("q=  catering  &tier=tier_1"))).toMatchObject({ q: "catering", tier: "tier_1", page: 0, pageSize: 25 });
+    const malformed = normalizeSupplierDirectoryQuery(new URLSearchParams("categoryId=cat-tech&page=bad&rating=invalid"));
+    expect(malformed).toMatchObject({ categoryId: "cat-tech", page: 0, rating: "all" });
   });
 
   it("validates create draft", () => {
@@ -104,12 +85,3 @@ describe("quotes PMCM logs by hand", () => {
   });
 });
 
-describe("revised supplier quotes", () => {
-  it("lists every version before the current one, newest first", () => {
-    const version = (versionNumber: number, amount: number) => ({ versionNumber, amount, inclusions: [], paymentTerms: "", notes: "", savedAt: "2026-11-30T00:00:00.000Z" });
-    const versions = [version(1, 400_000), version(2, 380_000), version(3, 360_000), version(4, 350_000)];
-    expect(earlierQuoteVersions({ revisionNumber: 4, versions }).map((item) => item.versionNumber)).toEqual([3, 2, 1]);
-    expect(earlierQuoteVersions({ revisionNumber: 1, versions: [version(1, 400_000)] })).toEqual([]);
-    expect(earlierQuoteVersions({})).toEqual([]);
-  });
-});

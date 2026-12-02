@@ -2,6 +2,8 @@
 
 import { isEventModuleEnabled } from "@prism/types";
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { FileSignature } from "lucide-react";
 import { ClientBillingTab } from "../../billing";
 import { ClientBriefingTab } from "../../briefing";
 import { ClientDocumentsTab } from "../../documents";
@@ -10,12 +12,11 @@ import { manilaDateKey } from "@prism/ui/format-date";
 import { ClientActionLists } from "../../shared/client-action-lists";
 import { ClientChangeDeadlineNotice } from "../../shared/client-change-deadline-notice";
 import { dashboardHref, useClientWorkspace, type ClientWorkspaceValue } from "../../workspace/shared";
-import { isClientRouteOpen } from "../../workspace/model/client-dashboard-navigation";
+import { CLIENT_CONFORME_REVIEW_HREF, isClientRouteOpen } from "../../workspace/model/client-dashboard-navigation";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { ClientRouteTabs } from "../../shared/client-route-tabs";
 import { ClientOverviewTab } from "./client-overview-tab";
 import { ClientOcularVisitPanel } from "./client-ocular-visit-panel";
-import { ClientProgressView } from "./client-progress-view";
 import { ClientGuestsView } from "./client-guests-view";
 import { ClientFloorPlanView } from "./client-floorplan-view";
 import { ClientMessagesView } from "../../messages";
@@ -95,13 +96,15 @@ function renderChanges(ctx: ClientWorkspaceValue) {
 
 const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWorkspaceValue) => ReactNode>> = {
   overview: renderOverview,
-  progress: () => <ClientProgressView />,
+  // Progress folded into the overview's journey; old links land there.
+  progress: renderOverview,
   guests: () => <ClientGuestsView />,
   actions: renderActions,
   briefing: (ctx) => ctx.selectedEvent ? (
     <ClientBriefingTab
       eventId={ctx.selectedEvent.id}
-      ownSuppliersEnabled={isEventModuleEnabled(ctx.selectedEvent, "client_owned_suppliers")}
+      // The client lists its own suppliers once the conforme opens the full portal, as the API allows.
+      ownSuppliersEnabled={ctx.selectedEvent.clientPortalStatus === "unlocked" && isEventModuleEnabled(ctx.selectedEvent, "client_owned_suppliers")}
       briefing={ctx.briefing}
       busy={ctx.busy === "briefing"}
       onSubmit={ctx.submitBriefing}
@@ -127,11 +130,16 @@ function OpensAfterConforme({ eventId }: { eventId?: string }) {
   );
 }
 
-/** Planning is one sidebar item with three views; the tabs are the way between them. */
+/** Everything the client owes and their change requests, opened from the overview; the tabs are the way between them. */
 const PLANNING_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
-  { route: "progress", label: "Progress" },
-  { route: "actions", label: "Actions" },
+  { route: "actions", label: "To do" },
   { route: "changes", label: "Changes" },
+];
+
+/** Once the conforme is signed, Proposal & conforme holds what the event was agreed on: the proposal, the briefing, the conforme. */
+const AGREED_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
+  { route: "proposal", label: "Proposal" },
+  { route: "briefing", label: "Briefing" },
 ];
 
 export function ClientEventRouteBody() {
@@ -141,11 +149,29 @@ export function ClientEventRouteBody() {
   const { selectedEvent } = ctx;
   if (!isClientRouteOpen(ctx.route, selectedEvent)) return <OpensAfterConforme eventId={selectedEvent?.id} />;
   const planningRoute = PLANNING_TABS.some((tab) => tab.route === ctx.route);
+  const agreedRoute = AGREED_TABS.some((tab) => tab.route === ctx.route) && selectedEvent?.clientPortalStatus !== "limited";
+  if (agreedRoute && selectedEvent) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ClientRouteTabs
+            label="Proposal and conforme"
+            activeId={ctx.route}
+            tabs={AGREED_TABS.map((tab) => ({ id: tab.route, label: tab.label, href: dashboardHref(tab.route, selectedEvent.id) }))}
+          />
+          <Link href={CLIENT_CONFORME_REVIEW_HREF} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <FileSignature aria-hidden className="size-4" />Your conforme
+          </Link>
+        </div>
+        {render(ctx)}
+      </div>
+    );
+  }
   if (!planningRoute || !selectedEvent) return render(ctx);
   return (
     <div className="space-y-4">
       <ClientRouteTabs
-        label="Planning views"
+        label="To do and changes"
         activeId={ctx.route}
         tabs={PLANNING_TABS.map((tab) => ({ id: tab.route, label: tab.label, href: dashboardHref(tab.route, selectedEvent.id) }))}
       />

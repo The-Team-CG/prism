@@ -387,7 +387,14 @@ export function canCoordinatorUpdateTask(
   task: { assignedRole: string; ownerName?: string | null },
   view: { role: string; isDesignatedOperator?: boolean; assignment: { coordinatorName: string } },
 ): boolean {
-  if (view.isDesignatedOperator) return true;
+  return Boolean(view.isDesignatedOperator) || isCoordinatorsOwnTask(task, view);
+}
+
+/** The coordinator's own work: a task for their role that nobody else has taken. */
+export function isCoordinatorsOwnTask(
+  task: { assignedRole: string; ownerName?: string | null },
+  view: { role: string; assignment: { coordinatorName: string } },
+): boolean {
   const owner = trimmed(task.ownerName ?? undefined);
   const ownedByAnother = owner !== "" && !sameCoordinatorName(owner, view.assignment.coordinatorName);
   return sameCoordinatorName(task.assignedRole, view.role) && !ownedByAnother;
@@ -414,6 +421,51 @@ export function nextSupplierSiteStep(supplier: { readinessStatus?: string; event
   if (supplier.readinessStatus !== "confirmed") return null;
   const index = SUPPLIER_SITE_STEPS.findIndex((step) => step.status === supplier.eventDayStatus);
   return SUPPLIER_SITE_STEPS[index + 1] ?? null;
+}
+
+type SupplierSiteFacts = { readinessStatus?: string; eventDayStatus?: string; verificationStatus?: string };
+
+/** What a coordinator can do to a supplier on site: report its next step, verify its setup, or dispute it. */
+export type SupplierSiteAction = { kind: "step"; step: SupplierSiteStep } | { kind: "verify" } | { kind: "dispute" };
+
+export type SupplierSiteState = {
+  label: string;
+  tone: "success" | "attention" | "danger" | "muted";
+  /** The one action shown as a button; the rest sit in the row's menu. */
+  primary: SupplierSiteAction | null;
+  more: SupplierSiteAction[];
+  /** Still waiting on the coordinator: not here, setting up, a setup to verify, or a dispute. */
+  needsYou: boolean;
+};
+
+/** Once a supplier is on site its setup can be verified (until it is) and disputed (until it is). */
+function siteChecks(supplier: SupplierSiteFacts, onSite: boolean): SupplierSiteAction[] {
+  if (!onSite) return [];
+  const checks: SupplierSiteAction[] = [];
+  if (supplier.verificationStatus !== "verified") checks.push({ kind: "verify" });
+  if (supplier.verificationStatus !== "disputed") checks.push({ kind: "dispute" });
+  return checks;
+}
+
+/**
+ * Where a supplier stands on site and what the coordinator does next. A setup that is ready but unchecked leads with
+ * Verify; before that the next step is reporting arrival or setup; a verified or departed supplier needs nothing.
+ */
+export function supplierSiteState(supplier: SupplierSiteFacts): SupplierSiteState {
+  const step = nextSupplierSiteStep(supplier);
+  const stepAction: SupplierSiteAction | null = step ? { kind: "step", step } : null;
+  const onSite = Boolean(supplier.eventDayStatus) && supplier.eventDayStatus !== "not_started";
+  const checks = siteChecks(supplier, onSite);
+  const state = (label: string, tone: SupplierSiteState["tone"], primary: SupplierSiteAction | null, needsYou: boolean): SupplierSiteState => ({
+    label, tone, primary, needsYou,
+    more: [stepAction, ...checks].filter((action): action is SupplierSiteAction => action !== null && action !== primary && !(primary?.kind === action.kind)),
+  });
+  if (supplier.eventDayStatus === "done_leaving") return state("Left", "muted", null, false);
+  if (supplier.verificationStatus === "disputed") return state("Setup disputed", "danger", null, true);
+  if (supplier.verificationStatus === "verified") return state("Verified", "success", null, false);
+  if (supplier.eventDayStatus === "set_up_ready") return state("Set up, not verified", "attention", { kind: "verify" }, true);
+  if (supplier.readinessStatus !== "confirmed") return state("Not confirmed ready", "muted", null, false);
+  return state(onSite ? "Arrived, setting up" : "Not here yet", "muted", stepAction, true);
 }
 
 /** Only suppliers with a confirmed assignment are on site, so only those have a setup to check. */

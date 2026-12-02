@@ -57,7 +57,7 @@ describe('EventClosureService wrap-up', () => {
     expect(facts.financialSummary).toEqual({ billingCount: 1, totalBilled: 1000, amountPaid: 400, outstandingAmount: 600 });
     expect(facts.supplierNotes).toEqual([{ supplierId: 'supplier_1', rating: 5, notes: 'Good', reviewedBy: 'PMCM' }]);
     expect(facts.feedbackSummary).toMatchObject({ guestFeedback: 1, approvedGuestFeedback: 1, averageGuestRating: 5 });
-    expect(facts.dimensions.schedule.summary).toBe('1 schedule segment(s) ended late');
+    expect(facts.dimensions.schedule.summary).toBe('1 schedule segment ended late');
     expect(commercialFactsReader.getLifecycleFacts).toHaveBeenCalledWith('evt_1');
     expect(lifecycleFactsReader.getClosureFacts).toHaveBeenCalledWith('evt_1');
   });
@@ -107,6 +107,8 @@ describe('EventClosureService wrap-up', () => {
     expect(records[0].twelveHourReminderAt).toEqual(new Date('2026-09-07T12:00:00.000Z'));
     expect(records[0].twentyFourHourReminderAt).toEqual(new Date('2026-09-08T00:00:00.000Z'));
     expect(notifications.write).toHaveBeenCalledTimes(2);
+    // The event team owns the wrap-up, so PMCM is reminded in the app; the client is never sent internal reminders.
+    expect(notifications.write).toHaveBeenCalledWith(expect.objectContaining({ recipient: 'PMCM Admin', channel: 'in_app', message: 'The wrap-up for Event is still open 12 hours after the event.' }), expect.anything());
     expect(prisma.opsEvent.update).toBeUndefined();
   });
 
@@ -130,7 +132,7 @@ describe('EventClosureService wrap-up', () => {
     expect(first.logistics).toMatchObject({ status: 'blocked', evidence: [] });
     expect(first.coordinators).toMatchObject({
       status: 'evidence',
-      summary: '4 assignment(s); 1 awaiting acknowledgement; 1 late; 0 absent; 1 replaced; 0 cancelled or released; 2 reliability note(s)',
+      summary: '4 assignments; 1 awaiting acknowledgement; 1 late; 0 absent; 1 replaced; 0 cancelled or released; 2 reliability notes',
     });
   });
 });

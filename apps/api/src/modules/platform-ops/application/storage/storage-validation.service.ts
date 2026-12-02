@@ -16,6 +16,18 @@ export type StorageUsageRule = {
 };
 
 /** Catalog-backed usage policy. Keep this table server-side; client hints are advisory only. */
+const SHARED_DOCUMENT_RULE: StorageUsageRule = {
+  maxBytes: 25 * 1024 * 1024,
+  contentTypes: [
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+  ],
+};
+
 export const STORAGE_USAGE_RULES: Record<StorageUsage, StorageUsageRule> = {
   signed_conforme: {
     maxBytes: 25 * 1024 * 1024,
@@ -68,18 +80,9 @@ export const STORAGE_USAGE_RULES: Record<StorageUsage, StorageUsageRule> = {
     maxBytes: 1024 * 1024,
     contentTypes: ['image/jpeg', 'image/png', 'image/webp'],
   },
-  // A file sent in a conversation: documents and images, under the same cap as a client document.
-  communication_attachment: {
-    maxBytes: 25 * 1024 * 1024,
-    contentTypes: [
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-    ],
-  },
+  // A file sent in a conversation, or with a quote request: documents and images, under the same cap as a client document.
+  communication_attachment: SHARED_DOCUMENT_RULE,
+  quote_request_attachment: SHARED_DOCUMENT_RULE,
 };
 
 const EXTENSIONS: Record<string, readonly string[]> = {

@@ -6,7 +6,6 @@ import type { PrismCoordinatorRoleView } from "@prism/types";
 import type { PrismMobileBar, PrismShellNavItem as PrismNavItem } from "@prism/ui";
 import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@prism/ui/components/dropdown-menu";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { isOpenTask, issueAreaOptions, openIssues } from "../model/coordinator-shift";
 import { COORDINATOR_VIEW_LABELS, type CoordinatorViewId } from "../model/coordinator-portal-routes";
@@ -16,12 +15,12 @@ import type { CoordinatorIssueFormModel } from "./sections/coordinator-role-sect
 import { CoordinatorQuickReport } from "./sections/coordinator-quick-report";
 
 /** Pages that belong to the open event, or are used all day; the phone top bar shows the event switch on these. */
-const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "issues", "run-sheet", "script", "registration", "games", "messages"];
+const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "script", "registration", "games", "messages"];
 
 /**
  * The phone bar: Now, Tasks (Check-in for the registration coordinator) and Run sheet, with Report raised between
- * them, and messages and notifications in the top bar. Issues open from Now, which carries the open-issue count and
- * lights up on the Issues page. Calendar and assignments sit under More.
+ * them, and messages and notifications in the top bar. Tasks counts open issues and tasks together; for the
+ * registration coordinator Now lights up on Tasks & issues instead. Calendar and assignments sit under More.
  */
 export function coordinatorMobileBar({ roleView, href, registrationRole, onReport }: {
   roleView: PrismCoordinatorRoleView | null;
@@ -29,13 +28,14 @@ export function coordinatorMobileBar({ roleView, href, registrationRole, onRepor
   registrationRole: boolean;
   onReport: () => void;
 }): PrismMobileBar {
-  const issues = roleView ? openIssues(roleView.urgentIssues).length : 0;
-  const tasks = roleView?.tasks.filter(isOpenTask).length ?? 0;
+  const open = roleView ? openIssues(roleView.urgentIssues).length + roleView.tasks.filter(isOpenTask).length : 0;
+  const badge = { badge: open || undefined, badgeLabel: `${open} open tasks and issues` };
   const second: PrismNavItem = registrationRole
     ? { id: "registration", label: "Check-in", icon: ClipboardCheck, href: href("registration") }
-    : { id: "tasks", label: COORDINATOR_VIEW_LABELS.tasks, icon: PRISM_NAV_ICONS.Tasks, href: href("tasks"), badge: tasks || undefined, badgeLabel: `${tasks} open tasks` };
-  const nowCovers = registrationRole ? ["issues", "tasks"] : ["issues"];
-  const now: PrismNavItem = { id: "shift", label: COORDINATOR_VIEW_LABELS.shift, icon: Clock, href: href("shift"), badge: issues || undefined, badgeLabel: `${issues} open issues`, subItems: nowCovers.map((id) => ({ id, label: id })) };
+    : { id: "tasks", label: "Tasks", icon: PRISM_NAV_ICONS.Tasks, href: href("tasks"), ...badge };
+  const now: PrismNavItem = registrationRole
+    ? { id: "shift", label: COORDINATOR_VIEW_LABELS.shift, icon: Clock, href: href("shift"), ...badge, subItems: [{ id: "tasks", label: "tasks" }] }
+    : { id: "shift", label: COORDINATOR_VIEW_LABELS.shift, icon: Clock, href: href("shift") };
   return {
     tabs: [now, second, "run-sheet"],
     action: { label: "Report", ariaLabel: "Report an issue", icon: Radio, onSelect: onReport },
@@ -133,14 +133,13 @@ export function PageStatusLine({ roleView, loading, onRefresh, summary, action }
   );
 }
 
-/** The quick report in a panel: from the bottom on a phone, from the side on a larger screen. */
-export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, side, onOpenChange, onReported, onViewIssues }: {
+/** The quick report, as a Form: a bottom sheet on a phone, centered on a larger screen. */
+export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, onOpenChange, onReported, onViewIssues }: {
   issueForm: CoordinatorIssueFormModel;
   roleView: PrismCoordinatorRoleView | null;
   venue?: string;
   eventName?: string;
   open: boolean;
-  side: "right" | "bottom";
   onOpenChange: (open: boolean) => void;
   onReported: () => void;
   /** UAT 10.2: opens the issues already logged, so a coordinator checks before reporting the same thing twice. */
@@ -148,22 +147,5 @@ export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, 
 }) {
   const areas = roleView ? issueAreaOptions(roleView, venue) : [];
   const logged = roleView ? openIssues(roleView.urgentIssues).length : 0;
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side={side} className={side === "bottom" ? "max-h-[92dvh] overflow-y-auto rounded-t-2xl" : "w-full overflow-y-auto sm:max-w-lg"}>
-        <SheetHeader>
-          <SheetTitle>Report an issue</SheetTitle>
-          <SheetDescription>{eventName ? `${eventName}. PMCM sees it as soon as you send it.` : "PMCM sees it as soon as you send it."}</SheetDescription>
-        </SheetHeader>
-        <div className="px-4">
-          <button type="button" onClick={onViewIssues} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-primary">
-            <span className="font-medium text-foreground">Issues already logged</span>
-            <span className="text-muted-foreground">{logged ? `${logged} open` : "None open"} ›</span>
-          </button>
-        </div>
-        {/* Rendered only while open, so each report starts fresh. */}
-        <div className="px-4 pb-6">{open ? <CoordinatorQuickReport issueForm={issueForm} areas={areas} onDone={onReported} /> : null}</div>
-      </SheetContent>
-    </Sheet>
-  );
+  return <CoordinatorQuickReport issueForm={issueForm} areas={areas} eventName={eventName} open={open} onOpenChange={onOpenChange} onDone={onReported} logged={logged} onViewIssues={onViewIssues} />;
 }

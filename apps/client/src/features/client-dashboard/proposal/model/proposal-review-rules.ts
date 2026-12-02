@@ -1,13 +1,15 @@
-import { isClientPortalOpen, type PrismEvent, type PrismDocument, type ProposalRevisionArea, type ReviewEventProposalInput } from "@prism/types";
+import { isClientPortalOpen, type PrismEvent, type PrismDocument, type PrismProposalPackage, type ProposalRevisionArea, type ReviewEventProposalInput } from "@prism/types";
 
 export const CLIENT_PROPOSAL_REVISION_CAP = 3;
 
 type PendingProposalDecision = {
   eventId: string;
-  documentId: string;
+  proposalId: string;
   action: ReviewEventProposalInput["action"];
   revisionNote: string;
   revisionAreas: ProposalRevisionArea[];
+  /** The package approved, when the proposal offers Option A and B. */
+  option?: "A" | "B";
   key: string;
 };
 
@@ -35,14 +37,10 @@ export function retainProposalDecisionKey(
 ): PendingProposalDecision {
   const revisionNote = input.action === "request_revision" ? input.revisionNote.trim() : "";
   const revisionAreas = input.action === "request_revision" ? [...new Set(input.revisionAreas)].sort() : [];
-  if (previous && previous.eventId === input.eventId && previous.documentId === input.documentId &&
-    previous.action === input.action && previous.revisionNote === revisionNote &&
+  if (previous && previous.eventId === input.eventId && previous.proposalId === input.proposalId &&
+    previous.action === input.action && previous.option === input.option && previous.revisionNote === revisionNote &&
     previous.revisionAreas.join(",") === revisionAreas.join(",")) return previous;
   return { ...input, revisionNote, revisionAreas, key: createKey() };
-}
-
-export function proposalPackageReady(input: { briefing?: unknown; billing?: unknown; proposalIssued?: boolean }) {
-  return Boolean(input.proposalIssued);
 }
 
 export function proposalClientStatus(event: PrismEvent) {
@@ -68,4 +66,23 @@ export function proposalReviewHeadline(event: PrismEvent, packageReady: boolean)
   if (status === "revision_requested") return "Changes requested. PMCM is preparing a new version.";
   if (!packageReady) return "PMCM is preparing your proposal";
   return "Your proposal is ready to review";
+}
+
+/**
+ * What sets each option apart, for its card beside the proposal: the first thing in each of its two largest categories
+ * that the other option does not include, such as "Plated dinner for 300 guests · LED wall". Empty with one option.
+ */
+export function proposalOptionHighlights(packages: PrismProposalPackage[]): string[] {
+  if (packages.length < 2) return packages.map(() => "");
+  return packages.map((pkg, index) => {
+    const other = packages[index === 0 ? 1 : 0];
+    const distinct = [...pkg.categories]
+      .sort((left, right) => right.subtotal - left.subtotal)
+      .flatMap((category) => {
+        const theirs = new Set(other.categories.find((candidate) => candidate.category === category.category)?.items.map((item) => item.description) ?? []);
+        const own = category.items.find((item) => !theirs.has(item.description));
+        return own ? [own.description] : [];
+      });
+    return distinct.slice(0, 2).join(" · ");
+  });
 }

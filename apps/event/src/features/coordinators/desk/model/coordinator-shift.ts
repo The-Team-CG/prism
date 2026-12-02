@@ -1,4 +1,5 @@
 import type { PrismCoordinatorRoleView } from "@prism/types";
+import { canonicalCoordinatorRole } from "@prism/types";
 
 type Task = PrismCoordinatorRoleView["tasks"][number];
 type Issue = PrismCoordinatorRoleView["urgentIssues"][number];
@@ -39,30 +40,6 @@ export function issueTone(issue: Pick<Issue, "status" | "severity" | "slaStatus"
   return "attention";
 }
 
-export const TASK_GROUPS = [
-  { id: "blocked", title: "Blocked" },
-  { id: "in_progress", title: "In progress" },
-  { id: "open", title: "To do" },
-  { id: "done", title: "Done" },
-] as const;
-export type TaskGroupId = (typeof TASK_GROUPS)[number]["id"];
-
-function taskGroup(task: Pick<Task, "status">): TaskGroupId {
-  if (task.status === "blocked" || task.status === "in_progress" || task.status === "done") return task.status;
-  return "open";
-}
-
-/** The coordinator's tasks by where they stand, each group soonest due first. Cancelled tasks are left out. */
-export function groupTasks(tasks: Task[]): Record<TaskGroupId, Task[]> {
-  const groups: Record<TaskGroupId, Task[]> = { blocked: [], in_progress: [], open: [], done: [] };
-  for (const task of tasks) {
-    if (task.status === "cancelled" || task.status === "closed") continue;
-    groups[taskGroup(task)].push(task);
-  }
-  for (const id of Object.keys(groups) as TaskGroupId[]) groups[id].sort(byDue(taskDue));
-  return groups;
-}
-
 const SEVERITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
 /** Open issues, most severe first and then soonest due. */
@@ -72,27 +49,46 @@ export function openIssues(issues: Issue[]): Issue[] {
     .sort((left, right) => (SEVERITY_RANK[left.severity] ?? 4) - (SEVERITY_RANK[right.severity] ?? 4) || byDue<Issue>((issue) => issue.slaDueAt ?? null)(left, right));
 }
 
-export type ShiftItem = { kind: "task" | "issue"; id: string; title: string; detail: string; due: string | null; tone: ShiftTone };
+export type ShiftItem = { kind: "task"; task: Task } | { kind: "issue"; issue: Issue };
 
-/** What is waiting on the coordinator, for Now: open issues first, then open tasks by deadline. */
-export function shiftNextUp(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">, limit = 5): ShiftItem[] {
-  const issues = openIssues(roleView.urgentIssues).map((issue): ShiftItem => ({
-    kind: "issue",
-    id: issue.id,
-    title: issue.title,
-    detail: ["Issue", issue.affectedArea, issue.ownerRole || "Unassigned"].filter(Boolean).join(" · "),
-    due: issue.slaDueAt ?? null,
-    tone: issueTone(issue),
-  }));
-  const tasks = roleView.tasks.filter(isOpenTask).sort(byDue(taskDue)).map((task): ShiftItem => ({
-    kind: "task",
-    id: task.id,
-    title: task.title,
-    detail: task.status === "blocked" ? `Blocked: ${task.blockedReason || "no reason given"}` : ["Task", task.ownerName || task.assignedRole].join(" · "),
-    due: taskDue(task),
-    tone: taskTone(task),
-  }));
-  return [...issues, ...tasks].slice(0, limit);
+type Me = Pick<PrismCoordinatorRoleView, "role" | "isDesignatedOperator"> & { assignment: { coordinatorName: string } };
+
+const sameRole = (left: string, right: string) => (canonicalCoordinatorRole(left) ?? left).trim().toLowerCase() === (canonicalCoordinatorRole(right) ?? right).trim().toLowerCase();
+const sameName = (left: string | null | undefined, right: string) => Boolean(left?.trim()) && left!.trim().toLowerCase() === right.trim().toLowerCase();
+
+/**
+ * Every coordinator sees all of the event's issues (UAT 10.3), but their own list holds the ones that are theirs: in
+ * their role, taken by them, or reported by them. The event day operator handles every issue, so all are theirs.
+ */
+export function isMyIssue(issue: Pick<Issue, "ownerRole" | "ownerName" | "openedBy">, me: Me): boolean {
+  if (me.isDesignatedOperator) return true;
+  return (Boolean(issue.ownerRole?.trim()) && sameRole(issue.ownerRole, me.role)) || sameName(issue.ownerName, me.assignment.coordinatorName) || sameName(issue.openedBy, me.assignment.coordinatorName);
+}
+
+/** UAT 10.3: an open issue in the coordinator's own role that is not already theirs can be taken. The operator resolves. */
+export function canTakeIssue(issue: Pick<Issue, "status" | "ownerRole" | "ownerName">, me: Me): boolean {
+  if (me.isDesignatedOperator || !isOpenIssue(issue) || !issue.ownerRole?.trim()) return false;
+  return sameRole(issue.ownerRole, me.role) && !sameName(issue.ownerName, me.assignment.coordinatorName);
+}
+
+/** What is waiting on the coordinator, for Now: their open issues first, most serious first, then open tasks by deadline. */
+export function shiftNextUp(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues"> & Partial<Me>): ShiftItem[] {
+  const me = roleView.assignment && roleView.role !== undefined ? (roleView as Me) : null;
+  const issues = openIssues(roleView.urgentIssues).filter((issue) => !me || isMyIssue(issue, me)).map((issue): ShiftItem => ({ kind: "issue", issue }));
+  const tasks = roleView.tasks.filter(isOpenTask).sort(byDue(taskDue)).map((task): ShiftItem => ({ kind: "task", task }));
+  return [...issues, ...tasks];
+}
+
+/** Whole minutes a deadline has passed by at `nowMs`, or null when it has not passed or there is none. */
+export function minutesLate(due: string | null | undefined, nowMs: number): number | null {
+  const at = due ? Date.parse(due) : Number.NaN;
+  if (!Number.isFinite(at) || at >= nowMs) return null;
+  return Math.floor((nowMs - at) / 60_000);
+}
+
+/** "12 min late", "4 h late". */
+export function lateLabel(minutes: number): string {
+  return minutes < 60 ? `${Math.max(1, minutes)} min late` : `${Math.floor(minutes / 60)} h late`;
 }
 
 function dayNumber(dateKey: string): number {
@@ -132,13 +128,21 @@ type Timer = PrismCoordinatorRoleView["timer"];
  * What is on now and what comes next, from the published run sheet. The live timer names the running segment; without
  * one, the first segment still marked active counts as on now, and the next is the first one still planned after it.
  */
-export function runSheetNowAndNext(schedule: Schedule | undefined, timer: Timer): { now?: Segment; next?: Segment; secondsRemaining?: number } {
-  if (!schedule?.authored) return {};
+export function runSheetNowAndNext(schedule: Schedule | undefined, timer: Timer): { now?: Segment; next?: Segment; upcoming: Segment[]; secondsRemaining?: number; progress?: number } {
+  if (!schedule?.authored) return { upcoming: [] };
   const segments = schedule.days.flatMap((day) => day.segments).sort((left, right) => left.plannedStartAt.localeCompare(right.plannedStartAt) || left.sequence - right.sequence);
   const now = segments.find((segment) => segment.id === timer?.segmentId) ?? segments.find((segment) => segment.status === "active");
   const after = now ? segments.slice(segments.indexOf(now) + 1) : segments;
-  const next = after.find((segment) => segment.status === "planned");
-  return { now, next, secondsRemaining: timer?.secondsRemaining };
+  const upcoming = after.filter((segment) => segment.status === "planned");
+  return { now, next: upcoming[0], upcoming, secondsRemaining: timer?.secondsRemaining, progress: segmentProgress(timer) };
+}
+
+/** How far through the running segment the timer is, from 0 to 1; undefined without a running timer. */
+function segmentProgress(timer: Timer): number | undefined {
+  const elapsed = timer?.secondsElapsed;
+  const remaining = timer?.secondsRemaining;
+  if (elapsed === undefined || remaining === undefined || elapsed + remaining <= 0) return undefined;
+  return Math.min(1, Math.max(0, elapsed / (elapsed + remaining)));
 }
 
 /** Countdown text for the live panel: "8:42", or "1:05:00" past an hour. */
@@ -189,17 +193,44 @@ export function quickAttendanceMode(form: { hasAssignment: boolean; windowOpen: 
   return form.windowOpen && form.canMark && !form.replaced ? "one-tap" : "choices";
 }
 
-/** The Tasks page's status: "3 open · 1 blocked", or that nothing is assigned. */
-export function tasksSummary(tasks: Task[]): string {
-  const open = tasks.filter(isOpenTask);
-  if (!open.length) return "Nothing assigned to you right now";
-  const blocked = open.filter((task) => task.status === "blocked").length;
-  return [`${open.length} open`, blocked ? `${blocked} blocked` : null].filter(Boolean).join(" · ");
+const TASK_RANK: Record<string, number> = { blocked: 0, in_progress: 1 };
+
+export type CoordinatorWork = {
+  /** The coordinator's own open issues. */
+  issues: Issue[];
+  /** The rest of the event's open issues, which every coordinator can see. */
+  teamIssues: Issue[];
+  /** The coordinator's own open tasks: blocked first, then in progress, then by deadline. */
+  mine: Task[];
+  /** Open tasks other people own, in the same order. */
+  team: Task[];
+  doneTasks: Task[];
+  resolvedIssues: Issue[];
+};
+
+/** Tasks & issues, split the way the page shows them. Cancelled and closed tasks are left out. */
+export function coordinatorWork(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">, isOwn: (task: Task) => boolean, isOwnIssue: (issue: Issue) => boolean = () => true): CoordinatorWork {
+  const live = roleView.tasks.filter((task) => task.status !== "cancelled" && task.status !== "closed");
+  const open = live.filter(isOpenTask).sort((left, right) => (TASK_RANK[left.status] ?? 2) - (TASK_RANK[right.status] ?? 2) || byDue(taskDue)(left, right));
+  return {
+    issues: openIssues(roleView.urgentIssues).filter(isOwnIssue),
+    teamIssues: openIssues(roleView.urgentIssues).filter((issue) => !isOwnIssue(issue)),
+    mine: open.filter(isOwn),
+    team: open.filter((task) => !isOwn(task)),
+    doneTasks: live.filter((task) => task.status === "done"),
+    resolvedIssues: roleView.urgentIssues.filter((issue) => !isOpenIssue(issue)),
+  };
 }
 
-/** The Issues page's status: "1 open · 1 overdue · 3 guests checked in". */
-export function issuesSummary(issues: Issue[], checkIns: number): string {
-  const open = openIssues(issues);
-  const overdue = open.filter((issue) => issue.slaStatus === "overdue").length;
-  return [open.length ? `${open.length} open` : "No open issues", overdue ? `${overdue} overdue` : null, `${checkIns} ${checkIns === 1 ? "guest" : "guests"} checked in`].filter(Boolean).join(" · ");
+/** The Tasks & issues status: "1 open issue · 3 open tasks · 1 blocked", or that nothing is waiting. */
+export function workSummary(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">): string {
+  const issues = openIssues(roleView.urgentIssues).length;
+  const tasks = roleView.tasks.filter(isOpenTask);
+  const blocked = tasks.filter((task) => task.status === "blocked").length;
+  if (!issues && !tasks.length) return "Nothing open right now";
+  return [
+    issues ? `${issues} open ${issues === 1 ? "issue" : "issues"}` : null,
+    tasks.length ? `${tasks.length} open ${tasks.length === 1 ? "task" : "tasks"}` : null,
+    blocked ? `${blocked} blocked` : null,
+  ].filter(Boolean).join(" · ");
 }

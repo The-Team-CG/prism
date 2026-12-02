@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useInvalidate } from "@prism/portal-query";
 import type { PrismSupplierPayoutRecord } from "@prism/types";
-import { toast } from "@prism/ui/components/sonner";
 import { supplierWorkflowRepository } from "../data/supplier-workflow-repository";
 import { supplierWorkspaceResource } from "../data/supplier-workspace-resource";
 import { loadSupplierDashboardSession } from "../use-cases/supplier-workspace-actions";
@@ -31,7 +30,6 @@ export function usePayoutReceipt(supplierId: string) {
     setBusy(true);
     try {
       await supplierWorkflowRepository.confirmPayoutReceived(session, supplierId, target.eventId, target.record.id, file ?? undefined);
-      toast.success(file ? "Thanks. PMCM has your official receipt." : "Thanks. PMCM knows the payment reached you.");
       setTarget(null);
       await invalidate(supplierWorkspaceResource);
     } catch (cause) {

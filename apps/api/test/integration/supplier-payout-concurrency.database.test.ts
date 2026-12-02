@@ -51,7 +51,7 @@ async function seedPayable(prisma: PrismaService) {
   } });
   await prisma.opsSupplierQuoteRequest.create({ data: {
     id: ids.requestId, eventId: ids.eventId, supplierId: ids.supplierId, categoryId: ids.categoryId, supplierName: 'Payout Concurrency Supplier',
-    category: 'Payout Concurrency', accessToken: `${ids.requestId}-token`, status: 'selected', assignmentStatus: 'confirmed',
+    category: 'Payout Concurrency', status: 'selected', assignmentStatus: 'confirmed',
   } });
   await prisma.opsSupplierQuote.create({ data: {
     id: ids.quoteId, eventId: ids.eventId, requestId: ids.requestId, supplierId: ids.supplierId, categoryId: ids.categoryId, supplierName: 'Payout Concurrency Supplier',

@@ -1,7 +1,8 @@
 import {submitPublicInquiry} from './inquiry-actions.mjs';
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
-import { origins, api, password, inbox, mailLink, createInquiry, acceptedClient, freshEvent, signInPmcm, privacyIfNeeded, fillStable, usePasswordSignIn, usePasswordActivation } from './helpers.mjs';
+import { origins, api, password, inbox, mailLink, createInquiry, acceptedClient, freshEvent, signInPmcm, privacyIfNeeded, fillStable, usePasswordSignIn, usePasswordActivation, persona } from './helpers.mjs';
+import { projectDevice } from './browser-devices.mjs';
 
 test('public inquiry uses the calendar and persists the submitted brief',async ({page}) => {
   await submitPublicInquiry(page);
@@ -57,20 +58,23 @@ test('client activates and resets a password using locally captured email links'
   await expect(page).toHaveURL(/\/dashboard/);
 });
 
-test('supplier follows the emailed quote request and submits a persisted quote', async ({ page }) => {
+test('supplier follows the emailed quote request and submits a persisted quote', async ({ browser }, info) => {
   const event = await freshEvent();
-  const requests = await api('POST', `/events/${event.eventId}/quote-requests`, { categoryId: 'supcat_digital_registration', supplierIds: ['sup_xperto'], deadline: event.eventDate });
-  const mail = await inbox('ops@xperto.test', requests[0].accessToken);
-  const link = mailLink(mail, '/quote-requests/', origins.supplier);
-  await page.goto(link);
-  await expect(page.getByRole('heading', { name: event.eventName })).toBeVisible();
-  await page.getByLabel('Quote amount (PHP)', { exact: true }).fill('50000');
-  await page.getByLabel('Inclusions, one per line').fill('Registration equipment\nOn-site technical support');
-  await page.getByLabel('Payment terms', { exact: true }).fill('50% deposit, 50% after event');
-  await page.getByRole('button', { name: 'Send quote to PMCM', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Your quote has been sent to PMCM for review.');
-  const detail = await api('GET', `/quote-requests/${new URL(link).pathname.split('/').at(-1)}`, undefined, null);
-  expect(detail.quote.amount).toBe(50000);
+  const [request] = await api('POST', `/events/${event.eventId}/quote-requests`, { categoryId: 'supcat_digital_registration', supplierIds: ['sup_xperto'], deadline: event.eventDate });
+  // The email opens the request in the supplier portal, where the supplier quotes signed in.
+  const mail = await inbox('ops@xperto.test', `supplier-work-${request.id}`);
+  const link = mailLink(mail, '/dashboard/requests', origins.supplier);
+  const supplier = await persona(browser, 'supplier', projectDevice(info.project.name));
+  try {
+    await supplier.page.goto(link);
+    const form = supplier.page.getByRole('dialog');
+    await form.getByLabel('Quote amount in pesos').fill('50000');
+    await form.getByLabel('Inclusions, one per line').fill('Registration equipment
+On-site technical support');
+    await form.getByRole('textbox', { name: 'Payment terms', exact: true }).fill('50% deposit, 50% after event');
+    await form.getByRole('button', { name: 'Send quote to PMCM', exact: true }).click();
+    await expect.poll(async () => (await api('GET', `/pmcm/events/${event.eventId}/workspace`)).supplierQuotes.find(quote => quote.requestId === request.id)?.amount).toBe(50000);
+  } finally { await supplier.context.close(); }
 });
 
 test('guest opens the pass with the event code and submits a named check-in with consent', async ({ page }) => {
@@ -83,11 +87,11 @@ test('guest opens the pass with the event code and submits a named check-in with
   await page.getByRole('button', { name: 'Open my pass', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('heading', { level: 1, name: detail.eventName })).toBeVisible();
-  await expect(page.getByLabel('Guest name', { exact: true })).toBeVisible();
-  await page.getByLabel('Guest name', { exact: true }).fill(name);
-  await page.getByRole('checkbox', { name: /I consent to PMCM recording/ }).check();
+  await expect(page.getByLabel('Your name', { exact: true })).toBeVisible();
+  await page.getByLabel('Your name', { exact: true }).fill(name);
+  await page.getByRole('checkbox', { name: /PMCM may record my name/ }).check();
   await page.getByRole('button', { name: 'Check me in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /^Check-in sent/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^You're in/ })).toBeVisible();
 });
 
 test('signed-out visitors are redirected before private dashboards render', async ({ page }) => {

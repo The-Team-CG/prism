@@ -23,14 +23,12 @@ export function EventDashboardCommandInboxSectionView() {
   const today = useMemo(() => (calendar.data ? selectInboxToday(calendar.data.items, todayKey) : null), [calendar.data, todayKey]);
   const live = useResource(inboxLiveEvent, today?.lead?.live ? today.lead.eventId : null).data;
   return (
-    <div className="space-y-5">
-      {today ? <InboxTodayHero today={today} todayKey={todayKey} live={live} /> : null}
-      <EventCommandInbox
-        inbox={commandInbox}
-        onRefresh={() => refreshCommandInbox().catch(() => undefined)}
-        onPageChange={(page) => changeCommandInboxPage(page).catch(() => undefined)}
-        loadFailed={commandInboxLoadFailed}
-      />
-    </div>
+    <EventCommandInbox
+      inbox={commandInbox}
+      onRefresh={() => refreshCommandInbox().catch(() => undefined)}
+      onPageChange={(page) => changeCommandInboxPage(page).catch(() => undefined)}
+      loadFailed={commandInboxLoadFailed}
+      lead={today ? <InboxTodayHero today={today} todayKey={todayKey} live={live} /> : null}
+    />
   );
 }

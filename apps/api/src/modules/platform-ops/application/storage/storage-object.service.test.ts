@@ -158,6 +158,12 @@ const request = {
   fileName: 'signed.pdf', contentType: 'application/pdf', declaredByteSize: bytes.byteLength, checksumSha256,
 };
 
+/** A file PMCM shared from the event's Files library: the kind of file PMCM can delete. */
+const sharedFile = {
+  ...request, ownerRecordType: 'event', ownerRecordId: 'evt_1',
+  logicalTarget: eventFileLogicalTarget('evt_1', 'other', '123e4567-e89b-42d3-a456-426614174000'),
+};
+
 const roots: string[] = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
 
@@ -454,7 +460,7 @@ describe('StorageObjectService', () => {
     const adapter = new LocalFileSystemStorageAdapter(root);
     const store = createStore();
     const service = new StorageObjectService(store.prisma as never, store.accessPolicy as never, new StorageValidationService(), adapter, store.platformReferences as never);
-    const requested = await service.requestUpload({ ...request, actor });
+    const requested = await service.requestUpload({ ...sharedFile, actor });
     expect(requested.status).toBe('ready');
     if (requested.status !== 'ready') throw new Error('expected upload location');
     await service.writeAuthorizedUpload({ objectId: requested.object.id, uploadUrl: requested.location.uploadUrl, bytes, actor });
@@ -465,19 +471,21 @@ describe('StorageObjectService', () => {
     await expect(service.deleteObject({ objectId: stored.id, actor })).resolves.toMatchObject({ lifecycleState: 'deleted' });
   });
 
-  it('keeps supplier workflow evidence immutable through generic deletion', async () => {
+  it.each([
+    { record: 'supplier workflow evidence', ownerRecordType: 'supplier', ownerRecordId: 'supplier_1', logicalTarget: 'supplier-contract:req_1:123e4567-e89b-12d3-a456-426614174000', usage: 'supplier_document', uploaderActorRole: 'supplier' },
+    { record: 'an issued billing statement PDF', ownerRecordType: 'billing_statement', ownerRecordId: 'bs_1', logicalTarget: 'billing-statement:bs_1', usage: 'event_deliverable', uploaderActorRole: 'pmcm-admin' },
+  ])('keeps $record through generic deletion', async ({ ownerRecordType, ownerRecordId, logicalTarget, usage, uploaderActorRole }) => {
     const store = createStore();
     const adapter = { requestUploadLocation: vi.fn(), confirmUpload: vi.fn(), issueDownloadAuthorization: vi.fn(), deleteObject: vi.fn() };
     store.objects.push({
-      id: 'obj_supplier_evidence', eventId: 'evt_1', ownerRecordType: 'supplier', ownerRecordId: 'supplier_1',
-      logicalTarget: 'supplier-contract:req_1:123e4567-e89b-12d3-a456-426614174000', usage: 'supplier_document',
-      lifecycleState: 'stored', providerName: 'test', providerObjectKey: 'supplier/evidence.pdf', originalFileName: 'evidence.pdf',
-      contentType: 'application/pdf', declaredByteSize: bytes.byteLength, checksumSha256, uploaderActorId: 'user_supplier',
-      uploaderActorRole: 'supplier', createdAt: new Date(), updatedAt: new Date(), requestedAt: new Date(), storedAt: new Date(),
+      id: 'obj_record', eventId: 'evt_1', ownerRecordType, ownerRecordId, logicalTarget, usage,
+      lifecycleState: 'stored', providerName: 'test', providerObjectKey: 'records/record.pdf', originalFileName: 'record.pdf',
+      contentType: 'application/pdf', declaredByteSize: bytes.byteLength, checksumSha256, uploaderActorId: 'user_1',
+      uploaderActorRole, createdAt: new Date(), updatedAt: new Date(), requestedAt: new Date(), storedAt: new Date(),
       failedAt: null, deletedAt: null, idempotencyKey: null, failureReason: null,
     });
     const service = new StorageObjectService(store.prisma as never, store.accessPolicy as never, new StorageValidationService(), adapter, store.platformReferences as never);
-    await expect(service.deleteObject({ objectId: 'obj_supplier_evidence', actor })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.deleteObject({ objectId: 'obj_record', actor })).rejects.toBeInstanceOf(ConflictException);
     expect(adapter.deleteObject).not.toHaveBeenCalled();
     expect(store.objects[0].lifecycleState).toBe('stored');
   });
@@ -599,7 +607,7 @@ describe('StorageObjectService', () => {
     roots.push(root);
     const store = createStore();
     const service = new StorageObjectService(store.prisma as never, store.accessPolicy as never, new StorageValidationService(), new LocalFileSystemStorageAdapter(root), store.platformReferences as never, store.auditWriter as never);
-    const requested = await service.requestUpload({ ...request, actor });
+    const requested = await service.requestUpload({ ...sharedFile, actor });
     if (requested.status !== 'ready') throw new Error('expected upload location');
     await service.writeAuthorizedUpload({ objectId: requested.object.id, uploadUrl: requested.location.uploadUrl, bytes, actor });
     const stored = await service.confirmUpload({ objectId: requested.object.id, byteSize: bytes.byteLength, checksumSha256, actor });

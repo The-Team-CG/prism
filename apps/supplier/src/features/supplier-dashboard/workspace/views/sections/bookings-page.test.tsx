@@ -5,6 +5,7 @@ import { PortalQueryProvider } from "@prism/portal-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismSupplierWorkflowWorkspace } from "@prism/types";
 import { BookingsPage } from "./bookings-page";
+import { BookingPage } from "./booking-page";
 
 /** Cards read a cover through the portal cache; none of these events has a chosen cover, so nothing is fetched. */
 const render = (ui: ReactElement) => renderPlain(<PortalQueryProvider actorKey="ops@xperto.test">{ui}</PortalQueryProvider>);
@@ -46,69 +47,109 @@ const section = (name: RegExp) => screen.getByRole("heading", { name }).closest(
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-16T04:00:00.000Z")); });
 afterEach(() => { cleanup(); vi.useRealTimers(); window.history.replaceState(null, "", "/"); });
 
-describe("supplier bookings as cards", () => {
-  it("leads with the bookings waiting on the supplier, each with its next step, progress and money released", () => {
+describe("supplier bookings", () => {
+  it("leads with the bookings waiting on the supplier, then this week and later, with finished events folded away", () => {
     renderPage();
     const yours = section(/Needs you/);
     expect(within(yours).getByText("Event soon")).toBeTruthy();
     expect(within(yours).getByText("Confirm your booking")).toBeTruthy();
-    expect(within(yours).getByText("in 7 days")).toBeTruthy();
-    expect(within(yours).getByText("0 of 4 steps")).toBeTruthy();
-    expect(within(yours).getByText("₱50,000 of ₱242,500 released")).toBeTruthy();
-    // The next payout is the soonest one still owed: the rest of the deposit.
-    expect(within(yours).getByText("Next payout ₱50,000 on Nov 20, 2026")).toBeTruthy();
-    // A booking whose event has passed is set aside under Done.
-    expect(within(section(/^Done/)).getByText("Event past")).toBeTruthy();
-    const others = section(/Other bookings/);
-    expect(within(others).getByText("Contract awaiting review")).toBeTruthy();
-    expect(within(others).getByText("Waiting for PMCM")).toBeTruthy();
+    expect(within(yours).getByRole("img", { name: "2 of 7 steps done" })).toBeTruthy();
+    expect(within(yours).getByText("₱50,000 of ₱242,500 paid")).toBeTruthy();
+    expect(within(section(/^Later/)).getByText("Contract awaiting review")).toBeTruthy();
+    // A booking whose event has passed is folded under After the event.
+    const after = section(/After the event/);
+    expect(within(after).queryByText("Event past")).toBeNull();
+    fireEvent.click(within(after).getByRole("button", { name: "Show" }));
+    expect(within(after).getByText("Event past")).toBeTruthy();
+    // The stage strip counts each stage and says what it needs.
+    expect(screen.getByRole("button", { name: /To confirm\s*1\s*Needs you/ })).toBeTruthy();
   });
 
-  it("opens the full checklist in a panel from the card, and closes it again", () => {
+  it("narrows the list to one stage from the strip, and back", () => {
     renderPage();
-    fireEvent.click(within(section(/Needs you/)).getByRole("link", { name: "Event soon" }));
-    const panel = screen.getByRole("dialog", { name: "Event soon" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Confirm assignment" }));
-    expect(handlers.onConfirmAssignment).toHaveBeenCalledWith(expect.objectContaining({ id: "soon" }));
-    expect(window.location.hash).toBe("#supplier-work-soon");
-    fireEvent.keyDown(panel, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(window.location.hash).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /^Getting ready/ }));
+    expect(screen.getByRole("heading", { name: "Getting ready" })).toBeTruthy();
+    expect(screen.getByText("Event later")).toBeTruthy();
+    expect(screen.queryByText("Event soon")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Getting ready/ }));
+    expect(screen.getByText("Event soon")).toBeTruthy();
+  });
+
+  it("treats a booking whose event day has passed as finished, not as one to keep PMCM updated on", async () => {
+    const { supplierNextStep, splitSupplierNextSteps } = await import("../../model/supplier-next-step");
+    const done = { ...readiness("past", "2026-10-26", { assignmentStatus: "confirmed", readinessStatus: "confirmed", contractStatus: "accepted" }), id: "r_past" };
+    const coming = { ...readiness("later", "2026-12-12", { assignmentStatus: "confirmed", readinessStatus: "confirmed", contractStatus: "accepted" }), id: "r_later" };
+    expect(supplierNextStep(done as never, true)).toMatchObject({ title: "Event finished", owner: "Done" });
+    expect(supplierNextStep(coming as never, true)).toMatchObject({ title: "Keep PMCM updated" });
+    const steps = splitSupplierNextSteps([done, coming] as never, () => true);
+    expect([...steps.yourTurn, ...steps.waiting].map((item) => item.requestId)).toEqual(["later"]);
+  });
+
+  it("waits on the client instead of asking for confirmation while the conforme is unsigned", () => {
+    const pending = request("pending", { assignmentStatus: "awaiting_conforme" });
+    const board = { items: [readiness("pending", "2027-01-20", { assignmentStatus: "awaiting_conforme" })] };
+    render(<BookingsPage selectedRequests={[pending] as never} readinessBoard={board as never} session={{} as never} readinessNotes={{}} statusNotes={{}} workflowWorkspace={workflow} busy={null} {...handlers} />);
+    expect(screen.getByText("Selected, waiting on the client")).toBeTruthy();
+    expect(screen.queryByText("Confirm your booking")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Confirm booking|Confirm assignment/ })).toBeNull();
+  });
+
+  it("links each booking to its own page", () => {
+    renderPage();
+    expect(within(section(/Needs you/)).getByRole("link", { name: "Event soon" }).getAttribute("href")).toBe("/dashboard/bookings/soon");
+    expect(within(section(/^Later/)).getByRole("link", { name: "Open Event later" }).getAttribute("href")).toBe("/dashboard/bookings/later");
+  });
+
+  it("opens a booking as a page: the event, its seven steps, every step as one checklist, the call time and who to meet", () => {
+    const requests = [request("later", { assignmentStatus: "confirmed", readinessStatus: "pending", contractReviewStatus: "accepted" })];
+    const board = { items: [readiness("later", "2026-12-12", { assignmentStatus: "confirmed", contractStatus: "accepted",
+      schedule: { ingressAt: "2026-12-12T06:00:00.000Z", egressAt: "2026-12-12T15:00:00.000Z", location: "Gate 3", status: "published", revision: 2, acknowledged: true, acknowledgedAt: null, changeRequestNote: null, changeRequestedAt: null } })],
+      pmcmContacts: [{ eventId: "evt_later", coordinatorName: "Marco Santos" }, { eventId: "evt_other", coordinatorName: "Not on this event" }] };
+    render(<BookingPage bookingId="later" selectedRequests={requests as never} quoteByRequest={new Map()} readinessBoard={board as never} readinessNotes={{}} statusNotes={{}} workflowWorkspace={workflow} busy={null} {...handlers} />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Event later" })).toBeTruthy();
+    const track = screen.getByRole("region", { name: "Where this booking is" });
+    expect(within(track).getAllByRole("listitem").find((item) => item.getAttribute("aria-current") === "step")?.textContent).toContain("Ready");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm readiness" }));
+    expect(handlers.onConfirmReadiness).toHaveBeenCalledWith(expect.objectContaining({ id: "later" }));
+    const callTime = section(/Call time/);
+    expect(within(callTime).getByText(/Gate 3/)).toBeTruthy();
+    expect(within(callTime).getByText("Marco Santos")).toBeTruthy();
+    expect(within(callTime).queryByText("Not on this event")).toBeNull();
   });
 
   it("lets the supplier withdraw from a booking only with a reason, and a referral needs both name and contact (UAT 8.9)", () => {
-    renderPage();
-    fireEvent.click(screen.getByRole("link", { name: "Event later" }));
-    const panel = screen.getByRole("dialog", { name: "Event later" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Withdraw from this event" }));
-    const form = within(panel).getByRole("form", { name: "Withdraw from this event" });
-    fireEvent.change(within(form).getByLabelText("Replacement supplier (optional)"), { target: { value: "Lumina Lights" } });
-    fireEvent.change(within(form).getByLabelText("Reason for withdrawing"), { target: { value: "Crew illness" } });
-    fireEvent.submit(form);
-    expect(within(form).getByRole("alert").textContent).toMatch(/both the name and the contact/);
+    const requests = [request("later", { assignmentStatus: "confirmed" })];
+    render(<BookingPage bookingId="later" selectedRequests={requests as never} quoteByRequest={new Map()} readinessBoard={{ items: [readiness("later", "2026-12-12")] } as never} readinessNotes={{}} statusNotes={{}} workflowWorkspace={workflow} busy={null} {...handlers} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw from this event" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Withdraw from this event" }));
+    fireEvent.change(dialog.getByLabelText("Replacement supplier (optional)"), { target: { value: "Lumina Lights" } });
+    fireEvent.change(dialog.getByLabelText("Reason for withdrawing"), { target: { value: "Crew illness" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Withdraw and alert PMCM" }));
+    expect(dialog.getByRole("alert").textContent).toMatch(/both the name and the contact/);
     expect(handlers.onWithdraw).not.toHaveBeenCalled();
-    fireEvent.change(within(form).getByLabelText("Their contact number or email"), { target: { value: "0917 555 0101" } });
-    fireEvent.submit(form);
+
+    fireEvent.change(dialog.getByLabelText("Their contact number or email"), { target: { value: "0917 555 0101" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Withdraw and alert PMCM" }));
     expect(handlers.onWithdraw).toHaveBeenCalledWith(
       expect.objectContaining({ id: "later" }),
       { reason: "Crew illness", referralName: "Lumina Lights", referralContact: "0917 555 0101", sameRate: true },
     );
   });
 
-  it("opens the booking a work link names, as a notice or the Today page sends", () => {
-    window.history.replaceState(null, "", "/dashboard/bookings#supplier-work-later");
-    renderPage();
-    expect(screen.getByRole("dialog", { name: "Event later" })).toBeTruthy();
+  it("says plainly when a booking link is not one of the supplier's", () => {
+    render(<BookingPage bookingId="someone-else" selectedRequests={[]} quoteByRequest={new Map()} readinessBoard={null} readinessNotes={{}} statusNotes={{}} workflowWorkspace={null} busy={null} {...handlers} />);
+    expect(screen.getByText(/isn't one of yours/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All bookings" }).getAttribute("href")).toBe("/dashboard/bookings");
   });
 
   it("does a one-tap step straight from the card, and shows where and when to arrive", () => {
     renderPage();
     fireEvent.click(within(section(/Needs you/)).getByRole("button", { name: "Confirm booking" }));
     expect(handlers.onConfirmAssignment).toHaveBeenCalledWith(expect.objectContaining({ id: "soon" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
 
-    // A booking waiting on PMCM still says where and when to arrive.
-    const later = section(/Other bookings/);
-    expect(within(later).getByText(/^Arrive .* · Gate 3$/)).toBeTruthy();
+    // A booking waiting on PMCM still says when and where to arrive.
+    expect(within(section(/^Later/)).getByText(/^Arrive .* · Gate 3$/)).toBeTruthy();
   });
 });

@@ -3,6 +3,10 @@ import { activateAccountSchema } from "@prism/types";
 export const ACTIVATION_INVALID_COPY =
   "This invitation link has expired or was already used. Ask PMCM to send a new one.";
 
+/** Opened without the link from the invitation email: nothing expired, the link just was not used. */
+export const ACTIVATION_MISSING_COPY =
+  "It's in PMCM's invitation email.";
+
 export const ACTIVATION_STEPS = [
   { id: "set", label: "Set your password" },
   { id: "done", label: "You're all set" },

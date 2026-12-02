@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Plus, ReceiptText, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { createBillingSourceSchema, type CreateBillingSourceInput, type PrismBillingSource, type PrismBillingStatement, type PrismDocument } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
-import { StatusBadge } from "@prism/ui/components/status-badge";
-import { label, money } from "@/features/pmcm-kit";
+import { sourcesWaitingToBill } from "@/features/finance/workspace/model/event-statements";
+import { money } from "@/features/pmcm-kit";
 import { DEFAULT_MILESTONES, MAX_PAYMENT_MILESTONES, MIN_DOWNPAYMENT_PERCENT, checkPaymentTerms, type MilestoneDraft, type PaymentTermsCheck } from "../model/payment-terms-form";
 
 const fieldClass = "h-10 rounded-md border border-border bg-white px-3 text-sm font-normal text-foreground";
@@ -14,21 +14,13 @@ const fieldClass = "h-10 rounded-md border border-border bg-white px-3 text-sm f
 const NO_DOCUMENT = "none";
 const labelClass = "grid gap-1 text-xs font-semibold text-muted-foreground";
 
-/** With no source, say whether statements were already issued without one rather than asking PMCM to create one. */
-function NoBillingSource({ statements }: { statements: PrismBillingStatement[] }) {
-  const message = statements.length === 0
-    ? "No billing source yet. Create one from the issued proposal before generating a statement."
-    : `${statements.map((statement) => statement.number).join(", ")} ${statements.length === 1 ? "was" : "were"} issued without a linked billing source. The statement amounts stand as issued. Create and approve a source for any future statement.`;
-  return <li className="rounded-md border border-dashed border-border bg-muted p-4 text-sm text-muted-foreground">{message}</li>;
-}
-
 /**
- * PMCM turns an issued proposal into billing: create the source, approve it, then generate the statement.
- * Sending the statement to the client happens in the statements list below this panel.
+ * Billing anything not on a signed conforme or post-event addendum: list what to bill, approve it, then issue its
+ * statement, which then joins the statements above.
  */
 function CreateHint({ canCreate, busy }: { canCreate: boolean; busy: boolean }) {
   if (canCreate || busy) return null;
-  return <p className="text-xs text-muted-foreground">Add a source name, line items with amounts and a proposal to continue.</p>;
+  return <p className="text-xs text-muted-foreground">Add a name, what to bill with amounts, and a proposal to continue.</p>;
 }
 
 type LineDraft = { label: string; amount: string };
@@ -139,15 +131,12 @@ function LineItemFields({ lines, onChange, invalid }: { lines: LineDraft[]; onCh
 
 function BillingSourceItem({
   source,
-  issued,
   busy,
   generateBlockedReason,
   onApprove,
   onGenerate,
 }: {
   source: PrismBillingSource;
-  /** The statement already generated from this source, if any: a source bills once. */
-  issued?: PrismBillingStatement;
   busy: boolean;
   generateBlockedReason?: string | null;
   onApprove: (sourceId: string) => Promise<void>;
@@ -158,17 +147,15 @@ function BillingSourceItem({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-semibold">{source.sourceLabel}</p>
-          <p className="mt-1 text-muted-foreground">{money.format(source.totalAmount)} · {source.lineItems.length} line item(s)</p>
+          <p className="mt-1 text-muted-foreground">{money.format(source.totalAmount)} · {source.lineItems.length} {source.lineItems.length === 1 ? "item" : "items"}</p>
         </div>
-        <StatusBadge status={source.status} label={label(source.status)} />
+        <span className="text-xs font-semibold text-attention">{source.status === "approved" ? "Approved, statement not issued" : "Waiting for approval"}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        {issued ? (
-          <p className="text-sm text-muted-foreground">Billed on statement {issued.number}{issued.sentAt ? ", sent to the client" : ", not sent yet"}.</p>
-        ) : source.status === "approved" ? (
-          <Button type="button" size="sm" variant="outline" disabled={busy || Boolean(generateBlockedReason)} title={generateBlockedReason ?? undefined} onClick={() => void onGenerate(source.id)}>Generate statement</Button>
+        {source.status === "approved" ? (
+          <Button type="button" size="sm" disabled={busy || Boolean(generateBlockedReason)} title={generateBlockedReason ?? undefined} onClick={() => void onGenerate(source.id)}>Issue statement</Button>
         ) : (
-          <Button type="button" size="sm" disabled={busy} onClick={() => void onApprove(source.id)}>Approve source</Button>
+          <Button type="button" size="sm" disabled={busy} onClick={() => void onApprove(source.id)}>Approve</Button>
         )}
       </div>
     </li>
@@ -214,7 +201,8 @@ export function BillingSourcePanel({
   );
   const canCreate = !busy && parsed.success && terms.problem === null;
   const amountInvalid = lines.some((line) => line.amount.trim() !== "") && !parsed.success && parsed.error.issues.some((issue) => issue.path.at(-1) === "amount");
-  const drafts = billingSources.filter((source) => source.status !== "approved");
+  // A source bills once: those with a statement are shown as statements, so only the rest are listed here.
+  const waiting = sourcesWaitingToBill(billingSources, statements);
 
   async function create() {
     if (!parsed.success || !(await onCreate(parsed.data))) return;
@@ -226,30 +214,24 @@ export function BillingSourcePanel({
   }
 
   return (
-    <section aria-labelledby="billing-source-title" className="rounded-lg border border-border bg-card p-5">
-      <div className="flex items-start gap-3">
-        <ReceiptText aria-hidden="true" className="mt-1 size-5 text-primary" />
-        <div>
-          <h2 id="billing-source-title" className="text-lg font-semibold text-foreground">Billing sources</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Bill the issued proposal: create a source, approve it, then generate the statement and send it to the client.
-            {drafts.length > 0 ? ` ${drafts.length === 1 ? "One source is" : `${drafts.length} sources are`} waiting for approval.` : ""}
-          </p>
-        </div>
-      </div>
+    <section aria-labelledby="billing-source-title" className="grid gap-3">
+      {waiting.length ? (
+        <>
+          <h3 id="billing-source-title" className="text-sm font-semibold text-foreground">Waiting to be billed</h3>
+          <ul className="grid gap-3" aria-label="Waiting to be billed">
+            {waiting.map((source) => (
+              <BillingSourceItem key={source.id} source={source} busy={busy} generateBlockedReason={generateBlockedReason} onApprove={onApprove} onGenerate={onGenerate} />
+            ))}
+          </ul>
+        </>
+      ) : <h3 id="billing-source-title" className="sr-only">Bill something else</h3>}
 
-      <ul className="mt-4 grid gap-3" aria-label="Billing sources">
-        {billingSources.length === 0 ? <NoBillingSource statements={statements} /> : null}
-        {[...drafts, ...billingSources.filter((source) => source.status === "approved")].map((source) => (
-          <BillingSourceItem key={source.id} source={source} issued={statements.find((statement) => statement.sourceId === source.id && statement.status !== "superseded")} busy={busy} generateBlockedReason={generateBlockedReason} onApprove={onApprove} onGenerate={onGenerate} />
-        ))}
-      </ul>
-
-      <details open={billingSources.length === 0} className="mt-4 rounded-md border border-border bg-background px-4 py-3">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">New billing source</summary>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">Bill something else</summary>
+        <p className="mt-1 text-xs text-muted-foreground">For anything not on a signed conforme or post-event addendum: list what to bill, approve it, then issue its statement.</p>
       <div className="mt-3 grid gap-3">
         <label className={labelClass}>
-          Billing source name
+          Name
           <input value={sourceLabel} onChange={(event) => setSourceLabel(event.target.value)} className={fieldClass} />
         </label>
         <LineItemFields lines={lines} onChange={setLines} invalid={amountInvalid} />
@@ -274,7 +256,7 @@ export function BillingSourcePanel({
           overrideReason={termsOverrideReason}
           onOverrideReasonChange={setTermsOverrideReason}
         />
-        <details className="rounded-md border border-border bg-background px-3 py-2">
+        <details className="border-t border-border pt-2">
           <summary className="cursor-pointer text-sm font-semibold text-foreground">Override reasons</summary>
           <p className="mt-2 text-xs text-muted-foreground">
             Only when PMCM deliberately bills against an older proposal version or a total that differs from the proposal. A different total needs approval by another PMCM admin.
@@ -290,7 +272,7 @@ export function BillingSourcePanel({
             </label>
           </div>
         </details>
-        <Button type="button" disabled={!canCreate} onClick={() => void create()}>Create billing source</Button>
+        <Button type="button" disabled={!canCreate} onClick={() => void create()}>Add to bill</Button>
         <CreateHint canCreate={canCreate} busy={busy} />
       </div>
       </details>

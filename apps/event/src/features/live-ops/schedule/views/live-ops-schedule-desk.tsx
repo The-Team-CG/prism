@@ -65,7 +65,7 @@ export function LiveOpsScheduleDesk({
           <p className="text-sm text-muted-foreground">Add a schedule day before recording a handoff.</p>
         )}
         {vm.handoffs.length ? (
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className="border-t border-border pt-3 divide-y divide-border">
             {vm.handoffs.map((handoff) => (
               <HandoffRow key={handoff.id} handoff={handoff} days={days} assignments={assignments} />
             ))}
@@ -173,7 +173,7 @@ function ScheduleDayCard({
           {day.segments.map((segment) => {
             const actions = segment.status === "planned" ? ["start", "skip"] : segment.status === "active" ? ["stop", "skip"] : [];
             return (
-              <li key={segment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-muted/40 p-3">
+              <li key={segment.id} className="border-t border-border pt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-foreground">{segment.title}</p>
                   <p className="text-sm text-muted-foreground">{formatTime(segment.plannedStartAt)}–{formatTime(segment.plannedEndAt)} · {coordinatorRoleLabel(segment.ownerRole)}{segment.location ? ` · ${segment.location}` : ""}</p>

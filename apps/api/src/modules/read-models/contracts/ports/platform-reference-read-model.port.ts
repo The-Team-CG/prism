@@ -170,6 +170,8 @@ export interface PlatformReferenceReadModel {
   findPareEventSource(requestId: string): Promise<PareEventSource | null>;
   findPareSupplierCandidates(input: { category: string; withdrawnSupplierId: string; withdrawnSupplierName: string; eventId: string }): Promise<PareSupplierCandidateSource[]>;
   findInquiryTriageSource(inquiryId: string): Promise<AiInquiryTriageSource | null>;
+  /** New (undecided) inquiries received since the given time, oldest first. */
+  findNewInquiryIdsSince(since: Date, limit: number): Promise<string[]>;
   findProposalDraftEventSource(eventId: string): Promise<AiProposalEventSource | null>;
   findClientMessageTriggerFacts(eventId: string): Promise<ClientMessageTriggerFacts | null>;
   findAiAdvisoryFacts(eventId: string): Promise<AiAdvisoryFacts | null>;

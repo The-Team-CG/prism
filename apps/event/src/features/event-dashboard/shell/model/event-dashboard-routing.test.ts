@@ -72,6 +72,8 @@ describe("event-dashboard-routing", () => {
   it("gives the Games tab the registration route's games part, so it has one canonical URL", () => {
     expect(eventWorkspaceHref("event-42", "games")).toBe("/dashboard/events/event-42/registration?part=games");
     expect(eventWorkspaceHref("event-42", "registration")).toBe("/dashboard/events/event-42/registration");
+    // UAT 7.9: rules and compliance have their own page outside Post-event.
+    expect(eventWorkspaceHref("event-42", "compliance")).toBe("/dashboard/events/event-42/compliance");
     expect(eventSidebarItemHref("event-games", "event-42")).toBe("/dashboard/events/event-42/registration");
     expect(eventRouteState("event-42", "registration")).toEqual({
       section: "events",
@@ -115,19 +117,18 @@ describe("event-dashboard-routing", () => {
   it("resolves the sidebar entries that remain, and no retired sub-view entries", () => {
     expect(routeStateForSidebarItem("events-upcoming")).toEqual(eventListRouteState("upcoming"));
     expect(routeStateForSidebarItem("team-availability")).toEqual({ section: "team", tab: "overview", view: "availability" });
-    expect(routeStateForSidebarItem("suppliers-preferred")).toEqual({ section: "suppliers", tab: "overview", view: "preferred" });
     expect(routeStateForSidebarItem("clients")).toEqual({ section: "clients", tab: "overview", view: "all" });
     expect(routeStateForSidebarItem("finance")).toEqual({ section: "finance", tab: "billing", view: "overview" });
     // Receipts are money received outside any one event, so the desk has its own entry, route, highlight and header.
     expect(routeStateForSidebarItem("finance-receipts")).toEqual({ section: "finance", tab: "overview", view: "receipts" });
     expect(SIDEBAR_STATIC_ROUTES["finance-receipts"]).toBe("/dashboard/finance/receipts");
-    expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "receipts" })).toBe("finance-receipts");
-    expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "receipts", eventId: "event-42" })).toBe("finance-receipts");
+    expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "receipts" })).toBe("finance");
+    expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "receipts", eventId: "event-42" })).toBe("finance");
     expect(routeShellCopy({ section: "finance", tab: "billing", view: "receipts" })).toMatchObject({ title: "Payments received", breadcrumb: ["Finance", "Receipts"] });
     // Payment details are PMCM's own accounts, not one event's, so they get the same treatment.
     expect(routeStateForSidebarItem("finance-payment-details")).toEqual({ section: "finance", tab: "overview", view: "payment-details" });
     expect(SIDEBAR_STATIC_ROUTES["finance-payment-details"]).toBe("/dashboard/finance/payment-details");
-    expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "payment-details", eventId: "event-42" })).toBe("finance-payment-details");
+    expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "payment-details", eventId: "event-42" })).toBe("finance");
     expect(routeShellCopy({ section: "finance", tab: "billing", view: "payment-details" })).toMatchObject({ title: "Payment details", breadcrumb: ["Finance", "Payment details"] });
     expect(routeShellCopy({ section: "finance", tab: "billing", view: "overview" }).title).toBe("Finance");
 
@@ -309,7 +310,9 @@ describe("event-dashboard-routing", () => {
       "/dashboard/clients/acme/contacts",
       "/dashboard/team/archived",
       "/dashboard/team/availability",
-      "/dashboard/suppliers/preferred",
+      "/dashboard/suppliers/sup_1",
+      "/dashboard/finance/clients",
+      "/dashboard/finance/suppliers",
       "/dashboard/events/upcoming",
       "/dashboard/events/evt-1/registration",
       "/dashboard/events/evt-1/decision-log",

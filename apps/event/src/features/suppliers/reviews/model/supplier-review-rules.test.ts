@@ -33,7 +33,6 @@ const makeRequest = (overrides: Partial<PrismSupplierQuoteRequest> = {}): PrismS
   supplierName: "Acme AV",
   category: "Audio Visual",
   message: "Please support the event.",
-  accessToken: "token",
   confidentialBid: true,
   status: "selected",
   assignmentStatus: "confirmed",

@@ -45,7 +45,7 @@ function RecommendationCard({ item, busy, onDecide }: {
           ))}
         </fieldset>
       ) : null}
-      <p className="mt-3 rounded-md bg-muted/40 p-2 text-xs"><span className="font-semibold">Draft message:</span> {item.draftMessage}</p>
+      <p className="border-t border-border pt-2 mt-3 text-xs"><span className="font-semibold">Draft message:</span> {item.draftMessage}</p>
       {pending ? (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy || !choice} onClick={() => onDecide({ action: "approve", coordinatorId: choice })} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">Approve and assign</button>

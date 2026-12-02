@@ -36,7 +36,7 @@ export function PlanningTemplatesSettings() {
   const vm = usePlanningTemplatesViewModel();
   return (
     <Card id="planning-templates" aria-labelledby="planning-templates-title" className="scroll-mt-6 gap-0 py-0">
-      <CardHeader className="border-b border-border px-5 py-4">
+      <CardHeader className="border-b border-border px-5 py-4 [.border-b]:pb-4">
         <div className="flex items-start gap-2">
           <ListChecks className="mt-0.5 size-4 text-primary" aria-hidden />
           <div className="grid gap-1">

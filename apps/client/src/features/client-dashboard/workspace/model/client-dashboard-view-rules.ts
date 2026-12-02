@@ -166,6 +166,7 @@ export function actionCenterItemToDashboardAction(
 
 const CLIENT_ACTION_LABEL: Partial<Record<PrismClientActionItem["kind"], string>> = {
   addendum: "Review and sign",
+  conforme: "Review and sign",
   billing: "Review payment",
   briefing: "Complete briefing",
   feedback: "Share feedback",

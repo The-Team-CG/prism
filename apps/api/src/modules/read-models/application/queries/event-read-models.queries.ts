@@ -12,7 +12,7 @@ import type {
 import { PrismaService } from '@prism/kernel/database';
 import { AuditCategory, CoordinatorAssignmentStatus, OpsUserRole } from '@prism/kernel/event-core';
 import { canReadDocumentRow, requirementVisibilityFor, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
-import { CLIENT_MESSAGE_TRIGGER_POLICY, PRISM_PMCM_COMMAND_INBOX_MAX_PAGE, proposalRevisionAreaSchema, type ProposalRevisionArea } from '@prism/types';
+import { CLIENT_MESSAGE_TRIGGER_POLICY, addendumConformeDocumentSchema, addendumDocumentSchema, PRISM_PMCM_COMMAND_INBOX_MAX_PAGE, proposalRevisionAreaSchema, type ProposalRevisionArea } from '@prism/types';
 import { findFloorPlanDraftsByEvent, withFloorPlanDrafts } from '@prism/contexts/floorplan/event-drafts';
 import { CLIENT_CHANGE_REQUEST_SELECT } from '@prism/contexts/event-lifecycle';
 
@@ -85,6 +85,10 @@ const CLIENT_VISIBLE_STATEMENT = { sentAt: { not: null } } satisfies Prisma.OpsB
 const CLIENT_VISIBLE_MILESTONE = {
   OR: [{ statementId: null }, { statement: { is: { sentAt: { not: null } } } }],
 } satisfies Prisma.OpsPaymentMilestoneWhereInput;
+/** The venue the client gave in their latest briefing, which event cards and headers show. */
+const EVENT_VENUE = {
+  briefings: { orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: 1, select: { venue: true } },
+} satisfies Prisma.OpsEventInclude;
 export const MAX_CLIENT_WORKSPACE_ROWS = 500;
 export const MAX_CLIENT_ARCHIVED_EVENTS = 100;
 export const MAX_CLIENT_ACTION_CENTER_ROWS = 500;
@@ -159,7 +163,7 @@ function clientVisibleEventsWhere(actor: ResolvedEventOpsActor, archived = false
   return { id: { in: [] } };
 }
 
-type DefenseReadModelCounts = {
+type StageChecklistCounts = {
   briefings: number;
   floorPlanDrafts: number;
   approvedFloorplan: number;
@@ -168,8 +172,6 @@ type DefenseReadModelCounts = {
   eventDayTasks: number;
   urgentIssues: number;
   billingStatements: number;
-  paymentMilestones: number;
-  unpaidPaymentMilestones: number;
 };
 
 function isoDate(value: Date) {
@@ -239,6 +241,7 @@ export class EventReadModelQueries {
         where: pageWhere,
         include: {
           inquiry: { select: { email: true } },
+          ...EVENT_VENUE,
         },
         orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
         take: EVENT_READ_PAGE_SIZE + 1,
@@ -268,7 +271,7 @@ export class EventReadModelQueries {
     if (actor.role !== OpsUserRole.Client) return [];
     const rows = await this.prisma.opsEvent.findMany({
       where: clientVisibleEventsWhere(actor, true),
-      include: { inquiry: { select: { email: true } } },
+      include: { inquiry: { select: { email: true } }, ...EVENT_VENUE },
       orderBy: [{ eventDate: 'desc' }, { id: 'desc' }],
       take: MAX_CLIENT_ARCHIVED_EVENTS,
     });
@@ -318,9 +321,20 @@ export class EventReadModelQueries {
     return this.prisma.opsEvent.findMany({ where: { id: { in: eventIds }, archived: false }, select: { id: true, eventDate: true } });
   }
 
+  // Query budget: one bounded query for conformes PMCM sent that wait for the client's signature.
+  clientConformesAwaitingSignature(inquiryIds: string[]) {
+    if (inquiryIds.length === 0) return Promise.resolve([]);
+    return this.prisma.opsConformeExecution.findMany({
+      where: { inquiryId: { in: inquiryIds }, status: 'awaiting_client' },
+      select: { inquiryId: true, createdAt: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: MAX_CLIENT_ACTION_CENTER_ROWS,
+    });
+  }
+
   // Query budget: one selected-event query, for reads that load the event's drafts in their own batch.
   eventRow(eventId: string) {
-    return this.prisma.opsEvent.findUnique({ where: { id: eventId }, include: { inquiry: { select: { email: true } } } });
+    return this.prisma.opsEvent.findUnique({ where: { id: eventId }, include: { inquiry: { select: { email: true } }, ...EVENT_VENUE } });
   }
 
   // Query budget: one selected-event query plus one bounded Floorplan-owner draft query.
@@ -329,6 +343,7 @@ export class EventReadModelQueries {
       where: { id: eventId },
       include: {
         inquiry: { select: { email: true } },
+        ...EVENT_VENUE,
       },
     });
     if (!event) return null;
@@ -553,16 +568,39 @@ export class EventReadModelQueries {
     };
   }
 
-  // Query budget: one selected event query plus seven event-scoped readiness queries, no per-row Prisma loop.
-  // Query budget: the event row and ten counts in one parallel wave. Readiness needs counts, never rows.
-  defenseReadiness(eventId: string) {
+  // Query budget: the event row and eight counts in one parallel wave. The stage checklist needs counts, never rows.
+  stageChecklistEvent(eventId: string) {
     return Promise.all([
       this.prisma.opsEvent.findUnique({ where: { id: eventId } }),
-      this.defenseReadinessCounts(eventId),
+      this.stageChecklistCounts(eventId),
     ]);
   }
 
-  private defenseReadinessCounts(eventId: string): Promise<DefenseReadModelCounts> {
+  // Query budget: one parallel wave of nine event-scoped reads (counts, one row each for the visit, the latest
+  // conforme, the next unpaid milestone and the inquiry's invitation and reminder dates) for the overview's stage checklist.
+  async stageChecklistFacts(eventId: string, inquiryId: string) {
+    const [ocularVisit, issuedProposals, openQuoteRequests, quotesReceived, conforme, nextUnpaidMilestone, runSheetSegments, guestRoster, inquiry] = await Promise.all([
+      this.prisma.opsOcularVisitRequest.findUnique({ where: { eventId }, select: { status: true, scheduledAt: true } }),
+      this.prisma.opsProposalVersion.count({ where: { eventId, issuedAt: { not: null } } }),
+      this.prisma.opsSupplierQuoteRequest.count({ where: { eventId, status: 'open' } }),
+      this.prisma.opsSupplierQuote.count({ where: { eventId } }),
+      this.prisma.opsConformeExecution.findFirst({ where: { inquiryId }, orderBy: { templateVersion: 'desc' }, select: { status: true, createdAt: true, completedAt: true } }),
+      this.prisma.opsPaymentMilestone.findFirst({
+        where: { eventId, supersededAt: null, remainingBalance: { gt: 0 } },
+        orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+        select: { label: true, remainingBalance: true, dueDate: true },
+      }),
+      this.prisma.opsEventScheduleSegment.count({ where: { day: { eventId } } }),
+      this.prisma.opsGuestRosterEntry.count({ where: { eventId } }),
+      this.prisma.opsInquiry.findUnique({
+        where: { id: inquiryId },
+        select: { portalInvitationStatus: true, portalInvitationSentAt: true, portalInvitationOpenedAt: true, lastConformeReminderAt: true },
+      }),
+    ]);
+    return { ocularVisit, issuedProposals, openQuoteRequests, quotesReceived, conforme, nextUnpaidMilestone, runSheetSegments, guestRoster, inquiry };
+  }
+
+  private stageChecklistCounts(eventId: string): Promise<StageChecklistCounts> {
     return Promise.all([
       this.prisma.opsBriefing.count({ where: { eventId } }),
       this.prisma.opsFloorPlanDraft.count({ where: { eventId } }),
@@ -572,9 +610,7 @@ export class EventReadModelQueries {
       this.prisma.opsEventDayTask.count({ where: { eventId, status: { notIn: ['done', 'cancelled'] } } }),
       this.prisma.opsUrgentIssue.count({ where: { eventId, status: { notIn: ['resolved', 'closed'] } } }),
       this.prisma.opsBillingStatement.count({ where: { eventId } }),
-      this.prisma.opsPaymentMilestone.count({ where: { eventId } }),
-      this.prisma.opsPaymentMilestone.count({ where: { eventId, OR: [{ status: { not: 'paid' } }, { remainingBalance: { gt: 0 } }] } }),
-    ]).then(([briefings, floorPlanDrafts, approvedFloorplan, quoteRequests, selectedSupplierRequests, eventDayTasks, urgentIssues, billingStatements, paymentMilestones, unpaidPaymentMilestones]) => ({
+    ]).then(([briefings, floorPlanDrafts, approvedFloorplan, quoteRequests, selectedSupplierRequests, eventDayTasks, urgentIssues, billingStatements]) => ({
       briefings,
       floorPlanDrafts,
       approvedFloorplan,
@@ -583,8 +619,6 @@ export class EventReadModelQueries {
       eventDayTasks,
       urgentIssues,
       billingStatements,
-      paymentMilestones,
-      unpaidPaymentMilestones,
     }));
   }
 
@@ -613,8 +647,8 @@ export class EventReadModelQueries {
   // Query budget: one bounded client milestone projection for visible event ids.
   // Floorplan drafts and payment milestones hold only the event id, so each is read from its owner table
   // (one row per event) and composed here instead of through a cross-domain Prisma relation.
-  /** The coordinator names on the client's events, for assignments still in force; nothing else about the staff. */
-  async clientPmcmContactsForEvents(eventIds: string[]) {
+  /** The coordinator names on these events, for assignments still in force; nothing else about the staff. */
+  async pmcmContactsForEvents(eventIds: string[]) {
     return this.prisma.opsCoordinatorAssignment.findMany({
       where: {
         eventId: { in: eventIds },
@@ -827,6 +861,7 @@ export class EventReadModelQueries {
       addenda,
       proposalVersions,
       scopeChanges,
+      postEventAddenda,
     ] = await Promise.all([
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsBriefing.findMany({ where: { eventId: { in: eventIds }, ...(afterId ? { id: { gt: afterId } } : {}) },
@@ -878,7 +913,7 @@ export class EventReadModelQueries {
           where: {
             eventId: { in: eventIds },
             OR: [
-              { conformeExecution: { is: { status: { in: ['awaiting_client', 'awaiting_pmcm'] } } } },
+              { conformeExecution: { is: { status: 'awaiting_client' } } },
               { conformeExecution: { is: { status: 'completed', completedAt: { gte: changeDecisionsSince } } } },
             ],
             ...(afterId ? { id: { gt: afterId } } : {}),
@@ -890,7 +925,7 @@ export class EventReadModelQueries {
             title: true,
             financialDelta: true,
             issuedAt: true,
-            conformeExecution: { select: { status: true, completedAt: true } },
+            conformeExecution: { select: { status: true, completedAt: true, document: true } },
           },
           orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS,
         }),
@@ -915,7 +950,34 @@ export class EventReadModelQueries {
           orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS,
         }),
       ),
+      // UAT CON-4: post-event addenda waiting for the client, and those signed inside the same window.
+      readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
+        this.prisma.opsPostEventAddendum.findMany({
+          where: {
+            eventId: { in: eventIds },
+            OR: [{ status: 'awaiting_client' }, { status: 'completed', completedAt: { gte: changeDecisionsSince } }],
+            ...(afterId ? { id: { gt: afterId } } : {}),
+          },
+          select: { id: true, eventId: true, versionNumber: true, document: true, status: true, createdAt: true, completedAt: true },
+          orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS,
+        }),
+      ),
     ]);
+    // What signing commits the client to: the addendum's signed total, with VAT when the conforme carried it.
+    const changeRefs = addenda.map(({ conformeExecution, ...row }) => {
+      const document = conformeExecution ? addendumConformeDocumentSchema.parse(conformeExecution.document) : null;
+      return {
+        ...row,
+        financialDelta: document?.kind === 'addendum' ? document.total : row.financialDelta,
+        conformeExecution: conformeExecution ? { status: conformeExecution.status, completedAt: conformeExecution.completedAt } : null,
+      };
+    });
+    // A post-event addendum reads like any addendum in the client's actions: its total is what signing commits them to.
+    const postEventRefs = postEventAddenda.map((row) => ({
+      id: row.id, eventId: row.eventId, versionNumber: row.versionNumber, title: 'Post-event charges',
+      financialDelta: addendumDocumentSchema.parse(row.document).total, issuedAt: row.createdAt,
+      conformeExecution: { status: row.status, completedAt: row.completedAt },
+    }));
     return [
       sortByDate(briefings, (row) => row.submittedAt, 'desc'),
       sortByDate(documents, (row) => row.uploadedAt, 'desc'),
@@ -928,7 +990,7 @@ export class EventReadModelQueries {
       ),
       closeoutResponses,
       sortByDate(changeRequests, (row) => row.requestedAt, 'desc'),
-      sortByDate(addenda, (row) => row.issuedAt, 'desc'),
+      sortByDate([...changeRefs, ...postEventRefs], (row) => row.issuedAt, 'desc'),
       proposalVersions,
       scopeChanges,
     ] as const;
@@ -1048,6 +1110,7 @@ export class EventReadModelQueries {
       billingDisputes,
       billingCorrections,
       supplierPayouts,
+      unsentStatements,
     ] = await Promise.all([
       this.prisma.opsInquiry.findMany({
         where: { OR: [{ status: 'new' }, { status: 'accepted', conformeSignedAt: null }] },
@@ -1160,9 +1223,17 @@ export class EventReadModelQueries {
         // QUERY_AUDIT_ALLOW_OFFSET: shared inbox page schema caps page at 100 (maximum offset 1000).
         skip, take,
       }),
+      // Statements issued but not sent: the client cannot see them or pay against them yet.
+      this.prisma.opsBillingStatement.findMany({
+        where: { sentAt: null, status: { not: 'superseded' } },
+        select: { id: true, eventId: true, number: true, totalAmount: true, generatedAt: true },
+        orderBy: [{ generatedAt: 'asc' }, { id: 'asc' }],
+        // QUERY_AUDIT_ALLOW_OFFSET: shared inbox page schema caps page at 100 (maximum offset 1000).
+        skip, take,
+      }),
     ]);
     const items = <T>(rows: T[]) => rows.slice(0, pageSize);
-    const sources = [inquiries, events, paymentMilestones, quoteRequests, coordinatorAssignments, floorPlanDrafts, postEventDocuments, eventDayTasks, urgentIssues, fileReviews, receiptsToVerify, billingDisputes, billingCorrections, supplierPayouts];
+    const sources = [inquiries, events, paymentMilestones, quoteRequests, coordinatorAssignments, floorPlanDrafts, postEventDocuments, eventDayTasks, urgentIssues, fileReviews, receiptsToVerify, billingDisputes, billingCorrections, supplierPayouts, unsentStatements];
 
     return {
       inquiries: items(inquiries),
@@ -1179,6 +1250,7 @@ export class EventReadModelQueries {
       billingDisputes: items(billingDisputes),
       billingCorrections: items(billingCorrections),
       supplierPayouts: items(supplierPayouts),
+      unsentStatements: items(unsentStatements),
       hasMore: page < PRISM_PMCM_COMMAND_INBOX_MAX_PAGE && sources.some((rows) => rows.length > pageSize),
     };
   }
@@ -1333,7 +1405,7 @@ export class EventReadModelQueries {
   // alongside by the service.
   pmcmReference() {
     return Promise.all([
-      this.prisma.opsEvent.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_VISIBLE_EVENTS }),
+      this.prisma.opsEvent.findMany({ include: EVENT_VENUE, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_VISIBLE_EVENTS }),
       this.prisma.opsInquiry.findMany({ take: MAX_PMCM_DASHBOARD_ROWS, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
       this.prisma.opsUser.findMany({ take: MAX_PMCM_DASHBOARD_ROWS, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       this.prisma.opsComplianceRule.findMany({ take: MAX_PMCM_DASHBOARD_ROWS, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),

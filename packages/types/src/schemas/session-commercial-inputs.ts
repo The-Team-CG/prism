@@ -16,6 +16,9 @@ export const addSupplierQuoteSchema = z.object({
 });
 export type AddSupplierQuoteInput = z.infer<typeof addSupplierQuoteSchema>;
 
+/** UAT PRO-4: how many event files one quote request can carry. */
+export const QUOTE_REQUEST_FILE_LIMIT = 10;
+
 export const requestSupplierQuotesSchema = z.object({
   categoryId: nonEmptyStringSchema,
   supplierIds: z.array(nonEmptyStringSchema).optional(),
@@ -23,6 +26,10 @@ export const requestSupplierQuotesSchema = z.object({
   deadline: optionalTrimmedStringSchema,
   /** FR-16: needed to ask a Tier 2 supplier while a free Tier 1 supplier can serve the event. */
   tierOverrideReason: z.string().trim().min(1).max(500).optional(),
+  /** UAT PRO-4: files from the event's library every supplier in the round can download from their quote link. */
+  fileObjectIds: z.array(nonEmptyStringSchema).max(QUOTE_REQUEST_FILE_LIMIT).optional(),
+  /** What PMCM wants the suppliers to know about the request. Optional; suppliers see nothing when it is empty. */
+  note: z.string().trim().max(2000).optional(),
 });
 export type RequestSupplierQuotesInput = z.infer<typeof requestSupplierQuotesSchema>;
 
@@ -169,10 +176,12 @@ export const resolveBillingDisputeSchema = z.object({
 });
 export type ResolveBillingDisputeInput = z.infer<typeof resolveBillingDisputeSchema>;
 
+/**
+ * UAT CON-4: an extra charge after the event, linked to the urgent issue behind it when there is one. It goes on the
+ * next post-event addendum; the client's signature on that addendum bills it.
+ */
 export const createAdditionalBillingSchema = z.object({
-  urgentIssueId: nonEmptyStringSchema,
-  /** The approved billing source the additional charge is issued against; the API verifies it is approved for this event. */
-  billingSourceId: nonEmptyStringSchema,
+  urgentIssueId: optionalTrimmedStringSchema,
   description: nonEmptyStringSchema,
   amount: z.number().int().positive(),
   idempotencyKey: nonEmptyStringSchema,

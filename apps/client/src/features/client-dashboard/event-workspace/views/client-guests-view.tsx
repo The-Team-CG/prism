@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import { PrismSection } from "@prism/ui/page-blocks";
 import { useClientWorkspace } from "../../workspace/shared";
+import { ClientWalkInPolicyCard } from "../../briefing";
 
 export function ClientGuestsView() {
   const { selectedEvent, briefing } = useClientWorkspace();
@@ -19,6 +20,7 @@ export function ClientGuestsView() {
       >
         <p className="text-sm text-muted-foreground">Guests open their pass with the access code above. Their check-in and feedback go to the PMCM registration team, not to this page.</p>
       </PrismSection>
+      {selectedEvent ? <ClientWalkInPolicyCard eventId={selectedEvent.id} /> : null}
     </div>
   );
 }

@@ -9,9 +9,9 @@ import { AuditActionType, AuditCategory } from '@prism/kernel/event-core';
 import { notificationActionSchema } from '@prism/types';
 import { groupInboxDeliveries } from './notification-inbox-grouping';
 
-const INBOX_CHANNELS = ['email', 'viber'];
-/** One notice reaches an account on up to this many channels, so a page of notices reads this many deliveries each. */
-const COPIES_PER_NOTICE = INBOX_CHANNELS.length;
+const INBOX_CHANNELS = ['email', 'viber', 'in_app'];
+/** One notice reaches an account on up to two channels (email and Viber; in-app notices have one copy), so a page of notices reads this many deliveries each. */
+const COPIES_PER_NOTICE = 2;
 /** The unread count looks at this many of the newest unread deliveries; the navigation shows 99+ well before it. */
 const UNREAD_SCAN_LIMIT = 200;
 

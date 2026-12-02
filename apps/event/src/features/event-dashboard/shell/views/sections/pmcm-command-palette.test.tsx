@@ -133,8 +133,8 @@ describe("PMCM Ctrl K palette", () => {
 
 describe("coordinator Ctrl K palette", () => {
   it("offers Report an issue, and Mark attendance only when the attendance window allows it", () => {
-    const onNavigate = vi.fn();
-    const actions = buildCoordinatorCommandActions({ canMark: false, hasAssignment: true, windowOpen: false }, onNavigate);
+    const onReport = vi.fn();
+    const actions = buildCoordinatorCommandActions({ canMark: false, hasAssignment: true, windowOpen: false }, vi.fn(), onReport);
     renderShell([], { commandActions: actions, searchPlaceholder: "Search tasks and issues..." });
 
     const input = openPalette("Search tasks and issues...");
@@ -145,10 +145,10 @@ describe("coordinator Ctrl K palette", () => {
 
     fireEvent.change(screen.getByPlaceholderText("Search tasks and issues..."), { target: { value: "report" } });
     fireEvent.click(screen.getByRole("option", { name: /^Report an issue/ }));
-    expect(onNavigate).toHaveBeenCalledWith("issues");
+    expect(onReport).toHaveBeenCalledOnce();
   });
 
-  it("finds the coordinator's own tasks and issues for the open event and opens the matching view", () => {
+  it("finds the coordinator's own tasks and issues for the open event and opens Tasks & issues", () => {
     const onNavigate = vi.fn();
     const groups = buildCoordinatorRecordGroups(
       {
@@ -162,6 +162,6 @@ describe("coordinator Ctrl K palette", () => {
     fireEvent.change(openPalette("Search tasks and issues..."), { target: { value: "generator" } });
     fireEvent.click(screen.getByRole("option", { name: /^Generator fault/ }));
 
-    expect(onNavigate).toHaveBeenCalledWith("issues");
+    expect(onNavigate).toHaveBeenCalledWith("tasks");
   });
 });

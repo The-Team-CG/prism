@@ -4,6 +4,17 @@ import { collectClientActionItems, collectPmcmCommandInboxItems } from './event-
 type Input = Parameters<typeof collectClientActionItems>[0];
 
 describe('client action center', () => {
+  it('asks the client to sign a conforme PMCM sent, and drops it once the event opens', () => {
+    const base = { briefings: [], documents: [], floorPlanDrafts: [], billingStatements: [], paymentMilestones: [], paymentRecords: [], postEventDocuments: [] };
+    const event = (id: string, clientPortalStatus: string) => ({ id, eventName: id, inquiryId: `${id}_inq`, status: 'briefing', clientPortalStatus });
+    const items = collectClientActionItems({
+      ...base,
+      visibleEvents: [event('evt_sent', 'limited'), event('evt_signed', 'unlocked'), event('evt_not_sent', 'limited')] as unknown as Input['visibleEvents'],
+      conformesAwaitingSignature: [{ inquiryId: 'evt_sent_inq', createdAt: new Date('2026-11-28T00:00:00Z') }, { inquiryId: 'evt_signed_inq', createdAt: new Date('2026-11-01T00:00:00Z') }],
+    });
+    expect(items.filter((item) => item.kind === 'conforme')).toEqual([expect.objectContaining({ id: 'conforme:evt_sent', stage: 'needs_client', label: 'Sign the conforme', href: '/conforme' })]);
+  });
+
   it('puts each addendum with whoever signs next, states the money before signing, and drops settled ones after two weeks', () => {
     const items = collectClientActionItems({
       visibleEvents: [{ id: 'evt_gala', eventName: 'Founders gala', status: 'planning' }] as unknown as Input['visibleEvents'],
@@ -16,7 +27,6 @@ describe('client action center', () => {
       postEventDocuments: [],
       addenda: [
         { id: 'add_7', eventId: 'evt_gala', versionNumber: 7, title: 'Updated lighting plan', financialDelta: 48000, issuedAt: new Date('2026-11-05T00:00:00Z'), conformeExecution: { status: 'awaiting_client', completedAt: null } },
-        { id: 'add_6', eventId: 'evt_gala', versionNumber: 6, title: 'Prior plan', financialDelta: 0, issuedAt: new Date('2026-11-04T00:00:00Z'), conformeExecution: { status: 'awaiting_pmcm', completedAt: null } },
         { id: 'add_5', eventId: 'evt_gala', versionNumber: 5, title: 'Fewer chairs', financialDelta: -5000, issuedAt: new Date('2026-11-01T00:00:00Z'), conformeExecution: { status: 'completed', completedAt: new Date('2026-11-03T00:00:00Z') } },
         { id: 'add_1', eventId: 'evt_gala', versionNumber: 1, title: 'Old change', financialDelta: 0, issuedAt: new Date('2026-09-01T00:00:00Z'), conformeExecution: { status: 'completed', completedAt: new Date('2026-09-02T00:00:00Z') } },
       ],
@@ -26,12 +36,11 @@ describe('client action center', () => {
     const addenda = items.filter((item) => item.kind === 'addendum');
     expect(addenda.map((item) => [item.id, item.stage])).toEqual(expect.arrayContaining([
       ['addendum:add_7', 'needs_client'],
-      ['addendum:add_6', 'with_pmcm'],
       ['addendum:add_5', 'done'],
     ]));
-    expect(addenda).toHaveLength(3);
+    expect(addenda).toHaveLength(2);
     expect(addenda.find((item) => item.id === 'addendum:add_7')).toMatchObject({
-      description: 'Takes effect once PMCM countersigns after you.',
+      description: 'PMCM has signed it. Your signature completes it.',
       href: '/dashboard/events/evt_gala/actions?addendum=add_7',
       decision: { kind: 'addendum', addendumId: 'add_7', versionNumber: 7, financialDelta: 48000 },
     });
@@ -152,6 +161,21 @@ describe('PMCM command inbox', () => {
       dueAt: '2026-11-08T09:00:00.000Z',
       href: '/dashboard/events/evt_gala/live-ops#event-day-task-task_42',
     }));
+  });
+
+  it('lists a closeout document only after its event is over, and not once it is submitted', () => {
+    const event = (id: string, status: string) => ({ id, eventName: id, eventDate: new Date('2026-11-01T09:00:00.000Z'), floorPlanStatus: 'approved', status, clientName: 'Alex Client' });
+    const items = collectPmcmCommandInboxItems({
+      inquiries: [],
+      events: [event('evt_planning', 'planning'), event('evt_done', 'completed')],
+      paymentMilestones: [], quoteRequests: [], coordinatorAssignments: [], floorPlanDrafts: [],
+      postEventDocuments: [
+        { id: 'ped_planning', eventId: 'evt_planning', title: 'Completion report', status: 'pending' },
+        { id: 'ped_open', eventId: 'evt_done', title: 'Completion report', status: 'pending' },
+        { id: 'ped_sent', eventId: 'evt_done', title: 'Photo and video turnover', status: 'submitted' },
+      ] as never,
+    });
+    expect(items.filter((item) => item.kind === 'closure').map((item) => item.id)).toEqual(['closure:ped_open']);
   });
 
   it('turns a client revision request into PMCM work and sends waiting decisions to the event follow-ups', () => {

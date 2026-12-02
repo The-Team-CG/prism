@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 const RISK_STATUS: Record<string, string> = { open: "Open", mitigated: "Mitigated", accepted: "Accepted", closed: "Closed" };
 const RISK_SEVERITY: Record<string, string> = { low: "Low", medium: "Medium", high: "High", critical: "Critical" };
 const RATING_LABEL: Record<RiskRating, string> = { low: "Low", medium: "Medium", high: "High" };
+const PHASE_LABEL: Record<string, string> = { planning: "Planning", pre_event: "Pre-event", event_day: "Onsite", closure: "Post-event" };
 
 function ratingsText(risk: { likelihood?: string | null; impact?: string | null }) {
   const parts = [
@@ -25,7 +26,12 @@ function ratingsText(risk: { likelihood?: string | null; impact?: string | null 
 }
 
 /** Run history as one summary line, plus PMCM-recorded risks for this event. */
-export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId: string; phase?: CreateComplianceRiskInput["phase"] }) {
+export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhaseOnly = false }: {
+  eventId: string;
+  phase?: CreateComplianceRiskInput["phase"];
+  /** Rules & compliance lists only the risks filed under the phase its toggles show. */
+  risksForPhaseOnly?: boolean;
+}) {
   const vm = useComplianceReviewViewModel(eventId);
   const readiness = complianceReadinessReport(vm.runs, vm.risks);
   const [riskTitle, setRiskTitle] = useState("");
@@ -51,7 +57,7 @@ export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId:
       <h3 className="mt-5 text-sm font-semibold text-foreground">Readiness</h3>
       <p role="status" className="mt-1 text-sm text-foreground">{readiness.headline}</p>
       {readiness.layers.length > 0 ? (
-        <div className="mt-2 overflow-hidden rounded-md border border-border">
+        <div className="border-t border-border pt-3 mt-2">
           <Table>
             <TableHeader>
               <TableRow>
@@ -82,27 +88,9 @@ export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId:
         </ul>
       ) : null}
 
-      <h3 className="mt-5 text-sm font-semibold text-foreground">Recorded risks</h3>
-      {vm.risks.length === 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">No risks recorded for this event.</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-border rounded-md border border-border">
-          {vm.risks.map((risk) => (
-            <li key={risk.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-foreground">{risk.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {RISK_SEVERITY[risk.severity] ?? risk.severity}{ratingsText(risk)} · {RISK_STATUS[risk.status] ?? risk.status} · Owner: {risk.owner || "Unassigned"}
-                </p>
-                {risk.mitigation ? <p className="mt-1 text-muted-foreground">{risk.mitigation}</p> : null}
-              </div>
-              <ComplianceRiskUpdate risk={risk} busy={vm.busy} onSave={vm.updateRisk} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <RecordedRisks risks={vm.risks} phaseLabel={risksForPhaseOnly ? PHASE_LABEL[phase] ?? phase : null} phase={phase} busy={vm.busy} onSave={vm.updateRisk} />
 
-      <details className="mt-3 rounded-md border border-border bg-background p-4">
+      <details className="border-t border-border pt-4 mt-3">
         <summary className="cursor-pointer text-sm font-semibold">Record a risk</summary>
         <div className="mt-3 grid gap-2">
           <label htmlFor="compliance-risk-title" className="text-sm font-medium">Risk</label>
@@ -140,5 +128,42 @@ export function ComplianceReviewPanel({ eventId, phase = "closure" }: { eventId:
         </div>
       </details>
     </section>
+  );
+}
+
+type ReviewViewModel = ReturnType<typeof useComplianceReviewViewModel>;
+
+/** The event's recorded risks: every one, or with a phase label only those filed under that phase. */
+function RecordedRisks({ risks, phase, phaseLabel, busy, onSave }: {
+  risks: ReviewViewModel["risks"];
+  phase: string;
+  phaseLabel: string | null;
+  busy: boolean;
+  onSave: ReviewViewModel["updateRisk"];
+}) {
+  const shown = phaseLabel ? risks.filter((risk) => !risk.phase || risk.phase === phase) : risks;
+  const empty = phaseLabel ? `No ${phaseLabel} risks recorded for this event.` : "No risks recorded for this event.";
+  return (
+    <>
+      <h3 className="mt-5 text-sm font-semibold text-foreground">{phaseLabel ? `Recorded ${phaseLabel} risks` : "Recorded risks"}</h3>
+      {shown.length === 0 ? (
+        <p className="mt-1 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-border border-t border-border">
+          {shown.map((risk) => (
+            <li key={risk.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-foreground">{risk.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {RISK_SEVERITY[risk.severity] ?? risk.severity}{ratingsText(risk)} · {RISK_STATUS[risk.status] ?? risk.status} · Owner: {risk.owner || "Unassigned"}
+                </p>
+                {risk.mitigation ? <p className="mt-1 text-muted-foreground">{risk.mitigation}</p> : null}
+              </div>
+              <ComplianceRiskUpdate risk={risk} busy={busy} onSave={onSave} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

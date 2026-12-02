@@ -1,113 +1,194 @@
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
 import { AuditActionType, AuditCategory, OpsUserRole } from '@prism/kernel/event-core';
 import { AUDIT_WRITER, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
 import { NOTIFICATION_OUTBOX_WRITER, type NotificationOutboxWriter, writeNotification } from '@prism/contexts/platform-ops';
-import type { PrismVerifiedEventActor } from '@prism/types';
-import type { CreateConformeExecutionInput, SignConformeExecutionInput } from '@prism/types';
+import { CONFORME_COMMERCIAL_SOURCE, type ConformeCommercialSource } from '@prism/contexts/commercial';
+import {
+  DEFAULT_CONFORME_NOTES,
+  buildConformeQuotation,
+  conformeNumber,
+  manilaToday,
+  conformeDocumentSchema,
+  signatureMarkSchema,
+  type PrepareConformeInput,
+  type PrismConformeDraft,
+  type PrismConformeExecution,
+  type PrismConformeQuotationSource,
+  type PrismVerifiedEventActor,
+  type SignConformeExecutionInput,
+} from '@prism/types';
+import type { OpsConformeExecution, OpsConformeSignature, OpsInquiry, Prisma } from '@prisma/client';
+import { canonicalJson, contractAmounts, sha256 } from '../../domain/conforme-document.policy';
 import { InquiriesService } from './inquiries.service';
-import { renderConformePdf } from './conforme-pdf';
-import type { OpsConformeExecution, Prisma } from '@prisma/client';
+import { renderConformePdf } from '@prism/kernel/shared';
 
-type SigningExecution = Prisma.OpsConformeExecutionGetPayload<{ include: { inquiry: true; signatures: true } }>;
+type Db = Prisma.TransactionClient;
+type ExecutionRow = OpsConformeExecution & { signatures: OpsConformeSignature[] };
 
-const CONSENT_VERSION = 'conforme-acknowledgment-v1';
-const CONSENT_TEXT = 'I have reviewed this conforme document and acknowledge my approval for the event arrangements described above.';
+const PMCM_CONSENT_VERSION = 'conforme-approval-v2';
+const PMCM_CONSENT_TEXT = 'I approve this conforme for PMCM Events Management and sign it as shown.';
+const CLIENT_CONSENT_VERSION = 'conforme-client-signature-v2';
+const CLIENT_CONSENT_TEXT = 'I confirm the event arrangements, amounts and payment terms in this conforme and sign it for the company named.';
+
+/**
+ * UAT 5.1–5.2: the conforme. PMCM prepares each version from the approved proposal package and signs it as approver;
+ * the client signs the conforme page, which completes it, fixes the contract amounts on the event and opens the full
+ * workspace. A version the client has not signed is replaced by the next one.
+ */
+type SignableExecution = {
+  status: string;
+  templateVersion: number;
+  documentSha256: string;
+  documentContent: string;
+  document: unknown;
+  inquiry: { status: string; conformeSignedAt: Date | null };
+};
+
+/**
+ * The quotation the client is about to sign, once it is the live version they were shown, unaltered, and its
+ * inquiry can still be signed.
+ */
+function signableDocument(execution: SignableExecution, input: SignConformeExecutionInput) {
+  if (execution.status === 'superseded') throw new ConflictException('PMCM replaced this conforme with a newer version; refresh to sign it');
+  if (execution.status !== 'awaiting_client') throw new ConflictException('This conforme has already been completed');
+  if (execution.templateVersion !== input.templateVersion || execution.documentSha256 !== input.documentSha256.toLowerCase()) {
+    throw new ConflictException('The displayed conforme version has changed; refresh before signing');
+  }
+  if (sha256(execution.documentContent) !== execution.documentSha256) throw new ConflictException('Conforme content integrity check failed');
+  if (execution.inquiry.status !== 'accepted' || execution.inquiry.conformeSignedAt) throw new ConflictException('Inquiry is no longer eligible for conforme signing');
+  const document = conformeDocumentSchema.parse(execution.document);
+  if (document.kind !== 'quotation') throw new ConflictException('This conforme must be prepared again before it can be signed');
+  return document;
+}
+
+/** The client's signature with their consent, representative and mark; the IP and browser are kept only as hashes. */
+function recordClientSignature(tx: Db, executionId: string, actor: PrismVerifiedEventActor, input: SignConformeExecutionInput, requestMetadata: { ip?: string; userAgent?: string }, now: Date) {
+  return tx.opsConformeSignature.create({
+    data: {
+      id: `cfs_${randomUUID()}`, executionId, actorId: actor.actorId, actorRole: 'client',
+      actorName: input.representativeName, actorEmail: actor.actorEmail ?? null,
+      consentTextVersion: CLIENT_CONSENT_VERSION, consentText: CLIENT_CONSENT_TEXT,
+      mark: input.mark as unknown as Prisma.InputJsonValue, title: input.designation, companyAddress: input.companyAddress,
+      ipHash: requestMetadata.ip ? sha256(requestMetadata.ip) : null,
+      userAgentHash: requestMetadata.userAgent ? sha256(requestMetadata.userAgent) : null,
+      signedAt: now,
+    },
+  });
+}
 
 @Injectable()
 export class ConformeSigningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly inquiriesService: InquiriesService,
+    @Inject(CONFORME_COMMERCIAL_SOURCE) private readonly commercial: ConformeCommercialSource,
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notificationOutboxWriter: NotificationOutboxWriter,
   ) {}
 
-  async createExecution(inquiryId: string, input: CreateConformeExecutionInput, actor: PrismVerifiedEventActor) {
+  /** What the next version would be built from, the notes it starts with and PMCM's last approver details. */
+  async draft(inquiryId: string, actor: PrismVerifiedEventActor): Promise<PrismConformeDraft> {
+    this.requirePmcm(actor);
+    const inquiry = await this.prisma.opsInquiry.findUnique({ where: { id: inquiryId } });
+    if (!inquiry) throw new NotFoundException('Inquiry not found');
+    const source = await this.quotationSource(this.prisma, inquiry);
+    const previous = await this.prisma.opsConformeExecution.findFirst({ where: { inquiryId }, orderBy: { templateVersion: 'desc' }, select: { document: true } });
+    const previousDocument = previous ? conformeDocumentSchema.parse(previous.document) : null;
+    return {
+      source,
+      defaultNotes: previousDocument?.kind === 'quotation' ? previousDocument.notes : [...DEFAULT_CONFORME_NOTES],
+      approver: await this.lastApproval(actor.actorId),
+    };
+  }
+
+  /** The title, phone and signature this PMCM user last approved a conforme or addendum with. */
+  async myApproval(actor: PrismVerifiedEventActor) {
+    this.requirePmcm(actor);
+    return { approval: await this.lastApproval(actor.actorId) };
+  }
+
+  private async lastApproval(actorId: string) {
+    const select = { title: true, phone: true, mark: true, signedAt: true } as const;
+    const where = { actorId, actorRole: 'pmcm', title: { not: null } };
+    const [conforme, addendum] = await Promise.all([
+      this.prisma.opsConformeSignature.findFirst({ where, orderBy: { signedAt: 'desc' }, select }),
+      this.prisma.opsAddendumConformeSignature.findFirst({ where, orderBy: { signedAt: 'desc' }, select }),
+    ]);
+    const latest = [conforme, addendum].filter((row) => row !== null).sort((a, b) => b.signedAt.getTime() - a.signedAt.getTime())[0];
+    return latest?.title ? { title: latest.title, phone: latest.phone, mark: latest.mark ? signatureMarkSchema.parse(latest.mark) : null } : null;
+  }
+
+  /** Builds the next version from the approved proposal, signs it for PMCM and asks the client to sign. */
+  async prepare(inquiryId: string, input: PrepareConformeInput, actor: PrismVerifiedEventActor): Promise<PrismConformeExecution> {
     this.requirePmcm(actor);
     return this.prisma.$transaction(async (tx) => {
-      // QUERY_AUDIT_RAW_SQL: lock inquiry so template revisions serialize with signing and scanned-conforme activation.
+      // QUERY_AUDIT_RAW_SQL: lock the inquiry so a new version serializes with signing and the scanned-conforme upload.
       await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.inquiries WHERE id = ${inquiryId} FOR UPDATE`;
       const inquiry = await tx.opsInquiry.findUnique({ where: { id: inquiryId } });
       if (!inquiry) throw new NotFoundException('Inquiry not found');
-      const requestedTemplateHash = this.sha256(input.templateContent);
-      const sameVersion = await tx.opsConformeExecution.findUnique({
-        where: { inquiryId_templateVersion: { inquiryId, templateVersion: input.templateVersion } }, include: { signatures: true },
-      });
-      if (sameVersion) {
-        if (sameVersion.templateSha256 !== requestedTemplateHash) throw new ConflictException('This conforme version is already bound to different template content');
-        return this.toPublicExecution(sameVersion);
-      }
       if (inquiry.status !== 'accepted') throw new ConflictException('Only accepted inquiries can receive a conforme');
       if (inquiry.conformeSignedAt) throw new ConflictException('This inquiry already has a signed conforme');
-      const { briefing } = await this.inquiriesService.requireConformeReady(tx, inquiryId);
+      const source = await this.quotationSource(tx, inquiry);
       const latest = await tx.opsConformeExecution.findFirst({ where: { inquiryId }, orderBy: { templateVersion: 'desc' } });
-      await this.supersedeUnsignedExecution(tx, latest, input.templateVersion, actor);
-      if (latest && input.templateVersion <= latest.templateVersion) throw new ConflictException('Conforme template versions must increase');
+      if (latest?.status === 'awaiting_client') await this.supersede(tx, latest, source.version, actor);
 
-      const templateContent = input.templateContent;
-      const documentContent = this.prefill(templateContent, {
-        clientName: inquiry.clientName,
-        companyName: inquiry.companyName ?? '',
-        email: inquiry.email,
-        eventName: inquiry.eventName,
-        eventType: inquiry.eventType,
-        eventDate: (briefing?.confirmedDate ?? inquiry.eventDate).toISOString().slice(0, 10),
-        venue: briefing?.venue ?? '',
-        guestCount: briefing ? String(briefing.guestCount) : '',
-        programTime: [briefing?.confirmedStartTime, briefing?.confirmedEndTime].filter(Boolean).join(' – '),
-        eventTheme: briefing?.moodAndStyling ?? '',
-      });
-      const execution = await tx.opsConformeExecution.create({
+      const document = buildConformeQuotation(source, input);
+      const documentContent = canonicalJson(document);
+      const templateContent = canonicalJson({ vatEnabled: input.vatEnabled, notes: document.notes });
+      const executionId = `cfx_${randomUUID()}`;
+      await tx.opsConformeExecution.create({
         data: {
-          id: `cfx_${randomUUID()}`, inquiryId, templateVersion: input.templateVersion,
-          templateContent, templateSha256: this.sha256(templateContent), documentContent,
-          documentSha256: this.sha256(documentContent), status: 'awaiting_client',
+          id: executionId, inquiryId, templateVersion: source.version,
+          templateContent, templateSha256: sha256(templateContent),
+          document: document as unknown as Prisma.InputJsonValue, documentContent, documentSha256: sha256(documentContent),
+          status: 'awaiting_client',
         },
-        include: { signatures: true },
+      });
+      await tx.opsConformeSignature.create({
+        data: {
+          id: `cfs_${randomUUID()}`, executionId, actorId: actor.actorId, actorRole: 'pmcm', actorName: actor.actorName,
+          actorEmail: actor.actorEmail ?? null, consentTextVersion: PMCM_CONSENT_VERSION, consentText: PMCM_CONSENT_TEXT,
+          mark: input.approver.mark as unknown as Prisma.InputJsonValue, title: input.approver.title, phone: input.approver.phone || null,
+        },
       });
       // The conforme reminder clock starts when the conforme is first sent, after the proposal (UAT 5.x).
       if (!inquiry.conformeSentAt) await tx.opsInquiry.update({ where: { id: inquiryId }, data: { conformeSentAt: new Date() } });
-      await writeAudit(this.auditWriter, undefined, actor.actorName, 'Prepared in-app conforme for client acknowledgment', {
+      await writeAudit(this.auditWriter, undefined, actor.actorName, `Prepared and signed conforme version ${source.version} for the client`, {
         actorRole: actor.actorRole, actorEmail: actor.actorEmail, actionType: AuditActionType.Create,
-        category: AuditCategory.Documents, affectedType: 'conforme_execution', affectedId: execution.id,
-        metadata: { inquiryId, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256 },
-      }, { prisma: tx, correlationId: `conforme-create:${execution.id}` });
-      await writeNotification(this.notificationOutboxWriter, undefined, inquiry.email, 'A conforme is ready for your review. Sign in to the client portal and open /conforme.', 'email', {}, { prisma: tx, correlationId: `conforme-ready:${execution.id}` });
-      return this.toPublicExecution(execution);
+        category: AuditCategory.Documents, affectedType: 'conforme_execution', affectedId: executionId,
+        metadata: { inquiryId, templateVersion: source.version, documentSha256: sha256(documentContent), total: document.total, vatEnabled: input.vatEnabled },
+      }, { prisma: tx, correlationId: `conforme-create:${executionId}` });
+      await writeNotification(this.notificationOutboxWriter, undefined, inquiry.email, 'Your conforme is ready to sign. Sign in to the client portal and open Conforme.', 'email', {}, { prisma: tx, correlationId: `conforme-ready:${executionId}` });
+      return this.toPublicExecution(await this.requireExecution(tx, executionId));
     }, { isolationLevel: 'Serializable' });
   }
 
-  async latestForPmcm(inquiryId: string, actor: PrismVerifiedEventActor) {
+  async latestForPmcm(inquiryId: string, actor: PrismVerifiedEventActor): Promise<PrismConformeExecution> {
     this.requirePmcm(actor);
-    const execution = await this.prisma.opsConformeExecution.findFirst({
-      where: { inquiryId }, orderBy: { createdAt: 'desc' }, include: { signatures: true },
-    });
+    const execution = await this.prisma.opsConformeExecution.findFirst({ where: { inquiryId }, orderBy: { templateVersion: 'desc' }, include: { signatures: true } });
     if (!execution) throw new NotFoundException('Conforme execution not found');
     return this.toPublicExecution(execution);
   }
 
-  /** Printable PDF of the latest conforme document, for PMCM to hand to the client for physical signing. */
+  /** The latest version as a PDF in PMCM's format, signed or ready to print and sign by hand. */
   async pdfForPmcm(inquiryId: string, actor: PrismVerifiedEventActor) {
-    this.requirePmcm(actor);
-    const execution = await this.prisma.opsConformeExecution.findFirst({ where: { inquiryId }, orderBy: { createdAt: 'desc' } });
-    if (!execution) throw new NotFoundException('Conforme execution not found');
-    return {
-      fileName: `conforme-v${execution.templateVersion}.pdf`,
-      pdf: renderConformePdf({ documentContent: execution.documentContent, documentSha256: execution.documentSha256, templateVersion: execution.templateVersion }),
-    };
+    return this.pdf(await this.latestForPmcm(inquiryId, actor));
   }
 
-  async currentForClient(actor: PrismVerifiedEventActor) {
-    this.requireClient(actor);
-    const email = actor.actorEmail?.trim().toLowerCase();
-    if (!email) throw new ForbiddenException('A verified client email is required');
-    const active = await this.prisma.opsConformeExecution.findMany({
-      where: { status: { in: ['awaiting_client', 'awaiting_pmcm'] }, inquiry: { normalizedEmail: email } },
+  async pdfForClient(actor: PrismVerifiedEventActor) {
+    const { executions } = await this.currentForClient(actor);
+    return this.pdf(executions[0]!);
+  }
+
+  async currentForClient(actor: PrismVerifiedEventActor): Promise<{ executions: PrismConformeExecution[] }> {
+    const email = this.requireClient(actor);
+    const waiting = await this.prisma.opsConformeExecution.findMany({
+      where: { status: 'awaiting_client', inquiry: { normalizedEmail: email } },
       orderBy: { createdAt: 'desc' }, take: 20, include: { signatures: true },
     });
-    const executions = active.length ? active : await this.prisma.opsConformeExecution.findMany({
+    const executions = waiting.length ? waiting : await this.prisma.opsConformeExecution.findMany({
       where: { status: 'completed', inquiry: { normalizedEmail: email } },
       orderBy: { completedAt: 'desc' }, take: 1, include: { signatures: true },
     });
@@ -115,165 +196,110 @@ export class ConformeSigningService {
     return { executions: executions.map((execution) => this.toPublicExecution(execution)) };
   }
 
-  async signForClient(input: SignConformeExecutionInput, actor: PrismVerifiedEventActor, requestMetadata: { ip?: string; userAgent?: string }) {
-    this.requireClient(actor);
-    return this.sign(input, 'client', actor, requestMetadata);
-  }
-
-  async signForPmcm(inquiryId: string, input: SignConformeExecutionInput, actor: PrismVerifiedEventActor, requestMetadata: { ip?: string; userAgent?: string }) {
-    this.requirePmcm(actor);
-    const execution = await this.prisma.opsConformeExecution.findUnique({ where: { id: input.executionId }, select: { inquiryId: true } });
-    if (!execution || execution.inquiryId !== inquiryId) throw new NotFoundException('Conforme execution not found');
-    return this.sign(input, 'pmcm', actor, requestMetadata);
-  }
-
-  private async sign(input: SignConformeExecutionInput, role: 'client' | 'pmcm', actor: PrismVerifiedEventActor, metadata: { ip?: string; userAgent?: string }) {
-    const executionId = input.executionId;
-    const snapshot = await this.prisma.opsConformeExecution.findUnique({ where: { id: executionId }, select: { inquiryId: true } });
+  /** The client signs the version shown; that completes the conforme and opens the full event workspace. */
+  async signForClient(input: SignConformeExecutionInput, actor: PrismVerifiedEventActor, requestMetadata: { ip?: string; userAgent?: string }): Promise<PrismConformeExecution> {
+    const email = this.requireClient(actor);
+    const snapshot = await this.prisma.opsConformeExecution.findUnique({ where: { id: input.executionId }, select: { inquiryId: true } });
     if (!snapshot) throw new NotFoundException('Conforme execution not found');
     return this.prisma.$transaction(async (tx) => {
-      // QUERY_AUDIT_RAW_SQL: inquiry-first lock order serializes signatures with revisions and legacy acceptance.
+      // QUERY_AUDIT_RAW_SQL: inquiry-first lock order serializes the signature with new versions and the scanned upload.
       await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.inquiries WHERE id = ${snapshot.inquiryId} FOR UPDATE`;
-      // QUERY_AUDIT_RAW_SQL: serialize client/PMCM signature insertion on the immutable execution version.
-      await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.conforme_executions WHERE id = ${executionId} FOR UPDATE`;
-      const execution = await tx.opsConformeExecution.findUnique({ where: { id: executionId }, include: { inquiry: true, signatures: true } });
+      const execution = await tx.opsConformeExecution.findUnique({ where: { id: input.executionId }, include: { inquiry: true, signatures: true } });
       if (!execution) throw new NotFoundException('Conforme execution not found');
-      await this.assertCurrentExecution(tx, execution, snapshot.inquiryId, input);
-      await this.assertSignerScope(tx, execution, role, actor);
-      const priorSignature = this.findPriorSignature(execution, role, actor);
-      if (priorSignature) {
+      await this.assertSignerScope(tx, execution, email, actor);
+      const prior = execution.signatures.find((signature) => signature.actorRole === 'client');
+      if (prior) {
+        if (prior.actorId !== actor.actorId) throw new ForbiddenException('This conforme was signed from a different account');
         return this.toPublicExecution(execution);
       }
-      this.assertSigningEligibility(execution, role);
+      const document = signableDocument(execution, input);
       await this.inquiriesService.requireConformeReady(tx, execution.inquiryId);
 
-      await tx.opsConformeSignature.create({
-        data: {
-          id: `cfs_${randomUUID()}`,
-          executionId,
-          actorId: actor.actorId,
-          actorRole: role,
-          actorName: actor.actorName,
-          actorEmail: actor.actorEmail ?? null,
-          consentTextVersion: CONSENT_VERSION,
-          consentText: CONSENT_TEXT,
-          ipHash: metadata.ip ? this.sha256(metadata.ip) : null,
-          userAgentHash: metadata.userAgent ? this.sha256(metadata.userAgent) : null,
-        },
-      });
-
-      const signatures = await tx.opsConformeSignature.findMany({ where: { executionId } });
-      const clientSigned = signatures.some((signature) => signature.actorRole === 'client');
-      const pmcmSigned = signatures.some((signature) => signature.actorRole === 'pmcm');
-      if (!clientSigned || !pmcmSigned) {
-        const updated = await tx.opsConformeExecution.update({
-          where: { id: executionId },
-          data: { status: clientSigned ? 'awaiting_pmcm' : 'awaiting_client' },
-          include: { signatures: true },
-        });
-        await writeAudit(this.auditWriter, execution.eventId ?? undefined, actor.actorName, `Recorded ${role} in-app conforme acknowledgment`, {
-          actorRole: role === 'client' ? OpsUserRole.Client : OpsUserRole.PmcmAdmin,
-          actorEmail: actor.actorEmail, actionType: AuditActionType.Update, category: AuditCategory.Documents,
-          affectedType: 'conforme_execution', affectedId: executionId,
-          metadata: { inquiryId: execution.inquiryId, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256 },
-        }, { prisma: tx, correlationId: `conforme-sign:${executionId}:${role}` });
-        return this.toPublicExecution(updated);
-      }
-
-      const { event: activatedEvent } = await this.inquiriesService.activateAfterConforme(tx, execution.inquiryId, new Date());
       const now = new Date();
-      await writeNotification(this.notificationOutboxWriter, activatedEvent.id, execution.inquiry.email, 'Your event workspace is ready', 'email', {}, { prisma: tx, correlationId: `conforme-activated:${executionId}` });
-      const completed = await tx.opsConformeExecution.update({
-        where: { id: executionId },
-        data: { eventId: activatedEvent.id, status: 'completed', completedAt: now },
-        include: { signatures: true },
-      });
-      await writeAudit(this.auditWriter, activatedEvent.id, actor.actorName, 'Completed dual in-app conforme acknowledgment and activated client workspace', {
-        actorRole: role === 'client' ? OpsUserRole.Client : OpsUserRole.PmcmAdmin,
-        actorEmail: actor.actorEmail, actionType: AuditActionType.Update, category: AuditCategory.Documents,
-        affectedType: 'conforme_execution', affectedId: executionId,
-        metadata: { inquiryId: execution.inquiryId, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256, activatedEventId: activatedEvent.id },
-      }, { prisma: tx, correlationId: `conforme-complete:${executionId}` });
-      return this.toPublicExecution(completed);
+      await recordClientSignature(tx, execution.id, actor, input, requestMetadata, now);
+      const { event } = await this.inquiriesService.activateAfterConforme(tx, execution.inquiryId, now);
+      await tx.opsEvent.update({ where: { id: event.id }, data: contractAmounts(document) });
+      await tx.opsConformeExecution.update({ where: { id: execution.id }, data: { eventId: event.id, status: 'completed', completedAt: now } });
+      await writeNotification(this.notificationOutboxWriter, event.id, execution.inquiry.email, 'Your event workspace is ready', 'email', {}, { prisma: tx, correlationId: `conforme-activated:${execution.id}` });
+      await writeAudit(this.auditWriter, event.id, actor.actorName, 'Client signed the conforme; the event workspace is open', {
+        actorRole: OpsUserRole.Client, actorEmail: actor.actorEmail, actionType: AuditActionType.Update, category: AuditCategory.Documents,
+        affectedType: 'conforme_execution', affectedId: execution.id,
+        metadata: { inquiryId: execution.inquiryId, templateVersion: execution.templateVersion, documentSha256: execution.documentSha256, total: document.total, representative: input.representativeName, designation: input.designation },
+      }, { prisma: tx, correlationId: `conforme-complete:${execution.id}` });
+      return this.toPublicExecution(await this.requireExecution(tx, execution.id));
     }, { isolationLevel: 'Serializable' });
   }
 
-  private async supersedeUnsignedExecution(tx: Prisma.TransactionClient, latest: OpsConformeExecution | null, replacementVersion: number, actor: PrismVerifiedEventActor) {
-    if (!latest || ['completed', 'superseded'].includes(latest.status)) return;
-    const priorSignatures = await tx.opsConformeSignature.count({ where: { executionId: latest.id } });
-    if (priorSignatures) throw new ConflictException('A conforme with a recorded signature cannot be replaced');
+  /** Only the client the conforme was sent to signs it, and within their event session when it is scoped. */
+  private async assertSignerScope(tx: Db, execution: { inquiryId: string; eventId: string | null; inquiry: { normalizedEmail: string } }, email: string, actor: PrismVerifiedEventActor) {
+    if (execution.inquiry.normalizedEmail !== email) throw new ForbiddenException('This conforme is not linked to the verified client account');
+    if (!actor.eventId) return;
+    const linkedEvent = execution.eventId ?? (await tx.opsEvent.findFirst({ where: { inquiryId: execution.inquiryId }, select: { id: true } }))?.id;
+    if (linkedEvent !== actor.eventId) throw new ForbiddenException('This conforme is outside the scoped event session');
+  }
+
+  /** The approved package, client, event and payment details the next version is built from. */
+  private async quotationSource(db: Db, inquiry: OpsInquiry): Promise<PrismConformeQuotationSource> {
+    const { eventId, briefing } = await this.inquiriesService.requireConformeReady(db, inquiry.id);
+    const approved = await this.commercial.approvedPackage(eventId, { prisma: db, correlationId: `conforme-source:${inquiry.id}` });
+    if (!approved) throw new ConflictException('The client approved the proposal without choosing Option A or B; ask them to approve it again with their choice');
+    const latest = await db.opsConformeExecution.findFirst({ where: { inquiryId: inquiry.id }, orderBy: { templateVersion: 'desc' }, select: { templateVersion: true } });
+    const issuedOn = manilaToday();
+    return {
+      number: conformeNumber(inquiry.id, issuedOn),
+      version: (latest?.templateVersion ?? 0) + 1,
+      issuedOn,
+      client: { companyName: inquiry.companyName ?? '', contactName: inquiry.clientName, email: inquiry.email },
+      event: { name: inquiry.eventName, date: (briefing?.confirmedDate ?? inquiry.eventDate).toISOString().slice(0, 10), venue: briefing?.venue ?? '' },
+      proposal: { versionNumber: approved.versionNumber, title: approved.title, option: approved.option },
+      categories: approved.package.categories,
+      payTo: await this.commercial.payTo({ prisma: db, correlationId: `conforme-source:${inquiry.id}` }),
+    };
+  }
+
+  private async supersede(tx: Db, latest: OpsConformeExecution, replacementVersion: number, actor: PrismVerifiedEventActor) {
     await tx.opsConformeExecution.update({ where: { id: latest.id }, data: { status: 'superseded' } });
-    await writeAudit(this.auditWriter, latest.eventId ?? undefined, actor.actorName, 'Superseded unsigned conforme version', {
+    await writeAudit(this.auditWriter, latest.eventId ?? undefined, actor.actorName, 'Replaced the unsigned conforme with a new version', {
       actorRole: actor.actorRole, actorEmail: actor.actorEmail, actionType: AuditActionType.Update,
       category: AuditCategory.Documents, affectedType: 'conforme_execution', affectedId: latest.id,
       metadata: { inquiryId: latest.inquiryId, templateVersion: latest.templateVersion, replacedByVersion: replacementVersion },
     }, { prisma: tx, correlationId: `conforme-supersede:${latest.id}` });
   }
 
-  private async assertCurrentExecution(tx: Prisma.TransactionClient, execution: SigningExecution, inquiryId: string, input: SignConformeExecutionInput) {
-    if (execution.inquiryId !== inquiryId || execution.templateVersion !== input.templateVersion || execution.documentSha256 !== input.documentSha256.toLowerCase()) {
-      throw new ConflictException('The displayed conforme version has changed; refresh before signing');
-    }
-    if (execution.documentSha256 !== this.sha256(execution.documentContent) || execution.templateSha256 !== this.sha256(execution.templateContent)) {
-      throw new ConflictException('Conforme content integrity check failed');
-    }
-    const latest = await tx.opsConformeExecution.findFirst({ where: { inquiryId: execution.inquiryId }, orderBy: { templateVersion: 'desc' } });
-    if (latest?.id !== execution.id) throw new ConflictException('A newer conforme version is available');
+  private async requireExecution(db: Db, id: string) {
+    const execution = await db.opsConformeExecution.findUnique({ where: { id }, include: { signatures: true } });
+    if (!execution) throw new NotFoundException('Conforme execution not found');
+    return execution;
   }
 
-  private async assertSignerScope(tx: Prisma.TransactionClient, execution: SigningExecution, role: 'client' | 'pmcm', actor: PrismVerifiedEventActor) {
-    if (role === 'client') {
-      if (execution.inquiry.normalizedEmail !== actor.actorEmail?.trim().toLowerCase()) {
-        throw new ForbiddenException('This conforme is not linked to the verified client account');
-      }
-    } else if (!execution.signatures.some((signature) => signature.actorRole === 'client')) {
-      throw new ConflictException('The client must sign before PMCM countersigns');
-    }
-    if (!actor.eventId) return;
-    const linkedEvent = execution.eventId ?? (await tx.opsEvent.findFirst({ where: { inquiryId: execution.inquiryId }, select: { id: true } }))?.id;
-    if (linkedEvent !== actor.eventId) throw new ForbiddenException('This conforme is outside the scoped event session');
+  private pdf(execution: PrismConformeExecution) {
+    const number = execution.document.kind === 'quotation' ? execution.document.number : 'conforme';
+    return { fileName: `${number}-v${execution.templateVersion}.pdf`, pdf: renderConformePdf(execution) };
   }
 
-  private assertSigningEligibility(execution: SigningExecution, role: 'client' | 'pmcm') {
-    if (execution.inquiry.status !== 'accepted' || execution.inquiry.conformeSignedAt) throw new ConflictException('Inquiry is no longer eligible for conforme signing');
-    if (execution.status === 'completed') throw new ConflictException('This conforme has already been completed');
-    if (execution.status === 'superseded') throw new ConflictException('This conforme version has been superseded');
-    if (role === 'client' && execution.status !== 'awaiting_client') throw new ConflictException('The client signature is already recorded');
-  }
-
-  private findPriorSignature(execution: SigningExecution, role: 'client' | 'pmcm', actor: PrismVerifiedEventActor) {
-    const prior = execution.signatures.find((signature) => signature.actorRole === role);
-    if (prior && prior.actorId !== actor.actorId) throw new ForbiddenException(`The ${role} acknowledgment belongs to a different account`);
-    return prior;
-  }
-
-  private prefill(template: string, values: Record<string, string>) {
-    const unresolved = [...template.matchAll(/\{\{([a-zA-Z]+)\}\}/g)].map((match) => match[1]);
-    const unknown = unresolved.find((key) => !(key in values));
-    if (unknown) throw new ConflictException(`Unknown conforme template field: ${unknown}`);
-    return template.replace(/\{\{([a-zA-Z]+)\}\}/g, (_token, key: string) => values[key]!);
-  }
-
-  private toPublicExecution(execution: { id: string; inquiryId: string; eventId: string | null; templateVersion: number; documentContent: string; documentSha256: string; templateSha256: string; status: string; createdAt: Date; completedAt: Date | null; signatures: Array<{ id: string; actorRole: string; actorName: string; signedAt: Date; consentTextVersion: string }> }) {
+  private toPublicExecution(execution: ExecutionRow): PrismConformeExecution {
     return {
       id: execution.id, inquiryId: execution.inquiryId, eventId: execution.eventId,
-      templateVersion: execution.templateVersion, documentContent: execution.documentContent,
-      documentSha256: execution.documentSha256, templateSha256: execution.templateSha256,
-      status: execution.status as 'awaiting_client' | 'awaiting_pmcm' | 'completed' | 'superseded', createdAt: execution.createdAt.toISOString(), completedAt: execution.completedAt?.toISOString() ?? null,
+      templateVersion: execution.templateVersion, document: conformeDocumentSchema.parse(execution.document),
+      documentSha256: execution.documentSha256,
+      status: execution.status as PrismConformeExecution['status'],
+      createdAt: execution.createdAt.toISOString(), completedAt: execution.completedAt?.toISOString() ?? null,
       signatures: execution.signatures.map((signature) => ({
         id: signature.id, actorRole: signature.actorRole, actorName: signature.actorName,
-        signedAt: signature.signedAt.toISOString(), consentTextVersion: signature.consentTextVersion,
+        title: signature.title, phone: signature.phone, companyAddress: signature.companyAddress,
+        mark: signature.mark ? signatureMarkSchema.parse(signature.mark) : null,
+        consentTextVersion: signature.consentTextVersion, signedAt: signature.signedAt.toISOString(),
       })),
     };
   }
-
-  private sha256(value: string) { return createHash('sha256').update(value).digest('hex'); }
 
   private requirePmcm(actor: PrismVerifiedEventActor) {
     if (actor.actorRole !== OpsUserRole.PmcmAdmin && actor.actorRole !== OpsUserRole.System) throw new ForbiddenException('PMCM access is required');
   }
 
   private requireClient(actor: PrismVerifiedEventActor) {
-    if (actor.actorRole !== OpsUserRole.Client || !actor.actorId?.trim() || !actor.actorName?.trim() || !actor.actorEmail?.trim()) throw new ForbiddenException('A verified client account is required');
+    const email = actor.actorEmail?.trim().toLowerCase();
+    if (actor.actorRole !== OpsUserRole.Client || !actor.actorId?.trim() || !actor.actorName?.trim() || !email) throw new ForbiddenException('A verified client account is required');
+    return email;
   }
 }

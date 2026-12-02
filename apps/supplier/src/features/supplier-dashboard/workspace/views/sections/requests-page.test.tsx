@@ -8,8 +8,8 @@ import { RequestsPage } from "./requests-page";
 const render = (ui: ReactElement) => renderPlain(<PortalQueryProvider actorKey="ops@xperto.test">{ui}</PortalQueryProvider>);
 
 const request = (id: string, over: Record<string, unknown> = {}) => ({
-  id, eventId: `evt_${id}`, supplierName: "XPERTO", category: "Digital Registration", message: `Brief for ${id}`, accessToken: "t",
-  confidentialBid: false, status: "sent", createdAt: "2026-11-01T00:00:00.000Z", dueDate: "2026-11-28T09:00:00.000Z", ...over,
+  id, eventId: `evt_${id}`, supplierName: "XPERTO", category: "Digital Registration", message: `Brief for ${id}`,
+  confidentialBid: false, status: "submitted", createdAt: "2026-11-01T00:00:00.000Z", dueDate: "2026-11-28T09:00:00.000Z", ...over,
 });
 const quote = (requestId: string, over: Record<string, unknown> = {}) => ({
   id: `q_${requestId}`, eventId: `evt_${requestId}`, requestId, supplierName: "XPERTO", category: "Digital Registration", amount: 420000, inclusions: [],
@@ -43,31 +43,36 @@ function renderPage() {
   );
 }
 
-const section = (name: RegExp) => screen.getByRole("heading", { name }).closest("section") as HTMLElement;
-
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-20T04:00:00.000Z")); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); window.history.replaceState(null, "", "/"); });
 
-describe("supplier requests as cards", () => {
-  it("groups requests into ones to price, quotes with PMCM and closed ones, each with its deadline and next step", () => {
+describe("supplier requests and quotes", () => {
+  it("leads with what PMCM picked, then one list filtered to what needs a quote, what is with PMCM, and what PMCM decided", () => {
     renderPage();
-    const toQuote = section(/Needs your quote/);
-    expect(within(toQuote).getByText("Harbor Bank Product Launch")).toBeTruthy();
-    expect(within(toQuote).getByText("Due in 8 days")).toBeTruthy();
-    expect(within(toQuote).getByRole("button", { name: "Prepare quote" })).toBeTruthy();
-    const sent = section(/Sent to PMCM/);
-    expect(within(sent).getByText(/^Version \d+$/)).toBeTruthy();
-    expect(within(sent).getByText("₱420,000")).toBeTruthy();
-    expect(within(section(/^Closed/)).getByText("Not selected")).toBeTruthy();
+    expect(screen.getByText("Selected by PMCM").nextElementSibling?.textContent).toBe("0 of 2 0%");
+    const panel = () => screen.getByRole("tabpanel");
+    expect(screen.getByRole("tab", { name: "To quote 1" }).getAttribute("aria-selected")).toBe("true");
+    expect(within(panel()).getByText("Harbor Bank Product Launch")).toBeTruthy();
+    expect(within(panel()).getByText("Due in 8 days")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "With PMCM 1" }));
+    expect(within(panel()).getByText("Version 1 sent · ₱420,000")).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: "Update quote" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Decided 1" }));
+    expect(within(panel()).getByText(/^Not selected ·/)).toBeTruthy();
+    fireEvent.click(within(panel()).getByRole("button", { name: "View quote" }));
+    expect(screen.getByRole("dialog", { name: "Digital Registration" })).toBeTruthy();
   });
 
-  it("opens the request's brief and quote form in a panel, fills common terms in one tap, and sends the quote", () => {
+  it("opens the request's brief and quote form full screen, fills common terms in one tap, and sends the quote", () => {
     renderPage();
-    fireEvent.click(within(section(/Needs your quote/)).getByRole("button", { name: "Prepare quote" }));
-    const panel = screen.getByRole("dialog", { name: "Harbor Bank Product Launch" });
+    fireEvent.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Prepare quote" }));
+    const panel = screen.getByRole("dialog", { name: /quote$/ });
+    expect(within(panel).getByText(/Harbor Bank Product Launch/)).toBeTruthy();
     expect(within(panel).getByText("Brief for open")).toBeTruthy();
-    // Quotes are final once the deadline passes, and the form says so before anything is sent.
-    expect(within(panel).getByRole("note").textContent).toBe("Revisions close at the quote deadline. After it passes, your latest version is final and can no longer be changed.");
+    // The deadline rule is said before anything is sent: free until the deadline, then only when PMCM asks.
+    expect(within(panel).getByRole("note").textContent).toBe("You can update your quote until the deadline. After it, your latest version stands unless PMCM asks you to revise it.");
     expect(window.location.hash).toBe("#supplier-work-open");
     fireEvent.click(within(panel).getByRole("button", { name: "Full payment after the event" }));
     expect(onUpdateForm).toHaveBeenCalledWith("open", { paymentTerms: "Full payment after the event" });
@@ -79,7 +84,8 @@ describe("supplier requests as cards", () => {
   it("opens the request a work link names, as the Today page sends", () => {
     window.history.replaceState(null, "", "/dashboard/requests#supplier-work-sent");
     renderPage();
-    const panel = screen.getByRole("dialog", { name: "UAT Operations Supplier Booking" });
-    expect(within(panel).getByRole("button", { name: "Send revision to PMCM" })).toBeTruthy();
+    const panel = screen.getByRole("dialog", { name: /quote$/ });
+    expect(within(panel).getByText(/UAT Operations Supplier Booking/)).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Send version 2" })).toBeTruthy();
   });
 });

@@ -20,4 +20,8 @@ export function gameDataOf<K extends GameData["kind"]>(state: PrismGamePublicSta
   return state.game.kind === kind && data?.kind === kind ? data as GameDataOf<K> : null;
 }
 
-export const GAME_PANEL = "rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5";
+/** A game's controls on the ink screen: no box of their own, just room around them. */
+export const GAME_PANEL = "rounded-3xl";
+
+/** A white text field on the ink screen, large enough to read across a room. */
+export const GAME_INPUT = "w-full rounded-2xl border-0 bg-white px-4 text-lg font-semibold text-[var(--prism-ink)] outline-none ring-[var(--prism-magenta)] placeholder:font-normal placeholder:text-[#a59aa1] focus-visible:ring-4 disabled:opacity-60";

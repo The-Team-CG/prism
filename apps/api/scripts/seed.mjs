@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { AuthSecurityService } from '../src/modules/identity-access/application/auth/auth-security.service.ts';
 import { seedProfile } from './seed-data.mjs';
+import { showcaseStorage } from '../src/fixtures/showcase/showcase-storage.mjs';
 import { assertSeedTarget, describeSeedTarget, loadSeedEnvironment, scenarioAnchor } from './seed-target.mjs';
 
 export function parseSeedOptions(args) {
@@ -14,7 +15,7 @@ export function parseSeedOptions(args) {
   } });
   if (values.help) return values;
   if (values['dry-run'] && values.verify) throw new Error('Choose --dry-run or --verify.');
-  if (!values['show-target'] && !['accounts', 'portal-uat', 'history'].includes(values.profile)) throw new Error('Choose --profile accounts, portal-uat or history.');
+  if (!values['show-target'] && !['accounts', 'portal-uat', 'history', 'showcase'].includes(values.profile)) throw new Error('Choose --profile accounts, portal-uat, history or showcase.');
   return values;
 }
 
@@ -29,7 +30,7 @@ function passwordProvider(env) {
 export async function main(args = process.argv.slice(2)) {
   const options = parseSeedOptions(args);
   if (options.help) {
-    console.log('db:seed -- --profile accounts|portal-uat|history --env-file <absolute-private-file> [--scenario-date YYYY-MM-DD] [--dry-run|--verify]\nUse --show-target to inspect/pin the configured target without connecting. See docs/runbooks/environments-and-fixtures.md.');
+    console.log('db:seed -- --profile accounts|portal-uat|history|showcase --env-file <absolute-private-file> [--scenario-date YYYY-MM-DD] [--dry-run|--verify]\nUse --show-target to inspect/pin the configured target without connecting. See docs/runbooks/environments-and-fixtures.md.');
     return;
   }
   const env = loadSeedEnvironment(options['env-file'] ?? process.env.PRISM_ENV_FILE);
@@ -43,7 +44,8 @@ export async function main(args = process.argv.slice(2)) {
   try {
     const client = await pool.connect();
     try {
-      const result = await seedProfile(client, { profile: options.profile, anchor, mode, passwordFor: passwordProvider(env) });
+      const storage = options.profile === 'showcase' ? showcaseStorage(env) : undefined;
+      const result = await seedProfile(client, { profile: options.profile, anchor, scenarioDate: options['scenario-date'], mode, passwordFor: passwordProvider(env), storage });
       console.log(JSON.stringify(result, null, 2));
       if (mode === 'verify' && result.missing.length) process.exitCode = 1;
     } finally { client.release(); }

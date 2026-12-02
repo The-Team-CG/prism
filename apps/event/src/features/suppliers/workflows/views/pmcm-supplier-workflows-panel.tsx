@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Truck } from "lucide-react";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { prismCalendarDateKey, type PrismSupplierQuote, type PrismSupplierQuoteRequest } from "@prism/types";
@@ -8,7 +8,7 @@ import { DatePicker } from "@prism/ui/components/date-picker";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@prism/ui/components/sheet";
+import { DetailsPanel } from "@prism/ui/overlay";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
@@ -29,6 +29,54 @@ function money(value: number) {
 const CELL_TONE: Record<SummaryCell["tone"], string> = { attention: "font-medium text-attention", done: "text-foreground", idle: "text-muted-foreground" };
 const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_1rem] md:items-center";
 
+type BookingLookup = {
+  quoteFor: (row: WorkflowRow) => PrismSupplierQuote | undefined;
+  categoryFor: (row: WorkflowRow) => string;
+};
+
+/** One booked supplier: what for and at what price, then where each part stands, amber where PMCM must act. */
+function BookedSupplierRow({ row, lookup, onOpen }: { row: WorkflowRow; lookup: BookingLookup; onOpen: (requestId: string) => void }) {
+  const summary = summarizeSupplierWorkflow(row);
+  const quote = lookup.quoteFor(row);
+  return (
+    <li className={cx("relative transition-colors hover:bg-surface-raised has-[button:focus-visible]:bg-surface-raised", ROW_GRID, summary.needsPmcm && "bg-primary/5")}>
+      <span className="min-w-0">
+        <button type="button" onClick={() => onOpen(row.requestId)} className="block max-w-full truncate text-left text-sm font-semibold text-foreground outline-none after:absolute after:inset-0">
+          {row.supplierName}
+        </button>
+        <span className="block truncate text-xs text-muted-foreground">{[lookup.categoryFor(row), quote ? money(quote.amount) : null].filter(Boolean).join(" · ")}</span>
+      </span>
+      {(["schedule", "contract", "deliverables", "payables"] as const).map((part) => (
+        <span key={part} className={cx("col-start-1 text-xs md:col-start-auto md:text-sm", CELL_TONE[summary[part].tone])}>
+          <span className="text-muted-foreground md:hidden">{part[0].toUpperCase() + part.slice(1)}: </span>{summary[part].text}
+        </span>
+      ))}
+      <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 self-center text-muted-foreground md:col-start-auto md:row-start-auto" />
+    </li>
+  );
+}
+
+/** Loading, none booked yet, or the booked suppliers with the ones that need PMCM first. */
+function BookedSuppliers({ loading, rows, lookup, onOpen }: { loading: boolean; rows: WorkflowRow[]; lookup: BookingLookup; onOpen: (requestId: string) => void }) {
+  if (loading) return <LoadingState label="Loading supplier bookings…" />;
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">No supplier is booked yet. Select a quote above and the booking appears here.</p>;
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div aria-hidden className={cx(ROW_GRID, "hidden border-b border-border py-2 text-xs text-muted-foreground md:grid")}>
+        <span>Supplier</span><span>Schedule</span><span>Contract</span><span>Deliverables</span><span>Payables</span><span />
+      </div>
+      <ul className="divide-y divide-border">
+        {rows.map((row) => <BookedSupplierRow key={row.requestId} row={row} lookup={lookup} onOpen={onOpen} />)}
+      </ul>
+    </div>
+  );
+}
+
+function bookingDescription(row: WorkflowRow, lookup: BookingLookup): string {
+  const quote = lookup.quoteFor(row);
+  return [lookup.categoryFor(row), `assignment ${row.assignmentStatus}`, quote ? money(quote.amount) : null].filter(Boolean).join(" · ");
+}
+
 /**
  * The event's booked suppliers, one row each: what they are booked for and at what price, then where the schedule,
  * contract, deliverables and payables stand, amber where PMCM must act. A row opens that supplier in a side panel,
@@ -39,63 +87,33 @@ export function PmcmSupplierWorkflowsPanel({ eventId, eventDate, requests, quote
   const vm = usePmcmSupplierWorkflows(eventId);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = vm.rows.find((row) => row.requestId === openId);
-  const quoteFor = (row: WorkflowRow) => quotes.find((item) => item.requestId === row.requestId && item.supplierId === row.supplierId && item.status === "selected");
-  const categoryFor = (row: WorkflowRow) => requests.find((item) => item.id === row.requestId)?.category ?? "Supplier booking";
+  const lookup: BookingLookup = {
+    quoteFor: (row) => quotes.find((item) => item.requestId === row.requestId && item.supplierId === row.supplierId && item.status === "selected"),
+    categoryFor: (row) => requests.find((item) => item.id === row.requestId)?.category ?? "Supplier booking",
+  };
   const eventDayReached = !eventDate || eventDate.slice(0, 10) <= prismCalendarDateKey();
   const rows = [...vm.rows].sort((a, b) => Number(summarizeSupplierWorkflow(b).needsPmcm) - Number(summarizeSupplierWorkflow(a).needsPmcm));
   return (
     <div className="space-y-3">
       <WorkflowAlert error={vm.error} notice={vm.notice} busy={vm.busy} onReload={vm.load} />
-      {vm.isLoading ? <LoadingState label="Loading supplier bookings…" /> : null}
-      {!vm.isLoading && rows.length === 0 ? <p className="text-sm text-muted-foreground">No supplier is booked yet. Select a quote above and the booking appears here.</p> : null}
-      {!vm.isLoading && rows.length > 0 ? (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <div aria-hidden className={cx(ROW_GRID, "hidden border-b border-border py-2 text-xs text-muted-foreground md:grid")}>
-            <span>Supplier</span><span>Schedule</span><span>Contract</span><span>Deliverables</span><span>Payables</span><span />
+      <BookedSuppliers loading={vm.isLoading} rows={rows} lookup={lookup} onOpen={setOpenId} />
+      <DetailsPanel icon={Truck}
+        open={Boolean(open)}
+        onOpenChange={(next) => { if (!next) setOpenId(null); }}
+        size="lg"
+        title={open?.supplierName ?? "Supplier"}
+        description={open ? bookingDescription(open, lookup) : undefined}
+      >
+        {open ? (
+          <div className="divide-y divide-border [&>*:first-child]:pt-0">
+            <ScheduleSection row={open} others={vm.rows} vm={vm} />
+            <ContractSection contracts={open.contracts} vm={vm} />
+            <DeliverablesSection row={open} vm={vm} />
+            <PayablesSection row={open} quote={lookup.quoteFor(open)} vm={vm} />
+            {eventDayReached ? <StatusCorrection row={open} vm={vm} /> : <p className="py-4 text-xs text-muted-foreground">Onsite status corrections open on the event day.</p>}
           </div>
-          <ul className="divide-y divide-border">
-            {rows.map((row) => {
-              const summary = summarizeSupplierWorkflow(row);
-              const quote = quoteFor(row);
-              return (
-                <li key={row.requestId} className={cx("relative transition-colors hover:bg-surface-raised has-[button:focus-visible]:bg-surface-raised", ROW_GRID, summary.needsPmcm && "bg-primary/5")}>
-                  <span className="min-w-0">
-                    <button type="button" onClick={() => setOpenId(row.requestId)} className="block max-w-full truncate text-left text-sm font-semibold text-foreground outline-none after:absolute after:inset-0">
-                      {row.supplierName}
-                    </button>
-                    <span className="block truncate text-xs text-muted-foreground">{[categoryFor(row), quote ? money(quote.amount) : null].filter(Boolean).join(" · ")}</span>
-                  </span>
-                  {(["schedule", "contract", "deliverables", "payables"] as const).map((part) => (
-                    <span key={part} className={cx("col-start-1 text-xs md:col-start-auto md:text-sm", CELL_TONE[summary[part].tone])}>
-                      <span className="text-muted-foreground md:hidden">{part[0].toUpperCase() + part.slice(1)}: </span>{summary[part].text}
-                    </span>
-                  ))}
-                  <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 self-center text-muted-foreground md:col-start-auto md:row-start-auto" />
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-      <Sheet open={Boolean(open)} onOpenChange={(next) => { if (!next) setOpenId(null); }}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
-          {open ? (
-            <>
-              <SheetHeader>
-                <SheetTitle>{open.supplierName}</SheetTitle>
-                <SheetDescription>{[categoryFor(open), `assignment ${open.assignmentStatus}`, quoteFor(open) ? money(quoteFor(open)!.amount) : null].filter(Boolean).join(" · ")}</SheetDescription>
-              </SheetHeader>
-              <div className="divide-y divide-border px-4 pb-6">
-                <ScheduleSection row={open} others={vm.rows} vm={vm} />
-                <ContractSection contracts={open.contracts} vm={vm} />
-                <DeliverablesSection row={open} vm={vm} />
-                <PayablesSection row={open} quote={quoteFor(open)} vm={vm} />
-                {eventDayReached ? <StatusCorrection row={open} vm={vm} /> : <p className="py-4 text-xs text-muted-foreground">Onsite status corrections open on the event day.</p>}
-              </div>
-            </>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+        ) : null}
+      </DetailsPanel>
     </div>
   );
 }

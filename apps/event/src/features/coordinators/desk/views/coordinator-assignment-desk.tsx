@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, TriangleAlert } from "lucide-react";
 
 import type {
   CoordinatorRole,
@@ -17,7 +17,7 @@ import type {
 } from "@prism/types";
 import { COORDINATOR_ROLES, canonicalCoordinatorRole, hasEventDatePassed, prismCalendarDateKey, coordinatorRoleLabel } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { Avatar, ConfirmDialog } from "@prism/ui/overlay";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { dateKey } from "@/features/pmcm-kit";
 import {
@@ -326,66 +326,58 @@ export function CoordinatorAssignmentDesk({
 
       {/* Conflict modal */}
       {pendingConflict && (
-        <Dialog open onOpenChange={(open) => { if (!open) setPendingConflict(null); }}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Double booking: choose another coordinator</DialogTitle>
-              <DialogDescription>
-                {pendingConflict.coordinator.name} is already assigned to{" "}
-                {pendingConflict.conflict.conflictEventName ?? "another event"} on this date. Assign a free
-                same-role coordinator instead.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2">
-              {conflictSuggestionStatus === "loading" && <p role="status" className="text-sm text-muted-foreground">Finding available {pendingConflict.role.toLowerCase()} coordinators…</p>}
-              {conflictSuggestionStatus === "error" && <p role="status" className="text-sm text-destructive">Could not load coordinator suggestions. You can cancel or keep the explicit override.</p>}
-              {conflictSuggestionStatus === "empty" && <p role="status" className="text-sm text-muted-foreground">No available same-role coordinators were found.</p>}
-              {conflictSuggestions.map((suggestion) => {
-                const suggestionRole = canonicalCoordinatorRole(suggestion.role);
-                if (!suggestionRole) return null;
-                return (
-                  <div key={suggestion.id} className="rounded-lg border border-border bg-muted/30 p-3">
-                    <p className="text-sm font-semibold text-foreground">{suggestion.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {suggestion.matchedSkillCount} of {suggestion.requiredSkillCount} required skills matched
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">Matched: {suggestion.matchedSkills.join(", ") || "None"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Missing: {suggestion.missingSkills.join(", ") || "None"}</p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={busy}
-                      className="mt-2 w-full justify-start rounded-lg font-semibold"
-                      onClick={async () => {
-                        setPendingConflict(null);
-                        await onAssign({ id: suggestion.id, name: suggestion.name }, suggestionRole);
-                      }}
-                    >
-                      Assign {suggestion.name}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-            <DialogFooter className="mt-5">
-              <Button variant="outline" className="rounded-lg font-semibold" onClick={() => setPendingConflict(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                className="rounded-lg font-semibold"
-                onClick={async () => {
-                  const next = pendingConflict;
-                  setPendingConflict(null);
-                  await onAssign(next.coordinator, next.role, true);
-                }}
-              >
-                Override and assign anyway
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ConfirmDialog icon={TriangleAlert} iconTone="warning"
+          open
+          onOpenChange={(open) => { if (!open) setPendingConflict(null); }}
+          title={`${pendingConflict.coordinator.name} is on another event that day`}
+          description={`They're assigned to ${pendingConflict.conflict.conflictEventName ?? "another event"} on this date. Pick a free ${pendingConflict.role.toLowerCase()} instead, or assign them anyway.`}
+          actionLabel="Assign anyway"
+          cancelLabel="Cancel"
+          busy={busy}
+          onAction={() => {
+            const next = pendingConflict;
+            setPendingConflict(null);
+            void onAssign(next.coordinator, next.role, true);
+          }}
+        >
+          <div className="space-y-2">
+            {conflictSuggestionStatus === "loading" && <p role="status" className="text-sm text-muted-foreground">Finding available {pendingConflict.role.toLowerCase()} coordinators…</p>}
+            {conflictSuggestionStatus === "error" && <p role="status" className="text-sm text-destructive">Couldn&apos;t load suggestions. You can still assign them anyway.</p>}
+            {conflictSuggestionStatus === "empty" && <p role="status" className="text-sm text-muted-foreground">No free {pendingConflict.role.toLowerCase()} coordinators that day.</p>}
+            {conflictSuggestions.length ? (
+              <ul className="divide-y divide-border">
+                {conflictSuggestions.map((suggestion) => {
+                  const suggestionRole = canonicalCoordinatorRole(suggestion.role);
+                  if (!suggestionRole) return null;
+                  return (
+                    <li key={suggestion.id} className="flex items-center gap-3 py-2.5">
+                      <Avatar name={suggestion.name} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-foreground">{suggestion.name}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {suggestion.matchedSkillCount} of {suggestion.requiredSkillCount} skills{suggestion.missingSkills.length ? ` · missing ${suggestion.missingSkills.join(", ")}` : ""}
+                        </span>
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        aria-label={`Assign ${suggestion.name}`}
+                        onClick={async () => {
+                          setPendingConflict(null);
+                          await onAssign({ id: suggestion.id, name: suggestion.name }, suggestionRole);
+                        }}
+                      >
+                        Assign
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        </ConfirmDialog>
       )}
     </div>
   );
@@ -460,7 +452,7 @@ function CoordinatorSkillResults({ status, suggestions, busy, onAssign }: {
                     const suggestionRole = canonicalCoordinatorRole(suggestion.role);
                     if (!suggestionRole) return null;
                     return (
-                      <div key={suggestion.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                      <div key={suggestion.id} className="border-t border-border pt-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="space-y-1">
                           <p className="text-sm font-semibold text-foreground">{suggestion.name}</p>
                           <p className="text-xs text-muted-foreground">

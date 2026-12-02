@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EVENT_PAGE_READS } from "../data/event-page-reads";
-import type { CoordinatorRole, FloorplanSceneDocument, PrismConformeExecution, PrismEvent, PrismEventPrivacy, PrismFloorPlanDraft, PrismFloorplanSeatingGuest, PrismFloorplanSupplier, PrismInquiry, PrismSupplier, SetEventModulesInput } from "@prism/types";
+import type { CoordinatorRole, FloorplanSceneDocument, PrismEvent, PrismEventPrivacy, PrismFloorPlanDraft, PrismFloorplanSeatingGuest, PrismFloorplanSupplier, PrismInquiry, PrismSupplier, SetEventModulesInput } from "@prism/types";
 import { derivePrismLifecycleStage, type SupplierWithdrawalInput } from "@prism/types";
 import { type FloorPlanTemplate } from "@prism/floorplan-canvas";
 import { isPmcmAdmin } from "@/app/lib/role-guards";
@@ -41,7 +41,6 @@ import { useEventDashboardWorkspaceViewModel } from "./use-event-dashboard-works
 import { eventDashboardCommands } from "../data/event-dashboard-commands";
 import { toast } from "@prism/ui/components/sonner";
 import { dashboardActionSuccessToast, runDashboardAction, runDashboardActionWithSuccess, type DashboardActionRefreshers } from "./dashboard-action-runner";
-import { countersignConformeExecution, downloadConformePdf, prepareConformeExecution, refreshConformeExecution } from "@/features/conforme/signing/use-cases/conforme-signing";
 import { assignedSupplierRequests } from "@/features/suppliers/readiness";
 import { usePrefetch, useResource } from "@prism/portal-query";
 import { financeDesk } from "@/features/finance/desk";
@@ -114,7 +113,7 @@ export function useEventDashboardShellViewModel({
     approvalRequests,
     liveOps,
     statusFeed,
-    defenseReadiness,
+    stageChecklist,
     registrationPlatform,
     guestPrivacyClassification,
     commandDataErrors,
@@ -136,7 +135,7 @@ export function useEventDashboardShellViewModel({
     loadCommandReference,
     setLiveOps,
     setStatusFeed,
-    setDefenseReadiness,
+    setStageChecklist,
     setFloorPlanTemplates,
     refreshCommandInbox,
     changeCommandInboxPage,
@@ -364,7 +363,6 @@ export function useEventDashboardShellViewModel({
     signOut,
   } = navigation;
   const openCheckCount = checks.filter((item) => item.status === "open").length;
-  const openActionCount = defenseReadiness?.nextActions.length ?? pendingApprovals.length + unreviewedInquiries;
   const eventWorkspaceDisabled = !selectedEvent;
   const activeSidebarItemId = activeSidebarItemFromRoute(routeState);
   const inEventWorkspace = Boolean(routeState.eventId) && !eventWorkspaceDisabled;
@@ -372,12 +370,14 @@ export function useEventDashboardShellViewModel({
   const unreadMessages = useEventUnreadMessages({ eventId: selectedEventId ?? undefined });
   const unreadNotices = useEventUnreadNotices();
   // The Finance count is the desk's queue: what is late, to verify or apply, disputed, or owed to a supplier.
-  const financeQueue = useResource(financeDesk, "signed-in");
+  // Only PMCM has a finance desk; a coordinator has no Finance count to show.
+  const financeQueue = useResource(financeDesk, session && isPmcmAdmin(session.role) ? "signed-in" : null);
   const shellNavItems = eventPortalNavItems({
     inEventWorkspace,
     unreadMessages,
     unreadNotices,
     eventStage: selectedEvent ? derivePrismLifecycleStage(selectedEvent) : undefined,
+    eventDate: selectedEvent?.eventDate,
     disabledModules: selectedEvent?.disabledModules ?? [],
     inquiryCount: unreviewedInquiries + pendingApprovals.length,
     commandInboxCount: commandInboxLoadFailed
@@ -408,7 +408,7 @@ export function useEventDashboardShellViewModel({
     approvalRequests,
     liveOps,
     statusFeed,
-    defenseReadiness,
+    stageChecklist,
     registrationPlatform,
     guestPrivacyClassification,
     commandDataErrors,
@@ -452,7 +452,6 @@ export function useEventDashboardShellViewModel({
     eventListView,
     eventsForView,
     openCheckCount,
-    openActionCount,
     eventWorkspaceDisabled,
     activeSidebarItemId,
     shellNavItems,
@@ -490,13 +489,13 @@ export function useEventDashboardShellViewModel({
     setReference,
     setLiveOps,
     setStatusFeed,
-    setDefenseReadiness,
+    setStageChecklist,
     setBusy,
     setFloorPlanTemplates,
     acceptInquiry: (inquiry: PrismInquiry) => run("accept inquiry", () => commands.acceptInquiry(inquiry.id)),
     startEventDay: () => selectedEvent ? run("start onsite", () => commands.startEventDay(selectedEvent.id)) : Promise.resolve(false),
     pendInquiry: (inquiry: PrismInquiry) => run("pend inquiry", () => commands.pendInquiry(inquiry.id)),
-    declineInquiry: (inquiry: PrismInquiry, reason?: string) => run("decline inquiry", () => commands.declineInquiry(inquiry.id, reason)),
+    declineInquiry: (inquiry: PrismInquiry, reason?: string, detail?: string) => run("decline inquiry", () => commands.declineInquiry(inquiry.id, reason, detail)),
     mergeInquiry: (primary: PrismInquiry, input: { sourceInquiryId: string; reason: string }) =>
       run("merge inquiry", () => commands.mergeInquiry(primary.id, input)),
     logInquiryOnBehalf: (input: Parameters<typeof commands.logInquiryOnBehalf>[0]) => session ? run("log inquiry on behalf", () => commands.logInquiryOnBehalf(input, session)) : Promise.resolve(),
@@ -515,6 +514,7 @@ export function useEventDashboardShellViewModel({
     compareSupplierQuoteRound: (roundId: string) => selectedEvent ? commands.compareSupplierQuoteRound(selectedEvent.id, roundId) : Promise.reject(new Error("No event selected")),
     setSupplierAvailability: (supplierId: string, input: Parameters<typeof commands.setSupplierAvailability>[1]) => runForResult("supplier availability", () => commands.setSupplierAvailability(supplierId, input)),
     selectSupplierQuote: (quoteId: string) => selectedEvent ? run("select supplier quote", () => commands.selectSupplierQuote(selectedEvent.id, quoteId)) : Promise.resolve(),
+    askQuoteRevision: (quoteId: string, input: Parameters<typeof commands.askQuoteRevision>[2]) => selectedEvent ? runAsBoolean("ask for a revised quote", () => commands.askQuoteRevision(selectedEvent.id, quoteId, input)) : Promise.resolve(false),
     recordPayment: (milestoneId: string, input: Parameters<typeof commands.recordPayment>[2]) => selectedEvent ? run("record payment", () => commands.recordPayment(selectedEvent.id, milestoneId, input)) : Promise.resolve(),
     markPayment: (milestoneId: string, input: Parameters<typeof commands.markPayment>[2]) => selectedEvent ? run("update payment risk", () => commands.markPayment(selectedEvent.id, milestoneId, input)) : Promise.resolve(),
     sendBillingStatement: (billingId: string) => selectedEvent ? run("send billing statement", () => commands.sendBillingStatement(selectedEvent.id, billingId)) : Promise.resolve(),
@@ -576,35 +576,7 @@ export function useEventDashboardShellViewModel({
     verifySupplierStatus: (requestId: string, input: Parameters<typeof commands.verifySupplierStatus>[2]) => selectedEvent ? runLiveOps("verify supplier", () => commands.verifySupplierStatus(selectedEvent.id, requestId, input)) : Promise.resolve(),
     createTemplateDraftAction: (template: FloorPlanTemplate) => run("create floorplan", () => createTemplateDraft(template)),
     openDraft: (event: PrismEvent, draft: PrismFloorPlanDraft) => run("open draft", () => openEditor(event, draft)),
-    uploadConforme: async (file: { name: string; type: string; size: number }) => {
-      if (!conformeUploadTarget) return;
-      await commands.uploadConforme(conformeUploadTarget.id, {
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
-      });
-      await refresh();
-    },
-    prepareConformeSigning: async (templateContent?: string) => {
-      if (!conformeUploadTarget) throw new Error("Select an accepted inquiry first.");
-      const execution = await prepareConformeExecution(conformeUploadTarget.id, templateContent);
-      await refresh();
-      return execution;
-    },
-    refreshConformeSigning: async () => {
-      if (!conformeUploadTarget) throw new Error("Select an accepted inquiry first.");
-      return refreshConformeExecution(conformeUploadTarget.id);
-    },
-    downloadConformePdf: async () => {
-      if (!conformeUploadTarget) throw new Error("Select an accepted inquiry first.");
-      await downloadConformePdf(conformeUploadTarget.id);
-    },
-    countersignConforme: async (execution: PrismConformeExecution) => {
-      if (!conformeUploadTarget) throw new Error("Select an accepted inquiry first.");
-      const updated = await countersignConformeExecution(conformeUploadTarget.id, execution);
-      await refresh();
-      return updated;
-    },
+    refreshAfterConforme: () => refresh(),
     submitEditorScene: (scene: FloorplanSceneDocument) => submitOpenDraft(() => saveSceneForSubmit(scene)),
     reloadEditor,
     closeEditor: () => setScreen({ name: "portal" }),

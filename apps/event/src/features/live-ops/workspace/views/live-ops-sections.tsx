@@ -1,7 +1,7 @@
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
-import { BellRing, ChevronRight, Plus, RefreshCw, UserPlus, X } from "lucide-react";
+import { BellRing, Check, ChevronRight, Ellipsis, Plus, RefreshCw, UserPlus, X } from "lucide-react";
 import { PrismHero } from "@prism/ui/page-blocks";
 import { useState, type ReactNode } from "react";
 import { formatPortalDate, formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
@@ -275,25 +275,31 @@ export function LiveOpsDesk({
   onVerifySupplierStatus: (requestId: string, input: VerifySupplierStatusInput) => Promise<void>;
   onDecideTaskReassignment: (requestId: string, input: DecideEventTaskReassignmentInput) => Promise<void>;
 }) {
+  const issuesAndTasks = (
+    <>
+      <LiveOpsIssuesPanel liveOps={liveOps} busy={busy} readOnly={readOnly} vm={vm} onUpdateIssue={onUpdateIssue} onEscalateIssue={onEscalateIssue} />
+      <LiveOpsTasksPanel liveOps={liveOps} busy={busy} readOnly={readOnly} vm={vm} onUpdateTask={onUpdateTask} onEscalateTask={onEscalateTask} />
+    </>
+  );
+  const quietBefore = beforeDay && liveOps.urgentIssues.length + liveOps.tasks.length === 0;
   return (
     <>
-      <LiveOpsScheduleBlock eventId={eventId} liveOps={liveOps} readOnly={readOnly} />
-
-      {beforeDay && liveOps.urgentIssues.length + liveOps.tasks.length === 0 ? (
-        <Disclosure title="Issues and tasks" summary="Nothing logged yet">
-          <div className="space-y-4">
-            <LiveOpsIssuesPanel liveOps={liveOps} busy={busy} readOnly={readOnly} vm={vm} onUpdateIssue={onUpdateIssue} onEscalateIssue={onEscalateIssue} />
-            <LiveOpsTasksPanel liveOps={liveOps} busy={busy} readOnly={readOnly} vm={vm} onUpdateTask={onUpdateTask} onEscalateTask={onEscalateTask} />
-          </div>
-        </Disclosure>
-      ) : (
+      {quietBefore ? (
         <>
-          <LiveOpsIssuesPanel liveOps={liveOps} busy={busy} readOnly={readOnly} vm={vm} onUpdateIssue={onUpdateIssue} onEscalateIssue={onEscalateIssue} />
-          <LiveOpsTasksPanel liveOps={liveOps} busy={busy} readOnly={readOnly} vm={vm} onUpdateTask={onUpdateTask} onEscalateTask={onEscalateTask} />
+          <LiveOpsScheduleBlock eventId={eventId} liveOps={liveOps} readOnly={readOnly} />
+          <Disclosure title="Issues and tasks" summary="Nothing logged yet"><div className="space-y-4">{issuesAndTasks}</div></Disclosure>
         </>
+      ) : (
+        // On the day the run sheet and what needs handling sit side by side, so neither scrolls the other away.
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className="min-w-0"><LiveOpsScheduleBlock eventId={eventId} liveOps={liveOps} readOnly={readOnly} /></div>
+          <div className="grid min-w-0 gap-4">
+            {issuesAndTasks}
+            {readOnly ? null : <ReassignmentReviewPanel liveOps={liveOps} busy={busy} onDecide={onDecideTaskReassignment} />}
+          </div>
+        </div>
       )}
-
-      {readOnly ? null : <ReassignmentReviewPanel liveOps={liveOps} busy={busy} onDecide={onDecideTaskReassignment} />}
+      {quietBefore && !readOnly ? <ReassignmentReviewPanel liveOps={liveOps} busy={busy} onDecide={onDecideTaskReassignment} /> : null}
 
       <LiveOpsSetupDisclosure
         liveOps={liveOps}
@@ -479,7 +485,7 @@ export function ReassignmentReviewPanel({
       <Header title="Task reassignment requests" count={pending.length} />
       <div className="mt-4 space-y-3">
         {pending.map((request) => (
-          <div key={request.id} className="rounded-md border border-border bg-background p-4">
+          <div key={request.id} className="border-t border-border pt-4">
             <p className="font-semibold">{request.fromOwnerRole} → {request.toOwnerRole}{request.toOwnerName ? ` (${request.toOwnerName})` : ""}</p>
             <p className="mt-1 text-sm text-muted-foreground">Task: {taskTitle(request.taskId)}. Requested by {request.requestedBy}. {request.reason}</p>
             <label className="mt-3 grid gap-1 text-xs font-semibold text-muted-foreground">Decision note
@@ -540,7 +546,7 @@ function LiveOpsIssuesPanel({
           />
         ))}
       </div>
-      <div id="live-ops-issue-form" hidden={readOnly || !vm.issueFormOpen} className="mt-4 grid gap-3 rounded-md border border-border bg-background p-3">
+      <div id="live-ops-issue-form" hidden={readOnly || !vm.issueFormOpen} className="border-t border-border pt-3 mt-4 grid gap-3">
         <label className="grid gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">Issue title</span>
           <input value={vm.issueTitle} onChange={(event) => vm.setIssueTitle(event.target.value)} placeholder="Supplier late, walk-in queue, program blocker" className="h-11 rounded-md border border-border bg-white px-3 text-sm" />
@@ -640,7 +646,7 @@ function LiveOpsTasksPanel({
           </div>
         ))}
       </div>
-      <div id="live-ops-task-form" hidden={readOnly || !vm.taskFormOpen} className="mt-4 grid gap-3 rounded-md border border-border bg-background p-3">
+      <div id="live-ops-task-form" hidden={readOnly || !vm.taskFormOpen} className="border-t border-border pt-3 mt-4 grid gap-3">
         <label className="grid gap-1.5">
           <span className="text-xs font-medium text-muted-foreground">Task title</span>
           <input value={vm.taskTitle} onChange={(event) => vm.setTaskTitle(event.target.value)} placeholder="Registration dry run, stage cue check, ingress sweep" className="h-11 rounded-md border border-border bg-white px-3 text-sm" />
@@ -755,7 +761,7 @@ function CoordinatorReplacement({ vm, busy }: { vm: CoordinatorRowVm; busy: bool
           {vm.suggestionStatus === "error" ? <p role="status" className="text-xs text-destructive">Could not load replacement matches. Try again or select a coordinator manually.</p> : null}
           {vm.suggestionStatus === "empty" ? <p role="status" className="text-xs text-muted-foreground">No available skill matches for this role and event date.</p> : null}
           {vm.replacementSuggestions.map((suggestion) => (
-            <div key={suggestion.id} className="rounded-md border border-border bg-background p-2">
+            <div key={suggestion.id} className="border-t border-border pt-2">
               <p className="text-xs font-semibold">{suggestion.name} · {suggestion.matchedSkillCount}/{suggestion.requiredSkillCount} skills</p>
               <p className="mt-1 text-xs text-muted-foreground">Matched: {suggestion.matchedSkills.join(", ") || "None"}</p>
               <p className="mt-1 text-xs text-muted-foreground">Missing: {suggestion.missingSkills.join(", ") || "None"}</p>
@@ -864,6 +870,59 @@ function IssueRow({
   );
 }
 
+const SMALL_BUTTON = "h-8 rounded-md px-2.5 text-xs font-semibold disabled:opacity-60";
+
+/** What the task is, who has it, where it stands, and its deadline. */
+function TaskSummary({ task }: { task: PrismEventDayTask }) {
+  return (
+    <>
+      <p className={`text-sm font-semibold ${task.status === "done" ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
+      <p className="text-xs text-muted-foreground">{coordinatorRoleLabel(task.assignedRole)} · {task.ownerName || "No owner named"} · {label(task.status)}</p>
+      <SlaLine slaStatus={task.slaStatus} slaDueAt={task.slaDueAt} escalationLevel={task.escalationLevel} escalatedBy={task.escalatedBy} />
+    </>
+  );
+}
+
+/** The box that ticks a task done; it stays off while the task is blocked. */
+function TaskDoneBox({ task, disabled, onDone }: { task: PrismEventDayTask; disabled: boolean; onDone: () => Promise<void> }) {
+  const done = task.status === "done";
+  return (
+    <button
+      type="button"
+      aria-label={done ? `${task.title} is done` : `Mark ${task.title} done`}
+      aria-pressed={done}
+      disabled={disabled || done || task.status === "blocked"}
+      onClick={onDone}
+      className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-2 ${done ? "border-success bg-success text-white" : "border-muted-foreground/40 bg-card hover:border-success"} disabled:cursor-default`}
+    >
+      {done ? <Check className="size-3.5" aria-hidden /> : null}
+    </button>
+  );
+}
+
+/** Behind More: block the task (unless it already is) or escalate it. */
+function TaskMoreActions({ task, busy, vm, onEscalate }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm; onEscalate: () => Promise<void> }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {task.status === "blocked" ? null : (
+        <button type="button" disabled={busy || vm.blockingTaskId === task.id} onClick={() => vm.startBlockTask(task.id)} className={`${SMALL_BUTTON} bg-danger-soft text-danger`}>Mark blocked</button>
+      )}
+      <button type="button" disabled={busy} onClick={onEscalate} className={`${SMALL_BUTTON} inline-flex items-center gap-1 bg-danger-soft text-danger`}><BellRing className="size-3.5" aria-hidden />Escalate task</button>
+    </div>
+  );
+}
+
+/** The task's one next step: unblock a blocked task, or start one not yet started. */
+function TaskNextStep({ task, busy, vm, onProgress }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm; onProgress: () => Promise<void> }) {
+  if (task.status === "blocked") return <button type="button" disabled={busy} onClick={() => vm.unblockTask(task.id)} className={`${SMALL_BUTTON} bg-success-soft text-success`}>Unblock</button>;
+  if (task.status === "in_progress") return null;
+  return <button type="button" disabled={busy} onClick={onProgress} className={`${SMALL_BUTTON} border border-border bg-card text-foreground hover:bg-muted`}>Start</button>;
+}
+
+/**
+ * One onsite task as a compact row: a box to tick it done, what it is and who has it, and one next step (start it,
+ * or unblock it). Blocking and escalating sit behind More, so the list reads as tasks rather than rows of buttons.
+ */
 function TaskRow({
   task,
   busy,
@@ -881,23 +940,26 @@ function TaskRow({
   onDone: () => Promise<void>;
   onEscalate: () => Promise<void>;
 }) {
+  const [more, setMore] = useState(false);
+  const done = task.status === "done";
+  const editable = !readOnly && !done;
   return (
-    <div className="rounded-md border border-border bg-background p-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold">{task.title}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{coordinatorRoleLabel(task.assignedRole)} - {task.ownerName || "No owner named"}</p>
-          <SlaLine slaStatus={task.slaStatus} slaDueAt={task.slaDueAt} escalationLevel={task.escalationLevel} escalatedBy={task.escalatedBy} />
-        </div>
-        <Pill value={task.status} />
+    <div className="flex items-start gap-3 border-b border-border py-3 last:border-b-0">
+      <TaskDoneBox task={task} disabled={readOnly || busy} onDone={onDone} />
+      <div className="min-w-0 flex-1">
+        <TaskSummary task={task} />
+        {task.status === "blocked" ? <TaskBlockerNotice task={task} /> : null}
+        {editable && more ? <TaskMoreActions task={task} busy={busy} vm={vm} onEscalate={onEscalate} /> : null}
+        {!readOnly && vm.blockingTaskId === task.id ? <BlockReasonForm busy={busy} vm={vm} /> : null}
       </div>
-      {task.status === "blocked" ? <TaskBlockerNotice task={task} /> : null}
-      {readOnly ? null : (
-        <>
-          <TaskActions task={task} busy={busy} vm={vm} onProgress={onProgress} onDone={onDone} onEscalate={onEscalate} />
-          {vm.blockingTaskId === task.id ? <BlockReasonForm busy={busy} vm={vm} /> : null}
-        </>
-      )}
+      {editable ? (
+        <div className="flex shrink-0 items-center gap-1">
+          <TaskNextStep task={task} busy={busy} vm={vm} onProgress={onProgress} />
+          <button type="button" aria-label="More actions" aria-expanded={more} onClick={() => setMore((value) => !value)} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted">
+            <Ellipsis className="size-4" aria-hidden />
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -910,53 +972,6 @@ function TaskBlockerNotice({ task }: { task: PrismEventDayTask }) {
         Blocked by {task.blockedBy}{task.blockedAt ? ` - ${formatPortalDateTime(task.blockedAt)}` : ""}
       </p>
     </div>
-  );
-}
-
-function TaskActions({
-  task,
-  busy,
-  vm,
-  onProgress,
-  onDone,
-  onEscalate,
-}: {
-  task: PrismEventDayTask;
-  busy: boolean;
-  vm: LiveOpsVm;
-  onProgress: () => Promise<void>;
-  onDone: () => Promise<void>;
-  onEscalate: () => Promise<void>;
-}) {
-  const blocked = task.status === "blocked";
-  return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      <button disabled={busy || task.status === "in_progress" || task.status === "done" || blocked} onClick={onProgress} className="h-10 rounded-md bg-attention-soft px-3 text-xs font-semibold text-attention disabled:opacity-60">
-        In progress
-      </button>
-      <button disabled={busy || task.status === "done" || blocked} onClick={onDone} className="h-10 rounded-md bg-success-soft px-3 text-xs font-semibold text-success disabled:opacity-60">
-        Done
-      </button>
-      <TaskBlockAction task={task} busy={busy} vm={vm} />
-      <button disabled={busy || task.status === "done"} onClick={onEscalate} className="inline-flex h-10 items-center gap-1 rounded-md bg-danger-soft px-3 text-xs font-semibold text-danger disabled:opacity-60">
-        <BellRing className="size-3.5" /> Escalate task
-      </button>
-    </div>
-  );
-}
-
-function TaskBlockAction({ task, busy, vm }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm }) {
-  if (task.status === "blocked") {
-    return (
-      <button disabled={busy} onClick={() => vm.unblockTask(task.id)} className="h-10 rounded-md bg-success-soft px-3 text-xs font-semibold text-success disabled:opacity-60">
-        Unblock
-      </button>
-    );
-  }
-  return (
-    <button disabled={busy || task.status === "done" || vm.blockingTaskId === task.id} onClick={() => vm.startBlockTask(task.id)} className="h-10 rounded-md bg-danger-soft px-3 text-xs font-semibold text-danger disabled:opacity-60">
-      Mark blocked
-    </button>
   );
 }
 

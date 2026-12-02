@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import type { PrismUser } from "@prism/types";
 import {
   INITIAL_SIGN_IN_DRAFT,
@@ -30,7 +29,8 @@ export type ClientSignInMethod = "code" | "password";
 /** `frontDoor`: the shared "Sign in to P.R.I.S.M." page, which signs in anyone and sends them to their own portal. */
 export function useSignInViewModel({ frontDoor = false }: { frontDoor?: boolean } = {}) {
   const router = useRouter();
-  const finish = frontDoor ? finishFrontDoorSignIn : undefined;
+  // Both pages send each account to its own portal; the client portal keeps clients.
+  const finish = finishFrontDoorSignIn;
   const [draft, setDraft] = useState<SignInDraft>(INITIAL_SIGN_IN_DRAFT);
   const [method, setMethod] = useState<ClientSignInMethod>("code");
   const [showPassword, setShowPassword] = useState(false);
@@ -110,7 +110,6 @@ export function useSignInViewModel({ frontDoor = false }: { frontDoor?: boolean 
     }
     setSignedInUser(result.session);
     setStatus("signed_in");
-    toast.success("Signed in", { description: `${result.session.name} is now signed in.` });
     // The shared sign-in page sends suppliers and PMCM staff on to their own portal.
     if (/^https?:\/\//.test(result.redirectTo)) window.location.assign(result.redirectTo);
     else router.replace(result.redirectTo);

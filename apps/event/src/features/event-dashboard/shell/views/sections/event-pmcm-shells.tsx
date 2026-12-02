@@ -20,9 +20,9 @@ import type { EventDashboardShellViewModel } from "../../view-models/use-event-d
 import { isEventOverviewRoute, pageDocumentTitle } from "../../model/event-dashboard-routing";
 import { pmcmMobileBar } from "../../view-models/use-event-dashboard-nav";
 
-// Opened only when PMCM attaches a conforme, so it loads on demand rather than with every page.
-const ConformeUploadModal = dynamic(() =>
-  import("@/features/conforme/upload/views/conforme-upload-modal").then((mod) => mod.ConformeUploadModal),
+// Opened only when PMCM works on a conforme, so it loads on demand rather than with every page.
+const ConformeDialog = dynamic(() =>
+  import("@/features/conforme/signing/views/conforme-dialog").then((mod) => mod.ConformeDialog),
 );
 
 type LoadedShell = EventDashboardShellViewModel & {
@@ -100,13 +100,9 @@ export function EventPmcmReadyShell({ viewModel, children }: { viewModel: Loaded
     >
       {children}
       {viewModel.conformeUploadTarget ? (
-        <ConformeUploadModal
+        <ConformeDialog
           inquiry={viewModel.conformeUploadTarget}
-          onUpload={viewModel.uploadConforme}
-          onPrepareDigital={viewModel.prepareConformeSigning}
-          onRefreshDigital={viewModel.refreshConformeSigning}
-          onSignDigital={viewModel.countersignConforme}
-          onDownloadPdf={viewModel.downloadConformePdf}
+          onChanged={viewModel.refreshAfterConforme}
           onClose={viewModel.closeConformeUpload}
         />
       ) : null}

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { projectDevice } from './browser-devices.mjs';
-import { api, origins, persona } from './helpers.mjs';
+import { api, closeSuccess, origins, persona } from './helpers.mjs';
 import { billedEvent, signedInClient, closeAll, proofPng } from './journey-fixtures.mjs';
 
 test('client reports a payment with proof, PMCM verifies it on the finance desk, and the client sees it accepted', async ({ browser }, info) => {
@@ -18,7 +18,7 @@ test('client reports a payment with proof, PMCM verifies it on the finance desk,
     await dialog.getByLabel('Reference number', { exact: true }).fill(reference);
     await dialog.getByLabel('Proof of payment', { exact: true }).setInputFiles(proofPng);
     await dialog.getByRole('button', { name: 'Send to PMCM', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await closeSuccess(client.page, 'Sent to PMCM');
     const sent = client.page.getByRole('region', { name: /^Payments you sent/ });
     await expect(sent.getByText('Being checked', { exact: true })).toBeVisible();
 

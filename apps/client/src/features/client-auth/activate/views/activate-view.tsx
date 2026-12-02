@@ -7,9 +7,9 @@ import { PrismAuthShell, prismAuthSubmitClassName } from "@prism/ui/auth-shell";
 import { PrismAuthEmailField, PrismAuthError, PrismAuthSubmit } from "@prism/ui/auth-form";
 import { portalHref } from "@prism/ui/portal-path";
 import { Button } from "@prism/ui/components/button";
-import { CLIENT_PORTAL_POINTS, CLIENT_PORTAL_STATEMENT } from "../../sign-in/model/client-portal-copy";
+import { CLIENT_PORTAL_STATEMENT } from "../../sign-in/model/client-portal-copy";
 import { PasswordSetFields } from "../../password-reset/views/password-set-fields";
-import { ACTIVATION_INVALID_COPY, activateProgress, type ActivateView } from "../model/activate-model";
+import { ACTIVATION_INVALID_COPY, ACTIVATION_MISSING_COPY, activateProgress, type ActivateView } from "../model/activate-model";
 import { useClientActivateViewModel } from "../view-models/use-activate-view-model";
 
 type ActivateVm = ReturnType<typeof useClientActivateViewModel>;
@@ -32,10 +32,9 @@ export function ClientActivateView() {
       portal="client"
       portalName="Client portal"
       statement={CLIENT_PORTAL_STATEMENT}
-      points={CLIENT_PORTAL_POINTS}
       homeHref="/"
       steps={vm.view === "confirm" || vm.view === "set" || vm.view === "done" ? activateProgress(vm.view) : undefined}
-      title={vm.view === "done" ? "You're all set" : vm.view === "invalid" ? "This link no longer works" : greeting}
+      title={vm.view === "done" ? "You're all set" : vm.view === "invalid" ? (vm.linkMissing ? "Open the link from your email" : "This link no longer works") : greeting}
       description={DESCRIPTIONS[vm.view]}
     >
       <ActivationStep vm={vm} />
@@ -83,7 +82,7 @@ function ActivateInvalidStep({ vm }: { vm: ActivateVm }) {
   return (
     <form className="flex flex-col gap-5" onSubmit={(event) => void vm.emailFreshCode(event)}>
       <p role="alert" className="text-sm text-foreground">
-        {ACTIVATION_INVALID_COPY}
+        {vm.linkMissing ? ACTIVATION_MISSING_COPY : ACTIVATION_INVALID_COPY}
       </p>
       <PrismAuthEmailField value={vm.email} onChange={vm.setEmail} errorId={vm.error ? "activate-error" : undefined} />
       <PrismAuthError id="activate-error" message={vm.error} />

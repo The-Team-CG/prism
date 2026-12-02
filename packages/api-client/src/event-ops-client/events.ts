@@ -7,13 +7,11 @@ import type {
   PrismStoredObject,
   PrismAddendum,
   PrismStatementOfAccount,
-  PrismAddendumConformeExecution,
   PrismEventFreezeException,
   PrismEventDecision,
   PrismClientChangeRequest,
   PrismScopeChangeRequest,
   PrismEventRiskView,
-  SignAddendumConformeExecutionInput,
 } from "@prism/types";
 import { prismFile, prismRequest, toQueryString } from "../http";
 import type { EventOpsClient, EventOpsClientOptions } from "./contracts";
@@ -103,9 +101,9 @@ export function createEventsClient(
         prismRequest<import("@prism/types").PrismFileRequirementTemplate[]>("/file-requirement-templates", withBase(options)),
       upsertFileRequirementTemplate: (input) =>
         prismRequest<import("@prism/types").PrismFileRequirementTemplate>("/file-requirement-templates", withBase(options, { method: "POST", body: input })),
-      applyFileRequirementTemplate: (eventId) =>
+      applyFileRequirementTemplate: (eventId, input = {}) =>
         prismRequest<{ eventId: string; eventType: string; templateId: string; createdKeys: string[]; skippedExistingCount: number }>(
-          `/events/${eventId}/file-requirements/apply-template`, withBase(options, { method: "POST" })),
+          `/events/${eventId}/file-requirements/apply-template`, withBase(options, { method: "POST", body: input })),
       bindFileRequirementUpload: (eventId, key, input) =>
         prismRequest<PrismFileRequirementItem>(`/events/${eventId}/file-requirements/${encodeURIComponent(key)}/upload`, withBase(options, { method: "POST", body: input })),
       reviewRequirementFile: (eventId, key, input) =>
@@ -163,22 +161,6 @@ export function createEventsClient(
       issueAddendum: (eventId, input) =>
         prismRequest<PrismAddendum>(
           `/events/${eventId}/addenda`,
-          withBase(options, { method: "POST", body: input }),
-        ),
-      // Identity comes from the verified bearer token; these routes take no actor query.
-      requestAddendumConforme: (eventId, addendumId) =>
-        prismRequest<PrismAddendumConformeExecution>(
-          `/events/${eventId}/addenda/${addendumId}/conforme-execution`,
-          withBase(options, { method: "POST" }),
-        ),
-      acknowledgeAddendumConforme: (eventId, addendumId, input) =>
-        prismRequest<PrismAddendumConformeExecution>(
-          `/events/${eventId}/addenda/${addendumId}/conforme-execution/acknowledge`,
-          withBase(options, { method: "POST", body: input }),
-        ),
-      countersignAddendumConforme: (eventId, addendumId, input) =>
-        prismRequest<PrismAddendumConformeExecution>(
-          `/events/${eventId}/addenda/${addendumId}/conforme-execution/countersign`,
           withBase(options, { method: "POST", body: input }),
         ),
       // PMCM only. Refused once the addendum is effective, because its billing and quote effect has been applied.

@@ -81,7 +81,6 @@ describe("PMCM dashboard command transport", () => {
     await eventDashboardCommands.declineInquiry("inq_1", "Budget Too Low");
     await eventDashboardCommands.declineInquiry("inq_1", "");
     await eventDashboardCommands.pendInquiry("inq_1");
-    await eventDashboardCommands.uploadConforme("inq_1", { fileName: "conforme.pdf", mimeType: "application/pdf", sizeBytes: 1024 });
 
     const sent = vi.mocked(fetch).mock.calls.map(([url, init]) => ({ call: `${init?.method} ${String(url).replace("http://localhost:4000/api", "")}`, body: JSON.parse(String(init?.body)) }));
     expect(sent).toEqual([
@@ -89,7 +88,6 @@ describe("PMCM dashboard command transport", () => {
       { call: "PATCH /inquiries/inq_1/status", body: { status: "declined", declineReason: "Budget Too Low" } },
       { call: "PATCH /inquiries/inq_1/status", body: { status: "declined" } },
       { call: "PATCH /inquiries/inq_1/status", body: { status: "pending" } },
-      { call: "POST /inquiries/inq_1/conforme", body: { type: "signed_conforme", fileName: "conforme.pdf", mimeType: "application/pdf", sizeBytes: 1024 } },
     ]);
   });
 

@@ -3,9 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useResource } from "@prism/portal-query";
 import type { PrismEvent, PrismPaymentReceipt } from "@prism/types";
-import { Button } from "@prism/ui/components/button";
 import { DatePicker } from "@prism/ui/components/date-picker";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { Ban, BadgeCheck, Coins, HandCoins, Paperclip, Tag, Undo2, Wallet, type LucideIcon } from "lucide-react";
+import { FileDrop, FormDialog, type OverlayTone } from "@prism/ui/overlay";
 import { manilaDateKey } from "@prism/ui/format-date";
 import { money } from "@/features/pmcm-kit";
 import { EVIDENCE_ACCEPT, EVIDENCE_HINT, evidenceProblem } from "../model/receipt-rules";
@@ -14,46 +14,49 @@ import type { ReceiptDraft, RefundDraft } from "../use-cases/receipt-commands";
 import { EventField, Field, INPUT_CLASS, MethodField, MilestoneField } from "./receipt-form-fields";
 import { paymentAllocationTargets } from "../data/receipts-repository";
 
+/** Every receipt action is a Form: its title, one line of facts, the fields, and the action named in the footer. */
 function DialogFrame({
-  eyebrow,
+  description,
   title,
   error,
   busy,
   submitLabel,
   tone = "default",
+  icon,
+  iconTone,
   onClose,
   onSubmit,
   children,
 }: {
-  eyebrow: string;
+  description: string;
   title: string;
   error: string | null;
   busy: boolean;
   submitLabel: string;
   tone?: "default" | "destructive";
+  icon: LucideIcon;
+  iconTone?: OverlayTone;
   onClose: () => void;
   onSubmit: () => void;
   children: ReactNode;
 }) {
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg gap-0 p-0">
-        <DialogHeader className="gap-1 border-b border-border px-6 py-4 pr-12 text-left">
-          <DialogDescription>{eyebrow}</DialogDescription>
-          <DialogTitle className="truncate text-base font-semibold">{title}</DialogTitle>
-        </DialogHeader>
-        <div className="grid gap-4 px-6 py-5">
-          {children}
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        </div>
-        <DialogFooter className="border-t border-border px-6 py-4">
-          <Button variant="outline" className="rounded-lg font-semibold" onClick={onClose}>Cancel</Button>
-          <Button variant={tone === "destructive" ? "destructive" : "default"} disabled={busy} onClick={onSubmit} className="rounded-lg font-semibold">
-            {busy ? "Saving…" : submitLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      icon={icon}
+      iconTone={iconTone ?? (tone === "destructive" ? "danger" : "primary")}
+      title={title}
+      description={description}
+      submitLabel={submitLabel}
+      busyLabel="Saving…"
+      busy={busy}
+      error={error}
+      tone={tone === "destructive" ? "danger" : "default"}
+      onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
+    >
+      {children}
+    </FormDialog>
   );
 }
 
@@ -65,7 +68,7 @@ function RecordReceiptDialog({ vm, events }: { vm: PaymentReceiptsViewModel; eve
   const [draft, setDraft] = useState<ReceiptDraft>(blankReceipt);
   const set = <K extends keyof ReceiptDraft>(key: K, value: ReceiptDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
   return (
-    <DialogFrame eyebrow="Money received outside P.R.I.S.M" title="Record receipt" error={vm.error} busy={vm.busy} submitLabel="Record receipt" onClose={vm.closeDialog} onSubmit={() => void vm.record(draft)}>
+    <DialogFrame icon={Wallet} iconTone="success" description="Money received outside P.R.I.S.M" title="Record receipt" error={vm.error} busy={vm.busy} submitLabel="Record receipt" onClose={vm.closeDialog} onSubmit={() => void vm.record(draft)}>
       <Field label="Amount received (PHP)">
         <input inputMode="numeric" value={draft.amount} onChange={(event) => set("amount", event.target.value)} className={INPUT_CLASS} placeholder="50,000" />
       </Field>
@@ -105,7 +108,7 @@ function AllocateDialog({ vm, receipt, events }: { vm: PaymentReceiptsViewModel;
     if (remaining !== null) setAmount(String(Math.min(receipt.unapplied, remaining)));
   };
   return (
-    <DialogFrame eyebrow={`${money.format(receipt.unapplied)} unapplied`} title="Apply to a milestone" error={vm.error} busy={vm.busy} submitLabel="Apply money" onClose={vm.closeDialog} onSubmit={() => void vm.allocate({ milestoneId, amount })}>
+    <DialogFrame description={`${money.format(receipt.unapplied)} unapplied`} icon={Coins} title="Apply to a milestone" error={vm.error} busy={vm.busy} submitLabel="Apply money" onClose={vm.closeDialog} onSubmit={() => void vm.allocate({ milestoneId, amount })}>
       <EventField label="Event" hint="Money can go to a different event than the one it was meant for." value={eventId} events={events} onChange={(next) => { setEventId(next); setMilestoneId(""); }} />
       <MilestoneField label="Milestone" eventId={eventId} value={milestoneId} onChange={choose} />
       <Field label="Amount to apply (PHP)" hint="At most what is unapplied and what the milestone still owes.">
@@ -120,7 +123,8 @@ function EvidenceDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt
   const problem = file ? evidenceProblem(file) : null;
   return (
     <DialogFrame
-      eyebrow="Only PMCM can open this file"
+      icon={Paperclip}
+      description="Only PMCM can open this file"
       title={receipt.evidence ? "Replace proof of payment" : "Attach proof of payment"}
       error={vm.error ?? problem}
       busy={vm.busy}
@@ -128,9 +132,7 @@ function EvidenceDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt
       onClose={vm.closeDialog}
       onSubmit={() => void vm.attachEvidence(file)}
     >
-      <Field label="File" hint={receipt.evidence ? `${EVIDENCE_HINT} The earlier file stays in storage; this one becomes the proof shown here.` : EVIDENCE_HINT}>
-        <input type="file" accept={EVIDENCE_ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-1.5 block w-full text-sm font-normal file:mr-3 file:rounded-lg file:border file:border-border file:bg-background file:px-3 file:py-2 file:text-sm file:font-semibold" />
-      </Field>
+      <FileDrop label="File" accept={EVIDENCE_ACCEPT} file={file} onFile={setFile} hint={receipt.evidence ? `${EVIDENCE_HINT} The earlier file stays in storage.` : EVIDENCE_HINT} />
     </DialogFrame>
   );
 }
@@ -138,26 +140,26 @@ function EvidenceDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt
 function EarmarkDialog({ vm, receipt, events }: { vm: PaymentReceiptsViewModel; receipt: PrismPaymentReceipt; events: PrismEvent[] }) {
   const [eventId, setEventId] = useState("");
   return (
-    <DialogFrame eyebrow={`${money.format(receipt.amount)} held with no event`} title="Set the event" error={vm.error} busy={vm.busy} submitLabel="Assign event" onClose={vm.closeDialog} onSubmit={() => void vm.earmark(eventId)}>
+    <DialogFrame description={`${money.format(receipt.amount)} held with no event`} icon={Tag} title="Set the event" error={vm.error} busy={vm.busy} submitLabel="Assign event" onClose={vm.closeDialog} onSubmit={() => void vm.earmark(eventId)}>
       <EventField label="Event this money was meant for" hint="This is the event's own record of the receipt, and it lets you attach proof. It does not apply any money to a milestone, and it cannot be moved to another event afterwards." value={eventId} events={events} onChange={setEventId} />
     </DialogFrame>
   );
 }
 
-type ReasonConfig = { eyebrow: string; title: string; label: string; hint?: string; submitLabel: string; tone?: "destructive" };
+type ReasonConfig = { description: string; title: string; label: string; hint?: string; submitLabel: string; tone?: "destructive"; icon: LucideIcon; iconTone?: OverlayTone };
 
 const REASON_DIALOGS: Record<"verify" | "reject" | "reverse" | "reverse-allocation", ReasonConfig> = {
-  verify: { eyebrow: "Check against the statement", title: "Verify receipt", label: "What did you check?", hint: "For example the bank statement line it matches.", submitLabel: "Mark verified" },
-  reject: { eyebrow: "The money never arrived", title: "Reject receipt", label: "Why was it rejected?", hint: "The client sees this reason on their billing page, so say what they should do next.", submitLabel: "Reject receipt", tone: "destructive" },
-  reverse: { eyebrow: "Undo everything applied from it", title: "Reverse receipt", label: "Why is it being reversed?", hint: "For example a bounced cheque. Every payment applied from it is undone.", submitLabel: "Reverse receipt", tone: "destructive" },
-  "reverse-allocation": { eyebrow: "The receipt stays; this payment is undone", title: "Undo this payment", label: "Why is it being undone?", hint: "For example it was applied to the wrong milestone. The money goes back to unapplied.", submitLabel: "Undo payment", tone: "destructive" },
+  verify: { description: "Check against the statement", title: "Verify receipt", label: "What did you check?", hint: "For example the bank statement line it matches.", submitLabel: "Mark verified", icon: BadgeCheck, iconTone: "success" },
+  reject: { description: "The money never arrived", title: "Reject receipt", label: "Why was it rejected?", hint: "The client sees this reason on their billing page, so say what they should do next.", submitLabel: "Reject receipt", tone: "destructive", icon: Ban },
+  reverse: { description: "Undo everything applied from it", title: "Reverse receipt", label: "Why is it being reversed?", hint: "For example a bounced cheque. Every payment applied from it is undone.", submitLabel: "Reverse receipt", tone: "destructive", icon: Undo2 },
+  "reverse-allocation": { description: "The receipt stays; this payment is undone", title: "Undo this payment", label: "Why is it being undone?", hint: "For example it was applied to the wrong milestone. The money goes back to unapplied.", submitLabel: "Undo payment", tone: "destructive", icon: Undo2 },
 };
 
 function ReasonDialog({ vm, kind, onSubmit }: { vm: PaymentReceiptsViewModel; kind: keyof typeof REASON_DIALOGS; onSubmit: (text: string) => void }) {
   const [text, setText] = useState("");
   const config = REASON_DIALOGS[kind];
   return (
-    <DialogFrame eyebrow={config.eyebrow} title={config.title} error={vm.error} busy={vm.busy} submitLabel={config.submitLabel} tone={config.tone} onClose={vm.closeDialog} onSubmit={() => onSubmit(text)}>
+    <DialogFrame icon={config.icon} iconTone={config.iconTone} description={config.description} title={config.title} error={vm.error} busy={vm.busy} submitLabel={config.submitLabel} tone={config.tone} onClose={vm.closeDialog} onSubmit={() => onSubmit(text)}>
       <Field label={config.label} hint={config.hint}>
         <textarea rows={3} value={text} onChange={(event) => setText(event.target.value)} className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal" />
       </Field>
@@ -169,7 +171,7 @@ function RefundDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt: 
   const [draft, setDraft] = useState<RefundDraft>({ amount: String(receipt.unapplied), refundedDate: manilaDateKey(), method: "Bank Transfer", referenceNumber: "", reason: "" });
   const set = <K extends keyof RefundDraft>(key: K, value: RefundDraft[K]) => setDraft((current) => ({ ...current, [key]: value }));
   return (
-    <DialogFrame eyebrow={`${money.format(receipt.unapplied)} unapplied`} title="Record refund" error={vm.error} busy={vm.busy} submitLabel="Record refund" onClose={vm.closeDialog} onSubmit={() => void vm.refund(draft)}>
+    <DialogFrame description={`${money.format(receipt.unapplied)} unapplied`} icon={HandCoins} iconTone="warning" title="Record refund" error={vm.error} busy={vm.busy} submitLabel="Record refund" onClose={vm.closeDialog} onSubmit={() => void vm.refund(draft)}>
       <p className="text-sm text-muted-foreground">Record money you already paid back outside P.R.I.S.M. Only unapplied money can be refunded; undo a payment first to refund more.</p>
       <Field label="Amount paid back (PHP)">
         <input inputMode="numeric" value={draft.amount} onChange={(event) => set("amount", event.target.value)} className={INPUT_CLASS} />

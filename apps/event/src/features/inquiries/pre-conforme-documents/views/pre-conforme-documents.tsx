@@ -52,7 +52,7 @@ export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId:
 
   if (conformeSigned) return null;
   return (
-    <div className="space-y-2 rounded-md border border-border p-3 text-xs">
+    <div className="space-y-2 py-3 text-xs">
       <p className="font-semibold text-foreground">Pre-conforme documents</p>
       {documents.length === 0 ? <p className="text-muted-foreground">None attached.</p> : null}
       <ul className="space-y-1">

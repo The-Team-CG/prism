@@ -39,7 +39,7 @@ export function mapSignInFailure(input: {
 }): string {
   const { message } = input;
   return message.includes("Invalid")
-    ? "Use the approved client account issued by PMCM for this portal."
+    ? "That email and password don't match. Try again, or get a code by email instead."
     : message;
 }
 

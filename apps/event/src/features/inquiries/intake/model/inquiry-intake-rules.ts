@@ -9,6 +9,16 @@ import {
 
 export type { LogInquiryOnBehalfInput };
 
+/**
+ * UAT 3.6: the open inquiry this one repeats, when it still holds the date. Such a repeat cannot be accepted into a
+ * second event; the API refuses it as well.
+ */
+export function repeatInquiryHoldingDate(inquiry: Pick<PrismInquiry, "duplicateOfInquiryId" | "status">, allInquiries: PrismInquiry[]): PrismInquiry | null {
+  if (!inquiry.duplicateOfInquiryId || inquiry.status === "accepted" || inquiry.status === "declined") return null;
+  const original = allInquiries.find((candidate) => candidate.id === inquiry.duplicateOfInquiryId);
+  return original && original.status !== "declined" ? original : null;
+}
+
 export const declineReasons = ["Date Unavailable", "Outside Service Scope", "Budget Too Low", "Prior Issue", "Other"];
 export const logFormEventTypes = [
   "Corporate event",
@@ -119,25 +129,6 @@ export function clientInquiryHistory(
   return { earlier: others.length, accepted: accepted.length, lastEventName: last?.eventName };
 }
 
-export type InquiryFunnel = { toReview: number; waitingForConforme: number; signedThisMonth: number };
-
-/** The inquiry funnel's counts: new to decide, accepted but not yet signed, and conformes signed this month. */
-export function inquiryFunnel(
-  inquiries: Array<Pick<PrismInquiry, "status" | "acceptedAt" | "conformeSignedAt">>,
-  now = new Date(),
-): InquiryFunnel {
-  const month = now.toISOString().slice(0, 7);
-  let toReview = 0;
-  let waitingForConforme = 0;
-  let signedThisMonth = 0;
-  for (const inquiry of inquiries) {
-    if (inquiry.status === "new") toReview += 1;
-    const accepted = inquiry.status === "accepted" || Boolean(inquiry.acceptedAt);
-    if (accepted && !inquiry.conformeSignedAt) waitingForConforme += 1;
-    if (inquiry.conformeSignedAt?.slice(0, 7) === month) signedThisMonth += 1;
-  }
-  return { toReview, waitingForConforme, signedThisMonth };
-}
 
 /**
  * Labels of the basic fields still empty, in form order. Empty means Save is enabled. The rest may be left blank:

@@ -19,6 +19,7 @@ Operational journeys use synthetic prerequisites prepared through the API and dr
 | `ocular-visit.spec.mjs` | Client asks for a venue visit; PMCM schedules it and marks it complete. |
 | `floorplan-review.spec.mjs` | Client annotates the submitted official layout and asks for a revision; PMCM resubmits; the client approves; PMCM approves officially. |
 | `coordinator-issues.spec.mjs` | A coordinator reports an event-day issue; PMCM resolves it in live ops with a resolution note; the coordinator sees it resolved with the note. |
+| `uat-follow-ups.spec.mjs` | UAT follow-ups: coordinators see every issue, take one in their role, and only the designated operator resolves with a note; the operator logs an asset return PMCM sees with who handled it; a supplier saves a third quote version under the deadline disclaimer and withdraws a booking with a reason; PMCM cannot accept a repeat inquiry and declines it as Other in words; rules and compliance open from their own page with phase toggles, not from Post-event, and the client sees accepted file types. |
 | `event-games.spec.mjs` | A guest joins a live poll with the host PIN and votes; the host dashboard shows the vote. |
 | `post-event-feedback.spec.mjs` | After the recorded end, a guest sends feedback and the client a testimonial; PMCM approves both. |
 | `privacy-requests.spec.mjs` | Client asks for a copy of its data; PMCM approves; the client sees it in progress. |

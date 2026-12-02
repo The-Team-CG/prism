@@ -1,5 +1,5 @@
-import { eventApi as eventOpsClient } from "@/lib/prism-api";
-import { parseContract, supplierWithdrawalSchema, type SupplierWithdrawalInput } from "@prism/types";
+import { eventApi as eventOpsClient, pmcmApi } from "@/lib/prism-api";
+import { parseContract, supplierWithdrawalSchema, type AskQuoteRevisionInput, type SupplierWithdrawalInput } from "@prism/types";
 import type {
   ChangeSupplierTierInput,
   CreateBillingSourceInput,
@@ -37,6 +37,7 @@ requestSupplierQuotes: (eventId: string, input: RequestSupplierQuotesInput) => e
 compareSupplierQuoteRound: (eventId: string, roundId: string) => eventOpsClient.commercial.compareQuoteRound(eventId, roundId),
 setSupplierAvailability: (supplierId: string, input: SupplierAvailabilityInput) => eventOpsClient.commercial.setSupplierAvailability(supplierId, input),
 selectSupplierQuote: (eventId: string, quoteId: string) => eventOpsClient.commercial.selectSupplierQuote(eventId, quoteId),
+askQuoteRevision: (eventId: string, quoteId: string, input: AskQuoteRevisionInput) => pmcmApi.quoteRevisions.ask({ params: { eventId, quoteId }, body: input }),
 sendBillingStatement: (eventId: string, billingId: string) => eventOpsClient.commercial.sendBillingStatement(eventId, billingId),
 updateSupplier: (supplierId: string, input: UpdateSupplierInput) => eventOpsClient.commercial.updateSupplier(supplierId, input),
 promoteSupplier: (supplierId: string, input: PromoteSupplierInput) => eventOpsClient.commercial.promoteSupplier(supplierId, input),

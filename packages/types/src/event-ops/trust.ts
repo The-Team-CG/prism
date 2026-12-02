@@ -195,7 +195,7 @@ export interface PrismAuditExport {
 export interface PrismNotificationLog {
   id: string;
   eventId?: string;
-  channel: "email" | "viber" | "zoom" | "canva" | "storage" | "ai" | string;
+  channel: "email" | "viber" | "in_app" | "canva" | "storage" | "ai" | string;
   recipient: string;
   message: string;
   status: string;

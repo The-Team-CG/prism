@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Overlay redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --page: #f6f5f3; --card: #fff; --ink: #1b1a19; --muted: #5d5853; --soft: #99938d; --line: #e4e1dc; --line2: #d0ccc6;
+    --tint: #efede9; --primary: #a3175a; --primary-soft: #faf0f4; --danger: #b42318; --danger-soft: #fdf0ee; --ok: #157f3c;
+    --scrim: rgba(27, 26, 25, .42);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Manrope, system-ui, sans-serif; color: var(--ink); background: #e6e4e0; padding: 32px; width: 1760px; }
+  section.sheet { background: #fbfaf8; border-radius: 16px; padding: 32px; margin-bottom: 32px; }
+  h1 { font-size: 30px; letter-spacing: -.02em; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin-bottom: 4px; }
+  .lead { color: var(--muted); font-size: 15px; margin-top: 6px; max-width: 900px; line-height: 1.5; }
+  .row { display: flex; gap: 24px; align-items: flex-start; margin-top: 22px; }
+  .cap { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 8px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--primary); color: #fff; }
+  .tag.alt { background: var(--tint); color: var(--muted); }
+
+  /* App frames */
+  .desk { position: relative; width: 860px; height: 540px; border-radius: 12px; overflow: hidden; background: var(--page); box-shadow: 0 1px 0 var(--line2), 0 12px 40px rgba(0,0,0,.08); flex: none; }
+  .desk .side { position: absolute; inset: 0 auto 0 0; width: 168px; background: #f1efec; border-right: 1px solid var(--line); padding: 16px 12px; }
+  .desk .side i { display: block; height: 9px; border-radius: 4px; background: #dcd8d2; margin: 12px 4px; }
+  .desk .side i:nth-child(3n) { width: 60%; } .desk .side i:nth-child(3n+1) { width: 80%; }
+  .desk .main { position: absolute; inset: 0 0 0 168px; padding: 24px 28px; }
+  .desk .main b.t { display: block; width: 180px; height: 16px; background: #cfcac3; border-radius: 4px; }
+  .desk .main i { display: block; height: 52px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-top: 14px; }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .phone { position: relative; width: 300px; height: 600px; border-radius: 36px; border: 8px solid #141313; overflow: hidden; background: var(--page); flex: none; }
+  .phone .bar { height: 54px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .phone i { display: block; height: 56px; margin: 12px 14px 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+
+  /* Overlay parts */
+  .dlg { position: absolute; background: var(--card); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.22); display: flex; flex-direction: column; overflow: hidden; }
+  .center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .hd { padding: 18px 20px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .hd.rule { border-bottom: 1px solid var(--line); }
+  .hd .tt { flex: 1; }
+  .hd h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  .hd p { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+  .x { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); font-size: 16px; flex: none; }
+  .bd { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; flex: 1; }
+  .ft { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; background: var(--card); }
+  .ft .hint { font-size: 12px; color: var(--soft); margin-right: auto; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line2); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn.p { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.d { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.g { border-color: transparent; color: var(--muted); }
+  .btn.full { width: 100%; justify-content: center; height: 46px; font-size: 15px; border-radius: 12px; }
+  .fld label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
+  .fld .in { height: 38px; border: 1px solid rgba(27,26,25,.3); border-radius: 9px; background: #fff; padding: 0 12px; display: flex; align-items: center; font-size: 13px; color: var(--ink); }
+  .fld .in.ph { color: var(--soft); }
+  .fld .in.ta { height: 64px; align-items: flex-start; padding-top: 10px; }
+  .fld small { display: block; font-size: 11.5px; color: var(--soft); margin-top: 5px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; font-size: 13px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 500; }
+  .sec-t { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .line { height: 1px; background: var(--line); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--danger); }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .list .it { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .list .it:last-child { border-bottom: 0; }
+  .list .it span:last-child { color: var(--muted); font-size: 12px; }
+
+  /* Phone sheet */
+  .bsheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; box-shadow: 0 -10px 40px rgba(0,0,0,.2); }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: #d6d2cc; margin: 8px auto 0; }
+  .bsheet .hd { padding: 12px 18px 10px; }
+  .bsheet .bd { padding: 12px 18px; }
+  .bsheet .ft { padding: 12px 18px 22px; flex-direction: column; gap: 8px; }
+  .fullpg { position: absolute; inset: 0; background: var(--card); display: flex; flex-direction: column; }
+  .topbar { height: 52px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 14px; font-weight: 700; }
+  .topbar .sp { margin-left: auto; }
+
+  /* Kinds grid */
+  .kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+  .kind { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .kind h3 { font-size: 17px; }
+  .kind .use { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+  .kind dl { margin-top: 12px; font-size: 12.5px; display: grid; grid-template-columns: 70px 1fr; gap: 6px 10px; }
+  .kind dt { color: var(--soft); font-weight: 600; } .kind dd { margin: 0; }
+  .glyph { height: 92px; border-radius: 10px; background: #ebe8e4; position: relative; overflow: hidden; margin-bottom: 14px; }
+  .glyph b { position: absolute; background: #fff; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line2); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; margin-top: 20px; }
+  .rules div { font-size: 13.5px; line-height: 1.5; }
+  .rules b { display: block; font-size: 14px; margin-bottom: 3px; }
+  .before { opacity: 1; }
+  .label-b { font-size: 12px; font-weight: 700; color: var(--danger); }
+  .label-a { font-size: 12px; font-weight: 700; color: var(--ok); }
+  .shot { width: 560px; border-radius: 10px; border: 1px solid var(--line2); display: block; }
+  .doc { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+  .doc b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- 1. The system -->
+<section class="sheet" id="s1">
+  <h1>Overlays: four kinds, one rule each</h1>
+  <p class="lead">Today 54 overlays use two shapes picked case by case, so a two-field form can be a full-height side panel and a long document a small centered box. The proposal: every overlay is one of four kinds, chosen by what the person is doing.</p>
+  <div class="kinds">
+    <div class="kind">
+      <div class="glyph"><b style="left:50%;top:50%;width:120px;height:50px;transform:translate(-50%,-50%)"></b></div>
+      <h3>1 · Confirm</h3>
+      <p class="use">A yes-or-no before something that matters: archive, reset, approve, change bank details.</p>
+      <dl><dt>Desktop</dt><dd>Centered, 420 px</dd><dt>Phone</dt><dd>Bottom sheet, buttons stacked</dd><dt>Content</dt><dd>Title as a question, one sentence, two buttons named for the action</dd></dl>
+    </div>
+    <div class="kind">
+      <div class="glyph"><b style="left:50%;top:50%;width:150px;height:76px;transform:translate(-50%,-50%)"></b></div>
+      <h3>2 · Form</h3>
+      <p class="use">Enter or change a few things and you're done: record a payment, log a task, edit your name.</p>
+      <dl><dt>Desktop</dt><dd>Centered, 560 px; header and footer stay put, fields scroll</dd><dt>Phone</dt><dd>Bottom sheet up to 92% high, full-width button</dd><dt>Content</dt><dd>Up to ~8 fields</dd></dl>
+    </div>
+    <div class="kind">
+      <div class="glyph"><b style="right:0;top:0;bottom:0;width:70px;border-radius:6px 0 0 6px"></b></div>
+      <h3>3 · Details panel</h3>
+      <p class="use">Look at one record without losing the list: a calendar item, a quote, an inquiry, your devices.</p>
+      <dl><dt>Desktop</dt><dd>Right side, 480 px, list stays usable</dd><dt>Phone</dt><dd>Full-height sheet</dd><dt>Content</dt><dd>Facts first, actions in the footer; editing opens a Form</dd></dl>
+    </div>
+    <div class="kind">
+      <div class="glyph"><b style="inset:8px;border-radius:6px"></b></div>
+      <h3>4 · Focus page</h3>
+      <p class="use">Prepare something long or that someone signs: conforme, addendum, quote request, game, template.</p>
+      <dl><dt>Desktop</dt><dd>Full screen with its own bar: ✕, title, primary action; preview beside the editor</dd><dt>Phone</dt><dd>Full screen, same bar</dd><dt>Content</dt><dd>Sections, live preview of what the other side sees</dd></dl>
+    </div>
+  </div>
+</section>
+
+<!-- 2. The decision -->
+<section class="sheet" id="s2">
+  <h2>The one decision: where do forms open?</h2>
+  <p class="lead">Same form, "Record payment", two ways. Everything else in this proposal follows from this choice.</p>
+  <div class="row" style="gap:28px">
+    <div>
+      <span class="tag">A · Recommended</span> <span class="cap">Forms centered (Stripe, Linear, GitHub)</span>
+      <div class="row" style="margin-top:10px;gap:14px">
+        <div class="desk" style="width:560px;height:430px">
+          <div class="side" style="width:110px"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="left:110px"><b class="t"></b><i></i><i></i><i></i><i></i></div>
+          <div class="scrim"></div>
+          <div class="dlg center" style="width:400px">
+            <div class="hd rule"><div class="tt"><h3>Record payment</h3><p>HIMAP Year End Party · Balance ₱604,800</p></div><div class="x">✕</div></div>
+            <div class="bd">
+              <div class="two"><div class="fld"><label>Amount received</label><div class="in">₱604,800</div></div><div class="fld"><label>Date</label><div class="in">Dec 1, 2026</div></div></div>
+              <div class="two"><div class="fld"><label>Method</label><div class="in">Bank transfer ▾</div></div><div class="fld"><label>Reference</label><div class="in ph">BPI-…</div></div></div>
+            </div>
+            <div class="ft"><span class="hint">Ctrl ↵ to save</span><span class="btn">Cancel</span><span class="btn p">Record payment</span></div>
+          </div>
+        </div>
+        <div class="phone" style="width:220px;height:430px;border-width:6px;border-radius:28px">
+          <div class="bar"></div><i></i><i></i>
+          <div class="scrim"></div>
+          <div class="bsheet" style="height:82%">
+            <div class="grab"></div>
+            <div class="hd"><div class="tt"><h3 style="font-size:15px">Record payment</h3><p style="font-size:11px">Balance ₱604,800</p></div></div>
+            <div class="bd" style="gap:10px"><div class="fld"><label>Amount received</label><div class="in">₱604,800</div></div><div class="fld"><label>Date</label><div class="in">Dec 1, 2026</div></div><div class="fld"><label>Method</label><div class="in">Bank transfer ▾</div></div></div>
+            <div class="ft"><span class="btn p full" style="height:40px;font-size:13px">Record payment</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap" style="max-width:560px;font-weight:500;line-height:1.5">The form sits where the eye already is, the page behind stays visible, and it reads as "a quick task". Side panels are kept for looking at records.</p>
+    </div>
+    <div>
+      <span class="tag alt">B</span> <span class="cap">Forms in side panels (today, tidied)</span>
+      <div class="row" style="margin-top:10px;gap:14px">
+        <div class="desk" style="width:560px;height:430px">
+          <div class="side" style="width:110px"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="left:110px"><b class="t"></b><i></i><i></i><i></i><i></i></div>
+          <div class="scrim"></div>
+          <div class="dlg" style="right:0;top:0;bottom:0;width:300px;border-radius:0">
+            <div class="hd rule"><div class="tt"><h3>Record payment</h3><p>Balance ₱604,800</p></div><div class="x">✕</div></div>
+            <div class="bd"><div class="fld"><label>Amount received</label><div class="in">₱604,800</div></div><div class="fld"><label>Date</label><div class="in">Dec 1, 2026</div></div><div class="fld"><label>Method</label><div class="in">Bank transfer ▾</div></div><div class="fld"><label>Reference</label><div class="in ph">BPI-…</div></div></div>
+            <div class="ft" style="justify-content:flex-end"><span class="btn">Cancel</span><span class="btn p">Record payment</span></div>
+          </div>
+        </div>
+        <div class="phone" style="width:220px;height:430px;border-width:6px;border-radius:28px">
+          <div class="fullpg">
+            <div class="topbar">✕ <span>Record payment</span></div>
+            <div class="bd" style="gap:10px;padding:12px 14px"><div class="fld"><label>Amount received</label><div class="in">₱604,800</div></div><div class="fld"><label>Date</label><div class="in">Dec 1, 2026</div></div><div class="fld"><label>Method</label><div class="in">Bank transfer ▾</div></div></div>
+            <div class="ft" style="padding:12px 14px 18px"><span class="btn p full" style="height:40px;font-size:13px">Record payment</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap" style="max-width:560px;font-weight:500;line-height:1.5">Consistent with today, but a short form becomes a tall empty column and the eye has to jump to the edge. Side panels stop meaning "details".</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Each kind, desktop + phone -->
+<section class="sheet" id="s3">
+  <h2>Each kind on desktop and phone (option A)</h2>
+  <p class="lead">Real overlays from the app, redrawn.</p>
+
+  <div class="row">
+    <div>
+      <span class="cap">1 · Confirm: Double booking (today: long text, "Override and assign anyway" as the default)</span>
+      <div class="row" style="margin-top:8px;gap:14px">
+        <div class="desk" style="width:600px;height:340px">
+          <div class="side" style="width:110px"><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="left:110px"><b class="t"></b><i></i><i></i><i></i></div>
+          <div class="scrim"></div>
+          <div class="dlg center" style="width:400px">
+            <div class="hd"><div class="tt"><h3>Anthony Torres is on another event that day</h3><p>Unilab Wellness Fair needs them on Dec 2, the same day as Robinsons Retail Excellence Awards.</p></div></div>
+            <div class="ft" style="border-top:0;justify-content:flex-end;padding-top:4px"><span class="btn">Choose someone else</span><span class="btn p">Assign anyway</span></div>
+          </div>
+        </div>
+        <div class="phone" style="width:220px;height:340px;border-width:6px;border-radius:26px">
+          <div class="bar"></div><i></i><div class="scrim"></div>
+          <div class="bsheet">
+            <div class="grab"></div>
+            <div class="hd"><div class="tt"><h3 style="font-size:14px">Anthony Torres is on another event that day</h3><p style="font-size:11px">Robinsons Retail Excellence Awards, Dec 2.</p></div></div>
+            <div class="ft" style="border-top:0"><span class="btn p full" style="height:38px;font-size:12.5px">Assign anyway</span><span class="btn full" style="height:38px;font-size:12.5px">Choose someone else</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="cap">1 · Confirm, destructive: Archive game</span>
+      <div class="row" style="margin-top:8px">
+        <div class="desk" style="width:500px;height:340px">
+          <div class="side" style="width:100px"><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="left:100px"><b class="t"></b><i></i><i></i><i></i></div>
+          <div class="scrim"></div>
+          <div class="dlg center" style="width:360px">
+            <div class="hd"><div class="tt"><h3>Archive HIMAP Word Scramble?</h3><p>Guests can't play it and it can't be scheduled again.</p></div></div>
+            <div class="ft" style="border-top:0;justify-content:flex-end;padding-top:4px"><span class="btn">Keep it</span><span class="btn d">Archive game</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:34px">
+    <div>
+      <span class="cap">2 · Form: Report a payment (client). Header and footer stay put; the file field is a drop zone</span>
+      <div class="row" style="margin-top:8px;gap:14px">
+        <div class="desk" style="width:600px;height:520px">
+          <div class="side" style="width:110px"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="left:110px"><b class="t"></b><i></i><i></i><i></i><i></i></div>
+          <div class="scrim"></div>
+          <div class="dlg center" style="width:440px">
+            <div class="hd rule"><div class="tt"><h3>Tell PMCM you paid</h3><p>HIMAP Year End Party · Balance ₱604,800 due Dec 4</p></div><div class="x">✕</div></div>
+            <div class="bd">
+              <div class="two"><div class="fld"><label>Amount sent</label><div class="in">₱604,800</div></div><div class="fld"><label>Date sent</label><div class="in">Dec 1, 2026</div></div></div>
+              <div class="two"><div class="fld"><label>Paid by</label><div class="in">Bank transfer ▾</div></div><div class="fld"><label>Reference number</label><div class="in ph">From your receipt</div></div></div>
+              <div class="fld"><label>Proof of payment</label><div class="in" style="height:58px;justify-content:center;border-style:dashed;color:var(--muted)">Drop a screenshot or PDF, or <b style="color:var(--primary);margin-left:4px">choose a file</b></div></div>
+            </div>
+            <div class="ft"><span class="hint">PMCM checks it within a day</span><span class="btn">Cancel</span><span class="btn p">Send to PMCM</span></div>
+          </div>
+        </div>
+        <div class="phone" style="width:240px;height:520px;border-width:6px;border-radius:30px">
+          <div class="bar"></div><i></i><i></i><div class="scrim"></div>
+          <div class="bsheet" style="height:90%">
+            <div class="grab"></div>
+            <div class="hd"><div class="tt"><h3 style="font-size:15px">Tell PMCM you paid</h3><p style="font-size:11px">Balance ₱604,800 due Dec 4</p></div><div class="x">✕</div></div>
+            <div class="bd" style="gap:10px">
+              <div class="fld"><label>Amount sent</label><div class="in">₱604,800</div></div>
+              <div class="fld"><label>Date sent</label><div class="in">Dec 1, 2026</div></div>
+              <div class="fld"><label>Paid by</label><div class="in">Bank transfer ▾</div></div>
+              <div class="fld"><label>Reference number</label><div class="in ph">From your receipt</div></div>
+            </div>
+            <div class="ft"><span class="btn p full" style="height:42px;font-size:13.5px">Send to PMCM</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="cap">3 · Details panel: calendar item</span>
+      <div class="row" style="margin-top:8px">
+        <div class="desk" style="width:500px;height:520px">
+          <div class="side" style="width:100px"><i></i><i></i><i></i><i></i></div>
+          <div class="main" style="left:100px"><b class="t"></b><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="dlg" style="right:0;top:0;bottom:0;width:300px;border-radius:0;box-shadow:-12px 0 40px rgba(0,0,0,.12)">
+            <div class="hd rule"><div class="tt"><span class="pill">20 days late</span><h3 style="margin-top:6px">Balance · Cebu Pacific Pilots Ball</h3><p>Due Nov 5, 2026</p></div><div class="x">✕</div></div>
+            <div class="bd">
+              <dl class="kv"><dt>Amount due</dt><dd>₱362,880</dd><dt>Client</dt><dd>Anthony Torres</dd><dt>Statement</dt><dd>SHW-017</dd></dl>
+              <div class="line"></div>
+              <div class="sec-t">Also on this event</div>
+              <div class="list"><div class="it"><span>Departure</span><span>Nov 12</span></div><div class="it"><span>Supplier payout</span><span>Nov 14</span></div></div>
+            </div>
+            <div class="ft"><span class="btn">Remind client</span><span class="btn p" style="margin-left:auto">Open billing</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap" style="max-width:500px;font-weight:500">No dark scrim: the calendar stays usable, and clicking another day swaps the panel.</p>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:34px">
+    <div>
+      <span class="cap">4 · Focus page: Issue addendum. Edit on the left, see exactly what the client signs on the right</span>
+      <div class="row" style="margin-top:8px;gap:14px">
+        <div class="desk" style="width:900px;height:540px">
+          <div class="fullpg">
+            <div class="topbar" style="height:56px;padding:0 20px">✕ <span>Issue addendum</span><span style="font-weight:500;color:var(--muted);font-size:13px">· HIMAP Year End Party</span><span class="sp"></span><span class="btn g">Save draft</span><span class="btn p">Sign and send</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden">
+              <div class="bd" style="padding:22px 28px;gap:16px;border-right:1px solid var(--line)">
+                <div class="fld"><label>Title</label><div class="in">Photo booth added</div></div>
+                <div class="fld"><label>What changes, in the client's words</label><div class="in ta">Add a photo booth with printed strips for every guest.</div></div>
+                <div class="two"><div class="fld"><label>Change to the price</label><div class="in">+ ₱18,000</div><small>New total ₱1,227,600</small></div><div class="fld"><label>Document</label><div class="in">SHW-019.pdf ▾</div></div></div>
+                <div class="sec-t">Suppliers affected</div>
+                <div class="list"><div class="it"><span>Torres Lights and Sound</span><span>Unchanged</span></div><div class="it"><span>Petal & Stem Styling</span><span>Unchanged</span></div></div>
+              </div>
+              <div style="background:var(--tint);padding:22px 28px">
+                <div class="sec-t" style="margin-bottom:10px">What the client signs</div>
+                <div class="doc"><b>ADDENDUM 1 · HIMAP Year End Party</b><br><br>A. Photo booth added<br>Add a photo booth with printed strips for every guest.<br><br>Contract price ₱1,209,600 → <b>₱1,227,600</b><br>12% VAT included<br><br>Approved by: Antone Torres, Events Director<br><i style="font-family:cursive;color:var(--ink);font-size:16px">Antone Torres</i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="phone" style="width:250px;height:540px;border-width:6px;border-radius:30px">
+          <div class="fullpg">
+            <div class="topbar">✕ <span>Issue addendum</span></div>
+            <div style="display:flex;gap:6px;padding:10px 14px 0"><span class="btn p" style="height:28px;font-size:11.5px">Edit</span><span class="btn g" style="height:28px;font-size:11.5px">Preview</span></div>
+            <div class="bd" style="gap:10px;padding:12px 14px"><div class="fld"><label>Title</label><div class="in">Photo booth added</div></div><div class="fld"><label>What changes</label><div class="in ta">Add a photo booth…</div></div><div class="fld"><label>Change to the price</label><div class="in">+ ₱18,000</div></div></div>
+            <div class="ft" style="padding:12px 14px 18px"><span class="btn p full" style="height:40px;font-size:13px">Sign and send</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Mapping -->
+<section class="sheet" id="s4">
+  <h2>All 54, sorted</h2>
+  <p class="lead">Changes from today are marked →.</p>
+  <table>
+    <tr><th>Kind</th><th>Client</th><th>Supplier</th><th>PMCM and coordinator</th></tr>
+    <tr><td>1 · Confirm</td><td>Approve proposal, Confirm a wrap-up item</td><td>I received this payment</td><td>Archive game, Reset two-factor, Change the account number, Double booking, Verify a payment</td></tr>
+    <tr><td>2 · Form</td><td>Question a charge, Tell PMCM you paid, Ask for changes, Request a change, Reuse a file, Your name, Email, Password, Two-step sign-in, Notifications</td><td>Send official receipt, the same Account forms</td><td>Log inquiry → (was a long modal), Add a rule →, Record payment, Record receipt, Log a quote →, Ask for a revised quote, Edit task, Apply a template, Update risk →, Report an issue →, Log a task →, Notification settings →</td></tr>
+    <tr><td>3 · Details panel</td><td>Calendar items, How to pay →, Devices, Recent sign-ins</td><td>Request, booking, submitted quote, calendar item</td><td>Review inquiry, People in a conversation, Calendar items, Payment history, Ask P.R.I.S.M</td></tr>
+    <tr><td>4 · Focus page</td><td>Sign an addendum →</td><td>Prepare a quote → (was a panel)</td><td>Conforme →, Issue addendum →, Sign and send an addendum →, Post-event addendum →, Preview as client →, Request quotes →, Edit game →, New planning template →</td></tr>
+  </table>
+</section>
+
+<!-- 5. Rules and references -->
+<section class="sheet" id="s5">
+  <h2>Rules every overlay follows</h2>
+  <div class="rules">
+    <div><b>The title is the task</b>"Record payment", not "Balance" with "Record payment" above it. No small label above the title.</div>
+    <div><b>One line under it, or none</b>Only facts the person needs: which event, how much. Explanations move to field hints.</div>
+    <div><b>Buttons say what they do</b>"Archive game", "Send to PMCM", never "Confirm" or "Continue". Cancel on the left, the action on the right.</div>
+    <div><b>Footer stays put</b>Header and footer are fixed; only the fields scroll, so the action is always visible.</div>
+    <div><b>Red only for losing something</b>Archive, remove, reset: red button. Everything else uses the brand colour.</div>
+    <div><b>One overlay at a time</b>Never a dialog on a panel. A panel's "Edit" swaps to a form and back.</div>
+    <div><b>Keyboard</b>Focus lands on the first field, Ctrl/⌘ Enter submits, Esc closes; closing with unsaved changes asks first.</div>
+    <div><b>Errors where they happen</b>Under the field, in plain words; a problem from the server shows above the footer.</div>
+    <div><b>Phones</b>Bottom sheets with a grab handle, a full-width 46 px button above the home bar, 16 px text in fields so iOS doesn't zoom.</div>
+  </div>
+
+  <h2 style="margin-top:34px">How others do it</h2>
+  <table>
+    <tr><th>Product</th><th>What they do</th><th>What we take</th></tr>
+    <tr><td>Stripe Dashboard</td><td>Short tasks in centered modals; creating an invoice or payment link opens a full-screen "focus view" with a live preview of what the customer gets; records open in a right-side drawer.</td><td>The four kinds almost exactly, and the live preview for conforme and addenda.</td></tr>
+    <tr><td>Linear</td><td>Create-issue is a centered modal with the action bottom right and ⌘ Enter; issues "peek" in a side panel without leaving the list.</td><td>Ctrl/⌘ Enter, compact headers, panels for looking.</td></tr>
+    <tr><td>GitHub (Primer)</td><td>Dialog in fixed sizes (small, medium, large), confirmation dialogs name the action, destructive in red; side sheets only for navigation.</td><td>Fixed widths, named buttons.</td></tr>
+    <tr><td>Apple (HIG)</td><td>Sheets slide up from the bottom with a grabber and can be pulled down; alerts are reserved for confirmations.</td><td>Bottom sheets on phones.</td></tr>
+    <tr><td>Google (Material 3)</td><td>Dialogs for short decisions, full-screen dialogs for long tasks on phones, side sheets for supplementary content.</td><td>Full-screen focus pages on phones.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

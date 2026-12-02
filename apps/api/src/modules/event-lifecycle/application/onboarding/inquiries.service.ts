@@ -1,7 +1,7 @@
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import type { OpsDocument, OpsEvent, OpsInquiry, OpsInquiryMerge, Prisma } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
-import { INQUIRY_EDIT_WINDOW_HOURS, prismCalendarDateKey, type ClientLanguage, type PrismClientPortalStatus, type SetClientLanguageInput, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
+import { INQUIRY_EDIT_WINDOW_HOURS, conformeDocumentSchema, prismCalendarDateKey, storedInquiryDeclineReason, type PrismClientPortalStatus, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
 import {
   ACCOUNT_PROVISIONING,
   type AccountInvitationActor,
@@ -21,7 +21,9 @@ import { NOTIFICATION_OUTBOX_WRITER, type NotificationOutboxWriter, writeNotific
 import { AUDIT_WRITER, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
 import { claimConformeReminderWindow } from './conforme-reminder-window';
 import { mapInquirySummary } from './inquiry.mappers';
-import { conformeReminderText, inquiryAcceptedText, inquiryDeclinedText, inquiryReceivedText } from '../../domain/client-message-templates';
+import { contractAmounts } from '../../domain/conforme-document.policy';
+import { CONFORME_REMINDER_TEXT, inquiryAcceptedText, inquiryDeclinedText, inquiryReceivedText } from '../../domain/client-message-templates';
+import { applyChecklistToNewEvent } from '../files/file-checklists';
 
 export type CreateInquiryInput = {
   clientName: string;
@@ -46,6 +48,7 @@ export type CreateInquiryInput = {
 export type UpdateInquiryStatusInput = {
   status: string;
   declineReason?: string;
+  declineReasonDetail?: string;
 };
 
 /** Queue recipient for PMCM triage notifications (duplicate and high-fit inquiries). */
@@ -83,25 +86,32 @@ function daysBetween(left: Date, right: Date) {
 }
 
 /**
- * The client's acceptance email names the next step for how their account invitation went: a new
- * account gets pointed at the separate setup email, an existing one is told to sign in.
+ * The client's acceptance email when no invitation went out: an existing account is told to sign in, and a client whose
+ * invitation could not be sent is told a link follows. An invited client hears of the acceptance in the invitation.
  */
-export function inquiryAcceptedMessage(eventName: string, invitation: PrismAccountInvitationOutcome['outcome'] | null, language: ClientLanguage = 'en') {
-  return inquiryAcceptedText(language, eventName, invitation);
+export function inquiryAcceptedMessage(eventName: string, invitation: Exclude<PrismAccountInvitationOutcome['outcome'], 'invited'> | null) {
+  return inquiryAcceptedText(eventName, invitation);
 }
 
 /**
  * The client's decline email. Only the date and scope reasons are explained; internal reasons such as budget are never
  * disclosed. The first sentence becomes the mail subject, so it names the event.
  */
-export function inquiryDeclinedMessage(eventName: string, declineReason?: string | null, language: ClientLanguage = 'en') {
-  return inquiryDeclinedText(language, eventName, declineReason);
+export function inquiryDeclinedMessage(eventName: string, declineReason?: string | null) {
+  return inquiryDeclinedText(eventName, declineReason);
 }
 
-/** FR-55: unknown stored values fall back to English, the default language. */
-function clientLanguageOf(inquiry: { preferredLanguage?: string | null }): ClientLanguage {
-  return inquiry.preferredLanguage === 'fil' ? 'fil' : 'en';
+/** PMCM's email about a new inquiry: who and what, then whether it looks like a strong lead or a repeat. */
+export function newInquiryNotice(inquiry: { clientName: string; companyName: string; eventName: string }, duplicateOfId: string | null, highFit: boolean) {
+  const from = inquiry.companyName.trim() ? `${inquiry.clientName} (${inquiry.companyName.trim()})` : inquiry.clientName;
+  return [
+    `New inquiry from ${from} for ${inquiry.eventName}.`,
+    ...(highFit ? ['It looks like a high fit for PMCM.'] : []),
+    ...(duplicateOfId ? [`It may repeat inquiry ${duplicateOfId}, so check that one before replying.`] : []),
+    'Review it in the PMCM inquiry log.',
+  ].join(' ');
 }
+
 
 /** FR-44: a client returning after this many days without an event counts as a dormant reactivation. */
 const DORMANT_CLIENT_DAYS = 365;
@@ -221,6 +231,7 @@ export class InquiriesService {
         if (current.status === 'declined' && input.status !== 'declined') {
           throw new BadRequestException('Declined inquiries are permanently flagged and cannot be reopened');
         }
+        if (input.status === 'accepted' && current.status !== 'accepted') await this.assertNotRepeatOfOpenInquiry(current);
         const now = new Date();
         data =
           input.status === 'accepted'
@@ -238,7 +249,7 @@ export class InquiriesService {
                 ? {
                     status: 'declined',
                     declinedAt: current.declinedAt ?? now,
-                    declineReason: input.declineReason ?? null,
+                    declineReason: storedInquiryDeclineReason(input),
                   }
                 : {
                     status: input.status,
@@ -282,18 +293,16 @@ export class InquiriesService {
       }),
       sideEffects: async (inquiry) => {
         if (input.status === 'accepted' && movedToAccepted) {
-          await Promise.all([
-          this.audit(undefined, verifiedActor.name, `Accepted inquiry for ${inquiry.clientName}; briefing and proposal opened`, {
+          // No Viber notice: an applicant has no account yet, so no linked Viber to send it to.
+          await this.audit(undefined, verifiedActor.name, `Accepted inquiry for ${inquiry.clientName}; briefing and proposal opened`, {
             actorRole: verifiedActor.role,
             actorEmail: verifiedActor.email,
             metadata: { actorId: verifiedActor.id },
-          }),
-            this.notify(undefined, inquiry.email, 'PMCM accepted your inquiry; your event briefing is open', 'viber'),
-          ]);
+          });
           // The client needs the account to answer the briefing and review the proposal, so the invitation goes out with the acceptance.
           const invitation = await this.sendClientPortalInvitationAfterCommit(inquiry.id, this.invitationActorFor(verifiedActor));
-          // Sent after the invitation so it can point the client at the right next step for that outcome.
-          await this.notify(undefined, inquiry.email, inquiryAcceptedMessage(inquiry.eventName, invitation, clientLanguageOf(inquiry)));
+          // An invited client learns of the acceptance from the invitation email, so this goes only to clients who got none.
+          if (invitation !== 'invited') await this.notify(undefined, inquiry.email, inquiryAcceptedMessage(inquiry.eventName, invitation));
         }
         if (input.status === 'pending') {
           await this.audit(undefined, verifiedActor.name, `Marked inquiry pending for ${inquiry.clientName}`, {
@@ -303,7 +312,8 @@ export class InquiriesService {
           });
         }
         if (input.status === 'declined') {
-          const reasonSuffix = input.declineReason ? `: ${input.declineReason}` : ' with no reason given';
+          const storedReason = storedInquiryDeclineReason(input);
+          const reasonSuffix = storedReason ? `: ${storedReason}` : ' with no reason given';
           await this.audit(undefined, verifiedActor.name, `Declined inquiry for ${inquiry.clientName}${reasonSuffix}`, {
             actorRole: verifiedActor.role,
             actorEmail: verifiedActor.email,
@@ -487,7 +497,8 @@ export class InquiriesService {
             affectedId: document.id,
             affectedLabel: document.fileName,
           }),
-          ...(input.storageObjectId ? [this.notify(event.id, event.clientName, 'Client portal unlocked')] : []),
+          // Addressed by role: the event's client email, the same notice the in-portal signing path sends.
+          ...(input.storageObjectId ? [this.notify(event.id, 'Client', 'Your event workspace is ready')] : []),
         ];
 
         await Promise.all(sideEffects);
@@ -502,13 +513,17 @@ export class InquiriesService {
     if (!stored || stored.eventId !== eventId || stored.usage !== 'signed_conforme' || stored.lifecycleState !== 'stored') {
       throw new BadRequestException('Conforme requires a confirmed stored W10 signed-conforme object');
     }
-    await this.activateAfterConforme(tx, inquiryId, signedAt);
-    // The scanned conforme is the signed record now; an in-app version still awaiting signatures would
-    // otherwise stay open on the client's conforme page and refuse every acknowledgment.
-    await tx.opsConformeExecution.updateMany({
-      where: { inquiryId, status: { in: ['awaiting_client', 'awaiting_pmcm'] } },
-      data: { status: 'superseded' },
-    });
+    // The scan is of the version PMCM prepared and printed: its amounts are what the client signed.
+    const prepared = await tx.opsConformeExecution.findFirst({ where: { inquiryId, status: 'awaiting_client' }, orderBy: { templateVersion: 'desc' } });
+    const document = prepared ? conformeDocumentSchema.parse(prepared.document) : null;
+    if (document?.kind !== 'quotation') {
+      throw new ConflictException('Prepare the conforme first, then upload the client\'s signed copy of it');
+    }
+    const { event } = await this.activateAfterConforme(tx, inquiryId, signedAt);
+    await tx.opsEvent.update({ where: { id: event.id }, data: contractAmounts(document) });
+    // The scanned conforme is the signed record now; the in-app version would otherwise stay open on the
+    // client's conforme page.
+    await tx.opsConformeExecution.update({ where: { id: prepared!.id }, data: { status: 'superseded' } });
   }
 
   /**
@@ -591,6 +606,7 @@ export class InquiriesService {
           { id: `ped_${randomUUID()}`, eventId: event.id, title: 'Photo and video turnover', status: 'pending' },
         ],
       });
+      await applyChecklistToNewEvent(tx, this.auditWriter, event);
     } else if (PORTAL_ACCESS_RANK[access] > (PORTAL_ACCESS_RANK[event.clientPortalStatus as PrismClientPortalStatus] ?? 0)) {
       event = await tx.opsEvent.update({
         where: { id: event.id },
@@ -693,17 +709,30 @@ export class InquiriesService {
               actorId: actor?.id ?? null,
             },
           }),
-          this.notify(undefined, inquiry.email, inquiryReceivedText(clientLanguageOf(inquiry), inquiry.eventName, editToken ? { hours: INQUIRY_EDIT_WINDOW_HOURS, link: `${this.portals.client}/inquiry/edit?token=${editToken}` } : undefined)),
-          ...(duplicate
-            ? [this.notifyPmcmTriage(inquiry.id, 'duplicate', `Possible duplicate inquiry from ${inquiry.clientName} for ${inquiry.eventName}; matches ${duplicate.id}`)]
-            : []),
-          ...(highFit
-            ? [this.notifyPmcmTriage(inquiry.id, 'high-fit', `High-fit inquiry from ${inquiry.clientName} (${inquiry.companyName}) for ${inquiry.eventName}`)]
-            : []),
+          this.notify(undefined, inquiry.email, inquiryReceivedText(inquiry.eventName, editToken ? { hours: INQUIRY_EDIT_WINDOW_HOURS, link: `${this.portals.client}/inquiry/edit?token=${editToken}` } : undefined)),
+          // PMCM hears of every new lead once, with any duplicate or high-fit flag in the same email; an inquiry PMCM logged itself needs no email.
+          ...(actor?.role === OpsUserRole.PmcmAdmin ? [] : [this.notifyPmcmNewInquiry(inquiry, duplicate?.id ?? null, highFit)]),
           this.notifyDormantReactivation(inquiry),
         ]);
       },
     });
+  }
+
+  /**
+   * UAT 3.6: event dates are first come, first served. A repeat inquiry (same client, a date within 14 days of an open
+   * one) stays logged, but it never becomes a second event while the first still holds the date. PMCM reviews the
+   * change with the client in a meeting from the first event's details, or merges the repeat into it.
+   */
+  private async assertNotRepeatOfOpenInquiry(inquiry: OpsInquiry) {
+    if (!inquiry.duplicateOfInquiryId) return;
+    const original = await this.prisma.opsInquiry.findUnique({
+      where: { id: inquiry.duplicateOfInquiryId },
+      select: { id: true, eventName: true, status: true, mergedIntoInquiryId: true },
+    });
+    if (!original || original.status === 'declined' || original.mergedIntoInquiryId === inquiry.id) return;
+    throw new ConflictException(
+      `This inquiry repeats ${original.eventName} (${original.id}), which holds the date first. Dates are first come, first served, so it cannot become a second event: review the change with the client in a meeting from that event's details, or merge this inquiry into it.`,
+    );
   }
 
   /** FR-44: PMCM edits the company name; the organization key follows and the change is logged with its reason. */
@@ -768,20 +797,6 @@ export class InquiriesService {
       return mapInquirySummary(await this.updateInquiryStatus(inquiryId, { status: 'accepted' }, actor));
     }
     return mapInquirySummary(saved);
-  }
-
-  /** FR-55: PMCM sets the language of this client's automated messages. */
-  async setClientLanguage(inquiryId: string, input: SetClientLanguageInput, actor: ResolvedEventOpsActor) {
-    const verifiedActor = this.requireVerifiedActor(actor);
-    if (verifiedActor.role !== OpsUserRole.PmcmAdmin && verifiedActor.role !== OpsUserRole.System) throw new ForbiddenException('Only PMCM can change the client language');
-    const existing = await this.prisma.opsInquiry.findUnique({ where: { id: inquiryId }, select: { id: true } });
-    if (!existing) throw new NotFoundException('Inquiry not found');
-    const inquiry = await this.prisma.opsInquiry.update({ where: { id: inquiryId }, data: { preferredLanguage: input.language } });
-    await this.audit(undefined, verifiedActor.name, `Set client message language to ${input.language}`, {
-      actorRole: verifiedActor.role, actorEmail: verifiedActor.email, actionType: AuditActionType.Update, category: AuditCategory.Events,
-      affectedType: 'inquiry', affectedId: inquiryId, affectedLabel: inquiry.eventName, metadata: { language: input.language, actorId: verifiedActor.id ?? null },
-    });
-    return mapInquirySummary(inquiry);
   }
 
   async listCompanyNameChanges(inquiryId: string): Promise<PrismCompanyNameChange[]> {
@@ -942,8 +957,8 @@ export class InquiriesService {
             expectedLastReminderAt,
             now,
             messages: [
-              { recipient: inquiry!.email, message: conformeReminderText(clientLanguageOf(inquiry!)), channel: 'email' },
-              { recipient: inquiry!.email, message: conformeReminderText(clientLanguageOf(inquiry!)), channel: 'viber' },
+              { recipient: inquiry!.email, message: CONFORME_REMINDER_TEXT, channel: 'email' },
+              { recipient: inquiry!.email, message: CONFORME_REMINDER_TEXT, channel: 'viber' },
             ],
           },
         ));
@@ -1012,20 +1027,20 @@ export class InquiriesService {
       this.notificationOutboxWriter,
       undefined,
       inquiry.email,
-      inquiryDeclinedMessage(inquiry.eventName, declineReason, clientLanguageOf(inquiry)),
+      inquiryDeclinedMessage(inquiry.eventName, declineReason),
       'email',
       { idempotencyKey: `inquiry-declined:${inquiry.id}` },
     );
   }
 
-  private notifyPmcmTriage(inquiryId: string, kind: 'duplicate' | 'high-fit', message: string) {
+  private notifyPmcmNewInquiry(inquiry: { id: string; clientName: string; companyName: string; eventName: string }, duplicateOfId: string | null, highFit: boolean) {
     return writeNotification(
       this.notificationOutboxWriter,
       undefined,
       PMCM_INQUIRY_NOTIFICATION_RECIPIENT,
-      message,
+      newInquiryNotice(inquiry, duplicateOfId, highFit),
       'email',
-      { idempotencyKey: `inquiry-triage:${inquiryId}:${kind}` },
+      { idempotencyKey: `inquiry-new:${inquiry.id}` },
     );
   }
 

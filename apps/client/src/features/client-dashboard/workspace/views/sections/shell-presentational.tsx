@@ -56,7 +56,7 @@ export function EventSummaryCard({
     <Card role="article" className={cn("gap-0 overflow-hidden py-0", className)}>
       <div className="bg-ink px-4 py-4 text-white">
         <div className="flex items-start justify-between gap-3">
-          <div className="rounded-md bg-white px-3 py-2 text-center text-ink">
+          <div className="border-t border-border pt-2 text-center text-ink">
             <p className="text-lg font-semibold leading-none">{dateParts.day}</p>
             <p className="mt-1 text-xs font-medium leading-none">{dateParts.month}</p>
           </div>

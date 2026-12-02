@@ -2,15 +2,15 @@
 
 import { useState, type ReactNode } from "react";
 import { portalHref } from "./portal-path";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle, Bell, ChevronRight, History, MonitorSmartphone, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { PrismOwnSession, PrismOwnSignIn, PrismPendingEmailChange } from "@prism/types";
 import { Button } from "./components/ui/button";
 import { LoadingState } from "./components/ui/loading-state";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "./components/ui/sheet";
-import { NameEditor, PasswordChanger, SignInList, type AccountChange } from "./account-security";
+import { DetailsPanel } from "./overlay";
+import { NameDialog, PasswordDialog, SignInList, type AccountChange } from "./account-security";
 import { SessionList, devicesValue } from "./account-sessions";
 import { TwoStepPanel, type AccountTwoStepActions } from "./account-two-step";
-import { EmailPanel, emailValue, type AccountEmailActions } from "./account-email";
+import { EmailDialog, emailValue, type AccountEmailActions } from "./account-email";
 import { formatPortalDate, formatPortalDateTime, manilaCalendarKey } from "./format-date";
 import { cn } from "./utils";
 
@@ -180,14 +180,14 @@ function HelpGroup({ contact, privacy, links }: { contact: AccountContact | null
   );
 }
 
-const PANEL_TITLES: Record<Panel, { title: string; description: string }> = {
-  name: { title: "Your name", description: "How PMCM and your events show you." },
-  email: { title: "Sign-in email", description: "The address you sign in with and where PMCM emails you." },
-  password: { title: "Change your password", description: "This signs you out everywhere, including here. You sign in again with the new one." },
-  "two-step": { title: "Two-step sign-in", description: "A code from your phone after your password, so a password alone is not enough to sign in as you." },
-  devices: { title: "Where you're signed in", description: "Sign out any device you no longer use or don't recognise. To sign out here, use Sign out in the menu." },
-  "sign-ins": { title: "Recent sign-ins", description: "Your last 10. Anything you don't recognise? Change your password." },
-  notifications: { title: "Notifications", description: "How PMCM reaches you." },
+/** The panels that show or manage something; the name, email and password open as Forms instead. */
+type DetailsPanelKind = Exclude<Panel, "name" | "email" | "password">;
+const PANEL_TITLES: Record<DetailsPanelKind, { title: string; description?: string; icon: LucideIcon }> = {
+  "two-step": { title: "Two-step sign-in", description: "A code from an authenticator app after your password.", icon: ShieldCheck },
+  devices: { title: "Where you're signed in", description: "Sign out devices you don't use or recognise.", icon: MonitorSmartphone },
+  "sign-ins": { title: "Recent sign-ins", description: "Your last 10. Don't recognise one? Change your password.", icon: History },
+  // The channel list carries its own heading and line.
+  notifications: { title: "Notifications", icon: Bell },
 };
 
 type PanelProps = {
@@ -202,44 +202,64 @@ type PanelProps = {
   onSaved: (note: string) => void;
 };
 
-/** What each panel holds; null when the portal did not pass what it needs. */
-const PANEL_BODIES: Record<Panel, (props: PanelProps) => ReactNode> = {
-  name: ({ identity, actions, onPanel, onSaved }) => identity && actions.saveName ? (
-    <NameEditor name={identity.name} save={actions.saveName} onDone={() => onPanel(null)} onSaved={() => onSaved("Name saved. The menu shows it after your next sign-in.")} />
-  ) : null,
-  email: ({ identity, actions, onPanel, onSaved }) => identity && actions.changeEmail ? (
-    <EmailPanel email={identity.email} pending={identity.pendingEmail ?? null} actions={actions.changeEmail} onDone={(note) => { onPanel(null); onSaved(note); }} />
-  ) : null,
-  password: ({ actions, onPanel }) => actions.changePassword ? <PasswordChanger change={actions.changePassword} onCancel={() => onPanel(null)} /> : null,
+/** What each details panel holds; null when the portal did not pass what it needs. */
+const PANEL_BODIES: Record<DetailsPanelKind, (props: PanelProps) => ReactNode> = {
   "two-step": ({ security, actions, onPanel, onSaved }) => security && actions.twoStep ? (
     <TwoStepPanel enabled={security.twoFactorEnabled} required={security.twoFactorRequired} actions={actions.twoStep}
       onDone={(note) => { onPanel(null); onSaved(note); }} />
   ) : null,
   devices: ({ sessions, actions }) => sessions ? <SessionList sessions={sessions} signOut={actions.signOutSession} signOutOthers={actions.signOutOtherSessions} /> : null,
-  "sign-ins": ({ signIns, actions, onPanel }) => signIns ? (
-    <div className="space-y-3">
-      <SignInList signIns={signIns} />
-      {actions.changePassword ? <Button type="button" variant="outline" size="sm" onClick={() => onPanel("password")}>Change password</Button> : null}
-    </div>
-  ) : null,
+  "sign-ins": ({ signIns }) => signIns ? <SignInList signIns={signIns} /> : null,
   notifications: ({ notifications }) => notifications,
 };
 
-/** The one task a row opens, in a side panel that fills the screen on phones. Panels can hand off to each other. */
-function AccountPanel(props: PanelProps) {
-  const { panel, onPanel } = props;
+const isDetailsPanel = (panel: Panel | null): panel is DetailsPanelKind => panel !== null && panel in PANEL_TITLES;
+
+/** Name, email and password: Forms, each offered only when the portal can save it. */
+function AccountForms({ panel, identity, actions, onPanel, onSaved }: PanelProps) {
+  const close = (open: boolean) => { if (!open) onPanel(null); };
   return (
-    <Sheet open={panel !== null} onOpenChange={(next) => { if (!next) onPanel(null); }}>
-      {panel ? (
-        <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
-          <SheetHeader className="border-b border-border pr-12">
-            <SheetTitle>{PANEL_TITLES[panel].title}</SheetTitle>
-            <SheetDescription>{PANEL_TITLES[panel].description}</SheetDescription>
-          </SheetHeader>
-          <div className="p-4">{PANEL_BODIES[panel](props)}</div>
-        </SheetContent>
+    <>
+      {identity && actions.saveName ? (
+        <NameDialog open={panel === "name"} onOpenChange={close} name={identity.name} save={actions.saveName} onSaved={() => onSaved("Name saved. The menu shows it after your next sign-in.")} />
       ) : null}
-    </Sheet>
+      {identity && actions.changeEmail ? (
+        <EmailDialog open={panel === "email"} onOpenChange={close} email={identity.email} pending={identity.pendingEmail ?? null} actions={actions.changeEmail} onDone={(note) => { onPanel(null); onSaved(note); }} />
+      ) : null}
+      {actions.changePassword ? <PasswordDialog open={panel === "password"} onOpenChange={close} change={actions.changePassword} /> : null}
+    </>
+  );
+}
+
+/** Two-step sign-in, devices, sign-ins and notifications: Details panels. Sign-ins hands off to changing the password. */
+function AccountDetails(props: PanelProps) {
+  const { panel, actions, onPanel } = props;
+  const details = isDetailsPanel(panel) ? panel : null;
+  const head = details ? PANEL_TITLES[details] : null;
+  return (
+    <DetailsPanel
+      open={details !== null}
+      onOpenChange={(open) => { if (!open) onPanel(null); }}
+      title={head?.title ?? ""}
+      icon={head?.icon}
+      description={head?.description}
+      footer={details === "sign-ins" && actions.changePassword ? <Button type="button" variant="outline" onClick={() => onPanel("password")}>Change password</Button> : undefined}
+    >
+      {details ? PANEL_BODIES[details](props) : null}
+    </DetailsPanel>
+  );
+}
+
+/**
+ * The one task a row opens. Name, email and password are Forms; two-step sign-in, devices, sign-ins and notifications
+ * are Details panels. Panels hand off to each other, and only one is open at a time.
+ */
+function AccountPanel(props: PanelProps) {
+  return (
+    <>
+      <AccountForms {...props} />
+      <AccountDetails {...props} />
+    </>
   );
 }
 
@@ -269,7 +289,7 @@ export function AccountScreen({ identity, loading, error, security, notification
   const [panel, setPanel] = useState<Panel | null>(null);
   const [note, setNote] = useState<string | null>(null);
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="w-full space-y-4">
       {loading ? <LoadingState label="Loading your account…" /> : null}
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       {identity ? (

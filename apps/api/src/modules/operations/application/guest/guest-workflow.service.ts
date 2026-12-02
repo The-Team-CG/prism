@@ -19,6 +19,7 @@ import type {
   PrismGuestCheckIn,
   PrismGuestCheckInReceipt,
   PrismGuestEventPass,
+  PrismGuestProgramme,
   PrismGuestFeedbackAvailability,
   PrismEvent,
   PrismGuestFeedback,
@@ -130,6 +131,15 @@ export class GuestWorkflowService implements GuestCommands {
     return { watermark: this.guestEventWatermark(event.updatedAt), feedbackAvailability: guestFeedbackAvailability(event.actualEndedAt) };
   }
 
+  /** The published programme for a guest pass: what is on and what follows, without staff roles. */
+  async getProgrammeByAccessCode(accessCode: string, now = new Date()): Promise<PrismGuestProgramme> {
+    const normalizedCode = this.normalizeGuestAccessCode(accessCode);
+    const events = await this.eventProjections.listGuestAccessCandidates(false);
+    const event = events.find((item) => this.guestAccessCode(item) === normalizedCode);
+    if (!event) throw new NotFoundException('Guest event code was not found');
+    return this.eventProjections.findGuestProgramme(event.id, now);
+  }
+
   countCheckInsForEvent(eventId: string) {
     return this.prisma.opsGuestCheckIn.count({ where: { eventId, status: 'checked_in' } });
   }
@@ -182,10 +192,6 @@ export class GuestWorkflowService implements GuestCommands {
       take: MAX_GUEST_FEEDBACK,
     });
     return feedback.map((item) => this.mapGuestFeedback(item));
-  }
-
-  countPendingFeedbackForEvent(eventId: string) {
-    return this.prisma.opsGuestFeedback.count({ where: { eventId, moderationStatus: 'pending_review' } });
   }
 
   listPendingFeedbackForEvent(eventId: string) {
@@ -697,8 +703,8 @@ export class GuestWorkflowService implements GuestCommands {
         affectedLabel: roster.guestName,
         metadata: { previousStatus: roster.verificationStatus, status: 'pending', flagged: true, actorId: actor.id },
       }, { prisma: tx, correlationId, actorId: actor.id });
-      // PMCM is alerted at once so an unauthorized walk-in is reviewed while the guest is still at the desk.
-      await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Walk-in flagged for verification at ${event.eventName}: ${roster.guestName}`, undefined, {
+      // PMCM sees it in the app at once (and on the event-day dashboard) so the walk-in is reviewed while the guest is at the desk.
+      await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Walk-in flagged for verification at ${event.eventName}: ${roster.guestName}`, 'in_app', {
         idempotencyKey: `walk-in-flag:${rosterEntryId}:${updated.verificationFlaggedAt?.toISOString()}`,
       }, { prisma: tx, correlationId, actorId: actor.id });
       return this.mapCoordinatorRegistrationEntry(updated);
@@ -901,6 +907,7 @@ export class GuestWorkflowService implements GuestCommands {
       watermark: this.guestEventWatermark(event.updatedAt),
       feedbackAvailability: guestFeedbackAvailability(event.actualEndedAt),
       ...guestArrivalDetails(event.confirmedArrival),
+      ...(event.gamesLobbySlug ? { gamesLobbySlug: event.gamesLobbySlug } : {}),
     };
   }
 

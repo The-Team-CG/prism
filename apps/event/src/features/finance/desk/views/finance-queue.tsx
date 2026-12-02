@@ -2,13 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle, ArrowDownToLine, BadgeCheck, BellRing, ChevronDown, ChevronRight, FilePen, Hourglass, Inbox, Scale, Search, Send, Truck, type LucideIcon,
-} from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, BadgeCheck, BellRing, ChevronDown, ChevronRight, FilePen, Hourglass, Inbox, Scale, Search, Send, Truck, type LucideIcon } from "lucide-react";
 import type { PrismFinanceDeskItem, PrismFinanceDeskItemKind } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@prism/ui/components/dialog";
+import { AmountHero, FormDialog } from "@prism/ui/overlay";
 import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
@@ -115,30 +113,29 @@ function VerifyDialog({ vm }: { vm: FinanceDeskViewModel }) {
   const many = verify.targets.length > 1;
   const total = verify.targets.reduce((sum, item) => sum + (item.amount ?? 0), 0);
   return (
-    <Dialog open={verify.targets.length > 0} onOpenChange={(open) => { if (!open) verify.close(); }}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{many ? `Verify ${verify.targets.length} payments` : "Verify this payment"}</DialogTitle>
-          <DialogDescription>Confirm {many ? "these transfers" : "the transfer"} reached PMCM&apos;s account. {many ? "Each client is" : "The client is"} told once it is verified. Apply the money to a milestone afterward to update the balance.</DialogDescription>
-        </DialogHeader>
-        <ul className="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border text-sm">
-          {verify.targets.map((item) => (
-            <li key={item.id} className="flex justify-between gap-3 px-3 py-2"><span className="min-w-0 truncate">{item.eventName ?? item.title}</span><span className="shrink-0 tabular-nums">{item.amount ? formatPeso(item.amount) : ""}</span></li>
-          ))}
-        </ul>
-        {many ? <p className="text-sm tabular-nums text-muted-foreground">Total {formatPeso(total)}</p> : null}
-        <Field>
-          <FieldLabel htmlFor="desk-verify-note">What you checked</FieldLabel>
-          <Textarea id="desk-verify-note" rows={2} maxLength={1000} value={verify.note} onChange={(event) => verify.setNote(event.target.value)} placeholder="Matched against the BPI statement for 14 Nov" />
-          <FieldDescription>{many ? "The same note is saved on every payment." : "Saved with the payment for the audit trail."}</FieldDescription>
-        </Field>
-        {verify.error ? <p role="alert" className="text-sm text-destructive">{verify.error}</p> : null}
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={verify.close}>Cancel</Button>
-          <Button type="button" disabled={verify.busy} onClick={() => void verify.submit()}>{verify.busy ? "Verifying…" : many ? `Verify ${verify.targets.length}` : "Verify"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog icon={BadgeCheck} iconTone="success"
+      open={verify.targets.length > 0}
+      onOpenChange={(open) => { if (!open) verify.close(); }}
+      title={many ? `Verify ${verify.targets.length} payments` : "Verify this payment"}
+      description={`Confirms ${many ? "the transfers" : "the transfer"} reached PMCM; ${many ? "each client is" : "the client is"} told.`}
+      submitLabel={many ? `Verify ${verify.targets.length}` : "Verify"}
+      busyLabel="Verifying…"
+      busy={verify.busy}
+      error={verify.error}
+      hero={total > 0 ? <AmountHero amount={formatPeso(total)} label={many ? `${verify.targets.length} payments` : verify.targets[0]?.eventName ?? undefined} /> : undefined}
+      onSubmit={(event) => { event.preventDefault(); void verify.submit(); }}
+    >
+      <ul className="divide-y divide-border text-sm">
+        {verify.targets.map((item) => (
+          <li key={item.id} className="flex justify-between gap-3 py-2"><span className="min-w-0 truncate">{item.eventName ?? item.title}</span><span className="shrink-0 tabular-nums">{item.amount ? formatPeso(item.amount) : ""}</span></li>
+        ))}
+      </ul>
+      <Field>
+        <FieldLabel htmlFor="desk-verify-note">What you checked</FieldLabel>
+        <Textarea id="desk-verify-note" rows={2} maxLength={1000} value={verify.note} onChange={(event) => verify.setNote(event.target.value)} placeholder="Matched against the BPI statement for 14 Nov" />
+        <FieldDescription>{many ? "The same note is saved on every payment." : "Saved with the payment for the audit trail."}</FieldDescription>
+      </Field>
+    </FormDialog>
   );
 }
 

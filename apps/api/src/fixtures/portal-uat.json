@@ -262,9 +262,10 @@
       "document_content",
       "document_sha256",
       "status",
-      "completed_at"
+      "completed_at",
+      "document"
     ],
-    "select": "'conf_uat_supplier_261121', 'inq_uat_supplier_261121', 'evt_uat_ops_261121', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now()",
+    "select": "'conf_uat_supplier_261121', 'inq_uat_supplier_261121', 'evt_uat_ops_261121', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now(), jsonb_build_object('kind', 'text', 'text', 'PRISM UAT conforme fixture v1')",
     "identity": [
       "inquiry_id",
       "event_id"
@@ -283,9 +284,10 @@
       "document_content",
       "document_sha256",
       "status",
-      "completed_at"
+      "completed_at",
+      "document"
     ],
-    "select": "'conf_uat_live_261024', 'inq_uat_live_261024', 'evt_uat_live_261024', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now()",
+    "select": "'conf_uat_live_261024', 'inq_uat_live_261024', 'evt_uat_live_261024', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now(), jsonb_build_object('kind', 'text', 'text', 'PRISM UAT conforme fixture v1')",
     "identity": [
       "inquiry_id",
       "event_id"
@@ -304,9 +306,10 @@
       "document_content",
       "document_sha256",
       "status",
-      "completed_at"
+      "completed_at",
+      "document"
     ],
-    "select": "'conf_uat_feedback_261020', 'inq_uat_feedback_261020', 'evt_uat_guest_261020', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now()",
+    "select": "'conf_uat_feedback_261020', 'inq_uat_feedback_261020', 'evt_uat_guest_261020', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now(), jsonb_build_object('kind', 'text', 'text', 'PRISM UAT conforme fixture v1')",
     "identity": [
       "inquiry_id",
       "event_id"
@@ -325,9 +328,10 @@
       "document_content",
       "document_sha256",
       "status",
-      "completed_at"
+      "completed_at",
+      "document"
     ],
-    "select": "'conf_uat_closure_261019', 'inq_uat_closure_261019', 'evt_uat_closure_261019', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now()",
+    "select": "'conf_uat_closure_261019', 'inq_uat_closure_261019', 'evt_uat_closure_261019', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now(), jsonb_build_object('kind', 'text', 'text', 'PRISM UAT conforme fixture v1')",
     "identity": [
       "inquiry_id",
       "event_id"
@@ -346,9 +350,10 @@
       "document_content",
       "document_sha256",
       "status",
-      "completed_at"
+      "completed_at",
+      "document"
     ],
-    "select": "'conf_uat_archived_260815', 'inq_uat_archived_260815', 'evt_uat_archived_260815', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now()",
+    "select": "'conf_uat_archived_260815', 'inq_uat_archived_260815', 'evt_uat_archived_260815', 1,\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d',\r\n       'completed', now(), jsonb_build_object('kind', 'text', 'text', 'PRISM UAT conforme fixture v1')",
     "identity": [
       "inquiry_id",
       "event_id"
@@ -570,10 +575,9 @@
       "category",
       "message",
       "due_date",
-      "access_token",
       "status"
     ],
-    "select": "'rq_uat_xperto_submit', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Submit an initial registration proposal for this UAT event.',\r\n       ($1::timestamptz + ('2026-11-01T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'open'",
+    "select": "'rq_uat_xperto_submit', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Submit an initial registration proposal for this UAT event.',\r\n       ($1::timestamptz + ('2026-11-01T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), 'open'",
     "identity": [
       "event_id",
       "supplier_id",
@@ -592,10 +596,9 @@
       "category",
       "message",
       "due_date",
-      "access_token",
       "status"
     ],
-    "select": "'rq_uat_xperto_revision', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Revise the seeded quote to test supplier resubmission and history.',\r\n       ($1::timestamptz + ('2026-11-02T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'open'",
+    "select": "'rq_uat_xperto_revision', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Revise the seeded quote to test supplier resubmission and history.',\r\n       ($1::timestamptz + ('2026-11-02T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), 'open'",
     "identity": [
       "event_id",
       "supplier_id",
@@ -614,10 +617,9 @@
       "category",
       "message",
       "due_date",
-      "access_token",
       "status"
     ],
-    "select": "'rq_uat_xperto_selected', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Selected UAT supplier booking awaiting supplier confirmation.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'selected'",
+    "select": "'rq_uat_xperto_selected', 'evt_uat_ops_261121', 'sup_xperto', 'supcat_digital_registration',\r\n       'XPERTO Registration', 'Registration & Kiosks', 'Selected UAT supplier booking awaiting supplier confirmation.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), 'selected'",
     "identity": [
       "event_id",
       "supplier_id",
@@ -636,12 +638,11 @@
       "category",
       "message",
       "due_date",
-      "access_token",
       "status",
       "assignment_status",
       "assignment_confirmed_at"
     ],
-    "select": "'rq_uat_bloom_confirmed', 'evt_uat_ops_261121', 'sup_bloom', 'supcat_production',\r\n       'Bloom Florals', 'Production', 'Confirmed UAT booking with schedule, creative task, and payable milestone.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''),\r\n       'selected', 'confirmed', now()",
+    "select": "'rq_uat_bloom_confirmed', 'evt_uat_ops_261121', 'sup_bloom', 'supcat_production',\r\n       'Bloom Florals', 'Production', 'Confirmed UAT booking with schedule, creative task, and payable milestone.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)),\r\n       'selected', 'confirmed', now()",
     "identity": [
       "event_id",
       "supplier_id",
@@ -660,12 +661,11 @@
       "category",
       "message",
       "due_date",
-      "access_token",
       "status",
       "assignment_status",
       "assignment_confirmed_at"
     ],
-    "select": "'rq_uat_bloom_closed', 'evt_uat_ops_261121', 'sup_bloom', 'supcat_production',\r\n       'Bloom Florals', 'Production', 'Closed UAT request for supplier read-only history checks.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''),\r\n       'closed', 'confirmed', now()",
+    "select": "'rq_uat_bloom_closed', 'evt_uat_ops_261121', 'sup_bloom', 'supcat_production',\r\n       'Bloom Florals', 'Production', 'Closed UAT request for supplier read-only history checks.',\r\n       ($1::timestamptz + ('2026-11-03T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)),\r\n       'closed', 'confirmed', now()",
     "identity": [
       "event_id",
       "supplier_id",
@@ -3872,9 +3872,10 @@
       "document_content",
       "document_sha256",
       "status",
-      "completed_at"
+      "completed_at",
+      "document"
     ],
-    "select": "'conf_uat_gala_261201', 'inq_uat_gala_261201', 'evt_uat_gala_261201', 1, 'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d', 'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d', 'completed', now()",
+    "select": "'conf_uat_gala_261201', 'inq_uat_gala_261201', 'evt_uat_gala_261201', 1, 'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d', 'PRISM UAT conforme fixture v1', 'aaeeff0337aff13c00b1b8f47ac816c38de306a98a6c1a637cff5507b148965d', 'completed', now(), jsonb_build_object('kind', 'text', 'text', 'PRISM UAT conforme fixture v1')",
     "identity": [
       "inquiry_id",
       "event_id"
@@ -3913,12 +3914,11 @@
       "category",
       "message",
       "due_date",
-      "access_token",
       "status",
       "assignment_status",
       "assignment_confirmed_at"
     ],
-    "select": "'rq_uat_xperto_gala', 'evt_uat_gala_261201', 'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Registration & Kiosks', 'Second UAT booking for XPERTO, confirmed and still to sign its contract.', ($1::timestamptz + ('2026-11-10T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), replace(gen_random_uuid()::text, '-', ''), 'selected', 'confirmed', now()",
+    "select": "'rq_uat_xperto_gala', 'evt_uat_gala_261201', 'sup_xperto', 'supcat_digital_registration', 'XPERTO Registration', 'Registration & Kiosks', 'Second UAT booking for XPERTO, confirmed and still to sign its contract.', ($1::timestamptz + ('2026-11-10T23:59:59.999+08:00'::timestamptz - '2026-10-24T00:00:00+08:00'::timestamptz)), 'selected', 'confirmed', now()",
     "identity": [
       "event_id",
       "supplier_id",

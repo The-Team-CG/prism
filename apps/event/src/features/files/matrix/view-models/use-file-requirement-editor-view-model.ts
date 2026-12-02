@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { PrismFileRequirementItem } from "@prism/types";
-import { createFileRequirement, updateFileRequirement } from "../use-cases/update-file-requirement";
+import { toast } from "@prism/ui/components/sonner";
+import { createFileRequirement, remindAboutFileRequest, removeFileRequest, updateFileRequirement } from "../use-cases/update-file-requirement";
 import type { FileRequirementDraft } from "../model/file-requirements-matrix-rules";
 
 export type FileRequirementEditTarget = { mode: "create" } | { mode: "edit"; item: PrismFileRequirementItem };
@@ -49,13 +50,50 @@ export function useFileRequirementEditorViewModel(eventId: string | undefined, o
     }
   }
 
+  /** Takes the request back; the files already sent stay in Library. */
+  async function remove(key: string) {
+    if (!eventId) return;
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await removeFileRequest(eventId, key);
+      setTarget(null);
+      toast.success("Request removed. Files already sent stay in Library.");
+      await onSaved();
+    } catch (error) {
+      setSaveError(describeSaveError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [reminding, setReminding] = useState<string | null>(null);
+
+  /** Reminds whoever has not sent the file; the API sends each of them at most one reminder a day. */
+  async function remind(key: string) {
+    if (!eventId || reminding) return;
+    setReminding(key);
+    try {
+      const result = await remindAboutFileRequest(eventId, key);
+      if (result.reminded.length) toast.success(`Reminded ${result.reminded.join(", ")}.`);
+      else toast.info("Everyone has sent this file.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The reminder could not be sent.");
+    } finally {
+      setReminding(null);
+    }
+  }
+
   return {
     target,
     busy,
     saveError,
+    reminding,
     startCreate,
     startEdit,
     cancel,
     save,
+    remove,
+    remind,
   };
 }

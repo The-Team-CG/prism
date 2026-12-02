@@ -50,3 +50,26 @@ export interface PrismStorageDownloadAuthorization {
   contentType: string;
   byteSize: number;
 }
+
+/**
+ * UAT 7.3: the file types a client may upload to an event, matching the API's `client_document` rule. Shown beside the
+ * upload button before a file is chosen, used as the picker's `accept`, and checked on drag and drop.
+ */
+export const CLIENT_DOCUMENT_UPLOAD_EXTENSIONS = ["pdf", "docx", "xlsx", "jpg", "jpeg", "png"] as const;
+export const CLIENT_DOCUMENT_UPLOAD_MAX_MB = 25;
+
+/** `.pdf,.docx,…` for an `<input type="file" accept>`. */
+export function uploadAcceptAttribute(extensions: readonly string[]): string {
+  return extensions.map((extension) => `.${extension}`).join(",");
+}
+
+/** `.pdf, .docx, .xlsx, .jpg, .jpeg, .png` for people to read. */
+export function uploadExtensionsLabel(extensions: readonly string[]): string {
+  return extensions.map((extension) => `.${extension}`).join(", ");
+}
+
+/** Whether a file name ends in one of the accepted extensions. */
+export function hasAcceptedUploadExtension(fileName: string, extensions: readonly string[]): boolean {
+  const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
+  return fileName.includes(".") && extensions.includes(extension);
+}

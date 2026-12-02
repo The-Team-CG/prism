@@ -1,34 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import type { PrismAddendum, PrismEventFreezeException } from "@prism/types";
+import type { ConformeApproverInput, PrismAddendum, PrismEventFreezeException } from "@prism/types";
+import { ConformeDocument } from "@prism/ui/conforme-document";
+import { SignAndSendDialog } from "@/features/conforme/approval/views/sign-and-send-dialog";
 import { addendumConformeAction } from "../register/model/change-register-rules";
+
+type SendAddendum = (addendumId: string, approver: ConformeApproverInput) => Promise<boolean>;
 
 export function PmcmAddendaStatus({
   addenda,
   exceptions = [],
   busy = false,
-  onRequestConforme,
-  onCountersign,
+  onSend,
   onWithdraw,
+  pdfUrl,
 }: {
   addenda: readonly PrismAddendum[];
   exceptions?: readonly PrismEventFreezeException[];
   busy?: boolean;
-  onRequestConforme?: (addendumId: string) => Promise<boolean>;
-  onCountersign?: (addendum: PrismAddendum) => Promise<boolean>;
+  onSend?: SendAddendum;
+  /** The addendum's PDF, once it has been sent. */
+  pdfUrl?: (addendumId: string) => string;
   onWithdraw?: (addendum: PrismAddendum, reason: string) => Promise<boolean>;
 }) {
   return (
     <section aria-labelledby="pmcm-addenda-status" className="space-y-4 rounded-lg border border-border bg-card p-5">
       <div>
         <h2 id="pmcm-addenda-status" className="text-lg font-semibold">Scope freeze and addenda</h2>
-        <p className="text-sm text-muted-foreground">An issued version can't be edited. Billing and quote amounts change only when the addendum is countersigned.</p>
+        <p className="text-sm text-muted-foreground">An issued version can't be edited. You sign it and send it to the client; billing and quote amounts change when the client signs.</p>
       </div>
       {addenda.length === 0 ? <p className="text-sm text-muted-foreground">No addenda issued.</p> : (
         <ul className="space-y-3">
           {addenda.map((addendum) => (
-            <AddendumRow key={addendum.id} addendum={addendum} busy={busy} onRequestConforme={onRequestConforme} onCountersign={onCountersign} onWithdraw={onWithdraw} />
+            <AddendumRow key={addendum.id} addendum={addendum} busy={busy} onSend={onSend} onWithdraw={onWithdraw} pdfUrl={pdfUrl} />
           ))}
         </ul>
       )}
@@ -40,14 +45,14 @@ export function PmcmAddendaStatus({
 function AddendumRow({
   addendum,
   busy,
-  onRequestConforme,
-  onCountersign,
+  onSend,
   onWithdraw,
+  pdfUrl,
 }: {
   addendum: PrismAddendum;
   busy: boolean;
-  onRequestConforme?: (addendumId: string) => Promise<boolean>;
-  onCountersign?: (addendum: PrismAddendum) => Promise<boolean>;
+  onSend?: SendAddendum;
+  pdfUrl?: (addendumId: string) => string;
   onWithdraw?: (addendum: PrismAddendum, reason: string) => Promise<boolean>;
 }) {
   return (
@@ -66,40 +71,44 @@ function AddendumRow({
       </div>
       <p className="text-xs font-medium">{addendumStateText(addendum)}</p>
       {addendum.status !== "withdrawn" ? <p className="text-xs text-muted-foreground">{addendumConformeStatusText(addendum)}</p> : null}
-      <ConformeAction addendum={addendum} busy={busy} onRequestConforme={onRequestConforme} onCountersign={onCountersign} />
+      {addendum.conforme ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs font-semibold text-primary">View the addendum</summary>
+          {pdfUrl ? <a href={pdfUrl(addendum.id)} className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">Download PDF</a> : null}
+          <ConformeDocument
+            className="mt-3"
+            document={addendum.conforme.document}
+            approver={addendum.conforme.signatures.find((signature) => signature.actorRole === "pmcm")}
+            client={addendum.conforme.signatures.find((signature) => signature.actorRole === "client")}
+          />
+        </details>
+      ) : null}
+      <ConformeAction addendum={addendum} busy={busy} onSend={onSend} />
       {addendum.status === "pending" && onWithdraw ? <WithdrawAddendumForm addendum={addendum} busy={busy} onWithdraw={onWithdraw} /> : null}
     </li>
   );
 }
 
-/** The one conforme step PMCM can take next: request it, or countersign once the client has acknowledged. */
-function ConformeAction({
-  addendum,
-  busy,
-  onRequestConforme,
-  onCountersign,
-}: {
-  addendum: PrismAddendum;
-  busy: boolean;
-  onRequestConforme?: (addendumId: string) => Promise<boolean>;
-  onCountersign?: (addendum: PrismAddendum) => Promise<boolean>;
-}) {
-  const action = addendumConformeAction(addendum);
-  if (action === "request" && onRequestConforme) {
-    return (
-      <button type="button" disabled={busy} onClick={() => void onRequestConforme(addendum.id)} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold disabled:opacity-50">
-        Request client conforme
+/** UAT CON-3: PMCM signs the addendum and sends it to the client, whose signature completes it. */
+function ConformeAction({ addendum, busy, onSend }: { addendum: PrismAddendum; busy: boolean; onSend?: SendAddendum }) {
+  const [open, setOpen] = useState(false);
+  if (addendumConformeAction(addendum) !== "send" || !onSend) return null;
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={() => setOpen(true)} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+        Sign and send to the client
       </button>
-    );
-  }
-  if (action === "countersign" && onCountersign) {
-    return (
-      <button type="button" disabled={busy} onClick={() => void onCountersign(addendum)} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-        Countersign addendum conforme
-      </button>
-    );
-  }
-  return null;
+      {open ? (
+        <SignAndSendDialog
+          title={`Sign addendum ${addendum.versionNumber}: ${addendum.title}`}
+          description="It goes to the client in the conforme's format, with your signature. Their signature completes it and applies its billing and quote changes."
+          busy={busy}
+          onSend={(approver) => onSend(addendum.id, approver)}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  );
 }
 
 function WithdrawAddendumForm({
@@ -142,12 +151,12 @@ function WithdrawAddendumForm({
 function addendumStateText(addendum: PrismAddendum): string {
   if (addendum.status === "effective") return "Effective. Billing and quote amounts reflect this change.";
   if (addendum.status === "withdrawn") return `Withdrawn${addendum.withdrawalReason ? `: ${addendum.withdrawalReason}` : ""}`;
-  return "Pending countersignature. Billing and quote amounts change when you countersign.";
+  return "Pending. Billing and quote amounts change when the client signs it.";
 }
 
 function addendumConformeStatusText(addendum: PrismAddendum): string {
-  if (!addendum.conforme) return "Conforme not requested";
-  if (addendum.conforme.status === "awaiting_client") return "Awaiting client acknowledgment";
-  if (addendum.conforme.status === "awaiting_pmcm") return "Client acknowledged. PMCM countersignature needed";
-  return "Executed by client and PMCM";
+  if (!addendum.conforme) return "Not sent to the client yet";
+  if (addendum.conforme.status === "awaiting_client") return "Signed by PMCM. Waiting for the client's signature";
+  if (addendum.conforme.status === "withdrawn") return "Withdrawn before the client signed";
+  return "Signed by PMCM and the client";
 }

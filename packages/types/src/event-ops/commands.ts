@@ -1,7 +1,8 @@
-import type { PrismAddendumConformeExecution } from "../conforme-signing.js";
+import type { PrismAddendumConformeExecution } from "../schemas/conforme-document.js";
 import type { AddendumPlannedImpacts } from "../schemas/session-w26-inputs.js";
 import type { PrismProjectLike } from "./core.js";
 import type { PrismProposalDecider } from "./read-models.js";
+import type { PrismProposalPackage } from "../proposal-document.js";
 
 type CreateFloorPlanDraftInput = {
   name: string;
@@ -69,7 +70,10 @@ export interface PrismIssuedProposalSummary {
   clientStatus: "pending" | "approved" | "revision_requested";
   /** Who can approve or send it back; only that person sees the decision buttons. */
   decider: PrismProposalDecider;
+  /** UAT 4.7: what each package includes, by category, with subtotals. Option A first, then Option B when offered. */
+  packages: PrismProposalPackage[];
 }
+
 
 export interface PrismEventProposalResponse {
   proposal: PrismIssuedProposalSummary | null;
@@ -90,17 +94,6 @@ export interface PrismPreviousCostEstimate {
   eventDate: string;
   totalAmount: number;
   lines: PrismEstimateLineSource[];
-}
-
-/** One message on the proposal thread, tied to the issued version it was written against. */
-export interface PrismProposalComment {
-  id: string;
-  eventId: string;
-  proposalVersionNumber: number;
-  authorName: string;
-  authorRole: "client" | "pmcm-admin";
-  body: string;
-  createdAt: string;
 }
 
 /** pending: issued, commercial effect not yet applied. effective: applied at countersignature. withdrawn: closed by PMCM, never applied. */

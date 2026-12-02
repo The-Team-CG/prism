@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Search, Star } from "lucide-react";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
@@ -8,6 +9,7 @@ import { supplierStandingLabel, type PmcmSupplierDirectoryQuery, type PrismPmcmS
 import { formatPortalDate } from "@prism/ui/format-date";
 import { cx } from "@/features/pmcm-kit";
 import { BNI_TITLE } from "./supplier-visuals";
+import { supplierProfileHref } from "../model/supplier-routes";
 
 type SupplierRow = PrismPmcmSupplierDirectoryPage["items"][number];
 type QueryChange = (patch: Partial<PmcmSupplierDirectoryQuery>) => void;
@@ -20,13 +22,10 @@ type SupplierDirectoryTableProps = {
   searchDraft: string;
   loading: boolean;
   error: string | null;
-  view: string;
-  selectedSupplierId?: string | null;
   /** Each supplier's soonest upcoming confirmed booking, once loaded. */
   nextBookings?: ReadonlyMap<string, PrismPmcmSupplierNextBooking>;
   onSearch: (value: string) => void;
   onQueryChange: QueryChange;
-  onSelectSupplier: (supplierId: string, trigger: HTMLButtonElement) => void;
   onRefresh: () => void;
   onRetry: () => void;
 };
@@ -72,7 +71,7 @@ export function SupplierDirectoryCards(props: SupplierDirectoryTableProps) {
         {items.length ? (
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((supplier) => (
-              <SupplierCard key={supplier.id} supplier={supplier} next={props.nextBookings?.get(supplier.id)} selected={props.selectedSupplierId === supplier.id} onSelect={props.onSelectSupplier} />
+              <SupplierCard key={supplier.id} supplier={supplier} next={props.nextBookings?.get(supplier.id)} />
             ))}
           </ul>
         ) : (
@@ -170,15 +169,15 @@ function DirectoryError({ message, onRetry }: { message: string; onRetry: () => 
   );
 }
 
-function SupplierCard({ supplier, next, selected, onSelect }: { supplier: SupplierRow; next?: PrismPmcmSupplierNextBooking; selected: boolean; onSelect: SupplierDirectoryTableProps["onSelectSupplier"] }) {
+function SupplierCard({ supplier, next }: { supplier: SupplierRow; next?: PrismPmcmSupplierNextBooking }) {
   const gaps = supplierGaps(supplier);
   return (
-    <li data-testid="supplier-card" className={cx("relative grid content-start gap-2 rounded-xl border bg-card p-4 transition-colors hover:bg-surface-raised has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring", selected ? "border-primary" : "border-border")}>
+    <li data-testid="supplier-card" className="relative grid content-start gap-2 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-surface-raised has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
       <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
-          <button type="button" onClick={(event) => onSelect(supplier.id, event.currentTarget)} className="block max-w-full truncate text-left text-base font-semibold text-foreground outline-none after:absolute after:inset-0">
+          <Link href={supplierProfileHref(supplier.id)} className="block max-w-full truncate text-base font-semibold text-foreground outline-none after:absolute after:inset-0">
             {supplier.name}
-          </button>
+          </Link>
           <p className="truncate text-sm text-muted-foreground">{[supplier.categoryName, supplierStandingLabel(supplier.tier, supplier.bniMember)].join(" · ")}</p>
         </div>
         {supplier.bniMember ? <Tooltip><TooltipTrigger asChild><span className="relative z-[1] shrink-0 rounded bg-info-soft px-1.5 py-0.5 text-xs font-medium text-info">BNI</span></TooltipTrigger><TooltipContent>{BNI_TITLE}</TooltipContent></Tooltip> : null}

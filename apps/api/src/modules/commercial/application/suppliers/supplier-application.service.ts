@@ -286,7 +286,7 @@ export class SupplierApplicationService {
     if (conflictingSupplier && conflictingSupplier.id !== supplierId) throw new BadRequestException('A supplier with this email already exists');
     const supplier = await tx.opsSupplier.findUnique({ where: { id: supplierId } });
     if (!supplier) {
-      await tx.opsSupplier.create({ data: { id: supplierId, categoryId: updated.categoryId, name: updated.companyName.trim(), contactName: updated.contactName.trim(), email: normalizedEmail, phone: updated.phone.trim(), tier: 'pending_first_event', bniMember: updated.bniMember, serviceInclusions: updated.serviceInclusions.trim(), performanceNotes: updated.additionalNotes.trim() } });
+      await tx.opsSupplier.create({ data: { id: supplierId, categoryId: updated.categoryId, name: updated.companyName.trim(), contactName: updated.contactName.trim(), email: normalizedEmail, phone: updated.phone.trim(), tier: 'pending_first_event', serviceInclusions: updated.serviceInclusions.trim(), performanceNotes: updated.additionalNotes.trim() } });
       await writeAudit(this.auditWriter, undefined, actor.name, `Converted supplier application into supplier: ${updated.companyName}`, {
         actorRole: actor.role, actorEmail: actor.email, actionType: 'create', category: 'suppliers',
         affectedType: 'supplier', affectedId: supplierId, affectedLabel: updated.companyName,

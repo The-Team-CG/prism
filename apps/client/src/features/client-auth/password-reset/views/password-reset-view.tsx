@@ -8,7 +8,7 @@ import { Button } from "@prism/ui/components/button";
 import { Field } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Label } from "@prism/ui/components/label";
-import { CLIENT_PORTAL_POINTS, CLIENT_PORTAL_STATEMENT } from "../../sign-in/model/client-portal-copy";
+import { CLIENT_PORTAL_STATEMENT } from "../../sign-in/model/client-portal-copy";
 import {
   PASSWORD_RESET_DONE_LABEL,
   passwordResetProgress,
@@ -47,7 +47,6 @@ export function ClientPasswordResetView() {
       portal="client"
       portalName="Client portal"
       statement={CLIENT_PORTAL_STATEMENT}
-      points={CLIENT_PORTAL_POINTS}
       homeHref="/"
       steps={vm.view === "loading" ? undefined : passwordResetProgress(vm.view)}
       title={TITLES[vm.view]}
@@ -116,7 +115,7 @@ function ResetForm({ vm, onSubmit }: { vm: PasswordResetVm; onSubmit: (event: Fo
             value={vm.email}
             onChange={(e) => vm.setEmail(e.target.value)}
             placeholder="name@company.com"
-            className={`h-12 rounded-lg bg-card text-base ${PRISM_AUTH_INPUT_CLASS_NAME}`}
+            className={`h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`}
           />
         </Field>
       )}

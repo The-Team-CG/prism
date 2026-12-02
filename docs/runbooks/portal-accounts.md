@@ -4,7 +4,7 @@ title: "P.R.I.S.M portal accounts"
 description: "Local fixture accounts, access paths, and role-boundary notes for Prism portal verification."
 tags: [runbook, accounts, demo, roles]
 status: canonical
-updated: "2026-11-18"
+updated: "2026-12-01"
 authority: operational
 audience: [developers, QA, agents]
 scope: "local seeded accounts and role-bound portal sign-in"
@@ -96,6 +96,15 @@ For repeatable account creation on an existing local or UAT database, use the
 listed below using passwords supplied privately in the selected environment
 file; it never resets existing credentials or 2FA. The guest code below belongs
 to the legacy sample event, not the new UAT scenarios.
+
+### Showcase accounts
+
+The [`showcase` profile](environments-and-fixtures.md#showcase) seeds 30 events for four real accounts:
+`antoneeeeetorres@gmail.com` (PMCM admin), `anthony.torres.cics@ust.edu.ph` (coordinator),
+`torres.antoneeeee@gmail.com` (supplier) and `t.anthony.playz@gmail.com` (client). Their passwords come from the
+private env file when the profile first creates them; an account that already exists keeps its own. Each accepts the
+privacy notice at first sign-in, and the PMCM account enrolls its authenticator then. The guest pass codes for the
+showcase events are listed in that section.
 
 ### Hosted account scope
 

@@ -47,6 +47,26 @@ describe('EndOfDayRecapService (UAT 7.5)', () => {
     await expect(repeat.service.queueRecap(afterSendTime)).resolves.toMatchObject({ status: 'skipped', reason: 'already_queued' });
   });
 
+  it('emails one admin the recap of today so far on demand, any time of day, without using up the 18:00 recap', async () => {
+    const morning = new Date('2026-11-27T02:30:00.000Z'); // 10:30 in Manila
+    const { service, findMany, write } = fixture([
+      { eventId: 'evt_gala', actor: 'Ana', action: 'Published floor plan', category: 'events', createdAt: new Date('2026-11-27T01:00:00.000Z') },
+    ]);
+
+    await expect(service.sendNow('myra@pmcm.test', morning)).resolves.toEqual({ status: 'queued', day: '2026-11-27', actions: 1, recipient: 'myra@pmcm.test' });
+
+    // Automated jobs are left out, so the recap shows what people did.
+    expect(findMany.mock.calls[0]![0]).toMatchObject({ where: { createdAt: { gte: new Date('2026-11-26T16:00:00.000Z'), lt: morning }, actorRole: { not: 'system' } } });
+    const notice = write.mock.calls[0]![0];
+    expect(notice).toMatchObject({ recipient: 'myra@pmcm.test', channel: 'email' });
+    expect(notice.idempotencyKey).not.toBe('end-of-day-recap:2026-11-27');
+    expect(notice.message.split('\n')[0]).toBe('Recap so far for 2026-11-27.');
+
+    const quiet = fixture([]);
+    await expect(quiet.service.sendNow('myra@pmcm.test', morning)).resolves.toEqual({ status: 'no_activity', day: '2026-11-27', actions: 0, recipient: '' });
+    expect(quiet.write).not.toHaveBeenCalled();
+  });
+
   it('uses the Philippine calendar day for the window', () => {
     expect(recapWindow('2026-11-27')).toEqual({ from: new Date('2026-11-26T16:00:00.000Z'), to: new Date('2026-11-27T10:00:00.000Z') });
   });

@@ -13,7 +13,7 @@ import {
 import { AUDIT_WRITER, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
 import { EventAccessPolicyService, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { DOCUMENT_VAULT, type DocumentVault, type ValidatedUploadMetadata } from '@prism/contexts/event-lifecycle';
-import type { SupplierReplacementReferral } from '@prism/types';
+import { SUPPLIER_AWAITING_CONFORME, supplierFacingAssignmentStatus, type SupplierReplacementReferral } from '@prism/types';
 import {
   type ChangeSupplierTierInput,
   type CreateSupplierCertificationInput,
@@ -210,6 +210,11 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
         if (request.status !== 'selected' || request.assignmentStatus !== 'pending_confirmation' || !request.supplierId) {
           throw new BadRequestException('Only a selected supplier assignment can be confirmed');
         }
+        // PMCM prices the proposal with selected quotes; the supplier is booked once the client signs the conforme.
+        const event = await this.prisma.opsEvent.findUnique({ where: { id: request.eventId }, select: { clientPortalStatus: true } });
+        if (supplierFacingAssignmentStatus(request, event?.clientPortalStatus) === SUPPLIER_AWAITING_CONFORME) {
+          throw new BadRequestException('You can confirm this booking once the client signs the conforme');
+        }
       },
       write: async (transactionContext) => {
         if (!request) throw new NotFoundException('Supplier quote request not found');
@@ -313,7 +318,7 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
             status: 'selected',
             assignmentStatus: expectedAssignmentStatus,
           },
-          data: { assignmentStatus: 'withdrawn', accessTokenRevokedAt: new Date() },
+          data: { assignmentStatus: 'withdrawn' },
         });
         if (changed.count !== 1) throw new BadRequestException('Supplier assignment changed before withdrawal');
         const sourceUpdatedAt = new Date();
@@ -381,6 +386,11 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     await writeNotification(this.notificationOutboxWriter, request.eventId, 'PMCM Admin',
       `${request.supplierName} withdrew from ${eventName} (${request.category})${source}. Reason: ${reason}. ${referralText}. PARE is drafting a replacement for your approval.`,
       'email', { idempotencyKey: `supplier-withdrawn:${request.id}:pmcm` }, transactionContext);
+    // UAT 7.8: the event's coordinators and the other booked suppliers are told too, so the day is re-planned around it.
+    await writeNotification(this.notificationOutboxWriter, request.eventId, 'Coordinator',
+      `${request.supplierName} (${request.category}) withdrew from ${eventName}. PMCM is arranging a replacement; watch the run sheet for changes.`,
+      'email', { idempotencyKey: `supplier-withdrawn:${request.id}:coordinators` }, transactionContext);
+    await this.notifyOtherBookedSuppliers(request, eventName, transactionContext);
     const supplierEmail = request.supplier?.email?.trim().toLowerCase();
     if (!supplierEmail?.includes('@')) return;
     const ask = referral
@@ -390,6 +400,27 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     await writeNotification(this.notificationOutboxWriter, request.eventId, supplierEmail,
       `${opening} ${ask}`,
       'email', { idempotencyKey: `supplier-withdrawn:${request.id}:supplier` }, transactionContext);
+  }
+
+  private async notifyOtherBookedSuppliers(
+    request: OpsSupplierQuoteRequest,
+    eventName: string,
+    transactionContext?: Parameters<NotificationOutboxWriter['write']>[1],
+  ) {
+    const db = transactionContext?.prisma ?? this.prisma;
+    const others = await db.opsSupplierQuoteRequest.findMany({
+      where: { eventId: request.eventId, id: { not: request.id }, status: 'selected', assignmentStatus: { in: ['pending_confirmation', 'confirmed'] } },
+      select: { id: true, supplier: { select: { email: true } } },
+      take: 100,
+    });
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one durable notice per other booked supplier on the event.
+    for (const other of others) {
+      const recipient = other.supplier?.email?.trim().toLowerCase();
+      if (!recipient?.includes('@')) continue;
+      await writeNotification(this.notificationOutboxWriter, request.eventId, recipient,
+        `PMCM update for ${eventName}: the ${request.category} supplier has withdrawn and PMCM is arranging a replacement. Your booking is unchanged.`,
+        'email', { idempotencyKey: `supplier-withdrawn:${request.id}:peer:${other.id}` }, transactionContext);
+    }
   }
 
   pareGetPendingApprovals(eventId?: string) {
@@ -803,6 +834,11 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
       resource,
       eventId,
     );
+  }
+
+  /** A request of the signed-in supplier; another supplier's request is refused and recorded. */
+  async requireOwnQuoteRequest(requestId: string, actor: ResolvedEventOpsActor) {
+    return this.requireSupplierQuoteRequestForActor(requestId, actor);
   }
 
   private async requireSupplierQuoteRequestForActor(requestId: string, actor: ResolvedEventOpsActor) {

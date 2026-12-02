@@ -77,7 +77,7 @@ export function CoordinatorAvailability({
                         <span aria-hidden title={cell.bookings.map((booking) => `${booking.event.eventName} · ${booking.assignment.role}`).join("\n")} className="block h-full" />
                       </RouteLink>
                     ) : (
-                      <span aria-hidden className="block h-6 rounded-md bg-muted" />
+                      <span aria-hidden className="border-t border-border pt-3 block h-6" />
                     )}
                   </td>
                 ))}

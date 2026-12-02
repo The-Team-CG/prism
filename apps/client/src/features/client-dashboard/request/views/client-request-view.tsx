@@ -94,7 +94,7 @@ export function ClientRequestView() {
               />
             </Field>
 
-            <div className="rounded-lg bg-muted p-4 text-sm">
+            <div className="border-t border-border pt-4 text-sm">
               <p className="font-semibold text-foreground">What happens next</p>
               <ol className="mt-2 space-y-1 text-muted-foreground">
                 <li>1. PMCM reviews fit and scope.</li>

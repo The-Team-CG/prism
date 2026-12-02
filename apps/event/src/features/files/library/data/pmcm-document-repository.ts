@@ -17,6 +17,17 @@ export const pmcmDocumentRepository = {
     }, { authToken: storedEventAccessToken() });
   },
 
+  /** UAT PRO-4: a file only the suppliers on a quote request get; the client never sees it. */
+  uploadForSuppliers(file: File, eventId: string, attemptId: string) {
+    return uploadStorageObject(file, {
+      eventId,
+      ownerRecordType: 'event',
+      ownerRecordId: eventId,
+      logicalTarget: `quote-request-file:${eventId}:${attemptId}`,
+      usage: 'quote_request_attachment',
+    }, { authToken: storedEventAccessToken() });
+  },
+
   setExpiry(objectId: string, expiresAt: string | null): Promise<PrismStoredObject> {
     return setStorageObjectExpiry(objectId, { expiresAt }, { authToken: storedEventAccessToken() });
   },

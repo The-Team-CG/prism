@@ -29,7 +29,7 @@ export function GuestEntryQr({ accessCode }: { accessCode: string | null | undef
   return (
     <section className="rounded-lg border border-border bg-card p-4 text-sm">
       <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
-        <div className="w-fit rounded-md border border-border bg-white p-3">
+        <div className="border-t border-border pt-3 w-fit">
           <QRCodeSVG value={link} size={144} aria-label="Guest entry QR code" />
         </div>
         <div className="grid min-w-0 content-start gap-2">

@@ -177,7 +177,7 @@ export class FloorPlanClientReviewService {
         affectedLabel: draft.name,
         metadata: { draftId, snapshotHash, objectId: input.objectId ?? null, anchorX: input.anchorX ?? null, anchorY: input.anchorY ?? null, nonBinding },
       }, { prisma: tx, correlationId: annotation.id, actorId: actor.id });
-      await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `${nonBinding ? 'Client added a non-binding floorplan note' : 'Client added a floorplan note'}: ${draft.name}`, undefined, { idempotencyKey: annotation.id, action: eventSectionAction(eventId, 'floorplans') }, { prisma: tx, correlationId: annotation.id, actorId: actor.id });
+      await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `${nonBinding ? 'Client added a non-binding floorplan note' : 'Client added a floorplan note'}: ${draft.name}`, 'in_app', { idempotencyKey: annotation.id, action: eventSectionAction(eventId, 'floorplans') }, { prisma: tx, correlationId: annotation.id, actorId: actor.id });
       return this.mapAnnotation(annotation);
     });
   }

@@ -110,3 +110,9 @@ apps/client/public/hdri/
 apps/client/public/audios/
 apps/client/public/material/
 apps/client/public/basis/
+
+
+.playwright-cli
+
+# Local screenshot and review output
+/output/

@@ -111,20 +111,24 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
   const replacedByObject = new Map(requirements.flatMap((requirement) => (requirement.versions ?? [])
     .filter((version) => version.objectId !== requirement.uploadedObjectId)
     .map((version) => [version.objectId, { requirement, version }] as const)));
+  // An issued record (a proposal, a statement) and its stored PDF are one file: the record's name, the PDF's download.
+  const recordByStoredName = new Map(documents.filter((document) => document.generatedFileName).map((document) => [document.generatedFileName!.toLowerCase(), document]));
   const stored = objects
     .filter((object) => object.lifecycleState !== "deleted")
     .map((object): ClientLibraryFile => {
       const requirement = requirementByObject.get(object.id);
       const replaced = requirement ? undefined : replacedByObject.get(object.id);
-      const kind = object.usage === "signed_conforme" ? "conforme" : "";
+      const record = recordByStoredName.get(object.originalFileName.toLowerCase());
+      const kind = object.usage === "signed_conforme" ? "conforme" : record?.type ?? "";
       const label = requirement?.label ?? replaced?.requirement.label ?? "";
       return {
         id: object.id,
-        name: object.originalFileName,
+        name: record?.fileName ?? object.originalFileName,
         kind: fileKind(object.originalFileName, object.contentType),
         contentType: object.contentType,
         size: object.declaredByteSize || null,
-        category: clientFileCategory(`${object.originalFileName} ${label} ${kind}`),
+        // What the file belongs to (a billing statement, a proposal) decides its shelf as well as its name: "SHW-019.pdf" is a statement.
+        category: clientFileCategory(`${object.originalFileName} ${label} ${kind} ${object.ownerRecordType.replaceAll("_", " ")}`),
         addedBy: uploaderLabel(object.uploaderActorRole),
         addedAt: object.storedAt ?? object.createdAt,
         ...storedFileStatus(object, requirement),
@@ -134,7 +138,7 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
         ...(replaced ? replacedFields(replaced) : {}),
       };
     });
-  const storedNames = new Set(stored.map((file) => file.name.toLowerCase()));
+  const storedNames = new Set([...stored.map((file) => file.name), ...objects.map((object) => object.originalFileName)].map((name) => name.toLowerCase()));
   const records = documents
     // An issued record whose PDF is already listed (by its own name or its stored file's) is that file, not a second one.
     .filter((document) => !storedNames.has(document.fileName.toLowerCase()) && !storedNames.has((document.generatedFileName ?? "").toLowerCase()))
@@ -204,4 +208,16 @@ export const CLIENT_ARCHIVE_WARNING_BYTES = 300 * 1024 * 1024;
 
 export function clientArchiveTotalBytes(entries: ReadonlyArray<{ size: number }>) {
   return entries.reduce((total, entry) => total + entry.size, 0);
+}
+
+/**
+ * What PMCM sent the client across their events (statements, conformes, photos), newest first, each with its event.
+ * Built per event so a stored PDF and the record it was issued as count once.
+ */
+export function clientFilesFromPmcm(objects: PrismStoredObject[], documents: PrismDocument[], eventNames: ReadonlyMap<string, string>): ClientLibraryFile[] {
+  const files = [...eventNames.keys()].flatMap((eventId) =>
+    buildClientFileLibrary(objects.filter((object) => object.eventId === eventId), documents.filter((document) => document.eventId === eventId), [])
+      .filter((file) => file.addedBy === "PMCM")
+      .map((file) => ({ ...file, eventId, eventName: eventNames.get(eventId) })));
+  return sortClientLibrary(files, { key: "date", direction: "desc" });
 }

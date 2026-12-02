@@ -26,7 +26,7 @@ export function PmcmClientFollowUps({ eventId }: { eventId: string }) {
           const draft = vm.drafts[item.trigger];
           const busy = vm.busy === item.trigger;
           return (
-            <li key={item.trigger} className="rounded-md border border-border p-4">
+            <li key={item.trigger} className="border-t border-border pt-4">
               <p className="font-semibold">{TITLES[item.trigger]}</p>
               <p className="text-sm text-muted-foreground">{item.detail}</p>
               {draft ? (

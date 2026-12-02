@@ -98,7 +98,7 @@ from this technical selection.
 
 | Use case | Ledger | What it does | Data it sends |
 | --- | --- | --- | --- |
-| `inquiry.triage` | FR-AI-01 | Advises PMCM on fit, risks and questions for an inquiry. Stored as an advisory record. | Inquiry shape and wording. No name, email, phone or company. |
+| `inquiry.triage` | FR-AI-01 | Advises PMCM on fit, risks and questions for an inquiry. Stored as an advisory record. Runs on its own for each new inquiry within about 10 seconds while the use case is live (`PRISM_DISABLE_INQUIRY_AUTO_TRIAGE_JOB=1` stops that); PMCM can also run it. | Inquiry shape and wording. No name, email, phone or company. |
 | `proposal.draft` | FR-AI-03 | Drafts the five catalog sections (Executive Summary, Event Concept, Service Package Summary, Investment Summary, Payment Schedule) plus title and highlights from the estimate being built. Payment amounts are computed on the server. Returned to the form, stored nowhere. | Event, budget, estimate lines and payment milestones. No client identity. |
 | `comms.draft` | FR-AI-09 | Drafts a conforme reminder. | A generic fixture only. |
 | `client-message.draft` | FR-AI-09 | Drafts a follow-up when a proposal waits 3 days, a balance is due within 48 hours, or an official floor plan waits 2 days for approval. PMCM edits and sends it; send re-checks that the trigger still applies. | Trigger facts only (event type, days, milestone label and amount). No client identity. |

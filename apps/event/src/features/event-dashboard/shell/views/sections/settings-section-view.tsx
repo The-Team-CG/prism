@@ -8,6 +8,7 @@ import { EventModulesControl } from "@/features/event-settings/modules/views/eve
 import { useResource } from "@prism/portal-query";
 import { ComplianceRulesSettings, complianceRuleCatalog } from "@/features/compliance/rules";
 import { PlanningTemplatesSettings } from "@/features/planning/templates";
+import { FileChecklistsSettings } from "@/features/files/checklists";
 import { CanvaConnectionCard } from "@/features/event-settings/canva/views/canva-connection-card";
 import { AccountAdminPanel } from "@/features/audit/trail/views/account-admin-panel";
 import { useAccountAdminViewModel } from "@/features/audit/trail/view-models/use-account-admin-view-model";
@@ -63,7 +64,7 @@ export function EventDashboardSettingsSectionView() {
       </div>
       <section id={`settings-panel-${tab}`} role="tabpanel" className="space-y-5">
         {tab === "rules" ? <EventRulesPanel rules={complianceRules} busy={Boolean(busy)} onCreateRule={createComplianceRule} onUpdateRule={updateComplianceRule} /> : null}
-        {tab === "templates" ? <PlanningTemplatesSettings /> : null}
+        {tab === "templates" ? <><PlanningTemplatesSettings /><FileChecklistsSettings /></> : null}
         {tab === "people" ? <AccountAdminPanel users={reference.users} viewerRole={session.role} vm={accounts} /> : null}
         {tab === "integrations" ? <CanvaConnectionCard /> : null}
         {tab === "event" && selectedEvent ? (

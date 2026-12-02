@@ -67,9 +67,11 @@ export async function billedEvent(label) {
 /** The seeded XPERTO supplier is selected and has confirmed its booking for the event. */
 export async function bookedSupplier(event) {
   const [request] = await api('POST', `/events/${event.eventId}/quote-requests`, { categoryId: supplierAccount.category, supplierIds: [supplierAccount.supplierId], deadline: offsetDate(20) });
-  const quote = await api('POST', `/quote-requests/${request.accessToken}/quote`, { amount: 60000, inclusions: ['Registration kiosks', 'On-site support'], paymentTerms: '50% down payment', notes: 'Browser acceptance quote' }, null);
-  await api('PATCH', `/events/${event.eventId}/supplier-quotes/${quote.id}/select`);
+  // Suppliers quote signed in to their portal; there is no quote link that works without signing in.
   const supplierToken = await tokenFor(supplierAccount.email, process.env.PRISM_SEED_PASSWORD_SUPPLIER);
+  const saved = await api('POST', `/supplier/quote-requests/${request.id}/quote`, { amount: 60000, inclusions: ['Registration kiosks', 'On-site support'], paymentTerms: '50% down payment', notes: 'Browser acceptance quote' }, supplierToken);
+  const quote = { id: saved.quoteId };
+  await api('PATCH', `/events/${event.eventId}/supplier-quotes/${quote.id}/select`);
   await api('PATCH', `/supplier/quote-requests/${request.id}/assignment/confirm`, undefined, supplierToken);
   return { request, quote, supplierToken };
 }

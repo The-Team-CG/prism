@@ -22,7 +22,7 @@ export class AddendumWithdrawalService {
   async withdraw(eventId: string, addendumId: string, input: WithdrawAddendumInput, actor: ResolvedEventOpsActor): Promise<PrismAddendum> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'addendum withdrawal', eventId);
     return this.prisma.$transaction(async (tx) => {
-      // QUERY_AUDIT_RAW_SQL: the addendum row lock serializes withdrawal with signing, countersignature, and conforme requests.
+      // QUERY_AUDIT_RAW_SQL: the addendum row lock serializes withdrawal with the client signature and conforme requests.
       await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.addenda WHERE id = ${addendumId} FOR UPDATE`;
       const addendum = await tx.opsAddendum.findFirst({
         where: { id: addendumId, eventId },
@@ -46,7 +46,7 @@ export class AddendumWithdrawalService {
 
       if (execution) {
         const voided = await tx.opsAddendumConformeExecution.updateMany({
-          where: { id: execution.id, status: { in: ['awaiting_client', 'awaiting_pmcm'] } },
+          where: { id: execution.id, status: 'awaiting_client' },
           data: { status: 'withdrawn' },
         });
         if (voided.count !== 1) throw new ConflictException('The addendum conforme changed before the withdrawal was recorded; reload and try again');
