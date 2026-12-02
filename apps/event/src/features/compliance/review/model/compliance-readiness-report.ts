@@ -20,16 +20,10 @@ export interface ComplianceReadinessReport {
 
 const LAYERS: PrismComplianceCheck["layer"][] = ["Must-Fix", "Should-Fix", "Advisory"];
 
-/** A check still needs work when it is open and the rule is not already satisfied or irrelevant to this event. */
 function isOutstanding(check: PrismComplianceCheck): boolean {
   return check.status === "open" && check.evaluationStatus !== "satisfied" && check.evaluationStatus !== "not_applicable";
 }
 
-/**
- * The go/no-go reading of the latest compliance run: any outstanding Must-Fix blocks readiness, outstanding
- * Should-Fix or Advisory checks and open high or critical risks leave it ready with follow-ups. Overridden checks
- * count as handled, since an override already needs a reason on record.
- */
 export function complianceReadinessReport(runs: PrismComplianceRun[], risks: PrismComplianceRisk[]): ComplianceReadinessReport {
   const latest = runs.find((run) => run.status === "completed") ?? runs[0];
   const openSeriousRisks = risks.filter((risk) => risk.status === "open" && (risk.severity === "high" || risk.severity === "critical")).length;

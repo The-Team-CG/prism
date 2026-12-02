@@ -37,11 +37,8 @@ export function EventDashboardShellView({ viewModel, children }: EventDashboardS
     );
   }
   if (session.role === "coordinator") {
-    // Coordinators work in their own portal at /coordinator; the session load sends them there.
     return <EventDashboardSessionSkeleton />;
   }
-  // Gate on the section this page renders, not the in-flight sidebar selection: the sidebar updates
-  // `section` before the router swaps pages, and the outgoing page's content still needs its data.
   const section = viewModel.routeState.section;
   if (!viewModel.reference && sectionNeedsPmcmReference(section)) {
     return <EventPmcmLoadingShell viewModel={{ ...viewModel, session }} />;

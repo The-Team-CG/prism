@@ -1,7 +1,6 @@
 export const ARCHIVE_COMPARISON_MAX_EVENTS = 4;
 export const ARCHIVE_COMPARISON_MIN_EVENTS = 2;
 
-/** Adds or removes an archived event from the comparison selection, capped at the comparison maximum. */
 export function toggleArchiveComparisonSelection(selected: string[], id: string): string[] {
   if (selected.includes(id)) return selected.filter((selectedId) => selectedId !== id);
   if (selected.length >= ARCHIVE_COMPARISON_MAX_EVENTS) return selected;

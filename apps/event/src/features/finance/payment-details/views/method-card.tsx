@@ -82,7 +82,6 @@ function MethodForm({ method, vm }: { method: PaymentMethod; vm: PaymentDetailsV
   );
 }
 
-/** One payment method: a row to read, switch, reorder, and a form that opens under it. */
 export function MethodCard({ method, index, count, vm }: { method: PaymentMethod; index: number; count: number; vm: PaymentDetailsViewModel }) {
   const open = vm.openId === method.id;
   return (

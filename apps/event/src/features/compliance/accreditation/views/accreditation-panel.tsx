@@ -9,7 +9,6 @@ import { accreditationRepository } from "../data/accreditation-repository";
 type Status = (typeof ACCREDITATION_STATUSES)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
-/** FR-70: accreditation documents for large corporate clients, each on its own SLA. Planning continues while they are pending. */
 export function AccreditationPanel({ eventId }: { eventId: string }) {
   const [items, setItems] = useState<PrismAccreditationRequirement[]>([]);
   const [name, setName] = useState("");

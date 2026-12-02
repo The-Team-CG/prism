@@ -8,15 +8,12 @@ import { inviteStaffAccount, type StaffInvitationDraft } from "../use-cases/invi
 
 type AccountFeedback = InvitationOutcomeFeedback & { userId: string };
 
-/** An account action that waits for the admin's confirmation before it runs. */
 export type PendingAccountAction = { kind: "unlock" | "reset-two-factor"; user: PrismUser };
 
-/** The confirmation's words; `danger` when the action takes something away (the person's authenticator). */
 export function pendingActionCopy({ kind, user }: PendingAccountAction) {
   if (kind === "unlock") {
     return { title: `Unlock ${user.name}'s account?`, description: "This clears the lock and the failed-attempt count.", confirmLabel: "Unlock account", danger: false };
   }
-  // PMCM admins must have two-step sign-in, so theirs is set up again; anyone else's turns off until they turn it back on.
   const description = user.role === "pmcm-admin"
     ? "Their open sessions end and they set up two-factor again at next sign-in."
     : "Their open sessions end and two-step sign-in turns off. They sign in with their password and can turn it back on from Account.";
@@ -56,7 +53,6 @@ export function useAccountAdminViewModel({ onAccountsChanged }: { onAccountsChan
   const requestResetTwoFactor = (user: PrismUser) => setPendingAction({ kind: "reset-two-factor", user });
   const cancelPendingAction = () => setPendingAction(null);
 
-  /** Runs the action the admin just confirmed, and closes the confirmation before it starts. */
   const confirmPendingAction = () => {
     const action = pendingAction;
     setPendingAction(null);

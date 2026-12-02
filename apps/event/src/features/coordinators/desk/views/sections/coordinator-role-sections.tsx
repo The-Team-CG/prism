@@ -45,7 +45,6 @@ export type CoordinatorAttendanceFormModel = {
 const ATTENDANCE_CHOICE_BUTTON =
   "h-11 rounded-md border border-border bg-background text-sm font-semibold transition hover:border-primary/40 hover:bg-secondary/40 disabled:cursor-not-allowed disabled:opacity-55 data-[active=true]:border-primary data-[active=true]:bg-primary-soft data-[active=true]:text-primary";
 
-/** The coordinator marks their own attendance: three choices while the window is open, the record once it closes. */
 export function CoordinatorAttendanceControl({ attendanceForm }: { attendanceForm: CoordinatorAttendanceFormModel }) {
   const choiceGroupRef = useRef<HTMLDivElement>(null);
   const recordedLabel = recordedAttendanceLabel(attendanceForm.status);
@@ -126,12 +125,10 @@ export type CoordinatorTaskFormModel = {
   assignToMe: boolean;
   setAssignToMe: (value: boolean) => void;
   roleOptions: CoordinatorRole[];
-  /** Set when this coordinator cannot log tasks at all, saying why; null otherwise. */
   blockedReason: string | null;
   routesAway: boolean;
   busy: boolean;
   error: string | null;
-  /** Resolves true once the task is logged. */
   submit: () => Promise<boolean>;
 };
 
@@ -150,11 +147,9 @@ export type CoordinatorIssueFormModel = {
   setAssignToMe: (value: boolean) => void;
   busy: boolean;
   error: string | null;
-  /** Resolves true once the issue is reported. The quick report passes its own fields instead of the form's. */
   submit: (quick?: { title: string; severity: string; affectedArea: string; description: string }) => Promise<boolean>;
 };
 
-/** The Log a task fields; the Form around them sends it. */
 export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorTaskFormModel }) {
   const copy = coordinatorTaskFormCopy(taskForm.busy, taskForm.routesAway);
   const fieldId = useId();
@@ -203,7 +198,6 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
   );
 }
 
-/** The full issue fields, behind "More details" in the quick report; the report's Form sends them. */
 export function CoordinatorIssueFormFields({ issueForm }: { issueForm: CoordinatorIssueFormModel }) {
   const fieldId = useId();
   return (
@@ -256,7 +250,6 @@ type CoordinatorRoleDataProps = {
   operatorActions: CoordinatorOperatorActionsModel;
 };
 
-/** Tasks & issues once the event's data is in, or why it is not. */
 export function CoordinatorRoleData({ roleViewLoading, roleViewError, roleView, taskForm, ...rest }: CoordinatorRoleDataProps) {
   if (roleViewLoading && !roleView) return <CoordinatorRoleLoading />;
   if (roleViewError) return <CoordinatorRoleError message={roleViewError} />;
@@ -281,7 +274,6 @@ export function CoordinatorRoleError({ message }: { message: string }) {
   );
 }
 
-/** Log a task, as a Form, opened from Tasks or from More. It closes once the task is saved. */
 export function CoordinatorTaskSheet({ taskForm, open, onOpenChange }: { taskForm: CoordinatorTaskFormModel; open: boolean; onOpenChange: (open: boolean) => void }) {
   const copy = coordinatorTaskFormCopy(taskForm.busy, taskForm.routesAway);
   return (
@@ -303,7 +295,6 @@ export function CoordinatorTaskSheet({ taskForm, open, onOpenChange }: { taskFor
   );
 }
 
-/** Venue, guests, services and notes. The budget stays with PMCM: coordinators do not see cost data. */
 export function CoordinatorBriefing({ roleView }: { roleView: PrismCoordinatorRoleView }) {
   const briefing = roleView.briefing;
   if (!briefing) return <p className="text-sm text-muted-foreground">PMCM has not shared the event briefing yet.</p>;

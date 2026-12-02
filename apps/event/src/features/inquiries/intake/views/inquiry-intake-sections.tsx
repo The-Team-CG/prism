@@ -323,7 +323,6 @@ export function InquiryDetailDrawer({
   onDecline: () => void;
   allInquiries: PrismInquiry[];
   onMerge: (primary: PrismInquiry, reason: string) => Promise<void>;
-  /** Where PMCM schedules the review meeting: the original inquiry's event, when it has one. */
   reviewMeetingHref?: (inquiryId: string) => string | null;
 }) {
   const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
@@ -361,7 +360,6 @@ export function InquiryDetailDrawer({
   );
 }
 
-/** Whether the client has come to PMCM before, from their other inquiries: a returning client is a different decision. */
 function ReturningClientLine({ inquiry, allInquiries }: { inquiry: PrismInquiry; allInquiries: PrismInquiry[] }) {
   const history = clientInquiryHistory(inquiry, allInquiries);
   if (!history) return null;
@@ -393,7 +391,6 @@ function InquiryDetailFlags({ inquiry }: { inquiry: PrismInquiry }) {
 }
 
 function InquiryDetailFields({ inquiry }: { inquiry: PrismInquiry }) {
-  // Shown only once PMCM has actually changed the status; an untouched inquiry has no update to report.
   const statusUpdatedAt = inquiry.acceptedAt || inquiry.pendingAt || inquiry.declinedAt;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -424,7 +421,6 @@ function InquiryHistorySection({
   const candidates = inquiryMergeCandidates(inquiry, allInquiries);
   const mergeAllowed = canMergeInquiry(inquiry);
   return (
-    // One surface; its groups are separated by dividers, not boxed again (no box inside a box).
     <section className="divide-y divide-border rounded-lg border border-border bg-background px-4">
       <CompanyNameEditor inquiryId={inquiry.id} companyName={inquiry.companyName ?? ""} />
       <BiddingPathEditor inquiry={inquiry} />
@@ -521,7 +517,6 @@ function InquiryExtraDetails({ inquiry }: { inquiry: PrismInquiry }) {
   );
 }
 
-/** UAT 3.6: a repeat inquiry stays logged, but the first inquiry keeps the date; PMCM reviews it in a meeting. */
 function RepeatInquiryNotice({ original, meetingHref }: { original: PrismInquiry; meetingHref: string | null }) {
   return (
     <section aria-label="Repeat inquiry" className="border-l-2 border-attention pl-3 text-sm">
@@ -582,10 +577,6 @@ function InquiryDetailActions({
   );
 }
 
-/**
- * Confirms a permanent decline. The reason is optional: an empty choice sends the decline with no reason.
- * Nothing is sent until the PMCM user confirms.
- */
 export function InquiryDeclineDialog({
   clientName,
   clientEmail,
@@ -659,7 +650,6 @@ export function InquiryDeclineDialog({
   );
 }
 
-/** Radix Select cannot take an empty-string item value, so "no reason" uses this sentinel. */
 const NO_DECLINE_REASON = "__no_decline_reason__";
 
 function RequiredMark() {
@@ -712,7 +702,6 @@ export function InquiryLogOnBehalfForm({
   );
 }
 
-/** A visible label tied to its control by id, with a required marker the screen reader skips. */
 function LogField({
   id,
   label: fieldLabel,

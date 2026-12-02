@@ -13,7 +13,6 @@ export type VenueSurveyForm = typeof emptyVenueSurvey;
 
 const whole = (value: string) => Math.max(0, Math.round(Number(value) || 0));
 
-/** FR-81: saves what PMCM measured on the ocular visit to the venue library, so the venue's fixtures pre-load on the next plan. */
 export function useVenueSurvey() {
   const [form, setForm] = useState(emptyVenueSurvey);
   const [busy, setBusy] = useState(false);
@@ -33,7 +32,6 @@ export function useVenueSurvey() {
         widthM, lengthM, pillars: whole(form.pillars), emergencyExits: whole(form.emergencyExits), doors: whole(form.doors),
         stageWall: form.stageWall, loadingBayWall: form.loadingBayWall || null,
       };
-      // The measured room and its fixed features become the venue's Pascal scene, which every draft from it copies.
       const scene = venueSurveyScene(survey, form.venue.trim());
       const fixedFeatures = Object.values(scene.nodes).filter((node) => node.type === "prism-fixture" || node.type === "column").length;
       await addTemplate({

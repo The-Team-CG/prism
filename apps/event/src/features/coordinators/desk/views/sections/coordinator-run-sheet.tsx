@@ -19,7 +19,6 @@ const FILTERS: Array<{ id: RunSheetFilter; label: string }> = [
   { id: "suppliers", label: "Suppliers" },
 ];
 
-/** Guests in one line: how many are expected, the roster checks, and whether walk-ins are open. */
 function guestLine(guests: PrismRunSheetGuestOperations | null): string | null {
   if (!guests) return null;
   const platform = guests.registrationPlatform;
@@ -58,7 +57,6 @@ function formatLeft(left: number): string {
   return left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`;
 }
 
-/** The line's title, marked Yours, Late or Not started, with the time left on the running one. */
 function LineTitle({ line, now }: { line: RunSheetLine; now: Date }) {
   const left = line.state === "current" ? minutesLeft(line.endAt, now) : null;
   return (
@@ -103,7 +101,6 @@ function NowLine({ now }: { now: Date }) {
 type RunSheetVm = ReturnType<typeof useRunSheetViewModel>;
 type LoadedRunSheet = NonNullable<RunSheetVm["runSheet"]>;
 
-/** "Day 1 · 12 Dec · 120 of 300 guests in" above the timeline. */
 function runSheetFacts(runSheet: LoadedRunSheet | null): string | null {
   if (!runSheet) return null;
   return [[runSheet.day.label, formatPortalDate(runSheet.day.dayDate)].filter(Boolean).join(" · "), guestLine(runSheet.guestOperations)].filter(Boolean).join(" · ");
@@ -113,7 +110,6 @@ function dayLabel(day: LoadedRunSheet["days"][number]): string {
   return day.label ? `${day.label} · ${formatPortalDate(day.dayDate)}` : formatPortalDate(day.dayDate);
 }
 
-/** Pick the day when the run sheet covers more than one. */
 function DaySelect({ vm, runSheet }: { vm: RunSheetVm; runSheet: LoadedRunSheet | null }) {
   if (!runSheet || runSheet.days.length <= 1) return null;
   return (
@@ -139,7 +135,6 @@ function FilterButtons({ filters, filter, onPick }: { filters: typeof FILTERS; f
   );
 }
 
-/** The lines in order, with the now line where it falls (or after the last). */
 function Timeline({ shown, nowIndex, now }: { shown: RunSheetLine[]; nowIndex: number; now: Date }) {
   return (
     <ol aria-label="Run sheet">
@@ -152,11 +147,6 @@ function Timeline({ shown, nowIndex, now }: { shown: RunSheetLine[]; nowIndex: n
   );
 }
 
-/**
- * The coordinator's live run sheet: one timeline with a "now" line and the running segment highlighted, suppliers
- * moving together on one line, and the coordinator's own items marked. Filters narrow it to mine, the programme, or
- * suppliers.
- */
 export function CoordinatorRunSheet({ roleView }: { roleView: PrismCoordinatorRoleView }) {
   const vm = useRunSheetViewModel(roleView.event.id);
   const [filter, setFilter] = useState<RunSheetFilter>("all");

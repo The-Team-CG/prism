@@ -19,7 +19,6 @@ import {
   SupplierTierColumns,
 } from "./quote-planner-sections";
 
-/** Radix Select cannot hold an empty-string item, so "none" stands for an unset choice. */
 const NONE = "none";
 
 export function SupplierQuotePlanner({
@@ -38,7 +37,6 @@ export function SupplierQuotePlanner({
   focusCategoryId,
 }: {
   eventId: string;
-  /** The service chosen above the planner: the planner switches to its category when it changes. */
   focusCategoryId?: string;
   categories: PrismSupplierCategory[];
   suppliers: PrismSupplier[];
@@ -46,11 +44,9 @@ export function SupplierQuotePlanner({
   quotes: SupplierQuoteRow[];
   onRequestQuotes: SupplierRequestHandler;
   onSelectQuote: SupplierQuoteSelectHandler;
-  /** Records a quote a supplier sent outside its link; resolves false when it was not saved. */
   onLogQuote: (input: AddSupplierQuoteInput) => Promise<boolean>;
   onCompareRound: (roundId: string) => Promise<PrismSupplierQuoteRoundComparison>;
   onSetAvailability: (supplierId: string, input: SupplierAvailabilityInput) => Promise<unknown>;
-  /** Asks a supplier for a revised quote; resolves false when it was not sent. */
   onAskRevision: (quoteId: string, input: AskQuoteRevisionInput) => Promise<boolean>;
   busy: boolean;
 }) {
@@ -180,7 +176,6 @@ export function SupplierQuotePlanner({
       />
       <AwaitingQuotes requests={categoryRequests} quotes={quotes} busy={busy} onLogQuote={onLogQuote} />
       <QuoteRoundButtons roundIds={roundIds} roundNumbers={roundNumbers} comparisonBusy={comparisonBusy} comparison={comparison} comparisonError={comparisonError} onCompare={compareRound} />
-      {/* The comparison appears once quotes are in; until then the suppliers who could quote are the useful list. */}
       {categoryQuotes.length || comparison ? (
         <QuoteComparisonSection
           eventId={eventId}

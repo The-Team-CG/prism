@@ -29,12 +29,10 @@ type Props = {
 type HostTab = "setup" | "live" | "results";
 type HostViewModel = ReturnType<typeof useEventGamesHostViewModel>;
 
-/** Shown to coordinators once the event closes: PMCM keeps the game results. */
 export const COORDINATOR_GAMES_CLOSED_COPY = "Games closed with the event. PMCM keeps the results.";
 
 export function EventGamesHostView({ eventId, role, eventStatus, archived, actualEndedAt }: Props) {
   const vm = useEventGamesHostViewModel({ eventId, role, eventStatus, archived, actualEndedAt });
-  // Local state, not the URL: the parent workspace tabs already own `?part=`.
   const [tab, setTab] = useState<HostTab>(vm.canManage ? "setup" : "results");
 
   if (!eventId) {
@@ -57,7 +55,6 @@ export function EventGamesHostView({ eventId, role, eventStatus, archived, actua
     );
   }
 
-  // A coordinator after the event closes: no workspace is loaded and PMCM keeps the results.
   const coordinatorClosed = !vm.canManage && !vm.canReviewResponses;
   const closedCopy = coordinatorClosed
     ? COORDINATOR_GAMES_CLOSED_COPY

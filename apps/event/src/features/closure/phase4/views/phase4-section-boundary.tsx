@@ -5,10 +5,6 @@ import { Component, type ReactNode } from "react";
 type Phase4SectionBoundaryProps = { title: string; children: ReactNode };
 type Phase4SectionBoundaryState = { failed: boolean };
 
-/**
- * Keeps one failing closure section from replacing the whole event workspace.
- * The failed block keeps its frame, says what failed, and offers a Retry.
- */
 export class Phase4SectionBoundary extends Component<Phase4SectionBoundaryProps, Phase4SectionBoundaryState> {
   state: Phase4SectionBoundaryState = { failed: false };
 

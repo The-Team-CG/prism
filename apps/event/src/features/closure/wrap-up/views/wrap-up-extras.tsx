@@ -5,7 +5,6 @@ import type { PrismWrapUpBillingDraftItem, PrismWrapUpSupplierEgressSummary } fr
 
 const MAX_ITEMS = 20;
 
-/** Who has reported leaving, read live from the suppliers' own event-day status. */
 export function SupplierEgressSummary({ summary }: { summary?: PrismWrapUpSupplierEgressSummary }) {
   if (!summary) return null;
   if (summary.confirmedSuppliers === 0) return <p className="mt-2 text-xs text-muted-foreground">No confirmed suppliers on this event.</p>;
@@ -19,7 +18,6 @@ export function SupplierEgressSummary({ summary }: { summary?: PrismWrapUpSuppli
   );
 }
 
-/** Additional billing items spotted at wrap-up, kept as a draft for PMCM to bill from the billing panel. */
 export function BillingDraftItems({ items, onChange }: { items: PrismWrapUpBillingDraftItem[]; onChange: (items: PrismWrapUpBillingDraftItem[]) => void }) {
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");

@@ -4,7 +4,6 @@ import { formatPortalDate } from "@prism/ui/format-date";
 import type { DetailTab } from "./event-dashboard-routing";
 import type { EventClientRecord } from "./event-dashboard-selectors";
 
-/** Every event workspace tab the palette can open directly, in the order the event tab strip shows them. */
 export const PALETTE_EVENT_TABS: ReadonlyArray<{ tab: DetailTab; label: string }> = [
   { tab: "overview", label: "Overview" },
   { tab: "briefing", label: "Briefing" },
@@ -28,7 +27,6 @@ export type PmcmCommandTargets = {
   openInquiry: (inquiry: PrismInquiry) => void;
 };
 
-/** The intake log filtered to one inquiry's client, with every status shown so the record is never hidden by default. */
 export function inquiryLogHref(inquiry: Pick<PrismInquiry, "clientName">): string {
   const params = new URLSearchParams({ q: inquiry.clientName, inquiryStatus: "all" });
   return `/dashboard/inquiries?${params.toString()}`;
@@ -54,11 +52,6 @@ function eventSectionActions(events: PrismEvent[], targets: PmcmCommandTargets):
   );
 }
 
-/**
- * Ctrl K records for PMCM: events, clients, inquiries and each event's workspace sections. Built only from the
- * reference data the shell already holds. Every group stays hidden until the person types, so an empty palette
- * still shows just the pages.
- */
 export function buildPmcmCommandGroups(
   { events, clients, inquiries }: { events: PrismEvent[]; clients: EventClientRecord[]; inquiries: PrismInquiry[] },
   targets: PmcmCommandTargets,

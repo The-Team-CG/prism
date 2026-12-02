@@ -10,7 +10,6 @@ import { money } from "@/features/pmcm-kit";
 import { paymentAllocationTargets } from "../data/receipts-repository";
 import type { ReceiptMethod } from "../use-cases/receipt-commands";
 
-/** Radix selects cannot hold an empty value, so "nothing chosen" is this stand-in. */
 export const NONE = "__none__";
 
 export const INPUT_CLASS = "mt-1.5 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal";
@@ -43,7 +42,6 @@ function SelectField({ label, hint, value, onChange, children }: { label: string
 
 const METHOD_ICON = { "Bank Transfer": Landmark, GCash: Smartphone, Cheque: ReceiptText } as const;
 
-/** How money moved, as three cards to tap; spans the whole row of a two-column form. */
 export function MethodField({ label, value, onChange }: { label: string; value: ReceiptMethod; onChange: (value: ReceiptMethod) => void }) {
   return (
     <div className="grid gap-1.5 text-sm font-semibold text-foreground sm:col-span-2">
@@ -67,7 +65,6 @@ export function EventField({ label, hint, value, events, onChange }: { label: st
   );
 }
 
-/** The milestones of the chosen event that are still owed. Without an event there is nothing to choose from. */
 export function MilestoneField({
   label,
   eventId,

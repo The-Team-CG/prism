@@ -29,23 +29,17 @@ export function useProposalIssuerViewModel(eventId: string) {
   const [revisionNote, setRevisionNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
-  // What the form held before the last AI draft, so one click restores typed text.
   const [beforeDraft, setBeforeDraft] = useState<{ title: string; summary: string; revisionNote: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Option B's saved estimate; its lines are kept only to preview it.
   const [optionB, setOptionB] = useState<{ id: string; total: number; lines: EstimateLineDraft[] } | null>(null);
-  // UAT 4.6: the issued version this draft started from, so a revision edits it instead of rebuilding it.
   const [startedFrom, setStartedFrom] = useState<number | null>(null);
   const [packageOverrideReason, setPackageOverrideReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  // Kept between attempts so a failed issue retries against the estimate it already created.
   const createdEstimateId = useRef<string | null>(null);
-  // One key per drafted proposal: a retry after a failed attempt replays the same issue request instead of creating another version.
   const issueKey = useRef<string | null>(null);
   const currentEventId = useRef(eventId);
   currentEventId.current = eventId;
 
-  /** Fills the form with the latest issued version, ready to edit into the next one. */
   const startFrom = useCallback((source: PrismProposalDraftSource | null) => {
     setStartedFrom(source?.versionNumber ?? null);
     setBudgetAmount(source ? String(source.budgetAmount) : "");
@@ -103,7 +97,6 @@ export function useProposalIssuerViewModel(eventId: string) {
     proposalIssuerRepository.previousEstimates(eventId).then((result) => { if (current) setPreviousEstimates(result); }, () => { if (current) setPreviousEstimates([]); });
     return () => { current = false; };
   }, [eventId]);
-  /** FR-19: consolidate the selected supplier quotes into the estimate lines. */
   async function addSelectedQuotes() {
     setError(null);
     try {
@@ -121,7 +114,6 @@ export function useProposalIssuerViewModel(eventId: string) {
   const applyPreviousEstimate = (estimate: PrismPreviousCostEstimate) => editEstimate(setLines)(appendEstimateLines(lines, estimate.lines, () => newLine().key));
   const removeLine = (key: string) => editEstimate(setLines)(lines.length > 1 ? lines.filter((line) => line.key !== key) : lines);
 
-  /** Fills the title, summary and change note from the estimate. Nothing is issued; PMCM edits first. */
   async function draftWording() {
     if (drafting || busy) return;
     const requestedEventId = eventId;
@@ -153,7 +145,6 @@ export function useProposalIssuerViewModel(eventId: string) {
     setNotice("Your earlier wording is back.");
   }
 
-  /** FR-62: saves the lines on screen as Option B, then clears them so PMCM builds Option A. */
   async function saveAsOptionB() {
     if (busy) return;
     setBusy(true);
@@ -190,7 +181,6 @@ export function useProposalIssuerViewModel(eventId: string) {
       createdEstimateId.current = null;
       issueKey.current = null;
       setNotice(`Version ${version.versionNumber} is issued. The client can now review it.`);
-      // The form now holds the version just issued, so the next revision starts from it.
       await load();
     } catch (cause) {
       if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not issue this proposal.");

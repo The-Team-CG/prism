@@ -5,7 +5,6 @@ import { buildRosterImportPayload, buildRosterTemplateCsv, previewRosterSpreadsh
 describe("roster spreadsheet import", () => {
   it("reads the downloadable template into the shared import payload", () => {
     const preview = previewRosterSpreadsheet(buildRosterTemplateCsv());
-    // Operators see readable headers, never API field names.
     expect(preview.headers).toEqual(["Guest name", "Category", "Table", "Guest ID", "Email", "Mobile number", "Company name", "Eligibility", "RSVP", "Dietary needs"]);
     expect(preview).toMatchObject({ headerErrors: [], validCount: 2, errorCount: 0 });
     const payload = buildRosterImportPayload("spreadsheet", preview);

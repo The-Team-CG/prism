@@ -14,7 +14,6 @@ describe("buildCalendarMonthGrid", () => {
 
     expect(days).toHaveLength(31);
     expect(days.at(-1)).toMatchObject({ dateKey: "2026-10-31", day: 31 });
-    // Sunday-first grid: Thursday is column index 4.
     expect(cells.findIndex((cell) => cell.kind === "day" && cell.day === 1) % 7).toBe(4);
     expect(cells.length % 7).toBe(0);
     expect(days.filter((cell) => cell.isToday).map((cell) => cell.dateKey)).toEqual(["2026-10-29"]);
@@ -34,7 +33,6 @@ describe("buildCalendarMonthGrid", () => {
 
   it("handles leap February and months that start on Sunday", () => {
     expect(dayCells(buildCalendarMonthGrid({ year: 2028, month: 1 }, []))).toHaveLength(29);
-    // November 2026 starts on a Sunday: no leading blanks.
     expect(buildCalendarMonthGrid({ year: 2026, month: 10 }, [])[0]).toMatchObject({ kind: "day", day: 1 });
   });
 });

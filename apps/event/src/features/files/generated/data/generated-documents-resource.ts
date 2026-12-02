@@ -3,7 +3,6 @@ import { defineResource } from "@prism/portal-query";
 import { eventApi, pmcmApi } from "@/lib/prism-api";
 import type { GeneratedDocumentLinks, GeneratedDocumentSources } from "../model/generated-documents";
 
-/** A part the signed-in actor may not read (a coordinator and the conforme), or that does not exist yet, lists nothing. */
 async function orNothing<T>(read: Promise<T>, nothing: T): Promise<T> {
   try {
     return await read;
@@ -13,7 +12,6 @@ async function orNothing<T>(read: Promise<T>, nothing: T): Promise<T> {
   }
 }
 
-/** What P.R.I.S.M. drew up for one event: the latest conforme and every change and post-event addendum. */
 export const pmcmGeneratedDocuments = defineResource({
   name: "files.generated-documents",
   fetch: async ({ eventId, inquiryId }: { eventId: string; inquiryId: string }): Promise<GeneratedDocumentSources> => {
@@ -26,7 +24,6 @@ export const pmcmGeneratedDocuments = defineResource({
   },
 });
 
-/** Each PDF is built on request; the session cookie authorises the download. */
 export function generatedDocumentLinks(eventId: string, inquiryId: string): GeneratedDocumentLinks {
   const api = resolvePrismApiBaseUrl();
   const event = `${api}/events/${encodeURIComponent(eventId)}`;

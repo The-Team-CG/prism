@@ -7,14 +7,12 @@ import { qrPassRepository } from "../data/qr-pass-repository";
 type Detector = { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> };
 type DetectorConstructor = new (options: { formats: string[] }) => Detector;
 
-/** The browser's built-in QR reader. It needs HTTPS (or localhost) and a browser that ships BarcodeDetector. */
 function qrDetector(): Detector | null {
   const Constructor = (globalThis as { BarcodeDetector?: DetectorConstructor }).BarcodeDetector;
   if (!Constructor || !globalThis.isSecureContext) return null;
   return new Constructor({ formats: ["qr_code"] });
 }
 
-/** FR-39 / FR-95: staff scan a guest QR pass with the device camera, or type the pass code when scanning is not available. */
 export function QrScanCheckIn({ eventId, onCheckedIn }: { eventId: string; onCheckedIn?: () => void }) {
   const [scanning, setScanning] = useState(false);
   const [code, setCode] = useState("");
@@ -64,7 +62,6 @@ export function QrScanCheckIn({ eventId, onCheckedIn }: { eventId: string; onChe
       if (timer) clearInterval(timer);
       stream?.getTracks().forEach((track) => track.stop());
     };
-    // checkIn reads only the current event id, which restarts this effect through the parent key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scanning]);
 

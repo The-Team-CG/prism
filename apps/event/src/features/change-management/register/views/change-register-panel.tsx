@@ -13,7 +13,6 @@ import { RecordDecisionForm } from "./record-decision-form";
 import { IssueAddendumAction } from "./issue-addendum-form";
 import { LoadingState } from "@prism/ui/components/loading-state";
 
-/** `decisionClosedReason` says why the event can no longer be cancelled or postponed; null keeps the decision form. */
 export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = null }: { eventId: string; frozen: boolean; decisionClosedReason?: string | null }) {
   const vm = useChangeRegisterViewModel(eventId, { frozen });
 
@@ -89,7 +88,6 @@ export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = nu
   );
 }
 
-/** A labelled stretch of the long register, so PMCM can scan the page by what it decides. */
 function RegisterGroup({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="space-y-4">

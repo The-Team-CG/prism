@@ -20,7 +20,6 @@ interface GameCase {
   prompt: string;
   aggregateResults: Array<{ label: string; count: number }>;
   approvedResponses: string[];
-  /** Room-safe text that must appear only once the slide is paused. */
   pausedText: string[];
 }
 
@@ -92,7 +91,6 @@ function hostState(
       prompt: game.prompt,
       deadlineAt: null,
       pendingSubmissions: [{ id: "pending-1", roundNumber: 1, response: "Unreviewed secret" }],
-      // Paused-only data is supplied in both states so the tests prove the renderer gates it itself.
       approvedResponses: game.approvedResponses,
     },
     aggregateResults: game.aggregateResults,

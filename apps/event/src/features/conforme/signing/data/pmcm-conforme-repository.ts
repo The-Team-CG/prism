@@ -7,7 +7,6 @@ export const pmcmConformeRepository = {
     return pmcmApi.conforme.draft({ params: { inquiryId } });
   },
 
-  /** The latest version, or null before PMCM prepares the first one. */
   async latest(inquiryId: string): Promise<PrismConformeExecution | null> {
     try {
       return await pmcmApi.conforme.latest({ params: { inquiryId } });
@@ -21,7 +20,6 @@ export const pmcmConformeRepository = {
     return pmcmApi.conforme.prepare({ params: { inquiryId }, body: input });
   },
 
-  /** The latest version as PMCM's PDF: signed, or ready to print for signing by hand. */
   async latestPdf(inquiryId: string): Promise<{ blob: Blob; fileName: string }> {
     const response = await fetch(apiUrl(`/api/inquiries/${encodeURIComponent(inquiryId)}/conforme-executions/latest/pdf`), {
       credentials: "include",
@@ -33,7 +31,6 @@ export const pmcmConformeRepository = {
     return { blob: await response.blob(), fileName };
   },
 
-  /** Stores the client's signed copy on the event and confirms it, which completes the conforme. */
   async uploadSignedScan(inquiryId: string, file: File) {
     const { eventId } = await eventApi.inquiries.existingPreConformeWorkspace(inquiryId);
     if (!eventId) throw new Error("This inquiry has no event workspace yet.");

@@ -2,10 +2,8 @@ import type { PrismIssuedProposalSummary } from "@prism/types";
 
 const peso = (amount: number) => `PHP ${Math.round(amount).toLocaleString("en-PH")}`;
 
-/** FR-59: the slides of an issued proposal, as plain data so the layout can be tested without a PowerPoint library. */
 export function proposalDeckSlides(proposal: PrismIssuedProposalSummary): Array<{ title: string; body: string[] }> {
   const summary = proposal.summary.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
-  // UAT 4.7: each package by category with subtotals and the total, the same as the client portal; no item prices.
   const packageSlides = proposal.packages.map((pkg, index) => ({
     title: proposal.packages.length > 1 ? `Option ${index === 0 ? "A" : "B"}` : "What's included",
     body: [...pkg.categories.map((category) => `${category.category}: ${peso(category.subtotal)}`), `Total: ${peso(pkg.total)}`],
@@ -18,7 +16,6 @@ export function proposalDeckSlides(proposal: PrismIssuedProposalSummary): Array<
   ];
 }
 
-/** Builds the .pptx in the browser; the library loads only when PMCM asks for the file. */
 export async function downloadProposalDeck(proposal: PrismIssuedProposalSummary) {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const deck = new PptxGenJS();

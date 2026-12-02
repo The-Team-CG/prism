@@ -61,8 +61,6 @@ function Header({ title, count, action }: { title: string; count?: number; actio
   );
 }
 
-/** Button that reveals an inline creation form, so the desk is not a stack of open forms. */
-/** The issue form is the urgent action on event day and takes the solid colour; the task form is the quieter second action. */
 function FormToggle({ open, controls, label: toggleLabel, onToggle, quiet = false }: { open: boolean; controls: string; label: string; onToggle: () => void; quiet?: boolean }) {
   return (
     <button
@@ -94,10 +92,8 @@ function Disclosure({ title, summary, children }: { title: string; summary?: str
   );
 }
 
-/** Radix Select items cannot be empty strings; this sentinel stands for "not chosen yet" and maps back to "". */
 const NO_REPLACEMENT = "none";
 
-/** A compact empty state for a list inside a section card: one sentence, no title of its own. */
 function LiveOpsEmpty({ label: emptyLabel }: { label: string }) {
   return (
     <Empty className="border-0 p-4 md:p-4">
@@ -114,11 +110,6 @@ function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
 }
 
-/**
- * The desk's lead, by stage. Before the day it says when the desk opens and what to check first; on the day, the
- * live counts against what is expected (suppliers verified of those booked, coordinators on site of those assigned),
- * open issues coloured; after it, how the day went and the way to closure, instead of a row of zeros.
- */
 export function LiveOpsOverview({
   event,
   liveOps,
@@ -165,7 +156,6 @@ function LiveDeskAfter({ event, liveOps, metrics }: { event: PrismEvent; liveOps
   );
 }
 
-/** "3 of 5" when there is an expected count to measure against, else just the count. */
 const ofExpected = (count: number, expected: number) => (expected ? `${count} of ${expected}` : String(count));
 
 function liveCounts(liveOps: PrismLiveOps | null, metrics: LiveOpsVm["metrics"]): Array<{ label: string; value: string; danger?: boolean }> {
@@ -178,7 +168,6 @@ function liveCounts(liveOps: PrismLiveOps | null, metrics: LiveOpsVm["metrics"])
   ];
 }
 
-/** What is on now and what is next on the run sheet, for the hero's label, meta and countdown. */
 function runHeroCopy(event: PrismEvent, run: ReturnType<typeof liveNowNext>) {
   const { now, next, minutesToNext } = run;
   const nextLine = next ? `Next: ${next.title} at ${formatPortalTime(next.startAt)}${next.location ? ` · ${next.location}` : ""}` : null;
@@ -260,9 +249,7 @@ export function LiveOpsDesk({
   statusFeed: PrismEventDayStatusFeed | null;
   coordinators: PrismCoordinator[];
   busy: boolean;
-  /** The event date has passed: entry tools are hidden and the desk keeps its history. */
   readOnly: boolean;
-  /** The event day has not come: issues and tasks fold away until something is logged. */
   beforeDay?: boolean;
   vm: LiveOpsVm;
   onUpdateTask: (taskId: string, input: UpdateEventDayTaskInput) => Promise<void>;
@@ -290,7 +277,6 @@ export function LiveOpsDesk({
           <Disclosure title="Issues and tasks" summary="Nothing logged yet"><div className="space-y-4">{issuesAndTasks}</div></Disclosure>
         </>
       ) : (
-        // On the day the run sheet and what needs handling sit side by side, so neither scrolls the other away.
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="min-w-0"><LiveOpsScheduleBlock eventId={eventId} liveOps={liveOps} readOnly={readOnly} /></div>
           <div className="grid min-w-0 gap-4">
@@ -345,7 +331,6 @@ export function LiveOpsDesk({
 function LiveOpsScheduleBlock({ eventId, liveOps, readOnly }: { eventId: string; liveOps: PrismLiveOps; readOnly: boolean }) {
   const schedule = liveOps.schedule;
   if (!schedule) return null;
-  // Without an authored run sheet there is nothing to run: one line says where to author it, and nothing after the day.
   if (!schedule.authored) {
     return readOnly ? null : (
       <p className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">No run sheet yet. Author it under Schedule and reports below.</p>
@@ -429,7 +414,6 @@ const CLEARANCE_STATUS_TEXT: Record<PrismEventClearanceLog["status"], string> = 
   returned: "Returned", missing: "Missing", damaged: "Damaged", cleared: "Cleared", needs_follow_up: "Needs follow-up",
 };
 
-/** UAT 10.4: asset returns and venue clearance the ingress and egress staff logged, with who handled each and when. */
 function ClearanceLogList({ logs }: { logs: PrismEventClearanceLog[] }) {
   return (
     <section className="mt-5">
@@ -872,7 +856,6 @@ function IssueRow({
 
 const SMALL_BUTTON = "h-8 rounded-md px-2.5 text-xs font-semibold disabled:opacity-60";
 
-/** What the task is, who has it, where it stands, and its deadline. */
 function TaskSummary({ task }: { task: PrismEventDayTask }) {
   return (
     <>
@@ -883,7 +866,6 @@ function TaskSummary({ task }: { task: PrismEventDayTask }) {
   );
 }
 
-/** The box that ticks a task done; it stays off while the task is blocked. */
 function TaskDoneBox({ task, disabled, onDone }: { task: PrismEventDayTask; disabled: boolean; onDone: () => Promise<void> }) {
   const done = task.status === "done";
   return (
@@ -900,7 +882,6 @@ function TaskDoneBox({ task, disabled, onDone }: { task: PrismEventDayTask; disa
   );
 }
 
-/** Behind More: block the task (unless it already is) or escalate it. */
 function TaskMoreActions({ task, busy, vm, onEscalate }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm; onEscalate: () => Promise<void> }) {
   return (
     <div className="mt-2 flex flex-wrap gap-2">
@@ -912,17 +893,12 @@ function TaskMoreActions({ task, busy, vm, onEscalate }: { task: PrismEventDayTa
   );
 }
 
-/** The task's one next step: unblock a blocked task, or start one not yet started. */
 function TaskNextStep({ task, busy, vm, onProgress }: { task: PrismEventDayTask; busy: boolean; vm: LiveOpsVm; onProgress: () => Promise<void> }) {
   if (task.status === "blocked") return <button type="button" disabled={busy} onClick={() => vm.unblockTask(task.id)} className={`${SMALL_BUTTON} bg-success-soft text-success`}>Unblock</button>;
   if (task.status === "in_progress") return null;
   return <button type="button" disabled={busy} onClick={onProgress} className={`${SMALL_BUTTON} border border-border bg-card text-foreground hover:bg-muted`}>Start</button>;
 }
 
-/**
- * One onsite task as a compact row: a box to tick it done, what it is and who has it, and one next step (start it,
- * or unblock it). Blocking and escalating sit behind More, so the list reads as tasks rather than rows of buttons.
- */
 function TaskRow({
   task,
   busy,

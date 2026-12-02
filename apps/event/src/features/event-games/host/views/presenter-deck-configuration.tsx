@@ -3,7 +3,6 @@ import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 
-/** Presenter Deck drafts: each prompt is a choice, rating-scale or word-cloud round. Fields stay strings until the shared schema parses them. */
 export type PresenterDeckPromptType = "choice" | "scale" | "word-cloud";
 export type PresenterDeckRoundDraft = {
   key: string;
@@ -19,12 +18,7 @@ export type PresenterDeckDraft = { kind: "presenter-deck"; rounds: PresenterDeck
 type PresenterDeckConfiguration = Extract<PrismEventGameTemplateConfiguration, { kind: "presenter-deck" }>;
 
 const MAX_PROMPTS = 30;
-/** Native selects styled like the shared Input, so every field in a prompt has the same height. */
 const select = "h-10 w-full min-w-0 rounded-md border border-input bg-input-background px-3 text-base text-foreground shadow-xs md:text-sm";
-/**
- * Two columns from sm up. Items align to the top so a tall field (the Options textarea) never stretches
- * the Prompt type select beside it; Options always takes its own full-width row.
- */
 export const PROMPT_FIELDSET_CLASS = "grid items-start gap-3 rounded-md border border-border p-3 sm:grid-cols-2";
 
 const toNumber = (value: string) => (value.trim() ? Number(value) : Number.NaN);
@@ -34,7 +28,6 @@ function emptyRound(key: string): PresenterDeckRoundDraft {
   return { key, type: "choice", prompt: "", options: "", scaleMax: "5", maxResponseLength: "30", durationSeconds: "30" };
 }
 
-/** Keys must stay unique after removals, so pick the first unused prompt number. */
 function nextRoundKey(rounds: PresenterDeckRoundDraft[]): string {
   const taken = new Set(rounds.map((round) => round.key));
   let index = rounds.length + 1;

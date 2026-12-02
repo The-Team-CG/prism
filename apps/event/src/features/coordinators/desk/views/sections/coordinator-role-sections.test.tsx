@@ -10,7 +10,6 @@ import { chooseSelectOption, openSelect } from "../../../../../test-utils/radix-
 
 afterEach(cleanup);
 
-// The role brief card loads its own briefs; keep it off the network so a late failure cannot land after teardown.
 vi.mock("@/features/coordinators/role-briefs/data/role-briefs-repository", () => ({
   roleBriefsRepository: { list: vi.fn(async () => []), save: vi.fn() },
 }));
@@ -54,7 +53,6 @@ function renderRoleData(view: Record<string, unknown>, actions: { operator?: Rec
   return models;
 }
 
-/** Supplier check-ins as Now shows them to the operator and the ingress and egress coordinators. */
 function renderSupplierChecks(view: Record<string, unknown>, operator: Record<string, unknown> = {}) {
   const actions = { busy: false, error: null, supplierBusy: false, supplierError: null, updateAttendance: vi.fn(), verifySupplier: vi.fn(), reportSupplierStatus: vi.fn(), ...operator };
   render(<CoordinatorSuppliersOnSite roleView={view as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
@@ -258,7 +256,6 @@ function renderAttendance(attendanceForm: CoordinatorAttendanceFormModel) {
 describe("coordinator self-attendance window", () => {
   it("offers the marks while the event window is open and shows the pressed state with the mark time", () => {
     const mark = vi.fn();
-    // 10:42 UTC is 6:42 PM in Manila; the time shown must be the Philippine time.
     renderAttendance(attendanceModel({ status: "late", markedAt: "2026-06-18T10:42:00Z", mark }));
 
     expect(screen.getByRole("button", { name: "Late arrival" }).getAttribute("aria-pressed")).toBe("true");
@@ -342,7 +339,6 @@ describe("coordinator queues", () => {
     fireEvent.click(screen.getByRole("button", { name: "Damaged" }));
     fireEvent.click(screen.getByRole("button", { name: "Log it" }));
     await waitFor(() => expect(logClearance).toHaveBeenCalledWith({ kind: "asset_return", item: "Raffle prizes", status: "damaged", belongsTo: "Client" }));
-    // A venue area has its own statuses and no owner.
     fireEvent.click(screen.getByRole("button", { name: "Venue area" }));
     expect(screen.queryByLabelText("Belongs to")).toBeNull();
     expect(screen.getByRole("button", { name: "Needs follow-up" })).toBeTruthy();

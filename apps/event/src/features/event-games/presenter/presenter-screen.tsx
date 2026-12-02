@@ -9,7 +9,6 @@ import { presenterRendererFor } from "./presenter-renderers";
 
 const JOINABLE_STATUSES = new Set<PrismGameSessionStatus>(["scheduled", "lobby", "live", "paused"]);
 
-/** Remaining milliseconds until the round deadline, measured on the server's game clock. */
 export function remainingRoundMs(
   state: Pick<PrismGameHostState, "status" | "serverTime" | "currentRound">,
   receivedAt: number | null,
@@ -20,7 +19,6 @@ export function remainingRoundMs(
   const deadline = Date.parse(deadlineAt);
   if (Number.isNaN(deadline)) return null;
   const serverTime = state.serverTime ? Date.parse(state.serverTime) : Number.NaN;
-  // The server freezes game time while paused, so only a live round keeps counting down locally.
   const elapsed = state.status === "live" && receivedAt !== null ? Math.max(0, now - receivedAt) : 0;
   const reference = Number.isNaN(serverTime) ? now : serverTime + elapsed;
   return Math.max(0, deadline - reference);
@@ -44,13 +42,8 @@ function useNow(active: boolean): number {
   return now;
 }
 
-/**
- * The longest time seen for this round, so the ring can show how much is left. The client never learns a
- * round's length, only its deadline, so the first reading stands in for it.
- */
 function useRoundSpan(roundKey: string | undefined, remaining: number | null): number | null {
   const [span, setSpan] = useState<{ key: string; ms: number } | null>(null);
-  // Adjusting state while rendering (rather than in an effect) keeps the first frame of a new round correct.
   if (roundKey && remaining !== null && (span?.key !== roundKey || remaining > span.ms)) setSpan({ key: roundKey, ms: remaining });
   return roundKey && span?.key === roundKey ? span.ms : null;
 }
@@ -58,7 +51,6 @@ function useRoundSpan(roundKey: string | undefined, remaining: number | null): n
 export interface PresenterScreenProps {
   state: PrismGameHostState;
   receivedAt: number | null;
-  /** Latest refresh failure while an older state is still on screen. */
   error?: string | null;
   joinUrl: string | null;
   joinError?: string | null;
@@ -66,13 +58,11 @@ export interface PresenterScreenProps {
   issuingPin: boolean;
   pinError?: string | null;
   onIssuePin: () => void;
-  /** Signed address of the round's picture (Guess the Picture), once loaded. */
   pictureUrl?: string | null;
 }
 
 type JoinProps = Pick<PresenterScreenProps, "joinUrl" | "joinError" | "pin" | "issuingPin" | "pinError" | "onIssuePin">;
 
-/** A quiet control for the presenter only: it sits in the corner so the room's eyes stay on the game. */
 function PinButton({ pin, issuingPin, onIssuePin }: Pick<JoinProps, "pin" | "issuingPin" | "onIssuePin">) {
   return (
     <button
@@ -95,7 +85,6 @@ function JoinCode({ pin }: { pin: string | null }) {
   );
 }
 
-/** Before the first round: everything the room needs to get in, as big as possible. */
 function JoinPanel(props: JoinProps) {
   const { joinUrl, joinError, pin, pinError } = props;
   return (
@@ -117,7 +106,6 @@ function JoinPanel(props: JoinProps) {
   );
 }
 
-/** During play: a small join card in the header, so latecomers can still get in. */
 function JoinChip(props: JoinProps) {
   const { joinUrl, pin, pinError } = props;
   return (
@@ -153,7 +141,6 @@ function RoundDots({ state }: { state: PrismGameHostState }) {
   );
 }
 
-/** A ring that drains as the round runs out, with the seconds in the middle. */
 function CountdownRing({ remaining, span, paused }: { remaining: number; span: number | null; paused: boolean }) {
   const fraction = span ? Math.max(0, Math.min(1, remaining / span)) : 1;
   const urgent = remaining > 0 && remaining <= 10_000;
@@ -198,7 +185,6 @@ function PresenterHeader({ state, remaining, span, join }: { state: PrismGameHos
   );
 }
 
-/** The top three rise onto the podium one at a time; everyone else is listed below. */
 function FinalStandings({ entries }: { entries: PrismGameHostState["leaderboard"] }) {
   const podium = entries.filter((entry) => entry.rank <= 3).map(({ rank, label, score }) => ({ rank, label, score }));
   const rest = entries.filter((entry) => entry.rank > 3);
@@ -255,7 +241,6 @@ export function PresenterScreen(props: PresenterScreenProps) {
   const join: JoinProps = {
     joinUrl: props.joinUrl, joinError: props.joinError, pin: props.pin, issuingPin: props.issuingPin, pinError: props.pinError, onIssuePin: props.onIssuePin,
   };
-  // The results window has its own short clock on the server; the room only needs the question's countdown.
   const showClock = !round?.resultsOpen && state.status !== "completed" && state.status !== "cancelled";
 
   return (

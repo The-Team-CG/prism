@@ -12,10 +12,6 @@ export type CoordinatorPortalState =
   | { status: "ready"; session: EventSession; workspace: PrismCoordinatorWorkspace; error: null }
   | { status: "error"; session: EventSession; workspace: PrismCoordinatorWorkspace | null; error: string };
 
-/**
- * The coordinator portal's own session gate and data. A signed-out visitor goes to sign-in and comes back here; a
- * PMCM account goes to the PMCM dashboard. Only the coordinator workspace is read: no PMCM data loads for this portal.
- */
 export function useCoordinatorPortalViewModel() {
   const router = useRouter();
   const [state, setState] = useState<CoordinatorPortalState>({ status: "loading", session: null, workspace: null, error: null });
@@ -56,7 +52,6 @@ export function useCoordinatorPortalViewModel() {
     try {
       await coordinatorWorkspaceRepository.logout();
     } catch {
-      // Signing out locally is the user's intent; the server token dies at expiry if this call fails.
     } finally {
       clearEventSession();
       router.replace("/sign-in");

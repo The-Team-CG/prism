@@ -8,7 +8,6 @@ import { useRoleBriefs, type RoleBriefForm } from "../view-models/use-role-brief
 
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
-/** New-CO2: PMCM sets each role's call time, attire, script and instructions for this event. */
 export function PmcmRoleBriefEditor({ eventId }: { eventId: string }) {
   const vm = useRoleBriefs(eventId);
   const [role, setRole] = useState<CoordinatorRole>("Floor Director");

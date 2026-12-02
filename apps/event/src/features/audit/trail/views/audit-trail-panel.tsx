@@ -25,7 +25,6 @@ export function AuditTrailPanel({
 
   return (
     <div className="space-y-5">
-      {/* Security alerts lead only when there are any; with none, the header says so in one word. */}
       {vm.alerts.length ? <SecurityAlertsPanel alerts={vm.alerts} /> : null}
       <AuditTrailOverview vm={vm} events={events} users={users} />
     </div>

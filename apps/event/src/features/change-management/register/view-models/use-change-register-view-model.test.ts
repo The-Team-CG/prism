@@ -119,7 +119,6 @@ describe("useChangeRegisterViewModel recordDecision", () => {
   it("does not send a decision whose impact review was not confirmed", async () => {
     const { result } = renderRegister(false, []);
     await waitFor(() => expect(result.current.status).toBe("ready"));
-    // A stale client can still send an unconfirmed review; the shared schema must stop it before the request.
     const unconfirmed = { ...cancellation, impactReviewAcknowledged: false } as unknown as RecordDecisionDraft;
 
     let saved = true;

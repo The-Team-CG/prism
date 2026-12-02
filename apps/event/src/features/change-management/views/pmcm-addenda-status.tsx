@@ -20,7 +20,6 @@ export function PmcmAddendaStatus({
   exceptions?: readonly PrismEventFreezeException[];
   busy?: boolean;
   onSend?: SendAddendum;
-  /** The addendum's PDF, once it has been sent. */
   pdfUrl?: (addendumId: string) => string;
   onWithdraw?: (addendum: PrismAddendum, reason: string) => Promise<boolean>;
 }) {
@@ -89,7 +88,6 @@ function AddendumRow({
   );
 }
 
-/** UAT CON-3: PMCM signs the addendum and sends it to the client, whose signature completes it. */
 function ConformeAction({ addendum, busy, onSend }: { addendum: PrismAddendum; busy: boolean; onSend?: SendAddendum }) {
   const [open, setOpen] = useState(false);
   if (addendumConformeAction(addendum) !== "send" || !onSend) return null;

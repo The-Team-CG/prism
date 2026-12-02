@@ -57,7 +57,6 @@ describe("template draft", () => {
     expect(toTemplateItems([row(), row({ days: "soon" })]).problem).toMatch(/^Task 2: days must be a whole number/);
     const early = row({ title: "Book venue", days: "90" });
     const waiting = row({ title: "Send invoice", days: "30", dependsOn: early.rowId });
-    // A task may wait for one that falls earlier; it may not fall before the one it waits for.
     expect(toTemplateItems([early, waiting]).problem).toBeNull();
     const late = row({ title: "Final call", days: "10" });
     const dependent = row({ title: "Brief team", days: "40", dependsOn: late.rowId });

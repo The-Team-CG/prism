@@ -2,11 +2,9 @@ import { eventFileCategoryOf, eventFileLogicalTarget, type PrismStoredObject } f
 import { getStorageObjectDownload, uploadStorageObject } from "@prism/api-client";
 import { eventApi, storedEventAccessToken } from "@/lib/prism-api";
 
-/** FR-43 adds the bid's TOR and submitted proposal to the FR-54 pre-conforme documents. */
 export const PRE_CONFORME_CATEGORIES = ["nda", "bid_tor", "bid_proposal", "pre_conforme"] as const;
 export type PreConformeCategory = (typeof PRE_CONFORME_CATEGORIES)[number];
 
-/** FR-54: NDAs and other required files PMCM holds on an inquiry before the conforme, in its locked event record. */
 export const preConformeDocumentsRepository = {
   existingWorkspace: (inquiryId: string) => eventApi.inquiries.existingPreConformeWorkspace(inquiryId),
   workspace: (inquiryId: string) => eventApi.inquiries.createPreConformeWorkspace(inquiryId),

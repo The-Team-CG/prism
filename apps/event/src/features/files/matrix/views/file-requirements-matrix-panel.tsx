@@ -38,7 +38,6 @@ function RequestStatus({ item }: { item: Parameters<typeof fileRequestStatus>[0]
   );
 }
 
-/** "From the Corporate event checklist: 4 files", when the event's requests came from one. */
 function checklistLine(items: PrismFileRequirementItem[]) {
   const counts = new Map<string, number>();
   for (const item of items) if (item.fromChecklist) counts.set(item.fromChecklist, (counts.get(item.fromChecklist) ?? 0) + 1);
@@ -46,7 +45,6 @@ function checklistLine(items: PrismFileRequirementItem[]) {
   return [...counts].map(([kind, count]) => `From the ${checklistLabel(kind)} checklist: ${count} file${count === 1 ? "" : "s"}`).join(" · ");
 }
 
-/** The panel's title and help, how the requests stand, where they came from, and the ways to add one. */
 function PanelHeader({ items, canAdd, onPickChecklist, onAsk }: { items: PrismFileRequirementItem[]; canAdd: boolean; onPickChecklist: () => void; onAsk: () => void }) {
   const summary = fileRequestSummary(items);
   const fromChecklist = checklistLine(items);
@@ -71,16 +69,10 @@ function PanelHeader({ items, canAdd, onPickChecklist, onAsk }: { items: PrismFi
   );
 }
 
-/**
- * Files we're waiting on: what PMCM asked the client, suppliers or coordinators to send, who sends each and when it
- * is due. A sent file opens in Library, where PMCM approves or rejects it.
- */
 export function FileRequirementsMatrixPanel({ eventId, eventType, suppliers = [], onOpenFile }: {
   eventId?: string;
-  /** The event's kind, so its own checklist is offered first. */
   eventType?: string | null;
   suppliers?: Supplier[];
-  /** Opens a sent file in Library, where PMCM reviews it. */
   onOpenFile?: (objectId: string) => void;
 }) {
   const { matrix, status, error, reload } = useFileRequirementsMatrixViewModel(eventId);
@@ -141,7 +133,6 @@ export function FileRequirementsMatrixPanel({ eventId, eventType, suppliers = []
   );
 }
 
-/** The sent files on a request: one to review, or open, per sender. */
 function SentFiles({ item, onOpenFile }: { item: PrismFileRequirementItem; onOpenFile?: (objectId: string) => void }) {
   const uploads = fileRequestUploads(item);
   if (!uploads.length || !onOpenFile) return null;
@@ -156,7 +147,6 @@ function SentFiles({ item, onOpenFile }: { item: PrismFileRequirementItem; onOpe
   );
 }
 
-/** Who sends it and when, what to send, how far suppliers are, a rejection reason, who sees it and PMCM's note. */
 function FileRequestDetails({ item }: { item: PrismFileRequirementItem }) {
   const progress = supplierProgress(item);
   const audience = fileRequestAudience(item);
@@ -176,7 +166,6 @@ function FileRequestDetails({ item }: { item: PrismFileRequirementItem }) {
   );
 }
 
-/** Remind the sender while the file is still awaited, and edit the request. */
 function FileRequestActions({ item, editor }: { item: PrismFileRequirementItem; editor: FileRequirementEditor }) {
   return (
     <>

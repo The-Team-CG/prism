@@ -13,7 +13,6 @@ export function useRosterImportViewModel(onImport: (input: ImportGuestRosterInpu
 
   const preview = useMemo(() => previewRosterSpreadsheet(sheet, overrides), [sheet, overrides]);
 
-  /** Column choices belong to one header row; a different paste starts from header matching again. */
   function setSheet(next: string) {
     if (headerLine(next) !== headerLine(sheet)) setOverrides({});
     setSheetText(next);

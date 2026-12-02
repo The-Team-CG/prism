@@ -24,10 +24,6 @@ export const initialPrivacyConsoleFilters: PrivacyConsoleFilters = {
   assignment: "all",
 };
 
-/**
- * Turns the filter bar state into the API query. `mine` needs the signed-in operator id; without it the
- * assignment filter cannot be expressed, so the caller must not send the request.
- */
 export function privacyQueueQuery(
   filters: PrivacyConsoleFilters,
   page: number,
@@ -50,8 +46,6 @@ export function privacyQueueQuery(
   };
 }
 
-/** Query string for the queue endpoint; empty filters are omitted so the API applies its defaults. */
-/** Executed, rejected and withdrawn requests are closed: no countdown and no actions. */
 export function isClosedPrivacyRequest(status: string): boolean {
   return status === "executed" || status === "rejected" || status === "cancelled";
 }

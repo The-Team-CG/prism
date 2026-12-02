@@ -21,7 +21,6 @@ export function OperatorDesignationCard({ eventId, candidates, busy, onLoadOpera
   onDesignate: (coordinatorId: string) => Promise<boolean>;
   onRevoke?: () => Promise<boolean>;
 }) {
-  // undefined while the current operator is loading, null when nobody is designated.
   const [current, setCurrent] = useState<Operator | undefined>(undefined);
   const [loadError, setLoadError] = useState(false);
   const [selected, setSelected] = useState("");

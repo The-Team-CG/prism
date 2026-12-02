@@ -2,7 +2,6 @@ import type { PresenterRenderer } from "../presenter-types";
 import { PresenterNumberedResponses } from "../presenter-blocks";
 import { AudienceSlide } from "./audience-slide";
 
-/** Open Q&A slides: the question while the room asks; the host-approved questions once paused. */
 const OpenQaRenderer: PresenterRenderer = ({ state }) => {
   const approved = state.currentRound?.approvedResponses ?? [];
   return (

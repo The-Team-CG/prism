@@ -15,7 +15,6 @@ describe("selectInboxToday", () => {
       { ...event("pay", "2026-11-22"), kind: "payment_due" },
     ], "2026-11-21");
     expect(today.lead).toMatchObject({ eventId: "live", live: true });
-    // Only events count, and only within seven days of today.
     expect(today.week.map((item) => item.eventId)).toEqual(["soon"]);
   });
 

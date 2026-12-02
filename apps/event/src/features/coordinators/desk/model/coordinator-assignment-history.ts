@@ -7,7 +7,6 @@ import type { ShiftTone } from "./coordinator-shift";
 export type AssignmentHistoryRow = {
   assignment: PrismCoordinatorAssignment;
   eventName: string;
-  /** The event's calendar day (YYYY-MM-DD), or null when neither the assignment nor the event has one. */
   dateKey: string | null;
   outcome: string;
   tone: ShiftTone;
@@ -45,10 +44,6 @@ function eventLabel(event: PrismEvent | undefined, dateKey: string | null): stri
   return dateKey ? `Event on ${formatPortalDate(dateKey)}` : "Event";
 }
 
-/**
- * A coordinator's assignments as they read them: what is coming up (soonest first, with whether they have confirmed),
- * then past events by year (newest first, with how attendance was recorded), and the record those add up to.
- */
 export function coordinatorAssignmentHistory(assignments: PrismCoordinatorAssignment[], events: PrismEvent[], todayKey: string): AssignmentHistory {
   const eventsById = new Map(events.map((event) => [event.id, event]));
   const upcoming: AssignmentHistoryRow[] = [];
@@ -85,7 +80,6 @@ function shortDate(value: string | null | undefined): string | undefined {
   return value ? formatPortalDate(value.slice(0, 10)).replace(/, \d{4}$/, "") : undefined;
 }
 
-/** Under the event day: the countdown while it is ahead, Today, or the date once it has passed. */
 function eventDayNote(days: number | null, dateKey: string | null): string | undefined {
   if (days === null) return "Date to be set";
   if (days === 0) return "Today";
@@ -93,16 +87,11 @@ function eventDayNote(days: number | null, dateKey: string | null): string | und
   return `In ${days} ${days === 1 ? "day" : "days"}`;
 }
 
-/** On site is done once attendance is marked, and current from the day itself once confirmed. */
 function onSiteState(attended: boolean, confirmed: boolean, reached: boolean): JourneyTrackStep["state"] {
   if (attended) return "done";
   return confirmed && reached ? "current" : "next";
 }
 
-/**
- * One assignment's steps as the coordinator lives them: assigned, confirmed, the event day, and being marked on site.
- * The step waiting on them is current: confirming, then the countdown to the day, then arriving.
- */
 export function coordinatorAssignmentJourney(assignment: PrismCoordinatorAssignment, dateKey: string | null, todayKey: string): JourneyTrackStep[] {
   const confirmed = assignment.status === "acknowledged";
   const days = dateKey ? daysUntil(dateKey, todayKey) : null;

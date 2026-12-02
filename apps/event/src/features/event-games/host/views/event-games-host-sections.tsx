@@ -33,7 +33,6 @@ const LOBBY_THEME_LABELS: Record<PrismEventGameBrandTheme, string> = {
   forest: "Forest",
 };
 
-/** An error shown beside the row or action that failed. */
 export function InlineError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{message}</p>;
@@ -47,11 +46,9 @@ export function EventGamesHeaderCard({
 }: {
   loading: boolean;
   busy: boolean;
-  /** Only errors that no row or action owns, such as a failed load. */
   error: string | null;
   onRefresh: () => void;
 }) {
-  // A plain page header: the section's content (catalog, forms, analytics) carries the cards.
   return (
     <header className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -72,7 +69,6 @@ export function EventGamesHeaderCard({
   );
 }
 
-/** Create game, in a side sheet opened from the game list. */
 export function EventGameCreateSheet({
   open,
   busy,
@@ -228,7 +224,6 @@ export function GuestGameLobbyCard({
   lobbySlug: string | null;
   branding: PrismEventGameHostLobbyBranding | null;
   busy: boolean;
-  /** Branding and the logo are PMCM Admin settings; coordinators see only the lobby link. */
   canBrand: boolean;
   error: string | null;
   onProvision: () => void;
@@ -260,7 +255,6 @@ export function GuestGameLobbyCard({
     try {
       await navigator.clipboard.writeText(lobbyUrl);
     } catch {
-      // The visible URL remains available for manual copying.
     }
   }
 

@@ -14,7 +14,6 @@ function signedInActorKey() {
   return session ? `${session.role}:${session.email.trim().toLowerCase()}` : null;
 }
 
-/** The event portal's data cache, owned by the signed-in PMCM or coordinator account and kept across navigation. */
 export function EventPortalQueryProvider({ children }: { children: ReactNode }) {
   const actorKey = useSyncExternalStore(subscribe, signedInActorKey, () => null);
   return <PortalQueryProvider actorKey={actorKey}>{children}</PortalQueryProvider>;

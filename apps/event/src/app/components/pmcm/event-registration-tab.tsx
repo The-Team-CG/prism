@@ -50,7 +50,6 @@ const STATUS_COLORS: Record<string, string> = {
   closed: "border-l-secondary bg-secondary/10",
 };
 
-/** Radix Select cannot take an empty-string item value, so "no supplier" uses this sentinel. */
 const NO_SUPPLIER = "__no_supplier__";
 
 function getNextStatus(status: string): string {
@@ -567,7 +566,6 @@ function GuestRosterSection({ eventId, busy, onSearch, onImport, onCheckIn, onVe
     }
   }
 
-  // Filters apply as you type; the short delay keeps typing from firing a request per keystroke.
   useEffect(() => {
     const timer = window.setTimeout(() => void search(), 250);
     return () => window.clearTimeout(timer);
@@ -699,7 +697,6 @@ function RosterEmpty({ filtered }: { filtered: boolean }) {
   );
 }
 
-/** Tells staff a guest was flagged for verification, until they check in. */
 function VerificationFlagNote({ row }: { row: PrismGuestRosterEntry }) {
   if (!row.verificationFlaggedAt || row.checkedInAt) return null;
   return (
@@ -821,11 +818,9 @@ function ChoiceCards<T extends string>({ name, legend, options, value, onChange,
   );
 }
 
-/** Who may get in on the day: the event's privacy and its walk-in rule, saved together. */
 type WalkInPolicy = "closed" | "open" | "threshold";
 type AdmissionMessage = { tone: "success" | "error"; text: string } | null;
 
-/** What the admission form would change, and whether the walk-in limit can be saved. */
 function admissionChanges(saved: { classification: GuestPrivacyClassification; policy: WalkInPolicy; threshold: number }, draft: { privacy: GuestPrivacyClassification; walkIn: WalkInPolicy; limit: string }) {
   const limited = draft.walkIn === "threshold";
   return {
@@ -932,7 +927,6 @@ function GuestAdmissionSection({
 
 type SetupStep = { id: string; title: string; detail: string; done: boolean; optional?: boolean };
 
-/** Guest entry in the order PMCM sets it up: who may come in, who is expected, their passes, and the platform. */
 export function registrationSetupSteps({ classification, walkInPolicy, walkInThreshold, platform }: {
   classification: GuestPrivacyClassification;
   walkInPolicy: "closed" | "open" | "threshold";
@@ -1010,7 +1004,6 @@ export function EventRegistrationTab({
   onUpdateGuestPrivacyClassification,
 }: {
   eventId: string;
-  /** The event code guests type; the entry QR carries it. */
   guestAccessCode?: string | null;
   platform: PrismRegistrationPlatform | null;
   suppliers: PrismSupplier[];
@@ -1029,7 +1022,6 @@ export function EventRegistrationTab({
   onUpdateWalkInPolicy: (input: UpdateWalkInPolicyInput) => void;
   guestPrivacyClassification: GuestPrivacyClassification;
   onUpdateGuestPrivacyClassification: (input: UpdateGuestPrivacyClassificationInput) => Promise<boolean>;
-  /** The event date: scanning passes at the door only makes sense from the event day. Absent shows it. */
   eventDate?: string;
 }) {
   const digitalRegSuppliers = suppliers.filter((s) => s.categorySlug === "digital-registration");

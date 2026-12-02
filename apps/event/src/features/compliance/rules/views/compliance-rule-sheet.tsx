@@ -13,7 +13,6 @@ import {
   type ComplianceRuleDraft,
 } from "../model/compliance-rule-rules";
 
-/** The add/edit form for one compliance rule; the owner holds the draft and decides what saving does. */
 export function ComplianceRuleSheet({
   open,
   editing,
@@ -26,10 +25,8 @@ export function ComplianceRuleSheet({
   onClose,
 }: {
   open: boolean;
-  /** True while changing an existing rule, false while adding a new one. */
   editing: boolean;
   draft: ComplianceRuleDraft;
-  /** The draft has what a rule needs to be saved. */
   ready: boolean;
   busy: boolean;
   onChange: (patch: Partial<ComplianceRuleDraft>) => void;

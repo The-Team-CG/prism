@@ -15,11 +15,6 @@ function dayLabel(date: string) {
   };
 }
 
-/**
- * Who is free over the next two weeks, before PMCM assigns anyone inside an event: one row per active coordinator,
- * one column per day, a filled cell where they are on an event (its name on hover and for screen readers, a link to
- * that event's team page), and how many events each has this month.
- */
 export function CoordinatorAvailability({
   coordinators,
   assignments,
@@ -40,7 +35,6 @@ export function CoordinatorAvailability({
         <h2 id="coordinator-availability-title" className="text-base font-semibold text-foreground">Next {AVAILABILITY_DAYS} days</h2>
         <p className="text-sm text-muted-foreground">{formatPortalDate(today)} to {formatPortalDate(last)}. A filled day is an event the coordinator is assigned to; select it to open that event's team.</p>
       </div>
-      {/* relative: the cells' screen-reader text is absolutely placed and must scroll with the table, not widen the page. */}
       <div className="relative w-full max-w-full overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[720px] border-collapse text-sm">
           <thead>

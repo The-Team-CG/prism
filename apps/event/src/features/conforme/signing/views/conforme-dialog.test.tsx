@@ -52,7 +52,6 @@ describe("ConformeDialog", () => {
     expect(screen.getByText("₱112,000.00")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch", { name: "12% VAT" }));
     expect(screen.queryByText("₱112,000.00")).toBeNull();
-    // The saved signature opens in Type; choosing Type again keeps it.
     fireEvent.click(screen.getByRole("button", { name: "Type" }));
     expect(screen.getAllByText("₱100,000.00").length).toBeGreaterThan(0);
 

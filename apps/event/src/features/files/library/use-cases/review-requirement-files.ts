@@ -7,13 +7,8 @@ export function reviewRequirementFile(eventId: string, entry: Pick<PmcmReviewEnt
   return fileRequirementsMatrixRepository.review(eventId, entry.key, input);
 }
 
-/**
- * Approves several files one after another, so each keeps its own check that it is still the file waiting. Returns the
- * names of any that could not be approved (for example, a newer upload arrived), so PMCM can look at those.
- */
 export async function approveRequirementFiles(eventId: string, entries: PmcmReviewEntry[]) {
   const failed: string[] = [];
-  // Sequential on purpose: each approval re-reads the requirement, and the list is the few files PMCM picked.
   for (const entry of entries) {
     try {
       await reviewRequirementFile(eventId, entry, "approve");

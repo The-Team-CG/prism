@@ -15,7 +15,6 @@ type SupplierReviewFormState = { eventId: string; rating: string; notes: string;
 type SupplierReliabilityNoteFormState = { eventId: string; note: string; idempotencyKey: string };
 type SupplierCertificationFormState = { fileName: string; documentType: string; issuer: string; expiresAt: string; status: string; notes: string };
 
-/** Radix Select cannot hold an empty-string item, so "none" stands for an unset optional choice. */
 const NONE = "none";
 const RATING_OPTIONS = ["5", "4", "3", "2", "1"];
 

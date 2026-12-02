@@ -80,8 +80,6 @@ export function useBillingAdjustmentsPanel({
 
   useEffect(() => { void load(); }, [load]);
 
-  /** Runs one command, then reloads adjustments. Local rule and schema failures surface as the error message. */
-  /** Runs one command, then reloads; true when it succeeded. */
   async function act(label: string, command: () => Promise<unknown>, onDone?: () => void): Promise<boolean> {
     const requestedEventId = eventId;
     setBusy(true);
@@ -127,7 +125,6 @@ export function useBillingAdjustmentsPanel({
     setWaiverReasons,
     correctionNotes,
     setCorrectionNotes,
-    /** Amount discrepancies need a second PMCM approver; typo corrections do not. Rejection stays available to everyone. */
     canApproveCorrection: (correction: PrismBillingCorrection) =>
       viewer !== null && (!requiresSecondApprover(correction) || !isOwnBillingCorrectionRequest(correction, viewer)),
     isOwnCorrectionRequest: (correction: PrismBillingCorrection) =>
@@ -159,7 +156,6 @@ export function useBillingAdjustmentsPanel({
         statementId: statement.id,
         reason: correctionDraft.reason,
         severity: correctionDraft.severity,
-        // A typo correction never changes the amount, so the corrected-total field is not sent for it.
         correctedTotalAmount: correctionDraft.severity === "amount_discrepancy" && correctionDraft.correctedTotalAmount ? Number(correctionDraft.correctedTotalAmount) : undefined,
       }), () => setCorrectionDraft({ reason: "", correctedTotalAmount: "", severity: "amount_discrepancy" }));
     },

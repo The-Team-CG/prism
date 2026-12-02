@@ -12,11 +12,6 @@ function TriviaChoices({ options, revealedAnswer, results }: {
   return <GameChoiceGrid size="stage" options={options} correctAnswer={revealedAnswer ?? null} counts={revealedAnswer ? results ?? null : null} />;
 }
 
-/**
- * Live Trivia slides. While the question is open: the question and the same colour-coded choices guests see on
- * their phones. Once answers close (the results window, or a host pause): the right answer stays lit, the room's
- * answers show as bars, and a pause also brings up the standings. The answer is never shown while open.
- */
 const LiveTriviaRenderer: PresenterRenderer = ({ state }) => {
   const round = state.currentRound;
   if (!round) return null;

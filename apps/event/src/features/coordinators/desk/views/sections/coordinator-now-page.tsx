@@ -22,7 +22,6 @@ import { FORM_ALERT } from "./coordinator-view-primitives";
 
 export type CoordinatorNowView = "tasks" | "messages" | "run-sheet";
 
-/** Seconds left on the running segment, counting down between refreshes. */
 function useCountdown(secondsRemaining: number | undefined): number | undefined {
   const [left, setLeft] = useState(secondsRemaining);
   useEffect(() => {
@@ -35,7 +34,6 @@ function useCountdown(secondsRemaining: number | undefined): number | undefined 
   return left;
 }
 
-/** The time now, ticking each minute, for "4 h late". */
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -53,10 +51,6 @@ function segmentLine(segment: Segment, lead: string): string {
   return `${lead} ${formatPortalTime(segment.plannedStartAt, "")} · ${segment.title}${segment.location ? ` · ${segment.location}` : ""}`;
 }
 
-/**
- * What the live card says. The top bar already names the event, so the card leads with the programme: what is on,
- * else what comes next, else why there is nothing to show yet.
- */
 function liveCopy(event: PrismEvent, authored: boolean, now?: Segment, next?: Segment) {
   const today = `Today${event.venue ? ` · ${event.venue}` : ""}`;
   if (now) return { label: [`On now${now.location ? ` · ${now.location}` : ""}`, `${formatPortalTime(now.plannedStartAt, "")} – ${formatPortalTime(now.plannedEndAt, "")}`].join(" · "), title: now.title, footer: next ? segmentLine(next, "Next at") : "Last item on today's run sheet." };
@@ -65,7 +59,6 @@ function liveCopy(event: PrismEvent, authored: boolean, now?: Segment, next?: Se
   return { label: today, title: "Programme finished", footer: "Everything on the run sheet is done." };
 }
 
-/** On the day: what is on now, how far through it is and how long is left, and what follows. */
 function LiveNow({ event, roleView, onNavigate }: { event: PrismEvent; roleView: PrismCoordinatorRoleView | null; onNavigate: (view: CoordinatorNowView) => void }) {
   const { now, next, secondsRemaining, progress } = runSheetNowAndNext(roleView?.schedule, roleView?.timer);
   const left = useCountdown(now ? secondsRemaining : undefined);
@@ -99,7 +92,6 @@ function LiveNow({ event, roleView, onNavigate }: { event: PrismEvent; roleView:
   );
 }
 
-/** "10 days to go", "Tomorrow", or that the event is over. */
 function leadHeadline(event: PrismEvent, phase: Exclude<EventPhase, "day">): string {
   if (phase === "after") return "Finished";
   const countdown = eventCountdown(event.eventDate, prismCalendarDateKey());
@@ -107,10 +99,6 @@ function leadHeadline(event: PrismEvent, phase: Exclude<EventPhase, "day">): str
   return countdown.value === "1" ? "Tomorrow" : `${countdown.value} ${countdown.label}`;
 }
 
-/**
- * Before the day: how long until it. After: that it is over. The top bar already names the event, so the card leads
- * with the time and keeps the date, venue and client under it.
- */
 function EventCardLead({ event, phase }: { event: PrismEvent; phase: Exclude<EventPhase, "day"> }) {
   return (
     <section aria-label="Your event" className={INK_CARD}>
@@ -133,7 +121,6 @@ function ArriveButton({ form, onMore }: { form: CoordinatorAttendanceFormModel; 
   );
 }
 
-/** The recorded arrival as one quiet line, with Change while the window is open. */
 function RecordedArrival({ form, recorded, onChange }: { form: CoordinatorAttendanceFormModel; recorded: string; onChange: () => void }) {
   return (
     <p role="status" className="flex items-center gap-2 text-sm font-medium text-success">
@@ -144,7 +131,6 @@ function RecordedArrival({ form, recorded, onChange }: { form: CoordinatorAttend
   );
 }
 
-/** Arriving takes one tap. Late and Absent sit behind "Late or absent?", and Absent still asks before it is recorded. */
 function QuickAttendance({ form }: { form: CoordinatorAttendanceFormModel }) {
   const [more, setMore] = useState(false);
   const recorded = recordedAttendanceLabel(form.status);
@@ -172,7 +158,6 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** When a task or issue is due, said the way it matters now: late by how much, or the time it is due. */
 function dueText(due: string | null | undefined, nowMs: number, overdue: boolean): { text: string; tone: ShiftTone } | null {
   const late = minutesLate(due, nowMs);
   if (late !== null) return { text: lateLabel(late), tone: "urgent" };
@@ -185,7 +170,6 @@ function taskStep(task: Task): { label: string; status: string } | null {
   return task.status === "in_progress" ? { label: "Mark done", status: "done" } : { label: "Start", status: "in_progress" };
 }
 
-/** An open issue: what and where, its deadline, and a tap through to Tasks & issues. */
 function IssueNextRow({ issue, nowMs, onNavigate }: { issue: Extract<ShiftItem, { kind: "issue" }>["issue"]; nowMs: number; onNavigate: (view: CoordinatorNowView) => void }) {
   const due = dueText(issue.slaDueAt, nowMs, issue.slaStatus === "overdue");
   return (
@@ -213,7 +197,6 @@ function taskNextMeta(task: Task): string {
   return task.status === "in_progress" ? "Task · in progress" : "Task";
 }
 
-/** A task: where it stands, how late, and its one step (filled for the first). */
 function TaskNextRow({ task, roleView, nowMs, filled, taskActions }: { task: Task; roleView: PrismCoordinatorRoleView; nowMs: number; filled: boolean; taskActions: CoordinatorTaskActionsModel }) {
   const due = taskNextDue(task, nowMs);
   const step = canCoordinatorUpdateTask(task, roleView) ? taskStep(task) : null;
@@ -244,7 +227,6 @@ function NextRow({ item, roleView, nowMs, filled, taskActions, onNavigate }: {
 
 const NEXT_SHOWN = 3;
 
-/** What is waiting on the coordinator: open issues first, then tasks by deadline. Only the first task's step is filled. */
 function YourNext({ roleView, taskActions, onNavigate }: { roleView: PrismCoordinatorRoleView; taskActions: CoordinatorTaskActionsModel; onNavigate: (view: CoordinatorNowView) => void }) {
   const nowMs = useNow();
   const items = shiftNextUp(roleView);
@@ -302,17 +284,11 @@ function SupplierRow({ supplier, busy, onAct }: { supplier: SupplierStatus; busy
   );
 }
 
-/**
- * Suppliers on site, one short row each: where it stands, the one thing to do next, and the rest in its menu. Suppliers
- * that need nothing fold away. A note for PMCM goes with the next action.
- */
-/** "4 of 6 checked in · 2 need you". */
 function checkedInLine(total: number, arrived: number, waiting: number): string | undefined {
   if (!total) return undefined;
   return `${arrived} of ${total} checked in${waiting ? ` · ${waiting} need you` : ""}`;
 }
 
-/** Suppliers that need nothing fold under the ones waiting on the coordinator. */
 function ShowSettledSuppliers({ settled, all, onToggle }: { settled: SupplierStatus[]; all: boolean; onToggle: () => void }) {
   if (!settled.length) return null;
   return (
@@ -367,7 +343,6 @@ export function CoordinatorSuppliersOnSite({ roleView, actions }: { roleView: Pr
   );
 }
 
-/** Call time, attire, script and the venue with directions. */
 function BriefBody({ roleView, event }: { roleView: PrismCoordinatorRoleView; event: PrismEvent }) {
   return (
     <div className="grid gap-4">
@@ -381,7 +356,6 @@ function directionsHref(venue: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
 }
 
-/** Directions, a call to PMCM when the deployment has a number, and a message either way. */
 function BriefActions({ venue, onNavigate }: { venue?: string; onNavigate: (view: CoordinatorNowView) => void }) {
   const { phone } = pmcmSupportContactFromEnvironment();
   return (
@@ -404,7 +378,6 @@ function YourBrief({ roleView, event, onNavigate }: { roleView: PrismCoordinator
   );
 }
 
-/** The next few segments after the one on now. */
 function ComingUp({ roleView }: { roleView: PrismCoordinatorRoleView }) {
   const { upcoming } = runSheetNowAndNext(roleView.schedule, roleView.timer);
   if (!upcoming.length) return null;
@@ -422,7 +395,6 @@ function ComingUp({ roleView }: { roleView: PrismCoordinatorRoleView }) {
   );
 }
 
-/** After the day: how it went, from the coordinator's side. */
 function DaySummary({ roleView, attendance }: { roleView: PrismCoordinatorRoleView; attendance: string }) {
   const tasks = roleView.tasks.filter((task) => task.status !== "cancelled");
   const done = tasks.filter((task) => task.status === "done").length;
@@ -455,7 +427,6 @@ type NowPageProps = {
   onNavigate: (view: CoordinatorNowView) => void;
 };
 
-/** On the day: the work and suppliers on the left, the brief and what comes next beside them. */
 function DayWork({ event, roleView, props }: { event: PrismEvent; roleView: PrismCoordinatorRoleView; props: NowPageProps }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
@@ -471,7 +442,6 @@ function DayWork({ event, roleView, props }: { event: PrismEvent; roleView: Pris
   );
 }
 
-/** Before or after the day: the brief to prepare with, or how the day went, and what is still open. */
 function AroundTheDay({ phase, event, roleView, props }: { phase: Exclude<EventPhase, "day">; event: PrismEvent; roleView: PrismCoordinatorRoleView; props: NowPageProps }) {
   if (phase === "before") return <YourBrief roleView={roleView} event={event} onNavigate={props.onNavigate} />;
   return (
@@ -482,10 +452,6 @@ function AroundTheDay({ phase, event, roleView, props }: { phase: Exclude<EventP
   );
 }
 
-/**
- * Now: the coordinator's home, shaped by where they are. Before the event it is preparation (confirm, brief, venue);
- * on the day it is live (what is on, one-tap arrival, what is next, supplier check-ins, the brief); after, how it went.
- */
 export function CoordinatorNowPage(props: NowPageProps) {
   const { event } = props;
   const phase = eventPhase(event.eventDate, prismCalendarDateKey(), event);
@@ -499,7 +465,6 @@ export function CoordinatorNowPage(props: NowPageProps) {
   );
 }
 
-/** PMCM is waiting until the coordinator confirms or declines; nothing shows once they have answered. */
 function AnswerPrompt({ props }: { props: NowPageProps }) {
   const { assignment, event } = props;
   if (!assignment) return <PrismEmptyLine>No assignment on this event.</PrismEmptyLine>;
@@ -511,7 +476,6 @@ function AnswerPrompt({ props }: { props: NowPageProps }) {
   );
 }
 
-/** The event's own data once it loads: its error, the work, or a loading line. */
 function NowData({ phase, props }: { phase: EventPhase; props: NowPageProps }) {
   if (props.roleViewError) return <CoordinatorRoleError message={props.roleViewError} />;
   if (!props.roleView) return props.roleViewLoading ? <CoordinatorRoleLoading /> : null;

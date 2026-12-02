@@ -27,15 +27,10 @@ describe("receipt rules", () => {
 
   it("offers each action only where the ledger would accept it", () => {
     expect(receiptActions(receipt())).toEqual({ allocate: true, refund: true, verify: true, reject: true, reverse: true, attachEvidence: false, earmark: true });
-    // Applied in part: it can no longer be called not-arrived, only reversed; what is left can still move.
     expect(receiptActions(receipt({ applied: 20000, unapplied: 30000, allocations: [slice(false)] }))).toEqual({ allocate: true, refund: true, verify: true, reject: false, reverse: true, attachEvidence: false, earmark: true });
-    // Everything applied: nothing left to apply or pay back.
     expect(receiptActions(receipt({ status: "verified", applied: 50000, unapplied: 0, allocations: [slice(false)] }))).toEqual({ allocate: false, refund: false, verify: false, reject: false, reverse: true, attachEvidence: false, earmark: true });
-    // A reversed allocation no longer blocks rejecting.
     expect(receiptActions(receipt({ allocations: [slice(true)] })).reject).toBe(true);
-    // Part of it was paid back: it cannot be said never to have arrived.
     expect(receiptActions(receipt({ refunded: 10000, unapplied: 40000 })).reverse).toBe(false);
-    // A receipt that stopped counting offers nothing.
     for (const status of ["rejected", "reversed"] as const) {
       expect(receiptActions(receipt({ status, unapplied: 0 }))).toEqual({ allocate: false, refund: false, verify: false, reject: false, reverse: false, attachEvidence: false, earmark: false });
     }

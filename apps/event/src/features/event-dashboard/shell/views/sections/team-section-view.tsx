@@ -8,7 +8,6 @@ import { StaffInvitePanel } from "@/features/audit/trail/views/staff-invite-pane
 import { useAccountAdminViewModel } from "@/features/audit/trail/view-models/use-account-admin-view-model";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 
-/** Each team view has its own URL; the tab strip links between them. */
 const TEAM_VIEW_TABS = [
   { id: "all", label: "Roster", href: "/dashboard/team" },
   { id: "availability", label: "Availability", href: "/dashboard/team/availability" },

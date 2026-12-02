@@ -8,17 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@prism/ui/components/t
 export type WorkspaceSubTab = {
   id: string;
   label: string;
-  /** Small count shown beside the label, e.g. open items. Hidden when zero or absent. */
   count?: number;
-  /** Highlights the count when the section needs attention. */
   attention?: boolean;
   render: () => ReactNode;
 };
 
-/**
- * One section of an event tab at a time, chosen from a Tabs strip instead of stacked accordions.
- * The choice lives in the URL (`?part=`) so links, refreshes and Back keep it.
- */
 export function WorkspaceSubTabs({
   label,
   tabs,
@@ -31,7 +25,6 @@ export function WorkspaceSubTabs({
   tabs: WorkspaceSubTab[];
   intro?: ReactNode;
   defaultId?: string;
-  /** Lets the owner drive the selection, e.g. a close gate that links to another step. Uncontrolled when absent. */
   selectedId?: string;
   onSelect?: (id: string) => void;
 }) {
@@ -69,7 +62,6 @@ export function WorkspaceSubTabs({
 
 export type WorkspaceRouteTab = { id: string; label: string; href: string; count?: number };
 
-/** The same Tabs strip for views that each have their own URL. Each trigger is a link; the current view is the active tab. */
 export function WorkspaceRouteTabs({ label, tabs, activeId }: { label: string; tabs: WorkspaceRouteTab[]; activeId: string }) {
   return (
     <Tabs value={activeId} className="gap-0">

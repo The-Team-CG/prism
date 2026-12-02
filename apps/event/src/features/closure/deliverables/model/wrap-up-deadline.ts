@@ -18,14 +18,12 @@ function span(ms: number): string {
   return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
 }
 
-/** The wrap-up window closes this long after the recorded actual end of the event. */
 export function wrapUpDeadline(actualEndedAt: string | Date | null | undefined): Date | null {
   if (!actualEndedAt) return null;
   const ended = new Date(actualEndedAt).getTime();
   return Number.isNaN(ended) ? null : new Date(ended + WRAP_UP_WINDOW_HOURS * 60 * MINUTE_MS);
 }
 
-/** What the post-event documents are racing against: time left, or how late they are. Null before the event has ended. */
 export function wrapUpDeadlineCountdown(actualEndedAt: string | Date | null | undefined, now: Date): DeadlineCountdown | null {
   const deadline = wrapUpDeadline(actualEndedAt);
   if (!deadline) return null;

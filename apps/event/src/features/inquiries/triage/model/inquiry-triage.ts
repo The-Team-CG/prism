@@ -21,7 +21,6 @@ const ACTION_LABELS: Record<InquiryTriageAction, string> = {
 export const fitLabel = (fit: InquiryTriageFit) => FIT_LABELS[fit];
 export const actionLabel = (action: InquiryTriageAction) => ACTION_LABELS[action];
 
-/** A missing review is `null`; anything else must match the shared contract. */
 export function parseInquiryTriageReview(value: unknown): InquiryTriageReview | null {
   if (value === null || value === undefined) return null;
   const parsed = inquiryTriageReviewSchema.safeParse(value);

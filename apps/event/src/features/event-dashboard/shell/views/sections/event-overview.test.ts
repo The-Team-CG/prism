@@ -4,7 +4,7 @@ import { isEventDayClose, stageNotes } from "./event-overview";
 
 describe("event overview", () => {
   it("offers the event-day start only from the day before the event", () => {
-    const now = new Date("2026-11-01T02:00:00Z"); // Nov 1, 10:00 Manila
+    const now = new Date("2026-11-01T02:00:00Z");
     expect(isEventDayClose("2027-06-15", now)).toBe(false);
     expect(isEventDayClose("2026-11-03", now)).toBe(false);
     expect(isEventDayClose("2026-11-02", now)).toBe(true);

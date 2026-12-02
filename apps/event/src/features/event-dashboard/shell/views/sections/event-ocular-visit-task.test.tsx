@@ -50,9 +50,7 @@ describe("EventOcularVisitTask", () => {
     expect(screen.getByText("Please coordinate with venue security.")).toBeTruthy();
   });
 
-  /** Opens the schedule form and picks 17 Oct 2026 at 10:30, the same way PMCM does in the picker. */
   function pickScheduleDateTime() {
-    // Pin the clock so the picker opens on October 2026.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-05T12:00:00"));
     try {

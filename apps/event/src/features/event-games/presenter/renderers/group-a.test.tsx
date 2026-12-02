@@ -159,7 +159,6 @@ describe("Family Feud presenter", () => {
 
     expect(screen.getByText("Pizza")).toBeTruthy();
     expect(screen.getByText("40")).toBeTruthy();
-    // Alternatives help the host score answers; the room only sees the board.
     expect(screen.queryByText(/Flatbread/)).toBeNull();
   });
 });

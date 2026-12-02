@@ -66,9 +66,7 @@ export function Phase4Workspace({
   hideBoard = false,
   renderGateStep,
 }: {
-  /** Drawn inside a gate of another step's board: the board itself is not repeated. */
   hideBoard?: boolean;
-  /** Draws another closure step inside its gate on the board. */
   renderGateStep?: (tabId: ClosureTabId) => ReactNode;
   step: ClosureStep;
   event: PrismEvent;
@@ -91,7 +89,6 @@ export function Phase4Workspace({
   onLoadInsights: () => Promise<PrismEventInsight[]>;
   onGenerateInsights: () => Promise<void>;
   onAddReview: (supplierId: string, input: CreateSupplierReviewInput) => Promise<boolean>;
-  /** Moves the reviewer to the tab, or event tab, that resolves an unpassed archive gate. */
   onOpenDestination: (destination: CloseGateDestination) => void;
 }) {
   const [phase, setPhase] = useState<CompliancePhase>(() => compliancePhaseForStage(derivePrismLifecycleStage(event)));
@@ -177,7 +174,6 @@ export function Phase4Workspace({
               onOverrideCompliance={onOverrideCompliance}
             />
           </Phase4SectionBoundary>
-          {/* A risk recorded here is filed under the phase on show. */}
           <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} phase={phase} risksForPhaseOnly /></Phase4SectionBoundary>
         </>
       ) : null}

@@ -1,6 +1,5 @@
 import type { ArchiveSearchFilters, PrismArchivedEventSearchHit } from "@prism/types";
 
-/** Archive hits shown per step; years of archived events would otherwise render as one very long list. */
 export const ARCHIVE_PAGE_SIZE = 25;
 
 export function visibleArchiveHits(hits: PrismArchivedEventSearchHit[], shown: number) {

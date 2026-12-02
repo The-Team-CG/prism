@@ -33,7 +33,6 @@ describe("runDashboardActionWithSuccess", () => {
       reportError,
     );
     await vi.waitFor(() => expect(loadLiveOps).toHaveBeenCalled());
-    // All three started while the first is still in flight: no read waits for another.
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refreshSelectedEventWorkspace).toHaveBeenCalledTimes(1);
 

@@ -25,7 +25,6 @@ describe("PMCM calendar entries", () => {
   });
 
   it("loads the visible dates widened to whole months plus the month on each side", () => {
-    // November's grid runs Nov 1 to Dec 5, so the window is October through January.
     expect(calendarWindow({ from: "2026-11-01", to: "2026-12-05" })).toEqual({ from: "2026-10-01", to: "2027-01-31" });
     expect(calendarWindow({ from: "2026-12-30", to: "2026-12-30" })).toEqual({ from: "2026-11-01", to: "2027-01-31" });
     expect(calendarWindow({ from: "2028-03-10", to: "2028-03-10" })).toEqual({ from: "2028-02-01", to: "2028-04-30" });

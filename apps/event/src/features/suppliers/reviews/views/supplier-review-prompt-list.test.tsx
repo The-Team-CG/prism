@@ -4,7 +4,6 @@ import type { CreateSupplierReviewInput, PrismEvent, PrismSupplier, PrismSupplie
 import { describe, expect, it, vi } from "vitest";
 import { SupplierReviewPromptList } from "./supplier-review-prompt-list";
 
-/** Picks a dimension rating from its Radix Select the way a keyboard user does. */
 function chooseRating(dimensionName: string, rating: string) {
   fireEvent.keyDown(screen.getByRole("combobox", { name: dimensionName }), { key: "Enter" });
   fireEvent.click(screen.getByRole("option", { name: rating }));

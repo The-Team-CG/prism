@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChatWorkspace, useChatThreads, type ChatSource, type ChatThreadRecord } from '@prism/ui/chat';
 
-/** A conversation as the PMCM messages pane shows it: the hook's state with the whole chat workspace, composer included. */
 function ConversationHarness({ source }: { source: ChatSource }) {
   const chat = useChatThreads({ scope: 'evt-1', source, viewerId: 'pmcm' });
   return <ChatWorkspace ariaLabel="Messages" {...chat.workspace} />;

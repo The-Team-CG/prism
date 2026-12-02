@@ -40,7 +40,6 @@ describe("EventWorkspaceOverview", () => {
 
     const list = checklist();
     expect(within(list).getByText("1 of 3 done")).toBeTruthy();
-    // The late balance carries the one filled button; later steps get plain ones; finished steps just say done.
     expect(within(list).getByRole("link", { name: "Open billing" }).className).toContain("bg-primary");
     expect(within(list).getByRole("link", { name: "Build run sheet" }).getAttribute("href")).toBe("/dashboard/events/evt_1/live-ops");
     expect(within(list).getByLabelText("Done")).toBeTruthy();
@@ -49,7 +48,6 @@ describe("EventWorkspaceOverview", () => {
     expect(screen.getByText("₱604,800")).toBeTruthy();
     expect(screen.getByText("Balance ₱604,800 due Dec 4, 2099")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy guest code HIMAP-YEAR-REND" })).toBeTruthy();
-    // The client's briefing is theirs to send; PMCM is never offered to submit it.
     expect(screen.queryByRole("button", { name: /submit briefing/i })).toBeNull();
   });
 

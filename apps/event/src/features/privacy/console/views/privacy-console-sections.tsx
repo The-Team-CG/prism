@@ -66,7 +66,6 @@ export function PrivacyFilterBar({ vm }: { vm: PrivacyConsoleViewModel }) {
   );
 }
 
-/** A filter with a visible caption, so the choice is never a truncated value with no name. */
 function FilterSelect({ label: caption, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   const id = useId();
   return (
@@ -105,7 +104,6 @@ function requestOwnerLabel(request: PrismPrivacyRequest, vm: PrivacyConsoleViewM
   return vm.users.find((user: PrismUser) => user.id === request.assignedTo)?.name ?? request.assignedTo;
 }
 
-/** A request in PMCM's queue: the same type tile and due pill the requester sees, who it is about, and one row of actions. */
 export function PrivacyRequestCard({ request, vm }: { request: PrismPrivacyRequest; vm: PrivacyConsoleViewModel }) {
   const owner = requestOwnerLabel(request, vm);
   const closed = isClosedPrivacyRequest(request.status);

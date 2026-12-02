@@ -14,10 +14,6 @@ type Vm = ReturnType<typeof useBillingAdjustmentsPanel>;
 const NO_ISSUE = "__none__";
 const fieldClass = "mt-1 block w-full rounded-md border border-border bg-white px-3 py-2 text-sm";
 
-/**
- * UAT CON-4: extra charges and waivers after the event. PMCM records them, then signs and sends them together as a
- * post-event addendum; the client's signature bills the charges on a supplementary statement.
- */
 export function PostEventChargesSection({ vm, urgentIssues, statements }: { vm: Vm; urgentIssues: PrismUrgentIssue[]; statements: PrismBillingStatement[] }) {
   const [adding, setAdding] = useState(false);
   const [sending, setSending] = useState(false);

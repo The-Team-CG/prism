@@ -20,7 +20,6 @@ describe("quick issue report", () => {
     const onViewIssues = vi.fn();
     render(<CoordinatorQuickReport open onOpenChange={vi.fn()} issueForm={form} areas={["Main Hall", "Kitchen"]} onDone={onDone} logged={2} onViewIssues={onViewIssues} />);
 
-    // UAT 10.2: check the open issues first, so the same thing is not reported twice.
     fireEvent.click(screen.getByRole("button", { name: /Already logged\? Check the open issues/ }));
     expect(onViewIssues).toHaveBeenCalledTimes(1);
 

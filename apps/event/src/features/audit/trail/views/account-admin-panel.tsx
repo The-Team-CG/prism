@@ -80,7 +80,6 @@ export function AccountAdminPanel({
                   <TableHead scope="col">Account</TableHead>
                   <TableHead scope="col">Role</TableHead>
                   <TableHead scope="col">Status</TableHead>
-                  {/* Fixed width keeps the role and status columns still when a row has more or fewer actions. */}
                   <TableHead scope="col" className="w-56 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -106,7 +105,6 @@ export function AccountAdminPanel({
   );
 }
 
-/** Asks the admin to confirm an unlock or two-factor reset; neither runs until they choose to. */
 function AccountActionConfirmation({ vm }: { vm: AccountAdminVm }) {
   const copy = vm.pendingAction ? pendingActionCopy(vm.pendingAction) : null;
   return (

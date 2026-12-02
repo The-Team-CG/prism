@@ -9,7 +9,6 @@ export type SupplierWorkflowSummary = {
   contract: SummaryCell;
   deliverables: SummaryCell;
   payables: SummaryCell;
-  /** Something in the row waits on PMCM: the row is tinted and sorts first. */
   needsPmcm: boolean;
 };
 
@@ -47,7 +46,6 @@ function payablesCell(row: PrismPmcmSupplierWorkflowWorkspace): SummaryCell {
   return { text: `${peso(released)} of ${peso(total)}`, tone: released >= total ? "done" : "idle" };
 }
 
-/** One booked supplier's delivery, contract, deliverables and money as four short cells, for its row. */
 export function summarizeSupplierWorkflow(row: PrismPmcmSupplierWorkflowWorkspace): SupplierWorkflowSummary {
   const cells = { schedule: scheduleCell(row), contract: contractCell(row), deliverables: deliverablesCell(row), payables: payablesCell(row) };
   return { ...cells, needsPmcm: Object.values(cells).some((cell) => cell.tone === "attention") };
@@ -56,7 +54,6 @@ export function summarizeSupplierWorkflow(row: PrismPmcmSupplierWorkflowWorkspac
 type ScheduleWindowDraft = { ingressAt: string; egressAt: string };
 type OtherBooking = { supplierName: string; schedule: { ingressAt: string; egressAt: string } | null };
 
-/** A `<input type="datetime-local">` value (local time, minutes) for a stored ISO time. */
 export function toDateTimeInputValue(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
@@ -71,10 +68,6 @@ function durationLabel(minutes: number) {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-/**
- * UAT 8.7: what the ingress form shows while PMCM sets a window. Any exact time saves, midnight and 2 AM included; the
- * window must end after it starts; and a window that overlaps another booked supplier's is flagged, not refused.
- */
 export function checkScheduleDraft(draft: ScheduleWindowDraft, others: OtherBooking[]) {
   const start = draft.ingressAt ? Date.parse(draft.ingressAt) : Number.NaN;
   const end = draft.egressAt ? Date.parse(draft.egressAt) : Number.NaN;

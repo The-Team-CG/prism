@@ -11,7 +11,6 @@ export type LogisticsCompletionInputResult =
   | { ok: true; input: RecordLogisticsCompletionInput }
   | { ok: false; message: string };
 
-/** Turns the PMCM form into the shared write contract. `replacing` is true once a record already exists. */
 export function buildLogisticsCompletionInput(draft: LogisticsCompletionDraft, replacing: boolean): LogisticsCompletionInputResult {
   if (!draft.assetReturnsVerified) {
     return { ok: false, message: "Confirm asset returns before recording logistics completion." };

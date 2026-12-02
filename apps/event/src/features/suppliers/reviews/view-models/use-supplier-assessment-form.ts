@@ -22,7 +22,6 @@ function newIdempotencyKey() {
   return `supplier-review-${Date.now()}`;
 }
 
-/** Plain copy for the first thing blocking a save. Raw schema messages are for the API, not the reviewer. */
 function blockedSaveMessage(draft: SupplierAssessmentDraft, readiness: SupplierAssessmentReadiness): string | null {
   if (readiness.ok) return null;
   if (!draft.notes.trim()) return "Add a note before saving this review.";
@@ -34,7 +33,6 @@ export function useSupplierAssessmentForm({ supplierId, dimensions, initiallyCom
   const [draft, setDraft] = useState<SupplierAssessmentDraft>({ rating: "4", notes: "" });
   const [dimensionRatings, setDimensionRatings] = useState<Record<string, string>>({});
   const [completed, setCompleted] = useState(initiallyCompleted);
-  // Gaps are shown only after the reviewer tries to save, so a fresh form does not open with errors.
   const [saveAttempted, setSaveAttempted] = useState(false);
   const [idempotencyKey] = useState(newIdempotencyKey);
 
@@ -51,7 +49,6 @@ export function useSupplierAssessmentForm({ supplierId, dimensions, initiallyCom
       const saved = await onAddReview(supplierId, readiness.input);
       if (saved) setCompleted(true);
     } catch {
-      // The dashboard adapter owns the shared error channel; keep the draft editable.
     }
   }
 
@@ -59,7 +56,6 @@ export function useSupplierAssessmentForm({ supplierId, dimensions, initiallyCom
     draft,
     dimensionRatings,
     completed,
-    // Enabled until saved, so pressing it is what reveals what is missing.
     canSubmit: !completed,
     missingDimensionNames: saveAttempted ? display.missingDimensionNames : [],
     validationMessage: saveAttempted ? blockedSaveMessage(draft, readiness) : null,

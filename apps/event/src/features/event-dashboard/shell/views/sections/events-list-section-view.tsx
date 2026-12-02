@@ -30,13 +30,11 @@ function registerData(
 
 export function EventDashboardEventsListSectionView() {
   const { events, eventsForView, navigateEvent } = useEventDashboardLoadedRouteViewModel();
-  // Read from the router, so following the Archive tab (a link to this same page) switches the view at once.
   const part = useSearchParams().get("part");
   const attention = useResource(pmcmEventAttention, "signed-in");
   const desk = useResource(financeDesk, "signed-in");
   const summaries = useResource(pmcmEventSummaries, "signed-in");
   const files = useResource(pmcmFileSummaries, "signed-in");
-  // Each tab says how many events it holds; Archive searches on its own, so it has no count.
   const viewCounts = Object.fromEntries(EVENT_REGISTER_VIEWS.filter((view) => view.href !== ARCHIVE_VIEW)
     .map((view) => [view.href, selectEventsForView(events, view.href.split("/")[3] ?? "all").length]));
   if (part === "archive") {

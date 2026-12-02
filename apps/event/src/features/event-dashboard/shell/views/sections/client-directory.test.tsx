@@ -32,7 +32,6 @@ const client = {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-21T04:00:00.000Z")); });
 
-/** The portal shell supplies the tooltip provider; the dossier needs it when rendered on its own. */
 const renderDossier = (ui: ReactElement) => render(<TooltipProvider>{ui}</TooltipProvider>);
 
 describe("client profile", () => {

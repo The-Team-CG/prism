@@ -27,7 +27,6 @@ function presenterErrorMessage(error: unknown): string {
     : "Could not load the game. Retrying.";
 }
 
-/** Errors that will not fix themselves on the next poll. */
 function isPermanentError(error: unknown): boolean {
   const status = errorStatus(error);
   return status === 401 || status === 403 || status === 404;
@@ -35,7 +34,6 @@ function isPermanentError(error: unknown): boolean {
 
 export interface PresenterViewModel {
   state: PrismGameHostState | null;
-  /** Local clock (ms) when `state` arrived; anchors the countdown to `state.serverTime`. */
   receivedAt: number | null;
   error: string | null;
   joinUrl: string | null;
@@ -44,11 +42,9 @@ export interface PresenterViewModel {
   issuingPin: boolean;
   pinError: string | null;
   issuePin: () => Promise<void>;
-  /** Signed address of the current round's picture (Guess the Picture). */
   pictureUrl: string | null;
 }
 
-/** Signed picture reads expire, so a long round re-signs before the link runs out. */
 const PICTURE_RESIGN_MS = 4 * 60_000;
 
 function usePresenterPicture(eventId: string, sessionId: string, mediaObjectId: string | undefined): string | null {
@@ -60,7 +56,7 @@ function usePresenterPicture(eventId: string, sessionId: string, mediaObjectId: 
     const load = () => {
       eventGamesHostRepository.getHostMediaUrl(eventId, sessionId, mediaObjectId).then(
         (url) => { if (!disposed) setPictureUrl(url); },
-        () => { /* The picture is decoration on the room screen; the game carries on without it. */ },
+        () => { },
       );
     };
     load();

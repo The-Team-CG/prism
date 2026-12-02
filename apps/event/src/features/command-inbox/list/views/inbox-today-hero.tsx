@@ -25,7 +25,6 @@ function liveNote(live: InboxLiveCounts | undefined) {
   return `${live.openIssues} ${live.openIssues === 1 ? "issue" : "issues"} still open on the live desk.`;
 }
 
-/** The event is on today: guests in against expected, and open issues, with the live desk one click away. */
 function liveCopy(lead: InboxLead, todayKey: string, live: InboxLiveCounts | undefined): HeroCopy {
   return {
     label: `Today · ${shortDay(todayKey)}`,
@@ -38,7 +37,6 @@ function liveCopy(lead: InboxLead, todayKey: string, live: InboxLiveCounts | und
   };
 }
 
-/** The next event day: how long until it, and its overview for what is still waiting. */
 function upcomingCopy(lead: InboxLead, todayKey: string): HeroCopy {
   const days = daysUntil(lead.date, todayKey) ?? 0;
   return {
@@ -52,11 +50,6 @@ function upcomingCopy(lead: InboxLead, todayKey: string): HeroCopy {
   };
 }
 
-/**
- * The Inbox's lead as one strip above the work: the event on today (guests in, open issues, the live desk one click
- * away), or the next event and how long until it, with the rest of this week's events after it. Nothing renders
- * while there is no event in the lookahead.
- */
 export function InboxTodayHero({ today, todayKey, live }: { today: InboxToday; todayKey: string; live?: InboxLiveCounts }) {
   const { lead, week } = today;
   if (!lead) return null;

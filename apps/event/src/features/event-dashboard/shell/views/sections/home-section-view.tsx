@@ -36,7 +36,6 @@ export function EventDashboardHomeSectionView() {
               onOpenEvent={(eventId) => navigateEvent(eventId, "overview")}
             />
 
-            {/* Pending account approvals */}
             {pendingApprovals.length > 0 && (
               <Card>
                 <CardHeader>

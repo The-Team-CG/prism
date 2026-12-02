@@ -5,7 +5,6 @@ const owed = (milestone: { remaining: number; disputed: number }) => Math.max(0,
 
 export type AgingBucket = { id: "not-due" | "1-30" | "31-60" | "61+"; label: string; amount: number; count: number };
 
-/** What clients owe, by how late it is: not due yet, then 1–30, 31–60 and more than 60 days late. Disputed amounts are left out. */
 export function agingBuckets(events: PrismFinanceDeskEvent[], todayKey: string): AgingBucket[] {
   const buckets: AgingBucket[] = [
     { id: "not-due", label: "Not due yet", amount: 0, count: 0 },
@@ -34,10 +33,6 @@ function addDays(key: string, days: number): string {
 
 const shortDay = (key: string) => new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`));
 
-/**
- * Money expected over the coming weeks: what clients owe coming in, and what PMCM owes suppliers going out, by the week
- * it falls due. Anything already late sits in a first "Late" column, since it is owed now.
- */
 export function cashOutlook(events: PrismFinanceDeskEvent[], payouts: PrismFinanceDeskPayout[], todayKey: string, weeks = 8): OutlookWeek[] {
   const columns: OutlookWeek[] = [
     { id: "late", label: "Late", start: null, moneyIn: 0, moneyOut: 0 },
@@ -86,7 +81,6 @@ export const QUEUE_GROUPS: Array<{ id: QueueGroup; label: string }> = [
   { id: "setup", label: "Setup" },
 ];
 
-/** The queue narrowed to one kind of work and a search over its title, detail and event. */
 export function filterQueue(items: PrismFinanceDeskItem[], group: QueueGroup, query: string): PrismFinanceDeskItem[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter((item) => {
@@ -102,7 +96,6 @@ export function queueGroupCounts(items: PrismFinanceDeskItem[]): Record<QueueGro
   return counts;
 }
 
-/** Work that reached PMCM after their last visit to the desk. With no visit on record, nothing is marked new. */
 export function isNewSince(item: Pick<PrismFinanceDeskItem, "arrivedAt">, lastSeen: string | null): boolean {
   if (!lastSeen || !item.arrivedAt) return false;
   return item.arrivedAt > lastSeen;
@@ -113,7 +106,6 @@ const csvCell = (value: string | number) => {
   return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
-/** What every client owes, one row per payment, for a spreadsheet: amounts in whole pesos, dates as YYYY-MM-DD. */
 export function receivablesCsv(events: PrismFinanceDeskEvent[], todayKey: string): string {
   const header = ["Event", "Client", "Statement", "Payment", "Due date", "Amount", "Paid", "Being checked", "Disputed", "Outstanding", "Days late"];
   const rows = events.flatMap((event) => event.milestones.map((milestone) => {

@@ -16,7 +16,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@prism/ui/components/to
 
 type SwitcherEvent = Pick<PrismEvent, "id" | "eventName" | "eventDate" | "status" | "clientName">;
 
-/** The open event, named in the sidebar, with a switch that keeps the section you are on. */
 export function EventWorkspaceSwitcher({
   events,
   selected,

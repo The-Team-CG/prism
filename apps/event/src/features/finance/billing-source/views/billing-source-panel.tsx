@@ -10,14 +10,9 @@ import { money } from "@/features/pmcm-kit";
 import { DEFAULT_MILESTONES, MAX_PAYMENT_MILESTONES, MIN_DOWNPAYMENT_PERCENT, checkPaymentTerms, type MilestoneDraft, type PaymentTermsCheck } from "../model/payment-terms-form";
 
 const fieldClass = "h-10 rounded-md border border-border bg-white px-3 text-sm font-normal text-foreground";
-/** Radix Select cannot hold an empty-string item, so "none" stands for "no proposal document chosen yet". */
 const NO_DOCUMENT = "none";
 const labelClass = "grid gap-1 text-xs font-semibold text-muted-foreground";
 
-/**
- * Billing anything not on a signed conforme or post-event addendum: list what to bill, approve it, then issue its
- * statement, which then joins the statements above.
- */
 function CreateHint({ canCreate, busy }: { canCreate: boolean; busy: boolean }) {
   if (canCreate || busy) return null;
   return <p className="text-xs text-muted-foreground">Add a name, what to bill with amounts, and a proposal to continue.</p>;
@@ -34,7 +29,6 @@ interface BillingSourceDraft {
   termsOverrideReason: string;
 }
 
-/** Blank optional fields are left out; an empty amount is sent as NaN so the schema reports it as missing. */
 function parseBillingSourceDraft(draft: BillingSourceDraft, terms: PaymentTermsCheck) {
   return createBillingSourceSchema.safeParse({
     sourceLabel: draft.sourceLabel.trim(),
@@ -98,7 +92,6 @@ function PaymentTermsFields({
 
 const MAX_LINE_ITEMS = 20;
 
-/** The amounts the statement will bill, one row each. The first row keeps the plain labels; later rows are numbered. */
 function LineItemFields({ lines, onChange, invalid }: { lines: LineDraft[]; onChange: (update: (current: LineDraft[]) => LineDraft[]) => void; invalid: boolean }) {
   const total = lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
   const update = (index: number, patch: Partial<LineDraft>) => onChange((current) => current.map((row, position) => (position === index ? { ...row, ...patch } : row)));
@@ -175,13 +168,10 @@ export function BillingSourcePanel({
 }: {
   eventName: string;
   billingSources: PrismBillingSource[];
-  /** Issued statements; a statement with no source is reported as such instead of telling PMCM to create one. */
   statements?: PrismBillingStatement[];
   proposalDocuments: PrismDocument[];
   busy: boolean;
-  /** Why a statement cannot be issued yet, such as no payment details; the button stays off and says why. */
   generateBlockedReason?: string | null;
-  /** Resolves true when the source was created; on failure the entered values stay for correction. */
   onCreate: (input: CreateBillingSourceInput) => Promise<boolean>;
   onApprove: (sourceId: string) => Promise<void>;
   onGenerate: (sourceId: string) => Promise<void>;
@@ -201,7 +191,6 @@ export function BillingSourcePanel({
   );
   const canCreate = !busy && parsed.success && terms.problem === null;
   const amountInvalid = lines.some((line) => line.amount.trim() !== "") && !parsed.success && parsed.error.issues.some((issue) => issue.path.at(-1) === "amount");
-  // A source bills once: those with a statement are shown as statements, so only the rest are listed here.
   const waiting = sourcesWaitingToBill(billingSources, statements);
 
   async function create() {
@@ -236,7 +225,6 @@ export function BillingSourcePanel({
         </label>
         <LineItemFields lines={lines} onChange={setLines} invalid={amountInvalid} />
         {amountInvalid ? <p role="alert" className="text-xs text-danger">Enter a whole peso amount from 1 to 2,147,483,647.</p> : null}
-        {/* A select nested in its label would include the chosen option in its name, so it is labelled by id. */}
         <div className={labelClass}>
           <span id={`${evidenceId}-label`}>Proposal evidence</span>
           <Select value={sourceDocumentId || NO_DOCUMENT} onValueChange={(next) => setSourceDocumentId(next === NO_DOCUMENT ? "" : next)}>

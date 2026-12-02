@@ -14,7 +14,6 @@ import type { ReceiptDraft, RefundDraft } from "../use-cases/receipt-commands";
 import { EventField, Field, INPUT_CLASS, MethodField, MilestoneField } from "./receipt-form-fields";
 import { paymentAllocationTargets } from "../data/receipts-repository";
 
-/** Every receipt action is a Form: its title, one line of facts, the fields, and the action named in the footer. */
 function DialogFrame({
   description,
   title,
@@ -93,7 +92,6 @@ function RecordReceiptDialog({ vm, events }: { vm: PaymentReceiptsViewModel; eve
 
 function AllocateDialog({ vm, receipt, events }: { vm: PaymentReceiptsViewModel; receipt: PrismPaymentReceipt; events: PrismEvent[] }) {
   const [eventId, setEventId] = useState(receipt.eventId ?? "");
-  // A payment the client reported starts on the payment they named; PMCM can still choose another.
   const [milestoneId, setMilestoneId] = useState(receipt.intendedMilestoneId ?? "");
   const [amount, setAmount] = useState(String(receipt.unapplied));
   const [amountEdited, setAmountEdited] = useState(false);
@@ -193,7 +191,6 @@ function RefundDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt: 
   );
 }
 
-/** Renders whichever dialog the desk has open. Each remounts when opened, so its fields start fresh. */
 export function ReceiptDialogs({ vm, events }: { vm: PaymentReceiptsViewModel; events: PrismEvent[] }) {
   const { dialog, selected } = vm;
   if (!dialog) return null;

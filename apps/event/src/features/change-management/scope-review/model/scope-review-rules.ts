@@ -22,7 +22,6 @@ export function scopeChangeStatusLabel(status: PrismScopeChangeStatus): string {
   return STATUS_LABELS[status];
 }
 
-/** A request PMCM can still start reviewing, approve, or reject. */
 export function isOpenScopeChange(request: Pick<PrismScopeChangeRequest, "status">): boolean {
   return request.status === "submitted" || request.status === "under_review";
 }

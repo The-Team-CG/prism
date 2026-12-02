@@ -11,7 +11,6 @@ const SECTIONS = [
 ];
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 
-/** Event Command's public page: a short front door for PMCM staff and coordinators, who only need to sign in. */
 export function EventCommandLanding() {
   return (
     <LandingPage portal="event">

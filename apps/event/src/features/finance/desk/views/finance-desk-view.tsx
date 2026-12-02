@@ -38,7 +38,6 @@ const quiet = "bg-muted text-muted-foreground";
 function Tiles({ totals }: { totals: PrismFinanceDesk["totals"] }) {
   const owedToSuppliers = totals.supplierOverdue + totals.supplierDueSoon;
   const reviews = totals.openDisputes + totals.pendingCorrections;
-  // Money received but not yet on a payment is checked the same way as a reported payment, so it shares the tile.
   const toCheck = totals.toVerify + totals.unapplied;
   const toCheckDetail = [totals.toVerifyCount === 1 ? "1 payment" : `${totals.toVerifyCount} payments`, totals.unapplied ? `${formatPeso(totals.unapplied)} not yet applied` : null].filter(Boolean).join(" · ");
   return (
@@ -51,10 +50,8 @@ function Tiles({ totals }: { totals: PrismFinanceDesk["totals"] }) {
   );
 }
 
-// Five columns need the room a desktop gives; a tablet beside the sidebar keeps the stacked rows phones use.
 const BALANCE_GRID = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 px-5 py-3 lg:grid-cols-[minmax(0,1.6fr)_7.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.1fr)] lg:items-center";
 
-/** One event's client money as a row: billed, how far paid, what is still owed, and what happens next. */
 function BalanceRow({ event, todayKey }: { event: PrismFinanceDeskEvent; todayKey: string }) {
   const headline = financeHeadline(event, todayKey);
   const outstanding = Math.max(0, event.billed - event.paid);
@@ -72,7 +69,6 @@ function BalanceRow({ event, todayKey }: { event: PrismFinanceDeskEvent; todayKe
   );
 }
 
-/** Rows shown before "Show all": the most overdue, which is what the page is for. */
 const BALANCES_SHOWN = 8;
 
 function ClientBalances({ events, todayKey, onExport }: { events: PrismFinanceDeskEvent[]; todayKey: string; onExport: () => void }) {
@@ -128,7 +124,6 @@ function PayoutRow({ payout, todayKey }: { payout: PrismFinanceDeskPayout; today
   );
 }
 
-/** Open payouts first, soonest first; paid ones fold away until asked for. */
 function Payouts({ payouts, todayKey }: { payouts: PrismFinanceDeskPayout[]; todayKey: string }) {
   const [showPaid, setShowPaid] = useState(false);
   const open = payouts.filter((payout) => payout.released < payout.amount);
@@ -152,7 +147,6 @@ function Payouts({ payouts, todayKey }: { payouts: PrismFinanceDeskPayout[]; tod
   );
 }
 
-/** The desk's own tabs; Receipts and Payment details sit beside them as their own pages. */
 export type FinanceDeskPart = "todo" | "clients" | "suppliers";
 export type FinanceTabCounts = Record<FinanceDeskPart, number>;
 
@@ -181,11 +175,6 @@ function FinanceDesk({ desk, todayKey, part, renderTabs }: { desk: PrismFinanceD
   );
 }
 
-/**
- * Finance across every event, on one screen: the four figures that need attention, then tabs. To do is the work
- * waiting on PMCM with quick jobs done in place beside the next weeks of money in and out; Clients is what each
- * event owes by lateness; Suppliers is what PMCM owes. Long lists live in their own tab instead of one long page.
- */
 export function FinanceDeskView({ part, renderTabs }: { part: FinanceDeskPart; renderTabs: (counts: FinanceTabCounts) => ReactNode }) {
   const desk = useResource(financeDesk, "signed-in");
   if (desk.status === "error" && !desk.data) return <p role="alert" className="text-sm text-destructive">{desk.error.message}</p>;

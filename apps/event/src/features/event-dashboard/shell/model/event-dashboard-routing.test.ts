@@ -27,7 +27,6 @@ async function loadRedirects(): Promise<RedirectRule[]> {
   return ((await nextConfig.redirects?.()) ?? []) as RedirectRule[];
 }
 
-/** Resolves a path against the redirect rules the way Next does: the first matching rule wins. */
 function redirectTarget(pathname: string, rules: RedirectRule[]): string | undefined {
   for (const rule of rules) {
     const names: string[] = [];
@@ -72,7 +71,6 @@ describe("event-dashboard-routing", () => {
   it("gives the Games tab the registration route's games part, so it has one canonical URL", () => {
     expect(eventWorkspaceHref("event-42", "games")).toBe("/dashboard/events/event-42/registration?part=games");
     expect(eventWorkspaceHref("event-42", "registration")).toBe("/dashboard/events/event-42/registration");
-    // UAT 7.9: rules and compliance have their own page outside Post-event.
     expect(eventWorkspaceHref("event-42", "compliance")).toBe("/dashboard/events/event-42/compliance");
     expect(eventSidebarItemHref("event-games", "event-42")).toBe("/dashboard/events/event-42/registration");
     expect(eventRouteState("event-42", "registration")).toEqual({
@@ -119,13 +117,11 @@ describe("event-dashboard-routing", () => {
     expect(routeStateForSidebarItem("team-availability")).toEqual({ section: "team", tab: "overview", view: "availability" });
     expect(routeStateForSidebarItem("clients")).toEqual({ section: "clients", tab: "overview", view: "all" });
     expect(routeStateForSidebarItem("finance")).toEqual({ section: "finance", tab: "billing", view: "overview" });
-    // Receipts are money received outside any one event, so the desk has its own entry, route, highlight and header.
     expect(routeStateForSidebarItem("finance-receipts")).toEqual({ section: "finance", tab: "overview", view: "receipts" });
     expect(SIDEBAR_STATIC_ROUTES["finance-receipts"]).toBe("/dashboard/finance/receipts");
     expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "receipts" })).toBe("finance");
     expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "receipts", eventId: "event-42" })).toBe("finance");
     expect(routeShellCopy({ section: "finance", tab: "billing", view: "receipts" })).toMatchObject({ title: "Payments received", breadcrumb: ["Finance", "Receipts"] });
-    // Payment details are PMCM's own accounts, not one event's, so they get the same treatment.
     expect(routeStateForSidebarItem("finance-payment-details")).toEqual({ section: "finance", tab: "overview", view: "payment-details" });
     expect(SIDEBAR_STATIC_ROUTES["finance-payment-details"]).toBe("/dashboard/finance/payment-details");
     expect(activeSidebarItemFromRoute({ section: "finance", tab: "billing", view: "payment-details", eventId: "event-42" })).toBe("finance");
@@ -151,14 +147,12 @@ describe("event-dashboard-routing", () => {
       [{ section: "settings", tab: "overview" }, "settings"],
       [{ section: "inquiries", tab: "overview" }, "inquiries"],
       [{ section: "events-list", tab: "overview" }, "events-list"],
-      // Finance has its own desk entry; Files and Messages have none outside an event, so nothing is highlighted.
       [{ section: "files", tab: "floorplans" }, undefined],
       [{ section: "messages", tab: "messages" }, undefined],
       [{ section: "finance", tab: "billing" }, "finance"],
       [{ section: "files", tab: "floorplans", eventId: "event-42" }, "event-files"],
       [{ section: "messages", tab: "messages", eventId: "event-42" }, "event-messages"],
       [{ section: "finance", tab: "billing", eventId: "event-42" }, "event-budget"],
-      // Event workspace pages highlight the nav item of their canonical tab.
       [{ section: "events", tab: "overview", eventId: "event-42", view: "overview" }, "event-overview"],
       [{ section: "events", tab: "briefing", eventId: "event-42", view: "briefing" }, "event-planning"],
       [{ section: "events", tab: "decisions", eventId: "event-42", view: "decision-log" }, "event-planning"],
@@ -246,7 +240,6 @@ describe("event-dashboard-routing", () => {
       [{ section: "finance", tab: "billing", view: "overview" }, "Finance"],
     ];
     for (const [routeState, expectedTitle] of sectionTitles) {
-      // The Inbox is the active nav item here only as a fallback; the page still names its own section.
       const copy = routeShellCopy(routeState, { activeNavLabel: "Inbox" });
       expect(copy.title).toBe(expectedTitle);
       expect(copy.breadcrumb).toEqual([expectedTitle]);
@@ -325,9 +318,7 @@ describe("event-dashboard-routing", () => {
 
 describe("section readiness", () => {
   it("renders scoped-read sections without waiting for the broad PMCM workspace state", () => {
-    // The Inbox and Suppliers load only their own scoped reads; gating them on the broad state left them loading forever.
     for (const section of ["dashboard", "suppliers"] as const) expect(sectionNeedsPmcmReference(section)).toBe(false);
-    // Every other section waits only for the small PMCM reference; there is no whole-system dashboard.
     for (const section of ["clients", "inquiries", "events", "finance", "audit"] as const) expect(sectionNeedsPmcmReference(section)).toBe(true);
   });
 });

@@ -12,7 +12,6 @@ export const FILE_REQUESTS_HELP_COPY =
 
 export const FILE_REQUIREMENT_ROLE_OPTIONS = FILE_REQUIREMENT_ROLES.map((value) => ({ value, label: roleLabel(value) }));
 
-/** Form state for PMCM edits. Strings are raw input values; the use-case validates them through @prism/types. */
 export type FileRequirementDraft = {
   key: string;
   label: string;
@@ -20,10 +19,8 @@ export type FileRequirementDraft = {
   visibleToRoles: string[];
   required: boolean;
   dueDate: string;
-  /** Days before the event the file is due; when set it replaces the date and moves with the event. */
   dueOffsetDays: string;
   notes: string;
-  /** What the sender should send; they see it in their portal. */
   instructions: string;
   targetSupplierIds?: string[];
   targetSpecific?: boolean;
@@ -49,7 +46,6 @@ export function draftFromFileRequirementItem(item: PrismFileRequirementItem): Fi
   };
 }
 
-/** A due date is the end of the chosen PMCM calendar day, so a same-day upload is not overdue. */
 export function dueDateToIso(date: string): string | null {
   if (!date) return null;
   return new Date(`${date}T23:59:59`).toISOString();
@@ -63,18 +59,12 @@ function sameMembers(left: readonly string[], right: readonly string[]) {
   return left.length === right.length && [...left].sort().join(",") === [...right].sort().join(",");
 }
 
-/**
- * Only changed fields are sent, with the revision the edit was based on.
- * Returns null when nothing changed so the form can skip the request.
- * Derived items keep their label because the API rejects relabelling them.
- */
 function labelChange(item: PrismFileRequirementItem, draft: FileRequirementDraft): Partial<UpdateFileRequirementInput> {
   return item.origin === "custom" && draft.label.trim() !== item.label ? { label: draft.label.trim() } : {};
 }
 
 const offsetOf = (value: string) => (value.trim() === "" ? null : Number(value));
 
-/** "Days before the event" wins over a date; clearing it falls back to the date in the form. */
 function dueAtChange(item: PrismFileRequirementItem, draft: FileRequirementDraft): Partial<UpdateFileRequirementInput> {
   const offset = offsetOf(draft.dueOffsetDays);
   if (offset !== null) return offset !== item.dueOffsetDays ? { dueOffsetDays: offset } : {};
@@ -82,7 +72,6 @@ function dueAtChange(item: PrismFileRequirementItem, draft: FileRequirementDraft
   return draft.dueDate !== (item.dueDate ? item.dueDate.slice(0, 10) : "") ? { dueAt: dueDateToIso(draft.dueDate) } : {};
 }
 
-/** Who sends it, who sees it, whether it is required, and which suppliers it is for. */
 function audienceChanges(item: PrismFileRequirementItem, draft: FileRequirementDraft): Partial<UpdateFileRequirementInput> {
   const changes: Partial<UpdateFileRequirementInput> = {};
   if (draft.ownerRole !== item.ownerRole) changes.ownerRole = draft.ownerRole as UpdateFileRequirementInput["ownerRole"];
@@ -93,7 +82,6 @@ function audienceChanges(item: PrismFileRequirementItem, draft: FileRequirementD
   return changes;
 }
 
-/** PMCM's note and what to send; an emptied field clears it. */
 function textChanges(item: PrismFileRequirementItem, draft: FileRequirementDraft): Partial<UpdateFileRequirementInput> {
   const changes: Partial<UpdateFileRequirementInput> = {};
   if (draft.notes.trim() !== (item.notes ?? "")) changes.notes = draft.notes.trim() || null;
@@ -107,7 +95,6 @@ export function buildFileRequirementUpdate(item: PrismFileRequirementItem, draft
   return { ...changes, expectedRevision: item.revision ?? 0 };
 }
 
-/** A file's key from its name: "Venue permit (signed)" → "venue_permit_signed". The API wants a lowercase slug. */
 export function fileRequirementKey(label: string): string {
   const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const key = /^[a-z]/.test(slug) ? slug : `file_${slug}`;
@@ -145,10 +132,6 @@ export function sortFileRequirementItems(items: PrismFileRequirementItem[]) {
   });
 }
 
-/**
- * The files PMCM asked for. The built-in rows (conforme, floorplan, billing, close-out) are not files anyone sends:
- * they follow their own workflow, and the close-out ones are Closure's close gates.
- */
 export function requestedFiles(items: PrismFileRequirementItem[]) {
   return items.filter((item) => item.origin === "custom");
 }
@@ -157,7 +140,6 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 
 const OWNER_NOUN: Record<string, string> = { client: "the client", supplier: "suppliers", coordinator: "coordinators", "pmcm-admin": "PMCM" };
 
-/** "2 waiting on the client, 1 on suppliers · 1 to review · 1 overdue": who PMCM is waiting on, and what waits on PMCM. */
 export function fileRequestSummary(items: PrismFileRequirementItem[]): string | null {
   if (items.length === 0) return null;
   const waiting = new Map<string, number>();
@@ -175,7 +157,6 @@ function names(list: string[]) {
   return list.length <= 2 ? list.join(" and ") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 }
 
-/** Who sends the file: "The client sends this", "Atlas Sound and Bravo Lights send this", "Each booked supplier sends this". */
 export function fileRequestOwner(item: Pick<PrismFileRequirementItem, "ownerRole" | "targetSupplierIds" | "supplierFulfilments">): string {
   if (item.ownerRole === "supplier") {
     const targeted = item.targetSupplierIds?.length ? (item.supplierFulfilments ?? []).map((fulfilment) => fulfilment.supplierName) : [];
@@ -188,13 +169,11 @@ export function fileRequestOwner(item: Pick<PrismFileRequirementItem, "ownerRole
   return `${roleLabel(item.ownerRole)} sends this`;
 }
 
-/** Who else sees the file, said only when it reaches beyond PMCM and the sender: "Also shown to Coordinator". */
 export function fileRequestAudience(item: Pick<PrismFileRequirementItem, "ownerRole" | "visibleToRoles">): string | null {
   const extra = [...new Set(item.visibleToRoles)].filter((role) => role !== "pmcm-admin" && role !== item.ownerRole);
   return extra.length ? `Also shown to ${extra.map(roleLabel).join(", ")}` : null;
 }
 
-/** Where one requested file stands, from PMCM's side. */
 export function fileRequestStatus(item: Pick<PrismFileRequirementItem, "status" | "reviewReason" | "supplierFulfilments">): { label: string; tone: "attention" | "primary" | "success" } {
   if (item.status === "approved" || item.status === "complete") return { label: "Approved", tone: "success" };
   if (item.status === "submitted") return { label: item.supplierFulfilments ? "Sent" : "To review", tone: "primary" };
@@ -202,7 +181,6 @@ export function fileRequestStatus(item: Pick<PrismFileRequirementItem, "status" 
   return { label: "Not sent yet", tone: "attention" };
 }
 
-/** How many of the booked suppliers have sent their copy. */
 export function supplierProgress(item: Pick<PrismFileRequirementItem, "supplierFulfilments">): string | null {
   const fulfilments = item.supplierFulfilments;
   if (!fulfilments) return null;
@@ -211,14 +189,12 @@ export function supplierProgress(item: Pick<PrismFileRequirementItem, "supplierF
   return `${sent} of ${plural(fulfilments.length, "supplier")} sent theirs`;
 }
 
-/** "due Dec 3, 2026 · 7 days before the event": the due date, and the rule behind it when it follows the event. */
 export function fileRequestDue(item: Pick<PrismFileRequirementItem, "dueDate" | "dueOffsetDays">): string | null {
   if (!item.dueDate) return null;
   const rule = item.dueOffsetDays === undefined ? "" : item.dueOffsetDays === 0 ? " · on the event day" : ` · ${plural(item.dueOffsetDays, "day")} before the event`;
   return `due ${formatFileRequirementDate(item.dueDate)}${rule}`;
 }
 
-/** Files PMCM can open from a request: the sender's latest upload, or each supplier's. */
 export function fileRequestUploads(item: Pick<PrismFileRequirementItem, "status" | "uploadedObjectId" | "supplierFulfilments">): Array<{ objectId: string; label: string; toReview: boolean }> {
   if (item.supplierFulfilments) {
     return item.supplierFulfilments.flatMap((fulfilment) => (fulfilment.uploadedObjectId && fulfilment.status !== "missing"
@@ -228,7 +204,6 @@ export function fileRequestUploads(item: Pick<PrismFileRequirementItem, "status"
   return item.uploadedObjectId && item.status !== "missing" ? [{ objectId: item.uploadedObjectId, label: "", toReview: item.status === "submitted" }] : [];
 }
 
-/** Someone still owes the file, so a reminder would reach them. */
 export function fileRequestAwaited(item: Pick<PrismFileRequirementItem, "status" | "supplierFulfilments">): boolean {
   if (item.supplierFulfilments) return item.supplierFulfilments.some((fulfilment) => fulfilment.status === "missing");
   return item.status === "missing";

@@ -88,7 +88,6 @@ describe("EventCommandInbox — render states", () => {
 
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(headings).toEqual(["Overdue · 1", "No due date · 2", "Updates and reference · 1"]);
-    // No "Blocker" pill: the red tile and the lateness say it.
     expect(screen.queryByText("Blocker")).toBeNull();
     expect(screen.queryByText("Prepare official floorplan")).toBeNull();
 
@@ -116,7 +115,6 @@ describe("EventCommandInbox — render states", () => {
     expect(cluster.textContent).toContain("3 × Payment milestone overdue");
     expect(cluster.textContent).toContain("across 2 events");
     fireEvent.click(within(cluster).getByRole("button", { name: /3 × Payment milestone overdue/ }));
-    // Each item stays reachable inside the group.
     expect(within(cluster).getAllByTestId("command-inbox-row")).toHaveLength(3);
   });
 });

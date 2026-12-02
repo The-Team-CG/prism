@@ -61,7 +61,6 @@ function Body({ eventId, milestoneId }: { eventId: string; milestoneId: string }
   );
 }
 
-/** Everything that happened to one client payment, oldest first. Full screen on a phone, a side panel on wider screens. */
 export function PaymentHistorySheet({ eventId, payment, onClose }: { eventId: string; payment: { id: string; label: string } | null; onClose: () => void }) {
   return (
     <DetailsPanel icon={History}

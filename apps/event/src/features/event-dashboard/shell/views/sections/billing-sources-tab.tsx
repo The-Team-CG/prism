@@ -8,7 +8,6 @@ import { usePaymentDetailsReady } from "@/features/finance/payment-details";
 
 const MISSING = "Add your payment details first, so clients know where to pay.";
 
-/** The billing sources of one event, with a warning and a link when PMCM has no payment details to print on a statement. */
 export function BillingSourcesTab({ eventId, eventName, billingSources, statements, proposalDocuments, busy, onCreate, onApprove, onGenerate }: {
   eventId: string;
   eventName: string;

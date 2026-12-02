@@ -52,7 +52,6 @@ describe("on site", () => {
   });
 
   it("follows PMCM when it starts the event day early or records the end", () => {
-    // Ingress the night before: PMCM started the event day, so the coordinator is on the day.
     expect(eventPhase("2026-11-21", "2026-11-20", { status: "event_day" })).toBe("day");
     expect(eventPhase("2026-11-20", "2026-11-20", { status: "event_day", actualEndedAt: "2026-11-20T22:00:00Z" })).toBe("after");
     expect(eventPhase("2026-11-21", "2026-11-20", { status: "planning" })).toBe("before");

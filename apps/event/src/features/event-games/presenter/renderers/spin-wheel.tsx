@@ -12,17 +12,12 @@ function WheelCaption({ prompt, result, announced }: { prompt: string | null; re
   return prompt ? <PresenterPrompt prompt={prompt} /> : null;
 }
 
-/**
- * Spin the Wheel slides: the wheel, drawn from the eligible outcomes. When the host spins, it turns and lands on the
- * outcome the server already chose, then announces it. A screen opened after the spin shows the result at once.
- */
 const SpinWheelRenderer: PresenterRenderer = ({ state }) => {
   const result = state.sessionResult ?? null;
   const [settledId, setSettledId] = useState<string | null>(result?.outcomeId ?? null);
   const segments = state.wheelOutcomes ?? [];
   const liveRound = state.status === "live" ? state.currentRound : null;
   if (!liveRound && !result) return null;
-  // Without segments there is nothing to spin, so the result shows straight away.
   const announced = Boolean(result) && (settledId === result?.outcomeId || !segments.length);
 
   return (

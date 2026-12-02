@@ -13,7 +13,6 @@ function errorText(reason: unknown) {
   return reason instanceof Error ? reason.message : "Something went wrong. Try again.";
 }
 
-/** Runs one change, showing its refusal in place rather than failing silently. */
 function useChange() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +30,6 @@ function useChange() {
   return { error, busy, run };
 }
 
-/** PMCM's People sheet for an open conversation: who is in it, removing and adding people, and closing it. */
 export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread; manage: EventMessageManage }) {
   const [open, setOpen] = useState(false);
   const [eligible, setEligible] = useState<PrismCommunicationParticipantChoice[]>([]);
@@ -41,7 +39,6 @@ export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread
   const choices = addableChoices(eligible, members);
   const closed = thread.status === "closed";
 
-  // The eligible list is fetched when the sheet opens, so it reflects who can join now.
   useEffect(() => {
     if (!open || !thread.eventId) return;
     let cancelled = false;
@@ -140,7 +137,6 @@ export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread
   );
 }
 
-/** Reopens a closed conversation from its closed note. */
 export function ReopenConversationButton({ thread, manage }: { thread: ChatThread; manage: EventMessageManage }) {
   const change = useChange();
   return (

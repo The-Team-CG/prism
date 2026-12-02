@@ -19,7 +19,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@prism/ui/components/to
 import type { ReactElement } from "react";
 import { Card } from "@prism/ui/components/card";
 
-/** One line that never wraps mid-word: the value is truncated, and the full text shows on hover and focus. */
 function FullValueTooltip({ value, children }: { value: string; children: ReactElement }) {
   return (
     <Tooltip>
@@ -40,7 +39,6 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("") || "?";
 }
 
-/** The soonest open event, or the most recent one when every event is finished. */
 function nextEvent(client: EventClientRecord) {
   const byDate = [...client.events].sort((left, right) => String(left.eventDate).localeCompare(String(right.eventDate)));
   const open = byDate.find(isOpenClientEvent);
@@ -53,7 +51,6 @@ function toReview(client: EventClientRecord) {
   return client.inquiries.filter((inquiry) => inquiry.status === "new").length;
 }
 
-/** Clients waiting on PMCM first, then active clients by their next event date, then prospects and past clients. */
 function directoryOrder(left: EventClientRecord, right: EventClientRecord) {
   const review = Number(toReview(right) > 0) - Number(toReview(left) > 0);
   if (review) return review;
@@ -72,7 +69,6 @@ const SEGMENTS = [
   { id: "all", label: "All" },
 ] as const;
 
-/** Every client contact PMCM works with, one row each, narrowed to active clients, prospects or past clients. */
 export function ClientDirectory({
   clients,
   balances,
@@ -81,7 +77,6 @@ export function ClientDirectory({
 }: {
   clients: EventClientRecord[];
   balances: ReadonlyMap<string, number>;
-  /** Each client's latest portal sign-in, once the client facts load. */
   lastActive?: ReadonlyMap<string, string | null>;
   onOpenClient: (id: string) => void;
 }) {
@@ -200,7 +195,6 @@ function ClientNextEvent({ next }: { next: ReturnType<typeof nextEvent> }) {
   );
 }
 
-/** How much business the client has brought: events, how many are in progress, and inquiries waiting on PMCM. */
 function ClientHistoryCount({ client, reviewCount }: { client: EventClientRecord; reviewCount: number }) {
   const events = client.events.length;
   const open = client.events.filter(isOpenClientEvent).length;
@@ -254,12 +248,10 @@ function DossierInquiryRow({ inquiry }: { inquiry: PrismInquiry }) {
   );
 }
 
-/** What is going on with the client now: events still being worked beside how many sit in each stage, then inquiries waiting on a decision. */
 function DossierOverview({ summary, clientId, onOpenEvent }: { summary: ClientDossierSummary; clientId: string; onOpenEvent: (id: string, tab?: DetailTab) => void }) {
   const earlier = summary.history.reduce((sum, year) => sum + year.events.length + year.inquiries.length, 0);
   const todayKey = manilaDateKey();
   const byStage = EVENT_WORK_STAGES.map((stage) => ({ stage, count: summary.active.filter((event) => eventWorkStage(event) === stage).length })).filter((entry) => entry.count > 0);
-  // Pinned columns, inner ones too: a truncated event name must shorten, not widen the column past the screen.
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="grid min-w-0 grid-cols-1 gap-6">
@@ -300,7 +292,6 @@ function DossierOverview({ summary, clientId, onOpenEvent }: { summary: ClientDo
   );
 }
 
-/** Everything settled, one fold per year, newest first; the latest year starts open. */
 function DossierHistory({ summary, onOpenEvent }: { summary: ClientDossierSummary; onOpenEvent: (id: string, tab?: DetailTab) => void }) {
   if (summary.history.length === 0) {
     return <PrismEmptyLine className="rounded-lg border border-dashed border-border px-4 py-3">No past events or settled inquiries yet.</PrismEmptyLine>;
@@ -331,10 +322,6 @@ function DossierHistory({ summary, onOpenEvent }: { summary: ClientDossierSummar
   );
 }
 
-/**
- * One client's relationship with PMCM: a lead block with who they are and what they owe, four figures, then what is
- * active now, their history folded by year, and their contacts. Each event opens its own workspace.
- */
 export function ClientDossier({
   client,
   balance,
@@ -345,7 +332,6 @@ export function ClientDossier({
 }: {
   client: EventClientRecord;
   balance: string;
-  /** Lifetime billed, average rating and last sign-in, once the client facts load. */
   lifetime?: ClientLifetime;
   view?: string;
   onBack: () => void;
@@ -359,7 +345,6 @@ export function ClientDossier({
         <ArrowLeft aria-hidden="true" className="size-4" />
         All clients
       </button>
-      {/* The page title already names the client: the profile row says who they are, how they stand, and how to reach them. */}
       <div className="flex flex-wrap items-center gap-4">
         <Avatar name={client.name} className="size-16 text-xl" />
         <div className="min-w-0 flex-1 text-sm">
@@ -385,7 +370,6 @@ function DossierView({ view, client, summary, onOpenEvent }: { view: string; cli
   return <DossierOverview summary={summary} clientId={client.id} onOpenEvent={onOpenEvent} />;
 }
 
-/** Who the client is, for the hero's label: type, contact person and email, whichever are on record. */
 function dossierIdentity(client: EventClientRecord) {
   const email = client.inquiries.find((inquiry) => inquiry.email)?.email;
   const contact = client.contact && client.contact !== client.name ? client.contact : undefined;
@@ -414,7 +398,6 @@ function dossierFigures(figures: ClientDossierSummary["figures"], lifetime: Clie
   ];
 }
 
-/** One line for the hero's footer: what the client has going on. */
 function clientStatusLine(client: EventClientRecord) {
   const open = client.events.filter(isOpenClientEvent).length;
   const review = toReview(client);

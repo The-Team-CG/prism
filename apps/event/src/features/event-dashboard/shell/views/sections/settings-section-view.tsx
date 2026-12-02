@@ -17,12 +17,6 @@ import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-
 
 type SettingsTab = "rules" | "templates" | "people" | "integrations" | "event";
 
-/**
- * PMCM's settings as tabs, each one subject: the rules every event is checked against, reusable templates, who can
- * sign in and how, integrations, and (with an event open) that event's own controls. Notification settings live on
- * the shared Notifications page. "Signed in as" and "Default workspace" are gone: Account already says who you are,
- * and nothing read the default workspace.
- */
 export function EventDashboardSettingsSectionView() {
   const {
     session,
@@ -83,7 +77,6 @@ export function EventDashboardSettingsSectionView() {
   );
 }
 
-/** Admins see the organisation-wide tabs; anyone with an event open also sees that event's own controls. */
 function settingsTabs(admin: boolean, eventName: string | undefined): Array<{ id: SettingsTab; label: string }> {
   const tabs: Array<{ id: SettingsTab; label: string }> = admin
     ? [
@@ -96,7 +89,6 @@ function settingsTabs(admin: boolean, eventName: string | undefined): Array<{ id
   return eventName ? [...tabs, { id: "event", label: eventName }] : tabs;
 }
 
-/** Custom rules beside the built-in checks; the built-in catalog loads only while this tab is open. */
 function EventRulesPanel(props: Omit<ComponentProps<typeof ComplianceRulesSettings>, "catalog">) {
   const catalog = useResource(complianceRuleCatalog, "signed-in").data;
   return <ComplianceRulesSettings {...props} catalog={catalog} />;

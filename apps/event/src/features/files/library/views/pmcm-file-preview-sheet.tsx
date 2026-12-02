@@ -15,7 +15,6 @@ function PreviewFrame({ file }: { file: PmcmLibraryFile }) {
   return <FilePreviewFrame state={preview} name={file.name} kind={file.kind} fallback="This file type can't be shown here. Download it to open it." />;
 }
 
-/** An image can become the event's cover; the current cover can go back to the drawn one. */
 function CoverButton({ file, vm }: { file: PmcmLibraryFile; vm: PmcmFileLibraryViewModel }) {
   const busy = vm.busy !== null;
   if (vm.coverObjectId === file.id) {
@@ -55,7 +54,6 @@ function PreviewActions({ file, vm }: { file: PmcmLibraryFile; vm: PmcmFileLibra
   );
 }
 
-/** A file opened from the library, in the panel every portal shares, with PMCM's decision and the cover choice. */
 export function PmcmFilePreviewSheet({ vm }: { vm: PmcmFileLibraryViewModel }) {
   const file = vm.preview;
   if (!file) return <FilePreviewSheet open={false} onClose={vm.closePreview} kind="other" name="" tall={false} frame={null} />;

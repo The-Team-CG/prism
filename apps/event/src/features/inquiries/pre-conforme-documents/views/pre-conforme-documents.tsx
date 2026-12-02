@@ -5,7 +5,6 @@ import { EVENT_FILE_CATEGORIES, eventFileCategoryOf, type PrismStoredObject } fr
 import { PRE_CONFORME_CATEGORIES, preConformeDocumentsRepository, type PreConformeCategory } from "../data/pre-conforme-documents-repository";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
-/** FR-54: PMCM attaches NDAs and other required documents to an inquiry before the conforme; they stay PMCM-only. */
 export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId: string; conformeSigned: boolean }) {
   const [eventId, setEventId] = useState<string | null>(null);
   const [documents, setDocuments] = useState<PrismStoredObject[]>([]);

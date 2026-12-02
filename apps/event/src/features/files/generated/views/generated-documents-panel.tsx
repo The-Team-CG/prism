@@ -6,14 +6,12 @@ import { FileDownloadButton, FileLibraryPanel, FileTable, FileTableRow } from "@
 import { generatedDocumentLinks, pmcmGeneratedDocuments } from "../data/generated-documents-resource";
 import { buildGeneratedDocuments } from "../model/generated-documents";
 
-/** The API sends each PDF as an attachment, so following the link saves it without leaving the page. */
 function download(href: string) {
   const link = document.createElement("a");
   link.href = href;
   link.click();
 }
 
-/** The PDFs P.R.I.S.M. draws up for an event, beside the files people shared. Nothing shows until there is one. */
 export function GeneratedDocumentsPanel({ eventId, inquiryId }: { eventId: string; inquiryId: string }) {
   const sources = useResource(pmcmGeneratedDocuments, { eventId, inquiryId });
   const documents = useMemo(

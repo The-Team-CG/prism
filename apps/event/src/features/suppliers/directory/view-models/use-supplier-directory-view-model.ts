@@ -28,11 +28,6 @@ function routeQueryString(query: PmcmSupplierDirectoryQuery) {
   return params.toString();
 }
 
-/**
- * Settles one router-reported URL against the URLs this view wrote. A URL the view wrote earlier than its latest
- * write is superseded: adopting it would undo a newer change. A URL the view never wrote is outside navigation,
- * which wins and clears the pending writes.
- */
 export function isSupersededUrlWrite(pending: string[], incoming: string) {
   const index = pending.indexOf(incoming);
   if (index < 0) {
@@ -43,7 +38,6 @@ export function isSupersededUrlWrite(pending: string[], incoming: string) {
   return pending.length > 0;
 }
 
-/** The supplier directory: its filters in the URL, the page of suppliers they match, and adding a supplier. */
 export function useSupplierDirectoryViewModel({ session }: { session: EventSession | null }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -64,7 +58,6 @@ export function useSupplierDirectoryViewModel({ session }: { session: EventSessi
   const lastRefreshAt = useRef(0);
   const activeRequestIds = useRef<Record<string, number>>({});
   const refreshController = useRef<AbortController | null>(null);
-  // URLs this view wrote and the router has not reported back yet, oldest first.
   const pendingUrlWrites = useRef<string[]>([]);
   const settledUrl = useRef<string | null>(null);
 
@@ -118,8 +111,6 @@ export function useSupplierDirectoryViewModel({ session }: { session: EventSessi
   useEffect(() => {
     if (!categoriesLoaded) return;
     const reportedUrl = routeQueryString(routeQuery);
-    // This effect also re-runs when categories finish loading. A URL already settled must not be settled again:
-    // its pending entry is gone by then, so it would be mistaken for outside navigation and undo a newer change.
     if (reportedUrl === settledUrl.current) return;
     settledUrl.current = reportedUrl;
     if (isSupersededUrlWrite(pendingUrlWrites.current, reportedUrl)) return;

@@ -15,10 +15,6 @@ function formatTime(iso: string) {
   return formatPortalTime(iso);
 }
 
-/**
- * The brief is reference material on the live desk, so PMCM sees a one-line summary
- * and expands it on demand. The coordinator brief view passes `defaultOpen`.
- */
 export function HandoffBriefPanel({ eventId, defaultOpen = false }: { eventId: string; defaultOpen?: boolean }) {
   const vm = useHandoffBriefViewModel(eventId);
   const brief = vm.brief;

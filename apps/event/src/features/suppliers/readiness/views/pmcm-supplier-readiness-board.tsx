@@ -88,7 +88,6 @@ function sentenceCase(value: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Each chip names its stage, so the state never depends on dot colour alone. */
 function ReadinessBadges({ item }: { item: PrismPmcmSupplierReadinessItem }) {
   return (
     <div className="flex flex-wrap gap-2">

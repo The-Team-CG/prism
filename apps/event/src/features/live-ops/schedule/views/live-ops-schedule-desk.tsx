@@ -24,7 +24,6 @@ type LiveOpsScheduleDeskProps = {
   canStartEventDay?: boolean;
   canReplyToReports: boolean;
   canSubmitReports: boolean;
-  /** Set on the coordinator portal: reads the coordinator-scoped schedule instead of the PMCM event record. */
   coordinatorScope?: boolean;
 };
 

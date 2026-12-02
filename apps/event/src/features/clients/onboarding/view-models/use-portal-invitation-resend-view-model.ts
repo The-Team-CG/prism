@@ -20,7 +20,6 @@ export function usePortalInvitationResendViewModel() {
     setViewerRole(readStoredEventSession()?.role ?? null);
   }, []);
 
-  /** The response's inquiry replaces the parent's copy only while that copy is still the one that was re-sent. */
   const trackedInquiry = useCallback((inquiry: PrismInquiry) => {
     const entry = resent[inquiry.id];
     return entry && entry.before === inquiry ? entry.after : inquiry;

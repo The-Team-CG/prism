@@ -27,10 +27,6 @@ type LocalScheduleSegmentInput = {
   sequence: number;
 };
 
-/**
- * A PMCM reads the event record for its status; a coordinator reads the coordinator-scoped schedule, which carries the
- * same status and is available only for an event they are assigned to.
- */
 async function loadScheduleAndStatus(eventId: string, coordinatorScope: boolean): Promise<{ schedule: PrismEventSchedule; eventStatus: string }> {
   if (coordinatorScope) {
     const scoped = await liveOpsScheduleRepository.getCoordinatorSchedule(eventId);

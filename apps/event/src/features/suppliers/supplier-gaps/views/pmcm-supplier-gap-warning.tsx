@@ -4,7 +4,6 @@ import { Button } from "@prism/ui/components/button";
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { useSupplierGaps } from "../view-models/use-supplier-gaps";
 
-/** FR-63: shown only when a requested category has no available Tier 1 or Tier 2 supplier on the event date. */
 export function PmcmSupplierGapWarning({ eventId, refreshKey }: { eventId: string; refreshKey?: string }) {
   const vm = useSupplierGaps(eventId, refreshKey);
   if (vm.gaps.length === 0 && !vm.error) return null;

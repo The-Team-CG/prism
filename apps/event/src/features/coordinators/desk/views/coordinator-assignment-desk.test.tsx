@@ -7,7 +7,6 @@ import { chooseSelectOption, openSelect } from "../../../../test-utils/radix-sel
 
 afterEach(cleanup);
 
-// jsdom has no scrollIntoView; "Field as" scrolls the finder into view.
 HTMLElement.prototype.scrollIntoView = () => {};
 
 const coordinators = [
@@ -120,7 +119,6 @@ describe("CoordinatorAssignmentDesk skill suggestions", () => {
     expect(availableOnly.checked).toBe(true);
     fireEvent.click(availableOnly);
     expect(availableOnly.checked).toBe(false);
-    // Ana is on another event that day: fielding her opens the double-booking review.
     const ana = within(screen.getByRole("group", { name: "Ana Reyes" }));
     expect(ana.getByText("On another event")).toBeTruthy();
     fireEvent.click(ana.getByLabelText("Field Ana Reyes"));
@@ -377,7 +375,6 @@ describe("CoordinatorAssignmentDesk role changes", () => {
     expect(screen.getAllByRole("group", { name: "Jordan Lee" })).toHaveLength(1);
     const jordan = within(screen.getByRole("group", { name: "Jordan Lee" }));
     expect(jordan.getByText("Floor Director")).toBeTruthy();
-    // Only roles Jordan does not already hold are offered.
     expect(jordan.queryByRole("button", { name: /to Floor Director$/ })).toBeNull();
     fireEvent.click(jordan.getByLabelText("Change Jordan Lee"));
     fireEvent.click(jordan.getByRole("button", { name: "Move Jordan Lee from Floor Director to Stage Director" }));
@@ -396,7 +393,6 @@ describe("CoordinatorAssignmentDesk role changes", () => {
   it("fields a coordinator who is not on the event from their one menu", () => {
     const props = renderDesk();
 
-    // Riley's assignment was cancelled, so Riley is free and not fielded.
     const riley = within(screen.getByRole("group", { name: "Riley Tan" }));
     expect(riley.getByText("Not fielded")).toBeTruthy();
     fireEvent.click(riley.getByRole("button", { name: /^Usher/ }));

@@ -10,10 +10,6 @@ export type EventCommandData = {
   guestPrivacyClassification: PrismGuestPrivacyClassification | null;
 };
 
-/**
- * Event command data comes in parts, each fetched only by the screens that render it:
- * the stage checklist (overview), live ops (live desk) and registration (registration and games).
- */
 export type EventCommandPart = "stage" | "liveOps" | "registration";
 
 const EMPTY_COMMAND_DATA: EventCommandData = {
@@ -77,7 +73,6 @@ export const eventWorkspaceRepository = {
     return approvalRequestsRequest;
   },
 
-  /** Every cached part for the event, and when the oldest requested part was loaded (0 if one is missing). */
   getCachedEventCommandData(eventId: string, parts: readonly EventCommandPart[]): TimedCache<EventCommandData> | undefined {
     const all: EventCommandPart[] = ["stage", "liveOps", "registration"];
     const cachedParts = all.map((part) => eventCommandPartCache.get(partKey(eventId, part))).filter((entry) => entry !== undefined);
@@ -128,7 +123,6 @@ async function fetchPart(eventId: string, part: EventCommandPart): Promise<PartR
   return { data: { registrationPlatform, guestPrivacyClassification }, errors };
 }
 
-/** One in-flight request per event part, shared by every caller; a fresh cached part is reused unless forced. */
 async function loadPart(eventId: string, part: EventCommandPart, force: boolean): Promise<PartResult> {
   const key = partKey(eventId, part);
   const cached = eventCommandPartCache.get(key);

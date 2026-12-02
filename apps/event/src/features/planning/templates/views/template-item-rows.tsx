@@ -6,7 +6,6 @@ import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { emptyItem, type DraftItem, type DraftWhen } from "../model/template-draft";
 
-/** Radix selects cannot hold an empty value, so "nothing chosen" is this stand-in. */
 const NONE = "__none__";
 
 function ItemRow({
@@ -56,10 +55,8 @@ function ItemRow({
   );
 }
 
-/** The tasks of a template, one card each. The event date is the anchor: "30 days before" means 30 days before it. */
 export function TemplateItemRows({ items, onChange }: { items: DraftItem[]; onChange: (items: DraftItem[]) => void }) {
   const patch = (rowId: string, change: Partial<DraftItem>) => onChange(items.map((item) => (item.rowId === rowId ? { ...item, ...change } : item)));
-  // Removing a task also clears any task that waited for it, so nothing points at a row that is gone.
   const remove = (rowId: string) => onChange(items.filter((item) => item.rowId !== rowId).map((item) => (item.dependsOn === rowId ? { ...item, dependsOn: "" } : item)));
   return (
     <div className="grid gap-3">

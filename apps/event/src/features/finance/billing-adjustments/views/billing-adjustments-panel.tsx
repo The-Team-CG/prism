@@ -16,10 +16,6 @@ const toggleClass = "h-9 rounded-md border border-border bg-background px-4 text
 
 type BillingAdjustmentsVm = ReturnType<typeof useBillingAdjustmentsPanel>;
 
-/**
- * The work after billing: charges and waivers after the event, then disputes and corrections. Lists come first; each
- * form opens from its own button.
- */
 export function BillingAdjustmentsPanel({
   eventId,
   statements,
@@ -63,7 +59,6 @@ function CreateToggle({ label, open, controls, onToggle }: { label: string; open
   );
 }
 
-/** Radix Select cannot hold an empty-string item, so "none" stands for an unset optional choice. */
 const NO_CHOICE = "none";
 
 function SeveritySelect({ value, onChange }: { value: BillingDiscrepancySeverity; onChange: (value: BillingDiscrepancySeverity) => void }) {

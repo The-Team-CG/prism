@@ -84,7 +84,6 @@ function Notes({ notes }: { notes: string[] }) {
   );
 }
 
-/** With no supplier cost committed yet, the "margin" would just repeat the price, so it says so instead of a number. */
 function expectedMarginFigure({ costs, margin }: PrismEventFinancialSummary) {
   if (margin.expected === null) return { label: "Expected margin", value: "No price yet", detail: marginBasisLabel(margin.basis) };
   if (costs.committed === 0) return { label: "Expected margin", value: "No supplier costs yet", detail: "Appears once supplier quotes are selected" };
@@ -105,7 +104,6 @@ function Body({ summary }: { summary: PrismEventFinancialSummary }) {
   );
 }
 
-/** Where this event stands: collected against billed (and how far to trust it), supplier cost committed and paid, and the margin. */
 export function EventFinancialSummaryPanel({ eventId, folded = false }: { eventId: string; folded?: boolean }) {
   const summary = useResource(eventFinancialSummary, eventId);
   if (folded) {

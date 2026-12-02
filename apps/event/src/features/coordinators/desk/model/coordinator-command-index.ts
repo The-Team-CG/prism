@@ -20,7 +20,6 @@ export function coordinatorAttendanceActionDescription({
   return "Not available right now";
 }
 
-/** The coordinator's always-visible actions: the two that the top bar and Now also offer. Report opens its form. */
 export function buildCoordinatorCommandActions(
   attendance: { canMark: boolean; hasAssignment: boolean; windowOpen: boolean },
   onNavigate: CoordinatorCommandNavigate,
@@ -43,7 +42,6 @@ export function buildCoordinatorCommandActions(
   ];
 }
 
-/** The coordinator's own tasks and issues for the open event. They appear once the person types. */
 export function buildCoordinatorRecordGroups(
   { tasks, issues }: { tasks: PrismEventDayTask[]; issues: PrismUrgentIssue[] },
   onNavigate: CoordinatorCommandNavigate,

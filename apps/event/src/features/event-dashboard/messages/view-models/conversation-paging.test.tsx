@@ -7,7 +7,6 @@ function thread(id: string, updatedAt: string): ChatThreadRecord {
   return { id, subject: id, createdAt: updatedAt, updatedAt, participants: [], messages: [], status: 'open' };
 }
 
-/** The inbox list as a portal renders it: the hook's state with its paging controls on the list. */
 function InboxList({ source }: { source: ChatSource }) {
   const chat = useChatThreads({ scope: 'inbox', source, viewerId: 'pmcm' });
   return (
@@ -41,7 +40,6 @@ describe('paging the conversation list', () => {
     expect(await screen.findByText('t3')).toBeTruthy();
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'cursor-2', status: 'open' }));
 
-    // The 15-second refresh (here: the window regaining focus) fetches the first page only, and the page below stays.
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });

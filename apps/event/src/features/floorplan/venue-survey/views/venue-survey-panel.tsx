@@ -6,12 +6,10 @@ import { useVenueSurvey, type VenueSurveyForm } from "../view-models/use-venue-s
 import { Card, CardContent } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
-/** Radix Select cannot take an empty-string item value, so "no loading bay" uses this sentinel. */
 const NO_LOADING_BAY = "__no_loading_bay__";
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 const numbers: Array<[keyof VenueSurveyForm, string]> = [["widthM", "Width (m)"], ["lengthM", "Length (m)"], ["pillars", "Pillars"], ["emergencyExits", "Emergency exits"], ["doors", "Doors"]];
 
-/** FR-81: after the ocular visit, PMCM records the venue's size and permanent features into the venue library. */
 export function VenueSurveyPanel() {
   const vm = useVenueSurvey();
   function submit(event: FormEvent) {

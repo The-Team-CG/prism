@@ -20,11 +20,6 @@ import { EventStatements } from "./event-statements";
 
 const NO_STATEMENT = "No statement yet. One is issued when the client signs the conforme.";
 
-/**
- * One event's billing for PMCM on one page: where the money stands (top), every statement the client gets with what it
- * bills and whether it was sent, what is still to be billed, each payment, then the work after the event and any
- * disputes, with the statement details, reconciliation and delivery log folded away.
- */
 export function FinancialWorkspace({
   event,
   inquiry,
@@ -49,9 +44,7 @@ export function FinancialWorkspace({
   onRecordPayment: (milestoneId: string, input: RecordPaymentInput) => Promise<void>;
   onSendBilling: (billingId: string) => Promise<void>;
   onMarkPayment: (milestoneId: string, input: MarkPaymentInput) => Promise<void>;
-  /** What is still to be billed, or the way to bill something else; shown under the statements. */
   toBill?: ReactNode;
-  /** Charges after the event, disputes and corrections; shown after the payments. */
   adjustments?: ReactNode;
 }) {
   const statement = billingStatements.find((billing) => billing.eventId === event.id && billing.status !== "superseded");
@@ -64,8 +57,6 @@ export function FinancialWorkspace({
   const todayKey = manilaDateKey();
   const active = payments.filter((payment) => !payment.supersededAt);
   const paymentAtRisk = active.some((payment) => payment.status === "at_risk");
-  // The statement of account is its own read, so it is read again whenever the statement or a payment changes here:
-  // otherwise a statement just issued, sent or paid would not show until the page is reloaded.
   const changes = [...rows.map((row) => `${row.statement.id}:${row.statement.sentAt ?? ""}`), ...active.map((payment) => `${payment.id}:${payment.status}:${payment.amountPaid}`)].join("|");
   useRefreshWhenChanged(eventStatementOfAccount, event.id, changes);
 
@@ -93,7 +84,6 @@ export function FinancialWorkspace({
       />
       {paymentAtRisk ? <PaymentAtRiskAlert /> : null}
       <PendingAddendaNote eventId={event.id} />
-      {/* Sending is done on the statements below, so the queue does not repeat it. */}
       <EventFinanceQueue items={(desk?.queue ?? []).filter((item) => item.eventId === event.id && item.kind !== "send_statement")} />
       {statements}
       <EventPaymentSchedule

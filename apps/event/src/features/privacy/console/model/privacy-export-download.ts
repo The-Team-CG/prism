@@ -1,6 +1,5 @@
 import type { PrismPrivacyExportBundle } from "@prism/types";
 
-/** Serializes a privacy access/export bundle into a JSON file for the PMCM operator who executed the request. */
 export function privacyExportFileName(bundle: PrismPrivacyExportBundle) {
   return `privacy-export-${bundle.requestId}.json`;
 }

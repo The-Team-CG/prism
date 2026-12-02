@@ -12,7 +12,6 @@ const TITLES: Record<ClientMessageTrigger, string> = {
 };
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
-/** FR-AI-09: follow-ups that apply now. AI drafts; PMCM edits and sends; nothing goes out automatically. */
 export function PmcmClientFollowUps({ eventId }: { eventId: string }) {
   const vm = useClientFollowUps(eventId);
   return (

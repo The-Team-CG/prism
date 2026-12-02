@@ -11,7 +11,6 @@ import type { useAccountAdminViewModel } from "../view-models/use-account-admin-
 
 type AccountAdminVm = ReturnType<typeof useAccountAdminViewModel>;
 
-/** Team's "Invite staff" entry point: a disclosure button that opens the PMCM staff invitation form. */
 export function StaffInvitePanel({ vm }: { vm: AccountAdminVm }) {
   const [open, setOpen] = useState(false);
   return (

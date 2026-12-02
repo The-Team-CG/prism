@@ -10,15 +10,10 @@ export type PmcmFilePreview =
   | { status: "ready"; url: string; kind: "pdf" | "image" }
   | { status: "error"; message: string };
 
-/** Browsers show PDFs and images inline; other files get a details card and a download instead. */
 export function pmcmFileHasPreview(file: Pick<PmcmLibraryFile, "kind">) {
   return file.kind === "pdf" || file.kind === "image";
 }
 
-/**
- * Loads a previewable file into a local object URL. The blob is re-typed from the stored metadata, so a file is only
- * shown as the PDF or image it was stored as, and the URL is released when the preview changes.
- */
 export function usePmcmFilePreview(file: PmcmLibraryFile | null): PmcmFilePreview {
   const [preview, setPreview] = useState<PmcmFilePreview>({ status: "none" });
   const objectId = file && pmcmFileHasPreview(file) ? file.id : null;

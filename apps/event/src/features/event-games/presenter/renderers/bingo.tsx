@@ -3,7 +3,6 @@ import { PresenterLeaderboard, PresenterSection } from "../presenter-blocks";
 
 const COLUMNS = ["B", "I", "N", "G", "O"] as const;
 
-/** The latest call as a big ball, so the back of the room can read it. */
 function LatestCall({ latest, count, participantCount }: { latest: number | undefined; count: number; participantCount: number }) {
   return (
     <section aria-label="Latest number" className="flex flex-col items-center gap-5 text-center">
@@ -18,7 +17,6 @@ function LatestCall({ latest, count, participantCount }: { latest: number | unde
   );
 }
 
-/** Every number from 1 to 75 in its column, with the called ones lit and the latest one ringed. */
 function CalledBoard({ called, latest }: { called: ReadonlySet<number>; latest: number | undefined }) {
   return (
     <PresenterSection title="Called numbers">
@@ -45,7 +43,6 @@ function CalledBoard({ called, latest }: { called: ReadonlySet<number>; latest: 
   );
 }
 
-/** Bingo slides: the latest call and the full call board, then standings once the host pauses or the game ends. */
 const BingoRenderer: PresenterRenderer = ({ state }) => {
   const round = state.currentRound;
   const calledNumbers = round?.calledNumbers ?? [];

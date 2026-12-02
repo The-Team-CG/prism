@@ -1,4 +1,3 @@
-/** Pure live-ops domain rules (no React / I/O). */
 
 export function liveOpsPillClass(value: string): string {
   if (
@@ -59,7 +58,6 @@ export function isOpenLiveOpsIssue(issue: { status: string }): boolean {
   return !["resolved", "cancelled"].includes(issue.status);
 }
 
-/** Desk order: open issues first, most severe first, then closed issues as history. */
 export function orderLiveOpsIssuesForDesk<T extends { status: string; severity: string }>(issues: T[]): T[] {
   return [...issues].sort((a, b) => {
     const openDiff = Number(isOpenLiveOpsIssue(b)) - Number(isOpenLiveOpsIssue(a));

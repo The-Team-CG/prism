@@ -2,7 +2,6 @@ import type { PresenterRenderer } from "../presenter-types";
 import { PresenterWordCloud } from "../presenter-word-cloud";
 import { AudienceSlide } from "./audience-slide";
 
-/** Approved words appear while the room is answering and remain visible when paused. */
 const WordCloudRenderer: PresenterRenderer = ({ state }) => {
   const approved = state.currentRound?.approvedResponses ?? [];
   return (

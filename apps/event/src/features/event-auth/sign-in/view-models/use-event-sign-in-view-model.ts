@@ -23,9 +23,7 @@ export function useEventSignInViewModel() {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [phase, setPhase] = useState<"password" | "setup" | "verify" | "backup-codes">("password");
-  /** Skip the authenticator step on this browser for 30 days. */
   const [trustDevice, setTrustDevice] = useState(false);
-  /** Typing a backup code instead of the six digits, for a lost phone. */
   const [usingBackupCode, setUsingBackupCode] = useState(false);
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [pendingRedirect, setPendingRedirect] = useState<string | null>(null);
@@ -34,7 +32,6 @@ export function useEventSignInViewModel() {
   const [otpauthUri, setOtpauthUri] = useState<string | null>(null);
   const [code, setCode] = useState("");
 
-  // Signed in on the shared sign-in page: the API's cookie already holds this portal's session, so continue with it.
   useEffect(() => {
     let active = true;
     void resumeEventCookieSession(readNextPath()).then((result) => {

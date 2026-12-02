@@ -5,7 +5,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismPortalShell, type PrismMobileBar, type PrismNavItem } from "@prism/ui";
 
 beforeAll(() => {
-  // The sidebar and the sheet read these browser APIs; jsdom does not provide them.
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   Object.defineProperty(window, "matchMedia", {
     writable: true,

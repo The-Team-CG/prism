@@ -2,10 +2,6 @@ import type { ReactNode } from "react";
 import type { PrismGameHostState, PrismGameLeaderboardEntry, PrismGameSessionResult } from "@prism/types";
 import { GameStandings, gameChoiceTone, useCountUp, useEntered } from "@prism/ui/event-games";
 
-/**
- * Room-safe building blocks shared by presenter renderers. None of them accept moderation
- * queues, so a renderer composed from these cannot leak pending text to the big screen.
- */
 
 type VoteTotals = NonNullable<PrismGameHostState["aggregateResults"]>;
 type AnswerBoard = NonNullable<NonNullable<PrismGameHostState["currentRound"]>["answerBoard"]>;
@@ -19,10 +15,6 @@ export function PresenterSection({ title, children }: { title: string; children:
   );
 }
 
-/**
- * Answers coming in, Kahoot-style: a bar filling towards everyone in the room, and a cue once all of them have
- * answered so the host knows they can reveal early.
- */
 function AnsweredMeter({ answered, participants }: { answered: number; participants: number }) {
   const everyone = participants > 0 && answered >= participants;
   const fill = participants > 0 ? Math.min(100, Math.round((answered / participants) * 100)) : 0;
@@ -38,15 +30,11 @@ function AnsweredMeter({ answered, participants }: { answered: number; participa
   );
 }
 
-/** The round's question, as large as the screen allows, with how many people are playing along. */
 export function PresenterPrompt({ prompt, participantCount, answeredCount, action, compact = false }: {
   prompt: string;
   participantCount?: number;
-  /** Guests who have answered this round; with `participantCount`, shows answers coming in instead of a head count. */
   answeredCount?: number;
-  /** A short instruction under the count, such as "Answer on your phone". */
   action?: string | null;
-  /** Smaller, once the answers or results need the room. */
   compact?: boolean;
 }) {
   return (
@@ -64,7 +52,6 @@ export function PresenterPrompt({ prompt, participantCount, answeredCount, actio
   );
 }
 
-/** Each bar grows in from nothing, one after another, when the results arrive. */
 function VoteBar({ fill, width, delayMs }: { fill: string; width: number; delayMs: number }) {
   const entered = useEntered();
   return (
@@ -85,7 +72,6 @@ function VoteTally({ count, share }: { count: number; share: number }) {
   );
 }
 
-/** `lettered` matches each bar to the A/B/C tile guests tapped; rating scales already label themselves. */
 export function PresenterVoteBars({ results, title = "Results", lettered = true }: { results: VoteTotals; title?: string; lettered?: boolean }) {
   const total = results.reduce((sum, { count }) => sum + count, 0);
   const max = Math.max(1, ...results.map(({ count }) => count));
@@ -136,10 +122,6 @@ export function PresenterRevealedAnswer({ answer }: { answer: string }) {
   );
 }
 
-/**
- * The survey board. While the round is open the room sees numbered, face-down tiles; once the host pauses,
- * they flip one after another, top answer first.
- */
 export function PresenterAnswerBoard({ board, revealed }: { board: AnswerBoard; revealed: boolean }) {
   return (
     <PresenterSection title="Survey says">
@@ -176,7 +158,6 @@ export function PresenterSessionResult({ result }: { result: PrismGameSessionRes
 }
 
 export function PresenterLeaderboard({ entries, title = "Leaderboard" }: { entries: readonly PrismGameLeaderboardEntry[]; title?: string }) {
-  // Award references stay with the host console; the room sees ranks, names and scores only.
   const standings = entries.map(({ rank, label, score, teamLabel }) => ({ rank, label, score, ...(teamLabel ? { teamLabel } : {}) }));
   return (
     <PresenterSection title={title}>
@@ -185,7 +166,6 @@ export function PresenterLeaderboard({ entries, title = "Leaderboard" }: { entri
   );
 }
 
-/** Groups approved words case-insensitively, keeping the first spelling seen. */
 export function wordCloudTerms(responses: readonly string[]): Array<{ text: string; count: number }> {
   const terms = new Map<string, { text: string; count: number }>();
   for (const response of responses) {

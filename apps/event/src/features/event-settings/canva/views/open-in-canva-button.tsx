@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { PrismCanvaDesign } from "@prism/types";
 
-/** Fills a Canva template and opens the design for editing in a new tab. */
 export function OpenInCanvaButton({ label, fill }: { label: string; fill: () => Promise<PrismCanvaDesign> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

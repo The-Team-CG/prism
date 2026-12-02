@@ -4,10 +4,9 @@ import { formatPeso } from "@prism/ui/payment-track";
 import { addDays, type VisibleRange } from "@prism/ui/calendar-views";
 import type { PmcmCalendarQuery, PrismPmcmCalendarItem, PrismPmcmCalendarItemKind } from "@prism/types";
 
-/** The event workspace section where each kind of dated work is handled. */
 export type PmcmCalendarTarget = "overview" | "suppliers" | "billing";
 
-export type PmcmCalendarEntry = PortalCalendarItem & { eventId: string; target: PmcmCalendarTarget; scheduleDayId?: string; /** What is still owed on a payment. */ amount?: number };
+export type PmcmCalendarEntry = PortalCalendarItem & { eventId: string; target: PmcmCalendarTarget; scheduleDayId?: string; amount?: number };
 
 const TARGETS: Record<PrismPmcmCalendarItemKind, PmcmCalendarTarget> = {
   event: "overview",
@@ -39,7 +38,6 @@ export const PMCM_CALENDAR_KINDS: Record<PrismPmcmCalendarItemKind, PortalCalend
   schedule_day: { label: "Onsite schedule", chip: "bg-accent text-accent-foreground hover:bg-accent/80", dot: "bg-accent-foreground" },
 };
 
-/** Open payments on the PMCM calendar: late (and overdue) once their date has passed, otherwise due. */
 function paymentLook(item: PrismPmcmCalendarItem, today: string): Pick<PmcmCalendarEntry, "look" | "chipLabel" | "overdue"> {
   if (item.kind !== "payment_due") return {};
   const state = paymentCalendarState(item.date, today, false);
@@ -47,10 +45,6 @@ function paymentLook(item: PrismPmcmCalendarItem, today: string): Pick<PmcmCalen
   return { look: { chip, dot, label }, chipLabel: label, overdue: state === "late" };
 }
 
-/**
- * The event is the headline of its own day; every other kind leads with what is due and names its event, which the
- * shared calendar writes after the chip ("Quote due · Gala") and under the title everywhere else.
- */
 export function toCalendarEntries(items: PrismPmcmCalendarItem[], today = manilaDateKey()): PmcmCalendarEntry[] {
   return items.map((item) => {
     const isEvent = item.kind === "event";
@@ -74,10 +68,6 @@ export function toCalendarEntries(items: PrismPmcmCalendarItem[], today = manila
 const startOfMonth = (dateKey: string) => `${dateKey.slice(0, 7)}-01`;
 const endOfMonth = (dateKey: string) => addDays(startOfMonth(addDays(startOfMonth(dateKey), 32)), -1);
 
-/**
- * What to load for the dates on screen: those dates widened to whole months, plus the month on each side.
- * Browsing month to month then reuses what is loaded instead of asking again at every step.
- */
 export function calendarWindow(range: VisibleRange): PmcmCalendarQuery {
   return {
     from: startOfMonth(addDays(startOfMonth(range.from), -1)),

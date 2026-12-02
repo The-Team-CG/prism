@@ -15,7 +15,6 @@ const AREA_LABEL: Record<PrismEventDayCopilot["alerts"][number]["area"], string>
   suppliers: "Suppliers", tasks: "Tasks", staffing: "Coordinators", check_in: "Check-in", issues: "Issues",
 };
 
-/** FR-AI-07: prioritized alerts for the event-day operator, refreshed every minute while the panel is open. Advice only. */
 export function EventDayCopilotPanel({ eventId }: { eventId: string }) {
   const [advice, setAdvice] = useState<PrismEventDayCopilot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +59,6 @@ export function EventDayCopilotPanel({ eventId }: { eventId: string }) {
 
 type AssistantTurn = { question: string; answer: string; nextSteps: string[] };
 
-/** FR-AI-05: PMCM asks about this event in plain language. The assistant cannot act; next steps are suggestions. */
 export function OperationsAssistantPanel({ eventId }: { eventId: string }) {
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [question, setQuestion] = useState("");

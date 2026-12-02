@@ -2,10 +2,6 @@
 
 import { useId, useState } from "react";
 
-/**
- * UAT 10.3: an issue is resolved only with a note saying what was done. "Mark resolved" opens the note in place, and
- * the resolve button stays off until the note has text.
- */
 export function ResolveIssueControl({
   busy,
   onResolve,

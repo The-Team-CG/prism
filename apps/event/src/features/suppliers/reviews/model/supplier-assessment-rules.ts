@@ -7,10 +7,6 @@ export type SupplierAssessmentReadiness =
   | { ok: true; input: CreateSupplierReviewInput }
   | { ok: false; missingDimensions: SupplierAssessmentDimension[]; message: string | null };
 
-/**
- * A PMCM event assessment is complete only when the overall rating, notes and every active
- * category dimension are rated. The same contract is validated by createSupplierReviewSchema.
- */
 export function buildSupplierAssessmentInput(args: {
   draft: SupplierAssessmentDraft;
   dimensionRatings: Readonly<Record<string, string>>;
@@ -36,7 +32,6 @@ export function buildSupplierAssessmentInput(args: {
   return { ok: true, input: parsed.data };
 }
 
-/** Display state shared by the closure prompt flow and the supplier directory review panel. */
 export function describeSupplierAssessment(readiness: SupplierAssessmentReadiness) {
   return {
     canSubmit: readiness.ok,

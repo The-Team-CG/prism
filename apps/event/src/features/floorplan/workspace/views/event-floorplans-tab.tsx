@@ -22,11 +22,6 @@ type DraftHandlers = {
   onReopenClientPreference?: (draft: PrismFloorPlanDraft) => void | Promise<void>;
 };
 
-/**
- * PMCM floorplan workspace. Leads with the official plan and, while there is none, the one thing that unblocks it;
- * then drafts and the client's layout ideas (never official) only when there are any, older versions, and the ways
- * to start a draft. Canvas internals stay in the editor package.
- */
 export function EventFloorplansTab({
   floorPlanTemplates,
   onCreateTemplateDraft,
@@ -37,11 +32,8 @@ export function EventFloorplansTab({
 }: DraftHandlers & {
   floorPlanTemplates: FloorPlanTemplate[];
   onCreateTemplateDraft: (template: FloorPlanTemplate) => void | Promise<void>;
-  /** Starts an empty official draft; always available, so a first plan never depends on a saved template. */
   onCreateBlankDraft?: () => void | Promise<void>;
-  /** Whether the ocular visit clears a new official draft; when it does not, creation is disabled and explained. */
   ocularVisit: { cleared: boolean; onOpenOverview: () => void };
-  /** Optional slot for the client floorplan access controls owned by the dashboard shell. */
   accessPanel?: ReactNode;
 }) {
   const groups = useMemo(() => groupFloorplanDrafts(handlers.drafts), [handlers.drafts]);
@@ -85,7 +77,6 @@ export function EventFloorplansTab({
   );
 }
 
-/** Ways to start a PMCM draft: a blank room, or one of the first saved templates. All wait on the ocular visit. */
 function StartDraftSection({
   templates,
   cleared,

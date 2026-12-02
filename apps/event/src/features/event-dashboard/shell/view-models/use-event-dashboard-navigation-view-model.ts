@@ -164,7 +164,6 @@ export function useEventDashboardNavigationViewModel({
     try {
       await logoutEventSession();
     } catch {
-      // Signing out locally is the user's intent; the server token dies at expiry if this call fails.
     } finally {
       clearEventSession();
       router.replace("/sign-in");

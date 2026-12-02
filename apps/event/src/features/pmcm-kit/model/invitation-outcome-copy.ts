@@ -2,7 +2,6 @@ import type { PrismAccountInvitationOutcome } from "@prism/types";
 
 export type InvitationOutcomeFeedback = { tone: "success" | "error"; text: string };
 
-/** One plain sentence per provisioning outcome. Only `invited` means the activation email was accepted. */
 export function invitationOutcomeCopy(
   outcome: PrismAccountInvitationOutcome,
   recipientEmail: string,

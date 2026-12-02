@@ -20,7 +20,6 @@ function saveFile(file: { blob: Blob; fileName: string }) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** The statement's stored PDF, once it has one. */
 function PdfButton({ statement }: { statement: PrismBillingStatement }) {
   const [busy, setBusy] = useState(false);
   if (!statement.storageObjectId || statement.storageState !== "stored") return null;
@@ -63,22 +62,15 @@ function StatementRow({ row, busy, onSend }: { row: EventStatementRow; busy: boo
   );
 }
 
-/**
- * Every statement the client gets for this event, each with what it bills, whether it was sent, and its PDF. A
- * statement nobody has sent is the thing to act on, so it says so and carries the Send button.
- */
 export function EventStatements({ rows, busy, onSend, empty, children }: {
   rows: EventStatementRow[];
   busy: boolean;
   onSend: (statementId: string) => Promise<void>;
-  /** Said when nothing has been issued yet. */
   empty: string;
-  /** Anything still to be billed, under the statements. */
   children?: ReactNode;
 }) {
   const unsent = rows.filter((row) => !row.sent);
   async function sendAll() {
-    // One at a time: each send is its own audited command.
     for (const row of unsent) await onSend(row.statement.id);
   }
   return (

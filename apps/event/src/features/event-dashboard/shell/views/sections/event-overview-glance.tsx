@@ -8,7 +8,6 @@ import { PrismPanel } from "@prism/ui/page-blocks";
 import { PMCM_CALENDAR_KINDS, toCalendarEntries } from "@/features/pmcm-overview";
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
 
-/** The event's dated work for the next 30 days on calendar leaves: visits, quote deadlines, payments, supplier arrivals. */
 export function OverviewComingUp({ eventId, items, todayKey }: { eventId: string; items?: PrismPmcmCalendarItem[]; todayKey: string }) {
   const entries = toCalendarEntries(items ?? [], todayKey);
   const agenda = entries.map((entry) => {

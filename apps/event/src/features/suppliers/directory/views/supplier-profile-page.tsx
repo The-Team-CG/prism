@@ -31,7 +31,6 @@ function contactLine(value: string) {
   return value.trim() || "Not on file";
 }
 
-/** A supplier's own page, `/dashboard/suppliers/[supplierId]`. PMCM only. */
 export function SupplierProfile({ supplierId, session, onOpenEvent }: { supplierId: string; session: EventSession | null; onOpenEvent: (eventId: string) => void }) {
   const vm = useSupplierProfileViewModel({ supplierId, session });
   if (!vm.canRead) return null;
@@ -223,10 +222,6 @@ function ProfileLoadingBanner({ loading }: { loading: boolean }) {
   return <div aria-live="polite" className="space-y-3"><LoadingState label="Loading supplier details…" /><div className="h-24 animate-pulse rounded-lg bg-muted" /></div>;
 }
 
-/**
- * The supplier's record with PMCM as a page: who they are and how to reach them, then their bookings and reviews
- * beside how they perform, their certifications and PMCM's private notes, with PMCM's actions at the end.
- */
 function SupplierProfileDetails(props: SupplierProfileDetailsProps) {
   return (
     <>

@@ -21,7 +21,6 @@ type Tab = "mine" | "team" | "done";
 
 const TILE: Record<ShiftTone, string> = { urgent: "bg-danger-soft text-danger", attention: "bg-attention-soft text-attention", neutral: "bg-muted text-muted-foreground", done: "bg-success-soft text-success" };
 
-/** The time now, ticking each minute, for "4 h late". */
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -35,12 +34,10 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Who has it (left out on the coordinator's own tasks), where it stands, and its priority when not normal. */
 function taskMeta(task: Task, showOwner: boolean): string {
   return [showOwner ? task.ownerName || coordinatorRoleLabel(task.assignedRole) : "Task", task.status === "in_progress" ? "in progress" : null, task.priority && task.priority !== "normal" ? `${label(task.priority)} priority` : null].filter(Boolean).join(" · ");
 }
 
-/** When the task is due, said the way it matters now. */
 function taskWhen(task: Task, nowMs: number): { text: string; urgent: boolean } | null {
   if (task.status === "done") return task.completedAt ? { text: `Done ${formatPortalTime(task.completedAt, "")}`, urgent: false } : null;
   if (task.status === "blocked") return { text: "Blocked", urgent: true };
@@ -50,7 +47,6 @@ function taskWhen(task: Task, nowMs: number): { text: string; urgent: boolean } 
   return due ? { text: `Due ${formatPortalTime(due, "")}`, urgent: false } : null;
 }
 
-/** The task's one next step. Blocked tasks unblock; finished ones reopen. */
 function taskStep(task: Task): { label: string; run: (actions: CoordinatorTaskActionsModel) => void } {
   if (task.status === "blocked") return { label: "Unblock", run: (actions) => actions.unblockTask(task.id) };
   if (task.status === "done") return { label: "Reopen", run: (actions) => actions.updateStatus(task.id, "open") };
@@ -66,13 +62,11 @@ function RowTile({ tone, icon: Icon }: { tone: ShiftTone; icon: typeof Clock }) 
   return <span aria-hidden className={cn("mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg", TILE[tone])}><Icon className="size-4" /></span>;
 }
 
-/** When the row is due, beside it on wide screens. */
 function WhenLabel({ when }: { when: { text: string; urgent: boolean } | null }) {
   if (!when) return null;
   return <span className={cn("mt-2.5 shrink-0 text-xs font-semibold max-sm:hidden", when.urgent ? "text-danger" : "text-muted-foreground")}>{when.text}</span>;
 }
 
-/** The row's one button, and the rest in its menu. */
 function RowActions({ title, primary, filled = false, busy, menu }: { title: string; primary: RowAction | null; filled?: boolean; busy?: boolean; menu: RowAction[] }) {
   if (!primary && menu.length === 0) return null;
   return (
@@ -111,13 +105,11 @@ function taskReassignAction(task: Task, canReassign: boolean, onReassign: (task:
   return canReassign && task.status !== "done" ? { label: "Reassign", run: () => onReassign(task) } : null;
 }
 
-/** Someone else's task leads with Reassign and keeps its own step in the menu; the coordinator's own leads with its step. */
 function arrangeTaskActions(own: RowAction | null, block: RowAction | null, reassign: RowAction | null, team: boolean) {
   const reassignFirst = team && reassign !== null;
   return { primary: reassignFirst ? reassign : own, menu: (reassignFirst ? [own, block] : [block, reassign]).filter(isAction) };
 }
 
-/** The task's notes, and why it is blocked and by whom. */
 function TaskNotes({ task }: { task: Task }) {
   return (
     <>
@@ -129,17 +121,12 @@ function TaskNotes({ task }: { task: Task }) {
   );
 }
 
-/**
- * One task: where it stands and when it is due, its one next step as a button, and Blocked or Reassign in its menu.
- * Blocking opens the ready-made reasons under the task.
- */
 function TaskRow({ task, nowMs, filled, canUpdate, canReassign, team, taskActions, onReassign }: {
   task: Task;
   nowMs: number;
   filled: boolean;
   canUpdate: boolean;
   canReassign: boolean;
-  /** Someone else's task: the operator's button is Reassign, and the task's own step moves into the menu. */
   team: boolean;
   taskActions: CoordinatorTaskActionsModel;
   onReassign: (task: Task) => void;
@@ -183,26 +170,22 @@ type IssueHandling = {
   actions: CoordinatorOperatorActionsModel;
 };
 
-/** The operator resolves an open issue; another coordinator can take one in their own role (UAT 10.3). */
 function issuePrimaryAction(issue: Issue, handling: IssueHandling | undefined, onResolve: () => void): RowAction | null {
   if (!handling || !isOpenIssue(issue)) return null;
   if (handling.roleView.isDesignatedOperator) return { label: "Resolve", run: onResolve };
   return canTakeIssue(issue, handling.roleView) ? { label: "I'm handling this", run: () => void handling.actions.takeIssue(issue.id) } : null;
 }
 
-/** Only the operator escalates an open issue to PMCM. */
 function issueMenu(issue: Issue, handling: IssueHandling | undefined): RowAction[] {
   if (!handling?.roleView.isDesignatedOperator || !isOpenIssue(issue)) return [];
   return [{ label: "Escalate to PMCM", run: () => void handling.actions.escalateIssue(issue.id, issue.severity, issue.title) }];
 }
 
-/** An open issue's description, or how a resolved one was resolved. */
 function IssueNote({ issue }: { issue: Issue }) {
   const note = isOpenIssue(issue) ? issue.description : issue.resolution;
   return note ? <p className="mt-1 text-sm text-foreground">{note}</p> : null;
 }
 
-/** UAT 10.3: the operator resolves an issue only with a note saying what was done. */
 function ResolveIssueForm({ issue, actions, onClose }: { issue: Issue; actions: CoordinatorOperatorActionsModel; onClose: () => void }) {
   const [note, setNote] = useState("");
   const resolution = note.trim();
@@ -226,10 +209,6 @@ function ResolveIssueForm({ issue, actions, onClose }: { issue: Issue; actions: 
   );
 }
 
-/**
- * One issue: how serious, where and who has it, and its deadline. The event day operator resolves it with a note or
- * escalates it to PMCM from the menu; a coordinator can take an open issue in their own role (UAT 10.3).
- */
 function IssueRow({ issue, handling }: { issue: Issue; handling?: IssueHandling }) {
   const [resolving, setResolving] = useState(false);
   const tone = issueTone(issue);
@@ -267,12 +246,10 @@ function Empty({ children }: { children: ReactNode }) {
 type Work = ReturnType<typeof coordinatorWork>;
 type RenderTask = (task: Task, filled: boolean, team?: boolean) => ReactNode;
 
-/** Who sees what on Team: the operator, the door staff who sign coordinators in, and who logs clearance. */
 type TeamAccess = { operator: boolean; doorStaff: boolean; clearance: boolean };
 
 function teamAccess(roleView: PrismCoordinatorRoleView): TeamAccess {
   const operator = Boolean(roleView.isDesignatedOperator);
-  // Ingress and egress staff sign coordinators in at the door (UAT 9.7) and log returns and clearance (UAT 10.4).
   return { operator, doorStaff: !operator && Boolean(roleView.canMarkDelegatedAttendance), clearance: canCheckSuppliers(roleView) };
 }
 
@@ -298,7 +275,6 @@ function MineTab({ work, handling, row }: { work: Work; handling: IssueHandling;
   );
 }
 
-/** Reassignment requests the operator sent that still wait on PMCM. */
 function PendingReassignments({ roleView }: { roleView: PrismCoordinatorRoleView }) {
   const pending = (roleView.taskReassignmentRequests ?? []).filter((request) => request.status === "pending").length;
   if (!pending) return null;
@@ -356,15 +332,9 @@ type WorkPageProps = {
   taskActions: CoordinatorTaskActionsModel;
   reassignment: CoordinatorReassignmentModel;
   operatorActions: CoordinatorOperatorActionsModel;
-  /** Why this coordinator cannot log tasks, when they cannot. */
   taskBlockedReason: string | null;
 };
 
-/**
- * Tasks & issues: one list of what the coordinator handles today. Mine has their open issues first, then tasks, with
- * only the first step filled. Team holds the rest of the event's issues and other people's tasks, who's here for the
- * operator and the door staff, and returns and clearance for the ingress and egress staff. Done keeps what finished.
- */
 export function CoordinatorWorkPage({ roleView, taskActions, reassignment, operatorActions, taskBlockedReason }: WorkPageProps) {
   const nowMs = useNow();
   const [tab, setTab] = useState<Tab>("mine");

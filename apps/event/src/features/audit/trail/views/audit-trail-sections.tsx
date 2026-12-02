@@ -64,10 +64,6 @@ export function AuditTrailOverview({
   );
 }
 
-/**
- * The trail's one line of status: whether the chain of entries checks out, then alerts and failed sign-ins, coloured
- * only when they are not zero. It replaces ten figure tiles, most of which counted the page on screen.
- */
 function AuditTrailHeader({
   vm,
   onExport,
@@ -254,7 +250,6 @@ const AUDIT_ROW_GRID = "md:grid md:grid-cols-[9.5rem_minmax(0,13rem)_minmax(0,1f
 
 const SEVERITY_TEXT: Record<string, string> = { critical: "text-danger", warning: "text-attention" };
 
-/** Audit ID, plus IP and device when they were recorded: kept in the row's tooltip, not the visible line. */
 function auditTrace(log: AuditLogGroup["log"]) {
   const known = (value?: string | null) => (value && value !== "unknown" ? value : null);
   const ip = known(log.ipAddress);

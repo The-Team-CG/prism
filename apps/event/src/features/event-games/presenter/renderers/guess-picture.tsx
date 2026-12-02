@@ -21,10 +21,6 @@ function PictureStage({ url, stage, totalStages }: { url: string | null | undefi
   );
 }
 
-/**
- * Guess the Picture slides: the hint, and the picture uncovering stage by stage, as guests see it on their phones.
- * Once paused, the answer and the standings.
- */
 const GuessPictureRenderer: PresenterRenderer = ({ state, pictureUrl }) => {
   const round = state.currentRound;
   if (!round) return null;

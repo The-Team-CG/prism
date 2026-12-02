@@ -2,7 +2,6 @@ import { PrismApiError } from "@prism/api-client";
 import { activateAccountSchema, type ActivateAccountInput } from "@prism/types";
 import { eventAuthRepository } from "../../sign-in/data/event-auth-repository";
 
-/** "invalid-token" when the link is malformed or the API rejects it as expired or used. */
 export async function activateEventAccount(input: ActivateAccountInput): Promise<"activated" | "invalid-token"> {
   const parsed = activateAccountSchema.safeParse(input);
   if (!parsed.success) {

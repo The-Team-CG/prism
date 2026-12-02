@@ -11,7 +11,6 @@ export const supplierApplicationsRepository = {
   },
 };
 
-/** The applications waiting for PMCM, for the count on the directory's banner. */
 export const supplierApplicationsInbox = defineResource({
   name: "pmcm.supplier-applications",
   staleMs: 60_000,

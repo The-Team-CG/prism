@@ -39,7 +39,6 @@ export async function signInToEventPortal(input: {
   return { kind: "redirect", redirectTo: response.privacyNoticeRequired ? privacyNoticePath(nextPath) : nextPath, session };
 }
 
-/** PMCM staff already signed in by the API's cookie (from the shared sign-in page) continue without signing in again. */
 export async function resumeEventCookieSession(nextPath: string | null | undefined): Promise<{ redirectTo: string } | null> {
   if (eventAuthRepository.hasSignedInSession()) return null;
   const session = await eventAuthRepository.cookieSession();
@@ -69,7 +68,6 @@ export async function verifyEventTwoFactor(input: { token: string; code: string;
   return {
     kind: "redirect",
     redirectTo: session.privacyNoticeRequired ? privacyNoticePath(nextPath) : nextPath,
-    /** Shown once after a new authenticator, before going on. */
     backupCodes: session.backupCodes ?? null,
   } as const;
 }

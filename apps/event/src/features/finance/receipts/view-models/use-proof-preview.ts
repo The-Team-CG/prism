@@ -10,10 +10,6 @@ export type ProofPreview =
   | { status: "ready"; url: string; kind: "pdf" | "image" }
   | { status: "error"; message: string };
 
-/**
- * Loads a receipt's proof of payment into a local object URL to show inline. The blob is re-typed from the stored
- * content type, so a file only shows as the PDF or image it was stored as, and the URL is released when the proof changes.
- */
 export function useProofPreview(evidence: PrismPaymentReceiptEvidence | null): ProofPreview {
   const [preview, setPreview] = useState<ProofPreview>({ status: "none" });
   const objectId = evidence?.objectId ?? null;

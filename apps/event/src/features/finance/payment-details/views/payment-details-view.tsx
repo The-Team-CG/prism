@@ -46,7 +46,6 @@ function SaveBar({ vm }: { vm: PaymentDetailsViewModel }) {
   );
 }
 
-/** Changing an account number takes effect for every client at once, so it is confirmed first. */
 function ConfirmNumberChange({ vm }: { vm: PaymentDetailsViewModel }) {
   const names = vm.confirmNumbers ?? [];
   return (
@@ -83,10 +82,6 @@ function Methods({ vm }: { vm: PaymentDetailsViewModel }) {
   );
 }
 
-/**
- * PMCM's one set of payment details: bank accounts, e-wallets and a cheque payee, each with the QR clients scan. What is
- * saved here is what every client is told to pay to, so edits are explicit and the preview shows them as the client sees them.
- */
 export function PaymentDetailsView() {
   const vm = usePaymentDetailsViewModel();
   if (vm.loadError) return <p role="alert" className="text-sm text-destructive">{vm.loadError}</p>;

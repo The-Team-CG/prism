@@ -45,10 +45,6 @@ const initialLegalHoldForm: PrivacyLegalHoldForm = {
   eventScope: "subject",
 };
 
-/**
- * PMCM privacy operations console state. Reads the verified session, loads one page of the request queue for the
- * current filters, and owns the request, assignment, legal-hold, and execution commands. Pages and views stay thin.
- */
 export function usePrivacyConsoleViewModel(repository: PrivacyConsoleRepository = privacyConsoleRepository) {
   const [session, setSession] = useState<PrismAuthenticatedSession | null>(null);
   const [events, setEvents] = useState<PrismEvent[]>([]);
@@ -86,7 +82,6 @@ export function usePrivacyConsoleViewModel(repository: PrivacyConsoleRepository 
   }, [repository]);
 
   const loadQueue = useCallback(async () => {
-    // Wait for the stored session so the first load already knows the operator for "assigned to me".
     if (!session) return;
     const query = privacyQueueQuery(filters, page, operatorId);
     if (!query) {
@@ -127,7 +122,6 @@ export function usePrivacyConsoleViewModel(repository: PrivacyConsoleRepository 
     setPage(0);
   }, []);
 
-  /** Runs one command, then reloads the queue and legal holds so the operator sees the new state. */
   const runCommand = useCallback(async (message: string, command: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);

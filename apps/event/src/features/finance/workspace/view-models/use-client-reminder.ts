@@ -4,7 +4,6 @@ import { useState } from "react";
 import { toast } from "@prism/ui/components/sonner";
 import { remindClientPayment } from "../data/finance-repository";
 
-/** "Remind client" on a payment: one reminder a day, and PMCM is told when one already went out today. */
 export function useClientReminder(eventId: string) {
   const [busyId, setBusyId] = useState<string | null>(null);
   async function remind(milestoneId: string, label: string) {

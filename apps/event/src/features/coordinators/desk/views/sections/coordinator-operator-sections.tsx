@@ -45,20 +45,14 @@ export type CoordinatorOperatorActionsModel = {
   reportSupplierStatus: (requestId: string, status: "arrived" | "set_up_ready" | "done_leaving", note?: string) => void;
   resolveIssue: (issueId: string, resolution: string) => Promise<void>;
   logClearance: (input: LogEventClearanceInput) => Promise<boolean>;
-  /** UAT 10.3: a coordinator takes an open issue in their own role. */
   takeIssue: (issueId: string) => Promise<void>;
   escalateIssue: (issueId: string, severity: string, title: string) => Promise<void>;
 };
 
 type RoleViewTask = PrismCoordinatorRoleView["tasks"][number];
 
-/** Radix Select cannot take an empty-string item value, so "any coordinator" uses this sentinel. */
 const ANY_OWNER_COORDINATOR = "__any_owner_coordinator__";
 
-/**
- * Why a task is blocked: one tap on a ready-made reason ("Waiting on venue"), or "Other" for a typed one. Shown under
- * the task it blocks.
- */
 export function CoordinatorBlockForm({ task, taskActions, onClose }: { task: RoleViewTask; taskActions: CoordinatorTaskActionsModel; onClose: () => void }) {
   const [other, setOther] = useState(false);
   const [reason, setReason] = useState("");
@@ -96,7 +90,6 @@ export function CoordinatorBlockForm({ task, taskActions, onClose }: { task: Rol
   );
 }
 
-/** The operator asks PMCM to move one task to another role, or to a named coordinator in it. */
 export function ReassignTaskDialog({ task, roleView, reassignment, onClose }: {
   task: RoleViewTask | null;
   roleView: PrismCoordinatorRoleView;
@@ -106,7 +99,6 @@ export function ReassignTaskDialog({ task, roleView, reassignment, onClose }: {
   const [toOwnerRole, setToOwnerRole] = useState("");
   const [toOwnerName, setToOwnerName] = useState("");
   const [reason, setReason] = useState("");
-  // Picking the coordinator from the event's own roster keeps the name exactly as the API compares it.
   const owners = roleView.coordinatorAssignments.filter(
     (item) => isCoordinatorAssignmentActive(item) && (!toOwnerRole || item.role.toLowerCase() === toOwnerRole.toLowerCase()),
   );
@@ -146,7 +138,6 @@ export function ReassignTaskDialog({ task, roleView, reassignment, onClose }: {
             <Select required value={toOwnerRole} onValueChange={(role) => { setToOwnerRole(role); setToOwnerName(""); }}>
               <SelectTrigger aria-label="New owner role" className="w-full min-w-0"><SelectValue placeholder="Choose a role" /></SelectTrigger>
               <SelectContent>
-                {/* Only the designated operator reassigns, and may route a task to any role. */}
                 {taskAssignedRoleOptions(roleView, { canAssignAnyRole: true }).map((role) => <SelectItem key={role} value={role}>{coordinatorRoleLabel(role)}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -177,14 +168,9 @@ function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
 }
 
-/**
- * Who's here: each other coordinator on the event with Present, Late or Absent as one switch. Absent asks first,
- * because it adds a permanent reliability note.
- */
 export function TeamAttendance({ roleView, operatorActions }: { roleView: PrismCoordinatorRoleView; operatorActions: CoordinatorOperatorActionsModel }) {
   const [confirming, setConfirming] = useState<PrismCoordinatorAssignment | null>(null);
   const targets = delegatedAttendanceTargets(roleView.coordinatorAssignments, roleView.assignment.id);
-  // A prompt opened for a coordinator who has since been replaced or released is dropped rather than acted on.
   const confirmingTarget = confirming ? targets.find((item) => item.id === confirming.id) ?? null : null;
   const present = targets.filter((item) => item.attendanceStatus === "present" || item.attendanceStatus === "late").length;
 
@@ -250,7 +236,6 @@ export function TeamAttendance({ roleView, operatorActions }: { roleView: PrismC
   );
 }
 
-/** The operator and the ingress and egress coordinators check suppliers in and out on site. */
 export function canCheckSuppliers(roleView: Pick<PrismCoordinatorRoleView, "isDesignatedOperator" | "role">): boolean {
   return Boolean(roleView.isDesignatedOperator) || isIngressOrEgressRole(roleView.role);
 }
@@ -265,10 +250,6 @@ const CLEARANCE_STATUS_LABELS: Record<PrismEventClearanceLog["status"], string> 
 
 const CLEARANCE_FIELD = "h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground";
 
-/**
- * UAT 10.4: at egress, the ingress and egress staff (or the operator) log each asset returned (raffle items, client
- * property, PMCM gear) and each venue area cleared. Every entry keeps who handled it and when.
- */
 export function CoordinatorClearanceLog({ roleView, actions }: { roleView: PrismCoordinatorRoleView; actions: CoordinatorOperatorActionsModel }) {
   const [kind, setKind] = useState<LogEventClearanceInput["kind"]>("asset_return");
   const [item, setItem] = useState("");

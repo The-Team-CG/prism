@@ -23,7 +23,6 @@ export function ContextNoteList({ notes }: { notes: PrismInquiryContextNote[] })
   );
 }
 
-/** FR-53: PMCM logs discussion notes, scope flags and follow-ups before the conforme; they carry into the event workspace. */
 export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
   const [notes, setNotes] = useState<PrismInquiryContextNote[]>([]);
   const [kind, setKind] = useState<Kind>("discussion");
@@ -34,7 +33,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const load = useCallback(async () => {
     let next: PrismInquiryContextNote[] = [];
-    try { next = await contextNotesRepository.list(inquiryId); } catch { /* unreadable notes show as empty */ }
+    try { next = await contextNotesRepository.list(inquiryId); } catch { }
     if (mounted.current) setNotes(next);
   }, [inquiryId]);
   useEffect(() => { void load(); }, [load]);
@@ -77,9 +76,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
   );
 }
 
-/** FR-53: the inquiry's notes, read-only, inside the event workspace. */
 export function PreConformeContextPanel({ eventId }: { eventId: string }) {
-  // Read through the portal cache, so the briefing route can start it before this panel mounts. Unreadable notes show as none.
   const context = useResource(eventPreConformeContext, eventId);
   const notes = context.status === "ready" ? context.data : context.status === "error" ? [] : null;
   return (

@@ -22,7 +22,6 @@ export interface PlanGroup {
   items: PrismEventPlanItem[];
 }
 
-/** One group per template the plan came from, in the order the API returns them (by date), so each group reads as a timeline. */
 export function groupByTemplate(items: readonly PrismEventPlanItem[]): PlanGroup[] {
   const groups = new Map<string, PlanGroup>();
   for (const item of items) {
@@ -41,7 +40,6 @@ const FIELD_LABELS: Record<PrismPlanChange["field"], string> = {
   dependsOn: "Waits for",
 };
 
-/** One change in words: "Due: Nov 20, 2026 → Nov 5, 2026". Dates read as dates; an empty value reads as "nothing". */
 export function changeLabel(change: PrismPlanChange): string {
   const show = (value: string) => (value === "" ? "nothing" : change.field === "dueDate" ? formatPortalDate(value) : value);
   return `${FIELD_LABELS[change.field]}: ${show(change.from)} → ${show(change.to)}`;
@@ -53,14 +51,12 @@ export const KEPT_REASON_LABELS: Record<PrismPlanKeptReason, string> = {
   edited: "Edited by your team, so it stays as it is",
 };
 
-/** Nothing the apply would write: the template matches the plan already. */
 export function previewIsEmpty(preview: PrismPlanPreview): boolean {
   return preview.add.length === 0 && preview.update.length === 0;
 }
 
 const plural = (count: number, one: string, other: string) => `${count} ${count === 1 ? one : other}`;
 
-/** The headline counts of a preview, only for what is not zero. */
 export function previewSummary(preview: PrismPlanPreview): string[] {
   return [
     preview.add.length > 0 ? `${plural(preview.add.length, "task", "tasks")} to add` : "",
@@ -71,12 +67,10 @@ export function previewSummary(preview: PrismPlanPreview): string[] {
   ].filter(Boolean);
 }
 
-/** The status a checkbox moves a task to: finishing an open task, reopening a finished one. A skipped task is reopened too. */
 export function toggledStatus(item: Pick<PrismEventPlanItem, "status">): PlanItemStatus {
   return item.status === "open" ? "done" : "open";
 }
 
-/** Who a task is with: the named person, else the owner role. */
 export function ownerLabel(item: Pick<PrismEventPlanItem, "ownerName" | "ownerRole">): string {
   return item.ownerName ? `${item.ownerName} (${item.ownerRole})` : item.ownerRole;
 }

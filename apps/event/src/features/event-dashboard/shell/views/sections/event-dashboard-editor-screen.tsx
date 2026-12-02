@@ -13,7 +13,6 @@ function EditorLoading() {
   );
 }
 
-// The Pascal editor is several megabytes; it loads only when a draft is opened in it.
 const PascalEditorShell = dynamic(() => import("@/features/floorplan/editor/PascalEditorShell").then((mod) => mod.PascalEditorShell), {
   ssr: false,
   loading: EditorLoading,

@@ -17,7 +17,6 @@ export const pmcmDocumentRepository = {
     }, { authToken: storedEventAccessToken() });
   },
 
-  /** UAT PRO-4: a file only the suppliers on a quote request get; the client never sees it. */
   uploadForSuppliers(file: File, eventId: string, attemptId: string) {
     return uploadStorageObject(file, {
       eventId,
@@ -32,7 +31,6 @@ export const pmcmDocumentRepository = {
     return setStorageObjectExpiry(objectId, { expiresAt }, { authToken: storedEventAccessToken() });
   },
 
-  /** Makes an image from this event's files the event's cover on every portal's event cards, or null for the drawn cover. */
   setCover(eventId: string, objectId: string | null) {
     return eventApi.lifecycle.setCover(eventId, { objectId });
   },

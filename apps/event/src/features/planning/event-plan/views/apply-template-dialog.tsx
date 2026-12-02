@@ -19,7 +19,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** What applying would do, spelled out task by task. Nothing has changed yet: this is only the preview. */
 function PreviewBody({ preview }: { preview: PrismPlanPreview }) {
   return (
     <div className="grid gap-4">

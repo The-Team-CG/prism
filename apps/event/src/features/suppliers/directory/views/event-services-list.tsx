@@ -10,10 +10,6 @@ const LOOK: Record<ServiceStage, { icon: typeof CheckCircle2; tone: string; stat
   booked: { icon: CheckCircle2, tone: "bg-success-soft text-success", status: "Booked", action: "Open" },
 };
 
-/**
- * The services the event needs, one row each, from not requested to booked; a row opens that service's quotes
- * below. The first service waiting on PMCM carries the page's filled button.
- */
 export function EventServicesList({ services, activeCategoryId, onOpen }: { services: EventService[]; activeCategoryId?: string; onOpen: (categoryId: string) => void }) {
   if (services.length === 0) {
     return <p className="text-sm text-muted-foreground">The briefing names no services yet. Choose a category below to request quotes.</p>;

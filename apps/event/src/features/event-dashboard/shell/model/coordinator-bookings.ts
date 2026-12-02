@@ -5,9 +5,7 @@ const INACTIVE_ASSIGNMENT_STATUSES = ["cancelled", "replaced", "declined"];
 export type CoordinatorBooking = { assignment: PrismCoordinatorAssignment; event: PrismEvent };
 
 export type CoordinatorBookings = {
-  /** Live assignments on events that have not happened yet, soonest first. */
   upcoming: CoordinatorBooking[];
-  /** Live assignments on events whose date has passed (or that are archived), most recent first. */
   past: CoordinatorBooking[];
 };
 
@@ -15,10 +13,6 @@ function eventDay(event: PrismEvent) {
   return String(event.eventDate).slice(0, 10);
 }
 
-/**
- * Every live assignment, grouped by coordinator and split into upcoming and past. A past event still counts as the
- * coordinator's history: the roster must not call someone free because their last event has already happened.
- */
 export function coordinatorBookingsByCoordinator(
   assignments: PrismCoordinatorAssignment[],
   events: PrismEvent[],
@@ -48,7 +42,6 @@ export type CoordinatorAvailabilityState =
   | { kind: "unassigned" }
   | { kind: "inactive" };
 
-/** What the roster's booking column says about one coordinator. Only "upcoming" means booked ahead. */
 export function coordinatorAvailabilityState(coordinator: Pick<PrismCoordinator, "active">, bookings: CoordinatorBookings | undefined): CoordinatorAvailabilityState {
   if (!coordinator.active) return { kind: "inactive" };
   const next = bookings?.upcoming[0];
@@ -58,14 +51,11 @@ export function coordinatorAvailabilityState(coordinator: Pick<PrismCoordinator,
   return { kind: "unassigned" };
 }
 
-/** The Team › Availability window, in days from today. */
 export const AVAILABILITY_DAYS = 14;
 
 export type CoordinatorAvailabilityRow = {
   coordinator: PrismCoordinator;
-  /** One cell per day: the live assignments on events held that day. */
   cells: Array<{ date: string; bookings: CoordinatorBooking[] }>;
-  /** Live assignments on events in today's calendar month. */
   thisMonth: number;
 };
 
@@ -74,10 +64,6 @@ function addDayKeys(start: string, count: number): string[] {
   return Array.from({ length: count }, (_, index) => new Date(first + index * 86_400_000).toISOString().slice(0, 10));
 }
 
-/**
- * Who is on which event over the next two weeks, one row per coordinator: the grid PMCM checks before assigning
- * anyone inside an event. Rows keep the order they are given in.
- */
 export function coordinatorAvailabilityGrid(
   coordinators: PrismCoordinator[],
   assignments: PrismCoordinatorAssignment[],

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { ComplianceAdvisoryResult, EventIntelligenceResult, PrismSupplierReliabilityScore, ThemeSuggestionResult } from "@prism/types";
 import { aiAdvisoryRepository } from "../data/ai-advisory-repository";
 
-/** Runs one AI request on demand; nothing is saved or sent, and PMCM reads the result. */
 function useOnDemand<T>(load: () => Promise<T>) {
   const [result, setResult] = useState<T | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +18,6 @@ function useOnDemand<T>(load: () => Promise<T>) {
 
 const button = "rounded-md border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50";
 
-/** FR-10+: plain-language explanation and priority order for the open compliance items. Advice only. */
 export function ComplianceAdvisory({ eventId }: { eventId: string }) {
   const vm = useOnDemand<ComplianceAdvisoryResult>(() => aiAdvisoryRepository.compliance(eventId));
   return (
@@ -37,7 +35,6 @@ export function ComplianceAdvisory({ eventId }: { eventId: string }) {
   );
 }
 
-/** FR-11: two or three theme concepts from the briefing; words and colors only. */
 export function ThemeSuggestionsPanel({ eventId }: { eventId: string }) {
   const vm = useOnDemand<ThemeSuggestionResult>(() => aiAdvisoryRepository.themes(eventId));
   return (
@@ -62,7 +59,6 @@ export function ThemeSuggestionsPanel({ eventId }: { eventId: string }) {
   );
 }
 
-/** FR-AI-08 PEIL: the three-section post-event intelligence report, from the insights card. */
 export function EventIntelligencePanel({ eventId, hasInsight }: { eventId: string; hasInsight: boolean }) {
   const vm = useOnDemand<EventIntelligenceResult>(() => aiAdvisoryRepository.intelligence(eventId));
   return (
@@ -83,7 +79,6 @@ export function EventIntelligencePanel({ eventId, hasInsight }: { eventId: strin
 
 const FACTOR_LABELS = { onTime: "On time", noComplaints: "No complaints", responsive: "Quotes within 48 hours", contractAccuracy: "Contract accuracy" } as const;
 
-/** FR-AI-06: the supplier's reliability score with its 95% band. */
 export function SupplierReliabilityScoreLine({ supplierId }: { supplierId: string }) {
   const [score, setScore] = useState<PrismSupplierReliabilityScore | null>(null);
   useEffect(() => {

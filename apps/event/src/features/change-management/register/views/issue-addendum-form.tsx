@@ -13,7 +13,6 @@ import { Textarea } from "@prism/ui/components/textarea";
 import { formatPeso } from "@prism/ui/payment-track";
 import { emptyIssueAddendumDraft, issueAddendumProblems, signedWholePesos, type IssueAddendumDraft } from "../model/change-register-rules";
 
-/** What the client will sign, as it reads while PMCM types: the title, the change in their words, the terms and the price. */
 function AddendumPreview({ draft, contractTotal, delta, problem }: { draft: IssueAddendumDraft; contractTotal: number | null; delta: number; problem?: string }) {
   const terms = draft.contractTerms.split("\n").map((term) => term.trim()).filter(Boolean);
   return (
@@ -29,11 +28,6 @@ function AddendumPreview({ draft, contractTotal, delta, problem }: { draft: Issu
   );
 }
 
-/**
- * "Issue addendum" and the full-screen page it opens. PMCM writes what the client signs (title, what changes, the contract
- * terms and the signed document) and what it costs (the price change and any supplier amount that moves with it).
- * Issuing records it as pending; PMCM then signs and sends it, and the client's signature completes it.
- */
 export function IssueAddendumAction({
   eventId,
   documents,
@@ -48,7 +42,6 @@ export function IssueAddendumAction({
   eventId: string;
   documents: readonly PrismDocument[];
   bookedQuotes: readonly PrismSupplierQuote[];
-  /** What the client's approved billing adds up to today; null before any billing source is approved. */
   contractTotal: number | null;
   approvedExceptions: readonly PrismEventFreezeException[];
   pendingAddendum: PrismAddendum | null;
@@ -177,7 +170,6 @@ function FormPart({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** "Contract total ₱100,000 → ₱115,000 once the client signs." Says nothing about a total that is not known yet. */
 function contractTotalLine(contractTotal: number | null, delta: number): string {
   if (Number.isNaN(delta)) return "Whole pesos; put a minus sign in front to take money off.";
   if (contractTotal === null) return "Whole pesos; put a minus sign in front to take money off. A price change needs an approved billing source.";

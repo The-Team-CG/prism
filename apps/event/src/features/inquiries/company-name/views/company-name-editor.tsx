@@ -5,7 +5,6 @@ import { formatPortalDateTime } from "@prism/ui/format-date";
 import { parseContract, updateInquiryCompanyNameSchema, type PrismCompanyNameChange } from "@prism/types";
 import { companyNameRepository } from "../data/company-name-repository";
 
-/** FR-44: PMCM corrects a client's company name; every change keeps its reason in a change log. */
 export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: string; companyName: string }) {
   const [name, setName] = useState(companyName);
   const [current, setCurrent] = useState(companyName);
@@ -18,7 +17,7 @@ export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: strin
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const load = useCallback(async () => {
     let next: PrismCompanyNameChange[] = [];
-    try { next = await companyNameRepository.history(inquiryId); } catch { /* an unreadable history shows as empty */ }
+    try { next = await companyNameRepository.history(inquiryId); } catch { }
     if (mounted.current) setHistory(next);
   }, [inquiryId]);
   useEffect(() => { setName(companyName); setCurrent(companyName); void load(); }, [companyName, load]);

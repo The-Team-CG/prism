@@ -42,7 +42,6 @@ describe("receipt commands", () => {
 
     const [first, second] = writer.record.mock.calls.map((call) => (call as unknown as [Record<string, unknown>])[0]);
     expect(first).toMatchObject({ amount: 1200, receivedDate: "2026-11-10", method: "GCash", referenceNumber: "GC-9001", eventId: "evt_1" });
-    // Blank fields are absent on the wire (undefined is dropped by JSON), not sent as empty strings.
     const wire = JSON.parse(JSON.stringify(first));
     expect(wire).not.toHaveProperty("payerName");
     expect(wire).not.toHaveProperty("notes");

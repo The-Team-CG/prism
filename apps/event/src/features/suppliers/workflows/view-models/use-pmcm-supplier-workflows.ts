@@ -33,7 +33,6 @@ export function usePmcmSupplierWorkflows(eventId: string) {
   eventIdRef.current = eventId;
   const fetchResource = useFetchResource();
 
-  // The first load reuses what the route prefetched; a reload after a command asks the API again.
   const load = useCallback(async (fresh = false) => {
     const requestedEventId = eventId;
     const sequence = ++loadSequence.current;
@@ -55,7 +54,6 @@ export function usePmcmSupplierWorkflows(eventId: string) {
     }
   }, [eventId, fetchResource]);
 
-  /** The panel's "Reload" asks the API, never the cache. */
   const reload = useCallback(() => load(true), [load]);
 
   useEffect(() => {

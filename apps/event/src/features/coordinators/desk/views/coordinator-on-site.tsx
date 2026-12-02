@@ -14,14 +14,8 @@ import type { CoordinatorEventCard } from "./coordinator-event-switcher";
 import type { CoordinatorIssueFormModel } from "./sections/coordinator-role-sections";
 import { CoordinatorQuickReport } from "./sections/coordinator-quick-report";
 
-/** Pages that belong to the open event, or are used all day; the phone top bar shows the event switch on these. */
 const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "script", "registration", "games", "messages"];
 
-/**
- * The phone bar: Now, Tasks (Check-in for the registration coordinator) and Run sheet, with Report raised between
- * them, and messages and notifications in the top bar. Tasks counts open issues and tasks together; for the
- * registration coordinator Now lights up on Tasks & issues instead. Calendar and assignments sit under More.
- */
 export function coordinatorMobileBar({ roleView, href, registrationRole, onReport }: {
   roleView: PrismCoordinatorRoleView | null;
   href: (view: CoordinatorViewId) => string;
@@ -43,7 +37,6 @@ export function coordinatorMobileBar({ roleView, href, registrationRole, onRepor
   };
 }
 
-/** The open event in the phone top bar; tapping it switches to another assigned event. */
 function CoordinatorEventMenu({ cards, selectedEventId, onSelect, onAllAssignments }: {
   cards: CoordinatorEventCard[];
   selectedEventId?: string;
@@ -75,10 +68,6 @@ function CoordinatorEventMenu({ cards, selectedEventId, onSelect, onAllAssignmen
   );
 }
 
-/**
- * The phone top bar's title: the event switch on event pages; on a page opened from More, a way back to
- * Now and that page's name.
- */
 export function CoordinatorPhoneTitle({ view, cards, selectedEventId, onSelectEvent, onNavigate }: {
   view: CoordinatorViewId;
   cards: CoordinatorEventCard[];
@@ -109,11 +98,6 @@ function UpdatedAgo({ roleView, loading, onRefresh }: { roleView: PrismCoordinat
   );
 }
 
-/**
- * The block under a page's title: what the page holds ("3 open · 1 blocked"), with when it was last updated and a
- * refresh under it, and the page's own action on the right. A coordinator on patchy signal sees at a glance whether
- * what they are looking at is current.
- */
 export function PageStatusLine({ roleView, loading, onRefresh, summary, action }: {
   roleView: PrismCoordinatorRoleView | null;
   loading: boolean;
@@ -133,7 +117,6 @@ export function PageStatusLine({ roleView, loading, onRefresh, summary, action }
   );
 }
 
-/** The quick report, as a Form: a bottom sheet on a phone, centered on a larger screen. */
 export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, onOpenChange, onReported, onViewIssues }: {
   issueForm: CoordinatorIssueFormModel;
   roleView: PrismCoordinatorRoleView | null;
@@ -142,7 +125,6 @@ export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, 
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onReported: () => void;
-  /** UAT 10.2: opens the issues already logged, so a coordinator checks before reporting the same thing twice. */
   onViewIssues: () => void;
 }) {
   const areas = roleView ? issueAreaOptions(roleView, venue) : [];

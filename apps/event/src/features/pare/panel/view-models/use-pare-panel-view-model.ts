@@ -29,7 +29,6 @@ export function useParePanelViewModel({
     try {
       setApprovals(await repository.listPending());
     } catch {
-      // PARE is asynchronous and may not have produced a record yet.
     } finally {
       setLoading(false);
     }

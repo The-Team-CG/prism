@@ -167,7 +167,6 @@ describe("useEventGamesHostViewModel", () => {
   it("refreshes a selected active multiplayer session and its aggregates every 30 seconds", async () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useEventGamesHostViewModel(ADMIN));
-    // The lobby session is selected automatically after the first load.
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(result.current.selectedSessionId).toBe("session-1");
     expect(actions.getHostState).toHaveBeenCalledTimes(1);

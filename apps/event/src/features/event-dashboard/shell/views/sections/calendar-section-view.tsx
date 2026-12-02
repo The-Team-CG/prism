@@ -17,7 +17,6 @@ export function EventDashboardCalendarSectionView() {
   const window = useMemo(() => calendarWindow(range), [range]);
   const calendar = useResource(pmcmCalendar, window);
   const invalidate = useInvalidate();
-  // The calendar stays on screen while the next window loads, so the view and date you chose are kept.
   const [loaded, setLoaded] = useState<PrismPmcmCalendarItem[]>([]);
   useEffect(() => {
     if (calendar.data) setLoaded(calendar.data.items);

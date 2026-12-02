@@ -6,10 +6,6 @@ const basePath = serviceMode ? "/event" : "";
 
 const DASHBOARD = "/dashboard";
 
-/**
- * Dashboard URLs that no longer have their own page. Each one permanently redirects to the section that
- * owns it, so old links keep working. Order matters: the first matching rule wins.
- */
 const DEAD_VIEW_REDIRECTS = [
   { source: `${DASHBOARD}/command-inbox`, destination: DASHBOARD },
   ...["overview", "upcoming-events", "pending-tasks", "recent-messages", "financial-summary"].map((view) => ({
@@ -22,20 +18,16 @@ const DEAD_VIEW_REDIRECTS = [
   { source: `${DASHBOARD}/tasks/:view`, destination: DASHBOARD },
   { source: `${DASHBOARD}/team/:view(roles|assignments|workload|departments)`, destination: `${DASHBOARD}/team` },
   { source: `${DASHBOARD}/clients/:clientId/:view(files|messages|contracts|invoices|notes|activity-log)`, destination: `${DASHBOARD}/clients/:clientId` },
-  // A client's events moved into History, folded by year with their settled inquiries.
   { source: `${DASHBOARD}/clients/:clientId/events`, destination: `${DASHBOARD}/clients/:clientId/history` },
-  // Supplier contracts live on each event's Suppliers page; what PMCM owes suppliers is on the finance desk.
   { source: `${DASHBOARD}/suppliers/contracts`, destination: `${DASHBOARD}/events` },
   { source: `${DASHBOARD}/suppliers/payments`, destination: `${DASHBOARD}/finance` },
   { source: `${DASHBOARD}/messages/:view`, destination: `${DASHBOARD}/messages` },
   { source: `${DASHBOARD}/files/:view`, destination: `${DASHBOARD}/files` },
-  // Each Finance tab is a real page; every other finance path still falls back to the finance desk.
   { source: `${DASHBOARD}/finance/:view((?!(?:clients|suppliers|receipts|payment-details)$)[^/]+)`, destination: `${DASHBOARD}/finance` },
   { source: `${DASHBOARD}/settings/system-logs`, destination: `${DASHBOARD}/audit` },
   { source: `${DASHBOARD}/settings/:view`, destination: `${DASHBOARD}/settings` },
 ];
 
-/** Event workspace alias segments, each redirecting to the single canonical tab URL that renders it. */
 const EVENT_ALIAS_REDIRECTS: Array<{ from: string; to: string }> = [
   { from: "games", to: "registration?part=games" },
   { from: "planning-checklist", to: "briefing" },
@@ -51,7 +43,6 @@ const EVENT_ALIAS_REDIRECTS: Array<{ from: string; to: string }> = [
 const nextConfig: NextConfig = {
   ...(process.env.PRISM_PUBLIC_HOST ? { allowedDevOrigins: [process.env.PRISM_PUBLIC_HOST] } : {}),
   ...(process.env.PRISM_NEXT_DIST_DIR ? { distDir: process.env.PRISM_NEXT_DIST_DIR } : {}),
-  // Browser acceptance builds skip the type check; `typecheck` and the deployment build run it on the same source.
   ...(process.env.PRISM_NEXT_SKIP_TYPECHECK === "1" ? { typescript: { ignoreBuildErrors: true } } : {}),
   basePath,
   ...(serviceMode ? { env: {

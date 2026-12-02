@@ -73,7 +73,6 @@ describe("EventRegistrationTab", () => {
     const onSearchRoster = vi.fn().mockResolvedValue([anonymousReview]);
     renderRegistrationTab({ onSearchRoster, onVerifyRoster: vi.fn().mockResolvedValue({}), onCheckInRoster: vi.fn().mockResolvedValue({}) });
 
-    // The roster loads on its own when the tab opens; there is no Search button to press.
     expect(await screen.findByText("Anonymous headcount")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Check in" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByLabelText("Verification for Anonymous headcount")).toBeTruthy();
@@ -116,7 +115,6 @@ describe("EventRegistrationTab", () => {
     fireEvent.click(panel.getByRole("button", { name: "Import 1 guest" }));
 
     await waitFor(() => expect(onImportRoster).toHaveBeenCalledWith({ source: "spreadsheet", rows: [{ guestName: "Ada Lovelace", category: "VIP", table: "T1", sourceKey: "A-1" }] }));
-    // A successful import closes the panel and shows the imported guests in the roster.
     expect(await screen.findByText("Ada Lovelace")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Import guests" })).toBeNull();
   });

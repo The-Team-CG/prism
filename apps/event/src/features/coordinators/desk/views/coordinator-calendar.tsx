@@ -18,7 +18,6 @@ const ACTIONS: Record<CoordinatorCalendarKind, string> = {
   schedule_day: "Open run sheet",
 };
 
-/** The coordinator's events and the open event's deadlines on the shared portal calendar. */
 export function CoordinatorCalendar({ items, onOpen }: { items: CoordinatorCalendarItem[]; onOpen: (view: CoordinatorViewId, eventId: string) => void }) {
   const today = manilaDateKey();
   const initialDate = items.find((item) => item.date >= today)?.date ?? today;

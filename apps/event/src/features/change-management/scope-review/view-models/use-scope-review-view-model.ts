@@ -65,7 +65,6 @@ export function useScopeReviewViewModel(eventId: string, options: { frozen: bool
     startReview: (requestId: string) => run(() => reviewScopeChangeUseCase(eventId, requestId, { decision: "start_review" }, { frozen: options.frozen })),
     reject: (requestId: string, decisionReason: string, clientResponse?: string) => run(() => reviewScopeChangeUseCase(eventId, requestId, { decision: "reject", decisionReason, clientResponse }, { frozen: options.frozen })),
     approve: (requestId: string, draft: ApprovalDraft) => {
-      // The impact review is a deliberate confirmation; the server schema rejects an approval without it.
       if (!draft.impactReviewConfirmed) {
         setError("Confirm the billing, supplier, coordinator, and floorplan impact review before approving.");
         return Promise.resolve(false);

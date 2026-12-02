@@ -31,7 +31,6 @@ function TemplateRow({ template, vm }: { template: PrismPlanningTemplateSummary;
   );
 }
 
-/** Settings → Planning templates: reusable task lists PMCM applies to events. Tasks, dates and owners only. */
 export function PlanningTemplatesSettings() {
   const vm = usePlanningTemplatesViewModel();
   return (

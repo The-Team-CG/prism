@@ -19,7 +19,6 @@ const isFinished = (event: PickerEvent) => derivePrismLifecycleStage(event) === 
 
 const PAGE_SIZE = 10;
 
-/** Events still being run come first, soonest first; finished events follow, most recent first. */
 export function orderPickerEvents<Event extends PickerEvent>(events: Event[]): Event[] {
   const byDate = (a: Event, b: Event) => (a.eventDate ?? "").localeCompare(b.eventDate ?? "");
   const active = events.filter((event) => !isFinished(event)).sort(byDate);
@@ -32,7 +31,6 @@ function matchesQuery(event: PickerEvent, query: string) {
   return text.includes(query.trim().toLowerCase());
 }
 
-/** One event as the Files card every portal shares: picture, date, stage and how many requested files are in. */
 function PickerCard({ event, actionLabel, tab, todayKey, onOpenEvent, tally }: {
   event: PickerEvent;
   actionLabel: string;
@@ -60,10 +58,6 @@ function PickerCard({ event, actionLabel, tab, todayKey, onOpenEvent, tally }: {
   );
 }
 
-/**
- * Inline event chooser for global PMCM destinations (such as Files) that only work inside one event. Searchable and
- * stage-filterable, as event cards: choosing one opens that event's matching workspace section.
- */
 export function EventDestinationPicker({
   events,
   description,
@@ -75,10 +69,8 @@ export function EventDestinationPicker({
   events: PickerEvent[];
   description: string;
   actionLabel: string;
-  /** The workspace section each row opens. */
   tab: DetailTab;
   onOpenEvent: (eventId: string) => void;
-  /** How many of each event's requested files are in; null before it has loaded. */
   rowTally?: (event: PickerEvent) => FileTally | null;
 }) {
   const todayKey = manilaDateKey();

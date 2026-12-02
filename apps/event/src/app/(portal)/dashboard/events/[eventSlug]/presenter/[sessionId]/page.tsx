@@ -4,7 +4,6 @@ import { use } from "react";
 import { PresenterScreen } from "@/features/event-games/presenter/presenter-screen";
 import { usePresenterViewModel } from "@/features/event-games/presenter/use-presenter-view-model";
 
-/** Big-screen presenter view for one host session. The `eventSlug` segment carries the event ID. */
 export default function EventGamePresenterPage({ params }: { params: Promise<{ eventSlug: string; sessionId: string }> }) {
   const { eventSlug: eventId, sessionId } = use(params);
   const viewModel = usePresenterViewModel(eventId, sessionId);

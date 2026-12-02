@@ -9,7 +9,6 @@ import { CoordinatorEventSwitcher } from "./coordinator-event-switcher";
 import { CoordinatorView } from "./coordinator-view";
 import { chooseSelectOption, openSelect } from "../../../../test-utils/radix-select";
 
-// Sidebar items render as anchors with their href, as the real shell does; a plain click keeps the in-app selection.
 vi.mock("@prism/ui", () => ({
   PrismDashboardShell: ({ children, navItems, onNavSelect, sidebarContext, headerActions }: {
     children: import("react").ReactNode;
@@ -145,7 +144,6 @@ it("sends a PMCM or unknown path home with a notice that can be dismissed", asyn
 
   expect(navigation.replace).toHaveBeenCalledWith("/coordinator?view=shift&notice=outside-portal");
 
-  // The redirect lands on the home URL carrying the notice; dismissing it removes the notice from the URL.
   cleanup();
   navigation.pathname = "/coordinator";
   window.history.replaceState(null, "", "/coordinator?view=shift&notice=outside-portal");

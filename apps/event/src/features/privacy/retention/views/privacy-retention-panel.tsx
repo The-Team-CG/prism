@@ -16,7 +16,6 @@ import type { ReviewStatusFilter } from "../use-cases/retention-use-cases";
 
 const STATUS_OPTIONS: ReviewStatusFilter[] = ["pending", "held", "executed", "dismissed", "all"];
 
-/** Retention controls mounted in the privacy console; owns its policy and review data. */
 export function PrivacyRetentionPanel() {
   const vm = usePrivacyRetentionViewModel();
   return <PrivacyRetentionView vm={vm} />;
@@ -65,18 +64,12 @@ export function PrivacyRetentionView({ vm }: { vm: PrivacyRetentionViewModel }) 
   );
 }
 
-/** What a rule does, in one sentence: when it applies, then what it removes and keeps. */
 function ruleSentence(policy: PrismRetentionPolicy) {
   const when = retentionPeriodCopy(policy);
   return `${when.charAt(0).toUpperCase()}${when.slice(1)}: ${policy.description.charAt(0).toLowerCase()}${policy.description.slice(1)}`;
 }
 
-/**
- * One retention rule, said in plain words with whether it is on. Changing it (on or off, or its period) opens an editor,
- * since every change needs a reason on the record.
- */
 function PolicyRow({ policy, vm }: { policy: PrismRetentionPolicy; vm: PrivacyRetentionViewModel }) {
-  // Reference-only categories have no review source: they show their terms but offer no controls.
   const referenceOnly = !vm.canEnable(policy);
   const [editing, setEditing] = useState(false);
   return (
@@ -119,7 +112,6 @@ function PolicyEditor({ policy, vm, onDone }: { policy: PrismRetentionPolicy; vm
             />
             <span className="text-muted-foreground">days</span>
             <Button type="button" disabled={vm.busy} onClick={() => {
-              // Saving needs a reason; without one the view model says so and the editor stays open.
               const hasReason = Boolean((vm.reasonDrafts[policy.category] ?? "").trim());
               vm.savePolicy(policy, { enabled, usePeriodDraft: true });
               if (hasReason) onDone();

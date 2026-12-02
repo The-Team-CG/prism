@@ -14,7 +14,6 @@ function optionState(option: PrismVenueScoutingOption) {
   return `Client prefers this${option.clientPreferenceNote ? ` · ${option.clientPreferenceNote}` : ""}`;
 }
 
-/** FR-10: PMCM scouts at least three venues for a client without one, then shares them. The client's preference shows here. */
 export function VenueScoutingPanel({ eventId }: { eventId: string }) {
   const vm = useVenueScoutingPanel(eventId);
   const [form, setForm] = useState(empty);

@@ -1,6 +1,5 @@
 import type { PrismRunSheetEntry } from "@prism/types";
 
-/** Where a line stands against the clock: finished, running now, past its time and not done, or still to come. */
 export type RunSheetLineState = "done" | "current" | "late" | "next";
 
 export type RunSheetLine = {
@@ -9,12 +8,9 @@ export type RunSheetLine = {
   at: string;
   endAt: string | null;
   title: string;
-  /** Who and where, in one line. */
   detail: string;
   state: RunSheetLineState;
-  /** The coordinator's own role or name is on it. */
   mine: boolean;
-  /** Supplier names, when several arrive or leave together. */
   suppliers: string[];
 };
 
@@ -38,7 +34,6 @@ function segmentState(entry: PrismRunSheetEntry, nowMs: number): RunSheetLineSta
   return Date.parse(entry.at) <= nowMs ? "late" : "next";
 }
 
-/** Several suppliers moving at once read as one line: "5 suppliers arrive", with their names kept for the detail. */
 function supplierLine(group: PrismRunSheetEntry[], nowMs: number): RunSheetLine {
   const [first] = group;
   const arriving = first.kind === "ingress";
@@ -59,10 +54,6 @@ function supplierLine(group: PrismRunSheetEntry[], nowMs: number): RunSheetLine 
   };
 }
 
-/**
- * The coordinator's run sheet as lines: programme segments, their tasks' deadlines, and suppliers grouped by the time
- * they arrive or leave. Open issues stay on Tasks & issues. The server's time order is kept.
- */
 export function coordinatorRunSheetLines(entries: PrismRunSheetEntry[], now: Date, me: { role: string; name: string }): RunSheetLine[] {
   const nowMs = now.getTime();
   const lines: RunSheetLine[] = [];
@@ -104,7 +95,6 @@ export function filterRunSheetLines(lines: RunSheetLine[], filter: RunSheetFilte
   return lines;
 }
 
-/** Where the "now" line goes: before the first line that starts after now, or at the end. */
 export function runSheetNowIndex(lines: RunSheetLine[], now: Date): number {
   const index = lines.findIndex((line) => Date.parse(line.at) > now.getTime());
   return index === -1 ? lines.length : index;

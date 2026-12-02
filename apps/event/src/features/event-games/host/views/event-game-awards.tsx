@@ -6,7 +6,6 @@ import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
-/** Radix Select items cannot be empty strings, so a recipient-less entry uses this sentinel and maps back to "". */
 const NO_AWARD_RECIPIENT = "none";
 
 function awardRecipientOptionValue(recipient: PrismGameLeaderboardEntry["awardRecipient"]): string {

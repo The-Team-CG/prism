@@ -7,11 +7,6 @@ import { pmcmSupplierScheduleWindows, pmcmSupplierWorkflows } from "@/features/s
 
 type Prefetch = ReturnType<typeof usePrefetch>;
 
-/**
- * The reads an event page makes for itself, keyed by the route's view. An event page renders only once the shell has
- * the session and the PMCM reference, so the shell starts these from the event id in the URL instead, alongside its
- * own reads. Each entry must use the same resource and params as the page, or the page asks again.
- */
 export const EVENT_PAGE_READS: Partial<Record<string, (prefetch: Prefetch, eventId: string) => void>> = {
   briefing: (prefetch, eventId) => {
     prefetch(eventPreConformeContext, eventId);

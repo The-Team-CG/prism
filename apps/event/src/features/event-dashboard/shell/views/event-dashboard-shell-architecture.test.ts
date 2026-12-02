@@ -4,8 +4,6 @@ import { describe, expect, it } from "vitest";
 describe("event dashboard shell architecture", () => {
 
   it("keeps each dashboard route's bundle to its own section", () => {
-    // Importing the shell barrel (or the all-sections module) from a page shipped every section's code with every
-    // route: 417 KB gzip per page instead of about 260 KB.
     const pagesRoot = new URL("../../../../app/(portal)/dashboard/", import.meta.url);
     const offenders: string[] = [];
     const importsAllSections = (source: string) =>

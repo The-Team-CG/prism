@@ -9,15 +9,10 @@ const WORKSPACE_CACHE_MS = 30_000;
 const workspaceCache = new Map<string, TimedCache<PrismCoordinatorWorkspace>>();
 const workspaceRequests = new Map<string, Promise<PrismCoordinatorWorkspace>>();
 
-/**
- * Carries the stored token without the portal's session-expiry handler: signing out with an expired token must not
- * redirect to sign-in with next=.
- */
 const logoutClient = createEventOpsClient({ getAuthToken: storedEventAccessToken });
 
 const cacheKey = (session: Pick<EventSession, "email" | "role">) => `${session.role}:${session.email.trim().toLowerCase()}`;
 
-/** The coordinator's assigned events and roles: the one read the coordinator portal starts from. */
 export const coordinatorWorkspaceRepository = {
   cached(session: EventSession): TimedCache<PrismCoordinatorWorkspace> | undefined {
     return workspaceCache.get(cacheKey(session));

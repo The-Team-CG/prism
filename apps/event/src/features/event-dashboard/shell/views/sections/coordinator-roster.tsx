@@ -29,7 +29,6 @@ function rosterEmptyCopy(archived: boolean, searching: boolean) {
   return { title: "No coordinators yet", description: "Coordinators appear here once PMCM adds them to the team." };
 }
 
-/** PMCM's coordinators: what each does and where they're booked next. Assignment happens inside each event. */
 export function CoordinatorRoster({
   title,
   note,
@@ -41,7 +40,6 @@ export function CoordinatorRoster({
 }: {
   title: string;
   note?: string;
-  /** The archived team view: its empty state talks about deactivated coordinators, not an empty roster. */
   archived?: boolean;
   coordinators: PrismCoordinator[];
   assignments: PrismCoordinatorAssignment[];
@@ -154,7 +152,6 @@ function BookingSummary({ state, onOpenEvent }: { state: CoordinatorAvailability
   }
 }
 
-/** Every assignment, upcoming first, then past ones folded by year so a long career stays one line until opened. */
 function AssignmentHistory({ bookings, onOpenEvent }: { bookings: CoordinatorBookings; onOpenEvent: (eventId: string) => void }) {
   const years = new Map<string, CoordinatorBooking[]>();
   for (const booking of bookings.past) {

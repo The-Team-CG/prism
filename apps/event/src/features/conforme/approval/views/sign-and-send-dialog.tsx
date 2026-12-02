@@ -7,7 +7,6 @@ import { FormDialog } from "@prism/ui/overlay";
 import { useApproverSignature } from "../view-models/use-approver-signature";
 import { ApproverSignatureFields } from "./approver-signature-fields";
 
-/** PMCM signs an addendum as approver and sends it to the client to sign. */
 export function SignAndSendDialog({ title, description, children, busy, onSend, onClose }: {
   title: string;
   description: string;

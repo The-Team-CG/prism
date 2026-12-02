@@ -1,7 +1,6 @@
 import type { PrismBillingStatement, PrismEvent, PrismFinanceDeskEvent, PrismPaymentReceipt, PrismStatementOfAccount } from "@prism/types";
 import { daysUntil } from "@prism/ui/format-date";
 
-/** One event's money in the same shape the finance desk uses, so the event page and the desk read alike. */
 export function eventMoney(statement: PrismStatementOfAccount, billing: PrismBillingStatement | undefined, event: PrismEvent, todayKey: string): PrismFinanceDeskEvent {
   const owed = (milestone: PrismStatementOfAccount["milestones"][number]) => Math.max(0, milestone.remaining - milestone.disputed);
   return {

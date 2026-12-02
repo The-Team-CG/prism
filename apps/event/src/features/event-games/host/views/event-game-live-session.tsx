@@ -12,7 +12,6 @@ import { InlineError } from "./event-games-host-sections";
 
 type HostViewModel = ReturnType<typeof useEventGamesHostViewModel>;
 
-/** Run live: pick a session, then run its lifecycle, PIN, presenter view, moderation, leaderboard and awards. */
 export function RunLivePanel({ vm }: { vm: HostViewModel }) {
   const sessions = vm.analytics?.sessions ?? [];
   const liveError = vm.errorTarget === "live" ? vm.error : null;
@@ -196,7 +195,6 @@ function GameHostCommandButtons({
   );
 }
 
-/** Opens the large-screen presenter view for this session in a new tab. */
 function PresenterViewButton({ hostState }: { hostState: PrismGameHostState }) {
   const href = `/dashboard/events/${encodeURIComponent(hostState.eventId)}/presenter/${encodeURIComponent(hostState.sessionId)}`;
   return <Button type="button" variant="outline" onClick={() => window.open(href, "_blank", "noopener")}>
@@ -237,7 +235,6 @@ function advanceLabel(kind: PrismGameHostState["game"]["kind"], toResults: boole
   return kind === "live-trivia" ? "Reveal answer" : "Show results";
 }
 
-/** Everyone in the room has answered, so the host can reveal without waiting for the clock. */
 function everyoneAnswered(participants: number, answered: number | undefined): boolean {
   return participants > 0 && (answered ?? 0) >= participants;
 }
@@ -248,9 +245,7 @@ function AdvanceRoundButton({ hostState, busy, onCommand }: {
   onCommand: (sessionId: string, command: PrismGameHostCommandInput["command"], roundKey?: string) => Promise<unknown>;
 }) {
   const round = hostState.currentRound;
-  // The API only advances timed rounds (it needs a deadline); untimed rounds such as Bingo number calls advance on their own.
   if (!round || !round.deadlineAt || !["live", "paused"].includes(hostState.status)) return null;
-  // A question with a results window steps into it first (even on the last round), so the room always sees the answer.
   const toResults = round.resultsOpen === false;
   if (!toResults && round.number >= round.total) return null;
   const label = advanceLabel(hostState.game.kind, toResults);

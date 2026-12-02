@@ -19,7 +19,6 @@ export const DECISION_LOG_KIND_LABELS: Record<PrismDecisionLogKind, string> = {
 
 export type DecisionLogKindOption = { value: PrismDecisionLogKind | "all"; label: string; count: number };
 
-/** Filter options with server counts; kinds with no recorded decisions are omitted. */
 export function decisionLogKindOptions(log: PrismDecisionLog | null): DecisionLogKindOption[] {
   const counts = log?.kindCounts;
   const total = counts ? Object.values(counts).reduce((sum, count) => sum + count, 0) : 0;

@@ -19,7 +19,6 @@ export type {
   CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
 
-/** Why the coordinator declines or withdraws: a required reason, with what withdrawing late means for PMCM. */
 export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, eventDate, busy, onSubmit }: {
   kind: "decline" | "withdraw";
   open: boolean;
@@ -58,7 +57,6 @@ export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, ev
   );
 }
 
-/** Confirm or decline an assignment PMCM is waiting on, or withdraw from a confirmed one. Reasons are asked for in a dialog. */
 export function CoordinatorAssignmentActions({ status, eventName, eventDate, busy, onAcknowledge, onDecline, onWithdraw }: {
   status?: string;
   eventName: string;
@@ -109,7 +107,6 @@ const RUN_SHEET_VIEWS = [
 ] as const;
 type RunSheetView = (typeof RUN_SHEET_VIEWS)[number]["id"];
 
-/** The run sheet page: the live programme, the handoff brief, or the schedule and shift reports. */
 export function CoordinatorTimelineCard({ roleView, readOnly = false, onCheckAgain }: {
   roleView: PrismCoordinatorRoleView | null;
   readOnly?: boolean;

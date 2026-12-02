@@ -28,16 +28,13 @@ export type LiveOpsRunSheetViewProps = {
   now: Date;
   selectedDayId?: string;
   printable?: boolean;
-  /** Where the schedule is authored; offered when no run sheet exists yet. */
   scheduleHref?: string;
-  /** The calendar this run sheet is one day of; offered as a way back. */
   calendarHref?: string;
   onSelectDay(dayId: string): void;
   onReload(): void;
   onPrint?(): void;
 };
 
-/** Event-scoped, role-projected run sheet. The API decides which entries this actor may see. */
 export function LiveOpsRunSheet({ eventId, printable = false, scheduleHref, calendarHref, dayId }: { eventId: string; printable?: boolean; scheduleHref?: string; calendarHref?: string; dayId?: string }) {
   const vm = useRunSheetViewModel(eventId, dayId);
   return (
@@ -162,7 +159,6 @@ function RunSheetBody({ runSheet, timeline, now }: { runSheet: PrismEventRunShee
   );
 }
 
-/** Untimed planned guest work: registration setup, headcount, roster verification, walk-in policy and desk staffing. */
 function GuestOperationsPanel({ guestOperations }: { guestOperations: PrismRunSheetGuestOperations }) {
   const { registrationPlatform, walkIn, rosterVerification, registrationStaff } = guestOperations;
   return (

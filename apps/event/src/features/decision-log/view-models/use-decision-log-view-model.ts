@@ -29,7 +29,6 @@ export function useDecisionLogViewModel(eventId: string) {
     void reload();
   }, [reload]);
 
-  /** Changing the kind filter always restarts paging from the newest decisions. */
   const setKind = useCallback((value: PrismDecisionLogKind | "all") => {
     setKindState(value === "all" ? null : value);
     setPage(0);

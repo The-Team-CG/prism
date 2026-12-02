@@ -8,7 +8,6 @@ export type HandoffBriefSummary = {
   latestHandoffOutstandingCount: number;
 };
 
-/** Counts drawn only from the brief payload; the view never re-derives scope or permissions. */
 export function summarizeHandoffBrief(brief: PrismHandoffBrief): HandoffBriefSummary {
   return {
     openIssueCount: brief.openIssues.length,

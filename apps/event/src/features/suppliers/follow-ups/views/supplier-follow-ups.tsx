@@ -5,7 +5,6 @@ import { parseContract, raiseClientSupplierRiskSchema, SUPPLIER_RESPONSE_WINDOW_
 import { Button } from "@prism/ui/components/button";
 import { supplierFollowUpsRepository } from "../data/supplier-follow-ups-repository";
 
-/** FR-76: suppliers that have not answered a quote request within the response window, with a one-tap Viber follow-up. */
 export function UnresponsiveSuppliersPanel({ eventId }: { eventId: string }) {
   const [items, setItems] = useState<PrismUnresponsiveSupplier[]>([]);
   useEffect(() => {
@@ -32,7 +31,6 @@ export function UnresponsiveSuppliersPanel({ eventId }: { eventId: string }) {
   );
 }
 
-/** FR-65: suppliers the client booked directly; PMCM sees operational details only and can raise a risk warning. */
 export function ClientOwnedSuppliersPanel({ eventId }: { eventId: string }) {
   const [items, setItems] = useState<PrismClientOwnedSupplier[]>([]);
   const [warnings, setWarnings] = useState<Record<string, string>>({});

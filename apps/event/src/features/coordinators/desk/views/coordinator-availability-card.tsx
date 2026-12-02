@@ -18,7 +18,6 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 const FIELD_CLASS = "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** True when the coordinator is working this event on a day they have declared unavailable. */
 function hasUnavailableAssignmentConflict(
   eventId: string,
   eventDate: string,

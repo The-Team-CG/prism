@@ -20,10 +20,8 @@ import { EVENT_TAB_ROUTES, eventWorkspaceHref, type DetailTab } from "../../mode
 import { attentionLines } from "../../model/event-card-groups";
 import { OverviewComingUp } from "./event-overview-glance";
 
-/** Where the overview's own visit controls sit, for the ocular-visit step. */
 export const OCULAR_VISIT_ANCHOR = "overview-ocular-visit";
 
-/** Event day starts tomorrow or has arrived, in Philippine calendar days. */
 export function isEventDayClose(eventDate: string, now = new Date()): boolean {
   const day = eventDate.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
@@ -46,10 +44,8 @@ function CloseOutPrompt({ eventId, onOpenTab }: { eventId: string; onOpenTab: (t
   );
 }
 
-/** Lines shown before "Open in Inbox". */
 const ALSO_WAITING_SHOWN = 5;
 
-/** What else the Inbox has waiting on this event, such as a payment the client reported or a coordinator to confirm. */
 function AlsoWaiting({ glance }: { glance?: EventOverviewGlance }) {
   const attention = glance?.attention;
   if (!attention || attention.top.length === 0) return null;
@@ -81,7 +77,6 @@ const STEP_ACTION: Record<string, string> = {
 
 const STATUS_TONE: Record<PrismStageChecklistStatus, OverlayTone> = { done: "success", todo: "warning", late: "danger", waiting: "info", later: "neutral" };
 
-/** What moves the event to its next stage, said under its checklist. */
 const MOVES_ON: Record<PrismLifecycleStage, ReactNode> = {
   inquiry: <>Moves on when you <b className="text-foreground">accept the inquiry</b>.</>,
   briefing_proposal: <>Moves on when the client <b className="text-foreground">approves the proposal</b>.</>,
@@ -102,27 +97,22 @@ const CHECKLIST_TITLE: Record<PrismLifecycleStage, string> = {
 
 const shortDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Manila" }) : undefined);
 
-/** Under each stage on the track: when it finished, how far the current one is, or when it starts. */
-/** The six lifecycle stages as track steps: finished, the current one, and the rest, each with its note. */
 function lifecycleSteps(stage: PrismLifecycleStage, notes: Partial<Record<PrismLifecycleStage, string>>, progress?: number): JourneyTrackStep[] {
   const current = PRISM_LIFECYCLE_STAGES.indexOf(stage);
   return PRISM_LIFECYCLE_STAGES.map((step, index) => ({ id: step, label: PRISM_LIFECYCLE_STAGE_LABELS[step], state: index < current ? "done" : index === current ? "current" : "next", note: notes[step], ...(index === current && progress !== undefined ? { progress } : {}) }));
 }
 
-/** How much of the current stage's checklist is done, for its bar on the track. */
 function stageProgress(stageChecklist: PrismEventStageChecklist | null): number | undefined {
   const items = stageChecklist?.checklist ?? [];
   return items.length ? items.filter((item) => item.status === "done").length / items.length : undefined;
 }
 
-/** "3 of 5 done" (or gates, at close-out) for a stage's checklist; nothing while it is empty. */
 function checklistProgress(stage: PrismLifecycleStage, checklist: PrismStageChecklistItem[]): string | undefined {
   if (!checklist.length) return undefined;
   const done = checklist.filter((item) => item.status === "done").length;
   return `${done} of ${checklist.length} ${stage === "closure_archive" ? "gates" : "done"}`;
 }
 
-/** The dated milestones under the finished stages: accepted, approved, signed, and the event day. */
 function trackNotes(track: PrismEventStageChecklist["track"] | undefined, eventDate: string): Partial<Record<PrismLifecycleStage, string>> {
   const accepted = shortDay(track?.acceptedAt);
   const approved = shortDay(track?.proposalApprovedAt);
@@ -146,7 +136,6 @@ export function stageNotes(stage: PrismLifecycleStage, stageChecklist: PrismEven
 
 const CONFORME_STEPS = new Set(["conforme-sent", "client-signature"]);
 
-/** The workspace page a step opens, when it is not the overview itself. */
 function stepTab(item: PrismStageChecklistItem): DetailTab | null {
   return isDetailTab(item.targetTab) && item.targetTab !== "overview" ? item.targetTab : null;
 }
@@ -161,7 +150,6 @@ type StepHandlers = {
   onRemindConforme?: () => void;
 };
 
-/** While the client has not signed: open the conforme, and remind them (filled once it is late). */
 function RemindAction({ item, actionClass, onOpenConforme, onRemindConforme }: { item: PrismStageChecklistItem; actionClass: string; onOpenConforme?: () => void; onRemindConforme: () => void }) {
   return (
     <>
@@ -171,7 +159,6 @@ function RemindAction({ item, actionClass, onOpenConforme, onRemindConforme }: {
   );
 }
 
-/** The step's button: remind the client, open the conforme, jump to the venue visit, or open the step's page. */
 function stepAction(item: PrismStageChecklistItem, actionClass: string, handlers: StepHandlers): ReactNode {
   const { eventId, onOpenTab, onOpenConforme, onRemindConforme } = handlers;
   if (awaitsSignature(item) && onRemindConforme) return <RemindAction item={item} actionClass={actionClass} onOpenConforme={onOpenConforme} onRemindConforme={onRemindConforme} />;
@@ -183,7 +170,6 @@ function stepAction(item: PrismStageChecklistItem, actionClass: string, handlers
   return tab ? <RouteLink href={eventWorkspaceHref(eventId, tab)} onNavigate={() => onOpenTab(tab)} className={actionClass}>{actionLabel}</RouteLink> : null;
 }
 
-/** A done step shows a check; one without a button opens its page from a chevron. */
 function stepTrailing(item: PrismStageChecklistItem, hasAction: boolean, { eventId, onOpenTab }: StepHandlers): ReactNode {
   if (item.status === "done") return <CircleCheck aria-label="Done" className="size-5 shrink-0 text-success" />;
   const tab = stepTab(item);
@@ -212,7 +198,6 @@ function StepRow({ item, primary, ...handlers }: StepHandlers & { item: PrismSta
 
 const FOOTER_BUTTON = "inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted";
 
-/** What moves the stage on from its footer: start onsite near the day, or record the end and close out. */
 function StageFooterAction({ event, stage, busy, canStartEventDay, onStartEventDay, onOpenTab }: {
   event: PrismEvent;
   stage: PrismLifecycleStage;
@@ -281,7 +266,6 @@ function GuestCode({ code }: { code: string }) {
   );
 }
 
-/** The big figure at the header's right: days to go, live, or how many close gates passed. */
 function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, stageChecklist: PrismEventStageChecklist | null, todayKey: string) {
   if (stage === "event_day") return { value: "Live", label: "today" };
   if (stage === "closure_archive") {
@@ -296,7 +280,6 @@ function headerFigure(event: PrismEvent, stage: PrismLifecycleStage, stageCheckl
 
 export type PortalInvitationAction = { busy: boolean; onResend: () => void; feedback?: { tone: "success" | "error" | string; text: string } | null };
 
-/** Resend the client's portal invitation, and how the last send went. */
 function InvitationResend({ invitation }: { invitation: PortalInvitationAction }) {
   return (
     <>
@@ -338,7 +321,6 @@ function OverviewHeader({ event, stage, stageChecklist, briefing, glance, coverU
   );
 }
 
-/** What the client has paid against the current milestones, and what is due next. */
 function MoneyCard({ eventId, milestones, onOpenTab }: { eventId: string; milestones: PrismPaymentMilestone[]; onOpenTab: (tab: DetailTab) => void }) {
   const current = milestones.filter((milestone) => !milestone.supersededAt);
   const total = current.reduce((sum, milestone) => sum + milestone.amount, 0);
@@ -347,11 +329,6 @@ function MoneyCard({ eventId, milestones, onOpenTab }: { eventId: string; milest
   return <PaymentProgressCard paid={paid} total={total} nextLine={nextPaymentLine(next)} action={<RouteLink href={eventWorkspaceHref(eventId, "billing")} onNavigate={() => onOpenTab("billing")} className="text-xs font-medium text-primary hover:underline">Billing</RouteLink>} />;
 }
 
-/**
- * One event at a glance, the same at every lifecycle stage: what it is and when, where it stands on the six-stage
- * track, the steps that finish this stage (each opening the page that owns it) and what moves it on, then money and
- * what is dated next. It replaces four lists of the same work: the next step, Needs you, Readiness and At a glance.
- */
 export function EventWorkspaceOverview({
   event, stageChecklist, canStartEventDay, busy, onStartEventDay, onRunCompliance, onOpenTab, onOpenConforme, onRemindConforme, invitation, followUp, ocularVisit, briefing, milestones, glance, coverUrl,
 }: {
@@ -362,15 +339,10 @@ export function EventWorkspaceOverview({
   onStartEventDay: () => void;
   onRunCompliance: () => void;
   onOpenTab: (tab: DetailTab) => void;
-  /** Opens the conforme for this event's inquiry, for the conforme steps. */
   onOpenConforme?: () => void;
-  /** Sends the client a reminder to sign the conforme. */
   onRemindConforme?: () => void;
-  /** Re-sends the client's portal invitation while they have not opened it. */
   invitation?: PortalInvitationAction;
-  /** Stage work that has its own controls, such as the conforme's follow-up drafts. */
   followUp?: ReactNode;
-  /** The venue visit's controls while it is open; the visit step points here. */
   ocularVisit?: ReactNode;
   briefing?: Pick<PrismBriefing, "venue" | "guestCount"> | null;
   milestones?: PrismPaymentMilestone[];

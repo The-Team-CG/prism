@@ -44,17 +44,14 @@ function saveFile(file: { blob: Blob; fileName: string }) {
 
 export type PaymentReceiptsViewModel = ReturnType<typeof usePaymentReceiptsViewModel>;
 
-/** The receipts desk: one filtered list, one selected receipt, and the dialogs that change it. */
 export function usePaymentReceiptsViewModel() {
   const [filter, setFilter] = useState<ReceiptFilter>("unapplied");
   const query = useMemo(() => filterToQuery(filter), [filter]);
   const list = useResource(paymentReceipts, query);
   const invalidate = useInvalidate();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // The receipt as a command last returned it, so the detail never shows a stale copy while the list refetches.
   const [latest, setLatest] = useState<PrismPaymentReceipt | null>(null);
   const [dialog, setDialog] = useState<ReceiptDialog | null>(null);
-  // A link from the finance desk, the inbox or an event's billing opens straight on one receipt.
   const [linkedReceipt] = useListFilter("receipt", "");
   const [applyOnOpen] = useListFilter("apply", "");
   useEffect(() => {
@@ -62,7 +59,6 @@ export function usePaymentReceiptsViewModel() {
     setFilter("all");
     setSelectedId(linkedReceipt);
   }, [linkedReceipt]);
-  // Totals come from the desk, so they count every receipt whatever the list is filtered to.
   const totals = useResource(financeDesk, "signed-in").data?.totals;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

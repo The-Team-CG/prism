@@ -63,7 +63,6 @@ export function PmcmProposalIssuerPanel({ eventId }: { eventId: string }) {
           The client approved version {vm.latest?.versionNumber}, so it can't be replaced. To change scope or price now, record a scope change in the change register.
         </p>
       ) : (
-        // The estimate on the left and, on wide screens, what the client will read on the right, updating as PMCM types.
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="@container min-w-0"><ProposalIssueForm vm={vm} /></div>
           <aside aria-label="What the client reads" className="sticky top-20 hidden max-h-[calc(100vh-6rem)] overflow-y-auto rounded-xl bg-muted/60 p-4 xl:mt-5 xl:block">
@@ -76,7 +75,6 @@ export function PmcmProposalIssuerPanel({ eventId }: { eventId: string }) {
   );
 }
 
-/** UAT 4.7: the client's questions about the proposal arrive in one conversation in Messages. */
 function ProposalConversationButton({ eventId }: { eventId: string }) {
   const conversation = useProposalConversation(eventId);
   return (
@@ -89,7 +87,6 @@ function ProposalConversationButton({ eventId }: { eventId: string }) {
   );
 }
 
-/** FR-62: up to two packages. A briefing with one fixed budget gets one, unless PMCM records why it offers two. */
 function PackageOptions({ vm }: { vm: ProposalIssuerVm }) {
   return (
     <div className="space-y-2 border-t border-border pt-3 text-xs">
@@ -109,7 +106,6 @@ function PackageOptions({ vm }: { vm: ProposalIssuerVm }) {
 }
 
 function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
-  // Issuing is permanent for the version and client-visible, so the form asks for a second confirmation first.
   const [confirming, setConfirming] = useState(false);
   const nextVersion = vm.latest ? vm.latest.versionNumber + 1 : 1;
 
@@ -137,7 +133,6 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
           {ESTIMATE_CATEGORY_SUGGESTIONS.map((category) => <option key={category} value={category} />)}
         </datalist>
         {vm.lines.map((line, index) => (
-          // One row when the form is wide; beside the client preview it wraps the figures under the category and description.
           <div key={line.key} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 border-b border-border pb-2 @3xl:grid-cols-[9rem_minmax(0,1fr)_5rem_8rem_7rem_2.25rem] @3xl:items-center @3xl:border-b-0 @3xl:pb-0">
             <Input required list="proposal-estimate-categories" aria-label={`Line ${index + 1} category`} placeholder="Category" value={line.category} onChange={(event) => vm.updateLine(line.key, { category: event.target.value })} />
             <Input required aria-label={`Line ${index + 1} description`} placeholder="Description" value={line.description} onChange={(event) => vm.updateLine(line.key, { description: event.target.value })} />
@@ -219,7 +214,6 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
   );
 }
 
-/** UAT 4.7: what each category adds up to, as the client will see it. */
 function CategorySubtotals({ vm }: { vm: ProposalIssuerVm }) {
   if (vm.categorySubtotals.length < 2) return null;
   return (
@@ -231,12 +225,10 @@ function CategorySubtotals({ vm }: { vm: ProposalIssuerVm }) {
   );
 }
 
-/** Shows the draft exactly as the client will read it once issued. */
 function PreviewAsClient({ vm }: { vm: ProposalIssuerVm }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      {/* Wide screens show the preview beside the form; narrower ones open it full screen. */}
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} className="xl:hidden"><Eye className="size-4" /> Preview as client</Button>
       <FocusPage icon={Eye} open={open} onClose={() => setOpen(false)} title="Preview as client" context="What the client reads once you issue it; item prices stay hidden">
         <ProposalDocument content={vm.preview} />

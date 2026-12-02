@@ -24,14 +24,12 @@ export const RECEIPT_FILTERS = [
 ] as const;
 export type ReceiptFilter = (typeof RECEIPT_FILTERS)[number]["value"];
 
-/** The server query for a filter: "unapplied" is its own flag, the rest are a status or nothing. */
 export function filterToQuery(filter: ReceiptFilter): ListPaymentReceiptsQuery {
   if (filter === "all") return {};
   if (filter === "unapplied") return { unapplied: true };
   return { status: filter };
 }
 
-/** Whole pesos only, as the ledger holds them. "1,200" is 1200; a decimal, zero or text is not an amount. */
 export function parsePesos(text: string): number | null {
   const cleaned = text.trim().replace(/,/g, "");
   if (!/^\d+$/.test(cleaned)) return null;
@@ -45,17 +43,10 @@ export type ReceiptActions = {
   reject: boolean;
   reverse: boolean;
   refund: boolean;
-  /** Proof is filed under an event, so only a live receipt already held for one takes it. */
   attachEvidence: boolean;
-  /** Money held with no event can be assigned one, once. */
   earmark: boolean;
 };
 
-/**
- * Which actions a receipt offers. The server enforces the same rules; this only hides what would be refused.
- * Rejecting says the money never arrived, so it needs nothing applied. Reversing undoes everything applied, but not
- * money already paid back.
- */
 export function receiptActions(receipt: PrismPaymentReceipt): ReceiptActions {
   const live = receipt.status === "recorded" || receipt.status === "verified";
   const hasUnapplied = live && receipt.unapplied > 0;
@@ -74,7 +65,6 @@ export function receiptTitle(receipt: PrismPaymentReceipt): string {
   return receipt.referenceNumber || `${receipt.method} receipt`;
 }
 
-/** What was said when a receipt was checked, rejected or reversed. Every one that applies shows, not just the first. */
 export function receiptOutcomes(receipt: PrismPaymentReceipt): string[] {
   return [
     receipt.verificationNotes ? `Verified: ${receipt.verificationNotes}` : "",
@@ -83,7 +73,6 @@ export function receiptOutcomes(receipt: PrismPaymentReceipt): string[] {
   ].filter(Boolean);
 }
 
-/** What deserves a second look on a receipt, in plain words. */
 export function receiptNotes(receipt: PrismPaymentReceipt): string[] {
   const notes: string[] = [];
   if (receipt.legacy) notes.push("Carried over from a payment recorded before receipts existed. No evidence is on file.");
@@ -93,7 +82,6 @@ export function receiptNotes(receipt: PrismPaymentReceipt): string[] {
   return notes;
 }
 
-/** What a proof of payment may be. The shared contract holds the list the server enforces. */
 export const EVIDENCE_ACCEPT = PAYMENT_RECEIPT_EVIDENCE_ACCEPT;
 export const EVIDENCE_HINT = PAYMENT_RECEIPT_EVIDENCE_HINT;
 export const evidenceProblem = paymentEvidenceProblem;

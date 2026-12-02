@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** Keep a list filter in its URL so browser Back restores the same set of records. */
 export function useListFilter(key: string, initialValue = "") {
   const [value, setValue] = useState(initialValue);
 

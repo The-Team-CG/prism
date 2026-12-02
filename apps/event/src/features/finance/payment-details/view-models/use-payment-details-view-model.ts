@@ -12,7 +12,6 @@ type Base = { revision: number; methods: PaymentMethod[] };
 
 const QR_TYPES: readonly string[] = PAYMENT_QR_CONTENT_TYPES;
 
-/** Warns before the tab closes while there are edits that were not saved. */
 function useUnsavedGuard(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
@@ -22,10 +21,6 @@ function useUnsavedGuard(dirty: boolean) {
   }, [dirty]);
 }
 
-/**
- * PMCM's payment details as an edit: the list loaded at some revision, the changes on top of it, and the save that must
- * still be on that revision. Saving, QR upload and "someone else changed it" are handled here.
- */
 export function usePaymentDetailsViewModel() {
   const invalidate = useInvalidate();
   const loaded = useResource(financePaymentDetails, "pmcm");
@@ -102,7 +97,6 @@ export function usePaymentDetailsViewModel() {
     }
   }
 
-  /** Takes what is saved now, dropping the edits, after someone else saved first. */
   async function reload() {
     const fresh = await paymentDetailsCommands.read();
     setBase({ revision: fresh.revision, methods: fresh.methods });

@@ -3,7 +3,6 @@
 import { Button } from "@prism/ui/components/button";
 import { useEndOfDayRecapViewModel } from "../view-models/use-end-of-day-recap-view-model";
 
-/** UAT 7.5: the daily recap email PMCM admins receive, and a way to get today's so far. A plain section of the settings panel. */
 export function EndOfDayRecapPanel() {
   const vm = useEndOfDayRecapViewModel();
   return (

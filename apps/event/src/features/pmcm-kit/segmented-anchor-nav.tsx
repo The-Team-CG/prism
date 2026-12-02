@@ -9,7 +9,6 @@ export type SegmentedAnchorItem = {
   href: string;
 };
 
-/** A segmented visual treatment for real links that navigate to sections or routes. */
 export function SegmentedAnchorNav({
   label,
   items,

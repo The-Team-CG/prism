@@ -5,7 +5,6 @@ import { NotificationPreferencesPanel } from "@prism/ui/notification-preferences
 import { notificationPreferencesRepository } from "@/features/account-notifications/data/notification-preferences-repository";
 import { useEventAccountViewModel } from "../view-models/use-event-account-view-model";
 
-/** A PMCM staff member's or coordinator's account, on the account page every portal shares. */
 export function EventAccountView() {
   const vm = useEventAccountViewModel();
   return (

@@ -2,7 +2,6 @@ import { stylingMoodboardImages, stylingMoodboardTarget, type PrismStoredObject 
 import { getStorageObjectDownload, uploadStorageObject } from "@prism/api-client";
 import { eventApi, storedEventAccessToken } from "@/lib/prism-api";
 
-/** FR-09: PMCM attaches moodboard images to a styling option; the client sees them with the option. */
 export const moodboardRepository = {
   async list(eventId: string, itemId: string): Promise<PrismStoredObject[]> {
     return stylingMoodboardImages(await eventApi.events.storageObjects(eventId), itemId);

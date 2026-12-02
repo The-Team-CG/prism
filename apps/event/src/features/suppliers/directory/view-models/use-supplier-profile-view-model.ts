@@ -28,7 +28,6 @@ import { FRESH_FOR_MS, actorKey, initialReadState, isAuthorizationError, private
 
 const HISTORY_QUERY: PmcmSupplierHistoryQuery = { page: 0, pageSize: 25 };
 
-/** One supplier's page: its profile, engagements, reviews, certifications and records, and PMCM's actions on it. */
 export function useSupplierProfileViewModel({ supplierId, session }: { supplierId: string; session: EventSession | null }) {
   const ownerKey = actorKey(session);
   const canRead = session?.role === "pmcm-admin";
@@ -69,7 +68,6 @@ export function useSupplierProfileViewModel({ supplierId, session }: { supplierI
     return () => controller.abort();
   }, [canRead, ownerKey]);
 
-  /** Starts one read for this supplier; a newer read of the same kind, or another actor, drops its answer. */
   const loadInto = useCallback(<T,>(requestKey: string, promise: Promise<T>, setter: Dispatch<SetStateAction<ReadState<T>>>, signal: AbortSignal) => {
     const requestId = (activeRequestIds.current[requestKey] ?? 0) + 1;
     activeRequestIds.current[requestKey] = requestId;
@@ -119,7 +117,6 @@ export function useSupplierProfileViewModel({ supplierId, session }: { supplierI
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  /** Reads everything again; rejects with the first failure so a saved action can say its refresh failed. */
   const refresh = useCallback(async () => {
     if (!canRead || !ownerKey) return;
     const controller = new AbortController();
