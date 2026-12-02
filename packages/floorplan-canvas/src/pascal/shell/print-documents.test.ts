@@ -3,7 +3,6 @@ import { roomScene } from "@prism/floorplan-scene";
 import type { FloorplanSceneDocument } from "@prism/types";
 import { planHtml, pullSheetHtml } from "./print-documents";
 
-/** A 20 × 15 m room holding one round table and one labelled stage. */
 function plan(): FloorplanSceneDocument {
   const { scene, levelId } = roomScene({ name: "Ballroom", widthM: 20, heightM: 15 }, "1.1.6");
   const pieces = {

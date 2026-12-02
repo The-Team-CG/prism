@@ -8,7 +8,6 @@ import { eventSymbol } from ".";
 const piece = (type: PrismEventPieceType, fields: Record<string, unknown>): PrismEventPiece =>
   placeableEventPieceSchemaFor(type).parse({ type, parentId: "level", position: [4, 0, 6], rotation: 0, width: 1.8, depth: 1.8, ...fields });
 
-/** Every primitive in a symbol, walking into groups. */
 function flatten(geometry: FloorplanGeometry): FloorplanGeometry[] {
   return geometry.kind === "group" ? [geometry, ...geometry.children.flatMap(flatten)] : [geometry];
 }
@@ -45,7 +44,6 @@ describe("event symbols", () => {
   });
 
   it("turns every chair's back away from its table, and leaves a crescent's front open", () => {
-    /** Where a chair's back points: its +y turned by the plan's clockwise rotate. */
     const backOf = (chair: FloorplanGeometry) => {
       if (chair.kind !== "group") throw new Error("not a chair");
       const turn = chair.transform?.rotate ?? 0;

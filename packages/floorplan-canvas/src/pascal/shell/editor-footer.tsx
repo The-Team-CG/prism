@@ -21,7 +21,6 @@ function capacityText({ guests, seats }: FooterCounts): { text: string; spare: s
 
 const Dot = () => <span aria-hidden className="text-foreground/20">·</span>;
 
-/** The first layout check, which selects its pieces; the rest are listed in the inspector's Plan panel. */
 function FirstCheck() {
   const issues = useLayoutChecks();
   const first = issues[0];
@@ -36,7 +35,6 @@ function FirstCheck() {
   );
 }
 
-/** The status bar: guests against seats, how many are seated, the first layout check, the room's size and the grid. */
 export function EditorFooter() {
   const { guests, guestCount, seating, saveState, saveMessage, readOnly, presentation } = usePrismFloorplan();
   const scene = useLiveScene();

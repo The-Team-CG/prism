@@ -4,7 +4,6 @@ import { planDrawing, roomScene } from "@prism/floorplan-scene";
 import { planSheet, planSheetSvg, wallOpenings } from "./plan-sheet";
 import { PMCM_LOGO } from "./pmcm-logo";
 
-/** A room `width` × `depth` m holding the given pieces. */
 function plan(width: number, depth: number, pieces: Record<string, Record<string, unknown>> = {}): FloorplanSceneDocument {
   const { scene, levelId } = roomScene({ name: "Ballroom", widthM: width, heightM: depth }, "1.1.6");
   const nodes = Object.fromEntries(Object.entries(pieces).map(([id, piece]) => [id, { id, parentId: levelId, visible: true, rotation: 0, ...piece }]));
@@ -23,7 +22,6 @@ const details: PrismPlanSheetDetails = {
   issuedAt: "2026-11-30",
 };
 
-/** Where the room's corners land on the sheet, in millimetres. */
 const corners = (sheet: ReturnType<typeof planSheet>, width: number, depth: number) => [
   [sheet.plan.x, sheet.plan.y],
   [sheet.plan.x + width * sheet.plan.scale, sheet.plan.y + depth * sheet.plan.scale],
@@ -35,7 +33,6 @@ describe("plan sheet", () => {
     for (const words of ["ETP Christmas Party", "Official layout", "Grand Ballroom", "19 Dec 2026", "Approved by client on 28 Nov 2026", "Room 20 m × 15 m", "30 Nov 2026", "PMCM Events Management"]) {
       expect(svg).toContain(words);
     }
-    // The overall dimensions are drawn along the room.
     expect(svg).toContain(">20 m<");
     expect(svg).toContain(">15 m<");
   });
@@ -63,7 +60,7 @@ describe("plan sheet", () => {
     expect(inside.body).not.toContain("Outside the room");
     const sheet = planSheet(plan(20, 10, { buffet: { type: "prism-zone", label: "Buffet", position: [10, 0, 12], width: 8, depth: 1 } }), details);
     expect(sheet.body).toContain(">Buffet<");
-    expect(sheet.body.match(/Outside the room/g)?.length).toBe(2); // on the plan and in the key
+    expect(sheet.body.match(/Outside the room/g)?.length).toBe(2);
     const buffetBottom = sheet.plan.y + 12.5 * sheet.plan.scale;
     expect(buffetBottom).toBeLessThan(sheet.height);
   });
@@ -79,7 +76,6 @@ describe("plan sheet", () => {
     expect(sheet).toContain(">Dance floor<");
     expect(sheet).not.toContain("dance-floor<");
     expect(sheet).toContain(">6 × 4 m<");
-    // The desk is far too small for its name, so the name sits outside with a line back to the desk.
     expect(sheet).toContain(">Sound and lighting desk<");
     expect(sheet).toMatch(/<line [^>]*stroke-width="0.25"\/><circle [^>]*r="0.6"/);
   });
@@ -107,7 +103,6 @@ describe("plan sheet", () => {
     const fills = new Set([...sheet.matchAll(/ fill="([^"]+)"/g)].map(([, fill]) => fill.toLowerCase()));
     expect([...fills].every((fill) => ["#ffffff", "none", "#1f2937", "#111111", "#444444"].includes(fill))).toBe(true);
     expect(sheet).toContain("ETP Christmas Party · Setup drawing");
-    // PMCM's logo prints in black, not in its colours.
     expect(sheet).toContain(PMCM_LOGO.black);
     expect(sheet).not.toContain(PMCM_LOGO.colour);
   });
@@ -122,17 +117,15 @@ describe("plan sheet", () => {
   it("draws doors and windows in their walls, a door swinging into the room unless it opens outward, and keys them", () => {
     const room = plan(20, 10);
     const walls = planDrawing(room).walls;
-    // The wall along the far side of the room, 10 m down.
     const far = walls.find((wall) => wall.y1 === 10 && wall.y2 === 10)!;
     const opening = (id: string, type: "door" | "window", fields: Record<string, unknown>) => ({ id, type, parentId: far.id, wallId: far.id, visible: true, ...fields });
     const scene = { ...room, nodes: { ...room.nodes, d1: opening("d1", "door", { position: [4, 1, 0], width: 1, swingDirection: "inward" }), d2: opening("d2", "door", { position: [8, 1, 0], width: 1, swingDirection: "outward" }), w1: opening("w1", "window", { position: [14, 1.2, 0], width: 2 }) } } as FloorplanSceneDocument;
 
     const [inward, outward, window] = wallOpenings(scene, walls, [10, 5]);
     expect(inward!.kind).toBe("door");
-    expect(inward!.normal[1]).toBeLessThan(0); // into the room, away from the far wall
+    expect(inward!.normal[1]).toBeLessThan(0);
     expect(outward!.normal[1]).toBeGreaterThan(0);
     expect(window!.kind).toBe("window");
-    // Each opening is as wide as it was drawn and sits on the far wall at its place along it.
     const along = far.x2 > far.x1 ? (x: number) => x - far.x1 : (x: number) => far.x1 - x;
     expect(Math.abs(inward!.end[0] - inward!.start[0])).toBeCloseTo(1);
     expect((along(inward!.start[0]) + along(inward!.end[0])) / 2).toBeCloseTo(4);

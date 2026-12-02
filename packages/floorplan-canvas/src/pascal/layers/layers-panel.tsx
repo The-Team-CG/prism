@@ -10,7 +10,6 @@ import { hideRefusal, layerGroups, type LayerGroupId } from "./layer-groups";
 
 type Row = { id: string; type: string; visible: boolean; label?: unknown; name?: unknown; number?: unknown; variant?: unknown; locked?: unknown; guestIds?: unknown };
 
-/** A row's name: the planner's label, the table number, the piece's variant, or its kind. */
 function rowName(row: Row): string {
   for (const candidate of [row.label, row.name]) if (typeof candidate === "string" && candidate) return candidate;
   if (typeof row.number === "number") return `T${row.number}`;
@@ -27,7 +26,6 @@ function LayerRow({ row, venue, editable, selected, onRefused }: { row: Row; ven
     if (refusal) return onRefused(refusal);
     update(row.id, { visible: !row.visible });
   };
-  // The venue's walls, doors and windows are edited on the plan itself, so they have no row controls and no lock.
   const locked = !venue && row.locked === true;
   return (
     <li className={`flex items-center gap-1 rounded-md pr-1 ${selected ? "bg-muted" : ""}`}>
@@ -54,7 +52,6 @@ function LayerRow({ row, venue, editable, selected, onRefused }: { row: Row; ven
   );
 }
 
-/** Every wall, door, window, column and piece in the room, grouped for event layouts: select, show or hide, lock. */
 export function LayersPanel() {
   const { readOnly } = usePrismFloorplan();
   const scene = useLiveScene();

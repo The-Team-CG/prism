@@ -1,7 +1,6 @@
 import type { PrismZoneNode } from "@prism/types";
 import { box, designOf, param, part, type EventDesign } from "./kit";
 
-/** A supplier zone: a very thin translucent tint on the floor, with no furniture. */
 export function zoneDesign(node: PrismZoneNode): EventDesign {
   const recipe = designOf({
     name: "Supplier zone",

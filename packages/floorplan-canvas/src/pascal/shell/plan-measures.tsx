@@ -8,16 +8,13 @@ import { useLiveScene } from "./use-live-scene";
 
 const INK = "#6f6a6d";
 const MAGENTA = "#be185d";
-/** Text and chip sizes in plan metres: the drawing scales with the zoom, as dimensions on a printed plan do. */
 const TEXT_M = 0.6;
 const OFFSET_M = 1.6;
 const metres = (value: number) => `${value.toFixed(1)} m`;
-/** A rough width for a label set at `TEXT_M`, enough to size the chip behind it. */
 const labelWidth = (text: string) => text.length * TEXT_M * 0.56 + 0.36;
 
 type LabelProps = { x: number; y: number; text: string; upright: number; fill?: string; color?: string };
 
-/** A dimension's text on a chip, turned against the view's rotation so it always reads level. */
 function Label({ x, y, text, upright, fill = "#f6f4f3", color = INK }: LabelProps) {
   const width = labelWidth(text);
   return (
@@ -30,7 +27,6 @@ function Label({ x, y, text, upright, fill = "#f6f4f3", color = INK }: LabelProp
   );
 }
 
-/** The room's width along its top wall and its depth along its left wall, as dimension lines outside it. */
 function RoomDimensions({ scene, upright }: { scene: FloorplanSceneDocument; upright: number }) {
   if (!roomSize(scene)) return null;
   const { room } = planDrawing(scene);
@@ -52,7 +48,6 @@ function RoomDimensions({ scene, upright }: { scene: FloorplanSceneDocument; upr
 
 type Standing = { piece: PrismEventPiece; name: string };
 
-/** Visible event pieces that stand on the floor: what a selected piece's gap is measured to. */
 function standingPieces(scene: FloorplanSceneDocument): Standing[] {
   return Object.values(scene.nodes).flatMap((node) => {
     if (!isPrismEventPieceType(node.type) || isHiddenInScene(scene, node.id) || node.type === "prism-zone" || node.type === "prism-shape") return [];
@@ -62,7 +57,6 @@ function standingPieces(scene: FloorplanSceneDocument): Standing[] {
 
 const sizeOf = (piece: PrismEventPiece) => (isRoundTable(piece) ? `Ø ${metres(piece.width)}` : `${piece.width.toFixed(1)} × ${metres(piece.depth)}`);
 
-/** The selected piece's size and how far it stands from its nearest neighbour, in a chip under it. */
 function SelectionMeasure({ scene, id, upright }: { scene: FloorplanSceneDocument; id: string; upright: number }) {
   const pieces = standingPieces(scene);
   const selected = pieces.find(({ piece }) => piece.id === id);
@@ -84,14 +78,9 @@ function SelectionMeasure({ scene, id, upright }: { scene: FloorplanSceneDocumen
 
 const ROTATION = /rotate\(\s*(-?[\d.e+-]+)/;
 
-/**
- * How far Pascal has turned the plan, in degrees, read from the scene group the host slot sits in. Pascal turns it
- * imperatively while the planner rotates the view, so the attribute is watched rather than read once.
- */
 function useSceneRotation(inside: RefObject<SVGGElement | null>): number {
   const [degrees, setDegrees] = useState(0);
   const watched = useRef<{ scene: Element; observer: MutationObserver } | null>(null);
-  // Pascal may mount the slot before its scene group is in place, so each render looks again until it is found.
   useLayoutEffect(() => {
     const scene = inside.current?.closest("[data-floorplan-scene]") ?? null;
     if (!scene || watched.current?.scene === scene) return;
@@ -106,7 +95,6 @@ function useSceneRotation(inside: RefObject<SVGGElement | null>): number {
   return degrees;
 }
 
-/** Dimensions drawn over the plan in metres: the room's size, and the selected piece's size and nearest gap. */
 export function PlanMeasures() {
   const scene = useLiveScene();
   const selected = useViewer((state) => state.selection.selectedIds);

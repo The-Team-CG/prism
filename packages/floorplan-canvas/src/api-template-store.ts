@@ -39,7 +39,6 @@ function toTemplate(template: ApiTemplate): FloorPlanTemplate {
   };
 }
 
-/** Shared floorplan template API mapping; each portal supplies its role-authenticated transport. */
 export function createTemplateStoreAdapter(request: TemplateApiRequest) {
   return {
     async load(): Promise<FloorPlanTemplate[]> {

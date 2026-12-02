@@ -7,7 +7,6 @@ const STEP_TREAD_M = 0.3;
 const STEP_COUNT = 3;
 const TRUSS_M = 0.3;
 
-/** Front steps in the middle of the stage's front edge (+y), one tread per step. */
 function steps(node: PrismPieceNode): FloorplanGeometry[] {
   const front = node.depth / 2;
   return Array.from({ length: STEP_COUNT }, (_, index) => ({
@@ -18,7 +17,6 @@ function steps(node: PrismPieceNode): FloorplanGeometry[] {
   }));
 }
 
-/** The truss backdrop along the back edge (−y). */
 const backdrop = (node: PrismPieceNode): FloorplanGeometry => ({
   kind: "group",
   metadata: { part: "backdrop" },
@@ -26,7 +24,6 @@ const backdrop = (node: PrismPieceNode): FloorplanGeometry => ({
   children: [centredRect(node.width, TRUSS_M, { fill: LOOK.stageDrop })],
 });
 
-/** The stage platform in its dark deck over a soft shadow, its label in white, its steps and its backdrop when it has them. */
 export function stageSymbol(node: PrismPieceNode): FloorplanGeometry {
   const deck = centredRect(node.width, node.depth, { fill: LOOK.stage });
   return placed(node, [

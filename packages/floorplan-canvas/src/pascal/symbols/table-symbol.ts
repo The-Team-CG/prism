@@ -4,22 +4,17 @@ import { accentOf, chairStyleOf, fabricOf } from "../dressing";
 import { CHAIR_CENTRE_OUTSET_M, joinedRuns, RUN_DEPTH_M, seatSpots, type TableRun } from "@prism/floorplan-scene";
 import { LOOK, centredRect, chair, facingAway, label, placed, shade, shadowOf } from "./symbol-kit";
 
-/** How far the linen hangs past the table top, seen from above. */
 const LINEN_M = 0.06;
-/** A cover's plate centre, measured in from the chair's centre toward the table. */
 const COVER_IN_M = CHAIR_CENTRE_OUTSET_M + 0.2;
 
-/** A cloth's look: filled in its linen colour, edged a shade darker, clickable as the table. */
 const cloth = (fill: string) => ({ fill, stroke: shade(fill, 0.18), strokeWidth: 0.012, pointerEvents: "all" });
 
-/** A run of table under its cloth, centred where the run lies. */
 function runCloth({ length, centre: [x, z], alongZ }: TableRun, depth: number, linen: string): FloorplanGeometry[] {
   const [w, d] = alongZ ? [depth, length] : [length, depth];
   const body = { ...centredRect(w + 2 * LINEN_M, d + 2 * LINEN_M), ...cloth(linen) } as FloorplanGeometry;
   return [{ kind: "group", transform: { translate: [x, z] }, children: [shadowOf(body), body] }];
 }
 
-/** The overlay on a round table, a square set on the diagonal; on a long table, a runner down its length. */
 function overlay(node: PrismTableNode, fill: string): FloorplanGeometry[] {
   const satin = { fill, stroke: shade(fill, 0.15), strokeWidth: 0.008 };
   if (node.shape === "round") {
@@ -30,7 +25,6 @@ function overlay(node: PrismTableNode, fill: string): FloorplanGeometry[] {
   return [];
 }
 
-/** The cloth over the table, its shadow, and any overlay. */
 function tableCloth(node: PrismTableNode): FloorplanGeometry[] {
   const linen = fabricOf(node.linen).fill;
   const overlayFabric = accentOf(node.overlay);
@@ -46,7 +40,6 @@ function tableCloth(node: PrismTableNode): FloorplanGeometry[] {
   return [shadowOf(body), body, topEdge, ...accent];
 }
 
-/** A cover laid at each seat: a gold charger under a white plate, in from the chair toward the table. */
 function covers(node: PrismTableNode, linen: string): FloorplanGeometry[] {
   if (node.shape === "cocktail") return [];
   return seatSpots(node).flatMap(({ x, z, away: [dx, dz] }) => {
@@ -58,17 +51,10 @@ function covers(node: PrismTableNode, linen: string): FloorplanGeometry[] {
   });
 }
 
-/** A table's name: its label, else its number. */
 const tableName = (node: PrismTableNode) => (typeof node.label === "string" && node.label ? node.label : node.number ? String(node.number) : "");
 
-/** Where a table's name sits: at its centre, or on the back run of a U or hollow square. */
 const nameY = (node: PrismTableNode) => (node.shape === "u-shape" || node.shape === "hollow-square" ? -node.depth / 2 + RUN_DEPTH_M / 2 : 0);
 
-/**
- * A table from above, as a presentation plan draws it: its chairs where its 3D design seats them, in their style's colours
- * with their sash's bow; its cloth in its linen colour over a soft shadow, with any overlay; a cover at each seat; and its
- * number set large in the middle.
- */
 export function tableSymbol(node: PrismTableNode & { label?: unknown }): FloorplanGeometry {
   const style = chairStyleOf(node.chairStyle);
   const sash = accentOf(node.sash)?.fill;

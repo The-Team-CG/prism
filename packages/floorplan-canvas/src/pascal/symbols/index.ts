@@ -9,7 +9,6 @@ import { zoneSymbol } from "./zone-symbol";
 import { hasSmallPieceDesign } from "../designs/small-pieces";
 import { isRoundTable } from "@prism/floorplan-scene";
 
-/** What Pascal tells a kind about how the piece is shown: selected, highlighted or hovered, and the plan's palette. */
 export type SymbolView = { selected?: boolean; highlighted?: boolean; hovered?: boolean; palette?: Partial<FloorplanPalette> };
 
 function symbolOf(node: PrismEventPiece, fallbackName: string): FloorplanGeometry {
@@ -31,7 +30,6 @@ function symbolOf(node: PrismEventPiece, fallbackName: string): FloorplanGeometr
   }
 }
 
-/** A selected or highlighted piece takes Pascal's selection outline and tint; a hovered one its hover stroke. */
 function viewChrome(node: PrismEventPiece, view: SymbolView | undefined): FloorplanGeometry | null {
   const active = Boolean(view?.selected || view?.highlighted);
   const stroke = active ? (view?.palette?.selectedStroke ?? "#3b82f6") : view?.hovered ? (view.palette?.wallHoverStroke ?? "#93c5fd") : null;
@@ -44,7 +42,6 @@ function viewChrome(node: PrismEventPiece, view: SymbolView | undefined): Floorp
     : ({ kind: "rect", x: -node.width / 2 - pad, y: -node.depth / 2 - pad, width: node.width + 2 * pad, height: node.depth + 2 * pad, rx: 0.08, ...style } as FloorplanGeometry);
 }
 
-/** A piece's top-down event symbol, placed at its position and rotation, with Pascal's selection or hover chrome. */
 export function eventSymbol(node: PrismEventPiece, fallbackName: string, view?: SymbolView): FloorplanGeometry {
   const symbol = symbolOf(node, fallbackName);
   const chrome = viewChrome(node, view);

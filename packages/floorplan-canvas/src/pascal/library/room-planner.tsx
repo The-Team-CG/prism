@@ -11,17 +11,14 @@ import { footerCounts } from "../shell/footer-counts";
 import { useLiveScene } from "../shell/use-live-scene";
 import { placeNode } from "../tools/place-node";
 
-/** The level the room's walls stand on, which the fill places its pieces on. */
 const roomLevel = (scene: FloorplanSceneDocument) => Object.values(scene.nodes).find((node) => node.type === "wall")?.parentId ?? null;
 
-/** What a fill placed, in a planner's words. */
 function outcome(style: SeatingStyle, placed: number, short: number): string {
   const what = style === "theater" || style === "classroom" ? "a seating block" : `${placed} ${style === "cocktail" ? "cocktail" : "round"} table${placed === 1 ? "" : "s"}`;
   if (placed === 0) return "Nothing fits in the floor left. Move or remove pieces and try again.";
   return short > 0 ? `Placed ${what}; ${short} guests did not fit.` : `Placed ${what}.`;
 }
 
-/** Adds the fill's pieces as one change, numbering tables after the room's highest. */
 function placeFill(scene: FloorplanSceneDocument, style: SeatingStyle, guests: number, levelId: string): string {
   const fill = fillRoom(scene, style, guests);
   const nodes: Record<string, unknown> = { ...useScene.getState().nodes };
@@ -34,10 +31,6 @@ function placeFill(scene: FloorplanSceneDocument, style: SeatingStyle, guests: n
   return outcome(style, fill.pieces.length, fill.short);
 }
 
-/**
- * How many guests the room holds in each seating style, and a first layout for the event's guests in one click. What is
- * already placed stays where it is; the fill takes the floor left, and undo takes it back in one step.
- */
 export function RoomPlanner() {
   const scene = useLiveScene();
   const { guests, guestCount } = usePrismFloorplan();

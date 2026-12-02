@@ -3,21 +3,14 @@ import type { ReactNode } from "react";
 export type SegmentOption<T extends string> = { value: T; label: ReactNode; title?: string };
 
 type SegmentedProps<T extends string> = {
-  /** Names the group for assistive technology. */
   label: string;
   options: ReadonlyArray<SegmentOption<T>>;
   value: T | null;
   onChange(value: T): void;
-  /** Stretch across the container, each option taking an equal share. */
   fill?: boolean;
-  /** Draw the muted track; off when the control sits on a surface of its own. */
   track?: boolean;
 };
 
-/**
- * The editor's one pick-one control: the view, the lens, the side panel's tabs and the table shape all use it, so
- * every choice of this kind looks and behaves the same.
- */
 export function Segmented<T extends string>({ label, options, value, onChange, fill = false, track = true }: SegmentedProps<T>) {
   return (
     <div role="group" aria-label={label} className={`${fill ? "flex w-full" : "inline-flex"} gap-0.5 rounded-[9px] ${track ? "bg-muted p-0.5" : ""}`}>

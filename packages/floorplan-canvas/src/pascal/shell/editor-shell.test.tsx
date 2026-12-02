@@ -142,7 +142,6 @@ describe("the floor plan editor shell", () => {
     await openEditor({ seatingAllowed: false });
     expect(printable()).toEqual(["Floor plan", "Setup drawing", "Pull sheet", ...downloads]);
     cleanup();
-    // A client viewing the plan read-only can download it too.
     await openEditor({ readOnly: true });
     expect(printable()).toEqual(["Floor plan", "Setup drawing", "Pull sheet", "Seating list", ...downloads]);
   });
@@ -171,7 +170,6 @@ describe("the floor plan editor shell", () => {
     await openEditor();
     const tools = await screen.findByRole("group", { name: "Tools" });
     fireEvent.click(within(tools).getByRole("button", { name: "Wall" }));
-    // Single walls, not Pascal's rectangle room, which would also lay a floor and a ceiling.
     expect(selectWallDrawVariant).toHaveBeenCalledWith("walls");
     expect(armToolMode).toHaveBeenLastCalledWith({ mode: "build", tool: "wall" });
     fireEvent.click(within(tools).getByRole("button", { name: "Door" }));

@@ -4,7 +4,6 @@ import { add, box, designOf, div, floor, INDEX, mod, mul, param, part, sub, type
 
 const DECK_M = 0.03;
 const MAX_TILES = 8;
-/** An LED floor's lit panels sit in a dark frame, with this much frame showing between them and this thin above it. */
 const LED_GAP_M = 0.04;
 const LED_LIFT_M = 0.004;
 
@@ -13,7 +12,6 @@ const SOLID_SLOTS = { parquet: "parquet", white: "dance_white" } as const;
 
 type Tiles = { count: number; width: Expr; depth: Expr; at: Vec3; dark: Expr };
 
-/** The deck's parts: checks alternate light and dark tiles, an LED floor sets a lit panel in each tile, others are one board. */
 function deckOf(finish: PrismDanceFloorNode["finish"], tile: Tiles): Part[] {
   if (finish === "checker")
     return [
@@ -32,10 +30,6 @@ function deckOf(finish: PrismDanceFloorNode["finish"], tile: Tiles): Part[] {
   return [part("deck", "Deck", 1, [box("deck", SOLID_SLOTS[finish as SolidFinish], ["width", DECK_M, "depth"], [0, DECK_M / 2, 0])])];
 }
 
-/**
- * A thin deck over the floor in its finish: parquet, gloss white, an LED floor of lit panels, or black and white checks,
- * its tiles about a metre square (at most eight a side, so a large floor has larger tiles).
- */
 export function danceFloorDesign(node: PrismDanceFloorNode): EventDesign {
   const columns = Math.min(MAX_TILES, Math.max(1, Math.ceil(node.width)));
   const rows = Math.min(MAX_TILES, Math.max(1, Math.ceil(node.depth)));

@@ -21,7 +21,6 @@ describe("floor plan downloads (UAT 6.4)", () => {
     expect(text).toContain("/MediaBox [0 0 1190.55 841.89]");
     expect(text).toContain("/Width 3000 /Height 1500");
     expect(text).toContain("/Filter /DCTDecode /Length 7");
-    // Every cross-reference offset points at its object.
     const xrefAt = Number(text.match(/startxref\n(\d+)/)![1]);
     const offsets = [...text.slice(xrefAt).matchAll(/(\d{10}) 00000 n/g)].map((match) => Number(match[1]));
     expect(offsets).toHaveLength(5);

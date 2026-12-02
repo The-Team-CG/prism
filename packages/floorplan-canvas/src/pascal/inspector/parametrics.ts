@@ -24,15 +24,9 @@ const LinenField = swatchField("linen", "Linen");
 const OverlayField = swatchField("overlay", "Overlay");
 const SashField = swatchField("sash", "Sash");
 
-/** The smallest a U or hollow square can be laid out: two runs and a gap across, and down. */
 const JOINED_MIN_M = 3;
 const isJoined = (shape: PrismTableNode["shape"]) => shape === "u-shape" || shape === "hollow-square";
 
-/**
- * A round or cocktail table's size is its diameter, so depth follows width. A table turned into a U or hollow square
- * grows to at least the size its runs need. Seats never drop below the guests seated there; the card says to unseat
- * guests first.
- */
 export function deriveTable(next: PrismTableNode, patch: Partial<PrismTableNode>): Partial<PrismTableNode> {
   const derived: Partial<PrismTableNode> = {};
   if (isRoundTable(next) && (patch.width !== undefined || patch.shape !== undefined)) derived.depth = next.width;
@@ -144,7 +138,6 @@ const sized = <N extends { width: number; depth: number }>(label: string): Param
   groups: [{ label, defaultExpanded: true, fields: size<N>() }],
 });
 
-/** The card's fields for each kind of piece. */
 export function parametricsFor(kind: PrismEventPieceType) {
   switch (kind) {
     case "prism-table":
@@ -164,7 +157,6 @@ export function parametricsFor(kind: PrismEventPieceType) {
   }
 }
 
-/** "Seat guests" on a table's action bar, only while the plan is editable and the event can seat guests. */
 export function tableQuickActions({ node }: { node: { id?: unknown } }): NodeQuickAction[] {
   const { seatingAllowed, readOnly } = hostState.get();
   const tableId = node.id;

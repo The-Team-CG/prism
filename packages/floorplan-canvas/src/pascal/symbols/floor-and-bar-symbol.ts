@@ -4,7 +4,6 @@ import { CHAIR_STROKE, INK, LOOK, PIECE_STROKE, centredRect, label, placed, shad
 
 const MAX_TILES = 8;
 
-/** The panel lines of a dance floor, a metre apart. */
 function panelLines(node: PrismDanceFloorNode): FloorplanGeometry[] {
   const lines = (count: number, along: "x" | "y"): FloorplanGeometry[] =>
     Array.from({ length: Math.max(0, Math.ceil(count) - 1) }, (_, index) => {
@@ -15,7 +14,6 @@ function panelLines(node: PrismDanceFloorNode): FloorplanGeometry[] {
   return [...lines(node.width, "x"), ...lines(node.depth, "y")];
 }
 
-/** A checked floor's dark tiles, as its 3D design lays them (about a metre square, at most eight a side). */
 function darkTiles(node: PrismDanceFloorNode): FloorplanGeometry[] {
   const columns = Math.min(MAX_TILES, Math.max(1, Math.ceil(node.width)));
   const rows = Math.min(MAX_TILES, Math.max(1, Math.ceil(node.depth)));
@@ -27,7 +25,6 @@ function darkTiles(node: PrismDanceFloorNode): FloorplanGeometry[] {
 
 const FLOOR_FILLS = { parquet: LOOK.parquet, white: INK.surface, led: LOOK.led, checker: INK.surface } as const;
 
-/** A dance floor in its finish: its panels, or its checks. */
 export function danceFloorSymbol(node: PrismDanceFloorNode): FloorplanGeometry {
   const pattern = node.finish === "checker" ? darkTiles(node) : panelLines(node);
   const floor = centredRect(node.width, node.depth, { fill: FLOOR_FILLS[node.finish] });
@@ -35,7 +32,6 @@ export function danceFloorSymbol(node: PrismDanceFloorNode): FloorplanGeometry {
   return placed(node, [floor, ...pattern, label(name, 0, 0.32, { fill: node.finish === "checker" ? LOOK.onDark : LOOK.number, weight: 600 })]);
 }
 
-/** A bar's stools along its guest side, as its 3D design stands them. */
 function stools(node: PrismBarNode): FloorplanGeometry[] {
   const counter = Math.min(0.8, node.width / 2, node.depth / 2);
   const lShape = node.shape === "l";
@@ -44,11 +40,9 @@ function stools(node: PrismBarNode): FloorplanGeometry[] {
   return Array.from({ length: node.stools }, (_, index) => ({ kind: "circle", cx: start + (span * (index + 0.5)) / node.stools, cy: y, r: 0.19, fill: "#2b2b2b", stroke: LOOK.gold, strokeWidth: 0.02 }) as FloorplanGeometry);
 }
 
-/** A back bar behind the bartenders, a service gap behind the counter. */
 const backBar = (node: PrismBarNode): FloorplanGeometry[] =>
   node.backBar ? [{ kind: "group", transform: { translate: [0, -node.depth / 2 - 1.15] }, children: [centredRect(node.width, 0.5, { fill: LOOK.barWood })] }] : [];
 
-/** A straight bar, or an L whose arms are the bar's width and depth, each as deep as a counter; its stools and back bar. */
 export function barSymbol(node: PrismBarNode): FloorplanGeometry {
   const extras = [...stools(node), ...backBar(node)];
   if (node.shape === "straight") {

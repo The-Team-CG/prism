@@ -11,7 +11,6 @@ import { buildEventPiece } from "../designs";
 import { placeNode } from "./place-node";
 import { snappedPosition, useArmedPieceValues } from "./piece-placement";
 
-/** A see-through copy of the piece's 3D shape, on its own materials so placed pieces stay solid. */
 function ghostOf(piece: PrismEventPiece): Group {
   const ghost = buildEventPiece(piece);
   ghost.traverse((child) => {
@@ -46,10 +45,6 @@ function Ghost({ kind, levelId }: { kind: PrismEventPieceType; levelId: string }
   );
 }
 
-/**
- * Pascal's 3D tool slot for every PRISM piece: only the ghost that follows the cursor in 3D. Placing is the host's
- * `PiecePlacement`, which also works on a plan opened in 2D.
- */
 export default function PlacePieceGhost() {
   const tool = useEditor((state) => state.tool);
   const levelId = useViewer((state) => state.selection.levelId);

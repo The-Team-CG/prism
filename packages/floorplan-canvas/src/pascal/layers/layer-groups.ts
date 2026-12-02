@@ -13,9 +13,7 @@ const GROUPS: ReadonlyArray<{ id: LayerGroupId; label: string; types: readonly s
   { id: "other", label: "Other", types: ["prism-decor", "prism-safety", "prism-fixture", "prism-shape"] },
 ];
 
-/** The Layers list: the room's walls, doors, windows and columns, then each family of event pieces, leaving out empty groups. */
 export function layerGroups(scene: FloorplanSceneDocument): LayerGroup[] {
-  // Tables list in number order, so T2 sits between T1 and T3 whatever order they were placed in.
   const tableNumber = (node: (typeof scene.nodes)[string]) => (typeof node.number === "number" ? node.number : Number.MAX_SAFE_INTEGER);
   const nodes = Object.values(scene.nodes).sort((a, b) => tableNumber(a) - tableNumber(b));
   return GROUPS.map(({ id, label, types }) => ({ id, label, nodeIds: nodes.filter((node) => types.includes(node.type)).map((node) => node.id) })).filter(
@@ -23,7 +21,6 @@ export function layerGroups(scene: FloorplanSceneDocument): LayerGroup[] {
   );
 }
 
-/** A seated table stays visible: hiding it would leave its guests at a table nobody can see. */
 export function hideRefusal(node: { type: string; guestIds?: unknown }): string | null {
   return node.type === "prism-table" && Array.isArray(node.guestIds) && node.guestIds.length > 0 ? "Unseat guests to hide this table" : null;
 }

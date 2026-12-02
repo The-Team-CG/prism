@@ -7,21 +7,14 @@ import { isKey } from "./lookup";
 import { designRuntime } from "./runtime";
 import { SLOT_LOOKS, type SlotId } from "./palette";
 
-/** Woven linen: Pascal's linen weave in any colour, fine enough to read as tablecloth at a table's scale. */
 export const linen = (color: string) => dyed("fabric-linen", color, { repeat: 16, roughness: 0.9, relief: 0.45 });
-/** Satin for overlays, runners and sashes: a tight weave with a soft sheen. */
 export const satin = (color: string) => dyed("fabric-cotton", color, { repeat: 18, roughness: 0.34, relief: 0.35 });
-/** Upholstery velvet with its pile. */
 export const velvet = (color: string) => dyed("fabric-velvet", color, { repeat: 6, roughness: 0.6, relief: 0.7 });
-/** A smooth glazed or lacquered surface with no texture: porcelain, painted resin, wax. */
 export const glazed = (color: string, roughness: number) => finish({ library: "metal-chrome", mode: "dye", color, roughness, metalness: 0 });
-/** A surface that lights itself: a bulb, a flame, an LED face. `color` is how it looks unlit, `glow` the light it gives. */
 export const lit = (color: string, glow: string, intensity: number) =>
   finish({ library: "metal-chrome", mode: "dye", color, roughness: 0.4, metalness: 0, glow: { color: glow, intensity } });
-/** Polished gold leaf, as on chiavari chairs, chargers and gilt frames. */
 export const GOLD = finish({ library: "metal-brass", mode: "dye", color: "#d6ad62", roughness: 0.28, metalness: 0.9 });
 
-/** Each chair style's look per chair slot. A covered chair wears the fixed chair cover instead. */
 export const CHAIR_REFS: Record<ChairStyle, Partial<Record<SlotId, string>>> = {
   chiavari: { chair_frame: GOLD, chair_seat: linen("#efe6d0"), chair_back: GOLD },
   tiffany: { chair_frame: glazed("#f6f3ee", 0.28), chair_seat: linen("#f4efe4"), chair_back: glazed("#f6f3ee", 0.28) },
@@ -31,7 +24,6 @@ export const CHAIR_REFS: Record<ChairStyle, Partial<Record<SlotId, string>>> = {
   covered: { chair_frame: "library:metal-steel" },
 };
 
-/** Slots whose look is fixed rather than derived from the palette colour. */
 const FIXED_REFS: Partial<Record<SlotId, string>> = {
   parquet: "library:wood-hungarianparquet2",
   stage_deck: stained("wood-woodplank48", "#4a403b", { repeat: 0.6 }),
@@ -107,7 +99,6 @@ const FIXED_REFS: Partial<Record<SlotId, string>> = {
   piece_body: glazed("#d9d2c8", 0.6),
 };
 
-/** A slot's default: its fixed look, the library finish nearest its palette colour, or the colour itself. */
 function defaultRef(slot: SlotId): string {
   const fixed = FIXED_REFS[slot];
   if (fixed) return fixed;
@@ -115,7 +106,6 @@ function defaultRef(slot: SlotId): string {
   return kind ? (resolveProceduralFinishRef(kind, color) ?? color) : color;
 }
 
-/** A table's cloths in its card's colours: linen, an overlay or runner, sashes, and napkins to match the accent. */
 function tableClothRefs(piece: Extract<PrismEventPiece, { type: "prism-table" }>): Partial<Record<SlotId, string>> {
   const cloth = fabricOf(piece.linen).dye;
   const overlay = accentOf(piece.overlay);
@@ -128,14 +118,12 @@ function tableClothRefs(piece: Extract<PrismEventPiece, { type: "prism-table" }>
   };
 }
 
-/** The library reference for each slot a piece's card overrides: its linen, overlay, sash and chair style. */
 export function slotRefsFor(piece: PrismEventPiece): Partial<Record<SlotId, string>> {
   if (piece.type === "prism-table") return { ...CHAIR_REFS[chairStyleOf(piece.chairStyle)], ...tableClothRefs(piece) };
   if (piece.type === "prism-seating-block") return CHAIR_REFS[chairStyleOf(piece.chairStyle)];
   return {};
 }
 
-/** The material for one slot of a piece, at the editor's current shading. */
 export function slotMaterial(piece: PrismEventPiece, slot: string, shading: string): Material {
   if (!isKey(SLOT_LOOKS, slot)) throw new Error(`Unknown material slot "${slot}"`);
   return designRuntime().material(slotRefsFor(piece)[slot] ?? defaultRef(slot), shading);

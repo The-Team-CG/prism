@@ -28,35 +28,26 @@ export type PrismFloorplanEditorProps = Omit<PrismFloorplanContextValue, "readOn
   readOnly: boolean;
   onSave(document: FloorplanSceneDocument): Promise<unknown>;
   onSubmit?(document: FloorplanSceneDocument): Promise<unknown>;
-  /** Labels the review hand-off; defaults to "Submit for review". */
   submitLabel?: string;
-  /** Saves the scene as a venue template; the host owns the library. */
   onSaveTemplate?(document: FloorplanSceneDocument, name: string): Promise<unknown>;
   onBack(): void;
   eventName?: string;
   draftName?: string;
   draftStatus?: string;
-  /** What the printed and downloaded plan sheet says about the event and where the plan stands. */
   sheetDetails?: PlanSheetFacts;
 };
 
-/** The sheet's details the editor cannot know from its other props. */
 export type PlanSheetFacts = Pick<PrismPlanSheetDetails, "eventDate" | "venue" | "status" | "approvedAt">;
 
-// Read by the Pascal chrome patch (patches/@pascal-app+editor+1.1.6.patch): PRISM hosts the editor, so Pascal hides
-// its plugin manager, level chip, sky control, compass, shortcuts card, scans control and read-only action bars.
 (globalThis as { __PRISM_HOST__?: boolean }).__PRISM_HOST__ = true;
 
 const SIDE_PANEL_TABS = [SIDE_PANEL_TAB];
 
-/** Pascal's earlier default width for the left column, which browsers that opened the editor before still keep. */
 const PASCAL_OLD_COLUMN_WIDTH = 360;
-/** The left panel's width in the docked frame. */
 const PANEL_WIDTH = 288;
 
 let pluginsLoaded: Promise<void> | null = null;
 
-/** Registers Pascal's built-in nodes and PRISM's event pieces once per page. */
 function loadPlugins(): Promise<void> {
   pluginsLoaded ??= (async () => {
     await loadPlugin(builtinPlugin);
@@ -65,13 +56,11 @@ function loadPlugins(): Promise<void> {
   return pluginsLoaded;
 }
 
-/** The scene as a save writes it now, including edits the debounced autosave has not written yet. */
 function currentDocument(): FloorplanSceneDocument {
   const { nodes, rootNodeIds, collections, materials, installedPlugins } = getSavedSceneDocument();
   return toSceneDocument({ nodes, rootNodeIds, collections, materials, installedPlugins }, PASCAL_VERSION);
 }
 
-/** Layouts are drawn at a desk; below this width the plan opens view-only. */
 const SMALL_SCREEN = "(max-width: 767px)";
 
 function subscribeSmallScreen(onChange: () => void) {
@@ -96,11 +85,6 @@ function usePluginsReady() {
   return ready;
 }
 
-/**
- * The Pascal editor hosted for a PRISM floor plan. The scene always loads from and saves through the host, so
- * Pascal never keeps its own copy in the browser. A read-only session holds Pascal's read-only lease, which refuses
- * every scene change, and never calls `onSave`.
- */
 export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
   const { scene, onSave, onSubmit, onSaveTemplate, submitLabel, onBack, eventName, draftName, draftStatus, sheetDetails } = props;
   const { guests, suppliers, seating, guestCount, saveState, saveMessage = null, onRetrySave, onReload, presentation = false } = props;
@@ -108,11 +92,9 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
   const smallScreen = useSmallScreen();
   const readOnly = props.readOnly || smallScreen;
   const [pascalStatus, setPascalStatus] = useState<SaveStatus>("idle");
-  // The editor reloads whenever `onLoad` changes, so it reads the scene it was opened with; reopen to reload.
   const [initialScene] = useState(scene);
   const onLoad = useCallback(async () => fromSceneDocument(initialScene), [initialScene]);
   const save = useCallback(
-    // A plan made view-only by a narrow window still saves the edits made before it narrowed.
     async (saved: PascalSaveScene) => {
       if (props.readOnly) return;
       await onSave(toSceneDocument(saved, PASCAL_VERSION));
@@ -125,11 +107,8 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
   );
 
   useEffect(() => (readOnly ? acquireSceneReadOnlyLease() : undefined), [readOnly]);
-  // Pascal's camera tips card stays away; the controls are the usual pan, rotate and zoom.
   useEffect(() => useCameraHintFocus.getState().focus([]), []);
-  // Every plan opens as laid out; Seating is gone when the event cannot seat guests.
   useEffect(() => prismLens.set("layout"), []);
-  // A 2D layout in site mode leaves the plan without an active level. Enter building mode before Pascal restores the scene.
   useEffect(() => {
     if (!ready) return;
     const showPlan = () => {
@@ -140,7 +119,6 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
     showPlan();
     return useEditor.persist.onFinishHydration(showPlan);
   }, [ready]);
-  // Moves a browser still on Pascal's old default to the docked frame's width; a width the planner chose is kept.
   useEffect(() => {
     if (useSidebarStore.getState().chatWidth === PASCAL_OLD_COLUMN_WIDTH) useSidebarStore.getState().setChatWidth(PANEL_WIDTH);
   }, []);

@@ -8,7 +8,6 @@ import { searchCatalog, type LibraryItem } from "./catalog";
 import { RoomPlanner } from "./room-planner";
 import { tileGlyph } from "./tile-glyph";
 
-/** The piece as the plan draws it, chairs and all. */
 function TileSymbol({ tile }: { tile: LibraryItem }) {
   const glyph = useMemo(() => tileGlyph(tile), [tile]);
   return <svg viewBox={glyph.viewBox} className="prism-tile-glyph size-9" aria-hidden dangerouslySetInnerHTML={{ __html: glyph.body }} />;
@@ -29,7 +28,6 @@ function useArmedTile() {
   return { isArmed: (tile: LibraryItem) => armedId === tile.id && armedKind === tile.kind, arm, disarm, active: armedId !== null && armedKind !== null };
 }
 
-/** Sections open when the panel opens; the rest open on a click, so the list starts short. */
 const OPEN_AT_START = 3;
 
 function Tile({ tile, armed, onArm }: { tile: LibraryItem; armed: boolean; onArm(): void }) {
@@ -48,7 +46,6 @@ function Tile({ tile, armed, onArm }: { tile: LibraryItem; armed: boolean; onArm
   );
 }
 
-/** The pieces a planner places by clicking a tile, then the plan. */
 export function LibraryPanel() {
   const { readOnly } = usePrismFloorplan();
   const [query, setQuery] = useState("");

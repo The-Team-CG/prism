@@ -1,4 +1,3 @@
-/** A room outline that stands in for the plan while the editor and the scene load. */
 export function LoadingRoom() {
   return (
     <div role="status" aria-label="Loading the floor plan" className="grid size-full place-items-center bg-muted/40">

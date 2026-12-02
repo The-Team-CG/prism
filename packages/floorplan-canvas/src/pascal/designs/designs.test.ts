@@ -12,10 +12,6 @@ import { placeSettingDesign } from "./place-setting";
 import { chairDesign, deskDesign, runnerDesign } from "./seating";
 import { centrepieceDesign } from "./tables";
 
-/**
- * Stands in for Pascal's runtime. Building uses Pascal's own recipe evaluation, one box per evaluated shape grouped by
- * slot; materials are one per library reference, named after it, so tests can read which look a slot got.
- */
 const resolved = new Map<string, MeshStandardMaterial>();
 beforeAll(() =>
   setDesignRuntime({

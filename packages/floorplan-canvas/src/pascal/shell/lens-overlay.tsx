@@ -4,7 +4,6 @@ import { usePrismLens } from "../lens";
 import { lensMarks, type LensMark } from "./lens-marks";
 import { useLiveScene } from "./use-live-scene";
 
-/** PRISM token colours: success for full tables, attention for part-full, muted for empty, blue for zones, red for a check's finding. */
 const LOOKS: Record<LensMark["look"], { fill: string; opacity: number; stroke?: string }> = {
   full: { fill: "#1f7a4b", opacity: 0.45 },
   part: { fill: "#b8480f", opacity: 0.4 },
@@ -28,7 +27,6 @@ function Mark({ mark }: { mark: LensMark }) {
   );
 }
 
-/** The lens drawn over the plan, in plan metres, never catching a click meant for the pieces beneath. */
 export function LensOverlay() {
   const lens = usePrismLens();
   const scene = useLiveScene();

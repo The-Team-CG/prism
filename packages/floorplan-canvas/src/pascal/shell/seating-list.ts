@@ -10,7 +10,6 @@ export interface SeatingListRow {
 
 export interface SeatingList {
   rows: SeatingListRow[];
-  /** Guests who have not declined and have no table yet. */
   unseated: string[];
   totalSeated: number;
 }
@@ -19,14 +18,12 @@ function compareNames(left: string, right: string): number {
   return left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
 }
 
-/** A table's name on the list: its label, else its number, else a plain fallback. */
 function tableName(scene: FloorplanSceneDocument, table: SceneTableAssignment): string {
   const node = scene.nodes[table.tableId] as { label?: unknown; number?: unknown };
   if (typeof node.label === "string" && node.label.trim()) return node.label;
   return typeof node.number === "number" ? `T${node.number}` : "Table";
 }
 
-/** Who sits where: one row per visible table with its guests by name, and the guests still without a table. */
 export function buildSeatingList(scene: FloorplanSceneDocument, guests: readonly PrismFloorplanSeatingGuest[]): SeatingList {
   const names = new Map(guests.map((guest) => [guest.id, guest.name]));
   const seatedIds = new Set<string>();
@@ -50,7 +47,6 @@ export function buildSeatingList(scene: FloorplanSceneDocument, guests: readonly
   return { rows, unseated, totalSeated: seatedIds.size };
 }
 
-/** A self-contained, print-ready page; every name is escaped because guest names are typed by people. */
 export function seatingListHtml(title: string, list: SeatingList): string {
   const tables = list.rows
     .map(

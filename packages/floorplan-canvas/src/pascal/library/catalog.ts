@@ -1,11 +1,9 @@
 import type { PrismEventPieceType } from "@prism/types";
 
-/** A Library tile: a piece kind and the values the next placed piece starts with. */
 export type LibraryItem = {
   id: string;
   kind: PrismEventPieceType;
   label: string;
-  /** Its real size or seats, shown under the name. */
   meta: string;
   preset: Record<string, unknown>;
 };
@@ -20,7 +18,6 @@ const item = (id: string, kind: PrismEventPieceType, label: string, meta: string
   preset,
 });
 
-/** Theater chairs sit 0.5 m apart on 0.9 m rows; classroom places sit 0.6 m apart behind 1.2 m desk rows. */
 const block = (style: "theater" | "classroom", rows: number, columns: number) => {
   const [across, row] = style === "theater" ? [0.5, 0.9] : [0.6, 1.2];
   return { style, rows, columns, aisle: 0, width: columns * across, depth: rows * row };
@@ -139,7 +136,6 @@ export const LIBRARY_CATALOG: readonly LibrarySection[] = [
   },
 ];
 
-/** The sections whose tiles match every word of the query by name, size or section; empty sections drop out. */
 export function searchCatalog(query: string, catalog: readonly LibrarySection[] = LIBRARY_CATALOG): LibrarySection[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return catalog

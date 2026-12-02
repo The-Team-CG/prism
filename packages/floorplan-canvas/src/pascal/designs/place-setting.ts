@@ -2,16 +2,10 @@ import { CHAIR_CENTRE_OUTSET_M } from "@prism/floorplan-scene";
 import { box, designOf, flag, part, revolve, roundedBox, type EventDesign, type Shape } from "./kit";
 import { TABLE_TOP_M } from "./tables";
 
-/**
- * One cover laid at a seat, in the chair's frame (the table is toward +z): a gold charger under a dinner plate with a
- * folded napkin on it, a fork to the left and a knife to the right, a water goblet and a wine glass above the knife.
- * Tables repeat it with instancing at their seat spots, as they do their chairs.
- */
 const EDGE_Z = CHAIR_CENTRE_OUTSET_M;
 const PLATE_Z = EDGE_Z + 0.2;
 const TOP = TABLE_TOP_M + 0.002;
 
-/** A stemmed glass: foot, stem and bowl, revolved. */
 function glass(id: string, x: number, z: number, bowl: number, height: number, when?: string): Shape {
   return revolve(
     id,

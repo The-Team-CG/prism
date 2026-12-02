@@ -9,16 +9,12 @@ const TWO_SIDES = 2;
 const THREE = 3;
 const ARCH_BLOOMS = 7;
 
-/** Spreads `repeats` items evenly across the piece's width, from the left edge. */
 const spreadAcross = (repeats: Expr) => add(mul(-0.5, WIDTH), div(mul(WIDTH, add(INDEX, 0.5)), repeats));
 
-/** The two ends of the width: −1 for the first repeat, +1 for the second, inset by `inset`. */
 const sideOf = (inset: number) => mul(sub(mul(2, INDEX), 1), sub(div(WIDTH, 2), inset));
-/** The two ends of the depth, the same way. */
 const endOf = (inset: number) => mul(sub(mul(2, INDEX), 1), sub(div(DEPTH, 2), inset));
 const front = (inset: Expr = 0) => sub(div(DEPTH, 2), inset);
 const back = (inset: Expr = 0) => sub(inset, div(DEPTH, 2));
-/** How many of something `pitch` apart fit across the width, at least one and at most 64. */
 const fitAcross = (pitch: number) => max(1, min(64, floor(div(WIDTH, pitch))));
 
 function desk(): Part[] {
@@ -28,7 +24,6 @@ function desk(): Part[] {
   ];
 }
 
-/** A check counter with pigeonhole shelving behind it, for bags or coats. */
 function checkCounter(): Part[] {
   return [
     ...desk(),
@@ -70,7 +65,6 @@ function dessert(): Part[] {
   ];
 }
 
-/** A round cake table under its linen with a three-tier cake. */
 function cakeTable(): Part[] {
   const radius = div(min(WIDTH, DEPTH), 2);
   return [
@@ -84,7 +78,6 @@ function cakeTable(): Part[] {
   ];
 }
 
-/** A long grazing table: boards, bowls and greenery down a linen table. */
 function grazing(): Part[] {
   const boards = fitAcross(0.55);
   return [
@@ -97,7 +90,6 @@ function grazing(): Part[] {
   ];
 }
 
-/** A carving station: a lechon on its tray on a clothed table, with a heat lamp over it. */
 function carving(): Part[] {
   return [
     part("cloth", "Cloth", 1, [roundedBox("cloth", "linen", [add(WIDTH, 0.04), 0.76, add(DEPTH, 0.04)], [0, 0.38, 0], 0.015)]),
@@ -131,7 +123,6 @@ function ledWall(): Part[] {
   ];
 }
 
-/** A projection screen in a black frame on two legs, its bottom edge at head height. */
 function projectionScreen(): Part[] {
   const height = mul(WIDTH, 0.5625);
   return [
@@ -157,7 +148,6 @@ function speaker(): Part[] {
   ];
 }
 
-/** A floor uplight washing the wall behind it: a can with its lit lens, and its soft beam. */
 function uplight(): Part[] {
   return [
     part("can", "Can", 1, [
@@ -168,7 +158,6 @@ function uplight(): Part[] {
   ];
 }
 
-/** A lighting truss: two towers and a span with moving heads hung from it. */
 function lightingTruss(): Part[] {
   const heads = max(1, min(8, floor(div(WIDTH, 1.5))));
   return [
@@ -184,7 +173,6 @@ function lightingTruss(): Part[] {
   ];
 }
 
-/** A lectern: a slanted top on a solid wooden body with a gooseneck microphone. */
 function podium(): Part[] {
   return [
     part("body", "Body", 1, [
@@ -196,7 +184,6 @@ function podium(): Part[] {
   ];
 }
 
-/** A camera riser: a low platform with a rail round three sides. */
 function cameraRiser(): Part[] {
   return [
     part("deck", "Deck", 1, [box("deck", "stage_deck", [WIDTH, 0.4, DEPTH], [0, 0.2, 0])]),
@@ -226,7 +213,6 @@ function backdrop(): Part[] {
   ];
 }
 
-/** A photo booth: a backdrop wall, a ring light on its stand and a props table. */
 function photoBooth(): Part[] {
   return [
     part("wall", "Backdrop", 1, [
@@ -241,7 +227,6 @@ function photoBooth(): Part[] {
   ];
 }
 
-/** A lounge set on a rug: a sofa along the back, two armchairs facing each other and a coffee table between them. */
 function lounge(): Part[] {
   const sofaWidth = max(0.8, min(2.2, sub(WIDTH, 1.6)));
   return [
@@ -260,7 +245,6 @@ function lounge(): Part[] {
   ];
 }
 
-/** A potted plant's leaves as overlapping clumps, given as [dx, lift, dz, size] against the plant's spread. */
 const LEAF_CLUSTER: Array<[number, number, number, number]> = [
   [0, 1.25, 0, 0.55],
   [0.22, 1.05, 0.05, 0.5],
@@ -284,7 +268,6 @@ function plant(): Part[] {
   ];
 }
 
-/** A market umbrella over its base. */
 function umbrella(): Part[] {
   const radius = div(min(WIDTH, DEPTH), 2);
   return [
@@ -297,10 +280,8 @@ function umbrella(): Part[] {
 }
 
 const STRANDS = 6;
-/** A festoon globe hanging from its strand, turned from this profile; a few sides keep a hundred of them light to draw. */
 const FESTOON_GLOBE: Profile = [[0, 0], [0.026, 0.012], [0.036, 0.042], [0.03, 0.07], [0.012, 0.09], [0, 0.095]];
 
-/** Festoon string lights: strands across the area at 3 m, each a line of bulbs, on posts at both ends. */
 function stringLights(): Part[] {
   const strands = max(1, min(STRANDS, floor(div(DEPTH, 3))));
   const bulbs = max(2, min(16, floor(div(WIDTH, 0.6))));
@@ -316,7 +297,6 @@ function stringLights(): Part[] {
   ];
 }
 
-/** The debutante's chair: a high carved back and arms in gold, cushioned in velvet. */
 function throne(): Part[] {
   return [
     part("frame", "Frame", 1, [
@@ -330,7 +310,6 @@ function throne(): Part[] {
   ];
 }
 
-/** A gift table: a clothed table with wrapped boxes and a card box. */
 function giftTable(): Part[] {
   return [
     part("cloth", "Cloth", 1, [roundedBox("cloth", "linen", [add(WIDTH, 0.04), 0.76, add(DEPTH, 0.04)], [0, 0.38, 0], 0.015)]),
@@ -339,7 +318,6 @@ function giftTable(): Part[] {
   ];
 }
 
-/** A welcome sign on an easel. */
 function welcomeSign(): Part[] {
   return [
     part("easel", "Easel", 1, [
@@ -371,7 +349,6 @@ function firstAid(): Part[] {
   ];
 }
 
-/** An emergency exit kept clear: a green running-man sign over a hatched floor area the width of the exit. */
 function emergencyExit(): Part[] {
   return [
     part("clear", "Clear area", 1, [box("clear", "exit_green", [WIDTH, 0.008, DEPTH], [0, 0.004, 0])]),
@@ -382,7 +359,6 @@ function emergencyExit(): Part[] {
   ];
 }
 
-/** A queue line: chrome stanchions across the width joined by velvet ropes. */
 function stanchions(): Part[] {
   const posts = max(2, min(32, add(floor(div(WIDTH, 1.2)), 1)));
   const x = add(mul(-0.5, WIDTH), mul(div(WIDTH, sub(posts, 1)), INDEX));
@@ -395,7 +371,6 @@ function stanchions(): Part[] {
   ];
 }
 
-/** A crowd barrier run: steel panels with feet, one per two metres. */
 function barrier(): Part[] {
   const panels = fitAcross(2);
   return [
@@ -406,7 +381,6 @@ function barrier(): Part[] {
   ];
 }
 
-/** A wheelchair space marked on the floor with its blue square. */
 function wheelchairSpace(): Part[] {
   return [
     part("marking", "Marking", 1, [
@@ -416,7 +390,6 @@ function wheelchairSpace(): Part[] {
   ];
 }
 
-/** A ramp rising from the floor at its front to a landing at the back, with side rails. */
 function ramp(): Part[] {
   return [
     part("slope", "Slope", 1, [box("slope", "ramp", [WIDTH, 0.05, DEPTH], [0, add(mul(DEPTH, 0.04), 0.03), 0], { rotation: [-0.08, 0, 0] })]),
@@ -428,7 +401,6 @@ const ROOF_PITCH = 0.32;
 const ROOF_RISE = Math.tan(ROOF_PITCH);
 const ROOF_SLOPE_LENGTH = 1 / Math.cos(ROOF_PITCH);
 
-/** A frame tent: corner poles, eaves and a peaked fabric roof pitched at about 18°. */
 function tent(): Part[] {
   const eave = 2.6;
   const halfSpan = div(DEPTH, 2);
@@ -446,7 +418,6 @@ function tent(): Part[] {
   ];
 }
 
-/** Portable toilets in a row, a cabin per 1.2 m. */
 function portableToilets(): Part[] {
   const cabins = fitAcross(1.2);
   return [
@@ -468,7 +439,6 @@ function generator(): Part[] {
   ];
 }
 
-/** A floor power box with its cable cover. */
 function powerPoint(): Part[] {
   return [
     part("box", "Box", 1, [roundedBox("box", "generator", [0.4, 0.3, 0.3], [0, 0.15, 0], 0.03)]),
@@ -480,7 +450,6 @@ function generic(): Part[] {
   return [part("body", "Body", 1, [box("body", "piece_body", [WIDTH, 0.9, DEPTH], [0, 0.45, 0])])];
 }
 
-/** The designs by variant. A variant with no drawing of its own is a plain block of its footprint. */
 const VARIANTS: Record<string, () => Part[]> = {
   desk,
   "bag-check": checkCounter,
@@ -521,18 +490,12 @@ const VARIANTS: Record<string, () => Part[]> = {
   power: powerPoint,
 };
 
-/** Whether `variant` has a drawing of its own here (a stage variant that does is not drawn as a stage). */
 export function hasSmallPieceDesign(variant: string): boolean {
   return isKey(VARIANTS, variant);
 }
 
-/**
- * A size parameter ranging from half to twice the piece's own size. Pascal checks a design across its whole range, and a podium
- * or an umbrella drawn 25 m deep is no longer one.
- */
 const sizeParameter = (id: string, label: string, value: number) => param(id, label, value, Math.max(0.2, value / 2), Math.min(29.9, Math.max(1, value * 2)), "m");
 
-/** A piece of the small kinds: its variant's drawing, sized by its footprint. */
 export function smallPieceDesign(node: PrismPieceNode): EventDesign {
   const parts = isKey(VARIANTS, node.variant) ? VARIANTS[node.variant]!() : generic();
   const recipe = designOf({

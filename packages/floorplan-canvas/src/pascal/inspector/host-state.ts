@@ -1,12 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-/** The tabs of the editor's left panel. */
 export type PanelTab = "library" | "guests" | "layers";
 
-/**
- * Host facts that Pascal's node callbacks read outside React (quick actions run from Pascal's action bar), the table
- * the Guests panel seats guests at, and the left panel's open tab.
- */
 type HostState = { seatingAllowed: boolean; readOnly: boolean; seatingTarget: string | null; panelTab: PanelTab };
 
 let state: HostState = { seatingAllowed: false, readOnly: true, seatingTarget: null, panelTab: "library" };
@@ -34,7 +29,6 @@ export const useSeatingTarget = () => useSyncExternalStore(hostState.subscribe, 
 const panelTab = () => state.panelTab;
 export const usePanelTab = () => useSyncExternalStore(hostState.subscribe, panelTab, panelTab);
 
-/** Opens the Guests tab to seat guests at `tableId`. */
 export function openSeating(tableId: string) {
   update({ seatingTarget: tableId, panelTab: "guests" });
 }
