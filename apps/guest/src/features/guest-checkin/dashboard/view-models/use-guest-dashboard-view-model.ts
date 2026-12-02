@@ -21,6 +21,18 @@ import {
 } from "../use-cases/guest-dashboard-actions";
 import type { PrismGuestProgramme, PrismGuestSession } from "@prism/types";
 
+/** Check-in takes the consent, and a name unless the event counts heads. */
+function checkInReady(consent: boolean, mode: CheckInMode, name: string): boolean {
+  if (!consent) return false;
+  return mode === "headcount" || name.trim().length > 0;
+}
+
+/** Feedback takes an open window, the consent, a rating the guest picked and a name. */
+function feedbackReady({ session, consent, rating, name }: { session: PrismGuestSession | null; consent: boolean; rating: string; name: string }): boolean {
+  if (session?.feedbackAvailability !== "open" || !consent) return false;
+  return Number(rating) > 0 && name.trim().length > 0;
+}
+
 export function useGuestDashboardViewModel() {
   const router = useRouter();
   const [session, setSession] = useState<PrismGuestSession | null>(null);
@@ -214,15 +226,8 @@ export function useGuestDashboardViewModel() {
     notice,
     busy,
     refreshFailed,
-    canCheckIn: !accessEnded && !checkedIn
-      && !busy
-      && checkInConsentAccepted
-      && (checkInMode === "headcount" || checkInGuestName.trim().length > 0),
-    canSubmitFeedback: !accessEnded && session?.feedbackAvailability === "open"
-      && !busy
-      && feedbackConsentAccepted
-      && Number(feedbackRating) > 0
-      && feedbackGuestName.trim().length > 0,
+    canCheckIn: !accessEnded && !checkedIn && !busy && checkInReady(checkInConsentAccepted, checkInMode, checkInGuestName),
+    canSubmitFeedback: !accessEnded && !busy && feedbackReady({ session, consent: feedbackConsentAccepted, rating: feedbackRating, name: feedbackGuestName }),
     checkIn,
     submitFeedback,
     leave,

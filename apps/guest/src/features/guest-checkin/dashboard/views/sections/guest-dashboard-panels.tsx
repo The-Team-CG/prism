@@ -225,6 +225,31 @@ function clockText(seconds: number): string {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
 
+type Segment = NonNullable<ReturnType<typeof programmeMoment>["now"]>;
+
+/** "On now · Ballroom · 7:00 PM – 8:00 PM", or Up next before it starts. */
+function nowLine(now: Segment | undefined): string {
+  if (!now) return "Up next";
+  return [`On now${now.location ? ` · ${now.location}` : ""}`, `${formatPortalTime(now.plannedStartAt, "")} – ${formatPortalTime(now.plannedEndAt, "")}`].join(" · ");
+}
+
+/** What follows the segment on now, or when the next one starts and where. */
+function FollowingLine({ now, next }: { now: Segment | undefined; next: Segment | undefined }) {
+  if (!next) return null;
+  if (now) return <p className="text-sm text-ink-foreground/75">Next at {formatPortalTime(next.plannedStartAt, "")} · {next.title}</p>;
+  return <p className="text-sm text-ink-foreground/75">Starts at {formatPortalTime(next.plannedStartAt, "")}{next.location ? ` · ${next.location}` : ""}</p>;
+}
+
+function TimeLeft({ secondsRemaining }: { secondsRemaining: number | undefined }) {
+  if (secondsRemaining === undefined) return null;
+  return (
+    <div className="grid justify-items-end gap-1">
+      <p className="text-2xl font-bold leading-none tabular-nums sm:text-3xl">{clockText(secondsRemaining)}</p>
+      <p className="text-xs text-ink-foreground/65">left</p>
+    </div>
+  );
+}
+
 /**
  * What is on now, the same dark live card coordinators see: the segment, how far through it is, the time left, and
  * what follows. Under it the day as the shared bar track. Nothing shows until PMCM publishes a programme.
@@ -237,21 +262,16 @@ export function GuestWhatsOn({ programme }: { programme: PrismGuestProgramme | n
     <section aria-label="What's on" className={cn(CARD, "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 p-4 sm:p-5")}>
       <div className="flex items-center gap-5 rounded-2xl bg-ink px-5 py-4 text-ink-foreground">
         <div className="grid min-w-0 flex-1 gap-2">
-          <p className="text-xs text-ink-foreground/65">{now ? [`On now${now.location ? ` · ${now.location}` : ""}`, `${formatPortalTime(now.plannedStartAt, "")} – ${formatPortalTime(now.plannedEndAt, "")}`].join(" · ") : "Up next"}</p>
+          <p className="text-xs text-ink-foreground/65">{nowLine(now)}</p>
           <h2 className="text-lg font-semibold leading-tight sm:text-xl">{(now ?? next)?.title ?? "Programme finished"}</h2>
           {now && progress !== undefined ? (
             <div className="h-1.5 overflow-hidden rounded-full bg-ink-foreground/15" aria-hidden>
               <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, progress * 100)}%` }} />
             </div>
           ) : null}
-          {now && next ? <p className="text-sm text-ink-foreground/75">Next at {formatPortalTime(next.plannedStartAt, "")} · {next.title}</p> : !now && next ? <p className="text-sm text-ink-foreground/75">Starts at {formatPortalTime(next.plannedStartAt, "")}{next.location ? ` · ${next.location}` : ""}</p> : null}
+          <FollowingLine now={now} next={next} />
         </div>
-        {secondsRemaining !== undefined ? (
-          <div className="grid justify-items-end gap-1">
-            <p className="text-2xl font-bold leading-none tabular-nums sm:text-3xl">{clockText(secondsRemaining)}</p>
-            <p className="text-xs text-ink-foreground/65">left</p>
-          </div>
-        ) : null}
+        <TimeLeft secondsRemaining={secondsRemaining} />
       </div>
       <JourneyTrack
         bare

@@ -40,6 +40,32 @@ function clock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** The score for a scored game. */
+function ScoreChip({ score }: { score?: number | null }) {
+  if (score === undefined || score === null) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-sm font-bold tabular-nums">
+      <Star className="size-4 fill-[#f5b800] text-[#f5b800]" aria-hidden /><span className="sr-only">Score</span>{score}
+    </span>
+  );
+}
+
+/** The time left as a white bar that shrinks, red in the last ten seconds, with the clock (or Paused) beside it. */
+function TimeBar({ secondsRemaining, timeShare, paused }: { secondsRemaining?: number | null; timeShare?: number | null; paused?: boolean }) {
+  if (secondsRemaining === null || secondsRemaining === undefined) return null;
+  const urgent = secondsRemaining > 0 && secondsRemaining <= 10;
+  return (
+    <div className="flex items-center gap-3 px-4 sm:px-8">
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15" aria-hidden>
+        <div className={cn("h-full rounded-full transition-[width] duration-1000 ease-linear", urgent ? "bg-danger" : "bg-white")} style={{ width: `${Math.round((timeShare ?? 1) * 100)}%` }} />
+      </div>
+      <time aria-label={`Time remaining: ${clock(secondsRemaining)}`} className={cn("min-w-11 text-right text-sm font-bold tabular-nums", urgent && "text-danger")}>
+        {paused ? "Paused" : clock(secondsRemaining)}
+      </time>
+    </div>
+  );
+}
+
 /**
  * Every game, the same frame: the whole screen in ink with a close button, the game and its round on the left, round
  * marks and the score on the right, and the time left as a white bar that shrinks. No tabs to tap by mistake.
@@ -58,7 +84,6 @@ export function GamePlayFrame({ title, detail, rounds, score, closeHref, seconds
   children: ReactNode;
 }) {
   useDocumentTitle(`${title} · P.R.I.S.M.`);
-  const urgent = secondsRemaining !== null && secondsRemaining !== undefined && secondsRemaining > 0 && secondsRemaining <= 10;
   return (
     <div className="prism-shell flex min-h-dvh flex-col bg-ink text-ink-foreground" data-portal="guest">
       <header className="flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-8 sm:pt-5">
@@ -70,22 +95,9 @@ export function GamePlayFrame({ title, detail, rounds, score, closeHref, seconds
           {detail ? <p className="truncate text-xs font-semibold text-ink-foreground/60">{detail}</p> : null}
         </div>
         {rounds && rounds.total > 1 ? <RoundMarks rounds={rounds} /> : null}
-        {score !== undefined && score !== null ? (
-          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-sm font-bold tabular-nums">
-            <Star className="size-4 fill-[#f5b800] text-[#f5b800]" aria-hidden /><span className="sr-only">Score</span>{score}
-          </span>
-        ) : null}
+        <ScoreChip score={score} />
       </header>
-      {secondsRemaining !== null && secondsRemaining !== undefined ? (
-        <div className="flex items-center gap-3 px-4 sm:px-8">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15" aria-hidden>
-            <div className={cn("h-full rounded-full transition-[width] duration-1000 ease-linear", urgent ? "bg-danger" : "bg-white")} style={{ width: `${Math.round((timeShare ?? 1) * 100)}%` }} />
-          </div>
-          <time aria-label={`Time remaining: ${clock(secondsRemaining)}`} className={cn("min-w-11 text-right text-sm font-bold tabular-nums", urgent && "text-danger")}>
-            {paused ? "Paused" : clock(secondsRemaining)}
-          </time>
-        </div>
-      ) : null}
+      <TimeBar secondsRemaining={secondsRemaining} timeShare={timeShare} paused={paused} />
       <main className={cn("mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-8", INK_TOKENS)}>
         {children}
       </main>

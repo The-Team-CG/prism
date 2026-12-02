@@ -136,18 +136,38 @@ export type ProgrammeMoment = {
   window: Array<PrismGuestProgrammeSegment & { state: "done" | "current" | "next" }>;
 };
 
+type ProgrammeTimer = PrismGuestProgramme["timer"];
+
+/** The segment on now, or the one coming up before the day starts or between segments. */
+function timerSegments(segments: PrismGuestProgrammeSegment[], timer: ProgrammeTimer) {
+  const timed = segments.find((segment) => segment.id === timer.segmentId);
+  if (timer.status === "active") return { now: timed, upcoming: undefined };
+  const waiting = timer.status === "before_start" || timer.status === "between_segments";
+  return { now: undefined, upcoming: waiting ? timed : undefined };
+}
+
+/** Where the day is: the segment on now or next, past the end once complete, else the start. */
+function pivotIndexOf(segments: PrismGuestProgrammeSegment[], pivot: PrismGuestProgrammeSegment | undefined, timer: ProgrammeTimer): number {
+  if (pivot) return segments.indexOf(pivot);
+  return timer.status === "complete" ? segments.length : 0;
+}
+
+function segmentProgress(timer: ProgrammeTimer): number | undefined {
+  const elapsed = timer.secondsElapsed;
+  const remaining = timer.secondsRemaining;
+  if (elapsed === undefined || remaining === undefined || elapsed + remaining <= 0) return undefined;
+  return elapsed / (elapsed + remaining);
+}
+
 /** What is on now, what follows, and a short window of the day around it, from the programme and its live timer. */
 export function programmeMoment(programme: PrismGuestProgramme | null): ProgrammeMoment {
   if (!programme?.segments.length) return { window: [] };
   const { segments, timer } = programme;
-  const now = timer.status === "active" ? segments.find((segment) => segment.id === timer.segmentId) : undefined;
-  const upcoming = timer.status === "before_start" || timer.status === "between_segments" ? segments.find((segment) => segment.id === timer.segmentId) : undefined;
-  const pivot = now ?? upcoming;
-  const pivotIndex = pivot ? segments.indexOf(pivot) : timer.status === "complete" ? segments.length : 0;
+  const { now, upcoming } = timerSegments(segments, timer);
+  const pivotIndex = pivotIndexOf(segments, now ?? upcoming, timer);
   const next = now ? segments[pivotIndex + 1] : upcoming;
-  const elapsed = timer.secondsElapsed;
   const remaining = timer.secondsRemaining;
-  const progress = now && elapsed !== undefined && remaining !== undefined && elapsed + remaining > 0 ? elapsed / (elapsed + remaining) : undefined;
+  const progress = now ? segmentProgress(timer) : undefined;
   const start = Math.max(0, Math.min(pivotIndex - 2, segments.length - 5));
   const window = segments.slice(start, start + 5).map((segment) => {
     const index = segments.indexOf(segment);
