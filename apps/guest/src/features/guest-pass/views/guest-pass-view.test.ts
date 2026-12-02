@@ -6,14 +6,13 @@ import { GuestPassView } from "./guest-pass-view";
 const VALID_TOKEN = "abcdefghijklmnopqrstuvwxyz012345";
 
 describe("GuestPassView", () => {
-  it("offers a way back to the guest portal instead of a bare error when the pass link is broken", () => {
+  it("sends a broken pass link to the event code instead of a bare error", () => {
     const markup = renderToStaticMarkup(createElement(GuestPassView, { token: "undefined" }));
 
-    expect(markup).toContain("This pass link is not valid");
-    expect(markup).toContain("P.R.I.S.M.");
-    expect(markup).toContain("Guest pass");
-    expect(markup).toContain("Ask the event organizer for a new one.");
-    expect(markup).toContain("Back to guest portal");
+    expect(markup).toContain("This pass link didn&#x27;t open");
+    expect(markup).toContain("Ask the event organizer for a new link");
+    expect(markup).toContain("href=\"/open\"");
+    expect(markup).toContain("Open with your event code");
     expect(markup).not.toContain("Copy code");
   });
 
@@ -22,6 +21,6 @@ describe("GuestPassView", () => {
 
     expect(markup).toContain("abcd efgh ijkl mnop qrst uvwx yz01 2345");
     expect(markup).toContain("Copy code");
-    expect(markup).not.toContain("Back to guest portal");
+    expect(markup).not.toContain("Open with your event code");
   });
 });

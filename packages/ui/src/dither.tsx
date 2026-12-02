@@ -8,10 +8,11 @@ const VERTEX = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }"
 /**
  * Slow, domain-warped noise in the colours of the P.R.I.S.M. mark, drawn as 8×8 ordered (Bayer) dither on deep ink.
  * `fade` is (bottom, top): how much the art dims toward that edge, so text laid over it stays readable.
+ * `paper` draws the same field on the light page tone instead of ink, for the public pages.
  */
 const FRAGMENT = `
 precision highp float;
-uniform vec2 r; uniform float t; uniform float px; uniform vec2 fade;
+uniform vec2 r; uniform float t; uniform float px; uniform vec2 fade; uniform float paper;
 float B2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
 float B4(vec2 a){ return B2(.5 * a) * .25 + B2(a); }
 float B8(vec2 a){ return B4(.5 * a) * .25 + B2(a); }
@@ -35,6 +36,12 @@ void main(){
   float y = gl_FragCoord.y / r.y;
   I *= mix(1., smoothstep(0., .5, y), fade.x) * mix(1., .2 + .8 * smoothstep(.85, .15, y), fade.y);
   float th = B8(cell);
+  if (paper > .5) {
+    vec3 ground = vec3(.965, .961, .953);
+    vec3 o = mix(ground, mix(ground, col, .38), step(th, I * .95));
+    gl_FragColor = vec4(mix(o, col, step(th, I * 1.5 - .62)), 1.);
+    return;
+  }
   vec3 ink = vec3(.051, .043, .059);
   vec3 o = mix(ink, col * .5, step(th, I));
   gl_FragColor = vec4(mix(o, col, step(th, I * 1.6 - .6)), 1.);
@@ -48,10 +55,16 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 }
 
 /**
- * The dithered brand art behind the access pages. It animates only while on screen and the tab is visible, holds a
- * single frame for people who prefer reduced motion, and leaves the ink background showing where WebGL is missing.
+ * The dithered brand art: behind the access pages on ink, and the sky of the public pages on paper. It animates only
+ * while on screen and the tab is visible, holds a single frame for people who prefer reduced motion, and leaves the
+ * background showing where WebGL is missing. `cell` is the dither square in CSS pixels.
  */
-export function PrismAuthDither({ fade, className }: { fade: "bottom" | "top"; className?: string }) {
+export function PrismDither({ fade, tone = "ink", cell = 3, className }: {
+  fade: "bottom" | "top" | "none";
+  tone?: "ink" | "paper";
+  cell?: number;
+  className?: string;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -78,6 +91,7 @@ export function PrismAuthDither({ fade, className }: { fade: "bottom" | "top"; c
     const time = gl.getUniformLocation(program, "t");
     const pixel = gl.getUniformLocation(program, "px");
     gl.uniform2f(gl.getUniformLocation(program, "fade"), fade === "bottom" ? 1 : 0, fade === "top" ? 1 : 0);
+    gl.uniform1f(gl.getUniformLocation(program, "paper"), tone === "paper" ? 1 : 0);
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = performance.now();
@@ -95,7 +109,7 @@ export function PrismAuthDither({ fade, className }: { fade: "bottom" | "top"; c
       gl.viewport(0, 0, width, height);
       gl.uniform2f(resolution, width, height);
       gl.uniform1f(time, reducedMotion ? 8 : (now - start) / 1000 + 4);
-      gl.uniform1f(pixel, 3 * ratio);
+      gl.uniform1f(pixel, cell * ratio);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const loop = (now: number) => {
@@ -127,7 +141,7 @@ export function PrismAuthDither({ fade, className }: { fade: "bottom" | "top"; c
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove();
     };
-  }, [fade]);
+  }, [fade, tone, cell]);
 
   return <div ref={hostRef} aria-hidden="true" className={cn("absolute inset-0", className)} />;
 }

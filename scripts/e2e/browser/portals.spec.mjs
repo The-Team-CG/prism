@@ -69,8 +69,7 @@ test('supplier follows the emailed quote request and submits a persisted quote',
     await supplier.page.goto(link);
     const form = supplier.page.getByRole('dialog');
     await form.getByLabel('Quote amount in pesos').fill('50000');
-    await form.getByLabel('Inclusions, one per line').fill('Registration equipment
-On-site technical support');
+    await form.getByLabel('Inclusions, one per line').fill('Registration equipment\nOn-site technical support');
     await form.getByRole('textbox', { name: 'Payment terms', exact: true }).fill('50% deposit, 50% after event');
     await form.getByRole('button', { name: 'Send quote to PMCM', exact: true }).click();
     await expect.poll(async () => (await api('GET', `/pmcm/events/${event.eventId}/workspace`)).supplierQuotes.find(quote => quote.requestId === request.id)?.amount).toBe(50000);

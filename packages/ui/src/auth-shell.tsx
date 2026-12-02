@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PrismAuthDither } from "./auth-dither";
+import { PrismDither } from "./dither";
 import { PrismBrandLogo } from "./brand";
 import { cn } from "./utils";
 
@@ -59,7 +59,7 @@ export function PrismAuthStepIndicator({ current, total, label }: PrismAuthStepP
 function PrismAuthArt({ statement }: { statement: string }) {
   return (
     <aside className="relative hidden overflow-hidden bg-[#0d0b0f] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-end lg:p-14">
-      <PrismAuthDither fade="bottom" />
+      <PrismDither fade="bottom" />
       <div className="relative">
         <p className="max-w-[440px] font-heading text-[34px] font-semibold leading-[1.15] tracking-tight text-balance">{statement}</p>
         <p className="mt-4 text-sm text-white/55">P.R.I.S.M. by PMCM Events Management</p>
@@ -93,7 +93,7 @@ export function PrismAuthShell({
     <main className="grid min-h-dvh bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <section className="flex min-h-dvh min-w-0 flex-col">
         <div className="relative h-40 shrink-0 overflow-hidden bg-[#0d0b0f] lg:hidden">
-          <PrismAuthDither fade="top" />
+          <PrismDither fade="top" />
           <header className="relative flex items-center justify-between gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-10">
             <PrismBrandLogo detail={portalName} dark markClassName="size-9" />
             {home("text-white/70 hover:text-white")}

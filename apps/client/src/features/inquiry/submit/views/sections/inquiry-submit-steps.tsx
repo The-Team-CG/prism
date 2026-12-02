@@ -232,11 +232,11 @@ function ReviewStep({
   ] as const;
   return (
     <div className="grid gap-6">
-      <div className="grid gap-3">
+      <div className="grid divide-y divide-border">
         {groups.map((group) => (
-          <section key={group.title} aria-label={group.title} className="rounded-lg bg-surface-raised px-4 py-4 sm:px-5">
+          <section key={group.title} aria-label={group.title} className="py-[18px] first:pt-0">
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-sm font-semibold text-foreground">{group.title}</h3>
+              <h3 className="font-heading text-[15px] font-semibold text-foreground">{group.title}</h3>
               <button type="button" onClick={() => onEdit(group.step)} className="text-sm font-semibold text-primary hover:text-primary-strong">
                 Edit<span className="sr-only"> {group.title.toLowerCase()}</span>
               </button>
@@ -292,10 +292,10 @@ export function InquiryStepBody({
 }: InquiryStepProps & { currentStep: number; minDate: string; error: string | null; onEdit: (step: number) => void; consentInvalid?: boolean }) {
   return (
     <section aria-labelledby="inquiry-step-title">
-      <h2 id="inquiry-step-title" className="font-heading text-xl font-bold text-foreground">
+      <h2 id="inquiry-step-title" className="font-serif text-[32px] font-normal leading-none text-foreground md:text-4xl">
         {STEP_COPY[currentStep]?.title}
       </h2>
-      <p className="mt-1 text-base text-muted-foreground">{STEP_COPY[currentStep]?.intro}</p>
+      <p className="mt-2 text-base text-muted-foreground">{STEP_COPY[currentStep]?.intro}</p>
       <div className="mt-7">
         {currentStep === 0 ? <EventStep form={form} update={update} minDate={minDate} /> : null}
         {currentStep === 1 ? <VenueBudgetStep form={form} update={update} /> : null}
@@ -334,7 +334,7 @@ export function InquiryWizardFooter({
       ) : null}
       <div className="flex items-center justify-between gap-3">
       {currentStep > 0 ? (
-        <Button type="button" variant="ghost" onClick={onBack} disabled={busy} className="h-11 px-3 text-base shadow-none">
+        <Button type="button" variant="outline" onClick={onBack} disabled={busy} className="h-12 rounded-full px-5 text-base">
           <ArrowLeft className="size-4" />
           Back
         </Button>
@@ -342,12 +342,12 @@ export function InquiryWizardFooter({
         <span />
       )}
       {isLast ? (
-        <Button type="submit" disabled={busy} className="h-11 rounded-lg px-6 text-base shadow-none">
+        <Button type="submit" disabled={busy} className="h-12 rounded-full px-6 text-base">
           {busy ? "Sending…" : "Send inquiry"}
           <Send className="size-4" />
         </Button>
       ) : (
-        <Button type="button" onClick={onContinue} disabled={busy} className="h-11 rounded-lg px-6 text-base shadow-none">
+        <Button type="button" onClick={onContinue} disabled={busy} className="h-12 rounded-full px-6 text-base">
           Continue
           <ArrowRight className="size-4" />
         </Button>

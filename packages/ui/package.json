@@ -34,7 +34,7 @@
     "./event-cards": "./src/event-cards/index.ts",
     "./event-page": "./src/event-page/index.tsx",
     "./event-games": "./src/event-games/index.ts",
-    "./public-blocks": "./src/public-blocks.tsx",
+    "./landing": "./src/landing/index.ts",
     "./format-date": "./src/format-date.ts",
     "./calendar-grid": "./src/calendar-grid.ts",
     "./portal-calendar": "./src/portal-calendar.tsx",

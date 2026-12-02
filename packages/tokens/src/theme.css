@@ -25,6 +25,7 @@
   --prism-blue: #40a0d0;
   --prism-blue-soft: #e9f7fb;
   --prism-teal: #1c7a70;
+  --prism-teal-soft: #e6f3f1;
   --prism-orange-deep: #c2470a;
 
   /* Portal identity: the field colour each portal signs in on. */
@@ -171,6 +172,15 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Slow drift for the landing pages' photo bubbles. */
+@theme {
+  --animate-prism-drift: prism-drift 9s ease-in-out infinite alternate;
+
+  @keyframes prism-drift {
+    to { transform: translateY(-18px); }
+  }
 }
 
 /* The signed-in portal frame: a white sidebar frame around the page-toned content sheet.
