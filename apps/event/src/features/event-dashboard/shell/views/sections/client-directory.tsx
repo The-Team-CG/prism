@@ -259,10 +259,10 @@ function DossierOverview({ summary, clientId, onOpenEvent }: { summary: ClientDo
   const earlier = summary.history.reduce((sum, year) => sum + year.events.length + year.inquiries.length, 0);
   const todayKey = manilaDateKey();
   const byStage = EVENT_WORK_STAGES.map((stage) => ({ stage, count: summary.active.filter((event) => eventWorkStage(event) === stage).length })).filter((entry) => entry.count > 0);
-  // Pinned columns: a truncated event name must shorten, not widen the column past the screen.
+  // Pinned columns, inner ones too: a truncated event name must shorten, not widen the column past the screen.
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="grid min-w-0 gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <PrismSection id="client-active-events" title="Active and upcoming" count={summary.active.length} headerOutside flush>
           {summary.active.length === 0 ? (
             <p className="px-5 py-4 text-sm text-muted-foreground">Nothing in progress. An accepted inquiry becomes an event.</p>
@@ -276,7 +276,7 @@ function DossierOverview({ summary, clientId, onOpenEvent }: { summary: ClientDo
           </Link>
         ) : null}
       </div>
-      <div className="grid min-w-0 gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         {byStage.length > 0 ? (
           <section aria-labelledby="client-by-stage" className="rounded-2xl border border-border bg-card px-5 py-4">
             <h2 id="client-by-stage" className="text-base font-semibold text-foreground">By stage</h2>

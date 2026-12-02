@@ -131,14 +131,15 @@ export function ClientHomeEvents({ events, actions, viewAllHref, requestHref, ev
   const pastCount = ordered.length - upcoming.length;
   const owed = orderClientActionsByUrgency(actions.filter((action) => action.stage === "needs_client"));
   return (
-    <section aria-labelledby="client-home-events" className="grid gap-3">
+    // Pinned columns: a long event name truncates in its card instead of widening the page past a phone.
+    <section aria-labelledby="client-home-events" className="grid min-w-0 grid-cols-1 gap-3">
       <div className="flex items-baseline gap-3">
         <h2 id="client-home-events" className="text-base font-semibold text-foreground">Your events</h2>
         <span className="text-xs text-muted-foreground">{upcoming.length} coming up</span>
         <Link href={viewAllHref} className="ml-auto text-sm font-medium text-primary hover:text-primary/80">All events</Link>
       </div>
       {upcoming.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {upcoming.slice(0, EVENTS_SHOWN).map((event) => (
             <HomeEventCard key={event.id} event={event} next={owed.find((action) => action.eventId === event.id)} todayKey={todayKey} href={eventHref(event.id)} onOpen={() => onOpen(event.id)} />
           ))}
