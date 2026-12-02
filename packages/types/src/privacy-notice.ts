@@ -3,23 +3,16 @@ export interface PrismPrivacyNoticeSection {
   paragraphs: string[];
 }
 
-/** One key point of the notice: the short version people read first, each pointing at the full section. */
 export interface PrismPrivacyNoticeKeyPoint {
   heading: string;
   text: string;
 }
 
-/**
- * Versioned privacy notice. A new version date means a new notice; PMCM reviews the text before launch. It is layered:
- * the key points come first and the full sections stay one click away, as privacy regulators recommend.
- */
 export interface PrismPrivacyNotice {
   version: string;
   effectiveDate: string;
   title: string;
-  /** The notice in a few plain lines, read before agreeing. Every point is covered in full in `sections`. */
   summary: PrismPrivacyNoticeKeyPoint[];
-  /** What a new version changed, shown to people agreeing again; absent on the first version. */
   changes?: string[];
   sections: PrismPrivacyNoticeSection[];
 }

@@ -152,7 +152,6 @@ describe("risk likelihood and impact contract", () => {
 
 describe("coordinator role contracts", () => {
   it("treats a withdrawal from 48 hours before the Manila event day until it ends as an emergency", () => {
-    // 18 Jun begins at 17 Jun 16:00 UTC in Manila, so the window is 15 Jun 16:00 UTC to 18 Jun 16:00 UTC.
     const eventDate = "2026-06-18";
     const at = (withdrawnAt: string, status = "cancelled") => isEmergencyCoordinatorWithdrawal({ status, withdrawnAt, eventDate });
     expect(at("2026-06-15T16:00:00.000Z")).toBe(true);
@@ -868,7 +867,6 @@ describe("file requirement contracts", () => {
 
 describe("guest pass code typed at the desk", () => {
   it("reads a code typed as the pass shows it, in groups of four, as the bare token", () => {
-    // A synthetic 32-character pass code in the token alphabet; real codes are random.
     const passCode = "pass-code_".repeat(3) + "AB";
     const shown = passCode.match(/.{1,4}/g)!.join(" ");
     expect(guestQrPassToken(shown)).toBe(passCode);

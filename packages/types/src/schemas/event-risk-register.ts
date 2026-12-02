@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** FR-07: the per-event risk register, organized by event phase. */
 export const EVENT_RISK_PHASES = ["planning", "pre_event", "event_day", "post_event"] as const;
 export const eventRiskPhaseSchema = z.enum(EVENT_RISK_PHASES);
 export type EventRiskPhase = z.infer<typeof eventRiskPhaseSchema>;
@@ -33,7 +32,6 @@ export interface PrismEventRisk {
   title: string;
   likelihood: number;
   impact: number;
-  /** likelihood × impact, 1 to 25. */
   score: number;
   mitigation: string;
   owner: string;
@@ -43,7 +41,6 @@ export interface PrismEventRisk {
   updatedAt: string;
 }
 
-/** Known operational risks PMCM can load into any event's register. Keys stay stable so loading is idempotent. */
 export const STANDARD_EVENT_RISKS: ReadonlyArray<{ key: string; phase: EventRiskPhase; title: string; likelihood: number; impact: number; mitigation: string }> = [
   { key: "client_owned_supplier", phase: "planning", title: "Client-owned supplier outside PMCM contracts", likelihood: 3, impact: 4, mitigation: "Collect the supplier's contact, scope and arrival time; brief them on venue rules and the run sheet." },
   { key: "permit_not_secured", phase: "planning", title: "Venue or LGU permit not secured in time", likelihood: 2, impact: 5, mitigation: "Track permits as required files with due dates; escalate two weeks out." },

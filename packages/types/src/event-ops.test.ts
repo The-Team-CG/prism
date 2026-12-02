@@ -50,15 +50,11 @@ describe("P.R.I.S.M lifecycle contract", () => {
 
   it("derives one display stage from event facts so every portal agrees", () => {
     const signed = { status: "briefing", clientPortalStatus: "unlocked" };
-    // A pre-conforme record PMCM opened before accepting the inquiry.
     expect(derivePrismLifecycleStage({ status: "inquiry", clientPortalStatus: "locked" })).toBe("inquiry");
-    // Accepting the inquiry opens briefing & proposal; the client's approval moves the event to the conforme.
     expect(derivePrismLifecycleStage({ status: "briefing", clientPortalStatus: "limited", proposalClientStatus: "pending" })).toBe("briefing_proposal");
     expect(derivePrismLifecycleStage({ status: "planning", clientPortalStatus: "limited", proposalClientStatus: "approved" })).toBe("conforme");
-    // An approved floorplan alone does not skip briefing: this was the PMCM/client disagreement.
     expect(derivePrismLifecycleStage({ ...signed, proposalClientStatus: "pending" })).toBe("briefing_proposal");
     expect(derivePrismLifecycleStage({ ...signed, proposalClientStatus: "approved" })).toBe("planning");
-    // Submitting the briefing sets the operational status to planning; the stage waits for proposal approval.
     expect(derivePrismLifecycleStage({ ...signed, status: "planning", proposalClientStatus: "pending" })).toBe("briefing_proposal");
     expect(derivePrismLifecycleStage({ ...signed, status: "event_day" })).toBe("event_day");
     expect(derivePrismLifecycleStage({ ...signed, actualEndedAt: "2027-06-15T12:00:00Z" })).toBe("closure_archive");
@@ -85,7 +81,6 @@ describe("P.R.I.S.M lifecycle contract", () => {
     expect(selectCoordinatorFocusEventId(events, "2026-11-01")).toBe("next");
     expect(selectCoordinatorFocusEventId(events, "2027-02-01")).toBe("later");
     expect(selectCoordinatorFocusEventId([], "2026-11-01")).toBeUndefined();
-    // 2026-11-01 17:00 UTC is already 2 November in Manila.
     expect(prismCalendarDateKey(new Date("2026-11-01T17:00:00Z"))).toBe("2026-11-02");
   });
 
@@ -95,7 +90,6 @@ describe("P.R.I.S.M lifecycle contract", () => {
     expect(isWithinCoordinatorAttendanceWindow("2026-06-18", "2026-06-19")).toBe(true);
     expect(isWithinCoordinatorAttendanceWindow("2026-06-18", "2026-06-16")).toBe(false);
     expect(isWithinCoordinatorAttendanceWindow("2026-06-18", "2026-06-20")).toBe(false);
-    // Event dates may arrive as ISO timestamps; only the calendar day counts.
     expect(isWithinCoordinatorAttendanceWindow("2026-06-18T00:00:00.000Z", "2026-06-19")).toBe(true);
     expect(isWithinCoordinatorAttendanceWindow("2026-06-18", "not-a-date")).toBe(false);
   });

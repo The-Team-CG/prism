@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { optionalTrimmedStringSchema } from "./common.js";
 
-/* ── Privacy retention policies and review queue ─────────────── */
 
-/** Categories that have a retention policy row. Only a subset has a sweep candidate source and executor. */
 export const PRIVACY_RETENTION_CATEGORIES = [
   "inquiry",
   "approval_request",
@@ -29,7 +27,6 @@ export const PRIVACY_RETENTION_ITEM_STATUSES = ["pending", "held", "executed", "
 export const privacyRetentionItemStatusSchema = z.enum(PRIVACY_RETENTION_ITEM_STATUSES);
 export type PrivacyRetentionItemStatus = z.infer<typeof privacyRetentionItemStatusSchema>;
 
-/** Policy edits are PMCM-admin only. `expectedRevision` guards against overwriting a concurrent edit. */
 export const updatePrivacyRetentionPolicySchema = z.object({
   enabled: z.boolean().optional(),
   periodDays: z.number().int().min(30).max(3650).optional(),
@@ -43,14 +40,12 @@ export const updatePrivacyRetentionPolicySchema = z.object({
 });
 export type UpdatePrivacyRetentionPolicyInput = z.infer<typeof updatePrivacyRetentionPolicySchema>;
 
-/** New-SEC2: the review queue pages by item id instead of stopping at a fixed cap. */
 export const PRIVACY_RETENTION_REVIEW_PAGE_SIZE = 50;
 export const listPrivacyRetentionReviewItemsQuerySchema = z.object({
   status: z.enum([...PRIVACY_RETENTION_ITEM_STATUSES, "all"]).optional(),
   category: privacyRetentionCategorySchema.optional(),
   eventId: optionalTrimmedStringSchema,
   limit: z.coerce.number().int().min(1).max(200).default(PRIVACY_RETENTION_REVIEW_PAGE_SIZE),
-  /** The last item id of the previous page. */
   after: optionalTrimmedStringSchema,
 });
 export type ListPrivacyRetentionReviewItemsQuery = z.infer<typeof listPrivacyRetentionReviewItemsQuerySchema>;

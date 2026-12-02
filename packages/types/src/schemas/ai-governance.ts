@@ -26,11 +26,6 @@ export type AiRouteProfileId = z.infer<typeof aiRouteProfileIdSchema>;
 export const aiModelTierSchema = z.enum(["fast", "strong"]);
 export type AiModelTier = z.infer<typeof aiModelTierSchema>;
 
-/**
- * provider-enforced: zero data retention is enforced for this route.
- * test-data-only: no ZDR; the operator accepts that only UAT/test data is sent. Refused in production.
- * none: no ZDR and no real data; only verified synthetic fixtures may be sent.
- */
 export const aiZdrBasisSchema = z.enum(["provider-enforced", "test-data-only", "none"]);
 export type AiZdrBasis = z.infer<typeof aiZdrBasisSchema>;
 
@@ -217,10 +212,8 @@ export const commsDraftResultSchema = z
   .strict();
 export type CommsDraftResult = z.infer<typeof commsDraftResultSchema>;
 
-/** FR-AI-09 workflow trigger points beyond the unsigned conforme: each drafts a message PMCM reviews and sends. */
 export const CLIENT_MESSAGE_TRIGGERS = ["proposal_unanswered", "addendum_unsigned", "balance_due", "floorplan_pending"] as const;
 export const clientMessageTriggerSchema = z.enum(CLIENT_MESSAGE_TRIGGERS);
-/** FR-AI-09 thresholds from the catalog; the PMCM Inbox flags a waiting client decision at the same point. */
 export const CLIENT_MESSAGE_TRIGGER_POLICY = {
   proposalUnansweredDays: 3,
   addendumUnsignedDays: 3,
@@ -232,7 +225,6 @@ export type ClientMessageTrigger = z.infer<typeof clientMessageTriggerSchema>;
 export const clientMessageDraftRequestSchema = z.object({ eventId: nonEmptyStringSchema, trigger: clientMessageTriggerSchema }).strict();
 export type ClientMessageDraftRequest = z.infer<typeof clientMessageDraftRequestSchema>;
 
-/** The minimized, server-built facts the model sees for one trigger. No client identity. */
 export const clientMessageDraftInputSchema = z
   .object({
     trigger: clientMessageTriggerSchema,
@@ -261,11 +253,9 @@ export const sendClientMessageSchema = z
   .strict();
 export type SendClientMessageInput = z.infer<typeof sendClientMessageSchema>;
 
-/** Request body for the event-scoped AI advisories below; the server builds the model input from the event record. */
 export const aiEventRequestSchema = z.object({ eventId: nonEmptyStringSchema }).strict();
 export type AiEventRequest = z.infer<typeof aiEventRequestSchema>;
 
-/* FR-10+ Compliance AI advisory: plain-language explanation and a prioritized action list over the rule results. */
 export const complianceAdvisoryInputSchema = z
   .object({
     eventType: z.string().trim(),
@@ -291,7 +281,6 @@ export const complianceAdvisoryResultSchema = z
   .strict();
 export type ComplianceAdvisoryResult = z.infer<typeof complianceAdvisoryResultSchema>;
 
-/* FR-11 Theme and moodboard suggestions: concepts in words and colors, never generated images. */
 export const themeSuggestionInputSchema = z
   .object({
     eventType: z.string().trim(),
@@ -318,7 +307,6 @@ export const themeSuggestionResultSchema = z
   .strict();
 export type ThemeSuggestionResult = z.infer<typeof themeSuggestionResultSchema>;
 
-/* FR-AI-07 Event-day copilot: prioritized alerts from live facts. No names: supplier categories, roles and counts only. */
 export const eventDayCopilotInputSchema = z
   .object({
     eventType: z.string().trim(),
@@ -343,12 +331,10 @@ export const eventDayCopilotResultSchema = z
   })
   .strict();
 export type EventDayCopilotResult = z.infer<typeof eventDayCopilotResultSchema>;
-/** The copilot as the operator sees it: the advice plus when it was produced, so a cached answer is visible as such. */
 export interface PrismEventDayCopilot extends EventDayCopilotResult {
   generatedAt: string;
 }
 
-/* FR-AI-05 P.R.I.S.M Operations Assistant: PMCM asks about one event; the answer uses only the facts sent and takes no action. */
 export const OPERATIONS_ASSISTANT_FACT_KEYS = [
   "phase", "daysUntilEvent", "guestCount", "suppliers", "tasks", "issues", "compliance", "billing", "checkIns", "proposal", "floorPlan",
 ] as const;
@@ -389,7 +375,6 @@ export const operationsAssistantResultSchema = z
   .strict();
 export type OperationsAssistantResult = z.infer<typeof operationsAssistantResultSchema>;
 
-/* FR-AI-08 PEIL: the three-section post-event intelligence report. */
 export const eventIntelligenceInputSchema = z
   .object({
     eventType: z.string().trim(),
@@ -415,7 +400,6 @@ export type EventIntelligenceResult = z.infer<typeof eventIntelligenceResultSche
 
 export interface PrismClientMessageTriggerState {
   trigger: ClientMessageTrigger;
-  /** When the condition started, for example when the proposal was issued. */
   since: string;
   detail: string;
 }
@@ -427,7 +411,6 @@ export const inquiryTriageRequestSchema = z
   .strict();
 export type InquiryTriageRequest = z.infer<typeof inquiryTriageRequestSchema>;
 
-/** The minimized, server-built view of an inquiry that the triage model sees. No name, email, phone or company. */
 export const inquiryTriageInputSchema = z
   .object({
     inquiryId: nonEmptyStringSchema,
@@ -485,14 +468,12 @@ const proposalDraftLineSchema = z
   })
   .strict();
 
-/** What PMCM sends: the estimate being built for an event. Server adds the event context. */
 export const proposalDraftRequestSchema = z
   .object({
     eventId: nonEmptyStringSchema,
     budgetAmount: z.number().int().positive(),
     notes: z.string().trim().default(""),
     lines: z.array(proposalDraftLineSchema).min(1).max(60),
-    /** Milestones for the Payment Schedule section. The standard policy is a 50% downpayment and the balance before the event. */
     paymentSchedule: z
       .array(z.object({ label: nonEmptyStringSchema.max(80), percentage: z.number().positive().max(100) }).strict())
       .min(1)
@@ -506,7 +487,6 @@ export const proposalDraftRequestSchema = z
   .strict();
 export type ProposalDraftRequest = z.input<typeof proposalDraftRequestSchema>;
 
-/** The minimized, server-built view of an event estimate that the drafting model sees. No client identity. */
 export const proposalDraftInputSchema = z
   .object({
     eventId: nonEmptyStringSchema,
@@ -531,7 +511,6 @@ export const proposalDraftInputSchema = z
       )
       .min(1)
       .max(60),
-    /** Amounts are computed on the server from the estimate total; the model only words them. */
     paymentSchedule: z
       .array(z.object({ label: nonEmptyStringSchema, percentage: z.number().positive(), amount: z.number().int().nonnegative() }).strict())
       .min(1)
@@ -546,7 +525,6 @@ export const proposalDraftResultSchema = z
     summary: nonEmptyStringSchema.max(1_500),
     revisionNote: z.string().trim().max(400),
     highlights: z.array(nonEmptyStringSchema.max(200)).max(8),
-    /** The five catalog sections of a first-draft proposal (FR-AI-03). */
     sections: z
       .object({
         executiveSummary: nonEmptyStringSchema.max(1_200),
@@ -568,7 +546,6 @@ export const PROPOSAL_DRAFT_SECTION_TITLES = {
   paymentSchedule: "Payment Schedule",
 } as const satisfies Record<keyof ProposalDraftResult["sections"], string>;
 
-/** The proposal summary text PMCM edits: each section under its heading, in catalog order. */
 export function composeProposalDraftSections(sections: ProposalDraftResult["sections"]): string {
   return (Object.keys(PROPOSAL_DRAFT_SECTION_TITLES) as Array<keyof typeof PROPOSAL_DRAFT_SECTION_TITLES>)
     .map((key) => `${PROPOSAL_DRAFT_SECTION_TITLES[key]}\n${sections[key].trim()}`)
@@ -742,7 +719,6 @@ const aiAuditEvidenceBaseSchema = z
 
 type AiAuditEvidenceFields = z.infer<typeof aiAuditEvidenceBaseSchema>;
 
-/** Route evidence that contradicts its own policy outcome; each is reported on `routePolicyOutcome`. */
 const AI_AUDIT_EVIDENCE_RULES: ReadonlyArray<{ violated: (evidence: AiAuditEvidenceFields) => boolean; message: string }> = [
   {
     violated: (evidence) => evidence.routePolicyOutcome === "synthetic_verified" &&

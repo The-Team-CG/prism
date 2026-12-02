@@ -78,11 +78,6 @@ export interface PrismEventPage {
   pagination: PrismCursorPageInfo;
 }
 
-/**
- * What every PMCM screen needs besides its own scoped read: the event switcher, the inquiry behind each event,
- * the people, directories and rules screens choose from, and each event's outstanding balance. Events carry no
- * floor-plan drafts here; each event's drafts come from its workspace. Replaces the whole-system dashboard.
- */
 export interface PrismPmcmReference {
   events: PrismEvent[];
   inquiries: PrismInquiry[];
@@ -92,7 +87,6 @@ export interface PrismPmcmReference {
   coordinators: PrismCoordinator[];
   coordinatorAssignments: PrismCoordinatorAssignment[];
   complianceRules: PrismComplianceRule[];
-  /** Remaining balance across each event's current payment milestones, keyed by event id. */
   outstandingBalanceByEvent: Record<string, number>;
 }
 
@@ -124,7 +118,6 @@ export interface PrismClientEventTimeline {
     PrismClientTimelineMilestone<"balance_payment_due">,
     PrismClientTimelineMilestone<"event_date">,
   ];
-  /** How many suppliers PMCM has booked for the event. Names, quotes and amounts stay internal. */
   confirmedSupplierCount: number;
 }
 
@@ -134,7 +127,6 @@ export interface PrismClientOcularVisit {
   eventId: string;
   status: PrismOcularVisitStatus;
   clientNote: string | null;
-  /** Free-text note PMCM wrote when booking the visit; clients can read it. */
   scheduleNote: string | null;
   requestedAt: string | null;
   scheduledAt: string | null;
@@ -147,7 +139,6 @@ export interface PrismPmcmOcularVisit extends PrismClientOcularVisit {
   waivedBy: string | null;
 }
 
-/** A PMCM coordinator on one event, by name only: who the client or a booked supplier meets onsite. */
 export interface PrismEventPmcmContact {
   eventId: string;
   coordinatorName: string;
@@ -166,20 +157,13 @@ export type PrismClientWorkspace = {
   paymentMilestones: PrismPaymentMilestone[];
   postEventDocuments: PrismPostEventDocument[];
   floorPlanDrafts: PrismFloorPlanDraft[];
-  /** The client's own event activity and notifications. */
   auditLogs: PrismAuditLog[];
   notificationLogs: PrismNotificationLog[];
   pagination: PrismCursorPageInfo;
   clientEventTimelines: PrismClientEventTimeline[];
   ocularVisits?: PrismClientOcularVisit[];
-  /** Client-safe dispute status on the client's own statements; PMCM reasons and resolver notes are never included. */
   billingDisputes?: PrismClientBillingDispute[];
-  /** The client's own archived events for read-only history and closeout; never part of active workspace data. */
   archivedEvents?: PrismEvent[];
-  /**
-   * Who at PMCM coordinates each of the client's events: the name only, for assignments still in force. Staff records,
-   * attendance and replacement details stay internal.
-   */
   pmcmContacts?: PrismEventPmcmContact[];
 };
 
@@ -200,7 +184,6 @@ export interface PrismSupplierWorkspace {
   supplierQuotes: PrismSupplierQuote[];
 }
 
-/** Setup progress derived from the supplier's event-day status and the late-ingress threshold. */
 export type PrismSupplierReadinessSetupStatus =
   | "not_started"
   | "late"
@@ -213,14 +196,12 @@ export type PrismSupplierReadinessConcernKind =
   | "event_day_note"
   | "contract_correction";
 
-/** Open, supplier-visible concern on one assignment. PMCM-only review notes are never concerns. */
 export interface PrismSupplierReadinessConcern {
   kind: PrismSupplierReadinessConcernKind;
   message: string;
   at: string | null;
 }
 
-/** Ingress/egress window and the supplier's acknowledgment of the current schedule revision. */
 export interface PrismSupplierReadinessSchedule {
   ingressAt: string;
   egressAt: string;
@@ -239,9 +220,7 @@ export interface PrismSupplierReadinessItem {
   eventId: string;
   eventName?: string | null;
   clientName?: string | null;
-  /** Event calendar date (YYYY-MM-DD). Confidential bids keep the date while the event name and client stay masked. */
   eventDate?: string | null;
-  /** The event's type and chosen cover, for the booking card; both are withheld while the bid is confidential. */
   eventType?: string | null;
   coverObjectId?: string | null;
   supplierId?: string | null;
@@ -254,7 +233,6 @@ export interface PrismSupplierReadinessItem {
   eventDayStatus?: string;
   verificationStatus?: string;
   schedule: PrismSupplierReadinessSchedule | null;
-  /** True once ingress passed the late-ingress grace window without an arrival report (same rule as the late sweep). */
   ingressLate: boolean;
   setupStatus: PrismSupplierReadinessSetupStatus;
   concerns: PrismSupplierReadinessConcern[];
@@ -267,11 +245,9 @@ export interface PrismSupplierReadinessBoard {
   supplier: PrismSupplier;
   counts: Record<PrismCommandInboxSeverity, number>;
   items: PrismSupplierReadinessItem[];
-  /** The coordinators on the supplier's selected bookings, by name only; none for a bid still kept confidential. */
   pmcmContacts: PrismEventPmcmContact[];
 }
 
-/** PMCM-only review detail; never part of the supplier projection. */
 export interface PrismPmcmSupplierReadinessReview {
   verificationNotes: string;
   verifiedBy: string | null;
@@ -280,7 +256,6 @@ export interface PrismPmcmSupplierReadinessReview {
 }
 
 export interface PrismPmcmSupplierReadinessItem extends PrismSupplierReadinessItem {
-  /** A quote is selected (locked) for this request. Drives the category-gap hard block. */
   quoteLocked: boolean;
   pmcmReview: PrismPmcmSupplierReadinessReview;
 }
@@ -292,16 +267,13 @@ export interface PrismPmcmSupplierReadinessBoard {
   items: PrismPmcmSupplierReadinessItem[];
 }
 
-/** FR-63: a requested category with no selected booking and no available Tier 1 or Tier 2 supplier on the event date. */
 export interface PrismSupplierGap {
   categoryId: string;
   categoryName: string;
   eventDate: string;
   tier1Available: number;
   tier2Available: number;
-  /** FR-16: free Tier 1 suppliers rated for this event's scale. */
   tier1Capable: number;
-  /** FR-16: Tier 2 is offered only when no free Tier 1 supplier can serve the event. */
   tier2EscalationAllowed: boolean;
   eventScale: "small" | "medium" | "large" | null;
   gap: boolean;
@@ -344,18 +316,15 @@ export interface PrismCommandInboxItem {
   href?: string;
 }
 
-/** One event's share of the PMCM Inbox: the same items, so an event card and the Inbox always agree. */
 export interface PrismPmcmEventAttention {
   eventId: string;
   counts: Record<PrismCommandInboxSeverity, number>;
-  /** The event's most urgent items, most urgent first; at most three. */
   top: PrismCommandInboxItem[];
   total: number;
 }
 
 export interface PrismPmcmEventAttentionList {
   generatedAt: string;
-  /** Events with at least one Inbox item; an event that is not listed has nothing waiting. */
   items: PrismPmcmEventAttention[];
 }
 
@@ -402,24 +371,17 @@ export interface PrismPmcmEventWorkspace {
   ocularVisit?: PrismPmcmOcularVisit | null;
 }
 
-/**
- * Who moves a client action next. `needs_client`: the client must act. `with_pmcm`: the client already acted and PMCM
- * has it. `to_review`: nothing to do, but there is news to read. `done`: settled; kept briefly as recent history.
- */
 export type PrismClientActionStage = "needs_client" | "with_pmcm" | "to_review" | "done";
 
-/** The person who can approve or send back an event's proposal: the primary contact on its inquiry. */
 export interface PrismProposalDecider {
   name: string;
   isYou: boolean;
 }
 
-/** The facts a client needs to make a decision, by what is being decided. */
 export type PrismClientDecisionFacts =
   | {
       kind: "proposal";
       versionNumber: number;
-      /** PMCM's note on what changed in this version; empty for the first version. */
       changeNote: string;
       revisionsLeft: number;
       decider: PrismProposalDecider;
@@ -428,7 +390,6 @@ export type PrismClientDecisionFacts =
       kind: "addendum";
       addendumId: string;
       versionNumber: number;
-      /** Change to the contract amount in pesos once the addendum takes effect; negative lowers it. */
       financialDelta: number;
     };
 
@@ -456,7 +417,6 @@ export interface PrismClientActionItem {
   eventName: string;
   dueAt?: string | null;
   href?: string;
-  /** When a `done` item was settled. */
   decidedAt?: string | null;
   decision?: PrismClientDecisionFacts;
 }

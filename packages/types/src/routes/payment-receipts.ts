@@ -15,16 +15,11 @@ import {
 import { paymentAllocationTargetSchema, paymentReceiptSchema } from "../schemas/payment-receipt-reads.js";
 import { defineRoute } from "./define-route.js";
 
-/**
- * Money that arrived outside P.R.I.S.M. A receipt is not tied to one event: it is recorded first and applied to
- * milestones afterwards. Every route is PMCM finance only.
- */
 export const paymentReceiptRoutes = {
   list: defineRoute({
     method: "GET", path: "payment-receipts", roles: ["pmcm"],
     query: listPaymentReceiptsQuerySchema, response: z.array(paymentReceiptSchema),
   }),
-  /** The milestones of one event that are still owed, for choosing where to apply money. */
   allocationTargets: defineRoute({
     method: "GET", path: "payment-receipts/allocation-targets", roles: ["pmcm"],
     query: listPaymentAllocationTargetsQuerySchema, response: z.array(paymentAllocationTargetSchema),
@@ -45,7 +40,6 @@ export const paymentReceiptRoutes = {
     method: "POST", path: "payment-receipts/:receiptId/evidence", roles: ["pmcm"],
     body: attachPaymentReceiptEvidenceSchema, response: paymentReceiptSchema,
   }),
-  /** Says which event money held with no event was meant for. */
   earmark: defineRoute({
     method: "POST", path: "payment-receipts/:receiptId/event", roles: ["pmcm"],
     body: earmarkPaymentReceiptSchema, response: paymentReceiptSchema,

@@ -1,16 +1,13 @@
 import type { PrismConformeQuotation, PrismConformeQuotationSource } from "./schemas/conforme-document.js";
 
-/** Philippine VAT on PMCM's services. */
 export const CONFORME_VAT_RATE = 0.12;
 
-/** The notes PMCM's conformes usually carry; PMCM edits or removes them per event. */
 export const DEFAULT_CONFORME_NOTES: readonly string[] = [
   "Crew meals (breakfast, lunch and dinner) are provided by the client, or refunded after the event at PHP 200 per pack.",
 ];
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/** A line's quantity reads in front of it when there is more than one. */
 function scopeItem(item: { description: string; quantity: number }) {
   return item.quantity > 1 ? `${item.description} (${item.quantity})` : item.description;
 }
@@ -21,10 +18,6 @@ function daysBefore(day: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * UAT 5.1: the conforme in PMCM's format. Each proposal category is a lettered line of the scope with its amount (a
- * category at 0 prints FREE). Half is due upon confirmation and the rest 7 days before the event; VAT is 12% when on.
- */
 export function buildConformeQuotation(
   source: PrismConformeQuotationSource,
   choices: { vatEnabled: boolean; notes: readonly string[] },
@@ -67,21 +60,17 @@ export function buildConformeQuotation(
   };
 }
 
-/** The signing pad is three times as wide as it is tall; a drawn mark's 0–1 points are scaled into that shape. */
 export const SIGNATURE_PAD_ASPECT = 3;
 
-/** `CF-2026-1A2B3C`: the year the conforme is issued and the inquiry it belongs to; its addenda add `-A1` or `-P1`. */
 export function conformeNumber(inquiryId: string, issuedOn: string) {
   const reference = inquiryId.replace(/^[a-z]+_/i, "").replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase();
   return `CF-${issuedOn.slice(0, 4)}-${reference}`;
 }
 
-/** Today in the Philippines, as conformes and addenda date themselves. */
 export function manilaToday(now = new Date()) {
   return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-/** The VAT on an amount when the conforme carried VAT, rounded to the peso. */
 export function vatOn(amount: number, vatRate: number) {
   return Math.round(amount * vatRate);
 }

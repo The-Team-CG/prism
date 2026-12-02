@@ -25,7 +25,6 @@ export const upsertFileRequirementTemplateSchema = z.object({
     .refine((items) => new Set(items.map(({ key }) => key)).size === items.length, "Requirement keys must be unique"),
 }).strict();
 
-/** Applies a file checklist to an event: its own event type's by default, or the one PMCM picks. */
 export const applyFileRequirementTemplateSchema = z.object({
   eventType: z.string().trim().min(1).max(100).optional(),
 }).strict();

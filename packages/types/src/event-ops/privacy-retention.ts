@@ -14,7 +14,6 @@ export interface PrismRetentionPolicy {
   anchorLabel: string;
   action: PrivacyRetentionAction;
   enabled: boolean;
-  /** False when no sweep candidate source and executor exist; such policies cannot be enabled. */
   sweepable: boolean;
   revision: number;
   updatedBy: string;
@@ -32,7 +31,6 @@ export interface PrismRetentionPolicyHistoryEntry {
   action: PrivacyRetentionAction;
 }
 
-/** A record past its retention period, queued for PMCM review. Nothing is changed until an operator executes it. */
 export interface PrismRetentionReviewItem {
   id: string;
   category: PrivacyRetentionCategory;
@@ -50,7 +48,6 @@ export interface PrismRetentionReviewItem {
   createdAt: string;
 }
 
-/** Execution result: counts and surface names only, never record contents. */
 export interface PrismRetentionExecutionResult extends PrismRetentionReviewItem {
   touchedRecords: number;
   surfaces: string[];

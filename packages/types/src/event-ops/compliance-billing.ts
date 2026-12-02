@@ -11,16 +11,13 @@ import type {
   PrismPaymentRefund,
 } from "../schemas/payment-receipt-reads.js";
 
-// Receipt reads are defined by their response schemas (ADR-0011); these names stay importable from here.
 export type { PrismPaymentAllocationTarget, PrismPaymentReceipt, PrismPaymentReceiptAllocation, PrismPaymentReceiptEvidence, PrismPaymentRefund };
 export type PrismPaymentReceiptStatus = PaymentReceiptStatus;
 
 export interface PrismBillingLineItem {
   label: string;
   amount: number;
-  /** Set on addendum scope-change lines; the conforme trace is matched by this id. */
   addendumId?: string;
-  /** Set on addendum scope-change lines once the addendum conforme is executed. */
   addendumConforme?: PrismAddendumConformeTraceReference;
 }
 
@@ -67,9 +64,7 @@ export interface PrismComplianceRisk {
   ruleId?: string | null;
   title: string;
   severity: "low" | "medium" | "high" | "critical" | string;
-  /** How likely the risk is; null when it was recorded without one (rule-raised risks and older entries). */
   likelihood?: "low" | "medium" | "high" | null;
-  /** How much it would hurt the event if it happened. */
   impact?: "low" | "medium" | "high" | null;
   owner: string;
   mitigation: string;
@@ -174,7 +169,6 @@ export interface PrismBillingCorrection {
   correctedTotalAmount?: number | null;
   status: string;
   requestedBy: string;
-  /** Verified actor id of the requester; null for corrections requested before the id was recorded. */
   requestedById?: string | null;
   resolvedBy?: string | null;
   resolutionNotes?: string | null;
@@ -198,7 +192,6 @@ export interface PrismBillingDispute {
   resolvedAt?: string | null;
 }
 
-/** Client-safe dispute projection: status and amount only; PMCM reasons, resolver notes, and actors stay internal. */
 export interface PrismClientBillingDispute {
   id: string;
   eventId: string;
@@ -211,15 +204,10 @@ export interface PrismClientBillingDispute {
   resolvedAt?: string | null;
 }
 
-/**
- * UAT CON-4: an extra charge after the event. `pending` and `waived` items go on the next post-event addendum; the
- * client's signature on it bills the pending ones (`billed`). A waived charge is shown on the addendum and never billed.
- */
 export interface PrismAdditionalBilling {
   id: string;
   eventId: string;
   urgentIssueId: string | null;
-  /** The post-event addendum it is on; null until PMCM sends one. */
   addendumId: string | null;
   description: string;
   amount: number;
@@ -235,7 +223,6 @@ export interface PrismPaymentRecord {
   id: string;
   eventId: string;
   milestoneId: string;
-  /** Negative on a reversal, which undoes the payment named by reversesRecordId. */
   amountReceived: number;
   paymentDate: string;
   paymentMethod: string;
@@ -245,116 +232,76 @@ export interface PrismPaymentRecord {
   reversesRecordId?: string | null;
 }
 
-/**
- * One supplier category: what the proposal estimated for it (the price shown to the client), what the selected supplier
- * quotes commit PMCM to, and what has been paid to suppliers so far. Whole pesos.
- */
 export interface PrismFinancialCategoryLine {
   category: string;
   estimatedPrice: number;
   committedCost: number;
   actualCost: number;
-  /** Estimated price less committed cost: what this category is expected to leave. */
   expectedMargin: number;
 }
 
-/**
- * Where one event stands: the price (estimated and billed), what has been collected and how far to trust it, what supplier
- * cost is committed and paid, and the margin that follows. Every figure is whole pesos; `notes` says where one is not yet reliable.
- */
 export interface PrismEventFinancialSummary {
   eventId: string;
   eventName: string;
   generatedAt: string;
   price: {
-    /** The latest proposal cost estimate: the price PMCM told the client to expect. */
     estimated: number | null;
     estimateStatus: "draft" | "approved" | null;
-    /** The current billing statement total. */
     billed: number | null;
     statementNumber: string | null;
   };
   collections: {
-    /** All active payment milestones. */
     scheduled: number;
-    /** Cash applied to milestones from receipts, reversals netted out. */
     received: number;
-    /** Credit applied to milestones, which is not cash received. */
     credit: number;
     outstanding: number;
-    /** Outstanding on milestones already past due. */
     overdue: number;
-    /** Part of what was received that comes from receipts verified against a statement. */
     verifiedReceived: number;
-    /** The rest: recorded but not yet checked, or carried over from before receipts. */
     unverifiedReceived: number;
-    /** Received for this event but not applied to any milestone. */
     unapplied: number;
   };
   costs: {
-    /** Selected and locked supplier quotes. */
     committed: number;
-    /** Payment schedules created for suppliers. */
     scheduled: number;
-    /** Released to suppliers, reversals netted out. */
     actual: number;
-    /** Committed less actual, never below zero. */
     toPay: number;
   };
   margin: {
-    /** Price less committed cost. Null until there is a price. */
     expected: number | null;
-    /** Which price the expected margin used. */
     basis: "statement" | "estimate" | null;
-    /** Received less paid to suppliers so far. */
     cashToDate: number;
   };
   categories: PrismFinancialCategoryLine[];
-  /** Plain statements of where the figures above should not be taken at face value. */
   notes: string[];
 }
 
-/** One line of a statement of account. A reversed payment stays listed, marked, and is left out of every total. */
 export interface PrismStatementOfAccountLine {
   id: string;
-  /** ISO date. */
   date: string;
   kind: "payment" | "credit" | "refund";
   description: string;
   method: string;
   reference: string;
-  /** Always positive; the kind says which way the money went. */
   amount: number;
   reversed: boolean;
 }
 
-/** Where a payment the client sent stands with PMCM: still being checked, matched and counted, or not accepted. */
 export type PrismPaymentSubmissionState = "checking" | "accepted" | "not_accepted";
 
-/**
- * A payment the client needs to hear about: one PMCM is still checking, one PMCM did not accept, and one the client
- * reported that PMCM has since accepted. Only the rejection reason is carried; PMCM's checking notes stay internal.
- */
 export interface PrismPaymentSubmission {
   id: string;
   amount: number;
-  /** ISO date the money was sent. */
   paidDate: string;
   method: string;
   reference: string;
   state: PrismPaymentSubmissionState;
-  /** Why PMCM did not accept it. Written for the client, who sees it. */
   reason: string | null;
-  /** The payment it was meant for or has been applied to, when known. */
   forPayment: string | null;
-  /** Part of the amount not yet applied to any payment. */
   unapplied: number;
-  /** True when the client reported it, false when PMCM recorded it. */
   fromClient: boolean;
   hasProof: boolean;
 }
 
-/** One payment on the schedule as a client sees it. */
 export interface PrismStatementMilestone {
   id: string;
   label: string;
@@ -363,45 +310,27 @@ export interface PrismStatementMilestone {
   paid: number;
   remaining: number;
   status: string;
-  /** Part of `paid` that came from money PMCM has not finished checking. */
   checking: number;
-  /** Amount under an open dispute on this payment. */
   disputed: number;
-  /** ISO date it was paid in full, when it is. */
   settledOn: string | null;
 }
 
-/**
- * What a client sees of an event's money: billed, received, paid back, credit PMCM is holding, and what is still owed.
- * It carries no PMCM notes or payer details: amounts, dates, methods, the references the client used, and why a payment
- * was not accepted.
- */
 export interface PrismStatementOfAccount {
   eventId: string;
   eventName: string;
   generatedAt: string;
-  /** False until PMCM sends the billing statement: a client sees nothing before then. Everything below is then empty. */
   available: boolean;
   statementNumber: string | null;
   billed: number;
-  /** Cash applied to the milestones plus credit carried from an earlier statement, reversals netted out. */
   received: number;
-  /** Money paid back from what was held unapplied. */
   refunded: number;
-  /** Received for this event, checked by PMCM and held: not applied to a milestone and not paid back. */
   creditHeld: number;
-  /** Still owed on the current milestones. */
   balance: number;
-  /** Amount under open disputes that name no single payment. */
   disputedOnStatement: number;
   milestones: PrismStatementMilestone[];
-  /** What the client sees under How to pay: PMCM's payment details as they are now, only the methods turned on, each field apart with its QR image id. Empty until PMCM has turned one on. */
   payTo: PaymentMethod[];
-  /** True when PMCM changed its payment details after this statement was issued, so the printed copy may differ. */
   payToChangedSinceIssued: boolean;
-  /** Payments being checked, not accepted, or reported by the client and since accepted. Newest first. */
   submissions: PrismPaymentSubmission[];
-  /** Oldest first. */
   lines: PrismStatementOfAccountLine[];
 }
 
@@ -458,7 +387,6 @@ export interface PrismWrapUpBillingDraftSection extends PrismWrapUpSection {
   items: PrismWrapUpBillingDraftItem[];
 }
 
-/** Confirmed suppliers and whether each has reported leaving the venue; read live, not stored. */
 export interface PrismWrapUpSupplierEgressSummary {
   confirmedSuppliers: number;
   leftSite: number;
@@ -532,7 +460,6 @@ export interface PrismEventInsight {
   updatedAt: string;
 }
 
-/** What PMCM finance should act on, across every event. */
 export type PrismFinanceDeskItemKind =
   | "client_overdue"
   | "verify_payment"
@@ -553,19 +480,13 @@ export interface PrismFinanceDeskItem {
   title: string;
   detail: string;
   amount: number;
-  /** ISO date that makes it urgent: a due date, or the day the money arrived. */
   date: string | null;
-  /** Where PMCM acts on it. */
   href: string;
-  /** When this work reached PMCM (money arrived, dispute raised, payment fell due), to mark what is new since a visit. */
   arrivedAt: string | null;
-  /** The receipt to verify or apply, for actions taken straight from the desk. */
   receiptId?: string;
-  /** The client payment that is overdue, for a reminder straight from the desk. */
   milestoneId?: string;
 }
 
-/** One event's money as finance sees it: the statement, its payments and what is still out. */
 export interface PrismFinanceDeskEvent {
   eventId: string;
   eventName: string;
@@ -575,14 +496,12 @@ export interface PrismFinanceDeskEvent {
   statementSent: boolean;
   billed: number;
   paid: number;
-  /** Part of `paid` from money not yet verified. */
   checking: number;
   balance: number;
   overdue: number;
   milestones: PrismStatementMilestone[];
 }
 
-/** A payment PMCM owes a supplier. */
 export interface PrismFinanceDeskPayout {
   id: string;
   eventId: string;
@@ -595,7 +514,6 @@ export interface PrismFinanceDeskPayout {
   status: string;
 }
 
-/** Finance across every active event: what needs PMCM, each event's money, and what PMCM owes suppliers. */
 export interface PrismFinanceDesk {
   generatedAt: string;
   totals: {
@@ -614,23 +532,19 @@ export interface PrismFinanceDesk {
   payouts: PrismFinanceDeskPayout[];
 }
 
-/** PMCM's one set of payment details, as PMCM edits it. `revision` is 0 until something is saved. */
 export interface PrismPaymentDetails {
   revision: number;
   methods: PaymentMethod[];
   updatedBy: string | null;
-  /** ISO timestamp of the last save. */
   updatedAt: string | null;
 }
 
-/** An uploaded payment QR image. The same bytes always give the same id. */
 export interface PrismPaymentQrImage {
   id: string;
   contentType: string;
   byteSize: number;
 }
 
-/** What happened to one scheduled payment, from when it was set to when it was paid. */
 export type PrismPaymentHistoryKind =
   | "scheduled"
   | "reminded"
@@ -647,34 +561,26 @@ export type PrismPaymentHistoryKind =
 export interface PrismPaymentHistoryEntry {
   id: string;
   kind: PrismPaymentHistoryKind;
-  /** ISO timestamp. */
   at: string;
   title: string;
   detail: string;
-  /** Who did it, when known. */
   by: string | null;
   amount: number | null;
-  /** The receipt the entry is about, to open it on the receipts desk. */
   receiptId?: string;
 }
 
-/** One payment's whole story for PMCM, oldest first. */
 export interface PrismPaymentHistory {
   milestoneId: string;
   label: string;
   amount: number;
   paid: number;
   remaining: number;
-  /** YYYY-MM-DD. */
   dueDate: string;
   entries: PrismPaymentHistoryEntry[];
 }
 
-/** A reminder PMCM sent the client about one payment. One per payment per day: a second the same day is not sent. */
 export interface PrismPaymentReminder {
   milestoneId: string;
-  /** Philippine calendar date of the reminder. */
   remindedOn: string;
-  /** True when a reminder had already gone out today, so this request sent nothing new. */
   alreadySentToday: boolean;
 }

@@ -1,10 +1,5 @@
 import type { PrismEventHandoff, PrismEventSchedule } from "./operations.js";
 
-/**
- * Read model for the PMCM Handoff Brief (FL-021). Composed server-side from scoped reads.
- * Coordinator scope is a strict subset: no finance, private supplier notes, audit categories,
- * client identity, or guest access codes. Fields are projected, never passed through raw rows.
- */
 export type PrismHandoffBriefScope = "pmcm" | "coordinator";
 
 export interface PrismHandoffBriefKeyDetails {
@@ -16,7 +11,6 @@ export interface PrismHandoffBriefKeyDetails {
   venue: string | null;
   guestCount: number | null;
   walkInPolicy: string | null;
-  /** Null outside PMCM scope. */
   clientName: string | null;
 }
 
@@ -65,7 +59,6 @@ export interface PrismHandoffBrief {
   keyDetails: PrismHandoffBriefKeyDetails;
   schedule: PrismEventSchedule;
   supplierReadiness: {
-    /** False when the actor's role does not receive supplier readiness; items are then empty. */
     visible: boolean;
     items: PrismHandoffBriefSupplier[];
   };

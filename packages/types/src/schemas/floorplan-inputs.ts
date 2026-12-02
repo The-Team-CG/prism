@@ -13,12 +13,10 @@ export const tableAssignmentIneligibleReasonSchema = z.enum([
   "event-public",
 ]);
 export type TableAssignmentIneligibleReason = z.infer<typeof tableAssignmentIneligibleReasonSchema>;
-/* ── Floorplan preference (client layout notes) ───────────────── */
 
 export const createFloorPlanDraftSchema = z.object({
   name: z.string(),
   sourceType: z.enum(["blank", "template", "client_preference"]),
-  /** PMCM venue library preset to copy server-side; when set, the venue's scene is copied and no layout is sent. */
   venueTemplateId: optionalTrimmedStringSchema,
   venue: optionalTrimmedStringSchema,
   width: z.number().int().positive().optional(),
@@ -37,7 +35,6 @@ export const createFloorPlanPreferenceSchema = z.object({
   constraints: z.array(z.string()),
   notes: optionalTrimmedStringSchema,
   venue: optionalTrimmedStringSchema,
-  /** The client's layout as a Pascal scene; omitted until the client has saved one. */
   scene: floorplanSceneDocumentSchema.optional(),
 });
 export type CreateFloorPlanPreferenceInput = z.infer<typeof createFloorPlanPreferenceSchema>;
@@ -64,7 +61,6 @@ export const prismFloorPlanSnapshotSchema = z.object({
   sceneFormat: z.string(),
 });
 
-/* ── Floorplan snapshot query (type plus optional actor hints; unknown keys are rejected) ── */
 
 export const floorPlanSnapshotQuerySchema = z.object({
   type: z.enum(["submitted", "approved"]).optional(),

@@ -26,7 +26,6 @@ export const PRISM_EVENT_GAME_BRAND_THEMES: Record<
   forest: { primaryColor: "#14532D", secondaryColor: "#166534" },
 };
 
-/** PMCM-owned game definition returned by event-scoped organizer routes. */
 export interface PrismEventGameDefinition {
   id: string;
   eventId: string;
@@ -42,11 +41,9 @@ export interface PrismEventGameDefinition {
   availableFrom: string | null;
   availableUntil: string | null;
   configVersionId?: string;
-  /** True once any host or independent session for this definition has begun. */
   hasStartedSession?: boolean;
 }
 
-/** Host-created session record; the immutable config snapshot stays host-only. */
 export interface PrismGameHostSession {
   id: string;
   eventId: string;
@@ -81,7 +78,6 @@ export interface PrismGameHostPinIssueResult extends PrismGameHostCommandResultB
   resourceType: "session";
   action: "enable_joins";
   outcome: "joins_enabled";
-  /** Six-digit PIN disclosed once to the authorized host. */
   pin: string;
   expiresAt: string;
 }
@@ -108,7 +104,6 @@ export interface PrismEventGameLobbyBranding {
   logoUrl: string | null;
 }
 
-/** Host-only branding state. Public lobby responses omit the stored object ID. */
 export interface PrismEventGameHostLobbyBranding extends PrismEventGameLobbyBranding {
   logoObjectId: string | null;
 }
@@ -132,7 +127,6 @@ export interface PrismEventGameHostLobby {
   branding: PrismEventGameHostLobbyBranding;
 }
 
-/** Public event lobby data; never includes unpublished games or host settings. */
 export interface PrismEventGameLobby {
   eventId: string;
   eventSlug: string;
@@ -141,17 +135,14 @@ export interface PrismEventGameLobby {
   games: PrismEventGameSummary[];
 }
 
-/** Minimal result for an anonymous Independent (Singleplayer) start. */
 export interface PrismIndependentGameSessionStart {
   eventId: string;
   sessionId: string;
   game: Pick<PrismEventGameSummary, "title" | "kind">;
   status: "live";
-  /** The caller supplied this event-scoped credential; the server stores only its digest. */
   participantCredential: string;
 }
 
-/** Minimal Active (Multiplayer) PIN join result; no host configuration is returned. */
 export type { PrismJoinedMultiplayerGameSession } from "./schemas/event-games-inputs.js";
 
 export type PrismJoinActiveMultiplayerGameInput = PrismJoinActiveMultiplayerGameSessionInput;
@@ -161,13 +152,11 @@ export interface PrismGameLeaderboardEntry {
   label: string;
   score: number;
   teamLabel?: string;
-  /** Host-only reference used to assign an event-scoped award. */
   awardRecipient?:
     | { type: "participant"; participationGrantId: string }
     | { type: "team"; teamId: string };
 }
 
-/** Guest-visible standing; intentionally omits award assignment references. */
 export interface PrismGamePublicLeaderboardEntry {
   rank: number;
   label: string;
@@ -183,58 +172,37 @@ export interface PrismGameHostState {
   scheduledStartAt: string | null;
   startedAt: string | null;
   endedAt: string | null;
-  /** Server game-time snapshot used only to display round countdowns. */
   serverTime?: string;
   participantCount: number;
-  /** Host-only current round context; reveal data is present only while paused or in a results window. */
   currentRound: {
     key: string;
     number: number;
     total: number;
     prompt: string;
     deadlineAt?: string | null;
-    /**
-     * Live Trivia and Presenter Deck: true while the round's question is closed and its answer or
-     * results show for a fixed window before the next round. Absent for games without a results window.
-     */
     resultsOpen?: boolean;
     revealedAnswer?: string;
-    /** The choices guests see for this round, in the same order, so the room screen can mirror their phones. */
     options?: readonly string[];
-    /** Bingo: every number called so far, oldest first. */
     calledNumbers?: readonly number[];
-    /** Guess the Picture: the configured picture and how far it is revealed. */
     picture?: { mediaObjectId: string; stage: number; totalStages: number };
     answerBoard?: readonly { answer: string; alternatives: readonly string[]; points: number }[];
-    /** Live Split the Room text awaiting host approval or hiding; never sent to participants. */
     pendingSubmissions?: readonly { id: string; roundNumber: number; response: string }[];
-    /** Live Family Feud answers awaiting host scoring; never sent to participants. */
     pendingAnswers?: readonly { id: string; roundNumber: number; answer: string }[];
-    /**
-     * Host-approved text for moderated kinds (Split the Room, Word Cloud, Open Q&A,
-     * Presenter Deck); present only while paused (and, for Presenter Deck, while its results
-     * window is open), matching what participants see.
-     */
     approvedResponses?: readonly string[];
-    /** How many guests have answered this round, so the room can see answers coming in. */
     answeredCount?: number;
   } | null;
-  /** One immutable host-selected result for Spin the Wheel. */
   sessionResult?: PrismGameSessionResult | null;
-  /** Spin the Wheel: the eligible outcomes, in wheel order, so the room screen can draw the wheel. */
   wheelOutcomes?: readonly PrismGameWheelOutcome[];
   aggregateResults?: Array<{ label: string; count: number }>;
   leaderboard: PrismGameLeaderboardEntry[];
 }
 
-/** Event-scoped aggregate analytics; contains no participant-level details. */
 export interface PrismEventGameAnalytics {
   eventId: string;
   totals: {
     gamesCreated: number;
     sessionsStarted: number;
     sessionsCompleted: number;
-    /** Counts event-scoped browser credentials, not verified people. */
     distinctEventParticipants: number;
     participantJoins: number;
     roundsAnswered: number;
@@ -254,7 +222,6 @@ export interface PrismEventGameAnalytics {
   }>;
 }
 
-/** Short-lived signed read authorization for one configured game image. */
 export interface PrismEventGameMediaAuthorization {
   downloadUrl: string;
   expiresAt: string;
@@ -265,13 +232,7 @@ export interface PrismGamePublicState {
   game: Pick<PrismEventGameSummary, "title" | "kind">;
   status: PrismGameSessionStatus;
   startedAt: string | null;
-  /** Server game-time snapshot used only to display round countdowns. */
   serverTime?: string;
-  /**
-   * `resultsOpen` is set only for games with a results window (Live Trivia, Presenter Deck): true while the
-   * round shows its answer or results and answers are closed. `revealedAnswer` is the correct answer, sent only
-   * once answers are closed (a results window, or while the host pauses).
-   */
   currentRound: {
     key: string;
     number: number;
@@ -282,25 +243,17 @@ export interface PrismGamePublicState {
   } | null;
   currentPrompt: string | null;
   participant: {
-    /** Anonymous, stable label shared with this session's public leaderboard. */
     participantAlias: string;
     hasSubmitted: boolean;
     hasVoted?: boolean;
     score: number | null;
     result?: PrismGameParticipantResult;
-    /**
-     * This participant's own outcome for the current round. Sent for puzzles as soon as they answer, and for
-     * shared timed rounds only once answers are closed, so it never reveals the answer while others still play.
-     */
     roundOutcome?: PrismGameRoundOutcome;
     gameData?: PrismGameParticipantData;
   };
-  /** Only the server-selected Spin the Wheel outcome; shared with the session. */
   sessionResult?: PrismGameSessionResult;
-  /** Sanitized current standings for competitive Active (Multiplayer) games. */
   leaderboard?: PrismGamePublicLeaderboardEntry[];
   aggregateResults: Array<{ label: string; count: number }>;
-  /** Approved Split the Room text is exposed only while its host has paused the session. */
   approvedResponses?: readonly string[];
 }
 
@@ -329,16 +282,13 @@ export type PrismGameParticipantData =
   | { kind: "presenter-deck"; roundType: "scale"; scaleMax: number }
   | { kind: "presenter-deck"; roundType: "word-cloud"; maxResponseLength: number };
 
-/** One participant's checked answer for a round: whether it was right, the points it earned and what they sent. */
 export interface PrismGameRoundOutcome {
   isCorrect: boolean;
   points: number;
   answer?: string;
-  /** Consecutive rounds answered correctly, ending with this one; sent only for multi-round games. */
   streak?: number;
 }
 
-/** A Spin the Wheel segment as guests and the room see it; weights and eligibility stay with the host. */
 export interface PrismGameWheelOutcome {
   id: string;
   label: string;
@@ -348,7 +298,6 @@ export interface PrismGameWheelOutcome {
 export type PrismGameParticipantResult =
   | { kind: "singleplayer-choice"; option: string };
 
-/** Shared outcome selected by the host and persisted once on a Spin the Wheel session. */
 export interface PrismGameSessionResult {
   kind: "spin-wheel";
   outcomeId: string;
@@ -366,7 +315,6 @@ export type PrismGameResponseValue =
 export interface PrismGameSessionResponse {
   id: string;
   roundNumber: number;
-  /** Server-generated anonymous alias; never a consented profile field. */
   participantAlias: string;
   response: PrismGameResponseValue;
   moderationStatus: "pending" | "visible" | "hidden";
@@ -374,7 +322,6 @@ export interface PrismGameSessionResponse {
   submittedAt: string;
 }
 
-/** PMCM-only historical response page, returned after event closure/archive. */
 export interface PrismGameSessionResponsePage extends PrismCursorPage<PrismGameSessionResponse> {
   sessionId: string;
 }

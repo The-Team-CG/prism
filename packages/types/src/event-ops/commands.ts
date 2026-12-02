@@ -47,14 +47,12 @@ export interface PrismProposalVersion {
   summary: string;
   costEstimateId: string;
   totalAmount: number;
-  /** FR-62: Option B total when the proposal offers two packages. */
   alternativeTotalAmount?: number | null;
   status: "draft" | "issued" | "superseded";
   revisionNote: string;
   issuedAt?: string | null;
 }
 
-/** What the client sees of an issued proposal: no cost estimate lines or internal estimate ids. */
 export interface PrismIssuedProposalSummary {
   id: string;
   eventId: string;
@@ -62,15 +60,11 @@ export interface PrismIssuedProposalSummary {
   title: string;
   summary: string;
   totalAmount: number;
-  /** FR-62: Option B total when the proposal offers two packages. */
   alternativeTotalAmount: number | null;
   revisionNote: string;
   issuedAt: string;
-  /** The client's decision on the current event proposal: approved means a new version can no longer be issued. */
   clientStatus: "pending" | "approved" | "revision_requested";
-  /** Who can approve or send it back; only that person sees the decision buttons. */
   decider: PrismProposalDecider;
-  /** UAT 4.7: what each package includes, by category, with subtotals. Option A first, then Option B when offered. */
   packages: PrismProposalPackage[];
 }
 
@@ -79,7 +73,6 @@ export interface PrismEventProposalResponse {
   proposal: PrismIssuedProposalSummary | null;
 }
 
-/** FR-19: estimate lines PMCM can pull into the cost estimate builder. Whole pesos. */
 export interface PrismEstimateLineSource {
   category: string;
   description: string;
@@ -87,7 +80,6 @@ export interface PrismEstimateLineSource {
   unitAmount: number;
 }
 
-/** FR-19: a returning client's earlier estimate, for reference only; never shown to the client. */
 export interface PrismPreviousCostEstimate {
   eventId: string;
   eventName: string;
@@ -96,7 +88,6 @@ export interface PrismPreviousCostEstimate {
   lines: PrismEstimateLineSource[];
 }
 
-/** pending: issued, commercial effect not yet applied. effective: applied at countersignature. withdrawn: closed by PMCM, never applied. */
 export type PrismAddendumStatus = "pending" | "effective" | "withdrawn";
 
 export interface PrismAddendum {
@@ -114,11 +105,8 @@ export interface PrismAddendum {
   issuedAt: string;
   effectiveAt: string | null;
   withdrawnAt: string | null;
-  /** Client-visible reason PMCM gave when withdrawing; null unless withdrawn. */
   withdrawalReason: string | null;
-  /** PMCM-only commercial effect. Null for clients, and for effective addenda issued before plans were stored. */
   plannedImpacts: AddendumPlannedImpacts | null;
-  /** In-app conforme for this addendum version; null until PMCM requests signing. */
   conforme: PrismAddendumConformeExecution | null;
 }
 
@@ -133,15 +121,9 @@ export interface PrismEventFreezeException {
   decisionNote?: string | null;
   requestedAt: string;
   decidedAt?: string | null;
-  // Set once an approved exception has been used by a decision or addendum; approvals are single-use.
   consumedAt?: string | null;
 }
 
-/**
- * Client-safe view of a change request. Internal reasons, decision notes, impact flags, freeze exception ids,
- * and actor names are deliberately absent; clients see the requested change, where it stands, and the
- * client-visible response PMCM wrote for it.
- */
 export interface PrismClientChangeRequest {
   id: string;
   source: "freeze_exception" | "scope_change";
@@ -150,7 +132,6 @@ export interface PrismClientChangeRequest {
   status: "under_review" | "approved" | "not_approved" | "withdrawn";
   clientResponse: string | null;
   updatedAt: string;
-  /** The client may still withdraw it: a scope change PMCM has not yet started reviewing. "under_review" covers both. */
   withdrawable: boolean;
 }
 

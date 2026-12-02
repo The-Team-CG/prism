@@ -86,7 +86,6 @@ describe("planning dates", () => {
   });
 
   it("reads the event day the way PMCM does, in Philippine time", () => {
-    // Stored as the day at UTC midnight, and as a late-evening instant that is already the next day in Manila.
     expect(planningEventDateKey("2026-12-20T00:00:00.000Z")).toBe("2026-12-20");
     expect(planningEventDateKey("2026-12-19T18:00:00.000Z")).toBe("2026-12-20");
   });

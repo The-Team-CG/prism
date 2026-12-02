@@ -167,7 +167,6 @@ const genericGameActionSchema = z.object({
 const activeMultiplayerRoundKeySchema = z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9:_-]+$/);
 const bingoMarkedNumbersSchema = z.array(z.number().int().min(1).max(75)).min(1).max(25)
   .refine((numbers) => new Set(numbers).size === numbers.length, "Marked numbers must be unique");
-/** Strict player-action variants for the implemented Active (Multiplayer) templates. */
 export const activeMultiplayerGameActionSchema = z.discriminatedUnion("templateId", [
   z.object({
     templateId: z.literal("live-trivia"),
@@ -281,7 +280,6 @@ const independentSingleplayerGameActionSchema = z.discriminatedUnion("templateId
   }).strict(),
 ]);
 
-/** Strict template writes precede the generic action envelope. */
 export const submitEventGameActionSchema = z.union([
   activeMultiplayerGameActionSchema,
   independentSingleplayerGameActionSchema,
@@ -298,7 +296,6 @@ export const moderateEventGameSchema = z.discriminatedUnion("action", [
     action: z.literal("resolve_family_feud_answer"),
     idempotencyKey: uuidV4Schema,
     submissionId: z.string().uuid(),
-    /** Canonical configured board answer selected by the host; null records no award. */
     boardAnswer: z.string().trim().min(1).max(120).nullable(),
   }).strict(),
   z.object({
@@ -571,11 +568,9 @@ const thisOrThatSoloConfigurationSchema = z.object({
     .refine((rounds) => new Set(rounds.map(({ key }) => key)).size === rounds.length, "Round keys must be unique"),
 }).strict();
 
-/** Strict, mode-tagged configs for implemented Active (Multiplayer) and Independent (Singleplayer) templates. */
 const audienceRoundKeySchema = z.string().trim().min(1).max(120).regex(/^[A-Za-z0-9:_-]+$/);
 const uniqueRoundKeys = (rounds: Array<{ key: string }>) => new Set(rounds.map(({ key }) => key)).size === rounds.length;
 
-/** FR-40 Live Poll: the room votes on two to six options; totals show when the host pauses. */
 const livePollConfigurationSchema = z.object({
   kind: z.literal("live-poll"),
   rounds: z.array(z.object({
@@ -587,7 +582,6 @@ const livePollConfigurationSchema = z.object({
   }).strict()).min(1).max(20).refine(uniqueRoundKeys, "Round keys must be unique"),
 }).strict();
 
-/** FR-40 Word Cloud: guests send a short word or phrase; approved answers form the cloud. */
 const wordCloudConfigurationSchema = z.object({
   kind: z.literal("word-cloud"),
   rounds: z.array(z.object({
@@ -598,7 +592,6 @@ const wordCloudConfigurationSchema = z.object({
   }).strict()).min(1).max(20).refine(uniqueRoundKeys, "Round keys must be unique"),
 }).strict();
 
-/** FR-40 Open Q and A: guests send questions; PMCM approves which ones the room sees. */
 const openQaConfigurationSchema = z.object({
   kind: z.literal("open-qa"),
   rounds: z.array(z.object({
@@ -614,7 +607,6 @@ const presenterDeckRoundShape = {
   durationSeconds: z.number().int().min(5).max(600),
 };
 
-/** Presenter Deck: a timed deck mixing choice, rating-scale and word-cloud prompts; results show when the host pauses. */
 const presenterDeckRoundSchema = z.discriminatedUnion("type", [
   z.object({
     ...presenterDeckRoundShape,
@@ -659,7 +651,6 @@ export const eventGameTemplateConfigurationSchema = z.discriminatedUnion("kind",
 ]);
 export type PrismEventGameTemplateConfiguration = z.infer<typeof eventGameTemplateConfigurationSchema>;
 
-/** Draft metadata and an optional, strictly typed template configuration. */
 export const createEventGameSchema = z.object({
   kind: prismEventGameKindSchema,
   ...eventGameMetadataShape,
@@ -673,7 +664,6 @@ export const createEventGameSchema = z.object({
 });
 export type PrismCreateEventGameInput = z.infer<typeof createEventGameSchema>;
 
-/** A template kind cannot be changed after the draft is created. */
 export const updateEventGameSchema = z.object({
   title: eventGameMetadataShape.title.optional(),
   description: eventGameMetadataShape.description,
@@ -716,13 +706,11 @@ export const gameHostCommandSchema = z.object({
 "A current round key is required only for the next-round command");
 export type PrismGameHostCommandInput = z.infer<typeof gameHostCommandSchema>;
 
-/** Body accepted only by the host-led Active (Multiplayer) PIN join route. */
 export const joinActiveMultiplayerGameSessionSchema = z.object({
   expectedEventId: z.string().trim().min(1).max(120).optional(),
   idempotencyKey: z.string().uuid().refine((value) =>
     value[14] === "4" && ["8", "9", "a", "b"].includes(value[19]?.toLowerCase() ?? ""),
   "Join idempotency keys must be UUIDv4 values"),
-  // Keep malformed codes inside the same generic guest-safe failure path.
   pin: z.string().max(64),
 }).strict();
 export type PrismJoinActiveMultiplayerGameSessionInput = z.infer<typeof joinActiveMultiplayerGameSessionSchema>;
@@ -735,17 +723,14 @@ export const joinedMultiplayerGameSessionSchema = z.object({
     title: z.string().trim().min(1).max(120),
     kind: prismEventGameKindSchema,
   }).strict(),
-  /** A guest may join while the host has paused the game; they wait on the paused screen until it resumes. */
   status: z.enum(["lobby", "live", "paused"]),
   participantCredential: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 }).strict();
 
-/** Independent (Singleplayer) games start from the event lobby and never accept a PIN. */
 export const startIndependentSingleplayerGameSessionSchema = z.object({
   idempotencyKey: z.string().uuid().refine((value) =>
     value[14] === "4" && ["8", "9", "a", "b"].includes(value[19]?.toLowerCase() ?? ""),
   "Start idempotency keys must be UUIDv4 values"),
-  /** Existing server-issued event participant credential; never accepted if unknown or revoked. */
   participantCredential: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
 }).strict();
 export type PrismStartIndependentSingleplayerGameInput = z.infer<typeof startIndependentSingleplayerGameSessionSchema>;

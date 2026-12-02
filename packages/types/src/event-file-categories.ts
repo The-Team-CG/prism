@@ -1,7 +1,3 @@
-/**
- * FR-03 / FR-04: what a PMCM event file is. The category travels in the stored object's logical target
- * (event-deliverable:<eventId>:<category>:<attemptId>) so storage needs no extra column.
- */
 export const EVENT_FILE_CATEGORIES = {
   floor_plan: "Floor plan",
   moodboard: "Moodboard",
@@ -15,7 +11,6 @@ export const EVENT_FILE_CATEGORIES = {
   client_asset: "Client-submitted asset",
   moa: "Memorandum of agreement (MOA)",
   nda: "Non-disclosure agreement (NDA)",
-  /** FR-43: the client's terms of reference and PMCM's submitted bid. */
   bid_tor: "Terms of reference (TOR)",
   bid_proposal: "Bid proposal",
   pre_conforme: "Pre-conforme document",
@@ -27,7 +22,6 @@ export function eventFileLogicalTarget(eventId: string, category: EventFileCateg
   return `event-deliverable:${eventId}:${category}:${attemptId}`;
 }
 
-/** Older uploads carry no category segment and read as "other". */
 export function eventFileCategoryOf(logicalTarget: string): EventFileCategory {
   const segment = logicalTarget.split(":")[2];
   return segment && segment in EVENT_FILE_CATEGORIES ? (segment as EventFileCategory) : "other";

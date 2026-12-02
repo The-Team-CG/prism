@@ -11,12 +11,10 @@ export const addSupplierQuoteSchema = z.object({
   inclusions: z.array(nonEmptyStringSchema).optional(),
   paymentTerms: optionalTrimmedStringSchema,
   notes: optionalTrimmedStringSchema,
-  /** A quote PMCM enters is requested, received or revised; selecting it is its own command with its own checks. */
   status: z.enum(["requested", "received", "revised"]).optional(),
 });
 export type AddSupplierQuoteInput = z.infer<typeof addSupplierQuoteSchema>;
 
-/** UAT PRO-4: how many event files one quote request can carry. */
 export const QUOTE_REQUEST_FILE_LIMIT = 10;
 
 export const requestSupplierQuotesSchema = z.object({
@@ -24,32 +22,25 @@ export const requestSupplierQuotesSchema = z.object({
   supplierIds: z.array(nonEmptyStringSchema).optional(),
   confidentialBid: z.boolean().optional(),
   deadline: optionalTrimmedStringSchema,
-  /** FR-16: needed to ask a Tier 2 supplier while a free Tier 1 supplier can serve the event. */
   tierOverrideReason: z.string().trim().min(1).max(500).optional(),
-  /** UAT PRO-4: files from the event's library every supplier in the round can download from their quote link. */
   fileObjectIds: z.array(nonEmptyStringSchema).max(QUOTE_REQUEST_FILE_LIMIT).optional(),
-  /** What PMCM wants the suppliers to know about the request. Optional; suppliers see nothing when it is empty. */
   note: z.string().trim().max(2000).optional(),
 });
 export type RequestSupplierQuotesInput = z.infer<typeof requestSupplierQuotesSchema>;
 
-/** FR-63: PMCM accepts the risk of a category with no available Tier 1 or Tier 2 supplier. */
 export const acknowledgeSupplierGapSchema = z.object({ reason: nonEmptyStringSchema.max(500) });
 export type AcknowledgeSupplierGapInput = z.infer<typeof acknowledgeSupplierGapSchema>;
 
-/** PMCM's own sizing of how big an event a supplier can serve, relative to their category (catalog FR-14, FR-35). */
 export const SUPPLIER_CAPACITY_RATINGS = ["small", "medium", "large"] as const;
 export const supplierCapacityRatingSchema = z.enum(SUPPLIER_CAPACITY_RATINGS);
 export type SupplierCapacityRating = z.infer<typeof supplierCapacityRatingSchema>;
 
-/** FR-16: the scale an event needs, from its briefing guest count (up to 100 small, up to 300 medium, above that large). */
 export function eventSupplierScale(guestCount: number | null | undefined): SupplierCapacityRating | null {
   if (!guestCount || guestCount < 1) return null;
   if (guestCount <= 100) return "small";
   return guestCount <= 300 ? "medium" : "large";
 }
 
-/** A supplier rated at or above the event scale can serve it; an unrated supplier is not ruled out. */
 export function supplierServesScale(rating: string | null | undefined, scale: SupplierCapacityRating | null): boolean {
   if (!scale || !rating) return true;
   return SUPPLIER_CAPACITY_RATINGS.indexOf(rating as SupplierCapacityRating) >= SUPPLIER_CAPACITY_RATINGS.indexOf(scale);
@@ -65,7 +56,6 @@ export const createSupplierSchema = z.object({
   bniMember: z.boolean().optional(),
   serviceInclusions: optionalTrimmedStringSchema,
   performanceNotes: optionalTrimmedStringSchema,
-  /** Null clears the rating back to unrated. */
   capacityRating: supplierCapacityRatingSchema.nullable().optional(),
 });
 export type CreateSupplierInput = z.infer<typeof createSupplierSchema>;
@@ -97,9 +87,7 @@ export const createBillingSourceSchema = z.object({
   paymentSchedule: z.array(z.object({ label: nonEmptyStringSchema, percentage: z.number(), dueDate: optionalTrimmedStringSchema })).optional(),
   paymentTermsPolicy: z.enum(["standard", "repeat_client_override"]).optional(),
   paymentTermsOverrideReason: optionalTrimmedStringSchema,
-  /** PMCM reason for citing a superseded proposal version as evidence. */
   evidenceOverrideReason: optionalTrimmedStringSchema,
-  /** PMCM reason for a source total that differs from the cited proposal total; a different PMCM admin must approve it. */
   totalOverrideReason: optionalTrimmedStringSchema,
   idempotencyKey: optionalTrimmedStringSchema,
 }).superRefine((value, ctx) => {
@@ -176,10 +164,6 @@ export const resolveBillingDisputeSchema = z.object({
 });
 export type ResolveBillingDisputeInput = z.infer<typeof resolveBillingDisputeSchema>;
 
-/**
- * UAT CON-4: an extra charge after the event, linked to the urgent issue behind it when there is one. It goes on the
- * next post-event addendum; the client's signature on that addendum bills it.
- */
 export const createAdditionalBillingSchema = z.object({
   urgentIssueId: optionalTrimmedStringSchema,
   description: nonEmptyStringSchema,
@@ -226,10 +210,6 @@ export const riskRatingSchema = z.enum(RISK_RATINGS);
 export type RiskRating = z.infer<typeof riskRatingSchema>;
 export type RiskSeverity = "low" | "medium" | "high" | "critical";
 
-/**
- * Severity from a likelihood and impact rating (low 1, medium 2, high 3, multiplied): 1-2 low, 3-4 medium, 6 high,
- * 9 critical. A recorded severity always wins over this; it only fills in when none was given.
- */
 export function riskSeverityFromRatings(likelihood: RiskRating, impact: RiskRating): RiskSeverity {
   const weight = (rating: RiskRating) => RISK_RATINGS.indexOf(rating) + 1;
   const score = weight(likelihood) * weight(impact);

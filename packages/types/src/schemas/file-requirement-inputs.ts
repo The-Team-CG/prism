@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-/**
- * The kinds of event a client picks on the inquiry form, besides "Other" with their own words. File checklists are
- * kept per kind, and an event picks its checklist by its kind.
- */
 export const INQUIRY_EVENT_TYPES = [
   "Corporate event",
   "Conference",
@@ -14,7 +10,6 @@ export const INQUIRY_EVENT_TYPES = [
   "Other",
 ] as const;
 
-/** Roles that can own or see an event file requirement. Guests never take part in the matrix. */
 export const FILE_REQUIREMENT_ROLES = ["pmcm-admin", "client", "supplier", "coordinator"] as const;
 export const fileRequirementRoleSchema = z.enum(FILE_REQUIREMENT_ROLES);
 export type FileRequirementRole = z.infer<typeof fileRequirementRoleSchema>;
@@ -30,7 +25,6 @@ export const FILE_REQUIREMENT_SOURCE_WORKFLOWS = [
 ] as const;
 export const fileRequirementSourceWorkflowSchema = z.enum(FILE_REQUIREMENT_SOURCE_WORKFLOWS);
 
-/** Keys the API derives from workflow records; PMCM may override them but cannot create them. */
 export const DERIVED_FILE_REQUIREMENT_KEYS = [
   "signed_conforme",
   "post_event_documents",
@@ -55,9 +49,7 @@ const visibleToRolesSchema = z
   .refine((roles) => roles.includes("pmcm-admin"), "PMCM must always see file requirements");
 
 const dueAtSchema = z.iso.datetime({ offset: true }).nullable();
-/** Due this many days before the event, so the due date moves when the event does. */
 export const fileRequirementDueOffsetSchema = z.number().int().min(0).max(3650);
-/** What the sender should send, shown to them in their portal. */
 export const fileRequirementInstructionsSchema = z.string().trim().max(1000);
 const targetSupplierIdsSchema = z.array(z.string().trim().min(1).max(200)).max(200)
   .refine((ids) => new Set(ids).size === ids.length, "Supplier targets must be unique");
@@ -87,10 +79,6 @@ export const createFileRequirementSchema = z
   });
 export type CreateFileRequirementInput = z.infer<typeof createFileRequirementSchema>;
 
-/**
- * PMCM override of a derived or custom requirement. `label` applies to custom
- * requirements only; `expectedRevision` rejects stale edits.
- */
 export const updateFileRequirementSchema = z
   .object({
     label: z.string().trim().min(1).max(120).optional(),

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { nonEmptyStringSchema, optionalTrimmedStringSchema } from "./common.js";
 import { canonicalCoordinatorRole, coordinatorRoleSchema } from "./coordinator-roles.js";
 
-/* Coordinator staffing writes. */
 export const createCoordinatorAssignmentSchema = z.object({
   coordinatorId: optionalTrimmedStringSchema,
   coordinatorName: optionalTrimmedStringSchema,
@@ -29,10 +28,6 @@ export const withdrawCoordinatorAssignmentSchema = z.object({
 });
 export type WithdrawCoordinatorAssignmentInput = z.infer<typeof withdrawCoordinatorAssignmentSchema>;
 
-/**
- * PMCM moves an assignment to another catalog role. The coordinator must be tagged for it; this is also how an
- * assignment saved with a role from before the catalog gets one the live-ops task rules accept.
- */
 export const changeCoordinatorAssignmentRoleSchema = z.object({
   role: coordinatorRoleSchema,
   reason: optionalTrimmedStringSchema,
@@ -83,7 +78,6 @@ export const coordinatorSuggestionsQuerySchema = z.object({
 });
 export type CoordinatorSuggestionsQueryInput = z.infer<typeof coordinatorSuggestionsQuerySchema>;
 
-/** FR-AI-04 PARE coordinator mode: PMCM approves one recommended replacement, or rejects the package. Nothing happens before that. */
 export const decideCoordinatorReplacementSchema = z.object({
   action: z.enum(["approve", "reject"]),
   coordinatorId: optionalTrimmedStringSchema,

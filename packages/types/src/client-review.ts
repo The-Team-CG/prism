@@ -24,7 +24,6 @@ export interface PrismClientReviewDecision {
   itemVersion: number;
   action: PrismClientReviewAction;
   comment: string;
-  /** FR-09: present on a styling revision request. */
   budgetExpectation?: "raise_budget" | "lower_cost_option" | "keep_budget";
   decidedAt: string;
 }
@@ -54,7 +53,6 @@ export interface PrismClientFloorPlanAnnotation {
   comment: string;
   anchorX?: number;
   anchorY?: number;
-  /** Notes from contacts other than the primary client contact: visible, but never approve, request changes or count as the client response. */
   nonBinding: boolean;
   createdAt: string;
 }
@@ -83,7 +81,6 @@ export interface PrismClientCloseoutDeliverable {
   status: string;
   required: boolean;
   acknowledgedAt: string | null;
-  /** An acknowledgement exists, including one recorded separately by PMCM. */
   acknowledgementRecorded?: boolean;
   acknowledgementNote: string;
 }
@@ -101,12 +98,10 @@ export interface PrismClientCloseoutWorkspace {
   response: PrismClientCloseoutResponse | null;
 }
 
-/** FR-09 / FR-30: storage target for a moodboard image attached to one styling option. */
 export function stylingMoodboardTarget(itemId: string, attemptId: string): string {
   return `styling-moodboard:${itemId}:${attemptId}`;
 }
 
-/** The stored moodboard images of one styling option, from an event's stored-object list. */
 export function stylingMoodboardImages<T extends { ownerRecordType: string; ownerRecordId: string; lifecycleState: string }>(objects: readonly T[], itemId: string): T[] {
   return objects.filter((object) => object.ownerRecordType === "client_review_item" && object.ownerRecordId === itemId && object.lifecycleState === "stored");
 }

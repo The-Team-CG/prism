@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** FR-10: PMCM shows the client at least this many venues before the shortlist is published. */
 export const VENUE_SCOUTING_MIN_OPTIONS = 3;
 
 const calendarDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD dates");
@@ -33,7 +32,6 @@ export interface PrismVenueScoutingOption {
   availableDates: string[];
   notes: string;
   status: PrismVenueScoutingOptionStatus;
-  /** Set on the one option the client prefers. */
   clientPreferredAt: string | null;
   clientPreferenceNote: string;
   createdAt: string;

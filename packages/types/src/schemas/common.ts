@@ -3,12 +3,10 @@ import { PRISM_PRIVACY_NOTICE_VERSION } from "../privacy.js";
 
 export const PRIVACY_NOTICE_CHANGED_MESSAGE = "The privacy notice has changed. Review it and try again.";
 
-/** The notice version a person agreed to. Only the current version is accepted. */
 export const privacyNoticeVersionSchema = z
   .string()
   .refine((value) => value === PRISM_PRIVACY_NOTICE_VERSION, PRIVACY_NOTICE_CHANGED_MESSAGE);
 
-/** Shared privacy consent fields used on public / guest write surfaces. */
 export const privacyConsentSchema = z.object({
   privacyConsentAccepted: z.literal(true),
   privacyNoticeVersion: privacyNoticeVersionSchema,
@@ -25,13 +23,10 @@ export const isoDateStringSchema = z
     "Expected ISO date (YYYY-MM-DD) or datetime",
   );
 
-/** Non-empty trimmed string. */
 export const nonEmptyStringSchema = z.string().trim().min(1);
 
-/** Optional trimmed string. */
 export const optionalTrimmedStringSchema = z.string().trim().optional();
 
-/** Generic uploaded file metadata. */
 export const uploadMetadataSchema = z.object({
   fileName: nonEmptyStringSchema,
   mimeType: z.string().trim().optional(),
