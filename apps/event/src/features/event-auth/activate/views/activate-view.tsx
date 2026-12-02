@@ -19,66 +19,93 @@ const TITLES: Record<ActivateView, string> = {
   done: "You're all set",
 };
 
+type ActivateVm = ReturnType<typeof useEventActivateViewModel>;
+
+/** A missing or expired link: say so, who to ask, and back to sign in. */
+function InvalidLink({ linkMissing }: { linkMissing: boolean }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <p role="alert" className="text-sm text-foreground">
+        {linkMissing ? ACTIVATION_MISSING_COPY : ACTIVATION_INVALID_COPY}
+      </p>
+      <div className="text-sm text-muted-foreground">
+        <PrismAccountHelp contact={pmcmSupportContactFromEnvironment()} topic="an expired invitation link" fallback={null} />
+      </div>
+      <a href={portalHref("/sign-in")} className="text-center text-sm text-primary transition-colors hover:text-primary/80">
+        Back to sign in
+      </a>
+    </div>
+  );
+}
+
+function SetPasswordForm({ vm }: { vm: ActivateVm }) {
+  return (
+    <form className="flex flex-col gap-5" onSubmit={(event: FormEvent<HTMLFormElement>) => void vm.activate(event)}>
+      <NewPasswordFields
+        password={vm.password}
+        confirmPassword={vm.confirmPassword}
+        showPassword={vm.showPassword}
+        checks={vm.checks}
+        onPasswordChange={vm.setPassword}
+        onConfirmPasswordChange={vm.setConfirmPassword}
+        onShowPasswordChange={vm.setShowPassword}
+      />
+
+      {vm.error ? (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{vm.error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <Button type="submit" disabled={vm.busy || !vm.canSubmit} className={prismAuthSubmitClassName("event")}>
+        {vm.busy ? "Processing..." : "Set password"}
+      </Button>
+
+      <a href={portalHref("/sign-in")} className="text-center text-sm text-primary transition-colors hover:text-primary/80">
+        Back to sign in
+      </a>
+    </form>
+  );
+}
+
+function ActivateBody({ vm }: { vm: ActivateVm }) {
+  switch (vm.view) {
+    case "loading":
+      return null;
+    case "done":
+      return (
+        <Button asChild className={prismAuthSubmitClassName("event")}>
+          <a href={portalHref("/sign-in")}>Sign in</a>
+        </Button>
+      );
+    case "invalid":
+      return <InvalidLink linkMissing={vm.linkMissing} />;
+    default:
+      return <SetPasswordForm vm={vm} />;
+  }
+}
+
+function activationSteps(view: ActivateVm["view"]) {
+  return view === "set" || view === "done" ? activationProgress(view) : undefined;
+}
+
+function activationTitle(vm: ActivateVm): string {
+  return vm.view === "invalid" && vm.linkMissing ? "Open the link from your email" : TITLES[vm.view];
+}
+
 export function EventActivateView() {
   const vm = useEventActivateViewModel();
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    void vm.activate(event);
-  }
-
   return (
     <PrismAuthShell
       portal="event"
       portalName="Event command"
       statement={EVENT_PORTAL_STATEMENT}
       homeHref={portalHref("/")}
-      steps={vm.view === "set" || vm.view === "done" ? activationProgress(vm.view) : undefined}
-      title={vm.view === "invalid" && vm.linkMissing ? "Open the link from your email" : TITLES[vm.view]}
+      steps={activationSteps(vm.view)}
+      title={activationTitle(vm)}
       description={vm.view === "set" ? "Choose a password for your event portal account." : undefined}
     >
-      {vm.view === "loading" ? null : vm.view === "done" ? (
-        <Button asChild className={prismAuthSubmitClassName("event")}>
-          <a href={portalHref("/sign-in")}>Sign in</a>
-        </Button>
-      ) : vm.view === "invalid" ? (
-        <div className="flex flex-col gap-5">
-          <p role="alert" className="text-sm text-foreground">
-            {vm.linkMissing ? ACTIVATION_MISSING_COPY : ACTIVATION_INVALID_COPY}
-          </p>
-          <div className="text-sm text-muted-foreground">
-            <PrismAccountHelp contact={pmcmSupportContactFromEnvironment()} topic="an expired invitation link" fallback={null} />
-          </div>
-          <a href={portalHref("/sign-in")} className="text-center text-sm text-primary transition-colors hover:text-primary/80">
-            Back to sign in
-          </a>
-        </div>
-      ) : (
-        <form className="flex flex-col gap-5" onSubmit={onSubmit}>
-          <NewPasswordFields
-            password={vm.password}
-            confirmPassword={vm.confirmPassword}
-            showPassword={vm.showPassword}
-            checks={vm.checks}
-            onPasswordChange={vm.setPassword}
-            onConfirmPasswordChange={vm.setConfirmPassword}
-            onShowPasswordChange={vm.setShowPassword}
-          />
-
-          {vm.error ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription>{vm.error}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <Button type="submit" disabled={vm.busy || !vm.canSubmit} className={prismAuthSubmitClassName("event")}>
-            {vm.busy ? "Processing..." : "Set password"}
-          </Button>
-
-          <a href={portalHref("/sign-in")} className="text-center text-sm text-primary transition-colors hover:text-primary/80">
-            Back to sign in
-          </a>
-        </form>
-      )}
+      <ActivateBody vm={vm} />
     </PrismAuthShell>
   );
 }

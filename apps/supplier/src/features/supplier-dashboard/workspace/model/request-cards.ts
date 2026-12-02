@@ -53,6 +53,22 @@ function closedTitle(request: PrismSupplierQuoteRequest, quote: PrismSupplierQuo
   return "Request closed";
 }
 
+/** A request PMCM asked to revise is the supplier's turn again, like one not quoted yet. */
+function requestStage(closed: boolean, asked: boolean, quote: PrismSupplierQuote | undefined): RequestStage {
+  if (closed) return "closed";
+  return asked || !quote ? "to-quote" : "sent";
+}
+
+/** The card counts down to what the supplier has to meet: PMCM's revision due date, or the quote deadline while it is open. */
+function countdownTo(request: PrismSupplierQuoteRequest, quote: PrismSupplierQuote | undefined, asked: boolean, window: ReturnType<typeof quoteWindow>) {
+  if (asked) return request.revisionDueAt;
+  return quote && window === "closed" ? null : request.dueDate;
+}
+
+function cardEventName(request: PrismSupplierQuoteRequest, readiness: PrismSupplierReadinessItem | undefined): string {
+  return readiness?.eventName || (request.confidentialBid ? "Confidential event" : "Event details pending");
+}
+
 /** Everything one request card shows, from the request, the supplier's quote and its readiness item. */
 export function requestCardFacts(
   request: PrismSupplierQuoteRequest,
@@ -63,16 +79,14 @@ export function requestCardFacts(
   const closed = isRequestClosed(request, quote);
   const window = quoteWindow(request, quote, now);
   const asked = !closed && window === "asked";
-  // A request PMCM asked to revise is the supplier's turn again, like one not quoted yet.
-  const stage: RequestStage = closed ? "closed" : asked || !quote ? "to-quote" : "sent";
+  const stage = requestStage(closed, asked, quote);
   const canRevise = Boolean(quote) && window !== "closed";
-  // The card counts down to what the supplier has to meet: PMCM's revision due date, or the quote deadline while it is open.
-  const dueDate = asked ? request.revisionDueAt : quote && window === "closed" ? null : request.dueDate;
+  const dueDate = countdownTo(request, quote, asked, window);
   return {
     request,
     quote,
     stage,
-    eventName: readiness?.eventName || (request.confidentialBid ? "Confidential event" : "Event details pending"),
+    eventName: cardEventName(request, readiness),
     eventDate: readiness?.eventDate ?? null,
     eventType: readiness?.eventType ?? null,
     coverObjectId: readiness?.coverObjectId ?? null,

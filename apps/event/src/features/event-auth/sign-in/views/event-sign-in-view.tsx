@@ -140,14 +140,26 @@ function SignInHelp() {
   );
 }
 
+/** Submit waits for a full code, or after setup for the backup codes to be kept. */
+function isSubmitBlocked(vm: SignInVm, codesKept: boolean): boolean {
+  if (vm.phase === "backup-codes") return !codesKept;
+  if (vm.phase === "password") return false;
+  return vm.usingBackupCode ? vm.code.trim().length < 8 : vm.code.length !== 6;
+}
+
+function signInHeading(phase: SignInVm["phase"]) {
+  if (phase === "password") return { title: "Sign in", description: "For the PMCM team and event coordinators." };
+  const copy = twoFactorCopy(phase);
+  return { title: copy.title, description: copy.detail };
+}
+
 export function EventSignInView() {
   const vm = useEventSignInViewModel();
   // Going on after setup waits until the backup codes were downloaded, copied or printed.
   const [codesKept, setCodesKept] = useState(false);
   const passwordPhase = vm.phase === "password";
-  const copy = twoFactorCopy(vm.phase);
-  const codeIncomplete = vm.usingBackupCode ? vm.code.trim().length < 8 : vm.code.length !== 6;
-  const blocked = vm.phase === "backup-codes" ? !codesKept : !passwordPhase && codeIncomplete;
+  const heading = signInHeading(vm.phase);
+  const blocked = isSubmitBlocked(vm, codesKept);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -161,8 +173,8 @@ export function EventSignInView() {
       statement={EVENT_PORTAL_STATEMENT}
       homeHref={portalHref("/")}
       steps={eventSignInProgress(vm.phase)}
-      title={passwordPhase ? "Sign in" : copy.title}
-      description={passwordPhase ? "For the PMCM team and event coordinators." : copy.detail}
+      title={heading.title}
+      description={heading.description}
       footer={passwordPhase || vm.phase === "verify" ? <SignInHelp /> : undefined}
     >
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate={!passwordPhase}>

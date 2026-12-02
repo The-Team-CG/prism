@@ -80,21 +80,128 @@ function RequestFacts({ card }: { card: RequestCardFacts }) {
   );
 }
 
+function NoRequests() {
+  return (
+    <Empty className="rounded-2xl border border-border bg-card p-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><ClipboardList /></EmptyMedia>
+        <EmptyTitle>No quote requests yet.</EmptyTitle>
+        <EmptyDescription>PMCM will send scoped quote requests when events are ready.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+type Groups = ReturnType<typeof orderRequestCards>;
+
+/** Open on the first list with something in it. */
+function initialView(groups: Groups): View {
+  if (groups["to-quote"].length) return "to-quote";
+  return groups.sent.length ? "sent" : "decided";
+}
+
+function RequestTabs({ tabs, view, onPick }: { tabs: Array<{ id: View; label: string; count: number }>; view: View; onPick: (view: View) => void }) {
+  return (
+    <div role="tablist" aria-label="Requests and quotes" className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
+      {tabs.map((tab) => (
+        <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => onPick(tab.id)}
+          className={cn("rounded-md px-3 py-1.5 text-sm font-medium", view === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          {tab.label} <span className="tabular-nums text-muted-foreground">{tab.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Requests to quote, or quotes with PMCM, each opening its brief and form. */
+function OpenRequestList({ rows, view, onOpen }: { rows: RequestCardFacts[]; view: View; onOpen: (requestId: string) => void }) {
+  if (!rows.length) return <p className="px-5 py-6 text-sm text-muted-foreground">{view === "to-quote" ? "Nothing to quote right now. New requests from PMCM appear here." : "No quotes waiting on PMCM."}</p>;
+  return <ul>{rows.map((card) => <RequestRow key={card.request.id} card={card} onOpen={() => onOpen(card.request.id)} />)}</ul>;
+}
+
+/** Quotes PMCM decided on, the first few shown and the rest a tap away. */
+function DecidedList({ decided, onOpen }: { decided: QuoteHistoryRow[]; onOpen: (quoteId: string) => void }) {
+  const [all, setAll] = useState(false);
+  if (!decided.length) return <p className="px-5 py-6 text-sm text-muted-foreground">PMCM hasn&apos;t decided on any of your quotes yet.</p>;
+  return (
+    <>
+      <ul>{(all ? decided : decided.slice(0, DECIDED_SHOWN)).map((row) => <DecidedRow key={row.quote.id} row={row} onOpen={() => onOpen(row.quote.id)} />)}</ul>
+      {decided.length > DECIDED_SHOWN ? (
+        <button type="button" className="w-full border-t border-border px-5 py-3 text-left text-sm font-semibold text-primary hover:bg-muted/50" onClick={() => setAll((value) => !value)}>
+          {all ? "Show fewer" : `Show ${decided.length - DECIDED_SHOWN} more`}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+type QuoteFormProps = {
+  forms: Record<string, QuoteFormState>;
+  busy: string | null;
+  onUpdateForm: (id: string, patch: Partial<QuoteFormState>) => void;
+  onSubmitQuote: (ev: FormEvent<HTMLFormElement>, req: PrismSupplierQuoteRequest) => void;
+};
+
+/** One request opened: what PMCM asked for beside the quote form. */
+function QuoteFormPage({ open, onClose, forms, busy, onUpdateForm, onSubmitQuote }: QuoteFormProps & { open: RequestCardFacts | undefined; onClose: () => void }) {
+  return (
+    <FocusPage icon={ClipboardList}
+      open={Boolean(open)}
+      onClose={onClose}
+      title={open ? `${open.request.category} quote` : "Quote"}
+      context={open?.eventName}
+      editLabel="Your quote"
+      previewLabel="The request"
+      preview={open ? <RequestBrief req={open.request} quote={open.quote} /> : undefined}
+    >
+      {open ? (
+        <>
+          <RequestFacts card={open} />
+          <RequestQuoteCard
+            req={open.request}
+            quote={open.quote}
+            form={forms[open.request.id] ?? initialForm(open.quote)}
+            busy={busy}
+            deadline={open.deadline?.label}
+            onUpdateForm={onUpdateForm}
+            onSubmitQuote={onSubmitQuote}
+          />
+        </>
+      ) : null}
+    </FocusPage>
+  );
+}
+
+/** A decided quote as sent, with what PMCM asked for when the request had a note. */
+function DecidedQuotePanel({ row, onClose }: { row: QuoteHistoryRow | null; onClose: () => void }) {
+  const asked = row?.request?.message;
+  return (
+    <DetailsPanel icon={FileText}
+      open={row !== null}
+      onOpenChange={(next) => { if (!next) onClose(); }}
+      title={row?.eventName ?? "Quote"}
+      description={row ? `${row.quote.category} · sent ${formatPortalDate(row.quote.createdAt)}` : undefined}
+    >
+      {row ? (
+        <>
+          {asked ? <OverlaySection title="What PMCM asked for"><p className="whitespace-pre-wrap text-sm text-foreground">{asked}</p></OverlaySection> : null}
+          <OverlaySection title={asked ? "Your quote" : undefined}><QuoteReadOnly quote={row.quote} /></OverlaySection>
+        </>
+      ) : null}
+    </DetailsPanel>
+  );
+}
+
 /**
  * Requests & quotes in one place: how many quotes PMCM picked, then one list filtered to what needs a quote, what is
  * with PMCM, or what PMCM decided. An open request opens its brief and the quote form; a selected quote opens its booking.
  */
 export function RequestsPage({
-  workspace, quoteByRequest, readinessBoard, forms, busy,
-  onUpdateForm, onSubmitQuote,
-}: {
+  workspace, quoteByRequest, readinessBoard, ...formProps
+}: QuoteFormProps & {
   workspace: SupplierWorkspace;
   quoteByRequest: Map<string, PrismSupplierQuote>;
   readinessBoard: PrismSupplierReadinessBoard | null;
-  forms: Record<string, QuoteFormState>;
-  busy: string | null;
-  onUpdateForm: (id: string, patch: Partial<QuoteFormState>) => void;
-  onSubmitQuote: (ev: FormEvent<HTMLFormElement>, req: PrismSupplierQuoteRequest) => void;
 }) {
   const requests = requestsForQuoting(workspace.quoteRequests, quoteByRequest);
   const target = useSupplierWorkTarget(requests.map((request) => request.id));
@@ -102,93 +209,24 @@ export function RequestsPage({
   const groups = orderRequestCards(cards);
   const history = quoteHistory(workspace.supplierQuotes, workspace.quoteRequests, readinessBoard?.items ?? []);
   const decided = history.rows.filter((row) => row.outcome !== "pending");
-  const [view, setView] = useState<View>(groups["to-quote"].length ? "to-quote" : groups.sent.length ? "sent" : "decided");
-  const [allDecided, setAllDecided] = useState(false);
+  const [view, setView] = useState<View>(() => initialView(groups));
   const [openQuoteId, setOpenQuoteId] = useState<string | null>(null);
 
-  if (!workspace.quoteRequests.length) {
-    return (
-      <Empty className="rounded-2xl border border-border bg-card p-8">
-        <EmptyHeader>
-          <EmptyMedia variant="icon"><ClipboardList /></EmptyMedia>
-          <EmptyTitle>No quote requests yet.</EmptyTitle>
-          <EmptyDescription>PMCM will send scoped quote requests when events are ready.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-  const open = cards.find((card) => card.request.id === target.openId);
-  const openRow = history.rows.find((row) => row.quote.id === openQuoteId) ?? null;
+  if (!workspace.quoteRequests.length) return <NoRequests />;
   const tabs: Array<{ id: View; label: string; count: number }> = [
     { id: "to-quote", label: "To quote", count: groups["to-quote"].length },
     { id: "sent", label: "With PMCM", count: groups.sent.length },
     { id: "decided", label: "Decided", count: decided.length },
   ];
-  const rows = view === "decided" ? null : groups[view];
   return (
     <div className="grid gap-5">
       {history.rows.length ? <QuoteStats history={history} /> : null}
-      <div role="tablist" aria-label="Requests and quotes" className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
-        {tabs.map((tab) => (
-          <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}
-            className={cn("rounded-md px-3 py-1.5 text-sm font-medium", view === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-            {tab.label} <span className="tabular-nums text-muted-foreground">{tab.count}</span>
-          </button>
-        ))}
-      </div>
+      <RequestTabs tabs={tabs} view={view} onPick={setView} />
       <div role="tabpanel" className="overflow-hidden rounded-2xl border border-border bg-card">
-        {rows ? (
-          rows.length ? <ul>{rows.map((card) => <RequestRow key={card.request.id} card={card} onOpen={() => target.open(card.request.id)} />)}</ul>
-            : <p className="px-5 py-6 text-sm text-muted-foreground">{view === "to-quote" ? "Nothing to quote right now. New requests from PMCM appear here." : "No quotes waiting on PMCM."}</p>
-        ) : (
-          <>
-            {decided.length ? <ul>{(allDecided ? decided : decided.slice(0, DECIDED_SHOWN)).map((row) => <DecidedRow key={row.quote.id} row={row} onOpen={() => setOpenQuoteId(row.quote.id)} />)}</ul>
-              : <p className="px-5 py-6 text-sm text-muted-foreground">PMCM hasn&apos;t decided on any of your quotes yet.</p>}
-            {decided.length > DECIDED_SHOWN ? (
-              <button type="button" className="w-full border-t border-border px-5 py-3 text-left text-sm font-semibold text-primary hover:bg-muted/50" onClick={() => setAllDecided((value) => !value)}>
-                {allDecided ? "Show fewer" : `Show ${decided.length - DECIDED_SHOWN} more`}
-              </button>
-            ) : null}
-          </>
-        )}
+        {view === "decided" ? <DecidedList decided={decided} onOpen={setOpenQuoteId} /> : <OpenRequestList rows={groups[view]} view={view} onOpen={target.open} />}
       </div>
-      <FocusPage icon={ClipboardList}
-        open={Boolean(open)}
-        onClose={() => target.open(null)}
-        title={open ? `${open.request.category} quote` : "Quote"}
-        context={open?.eventName}
-        editLabel="Your quote"
-        previewLabel="The request"
-        preview={open ? <RequestBrief req={open.request} quote={open.quote} /> : undefined}
-      >
-        {open ? (
-          <>
-            <RequestFacts card={open} />
-            <RequestQuoteCard
-              req={open.request}
-              quote={open.quote}
-              form={forms[open.request.id] ?? initialForm(open.quote)}
-              busy={busy}
-              deadline={open.deadline?.label}
-              onUpdateForm={onUpdateForm}
-              onSubmitQuote={onSubmitQuote}
-            />
-          </>
-        ) : null}
-      </FocusPage>
-      <DetailsPanel icon={FileText}
-        open={openRow !== null}
-        onOpenChange={(next) => { if (!next) setOpenQuoteId(null); }}
-        title={openRow?.eventName ?? "Quote"}
-        description={openRow ? `${openRow.quote.category} · sent ${formatPortalDate(openRow.quote.createdAt)}` : undefined}
-      >
-        {openRow ? (
-          <>
-            {openRow.request?.message ? <OverlaySection title="What PMCM asked for"><p className="whitespace-pre-wrap text-sm text-foreground">{openRow.request.message}</p></OverlaySection> : null}
-            <OverlaySection title={openRow.request?.message ? "Your quote" : undefined}><QuoteReadOnly quote={openRow.quote} /></OverlaySection>
-          </>
-        ) : null}
-      </DetailsPanel>
+      <QuoteFormPage open={cards.find((card) => card.request.id === target.openId)} onClose={() => target.open(null)} {...formProps} />
+      <DecidedQuotePanel row={history.rows.find((row) => row.quote.id === openQuoteId) ?? null} onClose={() => setOpenQuoteId(null)} />
     </div>
   );
 }

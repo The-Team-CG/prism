@@ -75,19 +75,35 @@ function UnscheduledBookings({ bookings, agreed }: { bookings: SupplierBooking[]
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const ROWS_SHOWN = 6;
 
+type PaymentTotals = ReturnType<typeof supplierPaymentTotals>;
+
+/** "₱50,000 on 30 Nov · Year End Party" for the next payment with a date. */
+function nextPaymentLine(rows: PayoutRow[], next: PaymentTotals["next"]): string | null {
+  if (!next?.dueDate) return null;
+  const booking = rows.find((row) => row.booking.payables.some((payable) => payable.id === next.id))?.booking.eventName;
+  return `${formatPeso(next.remainingBalance)} on ${formatPortalDate(next.dueDate)}${booking ? ` · ${booking}` : ""}`;
+}
+
+function leadHeading(late: boolean, next: boolean): string {
+  if (late) return "Late from PMCM";
+  return next ? "Next from PMCM" : "Nothing due from PMCM";
+}
+
+/** Under the figure: which booking is late and by how long, or the next payment, or that everything has arrived. */
+function LeadDetail({ late, totals, nextLine }: { late: PayoutRow | undefined; totals: PaymentTotals; nextLine: string | null }) {
+  if (late?.next) return <p className="text-sm text-[#ffb3d1]">{late.booking.eventName}{totals.late > late.next.amount ? " and more" : ""} · {days(late.next.daysLate)} late</p>;
+  return <p className="text-sm text-ink-foreground/70">{nextLine ?? "Every scheduled payout has arrived."}</p>;
+}
+
 /** Money PMCM is late on leads, with who to ask; with nothing late, the next payment. */
-function LeadCard({ rows, totals }: { rows: PayoutRow[]; totals: ReturnType<typeof supplierPaymentTotals> }) {
+function LeadCard({ rows, totals }: { rows: PayoutRow[]; totals: PaymentTotals }) {
   const late = rows.find((row) => row.next && row.next.daysLate > 0);
-  const next = totals.next;
-  const nextBooking = next ? rows.find((row) => row.booking.payables.some((payable) => payable.id === next.id))?.booking.eventName : undefined;
-  const nextLine = next?.dueDate ? `${formatPeso(next.remainingBalance)} on ${formatPortalDate(next.dueDate)}${nextBooking ? ` · ${nextBooking}` : ""}` : null;
+  const nextLine = nextPaymentLine(rows, totals.next);
   return (
     <section aria-labelledby="payments-lead" className="grid content-start gap-2 rounded-2xl bg-ink p-5 text-ink-foreground">
-      <h2 id="payments-lead" className="text-sm text-ink-foreground/70">{late ? "Late from PMCM" : next ? "Next from PMCM" : "Nothing due from PMCM"}</h2>
-      <p className="font-heading text-4xl font-bold leading-none tabular-nums">{formatPeso(late ? totals.late : next?.remainingBalance ?? 0)}</p>
-      {late && late.next ? (
-        <p className="text-sm text-[#ffb3d1]">{late.booking.eventName}{totals.late > late.next.amount ? " and more" : ""} · {days(late.next.daysLate)} late</p>
-      ) : nextLine ? <p className="text-sm text-ink-foreground/70">{nextLine}</p> : <p className="text-sm text-ink-foreground/70">Every scheduled payout has arrived.</p>}
+      <h2 id="payments-lead" className="text-sm text-ink-foreground/70">{leadHeading(Boolean(late), Boolean(totals.next))}</h2>
+      <p className="font-heading text-4xl font-bold leading-none tabular-nums">{formatPeso(late ? totals.late : totals.next?.remainingBalance ?? 0)}</p>
+      <LeadDetail late={late} totals={totals} nextLine={nextLine} />
       {late ? (
         <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-ink-foreground/15 pt-3">
           <Button asChild variant="secondary" size="sm"><Link href="/dashboard/messages"><MessageSquareText className="size-4" aria-hidden />Ask PMCM</Link></Button>

@@ -61,10 +61,18 @@ function StageStrip({ summaries, active, onPick }: { summaries: Record<BookingSt
   );
 }
 
+/** The row's one button: a quick step from the list, or open the booking (filled when it is the supplier's turn). */
+function BookingRowAction({ card, href, onQuick }: { card: BookingCardFacts; href: string; onQuick: (card: BookingCardFacts) => void }) {
+  const quick = card.quickAction;
+  if (quick && !card.done) {
+    return <Button type="button" size="sm" onClick={() => onQuick(card)}>{quick.kind === "confirm-assignment" ? "Confirm booking" : "Acknowledge schedule"}</Button>;
+  }
+  return <Button asChild size="sm" variant={card.yourTurn ? "default" : "outline"}><Link href={href} aria-label={`Open ${card.eventName}`}>{card.yourTurn ? "Do it" : "Open"}</Link></Button>;
+}
+
 /** One booking: when, what and where, its next step with steps done, what PMCM has paid, and one button. */
 function BookingRow({ card, onQuick }: { card: BookingCardFacts; onQuick: (card: BookingCardFacts) => void }) {
   const href = supplierBookingPageHref(card.request.id);
-  const quick = card.quickAction;
   const where = card.arrival ? `Arrive ${formatPortalTime(card.arrival.at)} · ${card.arrival.location}` : card.request.category;
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_200px_160px_auto] items-center gap-4 border-b border-border px-5 py-3 last:border-b-0 max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-y-2">
@@ -81,11 +89,7 @@ function BookingRow({ card, onQuick }: { card: BookingCardFacts; onQuick: (card:
         {card.money ? `${formatPeso(card.money.released)} of ${formatPeso(card.money.billed)} paid` : "No payment schedule yet"}
       </p>
       <div className="flex justify-end max-md:order-3">
-        {quick && !card.done ? (
-          <Button type="button" size="sm" onClick={() => onQuick(card)}>{quick.kind === "confirm-assignment" ? "Confirm booking" : "Acknowledge schedule"}</Button>
-        ) : (
-          <Button asChild size="sm" variant={card.yourTurn ? "default" : "outline"}><Link href={href} aria-label={`Open ${card.eventName}`}>{card.yourTurn ? "Do it" : "Open"}</Link></Button>
-        )}
+        <BookingRowAction card={card} href={href} onQuick={onQuick} />
       </div>
     </li>
   );

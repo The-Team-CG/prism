@@ -69,6 +69,36 @@ function CallTime({ card, coordinators }: { card: BookingCardFacts; coordinators
   );
 }
 
+/** Days to go, Today on the day, nothing once it has passed or without a date. */
+function countdownFigure(away: number | null) {
+  if (away === null || away < 0) return undefined;
+  return away === 0 ? { value: "Today", label: "event day" } : { value: days(away), label: "to go" };
+}
+
+function nextPayoutLine(next: BookingCardFacts["nextPayout"]): string {
+  if (!next) return "Paid in full";
+  return `Next ${formatPeso(next.amount)}${next.dueDate ? ` on ${formatPortalDate(next.dueDate)}` : ""}`;
+}
+
+/** What PMCM has released of what it billed, and the next payout; nothing to show until there is a schedule. */
+function BookingPayments({ card }: { card: BookingCardFacts }) {
+  if (!card.money) {
+    return (
+      <EventPageCard id="booking-payments" title="Payments">
+        <p className="text-sm text-muted-foreground">PMCM adds your payment schedule once the booking is confirmed.</p>
+      </EventPageCard>
+    );
+  }
+  return (
+    <PaymentProgressCard
+      paid={card.money.released}
+      total={card.money.billed}
+      nextLine={nextPayoutLine(card.nextPayout)}
+      action={<Link href={supplierSectionHref("payments")} className="text-sm font-semibold text-primary hover:underline">All payments</Link>}
+    />
+  );
+}
+
 /**
  * One booking as its own page, built from the event page every portal shares: the event's header, the supplier's
  * seven steps as a track, the next step, every step of the booking as one checklist, the call time and the payouts.
@@ -106,7 +136,6 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
   const away = card.eventDate ? daysUntil(manilaCalendarKey(card.eventDate), todayKey) : null;
   const coordinators = (readinessBoard?.pmcmContacts ?? []).filter((contact) => contact.eventId === request.eventId).map((contact) => contact.coordinatorName);
   const quote = quoteByRequest.get(request.id);
-  const next = card.nextPayout;
   const quick = (target: BookingCardFacts) => {
     if (target.quickAction?.kind === "confirm-assignment") handlers.onConfirmAssignment(target.request);
     if (target.quickAction?.kind === "acknowledge-schedule") handlers.onAcknowledgeSchedule(target.request.id, target.quickAction.revision);
@@ -120,7 +149,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
         eventType={card.eventType}
         coverUrl={coverUrl ?? undefined}
         facts={[card.eventDate ? formatPortalDate(card.eventDate) : "Date to be confirmed", card.arrival?.location, request.category].filter(Boolean).join(" · ")}
-        figure={away !== null && away > 0 ? { value: days(away), label: "to go" } : away === 0 ? { value: "Today", label: "event day" } : undefined}
+        figure={countdownFigure(away)}
       />
       <JourneyTrack label="Where this booking is" steps={supplierBookingJourney({ request, quotedAt: quote?.createdAt ?? null, eventDate: card.eventDate, payables, todayKey, readiness: readinessProgress(request.id, workflowWorkspace) })} />
       <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -133,18 +162,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
         </div>
         <div className="grid min-w-0 gap-5">
           <CallTime card={card} coordinators={coordinators} />
-          {card.money ? (
-            <PaymentProgressCard
-              paid={card.money.released}
-              total={card.money.billed}
-              nextLine={next ? `Next ${formatPeso(next.amount)}${next.dueDate ? ` on ${formatPortalDate(next.dueDate)}` : ""}` : "Paid in full"}
-              action={<Link href={supplierSectionHref("payments")} className="text-sm font-semibold text-primary hover:underline">All payments</Link>}
-            />
-          ) : (
-            <EventPageCard id="booking-payments" title="Payments">
-              <p className="text-sm text-muted-foreground">PMCM adds your payment schedule once the booking is confirmed.</p>
-            </EventPageCard>
-          )}
+          <BookingPayments card={card} />
           {canWithdrawFromBooking(request) ? (
             <button type="button" onClick={() => setWithdrawing(true)} className="min-h-10 justify-self-start text-sm font-semibold text-danger hover:underline">
               Withdraw from this event

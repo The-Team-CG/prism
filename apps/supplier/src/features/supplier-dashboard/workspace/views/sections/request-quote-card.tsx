@@ -75,6 +75,28 @@ export function RequestBrief({ req, quote }: { req: PrismSupplierQuoteRequest; q
   );
 }
 
+function quoteFormTitle(asked: boolean, quote: PrismSupplierQuote | undefined): string {
+  if (asked) return "Your revised quote";
+  return quote ? `Version ${(quote.revisionNumber ?? 1) + 1}` : "Your quote";
+}
+
+function quoteFormHint(asked: boolean, quote: PrismSupplierQuote | undefined): string {
+  if (asked) return "Change what PMCM asked about and send it. It becomes your quote; every earlier version stays on record.";
+  if (quote) return `Version ${quote.revisionNumber ?? 1} is with PMCM. Update it until the deadline; PMCM compares your latest version.`;
+  return "PMCM reviews your offer against the request. Sending a quote does not confirm a booking.";
+}
+
+/** Which version the form sends, what sending it does, and (unless PMCM asked) the deadline rule. */
+function QuoteFormIntro({ quote, asked }: { quote: PrismSupplierQuote | undefined; asked: boolean }) {
+  return (
+    <div>
+      <h3 className="text-base font-semibold text-foreground">{quoteFormTitle(asked, quote)}</h3>
+      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{quoteFormHint(asked, quote)}</p>
+      {asked ? null : <p role="note" className="mt-1 text-xs font-medium leading-5 text-foreground">{QUOTE_DEADLINE_RULE}</p>}
+    </div>
+  );
+}
+
 /**
  * The quote itself: the form, or the sent quote once it can no longer change. Common payment terms fill in with one
  * tap, the amount reads back in pesos, and the button says which version it sends.
@@ -98,7 +120,6 @@ export function RequestQuoteCard({
   onSubmitQuote: (ev: FormEvent<HTMLFormElement>, req: PrismSupplierQuoteRequest) => void;
 }) {
   const locked = isQuoteLocked(req, quote);
-  const hasQuote = Boolean(quote);
   const nextVersion = quote ? (quote.revisionNumber ?? 1) + 1 : null;
   const asked = quoteWindow(req, quote) === "asked";
   const echo = amountEcho(form.amount);
@@ -113,17 +134,7 @@ export function RequestQuoteCard({
         </section>
       ) : (
         <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4">
-          <div>
-            <h3 className="text-base font-semibold text-foreground">{asked ? "Your revised quote" : nextVersion ? `Version ${nextVersion}` : "Your quote"}</h3>
-            <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              {asked
-                ? "Change what PMCM asked about and send it. It becomes your quote; every earlier version stays on record."
-                : hasQuote
-                  ? `Version ${quote?.revisionNumber ?? 1} is with PMCM. Update it until the deadline; PMCM compares your latest version.`
-                  : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
-            </p>
-            {asked ? null : <p role="note" className="mt-1 text-xs font-medium leading-5 text-foreground">{QUOTE_DEADLINE_RULE}</p>}
-          </div>
+          <QuoteFormIntro quote={quote} asked={asked} />
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
             Quote amount
             <span className="relative">

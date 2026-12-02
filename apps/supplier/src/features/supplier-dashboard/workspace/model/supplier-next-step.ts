@@ -48,19 +48,33 @@ export function splitSupplierNextSteps(items: PrismSupplierReadinessItem[], hasQ
   return { yourTurn: live.filter((item) => !waiting(item)), waiting: live.filter(waiting) };
 }
 
-export function supplierNextStep(item: PrismSupplierReadinessItem, hasQuote: boolean) {
-  if (item.quoteStatus !== "selected") return quoteNextStep(item, hasQuote);
+/** Before the booking is set: an arrival report that is late, the client's signature, or confirming the booking. */
+function bookingConfirmationStep(item: PrismSupplierReadinessItem) {
   if (item.ingressLate) return { kind: "arrival" as const, title: "Arrival update needed", detail: "Your scheduled arrival time has passed without an arrival report.", action: "Update arrival status", owner: "Your next step" };
   if (item.assignmentStatus === SUPPLIER_AWAITING_CONFORME) return { kind: "awaiting-conforme" as const, title: "Selected, waiting on the client", detail: "PMCM priced the proposal with your quote. You confirm the booking once the client signs the conforme.", action: "View request", owner: WAITING_FOR_PMCM };
   if (item.assignmentStatus !== "confirmed") return { kind: "confirm" as const, title: "Confirm your booking", detail: "PMCM selected your quote. Confirm that you can take on the assignment.", action: "Review booking", owner: "Your next step" };
+  return null;
+}
+
+/** Getting ready: the contract, the schedule, readiness, then PMCM's contract review. */
+function bookingPreparationStep(item: PrismSupplierReadinessItem) {
   if (item.contractStatus === "changes_requested") return { kind: "contract-fix" as const, title: "Correct your contract", detail: "PMCM requested changes. Review the feedback before uploading a new version.", action: "Review contract feedback", owner: "Your next step" };
   if (item.contractStatus === "missing") return { kind: "contract" as const, title: "Upload your signed contract", detail: "PMCM needs your signed contract for review.", action: "Open booking documents", owner: "Your next step" };
   if (item.schedule && !item.schedule.acknowledged) return { kind: "schedule" as const, title: "Acknowledge your schedule", detail: "Review the latest arrival, departure and location details.", action: "Review schedule", owner: "Your next step" };
   if (item.readinessStatus !== "confirmed") return { kind: "readiness" as const, title: "Confirm your readiness", detail: "Check the booking requirements and tell PMCM when your preparation is complete.", action: "Review preparation", owner: "Your next step" };
   if (item.contractStatus === "submitted") return { kind: "contract-review" as const, title: "Contract awaiting review", detail: "PMCM is reviewing your contract. Your schedule and onsite controls remain in the booking.", action: "View booking", owner: WAITING_FOR_PMCM };
-  // After event day there is nothing left to report: the booking is done, and its payments are under Payments.
+  return null;
+}
+
+/** Ready: onsite updates until the day passes; after it the booking is done, and its payments are under Payments. */
+function bookingDayStep(item: PrismSupplierReadinessItem) {
   if (item.eventDate && item.eventDate < manilaDateKey()) return { kind: "complete" as const, title: "Event finished", detail: "Your work for this event is done. Its payments are under Payments.", action: "View booking", owner: DONE };
   return { kind: "updates" as const, title: "Keep PMCM updated", detail: "Review the schedule and report arrival, setup or departure as it happens.", action: "Open booking", owner: "Onsite updates" };
+}
+
+export function supplierNextStep(item: PrismSupplierReadinessItem, hasQuote: boolean) {
+  if (item.quoteStatus !== "selected") return quoteNextStep(item, hasQuote);
+  return bookingConfirmationStep(item) ?? bookingPreparationStep(item) ?? bookingDayStep(item);
 }
 
 function quoteDeadlineFigure(dueAt: string, due: number, now: Date): { value: string; label: string } {
