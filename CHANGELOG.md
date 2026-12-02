@@ -10,6 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Event Command's home page is a short page on the shared landing design for PMCM staff and coordinators: the events list and inbox, the coordinator's event day on a phone, and Sign in. The UI smoke checks the new page's words, and its sample-wording guard no longer trips on route names such as `/guest-pass-sample`.
 - The guest portal's home page uses the shared landing design: the pass on a phone, the programme, check-in, the host's game by PIN and feedback, with Open my pass and Join a game.
 - The supplier portal's home page uses the shared landing design: the supplier's work and a quote request drawn as the portal, bookings, event-day status from a phone, and Apply to supply with Check application status.
 - The client portal's home page is redesigned on a shared public-page design in `@prism/ui/landing`: the sign-in dither (`PrismDither`, formerly `PrismAuthDither`, now with a light `paper` tone) as the sky, Instrument Serif headlines (`font-serif`), PMCM's own event photographs drifting as bubbles, and pictures of the portal drawn in HTML (`*Preview`) rising from the first screen. Below it sit a one-line statement that lights word by word, the six stages with a line that draws through them, the floorplan on the dark dither, a grid for payments and the guest pass, and a closing call. The unused `@prism/ui/public-blocks` is removed.

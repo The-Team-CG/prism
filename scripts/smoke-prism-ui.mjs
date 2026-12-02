@@ -27,7 +27,7 @@ const sourceGuards = [
   },
   {
     file: "apps/event/src/features/event-public/landing/views/event-command-landing.tsx",
-    markers: ["Billing", "Supplier", "Live operations", "Post-event"],
+    markers: ["Sign in", "inbox", "coordinators", "suppliers"],
   },
   {
     file: "apps/event/src/features/coordinators/desk/views/sections/coordinator-assignments-page.tsx",
@@ -58,7 +58,7 @@ const forbiddenPublicPhrases = [
   /selected event cockpit/i,
   /readiness score/i,
   /See cockpit/i,
-  /sample/i,
+  /(?<![-/])sample/i,
   /Ayala Tech/i,
   /Leadership Forum/i,
   /92%/,
