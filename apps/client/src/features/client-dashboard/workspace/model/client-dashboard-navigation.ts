@@ -271,10 +271,6 @@ export const CLIENT_PORTAL_VIEW_HREFS: Record<ClientPortalView, string> = {
   "events-completed": "/dashboard/events/completed",
   "events-cancelled": "/dashboard/events/cancelled",
   "events-draft-requests": "/dashboard/events/draft-requests",
-  "calendar-event-dates": "/dashboard/calendar/event-dates",
-  "calendar-meetings": "/dashboard/calendar/meetings",
-  "calendar-deadlines": "/dashboard/calendar/deadlines",
-  "calendar-payment-due-dates": "/dashboard/calendar/payment-due-dates",
   "files-all": "/dashboard/files",
   "files-contracts": "/dashboard/files/contracts",
   "files-quotations": "/dashboard/files/quotations",
@@ -292,10 +288,6 @@ export const CLIENT_PORTAL_VIEW_META: Record<ClientPortalView, { title: string; 
   "events-completed": { title: "Completed events", description: "Finished PMCM events in your client history." },
   "events-cancelled": { title: "Cancelled events", description: "Cancelled or stopped event workspaces." },
   "events-draft-requests": { title: "Draft requests", description: "Start or review event requests before PMCM activates a workspace." },
-  "calendar-event-dates": { title: "Event dates", description: "Confirmed event dates across your client portal." },
-  "calendar-meetings": { title: "Site visits", description: "Ocular visits PMCM has scheduled with you." },
-  "calendar-deadlines": { title: "Due dates", description: "Payment due dates PMCM has set for your events." },
-  "calendar-payment-due-dates": { title: "Payment due dates", description: "Payment milestones across active events." },
   "files-all": { title: "Files", description: "Every file for your events, and what PMCM still needs from you." },
   "files-contracts": { title: "Contracts", description: "Conforme, MOA, NDA, and other contract files." },
   "files-quotations": { title: "Quotations", description: "Client-facing quotation files and references." },
@@ -308,8 +300,7 @@ function isPortalChromeView(portalView: ClientPortalView) {
   return (
     !portalView.startsWith("events-") &&
     !portalView.startsWith("dashboard-") &&
-    !portalView.startsWith("files-") &&
-    !portalView.startsWith("calendar-")
+    !portalView.startsWith("files-")
   );
 }
 

@@ -29,7 +29,6 @@ import {
   coordinatorLocationRedirect,
   coordinatorViewFromParam,
   coordinatorViewSearch,
-  isCoordinatorHomePath,
   type CoordinatorViewId,
 } from "../model/coordinator-portal-routes";
 import { useCoordinatorViewModel } from "../view-models/use-coordinator-view-model";
@@ -182,11 +181,10 @@ function useCoordinatorLocation(selectEvent: (eventId: string | null) => void) {
   useEffect(() => { selectEventRef.current = selectEvent; });
   useEffect(() => {
     const redirect = coordinatorLocationRedirect({ pathname, search: window.location.search });
-    if (redirect && !isCoordinatorHomePath(pathname)) {
+    if (redirect) {
       router.replace(`${COORDINATOR_HOME_PATH}${redirect.search}`);
       return;
     }
-    if (redirect) window.history.replaceState(null, "", `${window.location.pathname}${redirect.search}`);
     const sync = () => {
       const params = new URLSearchParams(window.location.search);
       setActiveView(coordinatorViewFromParam(params.get("view")));

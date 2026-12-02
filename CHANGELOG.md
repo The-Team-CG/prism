@@ -220,6 +220,12 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Removed
 
+- Redirects that only served old links:
+  - The supplier `/quote-requests/<token>` page.
+  - The client `/conforme` page and the per-kind client calendar pages (`/dashboard/calendar/meetings` and the others).
+  - The event portal's retired dashboard sub-views and event-tab aliases (`/dashboard/tasks`, `/events/<id>/budget` and the rest).
+  - The coordinator portal's old `/dashboard` home, `/dashboard/messages` path and `?section=` links. A coordinator on any PMCM page still lands on their shift with the outside-portal notice.
+  - Old links to the other pages now show "not found".
 - The supplier directory's preset addresses (`/dashboard/suppliers/preferred`, `/venues`, `/catering` and the other categories); the directory's own category and standing filters do the same. The unused `supplier-directory-sections` view goes with them.
 - The defense readiness read (`GET events/:eventId/defense-readiness`, `PrismDefenseReadiness`) with its score, summary and next actions, and the unused Event Command cockpit, action center and readiness hook that showed them.
 
