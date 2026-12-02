@@ -27,7 +27,7 @@ import { SUPPLIER_AUTH_API_OFFLINE_MESSAGE } from "../model/supplier-sign-in-rul
 import { ActivationTokenRejectedError } from "../../activate/model/activate-model";
 
 const SESSION_KEY = PRISM_SESSION_STORAGE_KEYS.supplier;
-const supplierAuthClient = createEventOpsClient();
+const supplierAuthClient = createEventOpsClient({ credentials: "include" });
 const signedInSupplierClient = createEventOpsClient({ credentials: "include" });
 
 function rejectInvalidActivationToken(error: unknown): never {
