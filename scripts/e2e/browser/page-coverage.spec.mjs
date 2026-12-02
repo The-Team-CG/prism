@@ -85,7 +85,9 @@ async function tapPhoneBar(page, app, url) {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await settle();
   };
-  const lit = async locator => (await locator.count()) > 0 && (await locator.first().getAttribute('aria-current')) === 'page';
+  // Reads without waiting: the tapped destination can leave the bar as the next page renders, and a waiting read would
+  // stall the landing check on a page that already opened.
+  const lit = locator => locator.evaluateAll(elements => elements[0]?.getAttribute('aria-current') === 'page');
   // Reads the bar and address before the tap, then judges where the tap landed.
   const tapAndLand = async (name, tap, lights) => {
     const before = (await barIds()).join(' ');
