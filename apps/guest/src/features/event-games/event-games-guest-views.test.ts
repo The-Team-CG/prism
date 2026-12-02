@@ -322,7 +322,8 @@ describe("guest event-game views", () => {
     expect(markup).not.toContain("acceptedAnswers");
   });
 
-  it("renders Word Scramble with only the scrambled prompt and a private answer control", () => {
+  it("lays out Word Scramble's letters as tiles to tap, fills the answer from them, and sends it without the answer key", () => {
+    const submitAction = vi.fn(async () => null);
     viewModels.play.mockReturnValue({
       state: {
         sessionId: "session-word", game: { title: "Word Scramble", kind: "word-scramble" }, status: "live",
@@ -330,16 +331,17 @@ describe("guest event-game views", () => {
         currentPrompt: "tac", participant: { hasSubmitted: false, score: 0, gameData: { kind: "word-scramble" } }, aggregateResults: [],
       },
       status: "ready", actionBusy: false, mediaUrl: null, comparisonMediaUrl: null, mediaError: null,
-      participantAlias: "Guest 1234", error: null, refresh: vi.fn(), exitGames: vi.fn(), submitAction: vi.fn(),
+      participantAlias: "Guest 1234", error: null, refresh: vi.fn(), exitGames: vi.fn(), submitAction,
     });
-    const markup = renderToStaticMarkup(createElement(EventGamePlayView, { sessionId: "session-word" }));
+    render(createElement(EventGamePlayView, { sessionId: "session-word" }));
 
-    expect(markup).toContain("tac");
-    expect(markup).toContain("Unscrambled word");
-    expect(markup).toContain("Submit answer");
-    expect(markup).not.toContain("Shared results");
-    // Match the answer as a word: class names such as "truncate" contain its letters.
-    expect(markup).not.toMatch(/cat/);
+    expect(screen.getByText("Unscramble the word")).toBeTruthy();
+    for (const letter of ["C", "A", "T"]) fireEvent.click(screen.getByRole("button", { name: `Add ${letter}` }));
+    expect((screen.getByPlaceholderText("Type or tap the letters") as HTMLInputElement).value).toBe("CAT");
+    expect(screen.getByRole("button", { name: "Add C" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(submitAction).toHaveBeenCalledWith({ templateId: "word-scramble", roundKey: "word-1", actionKind: "answer", payload: { answer: "CAT" } });
+    expect(screen.queryByText("Shared results")).toBeNull();
   });
 
   it("renders a Singleplayer picture reveal and answer form without exposing accepted answers", () => {

@@ -5,6 +5,19 @@ import { Star, X } from "lucide-react";
 import { useDocumentTitle } from "@prism/ui/document-title";
 import { cn } from "@/app/components/ui/utils";
 
+/**
+ * The shared colour tokens, turned for the ink screen: cards and muted rows become glass on ink, text becomes white, so
+ * every game's controls sit on the same dark surface without each one choosing its own colours.
+ */
+const INK_TOKENS = [
+  "[--background:var(--prism-ink)]", "[--foreground:#ffffff]",
+  "[--card:rgba(255,255,255,0.06)]", "[--card-foreground:#ffffff]",
+  "[--muted:rgba(255,255,255,0.1)]", "[--muted-foreground:rgba(255,255,255,0.7)]",
+  "[--secondary:rgba(255,255,255,0.08)]", "[--secondary-foreground:#ffffff]",
+  "[--border:rgba(255,255,255,0.14)]", "[--input:rgba(255,255,255,0.3)]",
+  "[--primary-soft:rgba(224,48,122,0.25)]", "[--prism-tint:rgba(255,255,255,0.08)]", "[--prism-page-strong:rgba(255,255,255,0.14)]",
+].join(" ");
+
 export interface GameFrameRounds {
   number: number;
   total: number;
@@ -73,7 +86,7 @@ export function GamePlayFrame({ title, detail, rounds, score, closeHref, seconds
           </time>
         </div>
       ) : null}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-8">
+      <main className={cn("mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-8", INK_TOKENS)}>
         {children}
       </main>
     </div>

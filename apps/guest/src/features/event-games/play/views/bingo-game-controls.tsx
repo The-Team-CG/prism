@@ -17,8 +17,8 @@ function RecentCalls({ calledNumbers }: { calledNumbers: readonly number[] }) {
         <span
           key={number}
           className={index === 0
-            ? "grid size-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-black text-primary-foreground shadow-md ring-4 ring-primary-soft"
-            : "grid size-10 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground"}
+            ? "grid size-20 shrink-0 place-items-center rounded-full bg-white text-3xl font-black text-[var(--prism-ink)] shadow-[inset_0_-6px_0_#e7dde3,0_0_0_6px_rgba(255,255,255,0.12)]"
+            : "grid size-10 shrink-0 place-items-center rounded-full bg-white/12 text-sm font-bold text-white/80"}
         >
           {number}
         </span>
@@ -29,17 +29,18 @@ function RecentCalls({ calledNumbers }: { calledNumbers: readonly number[] }) {
 }
 
 function cellClass(called: boolean, marked: boolean): string {
-  const base = "relative grid aspect-square place-items-center rounded-xl text-base font-bold transition-all duration-200";
-  if (marked) return `${base} bg-primary text-primary-foreground shadow-inner`;
-  if (called) return `${base} border-2 border-primary bg-primary-soft text-foreground ring-2 ring-primary/30 animate-pulse`;
-  return `${base} border border-border bg-background text-muted-foreground`;
+  // White cells on the ink screen; your marks in magenta; a called number on your card ringed in amber until you tap it.
+  const base = "relative grid aspect-square place-items-center rounded-xl text-lg font-bold transition-all duration-200";
+  if (marked) return `${base} bg-primary text-primary-foreground shadow-[0_3px_0_#6e0f3d]`;
+  if (called) return `${base} bg-white text-[var(--prism-ink)] outline-dashed outline-[3px] -outline-offset-[3px] outline-[#f5b800] animate-pulse`;
+  return `${base} bg-white text-[var(--prism-ink)] shadow-[0_3px_0_rgba(0,0,0,0.3)]`;
 }
 
 function BingoCell({ cell, called, marked, enabled, onToggle }: {
   cell: number | "FREE"; called: boolean; marked: boolean; enabled: boolean; onToggle: (number: number) => void;
 }) {
   if (cell === "FREE") {
-    return <span aria-label="Free space" className="grid aspect-square place-items-center rounded-xl bg-primary text-[0.65rem] font-black tracking-wider text-primary-foreground">FREE</span>;
+    return <span aria-label="Free space" className="grid aspect-square place-items-center rounded-xl bg-[#f5b800] text-[0.65rem] font-black tracking-wider text-[var(--prism-ink)]">FREE</span>;
   }
   return (
     <button type="button" aria-pressed={marked} disabled={!enabled || !called} onClick={() => onToggle(cell)} className={cellClass(called, marked)}>
@@ -60,7 +61,7 @@ function ProgressHint({ progress }: { progress: BingoProgress }) {
   if (!hint) return null;
   const strong = progress.kind !== "one-away";
   return (
-    <p role="status" className={`rounded-2xl px-4 py-2.5 text-center text-sm font-bold ${strong ? "bg-[var(--prism-success)] text-white" : "bg-[#f2b134]/25 text-foreground"}`}>
+    <p role="status" className={`rounded-2xl px-4 py-2.5 text-center text-sm font-bold ${strong ? "bg-[var(--prism-success)] text-white" : "bg-[#f5b800]/20 text-white"}`}>
       {hint}
     </p>
   );

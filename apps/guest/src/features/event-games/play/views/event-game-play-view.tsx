@@ -81,6 +81,10 @@ function showsCountdown(state: PrismGamePublicState, secondsRemaining: number | 
 /** The question or word, large on the ink; nothing before the game starts or after it ends, where the panels speak. */
 function GamePrompt({ state }: { state: PrismGamePublicState }) {
   if (!state.currentPrompt || state.status === "lobby" || state.status === "scheduled" || state.status === "completed" || state.status === "cancelled") return null;
+  // Word Scramble lays its letters out as tiles to tap, so the prompt says what to do instead of repeating them.
+  if (state.game.kind === "word-scramble" && state.currentPrompt.replace(/[^\p{L}\p{N}]/gu, "").length <= 14 && !state.participant.roundOutcome) {
+    return <section aria-label="Current prompt" className="pt-4 text-center"><p className="font-heading text-2xl font-semibold tracking-tight text-white/90">Unscramble the word</p></section>;
+  }
   const short = state.currentPrompt.length <= 16;
   return (
     <section aria-label="Current prompt" className="py-2 text-center">
