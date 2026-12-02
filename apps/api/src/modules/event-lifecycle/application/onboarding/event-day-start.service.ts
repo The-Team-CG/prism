@@ -43,7 +43,7 @@ export class EventDayStartService {
       const event = await tx.opsEvent.findUnique({ where: { id: eventId }, include: { inquiry: { select: { conformeSignedAt: true, email: true } } } });
       if (!event) throw new NotFoundException('Event not found');
       await this.access.requireCanReadEvent(actor, event, 'start onsite');
-      if (event.archived || event.actualEndedAt || ['cancelled', 'postponed', 'date_to_be_confirmed', 'archived'].includes(event.status)) {
+      if (event.archived || event.actualEndedAt || ['cancelled', 'date_to_be_confirmed', 'archived'].includes(event.status)) {
         throw new BadRequestException('This event cannot start onsite in its current state');
       }
       const result: StartEventDayResult = { eventId, status: 'event_day' };

@@ -6,10 +6,10 @@ import {
   isPrismAuthenticatedSession,
   readPrismSession,
   savePrismSession,
-  type PrismAuthenticatedSession,
+  type PrismStoredSession,
 } from "@prism/types";
 
-export type EventSession = PrismAuthenticatedSession;
+export type EventSession = PrismStoredSession;
 
 export const EVENT_SESSION_KEY = PRISM_SESSION_STORAGE_KEYS.event;
 

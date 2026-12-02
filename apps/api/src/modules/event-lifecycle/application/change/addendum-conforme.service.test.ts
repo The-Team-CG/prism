@@ -220,7 +220,7 @@ describe('AddendumConformeService signing', () => {
     expect(signatures).toHaveLength(1);
   });
 
-  it('refuses to sign a withdrawn addendum, a closed event, or a version that is no longer the one shown', async () => {
+  it('refuses to sign a withdrawn addendum, a closed event, a text-format version, or a version that is no longer the one shown', async () => {
     const withdrawn = harness();
     await withdrawn.service.requestExecution('evt_1', 'addendum_1', approval, pmcm);
     withdrawn.addendumState.status = 'withdrawn';
@@ -236,7 +236,12 @@ describe('AddendumConformeService signing', () => {
     await expect(stale.service.signAsClient('evt_1', 'addendum_1', { ...stale.signInput(), documentSha256: 'a'.repeat(64) }, primaryClient, metadata)).rejects.toBeInstanceOf(ConflictException);
     await expect(stale.service.signAsClient('evt_other', 'addendum_1', stale.signInput(), primaryClient, metadata)).rejects.toThrow('Addendum conforme not found');
 
-    for (const run of [withdrawn, closed, stale]) {
+    const text = harness();
+    await text.service.requestExecution('evt_1', 'addendum_1', approval, pmcm);
+    text.executions[0].document = { kind: 'text', text: 'Add stage lighting for PHP 15,000.' };
+    await expect(text.service.signAsClient('evt_1', 'addendum_1', text.signInput(), primaryClient, metadata)).rejects.toThrow('old text format');
+
+    for (const run of [withdrawn, closed, stale, text]) {
       expect(run.signatures).toHaveLength(1);
       expect(run.commercial.apply).not.toHaveBeenCalled();
     }

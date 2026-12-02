@@ -3,7 +3,7 @@ import { mergeRefreshedThreads, type ChatThreadRecord } from "@prism/ui/chat";
 
 const message = (id: string, minute: number) => ({ id, senderId: "u_client", senderRole: "client", body: id, createdAt: `2026-11-14T10:${String(minute).padStart(2, "0")}:00.000Z` });
 const thread = (id: string, messages: ReturnType<typeof message>[], extra: Partial<ChatThreadRecord> = {}): ChatThreadRecord => ({
-  id, subject: id, createdAt: "2026-11-14T09:00:00.000Z", updatedAt: "2026-11-14T10:00:00.000Z", participants: [], messages, unreadCount: 0, ...extra,
+  id, subject: id, createdAt: "2026-11-14T09:00:00.000Z", updatedAt: "2026-11-14T10:00:00.000Z", participants: [], messages, unreadCount: 0, status: "open", ...extra,
 });
 
 describe("merging a refreshed conversation list", () => {

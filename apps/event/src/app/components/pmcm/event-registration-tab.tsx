@@ -17,7 +17,7 @@ import type {
   UpdateGuestPrivacyClassificationInput,
   UpdateGuestVerificationInput,
 } from "@prism/types";
-import { GUEST_VERIFICATION_REQUIRED_ROSTER_SOURCES, createRegistrationPlatformSchema, importHeadcountSchema, prismCalendarDateKey } from "@prism/types";
+import { GUEST_VERIFICATION_REQUIRED_ROSTER_SOURCES, REGISTRATION_SUPPLIER_CATEGORY_SLUG, createRegistrationPlatformSchema, importHeadcountSchema, prismCalendarDateKey } from "@prism/types";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { Panel } from "@/features/pmcm-kit/primitives";
 import { cx, label } from "@/features/pmcm-kit";
@@ -1024,7 +1024,7 @@ export function EventRegistrationTab({
   onUpdateGuestPrivacyClassification: (input: UpdateGuestPrivacyClassificationInput) => Promise<boolean>;
   eventDate?: string;
 }) {
-  const digitalRegSuppliers = suppliers.filter((s) => s.categorySlug === "digital-registration");
+  const digitalRegSuppliers = suppliers.filter((s) => s.categorySlug === REGISTRATION_SUPPLIER_CATEGORY_SLUG);
   const steps = registrationSetupSteps({ classification: guestPrivacyClassification, walkInPolicy, walkInThreshold, platform });
   const doorOpen = !eventDate || eventDate.slice(0, 10) <= prismCalendarDateKey();
   return (

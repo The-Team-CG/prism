@@ -6,7 +6,7 @@ import {
   prismRequest,
   type PrismRequestInit,
 } from "@prism/api-client";
-import { PRISM_SESSION_STORAGE_KEYS, clearPrismSession, isPrismAuthenticatedSession, privacyNoticePath } from "@prism/types";
+import { PRISM_SESSION_STORAGE_KEYS, clearPrismSession, privacyNoticePath } from "@prism/types";
 import { portalAppPath, portalHref } from "@prism/ui/portal-path";
 
 enablePrismSessionCookies();
@@ -26,26 +26,12 @@ function showEventPrivacyNotice() {
   window.location.assign(portalHref(privacyNoticePath(`${appPath}${window.location.search}`)));
 }
 
-export function storedEventAccessToken() {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(PRISM_SESSION_STORAGE_KEYS.event);
-  if (!raw) return null;
-  try {
-    const session = JSON.parse(raw) as unknown;
-    return isPrismAuthenticatedSession(session) ? session.accessToken : null;
-  } catch {
-    return null;
-  }
-}
-
 export const eventApi = createEventOpsClient({
-  getAuthToken: storedEventAccessToken,
   onUnauthorized: expireEventSession,
   onPrivacyNoticeRequired: showEventPrivacyNotice,
 });
 
 export const pmcmApi = createPmcmClient({
-  getAuthToken: storedEventAccessToken,
   onUnauthorized: expireEventSession,
   onPrivacyNoticeRequired: showEventPrivacyNotice,
 });
@@ -59,7 +45,7 @@ export function eventApiRequest<T>(path: string, init: PrismRequestInit = {}) {
   return prismRequest<T>(path, {
     ...init,
     baseUrl: init.baseUrl ?? resolvePrismApiOrigin(),
-    authToken: init.authToken ?? storedEventAccessToken(),
+    authToken: init.authToken,
     onUnauthorized: init.onUnauthorized ?? expireEventSession,
     onPrivacyNoticeRequired: init.onPrivacyNoticeRequired ?? showEventPrivacyNotice,
   });

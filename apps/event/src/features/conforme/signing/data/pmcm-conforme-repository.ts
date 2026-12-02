@@ -1,6 +1,6 @@
 import type { PrepareConformeInput, PrismConformeDraft, PrismConformeExecution } from "@prism/types";
 import { PrismApiError, uploadStorageObject } from "@prism/api-client";
-import { apiUrl, eventApi, pmcmApi, storedEventAccessToken } from "@/lib/prism-api";
+import { apiUrl, eventApi, pmcmApi } from "@/lib/prism-api";
 
 export const pmcmConformeRepository = {
   draft(inquiryId: string): Promise<PrismConformeDraft> {
@@ -23,7 +23,7 @@ export const pmcmConformeRepository = {
   async latestPdf(inquiryId: string): Promise<{ blob: Blob; fileName: string }> {
     const response = await fetch(apiUrl(`/api/inquiries/${encodeURIComponent(inquiryId)}/conforme-executions/latest/pdf`), {
       credentials: "include",
-      headers: storedEventAccessToken() ? { Authorization: `Bearer ${storedEventAccessToken()}` } : {},
+      headers: {},
     });
     if (response.status === 404) throw new Error("Prepare the conforme before downloading its PDF.");
     if (!response.ok) throw new Error("Unable to download the conforme PDF.");
@@ -40,7 +40,7 @@ export const pmcmConformeRepository = {
       ownerRecordId: eventId,
       logicalTarget: `client-upload:${eventId}:${crypto.randomUUID()}`,
       usage: "signed_conforme",
-    }, { authToken: storedEventAccessToken() });
+    }, {});
     await eventApi.inquiries.uploadConforme(inquiryId, {
       type: "signed_conforme",
       fileName: file.name,

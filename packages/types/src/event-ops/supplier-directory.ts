@@ -10,6 +10,8 @@ import type {
   PmcmSupplierRecordsQuery,
 } from "../schemas/commercial-supplier-read-inputs.js";
 
+export const REGISTRATION_SUPPLIER_CATEGORY_SLUG = "digital-registration";
+
 export interface PrismPmcmSupplierPage<T> {
   items: T[];
   totalCount: number;

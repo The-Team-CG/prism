@@ -1,6 +1,6 @@
 import { eventFileLogicalTarget, type EventFileCategory, type PrismStoredObject } from '@prism/types';
 import { deleteStorageObject, getStorageObjectDownload, setStorageObjectExpiry, uploadStorageObject } from '@prism/api-client';
-import { eventApi, storedEventAccessToken } from '@/lib/prism-api';
+import { eventApi } from '@/lib/prism-api';
 
 export const pmcmDocumentRepository = {
   list(eventId: string): Promise<PrismStoredObject[]> {
@@ -14,7 +14,7 @@ export const pmcmDocumentRepository = {
       ownerRecordId: eventId,
       logicalTarget: eventFileLogicalTarget(eventId, category, attemptId),
       usage: 'event_deliverable',
-    }, { authToken: storedEventAccessToken() });
+    }, {});
   },
 
   uploadForSuppliers(file: File, eventId: string, attemptId: string) {
@@ -24,11 +24,11 @@ export const pmcmDocumentRepository = {
       ownerRecordId: eventId,
       logicalTarget: `quote-request-file:${eventId}:${attemptId}`,
       usage: 'quote_request_attachment',
-    }, { authToken: storedEventAccessToken() });
+    }, {});
   },
 
   setExpiry(objectId: string, expiresAt: string | null): Promise<PrismStoredObject> {
-    return setStorageObjectExpiry(objectId, { expiresAt }, { authToken: storedEventAccessToken() });
+    return setStorageObjectExpiry(objectId, { expiresAt }, {});
   },
 
   setCover(eventId: string, objectId: string | null) {
@@ -36,10 +36,10 @@ export const pmcmDocumentRepository = {
   },
 
   remove(objectId: string): Promise<PrismStoredObject> {
-    return deleteStorageObject(objectId, { authToken: storedEventAccessToken() });
+    return deleteStorageObject(objectId, {});
   },
 
   download(objectId: string) {
-    return getStorageObjectDownload(objectId, { authToken: storedEventAccessToken() });
+    return getStorageObjectDownload(objectId, {});
   },
 };

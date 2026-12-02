@@ -8,7 +8,7 @@ export type PlatformStorageEventScope = {
   coverObjectId: string | null;
   clientName: string;
   clientPortalStatus: string;
-  clientEmail: string | null;
+  inquiry: { email: string } | null;
   coordinatorAssignments: ReadonlyArray<{
     coordinatorId: string | null;
     coordinator: { userId: string | null; email: string | null } | null;

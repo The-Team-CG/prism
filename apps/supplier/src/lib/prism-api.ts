@@ -11,7 +11,7 @@ export type {
 } from "@prism/types";
 
 import { createEventOpsClient, createSupplierClient, enablePrismSessionCookies, prismRequest } from "@prism/api-client";
-import { PRISM_SESSION_STORAGE_KEYS, clearPrismSession, isPrismAuthenticatedSession, privacyNoticePath } from "@prism/types";
+import { PRISM_SESSION_STORAGE_KEYS, clearPrismSession, privacyNoticePath } from "@prism/types";
 import { portalAppPath, portalHref } from "@prism/ui/portal-path";
 
 import type {
@@ -33,18 +33,6 @@ export type { CreateSupplierApplicationInput, SupplierApplicationStatusQuery } f
 
 export type SupplierWorkspace = PrismSupplierWorkspace;
 
-export function storedSupplierAccessToken() {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(PRISM_SESSION_STORAGE_KEYS.supplier);
-  if (!raw) return null;
-  try {
-    const session = JSON.parse(raw) as unknown;
-    return isPrismAuthenticatedSession(session) ? session.accessToken : null;
-  } catch {
-    return null;
-  }
-}
-
 function expireSupplierSession() {
   if (typeof window === "undefined") return;
   clearPrismSession(PRISM_SESSION_STORAGE_KEYS.supplier);
@@ -61,13 +49,11 @@ function showSupplierPrivacyNotice() {
 }
 
 export const eventOpsClient = createEventOpsClient({
-  getAuthToken: storedSupplierAccessToken,
   onUnauthorized: expireSupplierSession,
   onPrivacyNoticeRequired: showSupplierPrivacyNotice,
 });
 
 export const supplierRoutesApi = createSupplierClient({
-  getAuthToken: storedSupplierAccessToken,
   onUnauthorized: expireSupplierSession,
   onPrivacyNoticeRequired: showSupplierPrivacyNotice,
 });
@@ -78,7 +64,6 @@ export const prismApi = {
   logout: (): Promise<void> =>
     prismRequest<void>("/auth/logout", {
       method: "POST",
-      authToken: storedSupplierAccessToken(),
       onUnauthorized: () => undefined,
     }),
   supplierWorkspace: () => eventOpsClient.supplierWorkspace.detail(),

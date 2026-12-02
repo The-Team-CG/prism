@@ -5,6 +5,7 @@ import {
 } from '@prism/contexts/read-models';
 import {
   PRIVACY_RETENTION_CATEGORIES,
+  retentionPolicyHistorySchema,
   type PrismRetentionPolicy,
   type PrismRetentionPolicyHistoryEntry,
   type PrivacyRetentionAction,
@@ -117,29 +118,5 @@ export function sortRetentionPolicies<T extends { category: string }>(rows: T[])
 }
 
 export function parseRetentionHistory(value: unknown): PrismRetentionPolicyHistoryEntry[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry): PrismRetentionPolicyHistoryEntry[] => {
-    if (!entry || typeof entry !== 'object') return [];
-    const record = entry as Record<string, unknown>;
-    if (
-      typeof record.revision !== 'number' ||
-      typeof record.changedBy !== 'string' ||
-      typeof record.changedAt !== 'string' ||
-      typeof record.reason !== 'string' ||
-      typeof record.enabled !== 'boolean' ||
-      typeof record.periodDays !== 'number' ||
-      typeof record.action !== 'string'
-    ) {
-      return [];
-    }
-    return [{
-      revision: record.revision,
-      changedBy: record.changedBy,
-      changedAt: record.changedAt,
-      reason: record.reason,
-      enabled: record.enabled,
-      periodDays: record.periodDays,
-      action: asRetentionAction(record.action),
-    }];
-  });
+  return retentionPolicyHistorySchema.parse(value);
 }

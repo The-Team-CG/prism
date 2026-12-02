@@ -4,10 +4,10 @@ import {
   paymentEvidenceProblem,
   type ListPaymentReceiptsQuery,
   type PrismPaymentReceipt,
-  type PrismPaymentReceiptStatus,
+  type PaymentReceiptStatus,
 } from "@prism/types";
 
-export const RECEIPT_STATUS_LABELS: Record<PrismPaymentReceiptStatus, string> = {
+export const RECEIPT_STATUS_LABELS: Record<PaymentReceiptStatus, string> = {
   recorded: "Recorded",
   verified: "Verified",
   rejected: "Rejected",

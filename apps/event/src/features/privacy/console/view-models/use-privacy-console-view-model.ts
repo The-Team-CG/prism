@@ -5,7 +5,7 @@ import {
   createPrivacyLegalHoldSchema,
   type CreatePrivacyLegalHoldInput,
   type CreatePrivacyRequestInput,
-  type PrismAuthenticatedSession,
+  type PrismStoredSession,
   type PrismEvent,
   type PrismPrivacyLegalHold,
   type PrismPrivacyRequest,
@@ -46,7 +46,7 @@ const initialLegalHoldForm: PrivacyLegalHoldForm = {
 };
 
 export function usePrivacyConsoleViewModel(repository: PrivacyConsoleRepository = privacyConsoleRepository) {
-  const [session, setSession] = useState<PrismAuthenticatedSession | null>(null);
+  const [session, setSession] = useState<PrismStoredSession | null>(null);
   const [events, setEvents] = useState<PrismEvent[]>([]);
   const [users, setUsers] = useState<PrismUser[]>([]);
   const [filters, setFilters] = useState<PrivacyConsoleFilters>(initialPrivacyConsoleFilters);

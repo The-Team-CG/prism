@@ -18,7 +18,6 @@ export const PRISM_SESSION_STORAGE_KEYS = {
   clientFilesLastSeen: "prism:client-files-last-seen",
   clientEventStageSeen: "prism:client-event-stage-seen",
   supplierPaymentsLastSeen: "prism:supplier-payments-last-seen",
-  trustedDevices: "prism:trusted-devices",
   pmcmFinanceLastSeen: "prism:pmcm-finance-last-seen",
   twoStepSuggestionDismissed: "prism:two-step-suggestion-dismissed",
 } as const;
@@ -39,6 +38,8 @@ export const PRISM_API_SESSION_COOKIE_NAMES = {
   event: "prism_api_event",
 } as const;
 export type PrismApiSessionPortal = keyof typeof PRISM_API_SESSION_COOKIE_NAMES;
+
+export const PRISM_API_TRUSTED_DEVICE_COOKIE_NAME = "prism_api_trusted_device";
 
 export const PRISM_OPEN_ENDED_SESSION_COOKIE_VALUE = "open-ended";
 
@@ -187,9 +188,11 @@ function isUnexpired(expiresAt: string) {
   return !Number.isNaN(expiry) && expiry > Date.now();
 }
 
-export function isPrismAuthenticatedSession(value: unknown): value is PrismAuthenticatedSession {
+export type PrismStoredSession = Omit<PrismAuthenticatedSession, "accessToken">;
+
+export function isPrismAuthenticatedSession(value: unknown): value is PrismStoredSession {
   if (!isRecord(value)) return false;
   if (!hasAuthenticatedSessionStrings(value)) return false;
-  if (value.accessToken !== undefined && typeof value.accessToken !== "string") return false;
+  if ("accessToken" in value) return false;
   return isUnexpired(value.expiresAt as string);
 }

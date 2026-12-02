@@ -1,6 +1,6 @@
 "use client";
 
-import type { PrismAuthenticatedSession, PrismEvent, PrismUser } from "@prism/types";
+import type { PrismStoredSession, PrismEvent, PrismUser } from "@prism/types";
 import { useAuditTrailViewModel } from "../view-models/use-audit-trail-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { AuditTrailOverview, SecurityAlertsPanel } from "./audit-trail-sections";
@@ -12,7 +12,7 @@ export function AuditTrailPanel({
 }: {
   events?: PrismEvent[];
   users?: PrismUser[];
-  session?: PrismAuthenticatedSession;
+  session?: PrismStoredSession;
 } = {}) {
   const vm = useAuditTrailViewModel();
   const session = sessionProp ?? vm.session;

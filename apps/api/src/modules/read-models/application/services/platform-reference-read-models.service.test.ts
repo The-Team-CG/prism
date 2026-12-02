@@ -78,7 +78,7 @@ describe('PlatformReferenceReadModelsService', () => {
       coverObjectId: 'obj_cover',
       clientName: 'Client',
       clientPortalStatus: 'unlocked',
-      clientEmail: 'client@example.test',
+      inquiry: { email: 'client@example.test' },
       coordinatorAssignments: [{ coordinatorId: 'coord_1', coordinator: { userId: 'user_coord', email: 'coord@example.test' } }],
       supplierQuoteRequests: [
         { supplierId: 'supplier_1', status: 'selected', supplier: { email: 'supplier@example.test' } },

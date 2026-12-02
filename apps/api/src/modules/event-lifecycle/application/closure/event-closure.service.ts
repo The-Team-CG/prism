@@ -690,16 +690,8 @@ function deriveWrapUpState(
 ) {
   const recorded = logistics?.assetReturnsVerified === true;
   const storedSections = (stored.sections as Record<string, unknown> | null) ?? {};
-  const predatesNewSections = Boolean(stored.completedAt) && !('supplierEgress' in storedSections);
-  const carriedOver = predatesNewSections
-    ? {
-        supplierEgress: { status: 'complete', evidence: 'Completed before this section existed', completedAt: stored.completedAt!.toISOString() },
-        billingDraft: { status: 'complete', evidence: 'Completed before this section existed', completedAt: stored.completedAt!.toISOString(), items: [] },
-      }
-    : {};
   const sections = normalizeWrapUpSections({
     ...defaultWrapUpSections(),
-    ...carriedOver,
     ...storedSections,
     ...(input.sections ?? {}),
     logistics: {

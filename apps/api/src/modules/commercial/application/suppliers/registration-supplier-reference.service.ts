@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { REGISTRATION_SUPPLIER_CATEGORY_SLUG } from '@prism/types';
 import { PrismaService } from '@prism/kernel/database';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type {
@@ -70,9 +71,6 @@ export class RegistrationSupplierReferenceService implements RegistrationSupplie
   }
 }
 
-const REGISTRATION_CATEGORY_KEYS = new Set(['digitalregistration', 'registration', 'registrationkiosks']);
-
-function isRegistrationCategory(category?: { name: string; slug: string } | null) {
-  const key = (value?: string) => (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return REGISTRATION_CATEGORY_KEYS.has(key(category?.slug)) || REGISTRATION_CATEGORY_KEYS.has(key(category?.name));
+function isRegistrationCategory(category?: { slug: string } | null) {
+  return category?.slug === REGISTRATION_SUPPLIER_CATEGORY_SLUG;
 }

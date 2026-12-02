@@ -21,8 +21,7 @@ export type ResolvedEventOpsActor = {
   verified?: boolean;
 };
 
-type ReadableEvent = Pick<OpsEvent, 'id' | 'clientName' | 'clientPortalStatus'> & { clientEmail?: string | null; inquiry?: { email?: string | null } | null;
-};
+type ReadableEvent = Pick<OpsEvent, 'id' | 'clientName' | 'clientPortalStatus'> & { inquiry?: { email?: string | null } | null };
 
 type EventAccessScope = {
   supplierEventIds?: readonly string[];
@@ -116,7 +115,7 @@ export class EventAccessPolicyService {
   }
 
   private clientOwnsEvent(actor: ResolvedEventOpsActor, event: ReadableEvent) {
-    if (actor.verified || actor.email) return this.sameText(actor.email, event.clientEmail ?? event.inquiry?.email);
+    if (actor.verified || actor.email) return this.sameText(actor.email, event.inquiry?.email);
     return this.sameText(actor.clientName, event.clientName);
   }
 

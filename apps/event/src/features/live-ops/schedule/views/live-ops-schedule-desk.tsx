@@ -113,7 +113,7 @@ function ScheduleDeskHeader({ vm, canStartEventDay }: { vm: ReturnType<typeof us
       <header>
         <h2 id="event-day-records-heading" className="text-lg font-semibold text-foreground">Onsite schedule and reports</h2>
         <p className="mt-1 text-sm text-muted-foreground">Author the run sheet, record shift handoffs, and submit end-of-day notes.</p>
-        {canStartEventDay && vm.eventStatus && !['event_day', 'archived', 'cancelled', 'postponed', 'date_to_be_confirmed', 'completed', 'closure'].includes(vm.eventStatus) ? (
+        {canStartEventDay && vm.eventStatus && !['event_day', 'archived', 'cancelled', 'date_to_be_confirmed', 'completed', 'closure'].includes(vm.eventStatus) ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" disabled={vm.busy} onClick={() => void vm.startEventDay()} className={primaryButtonClass}>Start onsite</button>
             <p className="text-sm text-muted-foreground">Requires signed conforme and an approved official floorplan.</p>

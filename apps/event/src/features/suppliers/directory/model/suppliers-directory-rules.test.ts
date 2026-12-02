@@ -78,7 +78,7 @@ describe("quotes PMCM logs by hand", () => {
 
   it("ties the quote to its request and supplier, reads pesos and lists one inclusion per line", () => {
     expect(loggedQuoteInput(requests[0], { amount: "₱45,000", inclusions: "Two kiosks\n\n On-site tech ", paymentTerms: " 50% down ", notes: "" })).toEqual({
-      requestId: "req_open", supplierId: "sup_a", categoryId: "cat_av", supplierName: "Lights Co", category: "AV",
+      requestId: "req_open", supplierId: "sup_a", categoryId: "cat_av", supplierName: "Lights Co",
       amount: 45000, inclusions: ["Two kiosks", "On-site tech"], paymentTerms: "50% down", notes: undefined, status: "received",
     });
     expect(loggedQuoteInput(requests[0], { amount: "about 40k", inclusions: "", paymentTerms: "", notes: "" }).amount).toBeNaN();

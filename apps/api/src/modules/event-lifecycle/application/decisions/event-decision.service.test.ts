@@ -52,7 +52,7 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
     opsVenueConfirmationTask: { create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data) },
     opsEvent: {
       findUnique: vi.fn().mockResolvedValue({ ...event, ...options.eventOverrides }),
-      update: vi.fn().mockResolvedValue({ ...event, status: 'postponed' }),
+      update: vi.fn().mockResolvedValue({ ...event, status: 'planning' }),
     },
     opsEventFreezeException: exceptionStore,
     opsFileRequirement: {
@@ -207,10 +207,6 @@ describe('EventDecisionService', () => {
     });
     await resumed.service.decide('evt-1', postpone('preserve_obligations'), actor);
     expect(resumed.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'briefing', eventDate: NEXT_DATE } });
-
-    const legacy = setup({ eventOverrides: { status: 'postponed' }, earlierDecisions: [{ priorState: { status: 'planning' } }] });
-    await legacy.service.decide('evt-1', postpone('preserve_obligations'), actor);
-    expect(legacy.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'planning', eventDate: NEXT_DATE } });
   });
 
   it.each([

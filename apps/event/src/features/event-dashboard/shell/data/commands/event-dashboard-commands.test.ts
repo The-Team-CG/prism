@@ -16,7 +16,6 @@ describe("PMCM dashboard command transport", () => {
                 role: "pmcm-admin",
                 organization: "P.R.I.S.M",
                 approvalStatus: "approved",
-                accessToken: "session-token",
                 expiresAt: "2099-01-01T00:00:00.000Z",
                 signedInAt: "2026-09-30T00:00:00.000Z",
               })
@@ -47,7 +46,8 @@ describe("PMCM dashboard command transport", () => {
       body: JSON.stringify({ classification: "private" }),
     });
     for (const [, requestInit] of fetchMock.mock.calls) {
-      expect(new Headers(requestInit?.headers).get("authorization")).toContain("Bearer");
+      expect(requestInit?.credentials).toBe("include");
+      expect(new Headers(requestInit?.headers).get("authorization")).toBeNull();
     }
   });
 
@@ -59,18 +59,17 @@ describe("PMCM dashboard command transport", () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe(
       "http://localhost:4000/api/events/evt_1/floorplans/fpd_1/reopen-preference",
     );
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "POST" });
-    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("authorization")).toBe("Bearer session-token");
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "POST", credentials: "include" });
   });
 
-  it("uses the verified session token without sending a caller supplied actor name", async () => {
+  it("relies on the session cookie without sending a caller supplied actor name", async () => {
     await eventDashboardCommands.archiveEvent("evt_1", "archive approved by PMCM");
 
     const fetchMock = vi.mocked(fetch);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [requestUrl, requestInit] = fetchMock.mock.calls[0];
     expect(String(requestUrl)).toBe("http://localhost:4000/api/events/evt_1/archive");
-    expect(new Headers(requestInit?.headers).get("authorization")).toBe("Bearer session-token");
+    expect(requestInit?.credentials).toBe("include");
     expect(JSON.parse(String(requestInit?.body))).toEqual({
       overrideReason: "archive approved by PMCM",
     });

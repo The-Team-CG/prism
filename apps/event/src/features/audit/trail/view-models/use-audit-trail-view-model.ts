@@ -10,7 +10,7 @@ import type {
   PrismLoginHistory,
   PrismPrivacyInventory,
   PrismSecurityAlert,
-  PrismAuthenticatedSession,
+  PrismStoredSession,
   PrismUser,
 } from "@prism/types";
 import { readStoredEventSession } from "@/app/lib/session";
@@ -25,7 +25,7 @@ import { summarizeAuditTrail } from "../model/audit-trail-rules";
 
 export function useAuditTrailViewModel() {
   const repository = useMemo(() => createAuditTrailRepository(), []);
-  const [session, setSession] = useState<PrismAuthenticatedSession | null>(null);
+  const [session, setSession] = useState<PrismStoredSession | null>(null);
   const [events, setEvents] = useState<PrismEvent[]>([]);
   const [users, setUsers] = useState<PrismUser[]>([]);
   const [logs, setLogs] = useState<PrismAuditLog[]>([]);

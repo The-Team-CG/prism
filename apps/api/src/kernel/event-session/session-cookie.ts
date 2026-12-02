@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { PRISM_API_SESSION_COOKIE_NAMES, type PrismApiSessionPortal } from '@prism/types';
+import { PRISM_API_SESSION_COOKIE_NAMES, PRISM_API_TRUSTED_DEVICE_COOKIE_NAME, TRUSTED_DEVICE_DAYS, type PrismApiSessionPortal } from '@prism/types';
 import { resolvePortalUrls, type PrismPortalUrls } from '../shared/portal-urls';
 
 
@@ -93,6 +93,15 @@ export function setSessionCookie(request: Pick<Request, 'secure' | 'headers'>, r
   const from = sessionPortalForOrigin(origin);
   if (from !== portal && from !== 'client') return;
   response.cookie(PRISM_API_SESSION_COOKIE_NAMES[portal], session.accessToken, cookieOptions(request, new Date(session.expiresAt)));
+}
+
+export function trustedDeviceTokenFromCookie(request: Pick<Request, 'headers'>): string | undefined {
+  return readCookie(request, PRISM_API_TRUSTED_DEVICE_COOKIE_NAME) ?? undefined;
+}
+
+export function setTrustedDeviceCookie(request: Pick<Request, 'secure'>, response: Pick<Response, 'cookie'>, token: string, now = new Date()) {
+  const expires = new Date(now.getTime() + TRUSTED_DEVICE_DAYS * 24 * 60 * 60 * 1000);
+  response.cookie(PRISM_API_TRUSTED_DEVICE_COOKIE_NAME, token, cookieOptions(request, expires));
 }
 
 export function clearSessionCookie(request: Pick<Request, 'secure' | 'headers'>, response: Pick<Response, 'clearCookie'>) {

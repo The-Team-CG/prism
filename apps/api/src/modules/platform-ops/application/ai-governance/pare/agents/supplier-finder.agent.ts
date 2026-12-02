@@ -6,13 +6,9 @@ export class SupplierFinderAgent {
   async findPareSupplierCandidates(suppliers: PareSupplierCandidateSource[], signal?: AbortSignal): Promise<PARECandidate[]> {
     throwIfAborted(signal);
     const candidates: PARECandidate[] = [];
-    const seenNames = new Set<string>();
 
     for (const supplier of suppliers) {
       throwIfAborted(signal);
-      if (seenNames.has(supplier.name)) continue;
-      seenNames.add(supplier.name);
-
       if (supplier.confirmedOnEvent) continue;
 
       const reliabilityScore = this.computeReliabilityScore(supplier);

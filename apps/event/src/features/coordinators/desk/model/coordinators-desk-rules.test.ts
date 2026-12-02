@@ -78,6 +78,7 @@ describe("coordinators-desk-rules", () => {
       { attendanceStatus: "present" },
     ]);
     expect(active?.attendanceStatus).toBe("present");
+    expect(pickActiveAssignment([{ status: "replaced" }, { status: "cancelled" }])).toBeUndefined();
   });
 
   it("does not count cancelled or replaced assignments as active", () => {

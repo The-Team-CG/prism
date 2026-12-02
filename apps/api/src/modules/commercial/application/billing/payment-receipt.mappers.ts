@@ -1,13 +1,13 @@
 import type { OpsPaymentRecord, OpsPaymentReceipt, OpsPaymentRefund } from '@prisma/client';
-import type { PrismPaymentReceipt, PrismPaymentReceiptEvidence, PrismPaymentReceiptStatus, PrismPaymentRefund } from '@prism/types';
+import type { PrismPaymentReceipt, PrismPaymentReceiptEvidence, PaymentReceiptStatus, PrismPaymentRefund } from '@prism/types';
 import { allocationStates, receiptBalance } from '../../domain/payment-receipt.policy';
 
 export type ReceiptWithLedger = OpsPaymentReceipt & { records: OpsPaymentRecord[]; refunds: OpsPaymentRefund[] };
 
-const STATUSES: readonly PrismPaymentReceiptStatus[] = ['recorded', 'verified', 'rejected', 'reversed'];
+const STATUSES: readonly PaymentReceiptStatus[] = ['recorded', 'verified', 'rejected', 'reversed'];
 const LEGACY_PREFIX = 'prcp_legacy_';
 
-export function receiptStatus(value: string): PrismPaymentReceiptStatus {
+export function receiptStatus(value: string): PaymentReceiptStatus {
   return STATUSES.find((status) => status === value) ?? 'recorded';
 }
 

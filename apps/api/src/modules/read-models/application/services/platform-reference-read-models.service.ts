@@ -42,7 +42,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       coverObjectId: event.coverObjectId ?? null,
       clientName: event.clientName,
       clientPortalStatus: event.clientPortalStatus,
-      clientEmail: event.inquiry?.email ?? null,
+      inquiry: event.inquiry ? { email: event.inquiry.email } : null,
       coordinatorAssignments: event.coordinatorAssignments,
       supplierQuoteRequests: event.supplierQuoteRequests,
     };

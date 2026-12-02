@@ -2,17 +2,6 @@ import type { PrismAddendumConformeTraceReference } from "../conforme-signing.js
 import type { PrismFileRequirementsMatrix } from "./lifecycle.js";
 import type { PaymentMethod } from "../schemas/payment-details.js";
 import type { BillingDiscrepancySeverity } from "../schemas/session-commercial-inputs.js";
-import type { PaymentReceiptStatus } from "../schemas/payment-receipt-inputs.js";
-import type {
-  PrismPaymentAllocationTarget,
-  PrismPaymentReceipt,
-  PrismPaymentReceiptAllocation,
-  PrismPaymentReceiptEvidence,
-  PrismPaymentRefund,
-} from "../schemas/payment-receipt-reads.js";
-
-export type { PrismPaymentAllocationTarget, PrismPaymentReceipt, PrismPaymentReceiptAllocation, PrismPaymentReceiptEvidence, PrismPaymentRefund };
-export type PrismPaymentReceiptStatus = PaymentReceiptStatus;
 
 export interface PrismBillingLineItem {
   label: string;

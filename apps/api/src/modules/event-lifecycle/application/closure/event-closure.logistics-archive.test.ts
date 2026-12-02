@@ -219,28 +219,6 @@ describe('wrap-up logistics mirror', () => {
       expect(saved.sections.billingDraft).toMatchObject({ status: 'complete', items: [{ label: 'Extra overtime hours', amount: 4500, note: '' }] });
       expect(saved.supplierEgressSummary?.outstanding).toEqual(['Florals']);
     });
-
-    it('keeps a wrap-up that was completed before these sections existed complete', async () => {
-      const completedAt = new Date('2026-10-18T10:00:00Z');
-      const legacy = {
-        ...legacyWrapUpRow({ status: 'complete', evidence: 'x', completedAt: null }, 'complete'),
-        requiredItems: { post_event_documents: true, billing: true, logistics: true, issues: true, feedback: true },
-        sections: {
-          logistics: { status: 'complete', evidence: 'x', completedAt: null },
-          issues: { status: 'complete', evidence: 'x', completedAt: null },
-          feedback: { status: 'complete', evidence: 'x', completedAt: null },
-        },
-        clientAcknowledgedAt: completedAt,
-        completedAt,
-      };
-      const { service, logisticsState } = wrapUpHarness({ wrapUp: legacy as never });
-      logisticsState.row = { assetReturnsVerified: true, recordedAt: completedAt };
-
-      const wrapUp = await service.getWrapUp('event_1', pmcm);
-
-      expect(wrapUp?.status).toBe('complete');
-      expect(wrapUp?.sections.supplierEgress).toMatchObject({ status: 'complete', evidence: 'Completed before this section existed' });
-    });
   });
 
   it('shows the logistics section as pending until the PMCM record exists, then complete', async () => {

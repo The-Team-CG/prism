@@ -50,7 +50,8 @@ reason; the code it governs is named so a change to that code updates the entry.
   (`email-sign-in.service.ts`). A code's hash is bound to its account and a newer code replaces the open one. The
   invitation link proves the email, so activation needs no password.
 - **An authenticator code works once:** its time step must be newer than the last one accepted. Backup codes cover a lost
-  phone; a trusted browser skips the step for 30 days, bound to the session version. Turning the authenticator off ends
+  phone; a trusted browser skips the step for 30 days, bound to the session version, with its token only in an
+  HttpOnly cookie the API sets and reads. Turning the authenticator off ends
   both.
 - **Proof-of-identity failures are 403, never 401,** because portals read a 401 as an expired session. A wrong password
   there still counts toward the sign-in lockout.
@@ -240,6 +241,9 @@ reason; the code it governs is named so a change to that code updates the entry.
   is.
 - **The notification id is the provider idempotency key;** a settled recipient is never sent to again, and an acceptance
   without a receipt is not an acceptance. Stored failure reasons never carry credentials, bodies or recipients.
+- **An outbox row stored without a routing action still matches a re-queue of the same content with one**
+  (`notification-outbox.service.ts`). Idempotency keys live as long as their rows and sweeps re-queue old keys, so an
+  action added later must not turn a repeat into a conflict.
 - **The outbox upsert keeps a non-empty no-op update** so Prisma stays on PostgreSQL's atomic `ON CONFLICT` path.
 - **Email cannot be turned off;** account, security and invitation mail depend on it. Viber is the optional channel.
 - **Viber links by a one-time code the user sends to the bot,** which also proves they subscribed; one Viber user
@@ -259,6 +263,8 @@ reason; the code it governs is named so a change to that code updates the entry.
 - **A record is marked deleted by a guarded update before its bytes go.** Abandoned uploads (unfinished for three days)
   and conversation files never attached to a message (after a day) are swept; the conversation gate is asked again right
   before removal, because a send may attach the file meanwhile.
+- **Stored logical targets are never rewritten;** they are part of an object's identity (a unique key, and what an
+  upload retry matches). An event file whose target names no category reads as "Other".
 - **Copies move bytes on the server** and go through the target's own upload rules.
 - **An event's cover is readable by everyone who can read the event,** on purpose. A billing statement file stays hidden
   from everyone but PMCM until the statement is sent.
@@ -272,6 +278,9 @@ reason; the code it governs is named so a change to that code updates the entry.
 - **A self-service privacy request is about the verified session's account,** never anything in the body. Submissions
   serialize per requester; a request can be withdrawn only before PMCM reviews it; downloading one's own data needs the
   account password.
+- **A person's own privacy requests are those under their email with their role's subject type or `account`**
+  (`own-privacy-request.service.ts`): requests they file are about their account, which deletion and correction need,
+  while their data downloads and PMCM-logged requests about their client or supplier records use the role.
 - **Finance records are kept for accounting under the client contract,** not consent, so they never count as missing
   consent.
 - **The audit chain is ordered by hash links, not ids or timestamps** (`audit-chain-order.ts`). An extra root is reported

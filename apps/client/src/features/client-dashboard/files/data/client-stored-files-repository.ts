@@ -1,6 +1,6 @@
 import type { PrismFileRequirementItem, PrismFileRequirementsMatrix, PrismStoredObject, StorageUsage } from "@prism/types";
 import { copyStorageObject, getStorageObjectDownload, searchClientStoredFiles, setStorageObjectExpiry, uploadStorageObject } from "@prism/api-client";
-import { clientApi, storedClientAccessToken } from "@/lib/prism-api";
+import { clientApi } from "@/lib/prism-api";
 
 export const clientStoredFilesRepository = {
   list(eventId: string): Promise<PrismStoredObject[]> {
@@ -18,7 +18,7 @@ export const clientStoredFilesRepository = {
       ownerRecordId: eventId,
       logicalTarget: `client-upload:${eventId}:${attemptId}`,
       usage,
-    }, { authToken: storedClientAccessToken() });
+    }, {});
   },
 
   bindRequirementUpload(eventId: string, key: string, objectId: string): Promise<PrismFileRequirementItem> {
@@ -26,18 +26,18 @@ export const clientStoredFilesRepository = {
   },
 
   copy(sourceObjectId: string, eventId: string, attemptId: string): Promise<PrismStoredObject> {
-    return copyStorageObject(sourceObjectId, { eventId, logicalTarget: `client-upload:${eventId}:${attemptId}` }, { authToken: storedClientAccessToken() });
+    return copyStorageObject(sourceObjectId, { eventId, logicalTarget: `client-upload:${eventId}:${attemptId}` }, {});
   },
 
   search(query: string, signal?: AbortSignal): Promise<PrismStoredObject[]> {
-    return searchClientStoredFiles(query, { authToken: storedClientAccessToken(), signal });
+    return searchClientStoredFiles(query, { signal });
   },
 
   setExpiry(objectId: string, expiresAt: string | null): Promise<PrismStoredObject> {
-    return setStorageObjectExpiry(objectId, { expiresAt }, { authToken: storedClientAccessToken() });
+    return setStorageObjectExpiry(objectId, { expiresAt }, {});
   },
 
   download(objectId: string) {
-    return getStorageObjectDownload(objectId, { authToken: storedClientAccessToken() });
+    return getStorageObjectDownload(objectId, {});
   },
 };

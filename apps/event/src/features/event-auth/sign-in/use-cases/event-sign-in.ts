@@ -17,11 +17,7 @@ export async function signInToEventPortal(input: {
   nextPath?: string | null;
 }): Promise<EventSignInResult | { error: string }> {
   const email = input.email.trim();
-  const response = await eventAuthRepository.login({
-    email,
-    password: input.password,
-    trustedDeviceToken: eventAuthRepository.trustedDeviceToken(email),
-  });
+  const response = await eventAuthRepository.login({ email, password: input.password });
   if ("kind" in response) {
     return {
       kind: "two_factor",
@@ -32,7 +28,7 @@ export async function signInToEventPortal(input: {
   const session: EventSession = response;
   const nextPath = resolveEventPostSignInPath(input.nextPath, session.role);
   if (!isEventPortalRole(session.role)) {
-    void eventAuthRepository.endRejectedSession(session.accessToken);
+    void eventAuthRepository.endRejectedSession(response.accessToken);
     return { error: eventRoleRejectionMessage(session.role) };
   }
   eventAuthRepository.persistSession(session);
@@ -63,7 +59,6 @@ export async function verifyEventTwoFactor(input: { token: string; code: string;
     return { error: eventRoleRejectionMessage(session.role) } as const;
   }
   eventAuthRepository.persistSession(session);
-  if (session.trustedDeviceToken && input.email) eventAuthRepository.rememberTrustedDevice(input.email, session.trustedDeviceToken);
   const nextPath = resolveEventPostSignInPath(input.nextPath);
   return {
     kind: "redirect",

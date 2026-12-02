@@ -1,7 +1,6 @@
 import { createEventOpsClient } from "@prism/api-client";
-import { storedEventAccessToken } from "@/lib/prism-api";
 
-const logoutClient = createEventOpsClient({ getAuthToken: storedEventAccessToken });
+const logoutClient = createEventOpsClient({ credentials: "include" });
 
 export function logoutEventSession() {
   return logoutClient.auth.logout();

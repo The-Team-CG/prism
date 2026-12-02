@@ -161,7 +161,6 @@ export interface PrismAuthenticatedSession extends PrismUser {
 
 export interface PrismSignInSession extends PrismAuthenticatedSession {
   privacyNoticeRequired: boolean;
-  trustedDeviceToken?: string;
   backupCodes?: string[];
 }
 

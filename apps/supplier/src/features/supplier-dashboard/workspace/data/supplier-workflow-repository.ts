@@ -40,7 +40,7 @@ export const supplierWorkflowRepository = {
       ownerRecordId: supplier.id,
       logicalTarget: `supplier-contract:${request.id}:${currentAttemptId}`,
       usage: 'supplier_document',
-    }, { authToken: session.accessToken });
+    }, {});
     const result = await eventOpsClient.supplierWorkflows.bindContract(request.id, {
       storedObjectId: stored.id,
       checksumSha256: stored.checksumSha256,
@@ -59,7 +59,7 @@ export const supplierWorkflowRepository = {
       ownerRecordId: supplier.id,
       logicalTarget: `supplier-requirement:${requirementKey}:${currentAttemptId}`,
       usage: 'supplier_document',
-    }, { authToken: session.accessToken });
+    }, {});
     const result = await eventOpsClient.events.bindFileRequirementUpload(eventId, requirementKey, { objectId: stored.id });
     uploadAttempts.delete(key);
     return result;
@@ -83,7 +83,7 @@ export const supplierWorkflowRepository = {
         ownerRecordId: supplier.id,
         logicalTarget: `supplier-creative:${request.id}:${currentAttemptId}`,
         usage: 'supplier_document',
-      }, { authToken: session.accessToken });
+      }, {});
       payload.storedObjectId = stored.id;
     }
     const result = await eventOpsClient.supplierWorkflows.submitCreativeTask(taskId, payload);
@@ -101,7 +101,7 @@ export const supplierWorkflowRepository = {
         ownerRecordId: supplierId,
         logicalTarget: `${supplierPayoutReceiptTargetPrefix(recordId)}${attemptId(key)}`,
         usage: 'supplier_document',
-      }, { authToken: session.accessToken });
+      }, {});
       uploadAttempts.delete(key);
       officialReceiptObjectId = stored.id;
     }
@@ -117,7 +117,7 @@ export const supplierWorkflowRepository = {
       ownerRecordId: supplier.id,
       logicalTarget: `supplier-status:${request.id}:${currentAttemptId}`,
       usage: 'supplier_document',
-    }, { authToken: session.accessToken });
+    }, {});
     uploadAttempts.delete(key);
     return stored.id;
   },
@@ -142,10 +142,10 @@ export const supplierWorkflowRepository = {
   },
 
   setExpiry(session: PrismAuthenticatedSession, objectId: string, expiresAt: string | null) {
-    return setStorageObjectExpiry(objectId, { expiresAt }, { authToken: session.accessToken });
+    return setStorageObjectExpiry(objectId, { expiresAt }, {});
   },
 
   download(session: PrismAuthenticatedSession, objectId: string) {
-    return getStorageObjectDownload(objectId, { authToken: session.accessToken });
+    return getStorageObjectDownload(objectId, {});
   },
 };

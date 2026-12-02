@@ -27,7 +27,7 @@ describe('coordinator Messages and private read receipts', () => {
   });
 
   it('shows Seen only in the PMCM presentation, only for active readers whose time covers that message', async () => {
-    const thread: ChatThread = { id: 'thread', subject: 'Load-in', createdAt: '', updatedAt: '', messages: [{ id: 'message', senderId: 'pmcm', senderRole: 'pmcm-admin', body: 'Ready?', createdAt: '2026-11-13T01:00:00Z', mine: true }], participants: [
+    const thread: ChatThread = { id: 'thread', subject: 'Load-in', createdAt: '', updatedAt: '', status: 'open', messages: [{ id: 'message', senderId: 'pmcm', senderRole: 'pmcm-admin', body: 'Ready?', createdAt: '2026-11-13T01:00:00Z', mine: true }], participants: [
       { actorId: 'pmcm', actorRole: 'pmcm-admin', active: true, name: 'Mys', lastReadAt: '2026-11-13T02:00:00Z' },
       { actorId: 'ana', actorRole: 'client', active: true, name: 'Ana', lastReadAt: '2026-11-13T01:00:00Z' },
       { actorId: 'bloom', actorRole: 'supplier', active: true, name: 'Bloom', lastReadAt: '2026-11-13T00:59:59Z' },

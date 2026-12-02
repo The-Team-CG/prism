@@ -1,6 +1,6 @@
 import type { CommunicationInboxQuery, CommunicationThreadStatus, CommunicationUnreadCountQuery } from '@prism/types';
 import { copyStorageObjectToThread, getStorageObjectDownload, uploadCommunicationAttachment } from '@prism/api-client';
-import { eventApi, storedEventAccessToken } from '@/lib/prism-api';
+import { eventApi } from '@/lib/prism-api';
 
 function eventOf(thread: { eventId?: string }) {
   if (!thread.eventId) throw new Error('This conversation has no event');
@@ -22,8 +22,8 @@ export const eventMessagesRepository = {
   addParticipants(threadId: string, actorIds: string[]) { return eventApi.communication.addParticipants(threadId, { actorIds }); },
   removeParticipant(threadId: string, actorId: string) { return eventApi.communication.removeParticipant(threadId, actorId); },
   setThreadStatus(threadId: string, status: CommunicationThreadStatus) { return eventApi.communication.setThreadStatus(threadId, status); },
-  uploadAttachment(thread: { id: string; eventId?: string }, file: File) { return uploadCommunicationAttachment(file, { eventId: eventOf(thread), threadId: thread.id }, { authToken: storedEventAccessToken() }).then((stored) => stored.id); },
-  copyAttachment(thread: { id: string; eventId?: string }, file: { id: string }) { return copyStorageObjectToThread(file.id, { threadId: thread.id }, { authToken: storedEventAccessToken() }).then((stored) => stored.id); },
+  uploadAttachment(thread: { id: string; eventId?: string }, file: File) { return uploadCommunicationAttachment(file, { eventId: eventOf(thread), threadId: thread.id }, {}).then((stored) => stored.id); },
+  copyAttachment(thread: { id: string; eventId?: string }, file: { id: string }) { return copyStorageObjectToThread(file.id, { threadId: thread.id }, {}).then((stored) => stored.id); },
   storedFiles(thread: { eventId?: string }) { return eventApi.events.storageObjects(eventOf(thread)).then((files) => files.filter((file) => file.lifecycleState === "stored")); },
-  downloadAttachment(attachmentId: string) { return getStorageObjectDownload(attachmentId, { authToken: storedEventAccessToken() }); },
+  downloadAttachment(attachmentId: string) { return getStorageObjectDownload(attachmentId, {}); },
 };

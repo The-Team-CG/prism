@@ -1,7 +1,7 @@
 import { createEventOpsClient } from "@prism/api-client";
 import type { PrismCoordinatorWorkspace } from "@prism/types";
 import type { EventSession } from "@/app/lib/session";
-import { eventApi, storedEventAccessToken } from "@/lib/prism-api";
+import { eventApi } from "@/lib/prism-api";
 
 type TimedCache<T> = { value: T; loadedAt: number };
 
@@ -9,7 +9,7 @@ const WORKSPACE_CACHE_MS = 30_000;
 const workspaceCache = new Map<string, TimedCache<PrismCoordinatorWorkspace>>();
 const workspaceRequests = new Map<string, Promise<PrismCoordinatorWorkspace>>();
 
-const logoutClient = createEventOpsClient({ getAuthToken: storedEventAccessToken });
+const logoutClient = createEventOpsClient({ credentials: "include" });
 
 const cacheKey = (session: Pick<EventSession, "email" | "role">) => `${session.role}:${session.email.trim().toLowerCase()}`;
 

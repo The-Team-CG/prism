@@ -30,7 +30,7 @@ function createFixture() {
       findFirst: vi.fn(async () => withSignatures(latest()) ?? null),
       findMany: vi.fn(async ({ where }: { where: { status: string } }) => executions.filter((execution) => execution.status === where.status).map(withSignatures)),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
-        executions.push({ ...data, eventId: null, createdAt: new Date('2026-11-23T01:00:00Z'), completedAt: null });
+        executions.push({ eventId: null, ...data, createdAt: new Date('2026-11-23T01:00:00Z'), completedAt: null });
         return data;
       }),
       update: vi.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => Object.assign(executions.find((execution) => execution.id === where.id)!, data)),
@@ -45,7 +45,6 @@ function createFixture() {
     opsEvent: {
       findFirst: vi.fn(async () => event),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === event.id ? { ...event, inquiry } : null)),
-      findMany: vi.fn(async ({ where }: { where: { inquiryId: { in: string[] } } }) => (where.inquiryId.in.includes(event.inquiryId as string) ? [event] : [])),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(event, data)),
     },
   };

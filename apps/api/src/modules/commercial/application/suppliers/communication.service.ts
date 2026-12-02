@@ -67,8 +67,7 @@ function assertMembershipAllowed(remaining: Array<{ actorRole: string }>) {
 function normalizeLimit(value?: number) { return !Number.isFinite(value) || !value || value < 1 ? 100 : Math.min(Math.trunc(value), 100); }
 
 function messagePayloadHash(threadId: string, senderId: string, body: string, attachmentObjectIds: string[]) {
-  const payload = attachmentObjectIds.length ? { threadId, senderId, body, attachmentObjectIds } : { threadId, senderId, body };
-  return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  return createHash('sha256').update(JSON.stringify({ threadId, senderId, body, attachmentObjectIds })).digest('hex');
 }
 
 function attachmentSummary(count: number) { return `sent ${count} ${count === 1 ? 'file' : 'files'}`; }

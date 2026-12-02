@@ -23,13 +23,12 @@ import {
   type RequestApprovalInput,
   type RequestPasswordResetInput,
 } from "@prism/types";
-import { storedSupplierAccessToken } from "@/lib/prism-api";
 import { SUPPLIER_AUTH_API_OFFLINE_MESSAGE } from "../model/supplier-sign-in-rules";
 import { ActivationTokenRejectedError } from "../../activate/model/activate-model";
 
 const SESSION_KEY = PRISM_SESSION_STORAGE_KEYS.supplier;
-const supplierAuthClient = createEventOpsClient();
-const signedInSupplierClient = createEventOpsClient({ getAuthToken: storedSupplierAccessToken });
+const supplierAuthClient = createEventOpsClient({ credentials: "include" });
+const signedInSupplierClient = createEventOpsClient({ credentials: "include" });
 
 function rejectInvalidActivationToken(error: unknown): never {
   if (error instanceof PrismApiError && error.status === 400) throw new ActivationTokenRejectedError();

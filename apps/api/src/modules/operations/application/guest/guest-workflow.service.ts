@@ -83,7 +83,7 @@ function guestFeedbackAvailability(actualEndedAt: Date | null): PrismGuestFeedba
   return Date.now() > actualEndedAt.getTime() + GUEST_FEEDBACK_WINDOW_MS ? 'closed' : 'open';
 }
 
-const GUEST_CHECK_IN_CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'date_to_be_confirmed', 'postponed']);
+const GUEST_CHECK_IN_CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'date_to_be_confirmed']);
 
 @Injectable()
 export class GuestWorkflowService implements GuestCommands {

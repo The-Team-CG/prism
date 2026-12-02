@@ -16,7 +16,7 @@ export type ChatThreadRecord<M extends ChatMessageRecord = ChatMessageRecord> = 
   messages: M[];
   messagesNextCursor?: string | null;
   unreadCount?: number;
-  status?: CommunicationThreadStatus;
+  status: CommunicationThreadStatus;
   eventId?: string;
   context?: string;
 };

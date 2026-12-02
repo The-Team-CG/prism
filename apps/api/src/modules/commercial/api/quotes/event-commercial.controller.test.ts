@@ -101,7 +101,7 @@ describe('OpsEventCommercialController', () => {
     await expect(
       controller.addSupplierQuote(
         'evt_sample',
-        { requestId: 'qr_sample', supplierId: 'sup_technical', amount: 180000 },
+        { requestId: 'qr_sample', supplierId: 'sup_technical', categoryId: 'cat_tech', amount: 180000 },
         actor,
       ),
     ).resolves.toMatchObject({ id: 'quote_sample', amount: 180000 });
@@ -134,6 +134,7 @@ describe('OpsEventCommercialController', () => {
     expect(commercialWorkflowService.addSupplierQuote).toHaveBeenCalledWith('evt_sample', {
       requestId: 'qr_sample',
       supplierId: 'sup_technical',
+      categoryId: 'cat_tech',
       amount: 180000,
     }, expect.objectContaining({ id: 'pmcm_session', verified: true }));
     expect(commercialWorkflowService.requestSupplierQuotes).toHaveBeenCalledWith('evt_sample', {
@@ -153,7 +154,7 @@ describe('OpsEventCommercialController', () => {
     await expect(
       controller.addSupplierQuote(
         'evt_sample',
-        { requestId: 'qr_sample', supplierId: 'sup_technical', amount: 180000 },
+        { requestId: 'qr_sample', supplierId: 'sup_technical', categoryId: 'cat_tech', amount: 180000 },
         verifiedActor(OpsUserRole.Client),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);

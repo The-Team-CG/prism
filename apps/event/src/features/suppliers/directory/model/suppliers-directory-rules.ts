@@ -173,7 +173,6 @@ export function loggedQuoteInput(request: { id: string; supplierId?: string; cat
     supplierId: request.supplierId,
     categoryId: request.categoryId,
     supplierName: request.supplierName,
-    category: request.category,
     amount: Number.isInteger(amount) && amount > 0 ? amount : Number.NaN,
     inclusions: draft.inclusions.split("\n").map((line) => line.trim()).filter(Boolean),
     paymentTerms: draft.paymentTerms.trim() || undefined,

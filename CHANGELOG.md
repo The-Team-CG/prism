@@ -176,6 +176,9 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The trusted-browser token that skips the authenticator step lives in an HttpOnly cookie the API sets and reads, and portals no longer keep or send any token from browser storage; a stored session that still carries one signs in again.
+- Older rows are backfilled so their fallbacks are gone: superseded milestones name their statement, quotes and quote requests name their category by id, events left at `postponed` resume their earlier status, completed wrap-ups carry every section, conforme versions name their event, and retention history parses strictly. A logged supplier quote needs a directory category, and a text-format addendum must be reissued before it can be signed.
+- API coverage thresholds sit at the measured floor (lines 79%, statements and functions 75%, branches 67%).
 - Every applied payment names its receipt: migration `20261206090000_commercial_payment_records_receipt_required` gives any receipt-less record its own receipt and makes `payment_records.receipt_id` required, and the event portal's payment history always links to the receipt.
 - The domain-persistence, data-invariant and migration guards check only the owner-schema layout: the pre-cutover modes, `check:domain-persistence:final`, the old physical-schema data in `domain-ownership.json` and the foreign-key profiles in `domain-reference-policy.json` are gone, and `check:domain-persistence` refuses any cross-domain foreign key.
 - The floor plan scene builder is `sceneFromPlan` (was `convertLegacyPlan`); the one-off floor plan conversion, password-hash migration, DDD preflight and quote-request preflight scripts are removed.

@@ -138,6 +138,7 @@ function createService(input: {
       ],
       supplierRequests: [supplierRequest('quote_lights')],
       eventDayLogs: [],
+      clearanceLogs: [],
       briefing: null,
     })),
     scheduleForEvent: vi.fn(async () => (input.scheduled === false ? [] : scheduleFixture())),

@@ -14,7 +14,6 @@ const session: EventSession = {
   email: "pmcm@example.test",
   organization: "PMCM",
   approvalStatus: "approved",
-  accessToken: "test-token",
   expiresAt: "2026-10-01T00:00:00.000Z",
   signedInAt: "2026-09-30T00:00:00.000Z",
 };

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { acquireSceneReadOnlyLease, loadPlugin } from "@pascal-app/core";
-import { Editor, getSavedSceneDocument, sceneLayout, useCameraHintFocus, useEditor, useSidebarStore, type SaveStatus } from "@pascal-app/editor";
+import { Editor, getSavedSceneDocument, sceneLayout, useCameraHintFocus, useEditor, type SaveStatus } from "@pascal-app/editor";
 import { builtinPlugin } from "@pascal-app/nodes";
 import type { FloorplanSceneDocument, PrismPlanSheetDetails } from "@prism/types";
 import { PrismFloorplanProvider, type PrismFloorplanContextValue } from "./editor-context";
@@ -43,8 +43,6 @@ export type PlanSheetFacts = Pick<PrismPlanSheetDetails, "eventDate" | "venue" |
 
 const SIDE_PANEL_TABS = [SIDE_PANEL_TAB];
 
-const PASCAL_OLD_COLUMN_WIDTH = 360;
-const PANEL_WIDTH = 288;
 
 let pluginsLoaded: Promise<void> | null = null;
 
@@ -119,9 +117,6 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
     showPlan();
     return useEditor.persist.onFinishHydration(showPlan);
   }, [ready]);
-  useEffect(() => {
-    if (useSidebarStore.getState().chatWidth === PASCAL_OLD_COLUMN_WIDTH) useSidebarStore.getState().setChatWidth(PANEL_WIDTH);
-  }, []);
   useEffect(() => {
     if (!seating.allowed && prismLens.get() === "seating") prismLens.set("layout");
     hostState.setFacts({ seatingAllowed: seating.allowed, readOnly });
