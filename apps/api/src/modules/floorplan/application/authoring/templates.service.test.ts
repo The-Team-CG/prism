@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { convertLegacyPlan } from '@prism/floorplan-scene';
+import { sceneFromPlan } from '@prism/floorplan-scene';
 import { TemplatesService } from './templates.service';
 
 const createdAt = new Date('2026-05-06T00:00:00.000Z');
@@ -27,7 +27,7 @@ function templateRow(overrides: Record<string, unknown> = {}) {
       width: 30,
       height: 20,
       gridSize: 1,
-      scene: convertLegacyPlan({ name: 'Ballroom template', widthM: 30, heightM: 20, objects: [] }, '1.1.6'),
+      scene: sceneFromPlan({ name: 'Ballroom template', widthM: 30, heightM: 20, objects: [] }, '1.1.6'),
       objectRows: [],
     },
     ...overrides,
@@ -89,7 +89,7 @@ describe('TemplatesService', () => {
   it('records the verified author on newly created template records', async () => {
     const { service, prisma } = createService();
 
-    await service.createTemplate({ name: 'New template', scene: convertLegacyPlan({ name: 'New template', widthM: 10, heightM: 8, objects: [] }, '1.1.6') }, 'user_pmcm_1');
+    await service.createTemplate({ name: 'New template', scene: sceneFromPlan({ name: 'New template', widthM: 10, heightM: 8, objects: [] }, '1.1.6') }, 'user_pmcm_1');
 
     expect(prisma.floorPlan.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ ownerId: 'user_pmcm_1' }) }),

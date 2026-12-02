@@ -1,4 +1,3 @@
-import type { PrismPrivacyRetentionPolicy } from "./trust.js";
 import type {
   PrivacyRetentionAction,
   PrivacyRetentionAnchor,
@@ -6,11 +5,13 @@ import type {
   PrivacyRetentionItemStatus,
 } from "../schemas/privacy-retention-inputs.js";
 
-export interface PrismRetentionPolicy extends PrismPrivacyRetentionPolicy {
+export interface PrismRetentionPolicy {
   category: PrivacyRetentionCategory;
   label: string;
+  description: string;
   periodDays: number;
   anchor: PrivacyRetentionAnchor;
+  anchorLabel: string;
   action: PrivacyRetentionAction;
   enabled: boolean;
   /** False when no sweep candidate source and executor exist; such policies cannot be enabled. */

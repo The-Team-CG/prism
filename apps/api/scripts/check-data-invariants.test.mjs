@@ -146,13 +146,13 @@ describe('dry-run process behavior', () => {
     assert.match(result.stdout, /12 invariants/);
   });
 
-  it('dry-runs owner queries against the final schema catalog without database credentials', () => {
-    const result = spawnSync(process.execPath, [SCRIPT_PATH, '--dry-run', '--final', '--json'], {
+  it('dry-runs owner queries against the owner schemas as JSON without database credentials', () => {
+    const result = spawnSync(process.execPath, [SCRIPT_PATH, '--dry-run', '--json'], {
       cwd: resolve(SCRIPT_PATH, '..', '..'),
       env: { ...process.env, DIRECT_URL: 'postgresql://invalid-host.invalid/no_connection', DATABASE_URL: '' },
       encoding: 'utf8',
     });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /"schemaMode": "final"/);
+    assert.equal(JSON.parse(result.stdout).total, 12);
   });
 });

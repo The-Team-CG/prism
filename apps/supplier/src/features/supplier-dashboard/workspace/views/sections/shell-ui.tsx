@@ -1,9 +1,7 @@
 "use client";
 
-import { isZeroFigure } from "@prism/ui/figures";
-
 import { useState, type ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import { Card as SharedCard } from "@prism/ui/components/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@prism/ui/components/collapsible";
@@ -41,14 +39,3 @@ export function SectionAccent({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }
 
-export function StatCell({
-  label, value, sub,
-}: { label: string; value: string | number; sub?: string; icon?: LucideIcon; accent?: boolean }) {
-  return (
-    <SharedCard className="min-w-0 gap-0 px-5 py-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold leading-tight tabular-nums ${isZeroFigure(value) ? "text-muted-foreground/60" : "text-foreground"}`}>{value}</p>
-      {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
-    </SharedCard>
-  );
-}

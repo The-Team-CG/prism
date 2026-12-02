@@ -25,12 +25,12 @@ export const supplierWorkspaceRepository = {
     return prismApi.logout();
   },
 
-  fetchWorkspace(session: PrismAuthenticatedSession): Promise<SupplierWorkspace> {
-    return prismApi.supplierWorkspace(session);
+  fetchWorkspace(): Promise<SupplierWorkspace> {
+    return prismApi.supplierWorkspace();
   },
 
-  fetchReadinessBoard(session: PrismAuthenticatedSession): Promise<PrismSupplierReadinessBoard> {
-    return prismApi.supplierReadinessBoard(session);
+  fetchReadinessBoard(): Promise<PrismSupplierReadinessBoard> {
+    return prismApi.supplierReadinessBoard();
   },
 
   fetchFileRequirements(
@@ -48,15 +48,15 @@ export const supplierWorkspaceRepository = {
     return supplierRoutesApi.quoteRequests.reviseQuote({ params: { requestId }, body: input });
   },
 
-  confirmAssignment(session: PrismAuthenticatedSession, requestId: string) {
-    return prismApi.confirmAssignment(session, requestId);
+  confirmAssignment(requestId: string) {
+    return prismApi.confirmAssignment(requestId);
   },
 
-  withdrawFromBooking(session: PrismAuthenticatedSession, requestId: string, input: SupplierWithdrawalInput) {
-    return prismApi.withdrawFromBooking(session, requestId, input);
+  withdrawFromBooking(requestId: string, input: SupplierWithdrawalInput) {
+    return prismApi.withdrawFromBooking(requestId, input);
   },
 
-  confirmReadiness(session: PrismAuthenticatedSession, requestId: string, notes: string) {
-    return prismApi.confirmReadiness(session, requestId, notes);
+  confirmReadiness(requestId: string, notes: string) {
+    return prismApi.confirmReadiness(requestId, notes);
   },
 };

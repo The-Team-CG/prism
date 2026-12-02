@@ -28,7 +28,7 @@ export interface StatementInputs {
   /** Current (not replaced) milestones the viewer may see. */
   milestones: Array<{ id: string; label: string; dueDate: Date; amount: number; amountPaid: number; creditApplied: number; remainingBalance: number; status: string }>;
   /** Payment records on those milestones. A negative one carries `reversesRecordId` and undoes that payment. */
-  records: Array<{ id: string; milestoneId?: string; receiptId?: string | null; amountReceived: number; paymentDate: Date; paymentMethod: string; referenceNumber: string; reversesRecordId: string | null }>;
+  records: Array<{ id: string; milestoneId?: string; receiptId: string; amountReceived: number; paymentDate: Date; paymentMethod: string; referenceNumber: string; reversesRecordId: string | null }>;
   /** Money paid back from receipts held for this event. */
   refunds: Array<{ id: string; amount: number; refundedDate: Date; method: string; referenceNumber: string }>;
   /** Receipts meant for this event: live ones and rejected ones. */
@@ -100,7 +100,7 @@ function milestoneFacts(input: StatementInputs): PrismStatementMilestone[] {
       paid: milestone.amountPaid,
       remaining: milestone.remainingBalance,
       status: milestone.status,
-      checking: sum(own.filter((record) => record.receiptId && checkingReceipts.has(record.receiptId)).map((record) => record.amountReceived)),
+      checking: sum(own.filter((record) => checkingReceipts.has(record.receiptId)).map((record) => record.amountReceived)),
       disputed: sum(disputes.filter((dispute) => dispute.milestoneId === milestone.id).map((dispute) => dispute.amount)),
       settledOn: milestone.remainingBalance <= 0 && lastPayment ? isoDate(lastPayment) : null,
     };
@@ -123,7 +123,7 @@ function submissions(input: StatementInputs): PrismPaymentSubmission[] {
   const appliedTo = new Map<string, string>();
   for (const record of liveRecords(input.records)) {
     const label = record.milestoneId ? labels.get(record.milestoneId) : undefined;
-    if (record.receiptId && label && !appliedTo.has(record.receiptId)) appliedTo.set(record.receiptId, label);
+    if (label && !appliedTo.has(record.receiptId)) appliedTo.set(record.receiptId, label);
   }
   return (input.receipts ?? [])
     .filter(clientShouldSee)

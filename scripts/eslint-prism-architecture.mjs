@@ -22,7 +22,6 @@ const schemaDirectory = resolve(repoRoot, "packages/types/src/schemas");
 for (const schemaFile of [
   "auth-inputs.ts",
   "common.ts",
-  "event-ops-inputs.ts",
   "session-commercial-inputs.ts",
   "session-spatial-inputs.ts",
   "session-trust-inputs.ts",

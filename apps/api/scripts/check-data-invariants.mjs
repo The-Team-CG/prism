@@ -211,7 +211,7 @@ export function validateInvariantDeclarations(declarations) {
 
 export function loadInvariantDeclarations(
   declarationsPath = DEFAULT_DECLARATIONS_PATH,
-  { final = true, ownershipManifest = loadOwnershipManifest() } = {},
+  { ownershipManifest = loadOwnershipManifest() } = {},
 ) {
   let declarations;
   try {
@@ -226,7 +226,7 @@ export function loadInvariantDeclarations(
 
   return validateInvariantDeclarations(declarations.map((declaration) => ({
     ...declaration,
-    query: renderOwnerTableReferences(declaration.query, ownershipManifest, { final }),
+    query: renderOwnerTableReferences(declaration.query, ownershipManifest),
   })));
 }
 
@@ -316,24 +316,22 @@ export function formatTextReport(report) {
 }
 
 function parseArguments(argv) {
-  const allowed = new Set(['--dry-run', '--json', '--final', '--pre-cutover']);
+  const allowed = new Set(['--dry-run', '--json']);
   const unknown = argv.filter((argument) => !allowed.has(argument));
   if (unknown.length > 0) throw new Error(`unknown argument(s): ${unknown.join(', ')}`);
   return {
     dryRun: argv.includes('--dry-run'),
     json: argv.includes('--json'),
-    final: !argv.includes('--pre-cutover'),
   };
 }
 
 async function main() {
-  const { dryRun, json, final } = parseArguments(process.argv.slice(2));
-  const declarations = loadInvariantDeclarations(DEFAULT_DECLARATIONS_PATH, { final });
+  const { dryRun, json } = parseArguments(process.argv.slice(2));
+  const declarations = loadInvariantDeclarations(DEFAULT_DECLARATIONS_PATH);
 
   if (dryRun) {
     const report = {
       mode: 'dry-run',
-      schemaMode: final ? 'final' : 'current',
       valid: true,
       total: declarations.length,
       declarations: declarations.map(({ id, context, severity }) => ({ id, context, severity })),

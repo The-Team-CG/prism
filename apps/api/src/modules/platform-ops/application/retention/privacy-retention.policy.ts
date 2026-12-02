@@ -17,21 +17,18 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const RETENTION_HISTORY_LIMIT = 50;
 
 type CategoryDescriptor = {
-  /** Data categories the policy governs; mirrors the privacy inventory vocabulary. */
-  dataCategories: string[];
-  /** Only categories with a candidate source and a redactor can be enabled; others are reference-only. */
   sweepable: boolean;
 };
 
 const CATEGORY_DESCRIPTORS: Record<PrivacyRetentionCategory, CategoryDescriptor> = {
-  inquiry: { dataCategories: ['client_contact', 'event_details', 'consent'], sweepable: true },
-  approval_request: { dataCategories: ['email', 'role', 'organization', 'consent'], sweepable: false },
-  supplier: { dataCategories: ['supplier_contact', 'certification_metadata', 'performance_notes'], sweepable: false },
-  guest_check_in: { dataCategories: ['guest_name', 'attendance', 'consent'], sweepable: true },
-  guest_feedback: { dataCategories: ['guest_name', 'rating', 'comment', 'media_metadata', 'consent'], sweepable: true },
-  documents: { dataCategories: ['file_metadata', 'uploader_role', 'validation_result'], sweepable: false },
-  audit: { dataCategories: ['actor', 'action', 'affected_record', 'hash_chain'], sweepable: false },
-  legal_hold: { dataCategories: ['subject_identity', 'hold_reason', 'placement_and_release_actor'], sweepable: false },
+  inquiry: { sweepable: true },
+  approval_request: { sweepable: false },
+  supplier: { sweepable: false },
+  guest_check_in: { sweepable: true },
+  guest_feedback: { sweepable: true },
+  documents: { sweepable: false },
+  audit: { sweepable: false },
+  legal_hold: { sweepable: false },
 };
 
 /** Fixed per category: the anchor is a code decision, not an operator setting. */
@@ -101,14 +98,12 @@ export function mapRetentionPolicy(row: RetentionPolicyRow): PrismRetentionPolic
   const descriptor = CATEGORY_DESCRIPTORS[category];
   const anchor = row.anchor as PrivacyRetentionAnchor;
   return {
-    surface: row.category,
-    dataCategories: descriptor.dataCategories,
-    retentionPeriod: `${row.periodDays} days after ${ANCHOR_LABELS[anchor]}${row.enabled ? '' : ' (disabled)'}`,
-    deletionBehavior: row.description,
     category,
     label: row.label,
+    description: row.description,
     periodDays: row.periodDays,
     anchor,
+    anchorLabel: ANCHOR_LABELS[anchor],
     action: asRetentionAction(row.action),
     enabled: row.enabled,
     sweepable: descriptor.sweepable,

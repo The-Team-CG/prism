@@ -39,9 +39,10 @@ const policy = {
 };
 const futurePolicy = { ...policy, legacyMigrationNames: [] };
 const strictOwnershipManifest = {
+  summary: { domains: [{ domain: 'commercial', schema: 'commercial' }, { domain: 'event-lifecycle', schema: 'event_lifecycle' }] },
   ownership: [
-    { domain: 'commercial', currentSchema: 'supplier_ops', targetSchema: 'commercial', table: 'quotes' },
-    { domain: 'event-lifecycle', currentSchema: 'event_core', targetSchema: 'event_lifecycle', table: 'events' },
+    { domain: 'commercial', schema: 'commercial', table: 'quotes' },
+    { domain: 'event-lifecycle', schema: 'event_lifecycle', table: 'events' },
   ],
 };
 const strictFuturePolicy = {
@@ -329,9 +330,9 @@ describe('Prisma migration policy', () => {
     assert.match(result.errors.join('\n'), /not allowed for owner commercial/);
   });
 
-  it('allows an owner migration to update its own table before the schema move', () => {
+  it('allows an owner migration to change its own table', () => {
     const result = auditMigrationSet(
-      [ownerAwareMigration({ sql: 'ALTER TABLE "supplier_ops"."quotes" ADD COLUMN "reviewed_at" TIMESTAMP(3);' })],
+      [ownerAwareMigration({ sql: 'ALTER TABLE "commercial"."quotes" ADD COLUMN "reviewed_at" TIMESTAMP(3);' })],
       strictFuturePolicy,
       strictOwnershipManifest,
     );
@@ -339,33 +340,33 @@ describe('Prisma migration policy', () => {
     assert.deepEqual(result.errors, []);
   });
 
-  it('rejects a new owner migration that mutates another domain table in a shared source schema', () => {
+  it('rejects a new owner migration that mutates another domain table', () => {
     const result = auditMigrationSet(
-      [ownerAwareMigration({ sql: 'ALTER TABLE "event_core"."events" ADD COLUMN "reviewed_at" TIMESTAMP(3);' })],
+      [ownerAwareMigration({ sql: 'ALTER TABLE "event_lifecycle"."events" ADD COLUMN "reviewed_at" TIMESTAMP(3);' })],
       strictFuturePolicy,
       strictOwnershipManifest,
     );
 
-    assert.ok(result.errors.some((error) => error.includes('table event_core.events is not owned by commercial')));
+    assert.ok(result.errors.some((error) => error.includes('table event_lifecycle.events is not owned by commercial')));
   });
 
   it('rejects a table missing from the ownership manifest', () => {
     const result = auditMigrationSet(
-      [ownerAwareMigration({ sql: 'ALTER TABLE "supplier_ops"."unmapped_table" ADD COLUMN "reviewed_at" TIMESTAMP(3);' })],
+      [ownerAwareMigration({ sql: 'ALTER TABLE "commercial"."unmapped_table" ADD COLUMN "reviewed_at" TIMESTAMP(3);' })],
       strictFuturePolicy,
       strictOwnershipManifest,
     );
 
-    assert.ok(result.errors.some((error) => error.includes('table supplier_ops.unmapped_table is not owned by commercial')));
+    assert.ok(result.errors.some((error) => error.includes('table commercial.unmapped_table is not owned by commercial')));
   });
 
   it('lets the owner drop a table it retired from the persistence model', () => {
     const manifest = {
       ...strictOwnershipManifest,
-      retiredTables: [{ domain: 'commercial', currentSchema: 'supplier_ops', table: 'old_quotes' }],
+      retiredTables: [{ domain: 'commercial', schema: 'commercial', table: 'old_quotes' }],
     };
     const result = auditMigrationSet(
-      [ownerAwareMigration({ sql: 'DROP TABLE "supplier_ops"."old_quotes";' })],
+      [ownerAwareMigration({ sql: 'DROP TABLE "commercial"."old_quotes";' })],
       strictFuturePolicy,
       manifest,
     );
@@ -376,7 +377,7 @@ describe('Prisma migration policy', () => {
   it('requires table schema moves to match an exact migration-name transition', () => {
     const move = ownerAwareMigration({
       slug: 'move_quotes',
-      sql: 'ALTER TABLE "supplier_ops"."quotes" SET SCHEMA "commercial";',
+      sql: 'ALTER TABLE "event_lifecycle"."quotes" SET SCHEMA "commercial";',
     });
     const unreviewed = auditMigrationSet([move], strictFuturePolicy, strictOwnershipManifest);
     const reviewed = auditMigrationSet([move], {
@@ -384,7 +385,8 @@ describe('Prisma migration policy', () => {
       schemaMoveMigrations: {
         [move.name]: {
           owner: 'commercial',
-          moves: [{ fromSchema: 'supplier_ops', table: 'quotes', toSchema: 'commercial' }],
+          coordinatedDomains: ['event-lifecycle'],
+          moves: [{ fromSchema: 'event_lifecycle', table: 'quotes', toSchema: 'commercial' }],
         },
       },
     }, strictOwnershipManifest);

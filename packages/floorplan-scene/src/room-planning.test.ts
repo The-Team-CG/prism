@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FloorplanSceneDocument } from "@prism/types";
-import { roomScene } from "./convert-legacy-plan.js";
+import { roomScene } from "./plan-scene.js";
 import { layoutChecks } from "./layout-checks.js";
 import { roomOutline } from "./plan-drawing.js";
 import { fillRoom, roomCapacity, type PlannedPiece } from "./room-planning.js";

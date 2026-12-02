@@ -2,26 +2,9 @@ import process from 'node:process';
 import { Pool } from 'pg';
 import { selectDatabaseConnection } from './db-connection-config.mjs';
 import { inspectMigrationHistory } from './db-migration-history.mjs';
+import databaseErrors from '../src/kernel/database/prisma-error.cjs';
 
-function describeDatabaseError(error) {
-  const message = error instanceof Error ? error.message : String(error);
-
-  if (typeof error !== 'object' || error === null) return message;
-
-  const parts = [message];
-  if (typeof error.code === 'string' && error.code.length > 0) parts.push(`(code=${error.code})`);
-  if (error.meta !== undefined && error.meta !== null) {
-    let rendered;
-    try {
-      rendered = JSON.stringify(error.meta) ?? String(error.meta);
-    } catch {
-      rendered = String(error.meta);
-    }
-    parts.push(`meta=${rendered}`);
-  }
-
-  return parts.join(' ');
-}
+const { describeDatabaseError } = databaseErrors;
 
 const args = process.argv.slice(2);
 const modeArg = args.find((arg) => arg.startsWith('--mode='));

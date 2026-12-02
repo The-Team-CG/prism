@@ -6,20 +6,14 @@ function fixture() {
   return structuredClone(loadDomainReferencePolicy());
 }
 
-test('covers all cross-domain foreign keys and validates scalar references', () => {
+test('accepts the current scalar references', () => {
   assert.deepEqual(validateDomainReferencePolicy(fixture()), []);
 });
 
-test('rejects a missing cross-domain foreign-key policy', () => {
+test('rejects foreign-key profiles, because no foreign key may cross domains', () => {
   const source = fixture();
-  source.policy.foreignKeyProfiles[0].constraints.pop();
-  assert.ok(validateDomainReferencePolicy(source).some((error) => error.startsWith('Missing owner policy for cross-domain foreign key:')));
-});
-
-test('rejects a duplicate foreign-key policy', () => {
-  const source = fixture();
-  source.policy.foreignKeyProfiles[0].constraints.push(source.policy.foreignKeyProfiles[1].constraints[0]);
-  assert.ok(validateDomainReferencePolicy(source).some((error) => error.startsWith('Duplicate foreign-key reference:')));
+  source.policy.foreignKeyProfiles = [];
+  assert.ok(validateDomainReferencePolicy(source).some((error) => error.startsWith('Cross-domain foreign keys are not allowed')));
 });
 
 test('rejects scalar references whose owner no longer matches Prisma ownership', () => {

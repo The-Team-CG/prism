@@ -1,6 +1,6 @@
 import { ColumnNode } from "@pascal-app/core";
 import { prismPieceNodeSchema, type FloorplanSceneDocument, type PrismPieceNodeType } from "@prism/types";
-import { PASCAL_VERSION, roomScene, withLevelNodes } from "./convert-legacy-plan.js";
+import { PASCAL_VERSION, roomScene, withLevelNodes } from "./plan-scene.js";
 
 export type VenueWall = "north" | "south" | "east" | "west";
 export const VENUE_WALLS: VenueWall[] = ["north", "south", "east", "west"];

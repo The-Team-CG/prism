@@ -1,6 +1,6 @@
 import type { OpsFloorPlanSnapshotVersion } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
-import { convertLegacyPlan } from '@prism/floorplan-scene';
+import { sceneFromPlan } from '@prism/floorplan-scene';
 import { FloorPlanWorkflowService } from './floor-plan-workflow.service';
 import { WorkflowCommandService } from '@prism/kernel/event-core';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
@@ -390,7 +390,7 @@ describe('FloorPlanWorkflowService', () => {
         height: 25,
         gridSize: 2,
         objects: [],
-        scene: convertLegacyPlan({ name: 'Gala', widthM: 40, heightM: 25, objects: [] }, '1.1.6'),
+        scene: sceneFromPlan({ name: 'Gala', widthM: 40, heightM: 25, objects: [] }, '1.1.6'),
         objectRows: [],
       },
     });
@@ -413,7 +413,7 @@ describe('FloorPlanWorkflowService', () => {
 
   it('starts a draft from a venue template with this event\'s guest count and none of another event\'s suppliers', async () => {
     const { service, state } = createService();
-    const scene = convertLegacyPlan({ name: 'Gala', widthM: 40, heightM: 25, objects: [] }, '1.1.6');
+    const scene = sceneFromPlan({ name: 'Gala', widthM: 40, heightM: 25, objects: [] }, '1.1.6');
     const levelId = Object.values(scene.nodes).find((node) => node.type === 'level')!.id;
     scene.nodes['prism-zone_av'] = { id: 'prism-zone_av', type: 'prism-zone', parentId: levelId, visible: true, label: 'AV booth', position: [2, 0, 2], rotation: 0, width: 4, depth: 3, supplierIds: ['sup_other_event'] } as never;
     state.venueTemplates.push({
@@ -613,7 +613,7 @@ describe('FloorPlanWorkflowService', () => {
   it('refuses a preference sent with seated guests or zone suppliers, as a plan save does', async () => {
     const { service, state } = createService();
     state.events[0].clientPortalStatus = 'unlocked';
-    const scene = convertLegacyPlan({ name: 'Client Preference', widthM: 10, heightM: 8, objects: [] }, '1.1.6');
+    const scene = sceneFromPlan({ name: 'Client Preference', widthM: 10, heightM: 8, objects: [] }, '1.1.6');
     const levelId = Object.values(scene.nodes).find((node) => node.type === 'level')!.id;
     const input = { name: 'Client Preference', seatingStyle: 'banquet', stagePreference: 'center', flowNotes: '', guestCount: 80, constraints: [] };
     const client = { actorId: 'user_client_1', name: 'Ana Reyes', role: 'client' } as const;
@@ -641,7 +641,7 @@ describe('FloorPlanWorkflowService', () => {
         flowNotes: 'Keep registration near entrance.',
         guestCount: 180,
         constraints: ['VIP tables near stage'],
-        scene: convertLegacyPlan({ name: 'Client Preference', widthM: 10, heightM: 8, objects: [] }, '1.1.6'),
+        scene: sceneFromPlan({ name: 'Client Preference', widthM: 10, heightM: 8, objects: [] }, '1.1.6'),
       },
       { actorId: 'user_client_1', name: 'Ana Reyes', role: 'client' },
     );
@@ -1256,7 +1256,7 @@ describe('FloorPlanWorkflowService', () => {
     expect(blankSubmitted.submittedSnapshot).toMatchObject({ scene: { format: 'pascal-v1' } });
   });
 
-  it('recovers official drafts that predate persisted snapshots', async () => {
+  it('answers not found for an approved draft whose snapshot was never stored, instead of serving the live plan', async () => {
     const { service, state } = createService();
     state.floorPlans.push({
       id: 'plan_legacy',
@@ -1285,11 +1285,7 @@ describe('FloorPlanWorkflowService', () => {
       updatedAt: new Date(),
     });
 
-    await expect(service.getFloorPlanSnapshot('evt_sample', 'fpd_legacy', 'approved')).resolves.toMatchObject({
-      id: 'plan_legacy',
-      venue: 'Legacy Venue',
-      scene: { rootNodeIds: ['site_legacy'] },
-    });
+    await expect(service.getFloorPlanSnapshot('evt_sample', 'fpd_legacy', 'approved')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('does not recover non-official drafts through the official snapshot endpoint', async () => {

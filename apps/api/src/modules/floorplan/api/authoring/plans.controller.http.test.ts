@@ -10,7 +10,7 @@ import { PrismaService as PrismaServiceToken } from '@prism/kernel/database';
 import { AUDIT_WRITER, EventAccessPolicyService, type AuditWriter } from '@prism/kernel/access-control';
 import { EventSessionGuard, AuthSessionService } from '@prism/kernel/event-session';
 import { PRISM_PRIVACY_NOTICE_VERSION, type PrismUser } from '@prism/types';
-import { convertLegacyPlan, roomScene } from '@prism/floorplan-scene';
+import { sceneFromPlan, roomScene } from '@prism/floorplan-scene';
 import { FLOORPLAN_EVENT_REFERENCE_READER } from '@prism/contexts/event-lifecycle/floorplan-reference';
 import { FLOORPLAN_SEATING_FACTS } from '@prism/contexts/read-models/floorplan-seating';
 import { PlansController } from './plans.controller';
@@ -203,7 +203,7 @@ describe('PlansController authenticated HTTP authorization', () => {
   });
 
   it('rejects a PMCM official save that seats a declined guest with user-safe copy', async () => {
-    const seatedDeclined = convertLegacyPlan({
+    const seatedDeclined = sceneFromPlan({
       name: 'Main Hall',
       widthM: 14,
       heightM: 9,

@@ -171,14 +171,13 @@ export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection)
       setStatusNotes((c) => ({ ...c, [id]: v })),
     confirmAssignment: (req: PrismSupplierQuoteRequest) =>
       runAction(req, "assignment", () =>
-        confirmSupplierAssignment(session!, req),
+        confirmSupplierAssignment(req),
       ),
     withdraw: (req: PrismSupplierQuoteRequest, form: SupplierWithdrawalForm) =>
-      runAction(req, "withdraw", () => withdrawSupplierBooking(session!, req, form)),
+      runAction(req, "withdraw", () => withdrawSupplierBooking(req, form)),
     confirmReadiness: (req: PrismSupplierQuoteRequest) =>
       runAction(req, "readiness", () =>
         confirmSupplierReadiness(
-          session!,
           req,
           readinessNotes[req.id] ?? req.readinessNotes ?? "",
         ),

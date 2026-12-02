@@ -165,52 +165,6 @@ means Prisma found a non-empty diff that needs review; exit `1` means the
 comparison failed. A non-empty diff is evidence to investigate, not permission
 to apply the generated SQL automatically.
 
-### Floorplan scene conversion (before `20261127090000`)
-
-The drop migration `20261127090000_floorplan_drop_legacy_plan_columns` needs every floor plan to carry a Pascal scene.
-The conversion itself reads the `scene` column (`20261124090000`) and the roster's `rsvp` (`20261125090000`), so those
-two must be applied first. Check where the target database stands with `db:status`.
-
-When `20261124090000` and `20261125090000` are already applied, run, in order:
-
-```powershell
-npm --workspace prism-api run db:convert:floorplans -- --dry-run   # report only
-npm --workspace prism-api run db:convert:floorplans                # idempotent; a re-run writes nothing new
-npm --workspace prism-api run db:migrate:deploy
-```
-
-When the database is still before `20261124090000`, one deploy applies those two and then stops at the drop migration:
-its first statement fails while any plan has no scene, and it runs in one transaction, so nothing is dropped. Prisma
-records that migration as failed, which blocks later deploys. Confirm with `db:status` that it is the only failed entry
-and that the legacy columns are still present, record it as rolled back, then convert and deploy again:
-
-```powershell
-npm --workspace prism-api run db:migrate:deploy                    # applies 1124 and 1125; 1127 fails and rolls back
-npx --workspace prism-api prisma migrate resolve --rolled-back 20261127090000_floorplan_drop_legacy_plan_columns
-npm --workspace prism-api run db:convert:floorplans -- --dry-run
-npm --workspace prism-api run db:convert:floorplans
-npm --workspace prism-api run db:migrate:deploy
-```
-
-The conversion exits non-zero and lists any row it could not read (table, id and why) instead of stopping at the first
-one; every other row is still converted. Fix each listed row and run the conversion again before the deploy.
-
-### Password hash rewrite (before the auth-hardening API)
-
-The API now verifies only the current operator password hash format. Run this
-one-off rewrite against the target database after its schema is deployed and
-before the API that contains it starts serving sign-ins. It is idempotent, so a
-second run skips rows that are already current:
-
-```powershell
-npm --workspace prism-api run db:migrate:password-hashes -- --dry-run
-npm --workspace prism-api run db:migrate:password-hashes
-```
-
-The dry run prints counts only. The apply run refuses to write if any stored
-value starts with `scrypt$` but matches neither format. Investigate such rows
-before retrying. Deploying the API without this rewrite locks out operators
-whose values are still legacy or plaintext.
 
 ## Fresh disposable replay
 
@@ -234,29 +188,6 @@ migrate and deploy under the maintenance procedure. The preflight checks
 that the target ledger is a checksum-valid prefix of the checked-in history and
 prints the pending SQL diff; it never applies migrations.
 
-## Databases with the retired ledger
-
-The seven baselines replaced an earlier pre-production history. They describe
-the final schema on an empty database; they do not move data or reconcile the
-old ledger. Do not run this history against a database whose
-`_prisma_migrations` contains the retired names, and do not use
-`migrate resolve --applied` alone: it neither removes unknown rows nor proves
-schema equivalence.
-
-To adopt the baselines on such a database, hold deployments and writers, take a
-backup, and verify a restore to a separate disposable database. Review fixture
-and operator data with its owner. If the data is disposable, recreate only that
-database through the approved provider procedure, apply the history with
-`db:migrate:deploy`, and check status, live diff, runtime compatibility, and
-application acceptance before resuming writes.
-
-If any data must be preserved, stop before recreating the database. The history
-contains no data-copy or in-place schema-move migration. Recover the retired
-history from Git and plan a separate owner-reviewed conversion and restore
-path. Before such a conversion, the read-only
-`npm --workspace prism-api run db:preflight:quote-request-fk` reports orphan
-`commercial.quotes.request_id` values that the baseline's `ON DELETE RESTRICT`
-foreign key would reject; it never deletes or rewrites rows.
 
 ## Startup check
 

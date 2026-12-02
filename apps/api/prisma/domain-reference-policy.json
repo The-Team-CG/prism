@@ -26,14 +26,6 @@
       "failure": "Historical records do not depend on an account remaining active after the action. New actions fail closed against current actor state.",
       "recovery": "Retain role/time/security evidence with an explicit absent-account state when needed. Never restore identity by matching mutable email or display name."
     },
-    "identity-coordinator": {
-      "eventAgreement": "The coordinator profile is global; an event assignment command separately proves coordinator and assignment scope for that event.",
-      "authorization": "Identity Access controls account approval/session state; Operations controls coordinator eligibility, pool state, and assignments.",
-      "meaning": "Current account-to-coordinator association plus historical assignment attribution.",
-      "targetLifecycle": "Disabling or declining an account blocks new authenticated coordinator actions. Operations checks the profile active flag and rechecks the linked Identity role, approval, and active lockout while holding the assignment transaction; read-models excludes inactive profiles from participant access. Coordinator and assignment history is preserved. Physical account deletion may null this link only after Operations has safely disabled the profile.",
-      "failure": "Missing, unapproved, locked, or disabled accounts and inactive coordinator profiles cannot authorize new assignments or communication membership. Existing history remains readable to permitted roles.",
-      "recovery": "Resolve the account and coordinator through their owners, then explicitly relink or deactivate. Do not infer identity from coordinator name or email."
-    },
     "document-current-optional": {
       "eventAgreement": "When linked to a commercial record, Lifecycle verifies the document belongs to the same event and has the permitted kind/status.",
       "authorization": "Commercial authorizes its business command; Lifecycle DOCUMENT_VAULT validates and owns document metadata. Document ID alone grants no download permission.",
@@ -107,83 +99,6 @@
       "recovery": "Retry by addendum idempotency/version contract; reconcile only from persisted before/after snapshots and Commercial records."
     }
   },
-  "foreignKeyProfiles": [
-    {
-      "profile": "event-history",
-      "constraints": [
-        "privacy_requests_event_id_fkey",
-        "security_alerts_event_id_fkey",
-        "coordinator_reliability_notes_event_id_fkey",
-        "supplier_reliability_notes_event_id_fkey",
-        "supplier_reviews_event_id_fkey",
-        "ai_approval_records_event_id_fkey",
-        "ai_audit_logs_event_id_fkey",
-        "audit_logs_event_id_fkey",
-        "notification_logs_event_id_fkey"
-      ]
-    },
-    {
-      "profile": "identity-history",
-      "constraints": [
-        "login_history_user_id_fkey"
-      ]
-    },
-    {
-      "profile": "identity-coordinator",
-      "constraints": [
-        "coordinators_user_id_fkey"
-      ]
-    },
-    {
-      "profile": "document-current-optional",
-      "constraints": [
-        "quote_requests_contract_document_id_fkey"
-      ]
-    },
-    {
-      "profile": "operations-coordinator-current",
-      "constraints": [
-        "event_operator_designations_coordinator_id_fkey"
-      ]
-    },
-    {
-      "profile": "event-current",
-      "constraints": [
-        "additional_billings_event_id_fkey",
-        "billing_corrections_event_id_fkey",
-        "billing_disputes_event_id_fkey",
-        "billing_sources_event_id_fkey",
-        "billing_statements_event_id_fkey",
-        "cost_estimates_event_id_fkey",
-        "payment_milestones_event_id_fkey",
-        "payment_records_event_id_fkey",
-        "proposal_versions_event_id_fkey",
-        "floor_plan_drafts_event_id_fkey",
-        "check_ins_event_id_fkey",
-        "feedback_event_id_fkey",
-        "guest_roster_entries_event_id_fkey",
-        "guest_roster_imports_event_id_fkey",
-        "registration_platforms_event_id_fkey",
-        "pare_dispatches_event_id_fkey",
-        "stored_objects_event_id_fkey",
-        "coordinator_assignments_event_id_fkey",
-        "event_coverage_requirements_event_id_fkey",
-        "event_day_logs_event_id_fkey",
-        "event_day_tasks_event_id_fkey",
-        "event_eod_reports_event_id_fkey",
-        "event_handoffs_event_id_fkey",
-        "event_operator_designations_event_id_fkey",
-        "event_schedule_days_event_id_fkey",
-        "task_reassignment_requests_event_id_fkey",
-        "urgent_issues_event_id_fkey",
-        "communication_threads_event_id_fkey",
-        "quote_requests_event_id_fkey",
-        "quote_rounds_event_id_fkey",
-        "quotes_event_id_fkey",
-        "supplier_schedules_event_id_fkey"
-      ]
-    }
-  ],
   "scalarReferences": [
     {
       "source": "FloorPlan.eventId",

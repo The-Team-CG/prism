@@ -284,11 +284,21 @@ function milestoneRows(event, statementId, milestone) {
     id: milestoneId, event_id: `evt_hist_${event.id}`, label: milestone.label, percentage: 50, amount: milestone.amount, amount_paid: paid,
     remaining_balance: milestone.amount - paid, due_date: day(milestone.due), status, statement_id: statementId, created_at: at(event.days - 60),
   }, ['event_id', 'statement_id'])];
-  if (paid > 0) rows.push(row('commercial.payment_records', {
-    id: `pay_hist_${event.id}_${milestone.key}`, event_id: `evt_hist_${event.id}`, milestone_id: milestoneId, amount_received: paid,
-    payment_date: at(milestone.due - 3), payment_method: milestone.key === 'deposit' ? 'Bank Transfer' : 'Cheque',
-    reference_number: `REF-HIST-${event.id}-${milestone.key.toUpperCase()}`, recorded_at: at(milestone.due - 2),
-  }, ['event_id', 'milestone_id']));
+  if (paid > 0) {
+    const receiptId = `prcp_hist_${event.id}_${milestone.key}`;
+    const method = milestone.key === 'deposit' ? 'Bank Transfer' : 'Cheque';
+    const reference = `REF-HIST-${event.id}-${milestone.key.toUpperCase()}`;
+    rows.push(row('commercial.payment_receipts', {
+      id: receiptId, amount: paid, received_date: at(milestone.due - 3), method, reference_number: reference, event_id: `evt_hist_${event.id}`,
+      status: 'verified', verified_at: at(milestone.due - 2), verified_by: 'PMCM Approver', recorded_by: 'PMCM Approver',
+      created_at: at(milestone.due - 2), updated_at: at(milestone.due - 2),
+    }, ['event_id']));
+    rows.push(row('commercial.payment_records', {
+      id: `pay_hist_${event.id}_${milestone.key}`, event_id: `evt_hist_${event.id}`, milestone_id: milestoneId, amount_received: paid,
+      payment_date: at(milestone.due - 3), payment_method: method, reference_number: reference, receipt_id: receiptId,
+      recorded_at: at(milestone.due - 2),
+    }, ['event_id', 'milestone_id']));
+  }
   return rows;
 }
 

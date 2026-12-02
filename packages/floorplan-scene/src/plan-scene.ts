@@ -9,7 +9,7 @@ import {
   type PrismPieceNodeType,
 } from "@prism/types";
 
-export type LegacyPlan = { name: string; widthM: number; heightM: number; objects: FloorPlanCanvasObject[] };
+export type PiecePlan = { name: string; widthM: number; heightM: number; objects: FloorPlanCanvasObject[] };
 
 type SceneNode = FloorplanSceneDocument["nodes"][string];
 type TableShape = "round" | "rect" | "cocktail";
@@ -52,7 +52,7 @@ function registrationMapping(object: FloorPlanCanvasObject): Mapping {
   return piece("prism-decor", object);
 }
 
-function legacyMapping(object: FloorPlanCanvasObject): Mapping {
+function pieceMapping(object: FloorPlanCanvasObject): Mapping {
   if (object.kind === "line") return piece("prism-shape", object);
   switch (object.category) {
     case "architecture":
@@ -82,7 +82,7 @@ function sceneRotation(object: FloorPlanCanvasObject): number {
   return 0 - object.rotation;
 }
 
-function legacyMetadata(object: FloorPlanCanvasObject) {
+function sourceMetadata(object: FloorPlanCanvasObject) {
   return { legacyId: object.id, legacyName: object.name, legacyFill: object.fill, legacyStroke: object.stroke };
 }
 
@@ -104,7 +104,7 @@ function wallFrom(object: FloorPlanCanvasObject, parentId: string): SceneNode {
     start: [cx - dx, cz - dz],
     end: [cx + dx, cz + dz],
     thickness: size(alongWidth ? object.h : object.w),
-    metadata: { ...legacyMetadata(object), locked: object.locked },
+    metadata: { ...sourceMetadata(object), locked: object.locked },
   });
 }
 
@@ -119,7 +119,7 @@ function columnFrom(object: FloorPlanCanvasObject, parentId: string): SceneNode 
     width: size(object.w),
     depth: size(object.h),
     radius: Math.min(size(object.w), size(object.h)) / 2,
-    metadata: { ...legacyMetadata(object), locked: object.locked },
+    metadata: { ...sourceMetadata(object), locked: object.locked },
   });
 }
 
@@ -137,12 +137,12 @@ function eventPieceFields(object: FloorPlanCanvasObject, parentId: string, type:
     supplierIds: object.assignedSupplierIds ?? [],
     locked: object.locked,
     ...(object.label === undefined ? {} : { label: object.label }),
-    metadata: legacyMetadata(object),
+    metadata: sourceMetadata(object),
   };
 }
 
 function nodeFrom(object: FloorPlanCanvasObject, parentId: string): SceneNode {
-  const mapping = legacyMapping(object);
+  const mapping = pieceMapping(object);
   if (mapping.type === "wall") return wallFrom(object, parentId);
   if (mapping.type === "column") return columnFrom(object, parentId);
   const fields = eventPieceFields(object, parentId, mapping.type);
@@ -207,7 +207,7 @@ export function roomScene(plan: RoomPlan, pascalVersion: string): { scene: Floor
   return { scene: withLevelNodes(scene, level.id, [...perimeterWalls(plan, level.id), floorPlate(plan, level.id)]), levelId: level.id };
 }
 
-export function convertLegacyPlan(plan: LegacyPlan, pascalVersion: string): FloorplanSceneDocument {
+export function sceneFromPlan(plan: PiecePlan, pascalVersion: string): FloorplanSceneDocument {
   const { scene, levelId } = roomScene(plan, pascalVersion);
   return withLevelNodes(scene, levelId, plan.objects.map((object) => nodeFrom(object, levelId)));
 }

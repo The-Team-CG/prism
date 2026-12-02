@@ -16,22 +16,22 @@ function assertIdentifier(value, label) {
   }
 }
 
-export function ownerTableReference(manifest, domain, table, { final = false } = {}) {
+export function ownerTableReference(manifest, domain, table) {
   const matches = (manifest?.ownership ?? []).filter((entry) => entry.domain === domain && entry.table === table);
   if (matches.length !== 1) {
     throw new Error('ownership manifest must map ' + domain + '.' + table + ' exactly once');
   }
   const entry = matches[0];
-  const schema = final ? entry.targetSchema : entry.currentSchema;
+  const schema = entry.schema;
   assertIdentifier(schema, 'schema for ' + domain + '.' + table);
   assertIdentifier(table, 'table for ' + domain + '.' + table);
   return { ...entry, schema };
 }
 
-export function renderOwnerTableReferences(sql, manifest, { final = false } = {}) {
+export function renderOwnerTableReferences(sql, manifest) {
   if (typeof sql !== 'string') throw new Error('SQL must be a string');
   const rendered = sql.replace(OWNER_TABLE_REFERENCE_PATTERN, (_token, domain, table) => {
-    const owner = ownerTableReference(manifest, domain, table, { final });
+    const owner = ownerTableReference(manifest, domain, table);
     return '"' + owner.schema + '"."' + owner.table + '"';
   });
   if (/\{\{[a-z][a-z0-9-]*\.[a-z_][a-z0-9_]*\}\}/i.test(rendered)) {
@@ -40,14 +40,13 @@ export function renderOwnerTableReferences(sql, manifest, { final = false } = {}
   return rendered;
 }
 
-export function domainPersistenceCatalog(manifest, { final = false } = {}) {
+export function domainPersistenceCatalog(manifest) {
   if (!Array.isArray(manifest?.ownership) || manifest.ownership.length === 0) {
     throw new Error('domain ownership manifest must contain ownership rows');
   }
 
-  const activeOwnership = manifest.ownership.filter((entry) => final || !entry.introducedAfterCutover);
-  const tables = activeOwnership.map((entry) => {
-    const schema = final ? entry.targetSchema : entry.currentSchema;
+  const tables = manifest.ownership.map((entry) => {
+    const schema = entry.schema;
     if (!schema || !entry.table || !entry.domain || !entry.model) {
       throw new Error('domain ownership row for ' + (entry.model ?? '(unknown model)') + ' is incomplete');
     }
@@ -69,7 +68,6 @@ export function domainPersistenceCatalog(manifest, { final = false } = {}) {
   }
 
   return {
-    final,
     tables,
     schemas: [...new Set(tables.map(({ schema }) => schema))].sort(),
   };

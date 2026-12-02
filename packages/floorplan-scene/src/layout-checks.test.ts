@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FloorplanSceneDocument } from "@prism/types";
-import { roomScene } from "./convert-legacy-plan.js";
+import { roomScene } from "./plan-scene.js";
 import { layoutChecks } from "./layout-checks.js";
 
 type Fields = Record<string, unknown>;

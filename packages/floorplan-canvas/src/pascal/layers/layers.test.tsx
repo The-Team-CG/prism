@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { convertLegacyPlan } from "@prism/floorplan-scene";
+import { sceneFromPlan } from "@prism/floorplan-scene";
 import type { FloorPlanCanvasObject, FloorplanSceneDocument } from "@prism/types";
 import { PrismFloorplanProvider, type PrismFloorplanContextValue } from "../editor-context";
 import { layerGroups } from "./layer-groups";
@@ -24,7 +24,7 @@ function legacy(fields: Partial<FloorPlanCanvasObject> & Pick<FloorPlanCanvasObj
   return { x: 4, y: 6, w: 1.8, h: 1.8, rotation: 0, fill: "#fff", stroke: "#000", strokeWidth: 0.04, locked: false, hidden: false, ...fields };
 }
 
-const converted = convertLegacyPlan(
+const converted = sceneFromPlan(
   {
     name: "Ballroom",
     widthM: 20,

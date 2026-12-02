@@ -65,7 +65,7 @@ flowchart LR
 | `packages/api-client` | Shared request helpers and typed API-client functions for role apps. |
 | `packages/portal-query` | Portal resource caches and role-neutral background refresh mechanics; role apps supply actor identity, fetchers, and refresh callbacks. |
 | `packages/floorplan-canvas` | The Pascal editor host (ADR-0010): `/editor` (`PrismFloorplanEditor`) and `/plugin` (the `prism:event-layout` plugin), the editor's seating list, and the template store adapter that role-owned portal storage injects. It does not read app identity or authorize, persist, or submit workflows. |
-| `packages/floorplan-scene` | Pure floor plan scene logic shared by the API, the editor host and the client: scene validation, table seating extraction, plan drawings for the client's 2D views, the venue survey and blank-room builders, and the legacy converter used only by `db:convert:floorplans`. No UI, HTTP, or browser state. |
+| `packages/floorplan-scene` | Pure floor plan scene logic shared by the API, the editor host and the client: scene validation, table seating extraction, plan drawings for the client's 2D views, and the builders for blank rooms, venue surveys and scenes from a piece list. No UI, HTTP, or browser state. |
 | `packages/ui` | Shared shells, brand, public blocks and presentation primitives, plus screens every portal renders the same way (Account, calendar, notifications, file library, event cards, work list, payment cards, privacy requests). They are presentational: each role app injects its own data, actions and permissions through props, and the package owns no workflow, HTTP call or role data rule. Subpaths are registered in `packages/ui/package.json`. |
 | `packages/tokens` | Shared design tokens, theme values, and typography. |
 

@@ -5,7 +5,7 @@ export interface FinancialInputs {
   estimate: { status: string; totalAmount: number; lines: Array<{ category: string; totalAmount: number }> } | null;
   /** Active (not superseded) payment milestones. */
   milestones: Array<{ amount: number; creditApplied: number; remainingBalance: number; dueDate: Date }>;
-  appliedByReceipt: Array<{ receiptId: string | null; amount: number }>;
+  appliedByReceipt: Array<{ receiptId: string; amount: number }>;
   /** Status of each receipt named above. A receipt missing here is treated as not verified. */
   receiptStatus: Map<string, string>;
   /** Live money received for this event and not applied to any milestone. */
@@ -31,7 +31,7 @@ const payoutEffect = (payout: { kind: string; amount: number }) => (payout.kind 
 function collectionFigures(input: FinancialInputs): FinancialFigures['collections'] {
   const received = sum(input.appliedByReceipt.map((applied) => applied.amount));
   const verifiedReceived = sum(
-    input.appliedByReceipt.filter((applied) => applied.receiptId !== null && input.receiptStatus.get(applied.receiptId) === 'verified').map((applied) => applied.amount),
+    input.appliedByReceipt.filter((applied) => input.receiptStatus.get(applied.receiptId) === 'verified').map((applied) => applied.amount),
   );
   const overdue = sum(input.milestones.filter((milestone) => milestone.dueDate.getTime() < input.now.getTime()).map((milestone) => milestone.remainingBalance));
   return {

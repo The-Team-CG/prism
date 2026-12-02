@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { convertLegacyPlan, PASCAL_VERSION } from "@prism/floorplan-scene";
+import { sceneFromPlan, PASCAL_VERSION } from "@prism/floorplan-scene";
 import type { PrismFloorPlanDraft } from "@prism/types";
 import { sheetDetailsFor } from "@/features/floorplan/sheet-details";
 import { LayoutIdeasSection, OfficialLayoutSection } from "./client-floorplan-sections";
@@ -27,7 +27,7 @@ const ideas = (status: string, approved = false) => renderToStaticMarkup(createE
 }));
 
 const official = draft("approved", { sourceType: "pmcm_official", name: "Official layout v1", approvedAt: "2026-11-19T08:00:00.000Z" });
-const scene = convertLegacyPlan({
+const scene = sceneFromPlan({
   name: "Official layout v1", widthM: 40, heightM: 25,
   objects: [{ id: "t1", kind: "ellipse", name: "Round Banquet (10pax)", category: "furniture", x: 4, y: 4, w: 1.8, h: 1.8, rotation: 0, fill: "#FFF4EC", stroke: "#9060A0", strokeWidth: 0.04, seats: 10, locked: false, hidden: false }],
 }, PASCAL_VERSION);

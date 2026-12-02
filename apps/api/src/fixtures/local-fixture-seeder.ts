@@ -4,7 +4,7 @@ import { AuthSecurityService } from '@prism/contexts/identity-access';
 import { AuditService } from '@prism/contexts/platform-ops';
 import { PrismaService, toPrismaJson } from '@prism/kernel/database';
 import { OpsUserRole } from '@prism/kernel/event-core';
-import { convertLegacyPlan, PASCAL_VERSION } from '@prism/floorplan-scene';
+import { sceneFromPlan, PASCAL_VERSION } from '@prism/floorplan-scene';
 import type { FloorPlanCanvasObject } from '@prism/types';
 import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
 
@@ -505,11 +505,6 @@ export class LocalFixtureSeeder {
   private async ensurePareAssignedSuppliersSeeded() {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: 'evt_sample_ayala' } });
     if (!event) return;
-
-    await this.prisma.opsSupplierQuoteRequest.updateMany({
-      where: { eventId: 'evt_sample_ayala', id: { in: ['qr_pare_harvesttable', 'qr_pare_lenscraft'] }, status: 'open' },
-      data: { status: 'selected' },
-    });
 
     const existing = await this.prisma.opsSupplierQuoteRequest.findFirst({
       where: { eventId: 'evt_sample_ayala', id: 'qr_pare_harvesttable' },
@@ -1156,7 +1151,7 @@ export class LocalFixtureSeeder {
           hidden: false,
         },
       ];
-      const fixtureFloorPlanScene = convertLegacyPlan({ name: 'Ayala Tech Summit ballroom layout', widthM: 30, heightM: 20, objects: fixtureFloorPlanObjects }, PASCAL_VERSION);
+      const fixtureFloorPlanScene = sceneFromPlan({ name: 'Ayala Tech Summit ballroom layout', widthM: 30, heightM: 20, objects: fixtureFloorPlanObjects }, PASCAL_VERSION);
       const fixtureFloorPlanSnapshot = {
         id: 'plan_sample_ayala_main',
         name: 'Ayala Tech Summit ballroom layout',
@@ -1336,6 +1331,21 @@ export class LocalFixtureSeeder {
         ],
       });
 
+      await tx.opsPaymentReceipt.create({
+        data: {
+          id: 'prcp_sample_downpayment',
+          amount: 260000,
+          receivedDate: createdAt,
+          method: 'Bank Transfer',
+          referenceNumber: 'BPI-SAMPLE-001',
+          eventId: 'evt_sample_ayala',
+          status: 'verified',
+          verifiedAt: createdAt,
+          verifiedBy: 'PMCM Approver',
+          recordedBy: 'PMCM Approver',
+          createdAt,
+        },
+      });
       await tx.opsPaymentRecord.create({
         data: {
           id: 'payrec_sample_downpayment',
@@ -1345,6 +1355,7 @@ export class LocalFixtureSeeder {
           paymentDate: createdAt,
           paymentMethod: 'Bank Transfer',
           referenceNumber: 'BPI-SAMPLE-001',
+          receiptId: 'prcp_sample_downpayment',
           recordedAt: createdAt,
         },
       });

@@ -67,8 +67,8 @@ export function PrivacyRetentionView({ vm }: { vm: PrivacyRetentionViewModel }) 
 
 /** What a rule does, in one sentence: when it applies, then what it removes and keeps. */
 function ruleSentence(policy: PrismRetentionPolicy) {
-  const when = retentionPeriodCopy(policy).replace(/\s*\((enabled|disabled)\)$/i, "");
-  return `${when.charAt(0).toUpperCase()}${when.slice(1)}: ${policy.deletionBehavior.charAt(0).toLowerCase()}${policy.deletionBehavior.slice(1)}`;
+  const when = retentionPeriodCopy(policy);
+  return `${when.charAt(0).toUpperCase()}${when.slice(1)}: ${policy.description.charAt(0).toLowerCase()}${policy.description.slice(1)}`;
 }
 
 /**

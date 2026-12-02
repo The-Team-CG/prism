@@ -9,7 +9,7 @@ export interface PaymentHistoryFacts {
   /** Money applied to this payment, and any reversal of it. */
   records: Array<{
     id: string; amountReceived: number; paymentMethod: string; referenceNumber: string; recordedAt: Date; recordedBy: string | null;
-    receiptId: string | null; reversesRecordId: string | null; reversalReason: string | null;
+    receiptId: string; reversesRecordId: string | null; reversalReason: string | null;
   }>;
   /** Receipts the client reported for this payment, or whose money was applied to it. */
   receipts: Array<{
@@ -45,7 +45,7 @@ function receiptEntries(receipt: ReceiptFact): Entry[] {
 }
 
 function recordEntry(record: RecordFact): Entry {
-  const base = { id: `record:${record.id}`, at: record.recordedAt, amount: record.amountReceived, receiptId: record.receiptId ?? undefined, by: record.recordedBy };
+  const base = { id: `record:${record.id}`, at: record.recordedAt, amount: record.amountReceived, receiptId: record.receiptId, by: record.recordedBy };
   if (record.reversesRecordId) {
     return { ...base, kind: 'undone', title: `${peso.format(record.amountReceived)} taken off this payment`, detail: record.reversalReason ?? '' };
   }

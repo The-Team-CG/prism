@@ -71,240 +71,134 @@ function fkSignature({ sourceSchema, sourceTable, sourceColumns, targetSchema, t
   return `${sourceSchema}.${sourceTable}(${sourceColumns.join(',')})->${targetSchema}.${targetTable}(${targetColumns.join(',')})`;
 }
 
-function ownerKey(entry) {
-  return `${entry.currentSchema}.${entry.table}`;
-}
-
-export function validateDomainPersistence({ ownershipManifest, schemaText, final = false }) {
+export function validateDomainPersistence({ ownershipManifest, schemaText }) {
   const errors = [];
   const models = parseModels(schemaText);
-  const manifestOwnership = Array.isArray(ownershipManifest.ownership)
-    ? ownershipManifest.ownership
-    : [];
-  const ownerByCurrentTable = new Map();
-  const ownerByTargetTable = new Map();
+  const manifestOwnership = Array.isArray(ownershipManifest.ownership) ? ownershipManifest.ownership : [];
+  const ownerByTable = new Map();
   const domainSchemaByDomain = new Map();
-  const domainByTargetSchema = new Map();
+  const domainBySchema = new Map();
 
   for (const entry of ownershipManifest.summary?.domains ?? []) {
     if (!entry.domain || !entry.schema) {
-      errors.push('ownership manifest contains a domain without a name or target schema');
+      errors.push('ownership manifest contains a domain without a name or schema');
       continue;
     }
-    if (domainSchemaByDomain.has(entry.domain)) {
-      errors.push(`ownership manifest has duplicate target schema entries for domain ${entry.domain}`);
-    }
+    if (domainSchemaByDomain.has(entry.domain)) errors.push(`ownership manifest has duplicate schema entries for domain ${entry.domain}`);
     domainSchemaByDomain.set(entry.domain, entry.schema);
-    const existingDomain = domainByTargetSchema.get(entry.schema);
+    const existingDomain = domainBySchema.get(entry.schema);
     if (existingDomain && existingDomain !== entry.domain) {
-      errors.push(`target schema ${entry.schema} is assigned to multiple domains (${existingDomain}, ${entry.domain})`);
+      errors.push(`schema ${entry.schema} is assigned to multiple domains (${existingDomain}, ${entry.domain})`);
     }
-    domainByTargetSchema.set(entry.schema, entry.domain);
+    domainBySchema.set(entry.schema, entry.domain);
   }
 
-  if (ownershipManifest.summary?.totalTables !== undefined &&
-      ownershipManifest.summary.totalTables !== manifestOwnership.length) {
+  if (ownershipManifest.summary?.totalTables !== undefined && ownershipManifest.summary.totalTables !== manifestOwnership.length) {
     errors.push(`ownership manifest totalTables ${ownershipManifest.summary.totalTables} does not match ${manifestOwnership.length} ownership rows`);
   }
-  if (ownershipManifest.summary?.targetSchemas !== undefined &&
-      ownershipManifest.summary.targetSchemas !== domainSchemaByDomain.size) {
-    errors.push(`ownership manifest targetSchemas ${ownershipManifest.summary.targetSchemas} does not match ${domainSchemaByDomain.size} domains`);
+  if (ownershipManifest.summary?.schemas !== undefined && ownershipManifest.summary.schemas !== domainSchemaByDomain.size) {
+    errors.push(`ownership manifest schemas ${ownershipManifest.summary.schemas} does not match ${domainSchemaByDomain.size} domains`);
   }
 
   const modelOwners = new Map();
   for (const entry of manifestOwnership) {
-    if (!entry.model || !entry.currentSchema || !entry.table || !entry.domain || !entry.targetSchema) {
-      errors.push(`ownership manifest row is missing model, schema, table, or domain identity`);
+    if (!entry.model || !entry.schema || !entry.table || !entry.domain) {
+      errors.push('ownership manifest row is missing model, schema, table, or domain identity');
       continue;
     }
-    if (modelOwners.has(entry.model)) {
-      errors.push(`Prisma model ${entry.model} has more than one ownership manifest row`);
-    }
+    if (modelOwners.has(entry.model)) errors.push(`Prisma model ${entry.model} has more than one ownership manifest row`);
     modelOwners.set(entry.model, entry);
     if (!domainSchemaByDomain.has(entry.domain)) {
       errors.push(`ownership manifest model ${entry.model} uses unknown owner domain ${entry.domain}`);
-    } else if (domainSchemaByDomain.get(entry.domain) !== entry.targetSchema) {
-      errors.push(`ownership manifest model ${entry.model} target schema ${entry.targetSchema} differs from ${entry.domain} domain schema ${domainSchemaByDomain.get(entry.domain)}`);
+    } else if (domainSchemaByDomain.get(entry.domain) !== entry.schema) {
+      errors.push(`ownership manifest model ${entry.model} schema ${entry.schema} differs from ${entry.domain} domain schema ${domainSchemaByDomain.get(entry.domain)}`);
     }
-    const currentKey = ownerKey(entry);
-    if (ownerByCurrentTable.has(currentKey)) errors.push(`duplicate ownership manifest entry for ${currentKey}`);
-    ownerByCurrentTable.set(currentKey, entry);
-    const targetKey = `${entry.targetSchema}.${entry.table}`;
-    if (ownerByTargetTable.has(targetKey)) errors.push(`duplicate target ownership manifest entry for ${targetKey}`);
-    ownerByTargetTable.set(targetKey, entry);
+    const key = `${entry.schema}.${entry.table}`;
+    if (ownerByTable.has(key)) errors.push(`duplicate ownership manifest entry for ${key}`);
+    ownerByTable.set(key, entry);
   }
 
-  const modelByTableSchema = new Map();
   const modelNames = new Set();
+  const modelTables = new Set();
   for (const model of models) {
     const key = `${model.schema}.${model.table}`;
     if (modelNames.has(model.modelName)) errors.push(`duplicate Prisma model name ${model.modelName}`);
     modelNames.add(model.modelName);
-    if (modelByTableSchema.has(key)) errors.push(`duplicate Prisma model mapping for ${key}`);
-    modelByTableSchema.set(key, model);
+    if (modelTables.has(key)) errors.push(`duplicate Prisma model mapping for ${key}`);
+    modelTables.add(key);
+    if (!ownerByTable.has(key)) errors.push(`Prisma model ${model.modelName} maps to unowned table ${key}`);
+  }
+  for (const key of ownerByTable.keys()) {
+    if (!modelTables.has(key)) errors.push(`ownership manifest table ${key} has no Prisma model`);
   }
 
-  const seenManifestKeys = new Set();
-  for (const model of models) {
-    const currentKey = `${model.schema}.${model.table}`;
-    const manifestEntry = final
-      ? ownerByTargetTable.get(currentKey)
-      : ownerByCurrentTable.get(currentKey);
-    const expectedSchema = manifestEntry ? (final ? manifestEntry.targetSchema : manifestEntry.currentSchema) : null;
-    if (!manifestEntry) {
-      errors.push(`Prisma model ${model.modelName} maps to unowned table ${currentKey}`);
-      continue;
-    }
-    seenManifestKeys.add(final ? `${manifestEntry.targetSchema}.${manifestEntry.table}` : ownerKey(manifestEntry));
-    if (model.schema !== expectedSchema) {
-      errors.push(`Prisma model ${model.modelName} schema ${model.schema} does not match ${manifestEntry.domain} owner schema ${expectedSchema}`);
-    }
-    const expectedDomainSchema = ownershipManifest.summary?.domains?.find(({ domain }) => domain === manifestEntry.domain)?.schema;
-    if (!expectedDomainSchema || expectedDomainSchema !== manifestEntry.targetSchema) {
-      errors.push(`Ownership manifest target schema for ${manifestEntry.domain} is missing or inconsistent`);
-    }
-  }
-
-  for (const entry of manifestOwnership) {
-    const key = final ? `${entry.targetSchema}.${entry.table}` : ownerKey(entry);
-    if (!seenManifestKeys.has(key)) errors.push(`ownership manifest table ${key} has no Prisma model`);
-  }
-
-  const foreignKeyEntries = Array.isArray(ownershipManifest.foreignKeys)
-    ? ownershipManifest.foreignKeys
-    : [];
   const expectedForeignKeys = new Set();
   const foreignKeyNames = new Set();
-  let sameDomainForeignKeyCount = 0;
-  let crossDomainForeignKeyCount = 0;
-  let currentCrossSchemaForeignKeyCount = 0;
-  for (const fk of foreignKeyEntries) {
+  for (const fk of Array.isArray(ownershipManifest.foreignKeys) ? ownershipManifest.foreignKeys : []) {
     const target = parseReferencedColumns(fk.definition);
     if (!target) {
       errors.push(`could not parse target columns for manifest foreign key ${fk.name}`);
       continue;
     }
     const foreignKeyName = `${fk.schema}.${fk.table}.${fk.name}`;
-    if (foreignKeyNames.has(foreignKeyName)) {
-      errors.push(`duplicate physical foreign key entry ${foreignKeyName}`);
-    }
+    if (foreignKeyNames.has(foreignKeyName)) errors.push(`duplicate physical foreign key entry ${foreignKeyName}`);
     foreignKeyNames.add(foreignKeyName);
-    const sourceOwner = ownerByCurrentTable.get(`${fk.schema}.${fk.table}`);
-    const targetKey = `${target.schema}.${target.table}`;
-    const targetOwner = ownerByCurrentTable.get(targetKey)
-      ?? (sourceOwner?.introducedAfterCutover ? ownerByTargetTable.get(targetKey) : undefined);
+    const sourceOwner = ownerByTable.get(`${fk.schema}.${fk.table}`);
+    const targetOwner = ownerByTable.get(`${target.schema}.${target.table}`);
     if (!sourceOwner) errors.push(`foreign key ${fk.name} has no source owner mapping`);
     if (!targetOwner) errors.push(`foreign key ${fk.name} has no target owner mapping`);
-    if (sourceOwner?.domain !== fk.sourceDomain) errors.push(`foreign key ${fk.name} source owner differs from ownership manifest`);
-    if (targetOwner?.domain !== fk.targetDomain) errors.push(`foreign key ${fk.name} target owner differs from ownership manifest`);
-    if (fk.sameDomain !== (fk.sourceDomain === fk.targetDomain)) errors.push(`foreign key ${fk.name} has an inconsistent same-domain classification`);
-    if (fk.targetCurrentSchema && fk.targetCurrentSchema !== target.schema) {
-      errors.push(`foreign key ${fk.name} target schema differs from its recorded targetCurrentSchema`);
+    if (sourceOwner && sourceOwner.domain !== fk.domain) errors.push(`foreign key ${fk.name} owner differs from ownership manifest`);
+    if (sourceOwner && targetOwner && sourceOwner.domain !== targetOwner.domain) {
+      errors.push(`foreign key ${fk.name} crosses domains (${sourceOwner.domain} -> ${targetOwner.domain})`);
     }
-    if (fk.targetTable && fk.targetTable !== target.table) {
-      errors.push(`foreign key ${fk.name} target table differs from its recorded targetTable`);
-    }
-    if (fk.sameDomain) sameDomainForeignKeyCount += 1;
-    else crossDomainForeignKeyCount += 1;
-    if (fk.schema !== target.schema) currentCrossSchemaForeignKeyCount += 1;
-    if (final && !fk.sameDomain) continue;
     const signature = fkSignature({
-      sourceSchema: final ? sourceOwner?.targetSchema : fk.schema,
-      sourceTable: fk.table,
-      sourceColumns: fk.columns,
-      targetSchema: final ? targetOwner?.targetSchema : target.schema,
-      targetTable: target.table,
-      targetColumns: target.columns,
+      sourceSchema: fk.schema, sourceTable: fk.table, sourceColumns: fk.columns,
+      targetSchema: target.schema, targetTable: target.table, targetColumns: target.columns,
     });
     if (expectedForeignKeys.has(signature)) errors.push(`duplicate physical foreign key signature ${signature}`);
     expectedForeignKeys.add(signature);
   }
-
-  const expectedSummaryCounts = [
-    ['targetSameDomainFks', sameDomainForeignKeyCount],
-    ['crossDomainFksToDrop', crossDomainForeignKeyCount],
-    ['currentCrossSchemaFks', currentCrossSchemaForeignKeyCount],
-  ];
-  for (const [field, count] of expectedSummaryCounts) {
-    if (ownershipManifest.summary?.[field] !== undefined && ownershipManifest.summary[field] !== count) {
-      errors.push(`ownership manifest ${field} ${ownershipManifest.summary[field]} does not match ${count} classified foreign keys`);
-    }
+  if (ownershipManifest.summary?.sameDomainFks !== undefined && ownershipManifest.summary.sameDomainFks !== expectedForeignKeys.size) {
+    errors.push(`ownership manifest sameDomainFks ${ownershipManifest.summary.sameDomainFks} does not match ${expectedForeignKeys.size} foreign keys`);
   }
 
-  const actualForeignKeys = new Set();
-  const actualForeignKeyCounts = new Map();
+  const actualForeignKeys = new Map();
+  let crossDomainForeignKeys = 0;
   for (const model of models) {
-    const sourceOwner = final
-      ? ownerByTargetTable.get(`${model.schema}.${model.table}`)
-      : ownerByCurrentTable.get(`${model.schema}.${model.table}`);
+    const sourceOwner = ownerByTable.get(`${model.schema}.${model.table}`);
     for (const relation of model.relations) {
       const targetModel = models.find(({ modelName }) => modelName === relation.targetModel);
       if (!targetModel) {
         errors.push(`Prisma relation ${model.modelName}.${relation.fieldName} targets missing model ${relation.targetModel}`);
         continue;
       }
-      const targetOwner = final
-        ? ownerByTargetTable.get(`${targetModel.schema}.${targetModel.table}`)
-        : ownerByCurrentTable.get(`${targetModel.schema}.${targetModel.table}`);
+      const targetOwner = ownerByTable.get(`${targetModel.schema}.${targetModel.table}`);
       if (!sourceOwner || !targetOwner) {
         errors.push(`Prisma relation ${model.modelName}.${relation.fieldName} has an unowned endpoint`);
         continue;
       }
-      if (sourceOwner.domain !== targetOwner.domain && final) {
-        errors.push(`final domain schema still contains cross-domain Prisma relation ${model.modelName}.${relation.fieldName}`);
+      if (sourceOwner.domain !== targetOwner.domain) {
+        crossDomainForeignKeys += 1;
+        errors.push(`domain schema contains cross-domain Prisma relation ${model.modelName}.${relation.fieldName}`);
       }
-      const sourceColumns = relation.fields.map((field) => model.fields.get(field) ?? camelToSnake(field));
-      const targetColumns = relation.references.map((field) => targetModel.fields.get(field) ?? camelToSnake(field));
       const signature = fkSignature({
-        sourceSchema: model.schema,
-        sourceTable: model.table,
-        sourceColumns,
-        targetSchema: targetModel.schema,
-        targetTable: targetModel.table,
-        targetColumns,
+        sourceSchema: model.schema, sourceTable: model.table,
+        sourceColumns: relation.fields.map((field) => model.fields.get(field) ?? camelToSnake(field)),
+        targetSchema: targetModel.schema, targetTable: targetModel.table,
+        targetColumns: relation.references.map((field) => targetModel.fields.get(field) ?? camelToSnake(field)),
       });
-      actualForeignKeyCounts.set(signature, (actualForeignKeyCounts.get(signature) ?? 0) + 1);
-      actualForeignKeys.add(signature);
+      actualForeignKeys.set(signature, (actualForeignKeys.get(signature) ?? 0) + 1);
     }
   }
-
-  for (const [signature, count] of actualForeignKeyCounts) {
+  for (const [signature, count] of actualForeignKeys) {
     if (count > 1) errors.push(`duplicate Prisma relation signature ${signature}`);
+    if (!expectedForeignKeys.has(signature)) errors.push(`Prisma relation is not classified in the ownership manifest: ${signature}`);
   }
-
   for (const signature of expectedForeignKeys) {
     if (!actualForeignKeys.has(signature)) errors.push(`manifest foreign key is missing from Prisma relations: ${signature}`);
   }
-  for (const signature of actualForeignKeys) {
-    if (!expectedForeignKeys.has(signature)) errors.push(`Prisma relation is not classified in the ownership manifest: ${signature}`);
-  }
 
-  if (final && [...actualForeignKeys].some((signature) => {
-    const [source, target] = signature.split('->');
-    const sourceOwner = ownerByTargetTable.get(source.slice(0, source.indexOf('(')));
-    const targetOwner = ownerByTargetTable.get(target.slice(0, target.indexOf('(')));
-    return sourceOwner && targetOwner && sourceOwner.domain !== targetOwner.domain;
-  })) {
-    errors.push('final domain schema contains an unclassified cross-domain Prisma relation');
-  }
-
-  const actualCrossDomainForeignKeys = [...actualForeignKeys].filter((signature) => {
-    const source = signature.slice(0, signature.indexOf('('));
-    const sourceOwner = final ? ownerByTargetTable.get(source) : ownerByCurrentTable.get(source);
-    const targetRef = signature.split('->')[1];
-    const target = targetRef.slice(0, targetRef.indexOf('('));
-    const targetOwner = final ? ownerByTargetTable.get(target) : ownerByCurrentTable.get(target);
-    return sourceOwner && targetOwner && sourceOwner.domain !== targetOwner.domain;
-  });
-
-  return {
-    errors,
-    summary: {
-      models: models.length,
-      foreignKeys: actualForeignKeys.size,
-      crossDomainForeignKeys: actualCrossDomainForeignKeys.length,
-    },
-  };
+  return { errors, summary: { models: models.length, foreignKeys: actualForeignKeys.size, crossDomainForeignKeys } };
 }
 
 function propertyName(node) {
@@ -394,12 +288,12 @@ function relationCommands(value) {
     .filter((name) => supported.has(name));
 }
 
-export function validatePrivateWrites({ ownershipManifest, schemaText, sourceFiles, final = false }) {
+export function validatePrivateWrites({ ownershipManifest, schemaText, sourceFiles }) {
   const errors = [];
   const models = parseModels(schemaText);
   const entries = ownershipManifest.ownership ?? [];
   const ownersByTable = new Map(entries.map((entry) => [
-    `${final ? entry.targetSchema : entry.currentSchema}.${entry.table}`,
+    `${entry.schema}.${entry.table}`,
     entry,
   ]));
   const modelByName = new Map(models.map((model) => [model.modelName, model]));
@@ -579,76 +473,33 @@ export function loadDomainPersistenceInputs(prismaDirectory = PRISMA_ROOT) {
   };
 }
 
-function writeExceptionKey(entry) {
-  return [entry.file, entry.kind, entry.model, entry.operation, entry.sourceDomain, entry.targetDomain].join('|');
-}
-
-export function applyWriteExceptions(findings, exceptions = []) {
-  const errors = [];
-  const remaining = new Map();
-  for (const exception of exceptions) {
-    if (!exception.file || !exception.kind || !exception.model || !exception.operation ||
-        !exception.sourceDomain || !exception.targetDomain || !Number.isInteger(exception.count) ||
-        exception.count < 1 || !exception.reason || !exception.replacesBy || !exception.expiresBy) {
-      errors.push('transitional write exception is missing exact identity, count, reason, replacement task, or expiry milestone');
-      continue;
-    }
-    const key = writeExceptionKey(exception);
-    if (remaining.has(key)) errors.push(`duplicate transitional write exception ${key}`);
-    remaining.set(key, exception.count);
-  }
-
-  const unapproved = [];
-  for (const finding of findings) {
-    const key = writeExceptionKey(finding);
-    const count = remaining.get(key) ?? 0;
-    if (count === 0) {
-      unapproved.push(finding);
-      continue;
-    }
-    remaining.set(key, count - 1);
-  }
-  for (const [key, count] of remaining) {
-    if (count > 0) errors.push(`transitional write exception ${key} expected ${count} more matching write(s)`);
-  }
-  return { errors, unapproved };
-}
-
-export function validateWritePolicy(writePolicy, { final = false } = {}) {
+export function validateWritePolicy(writePolicy) {
   const errors = [];
   if (writePolicy?.policyVersion !== 1) {
     errors.push('domain write policy must declare supported policyVersion 1');
   }
   if (!Array.isArray(writePolicy?.transitionalWrites)) {
     errors.push('domain write policy transitionalWrites must be an array');
-  } else if (final && writePolicy.transitionalWrites.length > 0) {
-    errors.push('final domain persistence policy must remove all transitional write exceptions');
+  } else if (writePolicy.transitionalWrites.length > 0) {
+    errors.push('domain write policy allows no transitional write exceptions');
   }
   return errors;
 }
 
 function main() {
-  const acceptedArguments = new Set(['--final']);
-  const unknownArguments = process.argv.slice(2).filter((argument) => !acceptedArguments.has(argument));
+  const unknownArguments = process.argv.slice(2);
   if (unknownArguments.length > 0) {
-    console.error(`Unknown argument(s): ${unknownArguments.join(', ')}. Supported option: --final.`);
+    console.error(`Unknown argument(s): ${unknownArguments.join(', ')}. The check takes no options.`);
     process.exitCode = 1;
     return;
   }
-  const final = process.argv.includes('--final');
   const inputs = loadDomainPersistenceInputs();
-  const persistence = validateDomainPersistence({ ...inputs, final });
-  const writes = validatePrivateWrites({
-    ...inputs,
-    sourceFiles: loadPrivateWriteSources(),
-    final,
-  });
-  const policy = applyWriteExceptions(writes, final ? [] : inputs.writePolicy.transitionalWrites ?? []);
+  const persistence = validateDomainPersistence(inputs);
+  const writes = validatePrivateWrites({ ...inputs, sourceFiles: loadPrivateWriteSources() });
   const errors = [
     ...persistence.errors,
-    ...validateWritePolicy(inputs.writePolicy, { final }),
-    ...policy.errors,
-    ...policy.unapproved.map(({ message }) => message),
+    ...validateWritePolicy(inputs.writePolicy),
+    ...writes.map(({ message }) => message),
   ];
   if (errors.length > 0) {
     console.error(`Domain persistence check failed (${errors.length} issue(s)):`);
@@ -656,9 +507,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  const stage = final ? 'final target' : 'current transition';
-  const writeLabel = final ? 'private writes' : 'transition-authorized private writes';
-  console.log(`Domain persistence check passed for ${stage} (${persistence.summary.models} models; ${persistence.summary.foreignKeys} relations; ${persistence.summary.crossDomainForeignKeys} cross-domain; ${writes.length} ${writeLabel}).`);
+  console.log(`Domain persistence check passed (${persistence.summary.models} models; ${persistence.summary.foreignKeys} relations; ${persistence.summary.crossDomainForeignKeys} cross-domain; ${writes.length} private writes).`);
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === pathToFileURL(SCRIPT_PATH).href) main();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertLegacyPlan } from "@prism/floorplan-scene";
+import { sceneFromPlan } from "@prism/floorplan-scene";
 import { prismEventPieceTypes, type FloorPlanCanvasObject } from "@prism/types";
 import { prismEventLayoutPlugin } from "./event-layout-plugin";
 
@@ -7,7 +7,7 @@ function legacy(fields: Partial<FloorPlanCanvasObject> & Pick<FloorPlanCanvasObj
   return { x: 4, y: 6, w: 1.8, h: 1.8, rotation: 0, fill: "#fff", stroke: "#000", strokeWidth: 0.04, locked: false, hidden: false, ...fields };
 }
 
-const scene = convertLegacyPlan(
+const scene = sceneFromPlan(
   {
     name: "Ballroom",
     widthM: 20,

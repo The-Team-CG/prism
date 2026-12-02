@@ -12,7 +12,6 @@ status: canonical
 | **Owner** | Context responsible for the model's invariants, write policy, and public mapping. |
 | **Owner schema** | The single PostgreSQL schema assigned to a write domain in ADR-0003 and the ownership manifest; Prisma `@@schema` declares it. |
 | **Read** | A scoped projection or lookup explicitly allowed by the join register. |
-| **Transitional write** | A known cross-context update retained for a workflow; it must be named, tested, and replaced by a command/event seam before service extraction. |
 | **Read-model join** | Composition of owner-provided records for a role-safe response; it is never a business write authority. |
 
 ## Owner schema map
@@ -344,8 +343,7 @@ Before adding a cross-context query or write, record:
 
 1. the owner and physical model/schema;
 2. the exact fields and row scope needed;
-3. whether the operation is a read, owner command, focused port, or named
-   transitional write;
+3. whether the operation is a read, an owner command or a focused port;
 4. the actor/authorization boundary and audit requirement;
 5. the replacement contract and data-isolation implication if extraction is a
    real future goal.

@@ -28,16 +28,9 @@ function snakeToCamel(value) {
   return value.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
 }
 
-function action(definition, name) {
-  return definition.match(new RegExp('ON ' + name + ' (CASCADE|SET NULL|RESTRICT|NO ACTION|SET DEFAULT)'))?.[1] ?? 'NO ACTION';
-}
-
 export function validateDomainReferencePolicy({ ownershipManifest, policy, schemaText }) {
   const errors = [];
   const models = parseModels(schemaText, ownershipManifest);
-  const externalFks = ownershipManifest.foreignKeys.filter((entry) => !entry.sameDomain);
-  const fkByName = new Map(externalFks.map((entry) => [entry.name, entry]));
-  const referencedFks = new Map();
   const profileIds = new Set(Object.keys(policy.profiles ?? {}));
 
   for (const [profileName, profile] of Object.entries(policy.profiles ?? {})) {
@@ -45,37 +38,7 @@ export function validateDomainReferencePolicy({ ownershipManifest, policy, schem
       if (typeof profile[field] !== 'string' || !profile[field].trim()) errors.push('Profile ' + profileName + ' is missing ' + field);
     }
   }
-
-  for (const group of policy.foreignKeyProfiles ?? []) {
-    if (!profileIds.has(group.profile)) errors.push('Unknown foreign-key profile: ' + group.profile);
-    for (const constraint of group.constraints ?? []) {
-      if (referencedFks.has(constraint)) errors.push('Duplicate foreign-key reference: ' + constraint);
-      referencedFks.set(constraint, group.profile);
-      const fk = fkByName.get(constraint);
-      if (!fk) {
-        errors.push('Policy names a non-cross-domain or missing foreign key: ' + constraint);
-        continue;
-      }
-      const sourceModel = models.byTable.get(fk.table);
-      const targetModel = models.byTable.get(fk.targetTable);
-      if (!sourceModel) errors.push('Missing Prisma source model for ' + constraint);
-      if (!targetModel) errors.push('Missing Prisma target model for ' + constraint);
-      for (const column of fk.columns) {
-        const sourceField = sourceModel
-          ? ([...sourceModel.fields].find(([, mapped]) => mapped === column)?.[0] ??
-            [...sourceModel.fields.keys()].find((name) => name === snakeToCamel(column)))
-          : undefined;
-        if (!sourceField) errors.push('Missing Prisma scalar for ' + fk.table + '.' + column);
-      }
-      if (sourceModel?.owner !== fk.sourceDomain) errors.push('Source owner drift for ' + constraint);
-      if (targetModel?.owner !== fk.targetDomain) errors.push('Target owner drift for ' + constraint);
-      if (action(fk.definition, 'DELETE') === 'NO ACTION' && !/ON DELETE NO ACTION/.test(fk.definition)) errors.push('Could not parse ON DELETE action for ' + constraint);
-      if (action(fk.definition, 'UPDATE') === 'NO ACTION' && !/ON UPDATE NO ACTION/.test(fk.definition)) errors.push('Could not parse ON UPDATE action for ' + constraint);
-    }
-  }
-  for (const constraint of fkByName.keys()) {
-    if (!referencedFks.has(constraint)) errors.push('Missing owner policy for cross-domain foreign key: ' + constraint);
-  }
+  if (policy.foreignKeyProfiles) errors.push('Cross-domain foreign keys are not allowed, so the policy has no foreign-key profiles');
 
   const scalarSources = new Set();
   for (const reference of policy.scalarReferences ?? []) {
@@ -112,14 +75,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const error of errors) console.error('- ' + error);
     process.exitCode = 1;
   } else {
-    const foreignKeys = source.ownershipManifest.foreignKeys.filter((entry) => !entry.sameDomain);
-    const deletes = {};
-    for (const fk of foreignKeys) {
-      const deleteAction = action(fk.definition, 'DELETE');
-      deletes[deleteAction] = (deletes[deleteAction] ?? 0) + 1;
-    }
-    console.log('Domain reference policy valid: ' + foreignKeys.length + ' cross-domain foreign keys, ' +
-      source.policy.scalarReferences.length + ' scalar references; current external deletes: ' +
-      Object.entries(deletes).map(([name, count]) => name + '=' + count).join(', ') + '.');
+    console.log('Domain reference policy valid: ' + source.policy.scalarReferences.length + ' scalar references.');
   }
 }
