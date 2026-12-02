@@ -47,14 +47,14 @@ function UpcomingRow({ row, venue, filled, busy, todayKey, onConfirm, onAsk, onO
 }) {
   const waiting = row.assignment.status !== "acknowledged";
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
-      {row.dateKey ? <DateTile date={row.dateKey} /> : <span className="size-14" />}
-      <div className="min-w-0 flex-1 basis-64">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-2.5 sm:px-5">
+      <span className="sm:row-span-2 sm:self-start">{row.dateKey ? <DateTile date={row.dateKey} /> : <span className="block size-14" />}</span>
+      <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-foreground">{row.eventName}</p>
         <p className="truncate text-xs text-muted-foreground">{[row.assignment.role, venue].filter(Boolean).join(" · ")}</p>
-        <div className="mt-2.5 max-w-lg"><JourneyTrack bare label={`${row.eventName} progress`} steps={coordinatorAssignmentJourney(row.assignment, row.dateKey, todayKey)} /></div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 max-sm:basis-full max-sm:pl-[4.5rem]">
+      <div className="col-span-2 max-w-lg sm:col-span-1 sm:col-start-2"><JourneyTrack bare label={`${row.eventName} progress`} steps={coordinatorAssignmentJourney(row.assignment, row.dateKey, todayKey)} /></div>
+      <div className="col-span-2 flex items-center gap-2 sm:col-span-1 sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:justify-end">
         {waiting ? (
           <>
             <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={() => onAsk("decline")}>Decline</Button>
