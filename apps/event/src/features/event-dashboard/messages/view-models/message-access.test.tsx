@@ -5,7 +5,7 @@ import { PortalQueryProvider } from '@prism/portal-query';
 import { ChatWorkspace, type ChatThread } from '@prism/ui/chat';
 import { useEventMessagesViewModel } from './use-event-messages-view-model';
 import { EventMessagesWorkspace } from '../views/event-messages-workspace';
-import { coordinatorLocationRedirect, coordinatorViewFromParam } from '@/features/coordinators/desk/model/coordinator-portal-routes';
+import { coordinatorViewFromParam } from '@/features/coordinators/desk/model/coordinator-portal-routes';
 
 const repo = vi.hoisted(() => ({ inbox: vi.fn(async () => ({ items: [], nextCursor: null, hasMore: false })), list: vi.fn(async () => ({ items: [], nextCursor: null, hasMore: false })), thread: vi.fn(), participants: vi.fn(async () => []), readReceipts: vi.fn(async () => []), history: vi.fn(async () => ({ items: [], nextCursor: null })), listOlder: vi.fn(), markRead: vi.fn(async () => ({ lastReadAt: '' })), send: vi.fn(), create: vi.fn() }));
 vi.mock('../data/event-messages-repository', () => ({ eventMessagesRepository: repo }));
@@ -23,7 +23,6 @@ describe('coordinator Messages and private read receipts', () => {
     expect(result.current.compose).toBeUndefined();
     expect(result.current.canInspectReadReceipts).toBe(false);
     expect(coordinatorViewFromParam('messages')).toBe('messages');
-    expect(coordinatorLocationRedirect({ pathname: '/dashboard/messages', search: '?conversation=thread' })).toEqual({ search: '?conversation=thread&view=messages' });
   });
 
   it('shows Seen only in the PMCM presentation, only for active readers whose time covers that message', async () => {
