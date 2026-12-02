@@ -9,7 +9,6 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("storage", onChange);
 }
 
-/** The supplier portal's data cache, owned by the signed-in supplier account and kept across section navigation. */
 export function SupplierPortalQueryProvider({ children }: { children: ReactNode }) {
   const actorKey = useSyncExternalStore(
     subscribe,

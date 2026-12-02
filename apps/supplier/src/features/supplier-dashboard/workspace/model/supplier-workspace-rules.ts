@@ -18,7 +18,6 @@ export const EVENT_STATUS_ACTIONS = [
   { status: "done_leaving", label: "Done and leaving", helper: "Egress started" },
 ] as const;
 
-/** Mirrors the API's forward-only rule: the next step or a repeat of the current status; anything unreported counts as before "arrived". */
 export function isEventStatusStepAllowed(current: string | undefined, next: string) {
   const order = EVENT_STATUS_ACTIONS.map((action) => action.status) as readonly string[];
   const nextIndex = order.indexOf(next);
@@ -70,7 +69,6 @@ export function formatDate(value?: string | null): string {
   return value.includes("T") ? dateTime.format(parsed) : dateOnly.format(parsed);
 }
 
-/** A due date stays current through the end of its Philippine calendar day. */
 export function isPastDate(value?: string | null, now: number = Date.now()): boolean {
   if (!value) return false;
   return manilaCalendarKey(value) < manilaDateKey(new Date(now));
@@ -112,7 +110,6 @@ export function filterOpenRequests(
   return requests.filter((r) => !["closed", "expired", "selected"].includes(r.status));
 }
 
-/** PMCM withdrew the supplier from this booking: it no longer counts as won work, an action or money to come. */
 export function isWithdrawnBooking(request: Pick<PrismSupplierQuoteRequest, "assignmentStatus"> | undefined): boolean {
   return request?.assignmentStatus === "withdrawn";
 }
@@ -128,7 +125,6 @@ export function filterSelectedRequests(
   });
 }
 
-/** Won quotes, leaving out any whose booking PMCM withdrew the supplier from. */
 export function filterSelectedQuotes(quotes: PrismSupplierQuote[], requests: PrismSupplierQuoteRequest[] = []): PrismSupplierQuote[] {
   const withdrawn = new Set(requests.filter(isWithdrawnBooking).map((request) => request.id));
   return quotes.filter((q) => ["selected", "locked"].includes(q.status) && !(q.requestId && withdrawn.has(q.requestId)));
@@ -178,7 +174,6 @@ function isSupplierContractRequirement(key: string) {
   return key === "supplier_contract" || key === "supplier-contract";
 }
 
-/** Combines booking contract progress with server-owned due dates, keeping event requirements inside assigned bookings. */
 export function buildSupplierFileRequirementRows(
   workspace: Pick<SupplierWorkspace, "quoteRequests" | "supplierQuotes">,
   matrices: PrismFileRequirementsMatrix[],
@@ -258,7 +253,6 @@ export function deriveWorkspace(
   };
 }
 
-/** Requests still being bid: live ones first, soonest deadline first. Won work lives in Bookings. */
 export function requestsForQuoting(
   requests: PrismSupplierQuoteRequest[],
   quoteByRequest: Map<string, PrismSupplierQuote>,
@@ -270,10 +264,6 @@ export function requestsForQuoting(
     .sort((left, right) => closed(left) - closed(right) || (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999"));
 }
 
-/**
- * When the supplier can change their quote, by the same rule the API applies: freely until the deadline, after it only
- * while PMCM's ask for a revised quote is open, and never once the request is decided.
- */
 export function quoteWindow(
   req: Pick<PrismSupplierQuoteRequest, "status" | "dueDate" | "revisionDueAt">,
   quote?: Pick<PrismSupplierQuote, "status"> | null,
@@ -505,15 +495,10 @@ export function bookingsNavDesc(handoffPending: number, selectedRequestCount: nu
   return "No active bookings";
 }
 
-/**
- * Where a readiness item is actioned: unselected quotes live in Quote requests; selected work
- * (assignment, contract upload, schedule acknowledgment, event-day status) lives in Bookings.
- */
 export function supplierReadinessSection(item: Pick<PrismSupplierReadinessItem, "quoteStatus">): SupplierDashboardSection {
   return item.quoteStatus === "selected" ? "bookings" : "requests";
 }
 
-/** The next time a supplier must act: the quote deadline before selection, then the ingress time. */
 export function readinessDeadline(item?: PrismSupplierReadinessItem): number {
   const value = item?.quoteStatus === "selected" ? item.schedule?.ingressAt ?? item.dueAt : item?.dueAt ?? item?.schedule?.ingressAt;
   const time = value ? Date.parse(value) : Number.NaN;
@@ -538,7 +523,6 @@ const READINESS_CONCERN_LABELS: Record<PrismSupplierReadinessConcernKind, string
   event_day_note: "Your onsite note",
 };
 
-/** How soon a quote is due: past due or within three days is worth the eye, anything later is ordinary text. */
 export function quoteDeadlineUrgency(item: Pick<PrismSupplierReadinessItem, "quoteStatus" | "dueAt">, now = new Date()): "overdue" | "soon" | null {
   if (item.quoteStatus === "selected" || !item.dueAt) return null;
   const due = new Date(item.dueAt).getTime();
@@ -553,7 +537,6 @@ export function readinessConcernLabel(kind: PrismSupplierReadinessConcernKind): 
 
 export type SupplierMessageEvent = { eventId: string; eventName: string };
 
-/** The events a supplier can message PMCM about: one per booking, named from the readiness board. */
 export function supplierMessageEvents(
   selectedRequests: PrismSupplierQuoteRequest[],
   readinessItems: PrismSupplierReadinessItem[],
@@ -566,14 +549,12 @@ export function supplierMessageEvents(
   return [...events.values()];
 }
 
-/** A supplier can withdraw from a booking PMCM selected them for, until they have started work on the event day. */
 export function canWithdrawFromBooking(req: Pick<PrismSupplierQuoteRequest, "status" | "assignmentStatus" | "eventDayStatus">): boolean {
   return req.status === "selected"
     && ["pending_confirmation", "confirmed"].includes(req.assignmentStatus ?? "")
     && (req.eventDayStatus ?? "not_started") === "not_started";
 }
 
-/** The supplier's own withdrawal form: a reason is required; a referral is sent only when it names someone. */
 export type SupplierWithdrawalForm = { reason: string; referralName: string; referralContact: string; sameRate: boolean };
 
 export function supplierWithdrawalInput(form: SupplierWithdrawalForm) {

@@ -5,7 +5,6 @@ import { formatPortalDate } from "@prism/ui/format-date";
 import { formatMoney } from "../../model/supplier-workspace-rules";
 import { useQuoteVersions } from "../../view-models/use-quote-versions";
 
-/** Every version the supplier sent, newest first, with what PMCM asked for when a version answered an ask. */
 export function QuoteVersionHistory({ requestId, versionCount }: { requestId: string; versionCount: number }) {
   const [open, setOpen] = useState(false);
   const { versions, loading } = useQuoteVersions(requestId, open);

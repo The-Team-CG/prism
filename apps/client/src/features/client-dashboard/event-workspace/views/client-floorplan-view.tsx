@@ -6,7 +6,6 @@ import { ClientFloorplanReviewPanel } from "../../floorplan-review/views/client-
 import { selectClientFloorPlanLayout } from "../../workspace/model/client-floorplan-review-rules";
 import { sheetDetailsFor } from "@/features/floorplan/sheet-details";
 
-/** The official layout first, then the client's own ideas and, until the layout is approved, a way to send more. */
 export function ClientFloorPlanView() {
   const {
     selectedEvent,

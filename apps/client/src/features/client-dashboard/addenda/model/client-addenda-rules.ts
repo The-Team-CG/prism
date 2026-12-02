@@ -1,29 +1,24 @@
 import type { PrismAddendum, PrismAddendumConformeDocument, PrismConformeSignature, PrismPostEventAddendum } from "@prism/types";
 import { money } from "../../workspace/model/client-dashboard-view-rules";
 
-/** "+₱48,000" or "−₱5,000": an addendum's change to the contract amount, signed. */
 export function addendumSignedAmount(financialDelta: number) {
   return financialDelta < 0 ? `−${money.format(-financialDelta)}` : `+${money.format(financialDelta)}`;
 }
 
-/** One addendum as the client reads and signs it: a change after the conforme, or the post-event charges. */
 export interface ClientAddendum {
   id: string;
   kind: "change" | "post_event";
   versionNumber: number;
   title: string;
   issuedAt: string;
-  /** The document to read; null for a change addendum PMCM has not sent yet. */
   document: PrismAddendumConformeDocument | null;
   documentSha256: string | null;
   signatures: PrismConformeSignature[];
   awaitsClient: boolean;
   status: string;
-  /** What it changes in pesos: a change addendum's effect on the contract, or the post-event charges; null when nothing is billed. */
   amount: number | null;
 }
 
-/** Where a change addendum stands for the client: PMCM signs and sends it, the client's signature makes it effective. */
 export function changeAddendumStatus(addendum: Pick<PrismAddendum, "status" | "withdrawalReason" | "conforme">) {
   if (addendum.status === "withdrawn") return addendum.withdrawalReason ? `Withdrawn by PMCM: ${addendum.withdrawalReason}` : "Withdrawn by PMCM";
   if (addendum.status === "effective") return "Signed. The billing reflects this change.";
@@ -37,7 +32,6 @@ export function postEventAddendumStatus(addendum: Pick<PrismPostEventAddendum, "
   return addendum.statementId ? "Signed. The supplementary statement is in Billing." : "Signed.";
 }
 
-/** Change addenda and post-event addenda in one list, newest first. */
 export function clientAddenda(change: readonly PrismAddendum[], postEvent: readonly PrismPostEventAddendum[]): ClientAddendum[] {
   return [
     ...change.map((addendum): ClientAddendum => ({

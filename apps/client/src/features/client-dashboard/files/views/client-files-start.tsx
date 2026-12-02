@@ -18,7 +18,6 @@ import { saveDownload } from "../view-models/save-download";
 import { downloadClientStoredFile } from "../use-cases/client-stored-file-actions";
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
 
-/** UAT 7.3: the types the API accepts for a client document, said once for the picker and the hint beside Upload. */
 export const ACCEPTED_FILES = uploadAcceptAttribute(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS);
 export const ACCEPTED_FILES_LABEL = uploadExtensionsLabel(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS);
 
@@ -41,7 +40,6 @@ function NeededRowActions({ row, vm }: { row: ClientDocumentChecklistRow; vm: Cl
   );
 }
 
-/** One file PMCM asked for: what it is, when it is due, and a drop zone that sends a file for it. */
 export function NeededRow({ row, vm }: { row: ClientDocumentChecklistRow; vm: ClientFileLibraryViewModel }) {
   const { requirement } = row;
   const drop = useFileDrop((files) => void vm.uploadFiles(files, requirement.key), vm.canUpload && !vm.busy);
@@ -58,7 +56,6 @@ export function NeededRow({ row, vm }: { row: ClientDocumentChecklistRow; vm: Cl
   );
 }
 
-/** Upload progress, the latest error, and the latest confirmation. */
 export function UploadStatus({ vm }: { vm: ClientFileLibraryViewModel }) {
   const error = vm.error ?? vm.loadError;
   return (
@@ -76,7 +73,6 @@ export function UploadStatus({ vm }: { vm: ClientFileLibraryViewModel }) {
   );
 }
 
-/** One event's open file requests, sent from here with the same upload as the event's own library. */
 function EventNeeds({ event, onOpen }: { event: PrismEvent; onOpen: (eventId: string) => void }) {
   const vm = useClientFileLibraryViewModel(event.id, onOpen);
   if (vm.neededLoading || vm.needed.length === 0) return vm.notice ? <UploadStatus vm={vm} /> : null;
@@ -116,7 +112,6 @@ const FILTERS: ReadonlyArray<{ id: ClientFileFilter; label: string }> = [
   { id: "other", label: "Other" },
 ];
 
-/** What PMCM sent across every event, newest first, filtered by shelf; opening one opens its event's library. */
 function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: string) => void }) {
   const { state } = useClientWorkspace();
   const stored = useResource(clientAccountStoredFiles, events.map((event) => event.id).sort().join(",") || null);
@@ -175,10 +170,6 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
   );
 }
 
-/**
- * Files' start page across every event: the files PMCM still needs, each with a drop zone, then what PMCM sent,
- * then each event's whole library one click away.
- */
 export function ClientFilesStart({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: string) => void }) {
   return (
     <div className="grid gap-8">

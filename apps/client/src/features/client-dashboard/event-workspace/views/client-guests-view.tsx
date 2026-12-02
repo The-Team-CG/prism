@@ -25,7 +25,6 @@ export function ClientGuestsView() {
   );
 }
 
-/** The code is read-only and copyable, since it is typed into guest devices elsewhere. */
 function GuestAccessCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (

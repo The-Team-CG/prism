@@ -5,10 +5,6 @@ import { supplierSectionHref, supplierWorkTargetHref } from "../../workspace/mod
 
 export type { NoticeLink };
 
-/**
- * Where a supplier notice sends the reader. A schedule revision opens its booking; a file requirement
- * opens Files; money PMCM sent opens Payments. Floor plans are the client's, so suppliers get no link for those.
- */
 export function supplierNoticeLink(action: NotificationAction | undefined): NoticeLink | null {
   if (action?.kind === "supplier_schedule") {
     return { href: supplierWorkTargetHref("bookings", action.requestId), label: `Review schedule revision ${action.revision}` };

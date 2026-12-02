@@ -36,7 +36,6 @@ function paymentFacts(item: ClientCalendarItem): PortalCalendarFact[] {
   ];
 }
 
-/** What the details panel lists under the event: a payment's amounts, an event day's status and venue, a visit's status. */
 function itemFacts(item: ClientCalendarItem, venue: string | undefined): PortalCalendarFact[] {
   if (item.kind === "payment") return paymentFacts(item);
   if (item.kind === "change_cutoff") return [{ label: "After this day", value: "A change needs PMCM to approve an exception" }];
@@ -48,10 +47,6 @@ function ClientEventCover({ event, size }: { event: CoverEvent; size: PortalCale
   return <EventCover eventType={event.eventType} imageUrl={imageUrl} small={size === "strip"} />;
 }
 
-/**
- * The client's calendar on the calendar every portal shares. Older links to one kind of date (payments, site visits…)
- * open it filtered to that kind.
- */
 export function ClientCalendarView() {
   const { portalView, state, events } = useClientWorkspace();
   const today = manilaDateKey();

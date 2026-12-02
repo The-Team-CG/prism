@@ -12,22 +12,15 @@ export type SupplierCalendarItem = {
   date: string;
   title: string;
   chipLabel: string;
-  /** The agenda's extra line: the place of an arrival or departure, what is left to receive on a payment. */
   detail?: string;
   kind: SupplierCalendarItemKind;
   href: string;
   eventId: string;
-  /** The event the entry belongs to; left out on the event day itself. */
   eventName?: string;
-  /** What the supplier is booked or quoting for. */
   category?: string;
-  /** Philippine wall-clock time, HH:mm; absent for all-day items. */
   startTime?: string;
-  /** Payments are coloured late once PMCM has missed their date. */
   look?: PortalCalendarLook;
-  /** A payment PMCM has not made by its date. */
   overdue?: boolean;
-  /** What PMCM still owes on a payment. */
   amount?: number;
 };
 
@@ -54,7 +47,6 @@ function deadlineItems(requests: PrismSupplierQuoteRequest[], isLive: IsLive, ev
   }));
 }
 
-/** One entry per event day; a booking on that event is the most useful place to land. */
 function eventDayItems(readiness: ReadinessItems, requests: PrismSupplierQuoteRequest[], isLive: IsLive): SupplierCalendarItem[] {
   const byId = new Map(requests.map((request) => [request.id, request]));
   const eventDays = new Map<string, SupplierCalendarItem>();
@@ -122,7 +114,6 @@ function paymentItems(workflow: PrismSupplierWorkflowWorkspace, eventName: Event
   });
 }
 
-/** Everything dated on the supplier's own work; each item links to the place it is acted on. */
 export function buildSupplierCalendarItems(
   workspace: Pick<SupplierWorkspace, "quoteRequests" | "supplierQuotes">,
   readinessBoard: PrismSupplierReadinessBoard | null,

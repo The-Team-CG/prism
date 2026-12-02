@@ -31,7 +31,6 @@ export function useClientReviewItems(eventId: string) {
     void refresh();
   }, [refresh]);
 
-  /** Sends the client's answer on one option; true once PMCM has it. */
   const decide = useCallback(async (item: PrismClientReviewItem, action: DecideClientReviewItemInput["action"], comment: string, budgetExpectation?: DecideClientReviewItemInput["budgetExpectation"]): Promise<boolean> => {
     const requestedEventId = eventId;
     setBusyItemId(item.id);

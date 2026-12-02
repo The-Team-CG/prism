@@ -41,7 +41,6 @@ const LOADING_DESCRIPTIONS: Partial<Record<ClientDashboardRoute, string>> = {
   events: "Loading events…",
 };
 
-/** The section an event workspace route shows, so each event tab's H1 names the section rather than the event. */
 const EVENT_SECTION_LABELS: Partial<Record<ClientDashboardRoute, string>> = {
   overview: "Overview",
   actions: "Planning",
@@ -60,7 +59,6 @@ const EVENT_SECTION_LABELS: Partial<Record<ClientDashboardRoute, string>> = {
   summary: "Closeout & feedback",
 };
 
-/** Portal parent for the breadcrumb. The trail always ends with the current page. */
 const PORTAL_TRAIL_PARENT: Partial<Record<ClientDashboardRoute, string>> = {
   home: "Home",
   "shared-floorplans": "Shared floorplans",
@@ -93,11 +91,6 @@ export function clientShellTitle(input: {
   return PORTAL_TITLES[input.route] ?? "Home";
 }
 
-/**
- * How the shell frames a page. Every page uses the full workspace width, so a page never stops short of the edge
- * beside a gap; long text keeps its own measure inside its cards. An event's overview leads with the event itself,
- * so the page title above it is kept for screen readers only.
- */
 export function clientShellLayout(input: { isEventScopedView: boolean; route: ClientDashboardRoute; hasEvent: boolean }) {
   const eventLeads = input.isEventScopedView && input.route === "overview" && input.hasEvent;
   return {
@@ -107,10 +100,6 @@ export function clientShellLayout(input: { isEventScopedView: boolean; route: Cl
 }
 
 
-/**
- * Breadcrumb after the role label. Event workspaces trail "My events" and the section; the event name
- * stays in the description and the sidebar switcher, where it can truncate with a tooltip.
- */
 export function clientBreadcrumbTrail(input: {
   isEventScopedView: boolean;
   portalView?: ClientPortalView;
@@ -133,7 +122,6 @@ export function clientShellDescription(input: {
       ? `${input.selectedEvent.eventName} · ${clientEventDateLabel(input.selectedEvent)}`
       : "Loading event workspace…";
   }
-  // Home opens with its own greeting and summary line, so the shell adds no second description.
   if (input.route === "home" && (!input.portalView || input.portalView === "dashboard-overview")) return undefined;
   if (input.portalView) return CLIENT_PORTAL_VIEW_META[input.portalView].description;
   const portalDescription = PORTAL_DESCRIPTIONS[input.route];

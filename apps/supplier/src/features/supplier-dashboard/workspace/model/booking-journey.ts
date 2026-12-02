@@ -5,7 +5,6 @@ import { formatPeso } from "@prism/ui/payment-track";
 import type { PrismSupplierQuoteRequest } from "./supplier-workspace-types";
 
 const ONSITE_DONE = "done_leaving";
-/** How far through the event day each onsite update is. */
 const ONSITE_PROGRESS: Record<string, number> = { arrived: 1 / 3, set_up_ready: 2 / 3 };
 const short = (value: string) => formatPortalDate(value).replace(/, \d{4}$/, "");
 
@@ -28,7 +27,6 @@ function eventPassedOn(eventDate: string | null, todayKey: string): boolean {
   return (daysUntil(manilaCalendarKey(eventDate), todayKey) ?? 0) < 0;
 }
 
-/** How far the current step has got, where the booking says: getting ready, the event day's updates, money released. */
 function stepProgress(request: PrismSupplierQuoteRequest, readiness: { done: number; total: number } | undefined, scheduled: number, owed: number): Record<string, number | undefined> {
   return {
     ready: readiness?.total ? readiness.done / readiness.total : undefined,
@@ -42,18 +40,12 @@ function stepState(index: number, current: number): JourneyTrackStep["state"] {
   return index === current ? "current" : "next";
 }
 
-/**
- * A booking as the supplier lives it, in seven steps: the quote, PMCM choosing it, confirming the booking, the
- * contract, getting ready, the event day and being paid. Each finished step says when; the first unfinished one is
- * current; the ones after it wait.
- */
 export function supplierBookingJourney(input: {
   request: PrismSupplierQuoteRequest;
   quotedAt: string | null;
   eventDate: string | null;
   payables: PrismSupplierPayableMilestone[];
   todayKey: string;
-  /** The steps of getting ready that are done (schedules acknowledged, tasks submitted) out of those plus confirming. */
   readiness?: { done: number; total: number };
 }): JourneyTrackStep[] {
   const { request, quotedAt, eventDate, payables, todayKey, readiness } = input;
@@ -65,7 +57,6 @@ export function supplierBookingJourney(input: {
     { id: "quote", label: "Quote", done: true, note: shortOrNone(quotedAt) },
     { id: "selected", label: "Selected", done: request.status === "selected", note: "By PMCM" },
     { id: "confirmed", label: "Confirmed", done: request.assignmentStatus === "confirmed", note: confirmedNote(request) },
-    // Sent is the supplier's part done: PMCM's review does not hold the booking's next step.
     { id: "contract", label: "Contract", done: contract === "accepted" || contract === "submitted", note: CONTRACT_NOTE[contract] },
     { id: "ready", label: "Ready", done: request.readinessStatus === "confirmed", note: shortOrNone(request.readinessConfirmedAt) },
     { id: "event", label: "Event day", done: request.eventDayStatus === ONSITE_DONE || eventPassedOn(eventDate, todayKey), note: shortOrNone(eventDate) },

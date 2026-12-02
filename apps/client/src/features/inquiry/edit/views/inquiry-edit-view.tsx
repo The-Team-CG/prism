@@ -16,7 +16,6 @@ const CONTROL = "h-12 rounded-xl border-border-strong bg-white px-3.5 text-base 
 
 type EditVm = ReturnType<typeof useInquiryEditViewModel>;
 
-/** FR-50: change an inquiry within 24 hours of sending it, until PMCM reviews it. */
 export function InquiryEditView({ token }: { token: string }) {
   const vm = useInquiryEditViewModel(token);
   return (

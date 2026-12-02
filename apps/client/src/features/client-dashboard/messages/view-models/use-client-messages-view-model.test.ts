@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
   markRead: vi.fn(),
 }));
 vi.mock("../../workspace/shared", () => ({ useClientWorkspace: () => mocks.workspace }));
-// The repository returns pages; these fixtures list rows, so each list answer is wrapped as one page.
 const asPage = (answer: unknown) => (Array.isArray(answer) ? { items: answer, nextCursor: null, hasMore: false } : answer);
 vi.mock("../data/client-messages-repository", () => ({
   clientMessagesRepository: {
@@ -56,7 +55,6 @@ describe("client messages", () => {
 
     expect(mocks.list).not.toHaveBeenCalled();
     expect(result.current.chat.active).toMatchObject({ context: "Event B", unreadCount: 2 });
-    // A phone shows the list first: nothing is read or fetched until the conversation is opened.
     expect(mocks.markRead).not.toHaveBeenCalled();
     expect(mocks.history).not.toHaveBeenCalled();
 
@@ -106,7 +104,6 @@ describe("client messages", () => {
     mocks.send.mockRejectedValueOnce(new Error("Try again")).mockResolvedValueOnce(sent);
     const { result } = renderHook(() => useClientMessagesViewModel(true), { wrapper });
     await waitFor(() => expect(result.current.chat.status).toBe("ready"));
-    // Like a messenger app, a conversation is open straight away instead of an empty pane.
     expect(["one", "two"]).toContain(result.current.chat.active?.id);
     const chat = () => result.current.chat.workspace;
 

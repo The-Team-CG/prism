@@ -117,7 +117,6 @@ export function EventSummaryCard({
   );
 }
 
-/** The label wraps its control, so every field gets a programmatic name and clicking the text focuses it. */
 export function FieldGroup({ label: labelText, children }: { label: string; children: React.ReactNode }) {
   return (
     <Label className="flex flex-col items-stretch gap-1.5 text-sm leading-normal font-medium text-foreground select-text">

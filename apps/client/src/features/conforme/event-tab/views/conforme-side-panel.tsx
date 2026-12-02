@@ -9,10 +9,6 @@ import type { ClientEventConformeViewModel } from "../view-models/use-client-eve
 
 const DOT = { signed: "bg-success", waiting: "bg-primary shadow-[0_0_0_4px_var(--color-primary-soft)]" } as const;
 
-/**
- * Beside the conforme: before signing, where it stands and what signing opens; after, what was agreed, as the conforme
- * and each addendum in order. An addendum line opens that addendum over the page.
- */
 export function ConformeSidePanel({ vm, messagesHref, className }: { vm: ClientEventConformeViewModel; messagesHref: string; className?: string }) {
   return (
     <aside className={cn("rounded-2xl bg-card p-5 shadow-[0_1px_0_rgba(23,18,22,.04)]", className)}>

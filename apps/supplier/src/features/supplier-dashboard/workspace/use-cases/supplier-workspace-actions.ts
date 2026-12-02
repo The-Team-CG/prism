@@ -15,12 +15,10 @@ export function loadSupplierDashboardSession(): PrismAuthenticatedSession | null
   return supplierWorkspaceRepository.readSession();
 }
 
-/** Signing out locally is the user's intent; the server token dies at expiry, so a failed logout is not surfaced. */
 export async function signOutSupplier(): Promise<void> {
   try {
     await supplierWorkspaceRepository.logout();
   } catch {
-    // Ignored on purpose: the local session is cleared below regardless.
   } finally {
     supplierWorkspaceRepository.clearSession();
   }
@@ -44,13 +42,11 @@ export function uploadSupplierFileRequirement(session: PrismAuthenticatedSession
   return supplierWorkflowRepository.uploadRequirement(session, supplier, eventId, key, file);
 }
 
-/** Dates one of this supplier's own files, checked against the shared contract first. */
 export function setSupplierFileExpiry(session: PrismAuthenticatedSession, objectId: string, expiresAt: string | null) {
   const input = parseContract(setStorageObjectExpirySchema, { expiresAt }, "Valid until");
   return supplierWorkflowRepository.setExpiry(session, objectId, input.expiresAt);
 }
 
-/** One of this supplier's stored files, for a preview in the page. */
 export function loadSupplierStoredFile(session: PrismAuthenticatedSession, objectId: string) {
   return supplierWorkflowRepository.download(session, objectId);
 }

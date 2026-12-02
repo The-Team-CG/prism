@@ -78,47 +78,28 @@ export const CLIENT_SIDEBAR_ITEMS: ClientSidebarNavItem[] = [
   },
 ];
 
-/** Account-level entries that only forward into one event's section when the client has a single event. */
 const EVENT_OWNED_SIDEBAR_IDS = new Set(["messages", "files", "billing-payments"]);
 
-/**
- * With one event, Messages, Files and Billing would each bounce into that event's own tab, so
- * the portal sidebar keeps Home, Events and Calendar and the event workspace carries the rest.
- */
 export function clientPortalSidebarItems(eventCount: number): ClientSidebarNavItem[] {
   return eventCount > 1 ? CLIENT_SIDEBAR_ITEMS : CLIENT_SIDEBAR_ITEMS.filter((item) => !EVENT_OWNED_SIDEBAR_IDS.has(item.id));
 }
 
-/**
- * The phone bar outside an event: Home, Events, Calendar and Billing, with messages and notifications in the top bar
- * and files and the upcoming events under More. With one event, the pages that event carries drop out on their own.
- */
 export const CLIENT_PORTAL_MOBILE_BAR: PrismMobileBar = {
   tabs: ["client-dashboard", "my-events", "calendar", "billing-payments"],
   header: ["messages", "notifications"],
 };
 
-/**
- * The phone bar inside one event: what the client checks most, with the event's messages in the top bar and the rest
- * of the workspace under More. The event switch in the top bar is the way back to all events.
- */
 export const CLIENT_EVENT_MOBILE_BAR: PrismMobileBar = {
   tabs: ["event-overview", "event-proposal", "event-billing", "event-floorplan"],
   header: ["event-messages"],
 };
 
-/**
- * Before the conforme the client portal is limited (UAT 4.1, 5.3): the client answers the briefing, reviews the
- * proposal and messages PMCM. The rest of the workspace opens once the signed conforme activates the portal.
- */
 export const LIMITED_PORTAL_ROUTES: readonly ClientDashboardRoute[] = ["overview", "briefing", "proposal", "conforme", "messages"];
 
-/** Whether an event's portal shows this route; a limited portal shows only the briefing, proposal and conforme pages. */
 export function isClientRouteOpen(route: ClientDashboardRoute, event?: Partial<Pick<PrismEvent, "clientPortalStatus">> | null): boolean {
   return event?.clientPortalStatus !== "limited" || LIMITED_PORTAL_ROUTES.includes(route);
 }
 
-/** The phone bar inside an event whose portal is still limited to the briefing and proposal. */
 export const CLIENT_LIMITED_EVENT_MOBILE_BAR: PrismMobileBar = {
   tabs: ["event-overview", "event-briefing", "event-proposal", "event-conforme"],
   header: ["event-messages"],
@@ -150,17 +131,10 @@ const EVENT_NAV_ICONS: Record<string, LucideIcon> = {
   "event-closeout": PackageCheck,
 };
 
-/** The proposal, briefing and conforme are one place once the conforme is signed: what the event was agreed on. */
 export const AGREED_LABEL = "Proposal & conforme";
 
 type ClientEventNavFacts = Pick<PrismEvent, "actualEndedAt" | "archived"> & Partial<Pick<PrismEvent, "clientPortalStatus" | "eventDate">>;
 
-/**
- * Inside one event the sidebar is that event's workspace, ordered by the client's journey. Before the conforme it is
- * the briefing and proposal, with what opens after the conforme drawn quietly below. After it, the briefing, proposal
- * and conforme are one entry, and Feedback waits quietly under After the event until the event ends. An archived
- * event keeps only its feedback. The event switcher above names the event and leads back to all events.
- */
 export function clientEventSidebarItems(eventId?: string, event?: ClientEventNavFacts) {
   const href = (route: ClientDashboardRoute) => (eventId ? dashboardHref(route, eventId) : undefined);
   const item = (id: string, overrides: Partial<{ label: string; shortLabel: string; section: string; quiet: boolean; hint: string }> = {}) => {
@@ -191,11 +165,6 @@ export function clientEventSidebarItems(eventId?: string, event?: ClientEventNav
 const OPEN_EVENT_NAV_PREFIX = "open-event:";
 const OPEN_EVENT_NAV_LIMIT = 4;
 
-/**
- * Outside an event the portal sidebar lists the client's upcoming events, soonest first, so any page
- * is one click from an event and the name clicked is the one the event switcher then shows.
- * The Events page holds the full list, so this stays short.
- */
 export function clientOpenEventSidebarItems(events: Pick<PrismEvent, "id" | "eventName" | "eventDate" | "status" | "archived">[]) {
   return orderClientEvents(events.filter((event) => !isPastClientEvent(event)))
     .slice(0, OPEN_EVENT_NAV_LIMIT)
@@ -208,12 +177,10 @@ export function clientOpenEventSidebarItems(events: Pick<PrismEvent, "id" | "eve
     }));
 }
 
-/** The event a "Your events" sidebar entry opens. */
 export function openEventIdFromNavItem(id: string): string | undefined {
   return id.startsWith(OPEN_EVENT_NAV_PREFIX) ? id.slice(OPEN_EVENT_NAV_PREFIX.length) : undefined;
 }
 
-/** The route a portal sidebar entry opens, so the shell can render it as a real link. */
 export function clientSidebarLinkHref(id: string, selectedEventId?: string): string | undefined {
   const item = findClientSidebarLink(id);
   if (!item?.route) return undefined;
@@ -228,7 +195,6 @@ export function findClientEventNavItem(id: string) {
 export const PORTAL_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, string>> = {
   home: "client-dashboard",
   "shared-floorplans": "my-events",
-  // A new event request, and the drafts of one, belong with the events.
   request: "my-events",
   events: "my-events",
   calendar: "calendar",
@@ -240,7 +206,6 @@ export const PORTAL_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, stri
   notifications: "notifications",
 };
 
-/** Account and Privacy live in the account menu, not the sidebar; the ids match those menu entries. */
 export const CLIENT_ACCOUNT_MENU_ITEMS: PrismAccountMenuItem[] = [
   { id: "account", label: "Account", icon: UserRound, href: "/dashboard/account" },
   { id: "privacy-requests", label: "Privacy", icon: ShieldCheck, href: "/dashboard/privacy" },
@@ -264,7 +229,6 @@ export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, strin
   summary: "event-closeout",
 };
 
-/** The event sidebar entry lit for a route; once the conforme is signed the briefing sits under Proposal & conforme. */
 export function clientEventActiveNavItem(route: ClientDashboardRoute, event?: Partial<Pick<PrismEvent, "clientPortalStatus">> | null): string {
   if ((route === "briefing" || route === "conforme") && event && event.clientPortalStatus !== "limited") return "event-proposal";
   return EVENT_ROUTE_TO_NAV_ITEM[route] ?? "event-overview";

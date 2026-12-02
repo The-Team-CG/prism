@@ -39,7 +39,6 @@ function quoteNextStep(item: PrismSupplierReadinessItem, hasQuote: boolean) {
       : { kind: "quote" as const, title: "Prepare your quote", detail: "Review the requested scope, price your services and send your offer to PMCM.", action: "Review request", owner: "Your next step" };
 }
 
-/** Today separates work the supplier can move now from work with PMCM; closed requests drop off. Soonest first. */
 export function splitSupplierNextSteps(items: PrismSupplierReadinessItem[], hasQuote: (item: PrismSupplierReadinessItem) => boolean) {
   const live = items
     .filter((item) => !CLOSED_QUOTE_STATUSES.includes(item.quoteStatus) && supplierNextStep(item, hasQuote(item)).owner !== DONE)
@@ -48,7 +47,6 @@ export function splitSupplierNextSteps(items: PrismSupplierReadinessItem[], hasQ
   return { yourTurn: live.filter((item) => !waiting(item)), waiting: live.filter(waiting) };
 }
 
-/** Before the booking is set: an arrival report that is late, the client's signature, or confirming the booking. */
 function bookingConfirmationStep(item: PrismSupplierReadinessItem) {
   if (item.ingressLate) return { kind: "arrival" as const, title: "Arrival update needed", detail: "Your scheduled arrival time has passed without an arrival report.", action: "Update arrival status", owner: "Your next step" };
   if (item.assignmentStatus === SUPPLIER_AWAITING_CONFORME) return { kind: "awaiting-conforme" as const, title: "Selected, waiting on the client", detail: "PMCM priced the proposal with your quote. You confirm the booking once the client signs the conforme.", action: "View request", owner: WAITING_FOR_PMCM };
@@ -56,7 +54,6 @@ function bookingConfirmationStep(item: PrismSupplierReadinessItem) {
   return null;
 }
 
-/** Getting ready: the contract, the schedule, readiness, then PMCM's contract review. */
 function bookingPreparationStep(item: PrismSupplierReadinessItem) {
   if (item.contractStatus === "changes_requested") return { kind: "contract-fix" as const, title: "Correct your contract", detail: "PMCM requested changes. Review the feedback before uploading a new version.", action: "Review contract feedback", owner: "Your next step" };
   if (item.contractStatus === "missing") return { kind: "contract" as const, title: "Upload your signed contract", detail: "PMCM needs your signed contract for review.", action: "Open booking documents", owner: "Your next step" };
@@ -66,7 +63,6 @@ function bookingPreparationStep(item: PrismSupplierReadinessItem) {
   return null;
 }
 
-/** Ready: onsite updates until the day passes; after it the booking is done, and its payments are under Payments. */
 function bookingDayStep(item: PrismSupplierReadinessItem) {
   if (item.eventDate && item.eventDate < manilaDateKey()) return { kind: "complete" as const, title: "Event finished", detail: "Your work for this event is done. Its payments are under Payments.", action: "View booking", owner: DONE };
   return { kind: "updates" as const, title: "Keep PMCM updated", detail: "Review the schedule and report arrival, setup or departure as it happens.", action: "Open booking", owner: "Onsite updates" };
@@ -85,11 +81,6 @@ function quoteDeadlineFigure(dueAt: string, due: number, now: Date): { value: st
   return due <= 0 ? { value: "Today", label: "Quote due" } : { value: String(due), label: due === 1 ? "day left" : "days left" };
 }
 
-/**
- * The one number the Today lead shows: days overdue or left on a quote deadline while bidding,
- * otherwise days to the event. Counted in Philippine calendar days, as every date in the portal is.
- * Nothing when the item has no usable date.
- */
 export function supplierStepFigure(
   item: Pick<PrismSupplierReadinessItem, "quoteStatus" | "dueAt" | "eventDate">,
   now = new Date(),
@@ -105,7 +96,6 @@ export function supplierStepFigure(
   return toGo === 0 ? { value: "Today", label: "Event day" } : { value: String(toGo), label: toGo === 1 ? "day to event" : "days to event" };
 }
 
-/** One line under the Today title: how much is the supplier's to do and how much sits with PMCM. */
 export function supplierTodaySummary(yourTurn: number, waiting: number): string {
   const parts = [
     yourTurn === 0 ? "Nothing needs you right now" : yourTurn === 1 ? "1 thing needs you" : `${yourTurn} things need you`,
@@ -121,16 +111,11 @@ function quoteRowStatus(item: Pick<PrismSupplierReadinessItem, "quoteStatus" | "
   const days = daysUntil(manilaCalendarKey(item.dueAt), manilaDateKey(now));
   if (days === null) return null;
   const urgency = quoteDeadlineUrgency(item, now);
-  // A deadline earlier today has passed even though its calendar day has not.
   return { label: urgency === "overdue" && days >= 0 ? "Overdue" : dueLabel(days), tone: urgency ? URGENCY_TONE[urgency] : "neutral" };
 }
 
 export type SupplierStepKind = ReturnType<typeof supplierNextStep>["kind"];
 
-/**
- * The short phrase in a work row's status column and how loud it is: the quote deadline while bidding ("Overdue 12
- * days", "Due in 2 days"), then the arrival, then the event day.
- */
 export function supplierRowStatus(
   item: Pick<PrismSupplierReadinessItem, "quoteStatus" | "dueAt" | "eventDate" | "schedule" | "ingressLate">,
   now = new Date(),

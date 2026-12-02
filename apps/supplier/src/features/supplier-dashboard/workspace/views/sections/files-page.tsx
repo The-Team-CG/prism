@@ -45,7 +45,6 @@ function neededDetail(item: SupplierNeededFile) {
   return [due, item.overdue ? "Overdue" : null].filter(Boolean).join(" · ");
 }
 
-/** Sends a file for a requirement (or a newer one for a file PMCM has not approved yet). */
 function UploadButton({ vm, eventId, requirementKey, label, ariaLabel, onPicked }: {
   vm: SupplierFileLibraryViewModel;
   eventId: string;
@@ -148,10 +147,6 @@ function FileList({ vm, inEvent, empty, onDownloadObject }: { vm: SupplierFileLi
   );
 }
 
-/**
- * Files' start page, the one every portal shares: what PMCM still needs across every booking (each with its drop
- * zone), the certifications on the supplier's record, what the supplier sent PMCM, then each booking's files.
- */
 function StartPage({ vm, onOpen, onDownloadObject }: { vm: SupplierFileLibraryViewModel; onOpen: (eventId: string) => void; onDownloadObject: (objectId: string) => void }) {
   const byEvent = [...Map.groupBy(vm.needed, (item) => item.eventId).values()];
   return (
@@ -201,7 +196,6 @@ function StartPage({ vm, onOpen, onDownloadObject }: { vm: SupplierFileLibraryVi
   );
 }
 
-/** One booked event's files, in the Library panel every portal shares. */
 function EventLibrary({ vm, event, onBack, onDownloadObject }: { vm: SupplierFileLibraryViewModel; event: SupplierFileEvent; onBack: () => void; onDownloadObject: (objectId: string) => void }) {
   return (
     <>
@@ -254,7 +248,6 @@ function PreviewActions({ file, vm, onDownloadObject }: { file: SupplierLibraryF
   );
 }
 
-/** A file opened from the library, in the panel every portal shares. */
 function PreviewSheet({ vm, session, onDownloadObject }: { vm: SupplierFileLibraryViewModel; session: PrismAuthenticatedSession; onDownloadObject: (objectId: string) => void }) {
   const file = vm.preview;
   if (!file) return <FilePreviewSheet open={false} onClose={vm.closePreview} kind="other" name="" tall={false} frame={null} />;
@@ -285,10 +278,6 @@ function PreviewSheet({ vm, session, onDownloadObject }: { vm: SupplierFileLibra
   );
 }
 
-/**
- * The supplier's Files: the start page every portal shares (what PMCM needs, the supplier record, what was sent, each
- * booking), then the chosen booking's library with what PMCM still needs and every file sent for it.
- */
 export function FilesPage({
   workspace,
   session,

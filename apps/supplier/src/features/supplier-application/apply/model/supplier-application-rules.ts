@@ -1,7 +1,6 @@
 import type { CreateSupplierApplicationInput } from "@prism/types";
 import type { SupplierApplicationForm } from "./supplier-application-types";
 
-/** Required items that are still missing, in form order. An empty list means the application can be submitted. */
 export function missingSupplierApplicationItems(form: SupplierApplicationForm): string[] {
   const missing: string[] = [];
   if (!form.companyName.trim()) missing.push("company name");

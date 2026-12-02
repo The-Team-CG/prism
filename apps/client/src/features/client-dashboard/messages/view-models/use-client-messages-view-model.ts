@@ -6,7 +6,6 @@ import { useClientWorkspace } from "../../workspace/shared";
 import { clientMessagesRepository } from "../data/client-messages-repository";
 import { clientUnreadMessages } from "../data/client-messages-unread-resource";
 
-/** Inside an event: that event's conversations. On the account page: one inbox across the client's events. */
 export function useClientMessagesViewModel(eventScoped: boolean) {
   const { selectedEvent, session } = useClientWorkspace();
   const eventId = eventScoped ? selectedEvent?.id : undefined;

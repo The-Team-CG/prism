@@ -1,8 +1,3 @@
-/**
- * Sibling-vertical surface for client-dashboard modules.
- * Prefer this over deep relative imports into model/views internals.
- * Do not import the shell view from here (avoids circular deps).
- */
 export {
   ClientWorkspaceProvider,
   useClientWorkspace,

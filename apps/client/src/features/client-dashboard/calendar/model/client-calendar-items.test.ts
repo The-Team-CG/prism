@@ -4,7 +4,6 @@ import { buildClientCalendarItems, clientCalendarFilter } from "./client-calenda
 
 const events = [
   { id: "evt_1", eventName: "Ayala Tech Summit", eventDate: "2026-12-10", status: "planning", freezeDeadlineAt: "2026-11-20T00:00:00.000Z", freezeStatus: "open" },
-  // Already frozen: its passed cutoff is not shown as a date to act on.
   { id: "evt_2", eventName: "Year-end party", eventDate: "2026-12-18", status: "planning", freezeDeadlineAt: "2026-11-01T00:00:00.000Z", freezeStatus: "frozen" },
 ];
 

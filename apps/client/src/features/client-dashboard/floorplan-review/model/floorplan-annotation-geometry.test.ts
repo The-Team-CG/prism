@@ -58,7 +58,6 @@ describe("annotation anchors", () => {
       scene: sceneWith([...roomWalls(20, 10), tablePiece("bar", { x: 10, y: 5, width: 4, depth: 0.4, rotation: Math.PI / 6 })]),
     });
     if (!rotated) throw new Error("the fixture plan has a room");
-    // A point 1.8 m along the piece's long side at 30 degrees: on the piece once turned, off it when unturned.
     const alongLongSide = { x: (10 + 1.8 * Math.cos(Math.PI / 6)) / 20, y: (5 - 1.8 * Math.sin(Math.PI / 6)) / 10 };
     expect(objectAtAnchor(rotated, alongLongSide)?.id).toBe("bar");
     const unturned = readReviewRoom({ scene: sceneWith([...roomWalls(20, 10), tablePiece("bar", { x: 10, y: 5, width: 4, depth: 0.4 })]) });

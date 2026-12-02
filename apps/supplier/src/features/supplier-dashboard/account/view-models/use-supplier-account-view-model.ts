@@ -14,14 +14,12 @@ import { portalHref } from "@prism/ui/portal-path";
 
 const OPEN = new Set(["submitted", "approved"]);
 
-/** Suppliers talk to PMCM's team about their bookings in Messages rather than to one named person. */
 const PMCM_CONTACT: AccountContact = { name: "PMCM team", detail: "Ask about any booking, quote or payment", href: supplierSectionHref("messages") };
 
 const SUPPLIER_LINKS: AccountLink[] = [
   { title: "Your supplier record", description: "Services and contact details PMCM keeps for your business", href: supplierSectionHref("profile") },
 ];
 
-/** The supplier's account page: who they are, how they sign in, who to message at PMCM and their privacy at a glance. */
 export function useSupplierAccountViewModel() {
   const me = useResource(supplierCurrentUserResource, undefined);
   const signIns = useResource(supplierOwnSignInsResource, undefined);
@@ -29,7 +27,6 @@ export function useSupplierAccountViewModel() {
   const invalidate = useInvalidate();
   const actions: AccountActions = {
     saveName: accountChange(supplierAccountRepository.updateName, () => invalidate(supplierCurrentUserResource)),
-    // Every session ends with the old password, so the person signs in again with the new one.
     changePassword: accountChange(supplierAccountRepository.changePassword, async () => { await signOutSupplier(); window.location.assign(portalHref("/sign-in")); }),
     changeEmail: {
       request: accountChange(supplierAccountRepository.requestEmailChange, () => invalidate(supplierCurrentUserResource)),

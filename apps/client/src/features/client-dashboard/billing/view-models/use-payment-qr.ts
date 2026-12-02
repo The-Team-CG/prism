@@ -9,7 +9,6 @@ export type PaymentQr =
   | { status: "ready"; url: string; blob: Blob }
   | { status: "error"; message: string };
 
-/** Loads a payment QR the statement shows, through the client's own session, into a local object URL released when it changes. */
 export function usePaymentQr(eventId: string, imageId: string | null, enabled: boolean): PaymentQr {
   const [qr, setQr] = useState<PaymentQr>({ status: "none" });
   useEffect(() => {

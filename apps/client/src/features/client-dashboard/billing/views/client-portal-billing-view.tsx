@@ -20,7 +20,6 @@ import { ReportPaymentDialog } from "./report-payment-dialog";
 const ROWS_SHOWN = 6;
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 
-/** How to pay and I've paid, for the event that needs paying first. */
 function PayFirst({ statement }: { statement: PrismStatementOfAccount }) {
   const report = useReportPaymentViewModel(statement.eventId, statement.milestones);
   return (
@@ -45,14 +44,12 @@ function dueSoonDetail(soon: AccountGroup): string {
   return `${payments}, the first on ${formatPortalDate(soon.payments[0].dueDate)}`;
 }
 
-/** The headline figure: what is overdue, else what is due within two weeks, else the next payment or a thank-you. */
 function dueNowFigure(overdue: AccountGroup, soon: AccountGroup, rows: AccountRow[], first: AccountRow | null): [string, number, string] {
   if (overdue.total > 0) return ["Due now", overdue.total, overdueDetail(rows)];
   if (soon.total > 0) return ["Due in the next two weeks", soon.total, dueSoonDetail(soon)];
   return ["Nothing due now", 0, first?.next ? `Next: ${formatPeso(first.next.amount)} on ${formatPortalDate(first.next.dueDate)}` : "Every payment is made. Thank you."];
 }
 
-/** What needs paying now across every event, and how to pay the first of it. */
 function DueNow({ statements, rows, todayKey }: { statements: PrismStatementOfAccount[]; rows: AccountRow[]; todayKey: string }) {
   const groups = accountGroups(statements, todayKey);
   const overdue = groups.find((group) => group.id === "overdue")!;
@@ -100,7 +97,6 @@ function NextCell({ row }: { row: AccountRow }) {
     : <span className="font-semibold text-foreground">{formatPeso(row.next.amount)} · {formatPortalDate(row.next.dueDate)}</span>;
 }
 
-/** One line per event: what is paid, what is next, and Pay, which opens that event's billing. */
 function EventRows({ rows, eventDates }: { rows: AccountRow[]; eventDates: Map<string, string> }) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, ROWS_SHOWN);
@@ -140,10 +136,6 @@ function EventRows({ rows, eventDates }: { rows: AccountRow[]; eventDates: Map<s
   );
 }
 
-/**
- * Payments across every event: what is due now with how to pay it, what is paid so far, then one line per event
- * with its next payment. Each event's own billing page has every payment, receipt and statement.
- */
 export function ClientPortalBillingView() {
   const { events } = useClientWorkspace();
   const key = statementsKey(events.map((event) => event.id));

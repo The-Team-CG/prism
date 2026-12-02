@@ -83,14 +83,12 @@ describe("client file library", () => {
       [
         doc("doc_conforme", "signed_conforme", "signed-conforme.pdf"),
         doc("doc_statement", "billing_statement", "statement.pdf", "2026-11-05T00:00:00Z"),
-        // An issued proposal names its record after the package and its PDF after the version.
         { ...doc("doc_proposal", "proposal", "Proposal v3 - Garden package.pdf"), generatedFileName: "proposal-v3.pdf" },
       ],
       [requirement("Guest list", { uploadedObjectId: "obj_conforme" })],
     );
 
     expect(files.map((file) => file.id)).toEqual(["doc_statement", "obj_conforme", "obj_proposal"]);
-    // The proposal shows under its record's name and downloads its stored PDF.
     expect(files[2]).toMatchObject({ name: "Proposal v3 - Garden package.pdf", objectId: "obj_proposal" });
     expect(files[2].category).toBe("files-quotations");
     expect(files[1].category).toBe("files-contracts");
@@ -145,7 +143,6 @@ describe("client file library", () => {
     expect(fileExpiry("2027-03-01T00:00:00.000Z", now)).toEqual({ label: "Valid until 2027-03-01", tone: "neutral", expired: false });
     expect(fileExpiry("2026-11-30T00:00:00.000Z", now)).toEqual({ label: "Expires 2026-11-30", tone: "attention", expired: false });
     expect(fileExpiry("2026-11-01T00:00:00.000Z", now)).toEqual({ label: "Expired 2026-11-01", tone: "urgent", expired: true });
-    // Valid until 25 Nov (stored as midnight UTC): 9am Manila on the 25th is still valid; 00:30 Manila on the 26th is not.
     expect(fileExpiry("2026-11-25T00:00:00.000Z", new Date("2026-11-25T01:00:00Z"))).toEqual({ label: "Expires 2026-11-25", tone: "attention", expired: false });
     expect(fileExpiry("2026-11-25T00:00:00.000Z", new Date("2026-11-25T16:30:00Z"))).toEqual({ label: "Expired 2026-11-25", tone: "urgent", expired: true });
   });

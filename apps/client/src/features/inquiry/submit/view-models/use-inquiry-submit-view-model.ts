@@ -44,7 +44,6 @@ export function useInquirySubmitViewModel() {
     }
   }, []);
 
-  // FR-50: keep the draft in this browser as the visitor types, and on the server once they accept the privacy notice.
   useEffect(() => {
     const token = draftToken.current;
     if (!token || status === "submitted" || !hasDraftContent(form)) return;
@@ -83,7 +82,6 @@ export function useInquirySubmitViewModel() {
     setCurrentStep((step) => previousInquiryStep(step));
   }
 
-  /** Jump back to an earlier step; never forward past an unanswered one. */
   function goToStep(step: number) {
     setCurrentStep((current) => Math.min(Math.max(step, 0), current));
   }

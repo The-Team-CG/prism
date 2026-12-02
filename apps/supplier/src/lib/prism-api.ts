@@ -27,18 +27,12 @@ import type {
   SupplierWithdrawalInput,
 } from "@prism/types";
 
-// The session token lives in the API's HttpOnly cookie for this portal; every API call sends it.
 enablePrismSessionCookies();
 
 export type { CreateSupplierApplicationInput, SupplierApplicationStatusQuery } from "@prism/types";
 
 export type SupplierWorkspace = PrismSupplierWorkspace;
 
-/**
- * Mirrors storedClientAccessToken in apps/client. Reads the persisted supplier
- * session and returns its bearer token so eventOpsClient can authenticate every
- * supplier call, rather than the server trusting a forgeable ?actorRole= param.
- */
 export function storedSupplierAccessToken() {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem(PRISM_SESSION_STORAGE_KEYS.supplier);
@@ -51,7 +45,6 @@ export function storedSupplierAccessToken() {
   }
 }
 
-/** The API rejected the stored session: sign out locally and return here after sign-in. */
 function expireSupplierSession() {
   if (typeof window === "undefined") return;
   clearPrismSession(PRISM_SESSION_STORAGE_KEYS.supplier);
@@ -60,7 +53,6 @@ function expireSupplierSession() {
   window.location.assign(portalHref(`/sign-in?next=${encodeURIComponent(next)}`));
 }
 
-/** The API says the signed-in account has not acknowledged the current privacy notice: show it, then return here. */
 function showSupplierPrivacyNotice() {
   if (typeof window === "undefined") return;
   const appPath = portalAppPath(window.location.pathname);
@@ -74,21 +66,15 @@ export const eventOpsClient = createEventOpsClient({
   onPrivacyNoticeRequired: showSupplierPrivacyNotice,
 });
 
-/** Supplier routes that have moved to shared route contracts (ADR-0011): only routes a supplier may call, with checked answers. */
 export const supplierRoutesApi = createSupplierClient({
   getAuthToken: storedSupplierAccessToken,
   onUnauthorized: expireSupplierSession,
   onPrivacyNoticeRequired: showSupplierPrivacyNotice,
 });
 
-/** Authenticated, role-scoped API client for feature data adapters. Feature operations stay in the feature data folders. */
 export const supplierApi = eventOpsClient;
 
 export const prismApi = {
-  /**
-   * Revokes the stored session on the server. A 401 here must not run expireSupplierSession:
-   * the caller is already signing out and navigates itself.
-   */
   logout: (): Promise<void> =>
     prismRequest<void>("/auth/logout", {
       method: "POST",

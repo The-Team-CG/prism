@@ -12,7 +12,6 @@ export function previewClientInvitation(token: string) {
   return clientAuthRepository.previewInvitation(token);
 }
 
-/** Uses the invitation and signs the client straight in; the privacy notice is the next step. */
 export async function confirmClientInvitation(token: string): Promise<SignInResult> {
   try {
     const response = await clientAuthRepository.confirmInvitation(token);

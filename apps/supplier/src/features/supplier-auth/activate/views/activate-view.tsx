@@ -36,7 +36,6 @@ function activationTitle(vm: ActivateVm): string {
   return vm.view === "invalid" && vm.linkMissing ? "Open the link from your email" : TITLES[vm.view];
 }
 
-/** A missing or expired link: say so, and email a sign-in code instead. */
 function InvalidLinkForm({ vm }: { vm: ActivateVm }) {
   return (
     <form className="flex flex-col gap-5" onSubmit={(event) => void vm.emailFreshCode(event)}>
@@ -53,7 +52,6 @@ function InvalidLinkForm({ vm }: { vm: ActivateVm }) {
   );
 }
 
-/** Who is signing in, then on to the privacy notice; a password can be set instead of email codes. */
 function ConfirmAccountForm({ vm }: { vm: ActivateVm }) {
   return (
     <form className="flex flex-col gap-5" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void vm.confirm(); }}>

@@ -20,7 +20,6 @@ const DESTINATION: Record<EventDestination, { icon: LucideIcon; action: string }
   documents: { icon: FileText, action: "Open files" },
 };
 
-/** The one fact that helps pick an event for this destination: what's owed, how many files, or when it is. */
 function eventSummary(destination: EventDestination, event: PrismEvent, state: PrismClientWorkspace | null, today: string): { label: string; tone: ClientRowTone } {
   if (destination === "billing" && state) {
     const owed = state.paymentMilestones.filter((payment) => payment.eventId === event.id && payment.status !== "paid").reduce((sum, payment) => sum + clientMilestoneRemaining(payment), 0);
@@ -33,10 +32,6 @@ function eventSummary(destination: EventDestination, event: PrismEvent, state: P
   return { label: eventCountdown(event, today) ?? formatStatusLabel(event.status), tone: "neutral" };
 }
 
-/**
- * Account-level pages belong to an event. One event opens directly (the link stays as a fallback);
- * several events get a compact list that lands on the same section of the chosen event.
- */
 export function ClientAccountEventPicker({ purpose, destination }: { purpose: string; destination: EventDestination }) {
   const { events, router, state } = useClientWorkspace();
   const onlyEventHref = events.length === 1 ? dashboardHref(destination, events[0].id) : null;

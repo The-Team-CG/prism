@@ -116,7 +116,6 @@ describe("supplier-workspace-rules", () => {
     expect(isPastDate("2000-01-01", Date.parse("2026-01-01"))).toBe(true);
     expect(isPastDate("2099-01-01", Date.parse("2026-01-01"))).toBe(false);
     expect(isPastDate(null)).toBe(false);
-    // The due date stays current all day in Manila, even after 8 AM when it has passed in UTC terms.
     expect(isPastDate("2026-11-12", Date.parse("2026-11-12T15:59:00.000Z"))).toBe(false);
     expect(isPastDate("2026-11-12", Date.parse("2026-11-12T16:00:00.000Z"))).toBe(true);
   });
@@ -190,7 +189,6 @@ describe("supplier-workspace-rules", () => {
   ] as const)("keeps contract handoff aligned with %s review evidence", (contractReviewStatus, done, meta, status) => {
     const request = makeRequest({ id: "contract", status: "selected", assignmentStatus: "confirmed", readinessStatus: "confirmed", contractDocumentId: "legacy-metadata", contractReviewStatus });
     expect(buildBookingSteps(request)[2]).toMatchObject({ done, meta });
-    // A contract PMCM is reviewing is no longer the supplier's work.
     expect(countHandoffPending([request])).toBe(done || contractReviewStatus === "submitted" ? 0 : 1);
     expect(buildSupplierContractRequirements({ quoteRequests: [request, makeRequest({ id: "unselected" })], supplierQuotes: [] })).toEqual([
       expect.objectContaining({ key: "supplier-contract:contract", status, detail: meta }),
@@ -289,7 +287,6 @@ describe("supplier-workspace-rules", () => {
     expect(supplierStepFigure(item("open", "2026-11-04T00:00:00Z", "2026-11-23"), now)).toEqual({ value: "7", label: "days overdue" });
     expect(supplierStepFigure(item("open", "2026-11-10T20:00:00Z", null), now)).toEqual({ value: "1", label: "day overdue" });
     expect(supplierStepFigure(item("open", "2026-11-14T00:00:00Z", null), now)).toEqual({ value: "3", label: "days left" });
-    // Once selected the deadline no longer matters; the event date does.
     expect(supplierStepFigure(item("selected", "2026-11-04T00:00:00Z", "2026-11-23T00:00:00Z"), now)).toEqual({ value: "12", label: "days to event" });
     expect(supplierStepFigure(item("open", null, null), now)).toBeUndefined();
     expect(supplierStepFigure(item("selected", null, "2026-10-01"), now)).toBeUndefined();

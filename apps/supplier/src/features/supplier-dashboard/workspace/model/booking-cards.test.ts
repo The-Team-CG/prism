@@ -9,9 +9,7 @@ describe("one-tap booking steps", () => {
   it("offers only steps that need no form, in the order the next step follows", () => {
     expect(bookingCardFacts(request({ assignmentStatus: "pending" }), readiness({ assignmentStatus: "pending" }), [], "2026-11-16").quickAction).toEqual({ kind: "confirm-assignment" });
     expect(bookingCardFacts(request(), readiness(), [], "2026-11-16").quickAction).toEqual({ kind: "acknowledge-schedule", revision: 3 });
-    // A contract to fix comes first, and it needs a file, so the card opens the booking instead.
     expect(bookingCardFacts(request(), readiness({ contractStatus: "changes_requested" }), [], "2026-11-16").quickAction).toBeNull();
-    // A late arrival needs a status report, not a tap.
     expect(bookingCardFacts(request(), readiness({ ingressLate: true }), [], "2026-11-16").quickAction).toBeNull();
     expect(bookingCardFacts(request(), readiness({ schedule: { ...schedule, acknowledged: true } }), [], "2026-11-16").quickAction).toBeNull();
   });

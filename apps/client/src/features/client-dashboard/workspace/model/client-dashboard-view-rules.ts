@@ -13,20 +13,17 @@ import { formatPortalDate } from "@prism/ui/format-date";
 import type { ClientPlanLayout } from "@/features/floorplan/snapshot-project";
 import type { DetailTab } from "./client-dashboard-types";
 
-/** PMCM's official plans; a client's own preference is never official, however it was reviewed. */
 export function draftIsOfficial(draft: PrismFloorPlanDraft) {
   return draft.sourceType !== "client_preference" &&
     (draft.status === "in_review" || draft.status === "approved" || draft.status === "revision_requested");
 }
 
-/** Enum values read as sentence case: "in_planning" → "In planning". */
 export function formatStatusLabel(status?: string) {
   if (!status) return "Pending";
   const words = status.replaceAll(/[_-]+/g, " ").trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** The event date as the client should read it: an unconfirmed date is not shown as when the event happens. */
 export function clientEventDateLabel(event: { eventDate?: string | null; status: string }) {
   return isPrismEventDateConfirmed(event) ? formatPortalDate(event.eventDate) : "Date to be confirmed";
 }
@@ -92,15 +89,11 @@ export type ClientDashboardAction = {
   targetTab: DetailTab;
   status: string;
   tone: "primary" | "success" | "warning" | "neutral";
-  /** Who moves it next, as the server decided: the client, PMCM, nobody (news), or settled. */
   stage: PrismClientActionStage;
-  /** Urgent or overdue now, rather than a requirement for a later stage. */
   blocking?: boolean;
-  /** Server priority and raw due date, for list colour and due phrases. */
   priority?: PrismClientActionItem["priority"];
   dueAt?: string | null;
   decidedAt?: string | null;
-  /** What the client needs to know to decide; present on proposal and addendum decisions. */
   decision?: PrismClientDecisionFacts;
 };
 

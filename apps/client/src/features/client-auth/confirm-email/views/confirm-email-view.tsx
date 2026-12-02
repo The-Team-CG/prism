@@ -5,7 +5,6 @@ import { EmailConfirmationResult, emailConfirmationTitle, useEmailConfirmation }
 import { CLIENT_PORTAL_STATEMENT as STATEMENT } from "../../sign-in/model/client-portal-copy";
 import { confirmClientEmailChange, forgetClientSession } from "../data/confirm-email-repository";
 
-/** Where the link in a change-of-email message lands: it confirms once, then sends the person to sign in. */
 export function ClientConfirmEmailView() {
   const state = useEmailConfirmation(confirmClientEmailChange, forgetClientSession);
   return (

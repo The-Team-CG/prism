@@ -18,14 +18,12 @@ export type ProposalDecisionDialog = "approve" | "revise" | null;
 type Decision = ReturnType<typeof retainProposalDecisionKey>;
 type DecisionContext = { packageReady: boolean; isDecider: boolean; hasOptions: boolean; option: "A" | "B" | null };
 
-/** The decider can approve (naming a package when there are two) or ask for changes while revisions remain. */
 function decisionAllowed(action: ReviewEventProposalInput["action"], event: Parameters<typeof canApproveProposal>[0], context: DecisionContext): boolean {
   if (action === "request_revision") return canRequestProposalRevision(event, context.packageReady, context.isDecider);
   if (!canApproveProposal(event, context.packageReady, context.isDecider)) return false;
   return !context.hasOptions || context.option !== null;
 }
 
-/** A two-package approval carries the package the client chose. */
 function chosenOption(action: ReviewEventProposalInput["action"], hasOptions: boolean, option: "A" | "B" | null) {
   return action === "approve" && hasOptions && option ? { option } : {};
 }
@@ -54,11 +52,9 @@ export function useClientProposalTabViewModel() {
   const [revisionAreas, setRevisionAreas] = useState<ProposalRevisionArea[]>([]);
   const [dialog, setDialog] = useState<ProposalDecisionDialog>(null);
   const [proposal, setProposal] = useState<PrismIssuedProposalSummary | null>(null);
-  /** UAT 5.1: with Option A and B, the client chooses which one they approve; the conforme is built from it. */
   const [option, setOption] = useState<"A" | "B" | null>(null);
   const eventId = selectedEvent?.id;
   const issuedDocumentId = latestIssuedProposal(documents)?.id;
-  // Reload when the event changes or PMCM issues a newer version (a new issued document appears).
   useEffect(() => {
     if (!eventId) return;
     let current = true;
@@ -76,7 +72,6 @@ export function useClientProposalTabViewModel() {
   }, [eventId, issuedDocumentId, setError]);
   const pendingDecision = useRef<ReturnType<typeof retainProposalDecisionKey> | null>(null);
   const currentProposal = proposal?.eventId === eventId ? proposal : null;
-  // The issued version the API returns is the proposal; its PDF in the file list is a copy and may arrive later.
   const packageReady = Boolean(currentProposal);
   const isDecider = currentProposal?.decider.isYou ?? false;
   const hasOptions = (currentProposal?.packages.length ?? 0) > 1;
@@ -111,7 +106,6 @@ export function useClientProposalTabViewModel() {
     selectedEvent: event,
     proposal: currentProposal,
     packageReady,
-    /** PMCM prices the package from the briefing, so a missing briefing is what holds the proposal up. */
     needsBriefing: !briefing,
     headline: event ? proposalReviewHeadline(event, packageReady) : "Proposal",
     isDecider,

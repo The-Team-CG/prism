@@ -28,7 +28,6 @@ export function useClientActivateViewModel() {
   const [activated, setActivated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** For an expired link: where to email a fresh sign-in code. */
   const [email, setEmail] = useState("");
 
   useEffect(() => {
@@ -100,7 +99,6 @@ export function useClientActivateViewModel() {
     }
   }
 
-  /** An expired link sends a fresh sign-in code and opens the code step on the sign-in page. */
   async function emailFreshCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -119,7 +117,6 @@ export function useClientActivateViewModel() {
 
   return {
     view,
-    /** No link at all, as opposed to one that expired or was used. */
     linkMissing: token === "",
     preview,
     password,

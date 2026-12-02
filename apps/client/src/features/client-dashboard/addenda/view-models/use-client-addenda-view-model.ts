@@ -7,7 +7,6 @@ import { clientAddendaRepository, clientEventAddendaResource, clientPostEventAdd
 import { clientAddenda, type ClientAddendum } from "../model/client-addenda-rules";
 import { signAddendumUseCase } from "../use-cases/sign-addendum";
 
-/** `onChanged` refreshes what else shows the addendum, such as the client's action list. */
 export function useClientAddendaViewModel(eventId: string, onChanged?: () => unknown) {
   const change = useResource(clientEventAddendaResource, eventId);
   const postEvent = useResource(clientPostEventAddendaResource, eventId);
@@ -15,7 +14,6 @@ export function useClientAddendaViewModel(eventId: string, onChanged?: () => unk
   const [actionError, setActionError] = useState<string | null>(null);
   const [signingAddendumId, setSigningAddendumId] = useState<string | null>(null);
 
-  /** Resolves true once the signature is recorded, so the caller can close what it opened. */
   async function sign(addendum: ClientAddendum, signature: ConformeClientSignatureInput): Promise<boolean> {
     if (signingAddendumId) return false;
     setSigningAddendumId(addendum.id);

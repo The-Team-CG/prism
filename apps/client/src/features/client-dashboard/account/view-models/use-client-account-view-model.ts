@@ -15,7 +15,6 @@ import { portalHref } from "@prism/ui/portal-path";
 
 const OPEN = new Set(["submitted", "approved"]);
 
-/** The client's account page: who they are, how they sign in, their PMCM contact and their privacy at a glance. */
 export function useClientAccountViewModel() {
   const me = useResource(clientCurrentUserResource, undefined);
   const signIns = useResource(clientOwnSignInsResource, undefined);
@@ -23,7 +22,6 @@ export function useClientAccountViewModel() {
   const invalidate = useInvalidate();
   const actions: AccountActions = {
     saveName: accountChange(clientAccountRepository.updateName, () => invalidate(clientCurrentUserResource)),
-    // Every session ends with the old password, so the person signs in again with the new one.
     changePassword: accountChange(clientAccountRepository.changePassword, async () => { await signOutClientSession(); window.location.assign(portalHref("/sign-in")); }),
     changeEmail: {
       request: accountChange(clientAccountRepository.requestEmailChange, () => invalidate(clientCurrentUserResource)),

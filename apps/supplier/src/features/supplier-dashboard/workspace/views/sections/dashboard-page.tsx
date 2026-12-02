@@ -31,7 +31,6 @@ const STEP_ICON: Record<SupplierStepKind, LucideIcon> = {
   updates: Radio,
 };
 
-/** The date that matters for this step: the quote deadline while bidding, then arrival or the event day. */
 function nextStepWhen(item: PrismSupplierReadinessItem) {
   const eventDay = item.eventDate ? `Event ${formatPortalDate(item.eventDate)}` : null;
   if (item.quoteStatus !== "selected") return [`Quote due ${formatPortalDate(item.dueAt, "—")}`, eventDay].filter(Boolean).join(" · ");
@@ -39,10 +38,6 @@ function nextStepWhen(item: PrismSupplierReadinessItem) {
   return eventDay ?? "Schedule not set yet";
 }
 
-/**
- * One piece of work as the shared row the client home and the PMCM Inbox use: the step, its booking, when it is due
- * and what opening it does. Work waiting on PMCM stays grey: its dates are not the supplier's to chase.
- */
 function WorkRow({ item, hasQuote, waiting = false }: { item: PrismSupplierReadinessItem; hasQuote: boolean; waiting?: boolean }) {
   const next = supplierNextStep(item, hasQuote);
   const status = supplierRowStatus(item);
@@ -65,7 +60,6 @@ function WorkRow({ item, hasQuote, waiting = false }: { item: PrismSupplierReadi
   );
 }
 
-/** Several bookings at the same step, as one row that opens to list them. */
 function WorkGroup({ title, items, hasQuote }: { title: string; items: PrismSupplierReadinessItem[]; hasQuote: (item: PrismSupplierReadinessItem) => boolean }) {
   const [first] = items;
   const late = items.some((item) => supplierRowStatus(item)?.tone === "urgent");
@@ -81,10 +75,6 @@ function WorkGroup({ title, items, hasQuote }: { title: string; items: PrismSupp
   );
 }
 
-/**
- * Refresh on the page, as PMCM's Inbox and the coordinator's Now have it. A phone's top bar keeps to search, messages
- * and notifications; from a tablet up the top bar has its own Refresh, so this one is the phone's.
- */
 function TodayRefresh({ refreshing, onRefresh, className }: { refreshing: boolean; onRefresh: () => void; className?: string }) {
   return (
     <Button type="button" variant="ghost" size="sm" disabled={refreshing} onClick={onRefresh} className={className}>
@@ -94,14 +84,12 @@ function TodayRefresh({ refreshing, onRefresh, className }: { refreshing: boolea
   );
 }
 
-/** Every booking whose event is today, by arrival time, with where to go. */
 function onTodayItems(items: PrismSupplierReadinessItem[], todayKey: string) {
   return items
     .filter((item) => item.quoteStatus === "selected" && item.eventDate && manilaCalendarKey(item.eventDate) === todayKey)
     .sort((a, b) => (a.schedule?.ingressAt ?? "9").localeCompare(b.schedule?.ingressAt ?? "9"));
 }
 
-/** Today's events as call times: arrive when, at which event and where, and one way to report onsite status. */
 function OnToday({ items }: { items: PrismSupplierReadinessItem[] }) {
   if (items.length === 0) return null;
   return (
@@ -126,7 +114,6 @@ function OnToday({ items }: { items: PrismSupplierReadinessItem[] }) {
   );
 }
 
-/** A payout PMCM is late on: the supplier's money, at the top of their list. */
 function LatePayoutRow({ payable, eventName, todayKey }: { payable: PrismSupplierPayableMilestone; eventName: string; todayKey: string }) {
   const late = -(daysUntil(manilaCalendarKey(payable.dueDate!), todayKey) ?? 0);
   return (
@@ -144,7 +131,6 @@ function LatePayoutRow({ payable, eventName, todayKey }: { payable: PrismSupplie
   );
 }
 
-/** What is dated in the next seven days, one line per day: event days, arrivals, quote deadlines and payouts. */
 function ThisWeek({ items }: { items: SupplierCalendarItem[] }) {
   const days = [...Map.groupBy(items, (item) => item.date).entries()].slice(0, WEEK_DAYS_SHOWN);
   return (
@@ -172,10 +158,6 @@ function ThisWeek({ items }: { items: SupplierCalendarItem[] }) {
 
 const WEEK_DAYS_SHOWN = 5;
 
-/**
- * Today: the supplier's events today as call times, then one to-do list (a payout PMCM is late on first, then each
- * step that is theirs), with what is dated this week beside it. What waits on PMCM folds into one line.
- */
 export function DashboardPage({ readinessBoard, quoteByRequest, workspace, workflowWorkspace, supplierName, refreshing, onRefresh }: {
   readinessBoard: PrismSupplierReadinessBoard | null;
   quoteByRequest: Map<string, PrismSupplierQuote>;

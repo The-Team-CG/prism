@@ -12,10 +12,6 @@ function AddendumFromQuery({ eventId }: { eventId: string }) {
   return <ClientAddendumDialog key={addendumId} eventId={eventId} addendumId={addendumId} onClose={() => router.replace(pathname, { scroll: false })} />;
 }
 
-/**
- * An addendum opens as a dialog over whichever event page links to it (`?addendum=`), so reading and signing it
- * never leaves the page. Reading the query sits behind Suspense so the page itself can still render statically.
- */
 export function ClientAddendumDeepLink({ eventId }: { eventId: string }) {
   return <Suspense fallback={null}><AddendumFromQuery eventId={eventId} /></Suspense>;
 }

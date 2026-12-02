@@ -15,7 +15,6 @@ import { StylingMoodboard } from "./styling-moodboard";
 type BudgetExpectation = keyof typeof BUDGET_EXPECTATION_LABELS;
 type Answer = "approve" | "request_revision";
 
-/** Only the newest version of each option is reviewed; an older one has been replaced by it. */
 function latestItems(items: PrismClientReviewItem[]) {
   const newest = new Map<string, number>();
   for (const item of items) newest.set(item.kind, Math.max(newest.get(item.kind) ?? 0, item.version));
@@ -28,10 +27,6 @@ function itemState(item: PrismClientReviewItem) {
   return { detail: "Your review needed", tone: "warning" as const, done: false };
 }
 
-/**
- * The venue and styling options PMCM sent alongside the proposal, one row each with its own review. Answering one
- * never approves the proposal.
- */
 export function ProposalReviewItems({ eventId }: { eventId: string }) {
   const { items, error, busyItemId, decide } = useClientReviewItems(eventId);
   const [open, setOpen] = useState<PrismClientReviewItem | null>(null);
@@ -72,7 +67,6 @@ export function ProposalReviewItems({ eventId }: { eventId: string }) {
   );
 }
 
-/** Approving needs nothing more; asking for changes says what should change, and for styling how to handle the budget. */
 function canSubmitReview(answer: Answer | null, comment: string, styling: boolean, budget: BudgetExpectation | ""): boolean {
   if (answer === "approve") return true;
   if (answer !== "request_revision" || !comment.trim()) return false;

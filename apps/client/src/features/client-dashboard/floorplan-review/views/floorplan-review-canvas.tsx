@@ -4,10 +4,6 @@ import type { PrismClientFloorPlanAnnotation, PrismPlanSheetDetails } from "@pri
 import { PlanSheetView } from "@/features/floorplan/plan-sheet-view";
 import { anchorFromRoomPoint, roomPointFromAnchor, type AnnotationAnchor, type ReviewRoom } from "../model/floorplan-annotation-geometry";
 
-/**
- * The submitted official layout as its plan sheet, read-only. Clicking the plan places a pin for a new note; saved notes
- * show as numbered pins in the order they are listed under the plan.
- */
 export function FloorplanReviewCanvas({ room, details, annotations, pending, canPlace, onPlace }: {
   room: ReviewRoom;
   details: PrismPlanSheetDetails;

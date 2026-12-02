@@ -6,10 +6,6 @@ import { PrismApiError } from "@prism/api-client";
 import { hasStoredClientSession } from "@/lib/prism-api";
 import { clientConformeRepository } from "../data/client-conforme-repository";
 
-/**
- * `/conforme` from older emails and bookmarks: the conforme lives in its event now, so this opens the event whose
- * conforme waits for the client's signature, or the one signed last. With none yet it opens the client's home.
- */
 export function useClientConformeRedirect() {
   const router = useRouter();
   const [failed, setFailed] = useState(false);

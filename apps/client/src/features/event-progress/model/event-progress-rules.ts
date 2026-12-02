@@ -9,7 +9,6 @@ import {
 import { manilaCalendarKey } from "@prism/ui/format-date";
 import type { EventProgressSnapshot, ProgressMilestone } from "./event-progress-types";
 
-/** Index into PRISM_LIFECYCLE_STAGES, from the stage every portal shares. */
 export function deriveLifecycleIndex(event: PrismEvent): number {
   return PRISM_LIFECYCLE_STAGES.indexOf(derivePrismLifecycleStage(event));
 }
@@ -18,18 +17,12 @@ type Draft = Omit<ProgressMilestone, "state"> & { done: boolean };
 
 const plural = (count: number, singular: string, many: string) => `${count} ${count === 1 ? singular : many}`;
 
-/**
- * The client's one list of milestones, in the order an event moves through them. The persisted timeline gives the
- * dated milestones (proposal, conforme, floor plan, balance, event day); the briefing and suppliers fill the gaps.
- * The first unfinished milestone is "next", and an unfinished one whose date has passed is "late".
- */
 export function deriveMilestones(event: PrismEvent, workspace: PrismClientWorkspace, todayKey: string): ProgressMilestone[] {
   const timeline = workspace.clientEventTimelines.find((item) => item.eventId === event.id);
   const fact = (key: PrismClientTimelineMilestoneKey) => timeline?.milestones.find((milestone) => milestone.key === key);
   const timed = (key: PrismClientTimelineMilestoneKey) => ({ done: fact(key)?.status === "completed", date: fact(key)?.date ?? null, dated: true });
 
   const briefing = workspace.briefings.find((item) => item.eventId === event.id);
-  // Clients never receive supplier quotes; the timeline carries only how many suppliers PMCM has booked.
   const suppliers = timeline?.confirmedSupplierCount ?? 0;
 
   const drafts: Draft[] = [

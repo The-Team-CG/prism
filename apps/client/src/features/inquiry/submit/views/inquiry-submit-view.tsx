@@ -21,7 +21,6 @@ const STAGES: [string, string][] = [
   ["After", "Final billing"],
 ];
 
-/** The four steps on one line in the portal's colour; a step already done can be reopened. */
 function InquiryProgress({ currentStep, onGoTo }: { currentStep: number; onGoTo: (step: number) => void }) {
   const last = INQUIRY_WIZARD_STEPS.length - 1;
   return (
@@ -77,7 +76,6 @@ function InquirySent({ onReset, editToken }: { onReset: () => void; editToken?: 
   );
 }
 
-/** The client's inquiry: four short steps on a card rising out of the landing's dither, then where it goes next. */
 export function InquirySubmitView() {
   const { form, missing, currentStep, submitted, busy, error, minDate, update, nextStep, previousStep, goToStep, submit, resetSubmitted, receipt } =
     useInquirySubmitViewModel();

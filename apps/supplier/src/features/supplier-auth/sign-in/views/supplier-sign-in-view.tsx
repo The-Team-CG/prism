@@ -27,7 +27,6 @@ function ExistingSessionBanner({ name, organization }: { name: string; organizat
   );
 }
 
-/** A supplier without an account asks PMCM to approve one, from inside "Trouble signing in?". */
 function AccessRequest({ busy, consentAccepted, onConsentChange, onRequest }: {
   busy: boolean;
   consentAccepted: boolean;

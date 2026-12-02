@@ -32,17 +32,14 @@ export function isSupplierDashboardSection(value: string): value is SupplierDash
   return (SUPPLIER_DASHBOARD_SECTIONS as readonly string[]).includes(value);
 }
 
-/** Each section has its own URL, so refresh, back and shared links keep the supplier where they were. */
 export function supplierSectionHref(section: SupplierDashboardSection) {
   return section === "dashboard" ? "/dashboard" : `/dashboard/${section}`;
 }
 
-/** A booking's own page. */
 export function supplierBookingPageHref(requestId: string) {
   return `/dashboard/bookings/${encodeURIComponent(requestId)}`;
 }
 
-/** Links straight to one request (which opens on arrival) or one booking's own page. */
 export function supplierWorkTargetHref(section: "requests" | "bookings", requestId: string) {
   return section === "bookings" ? supplierBookingPageHref(requestId) : `${supplierSectionHref(section)}#supplier-work-${encodeURIComponent(requestId)}`;
 }

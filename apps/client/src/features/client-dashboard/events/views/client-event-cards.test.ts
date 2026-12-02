@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PrismClientActionItem, PrismEvent } from "@prism/types";
 import { ClientEventCards } from "./client-event-cards";
 
-/** Cards read a cover through the portal cache; none of these events has a chosen cover, so nothing is fetched. */
 const render = (ui: ReactElement) => renderPlain(createElement(PortalQueryProvider, { actorKey: "ana@ayala.test", children: ui }));
 
 afterEach(cleanup);
@@ -33,13 +32,11 @@ describe("client events as cards", () => {
     expect(within(hero).getByText("days to go")).toBeTruthy();
     expect(within(hero).getByText("Review and approve the proposal")).toBeTruthy();
     expect(within(hero).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/dashboard/events/next/proposal");
-    // The next dated things on the event, soonest first.
     const comingUp = within(hero).getByRole("region", { name: "Coming up" });
     expect(within(comingUp).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Nov 18Downpayment due", "Nov 20Confirm the walk-through"]);
     fireEvent.click(within(hero).getByRole("link", { name: "Event next" }));
     expect(onOpen).toHaveBeenCalledWith("next");
 
-    // News to read is not a step for the client, so the later event says nothing waits on them.
     const later = screen.getByRole("link", { name: "Event later" }).closest("article") as HTMLElement;
     expect(within(later).getByText("in 26 days")).toBeTruthy();
     expect(within(later).getByText("Nothing waiting on you")).toBeTruthy();

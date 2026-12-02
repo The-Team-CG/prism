@@ -7,7 +7,6 @@ import { supplierAuthRepository } from "../../sign-in/data/supplier-auth-reposit
 
 type PrivacyNoticeMode = { kind: "reading" } | { kind: "acknowledge"; nextPath: string };
 
-/** A signed-in person arriving with `next` acknowledges the notice, then continues there. */
 export function usePrivacyNoticeViewModel() {
   const router = useRouter();
   const [mode, setMode] = useState<PrivacyNoticeMode>({ kind: "reading" });

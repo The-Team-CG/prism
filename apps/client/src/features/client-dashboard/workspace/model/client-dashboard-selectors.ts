@@ -86,11 +86,6 @@ export function selectEventWorkspaceResources(
   };
 }
 
-/**
- * The official layout the client deals with: a version waiting for their review comes first, the newest one when there
- * are several, so a new layout is never approved without the client seeing it while an older approved one is active.
- * Otherwise the active official layout, then any official one.
- */
 export function selectOfficialDraft(eventDrafts: PrismFloorPlanDraft[]) {
   const awaitingReview = eventDrafts
     .filter((draft) => draftIsOfficial(draft) && draft.status === "in_review")

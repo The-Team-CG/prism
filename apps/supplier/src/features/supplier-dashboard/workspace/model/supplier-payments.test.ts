@@ -119,9 +119,7 @@ describe("supplier payments", () => {
       booking("none", "No schedule", []),
     ], TODAY);
     expect(rows.map((row) => row.booking.eventName)).toEqual(["Late", "Next", "Paid up"]);
-    // Every late payout counts together, dated from the first one missed, and the row asks PMCM about it.
     expect(rows[0]).toMatchObject({ next: { amount: 150000, daysLate: 13 }, action: { kind: "ask" } });
-    // A transfer PMCM sent but the supplier has not confirmed comes before anything else.
     expect(rows[1]).toMatchObject({ paid: 50000, total: 100000, next: { amount: 50000, daysLate: 0 }, action: { kind: "confirm" } });
     expect(rows[2]).toMatchObject({ next: null, action: null });
   });

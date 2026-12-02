@@ -5,10 +5,6 @@ import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { PrismSection } from "@prism/ui/page-blocks";
 
-/**
- * Asking PMCM for a venue visit, shown on the overview until the client asks. Once asked, the visit is a Coming up
- * line (waiting on PMCM, then dated with PMCM's note), so this only ever offers the request.
- */
 export function ClientOcularVisitPanel({ busy, onSubmit }: { busy: boolean; onSubmit: (clientNote: string) => Promise<void> }) {
   const [clientNote, setClientNote] = useState("");
 

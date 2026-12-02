@@ -10,7 +10,6 @@ export const clientAddendaRepository = {
   async postEvent(eventId: string): Promise<PrismPostEventAddendum[]> {
     return (await clientRoutesApi.postEventAddenda.list({ params: { eventId } })).addenda;
   },
-  /** The addendum's PDF in the conforme layout; the session cookie authorises the download. */
   pdfUrl(eventId: string, addendum: { id: string; kind: "change" | "post_event" }) {
     const event = encodeURIComponent(eventId);
     const id = encodeURIComponent(addendum.id);
@@ -26,13 +25,11 @@ export const clientAddendaRepository = {
   },
 };
 
-/** The event's issued addenda, shared by the overview panel and prefetched when an event page opens. */
 export const clientEventAddendaResource = defineResource({
   name: "client.event-addenda",
   fetch: (eventId: string) => clientAddendaRepository.list(eventId),
 });
 
-/** UAT CON-4: the event's post-event addenda: extra charges and waivers after the event. */
 export const clientPostEventAddendaResource = defineResource({
   name: "client.event-post-event-addenda",
   fetch: (eventId: string) => clientAddendaRepository.postEvent(eventId),

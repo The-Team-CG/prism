@@ -5,7 +5,6 @@ import { createClientFloorPlanAnnotationSchema, decideClientFloorPlanSchema, par
 import { clientFloorplanReviewRepository } from "../data/client-floorplan-review-repository";
 import { objectAtAnchor, readReviewRoom, type AnnotationAnchor } from "../model/floorplan-annotation-geometry";
 
-/** `onDecided` runs after a decision is saved so the workspace can show the draft's new state (a revision request returns it to PMCM). */
 export function useClientFloorplanReview(eventId: string, draftId: string, onDecided?: () => Promise<void>) {
   const [review, setReview] = useState<PrismClientFloorPlanReview | null>(null);
   const [reviewKey, setReviewKey] = useState<string | null>(null);

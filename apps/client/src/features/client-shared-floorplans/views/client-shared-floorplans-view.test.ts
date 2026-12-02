@@ -45,7 +45,6 @@ describe("ClientSharedFloorplansView", () => {
 
     expect(screen.getByText("Summit")).toBeTruthy();
     expect(screen.getByText(/Main Hall/)).toBeTruthy();
-    // Only the submitted version is shared, so the row opens it; nothing links to an approved snapshot.
     expect(screen.getByRole("link", { name: "Summit" }).getAttribute("href"))
       .toBe("/dashboard/shared-floorplans/evt_1/draft_1/submitted");
     expect(screen.queryAllByRole("link").some((link) => link.getAttribute("href")?.endsWith("/approved"))).toBe(false);

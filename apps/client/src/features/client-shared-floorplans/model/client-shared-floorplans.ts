@@ -15,10 +15,6 @@ export function clientSharedFloorplanSnapshotHref(
   return `/dashboard/shared-floorplans/${encodeURIComponent(eventId)}/${encodeURIComponent(draftId)}/${snapshotType}`;
 }
 
-/**
- * What a shared version's plan sheet says: the event and the plan, and, since each version is a fixed copy, the
- * approved copy as approved and the copy sent for review as in review, whatever the draft has done since.
- */
 export function sharedSnapshotSheetDetails(entry: PrismClientSharedFloorplanEntry, type: PrismClientFloorplanSnapshotType, venue?: string): PrismPlanSheetDetails {
   return sheetDetailsFor({ eventName: entry.eventName, eventDate: entry.eventDate }, { name: entry.draftName, status: type === "approved" ? "approved" : "in_review" }, venue);
 }

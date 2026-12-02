@@ -5,11 +5,9 @@ import type { ClientSignatureState } from "../view-models/use-client-signature";
 
 type Fields = Pick<ClientSignatureState, "representativeName" | "setRepresentativeName" | "designation" | "setDesignation" | "companyAddress" | "setCompanyAddress" | "mark" | "setMark">;
 
-/** The conforme page the client signs: representative, designation, company address and signature. */
 export function ClientSignatureForm({ state, heading, confirmation, signLabel, signing, canSign, onSign }: {
   state: Fields;
   heading: string;
-  /** What signing confirms, in one sentence under the signature. */
   confirmation: string;
   signLabel: string;
   signing: boolean;

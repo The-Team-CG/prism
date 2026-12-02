@@ -8,12 +8,10 @@ type PendingProposalDecision = {
   action: ReviewEventProposalInput["action"];
   revisionNote: string;
   revisionAreas: ProposalRevisionArea[];
-  /** The package approved, when the proposal offers Option A and B. */
   option?: "A" | "B";
   key: string;
 };
 
-/** The parts of a proposal a client can point PMCM at, in the order the dialog lists them. */
 export const PROPOSAL_REVISION_AREA_OPTIONS: ReadonlyArray<{ value: ProposalRevisionArea; label: string }> = [
   { value: "venue", label: "Venue" },
   { value: "styling", label: "Styling" },
@@ -51,7 +49,6 @@ export function remainingProposalRevisions(event: PrismEvent) {
   return Math.max(0, CLIENT_PROPOSAL_REVISION_CAP - (event.proposalRevisionCount ?? 0));
 }
 
-/** Only the inquiry's primary contact decides; anyone else on the account can read and comment. */
 export function canApproveProposal(event: PrismEvent, packageReady: boolean, isDecider: boolean) {
   return isDecider && packageReady && !event.archived && isClientPortalOpen(event.clientPortalStatus) && proposalClientStatus(event) === "pending";
 }
@@ -68,10 +65,6 @@ export function proposalReviewHeadline(event: PrismEvent, packageReady: boolean)
   return "Your proposal is ready to review";
 }
 
-/**
- * What sets each option apart, for its card beside the proposal: the first thing in each of its two largest categories
- * that the other option does not include, such as "Plated dinner for 300 guests · LED wall". Empty with one option.
- */
 export function proposalOptionHighlights(packages: PrismProposalPackage[]): string[] {
   if (packages.length < 2) return packages.map(() => "");
   return packages.map((pkg, index) => {

@@ -24,7 +24,6 @@ const KINDS: Record<SupplierCalendarItemKind, PortalCalendarKind> = {
   payment: { label: "Payment", chip: "bg-success-soft text-success hover:bg-success/15", dot: "bg-success" },
 };
 
-/** One verb per place: the booking, the quote request, or Payments. */
 const ACTIONS: Record<SupplierCalendarItemKind, string> = {
   event: "Open booking",
   deadline: "Open request",

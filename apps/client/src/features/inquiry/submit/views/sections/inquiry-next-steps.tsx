@@ -4,7 +4,6 @@ const NEXT_STEPS = [
   { title: "Planning opens", text: "Proposal, payments and your floorplan preferences live in your client portal." },
 ] as const;
 
-/** What happens once the inquiry is sent, in three short columns under the form. */
 export function InquiryNextSteps() {
   return (
     <section aria-labelledby="inquiry-next-title">

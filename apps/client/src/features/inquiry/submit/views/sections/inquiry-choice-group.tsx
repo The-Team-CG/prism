@@ -20,9 +20,7 @@ export function InquiryChoiceGroup({
   onChange: (value: string) => void;
   required?: boolean;
   hint?: string;
-  /** Optional icon per option; options without one show a check mark instead. */
   icons?: Partial<Record<string, LucideIcon>>;
-  /** Follow-up shown under the options, such as the detail field for "Other". */
   children?: ReactNode;
 }) {
   const name = useId();

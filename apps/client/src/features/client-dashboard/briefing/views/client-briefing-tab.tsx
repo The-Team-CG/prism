@@ -60,11 +60,6 @@ function inputFrom(values: BriefingValues): SubmitBriefingInput {
   };
 }
 
-/**
- * The event briefing: what PMCM is working from, read first, with an Edit mode that opens the form in place. Before
- * the first briefing there is nothing to read, so the form is the page. The client's own suppliers follow as their
- * own section; the walk-in guest policy is on Guests.
- */
 export function ClientBriefingTab({
   eventId,
   briefing,
@@ -72,7 +67,6 @@ export function ClientBriefingTab({
   onSubmit,
   ownSuppliersEnabled = true,
 }: {
-  /** FR-24: PMCM can switch client-owned suppliers off for the event. */
   ownSuppliersEnabled?: boolean;
   eventId: string;
   briefing?: PrismBriefing;
@@ -81,8 +75,6 @@ export function ClientBriefingTab({
 }) {
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(() => valuesFrom(briefing));
-  // A newly saved briefing (or another event's) resets the form and returns the page to reading. A refresh that
-  // brings back the same version leaves an open form alone.
   const version = `${eventId}:${briefing?.submittedAt ?? "none"}`;
   useEffect(() => {
     setValues(valuesFrom(briefing));
@@ -153,7 +145,6 @@ function BriefingOnFile({ briefing, onEdit }: { briefing: PrismBriefing; onEdit:
   );
 }
 
-/** Radix selects cannot hold an empty value, so "no venue type yet" is this sentinel in the list. */
 const NOT_DECIDED = "not-decided";
 
 function BriefingForm({ briefing, busy, values, onChange, onSubmit, onCancel }: {

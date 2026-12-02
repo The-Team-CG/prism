@@ -7,7 +7,6 @@ export function clientChangeRequestStatusLabel(status: PrismClientChangeRequest[
   return "Under review";
 }
 
-/** Only a scope change PMCM has not yet picked up can be withdrawn; the API says which ones those are. */
 export function canWithdrawClientChangeRequest(request: Pick<PrismClientChangeRequest, "source" | "status" | "withdrawable">): boolean {
   return request.source === "scope_change" && request.status === "under_review" && request.withdrawable;
 }

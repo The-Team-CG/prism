@@ -28,7 +28,6 @@ describe("the proposal the client reads (UAT 4.7)", () => {
     expect(within(optionA).getByText("Centerpieces")).toBeTruthy();
     expect(within(optionA).getByText("× 20")).toBeTruthy();
     expect(within(optionA).getByText("₱500,000")).toBeTruthy();
-    // One category, so its subtotal and the option's total are the same figure.
     expect(within(screen.getByRole("region", { name: "Option B" })).getAllByText("₱650,000")).toHaveLength(2);
   });
 

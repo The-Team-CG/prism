@@ -21,7 +21,6 @@ function quoteSubmitLabel(sending: boolean, nextVersion: number | null, asked: b
 
 const TEXTAREA = "rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30";
 
-/** A quote that can no longer change reads as a record, never as a greyed-out form. */
 export function QuoteReadOnly({ quote }: { quote: PrismSupplierQuoteForSupplier }) {
   return (
     <dl className="grid gap-4 text-sm sm:grid-cols-3">
@@ -40,19 +39,13 @@ export function QuoteReadOnly({ quote }: { quote: PrismSupplierQuoteForSupplier 
   );
 }
 
-/** UAT 8.5: the deadline rule, said before the supplier sends or updates a quote. */
 export const QUOTE_DEADLINE_RULE = "You can update your quote until the deadline. After it, your latest version stands unless PMCM asks you to revise it.";
 
-/** "₱420,000" under the amount box, so a missing or extra zero shows before the quote goes out. */
 function amountEcho(amount: string) {
   const value = Number(amount);
   return Number.isFinite(value) && value > 0 ? formatMoney(value) : null;
 }
 
-/**
- * What PMCM asked for, read beside the quote: the brief, PMCM's ask for a revision when there is one, the files PMCM
- * attached and every version already sent.
- */
 export function RequestBrief({ req, quote }: { req: PrismSupplierQuoteRequest; quote?: PrismSupplierQuote }) {
   const asked = quoteWindow(req, quote) === "asked";
   return (
@@ -86,7 +79,6 @@ function quoteFormHint(asked: boolean, quote: PrismSupplierQuote | undefined): s
   return "PMCM reviews your offer against the request. Sending a quote does not confirm a booking.";
 }
 
-/** Which version the form sends, what sending it does, and (unless PMCM asked) the deadline rule. */
 function QuoteFormIntro({ quote, asked }: { quote: PrismSupplierQuote | undefined; asked: boolean }) {
   return (
     <div>
@@ -97,10 +89,6 @@ function QuoteFormIntro({ quote, asked }: { quote: PrismSupplierQuote | undefine
   );
 }
 
-/**
- * The quote itself: the form, or the sent quote once it can no longer change. Common payment terms fill in with one
- * tap, the amount reads back in pesos, and the button says which version it sends.
- */
 export function RequestQuoteCard({
   req,
   quote,
@@ -114,7 +102,6 @@ export function RequestQuoteCard({
   quote?: PrismSupplierQuote;
   form: QuoteFormState;
   busy: string | null;
-  /** "Due in 3 days", shown beside the send button. */
   deadline?: string | null;
   onUpdateForm: (id: string, patch: Partial<QuoteFormState>) => void;
   onSubmitQuote: (ev: FormEvent<HTMLFormElement>, req: PrismSupplierQuoteRequest) => void;

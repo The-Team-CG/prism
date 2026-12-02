@@ -3,17 +3,13 @@ import type { FileTally } from "@prism/ui/file-library";
 
 export type ClientDocumentChecklistRow = {
   requirement: PrismFileRequirementItem;
-  /** The stored file that currently fulfils this requirement, when the client can see it. */
   file?: PrismStoredObject;
-  /** The client provides this record by uploading a file here. */
   uploadable: boolean;
-  /** The client still needs to provide or replace this record. */
   needsClient: boolean;
 };
 
 export type ClientDocumentChecklist = {
   rows: ClientDocumentChecklistRow[];
-  /** Uploads not linked to any requirement: shared by PMCM, or sent without choosing a requirement. */
   otherFiles: PrismStoredObject[];
 };
 
@@ -23,10 +19,6 @@ export function isClientUploadableRequirement(item: PrismFileRequirementItem) {
   return item.origin === "custom" && item.ownerRole === "client";
 }
 
-/**
- * One list that answers "what is needed, what did I send, and has PMCM reviewed it": each requirement
- * carries its linked upload, client-owned open items come first, and unlinked files are kept apart.
- */
 export function buildClientDocumentChecklist(requirements: PrismFileRequirementItem[], files: PrismStoredObject[]): ClientDocumentChecklist {
   const byId = new Map(files.map((file) => [file.id, file]));
   const linked = new Set<string>();
@@ -41,7 +33,6 @@ export function buildClientDocumentChecklist(requirements: PrismFileRequirementI
   return { rows, otherFiles: files.filter((file) => !linked.has(file.id)) };
 }
 
-/** Plain-language review state for a requirement row. */
 export function clientRequirementReviewLabel(row: ClientDocumentChecklistRow): string {
   const { requirement } = row;
   if (requirement.validationStatus === "rejected") return "Not accepted. Upload a replacement";
@@ -52,7 +43,6 @@ export function clientRequirementReviewLabel(row: ClientDocumentChecklistRow): s
   return row.uploadable ? "Not uploaded yet" : "Not available yet";
 }
 
-/** For an event's Files card: the files the client is asked for, how many are still to send, and how many of those are late. */
 export function clientFileTally(requirements: PrismFileRequirementItem[]): FileTally {
   const rows = buildClientDocumentChecklist(requirements, []).rows.filter((row) => row.uploadable);
   const open = rows.filter((row) => row.needsClient);

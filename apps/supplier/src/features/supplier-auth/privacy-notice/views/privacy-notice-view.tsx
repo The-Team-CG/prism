@@ -6,7 +6,6 @@ import { PrismPrivacyNoticeScreen } from "@prism/ui/privacy-notice";
 import { SUPPLIER_PORTAL_STATEMENT } from "../../sign-in/model/supplier-portal-copy";
 import { usePrivacyNoticeViewModel } from "../view-models/use-privacy-notice-view-model";
 
-/** The privacy notice: its key points to agree to on first sign-in, or the full notice to read any time. */
 export function PrivacyNoticeView() {
   const vm = usePrivacyNoticeViewModel();
   const acknowledging = vm.mode.kind === "acknowledge";

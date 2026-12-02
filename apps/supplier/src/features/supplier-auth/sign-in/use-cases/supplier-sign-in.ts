@@ -22,7 +22,6 @@ export function loadExistingSupplierSession(): PrismAuthenticatedSession | null 
 
 export type SupplierSignInResult =
   | { session: PrismAuthenticatedSession; redirectTo: string }
-  /** The password was right and the account has two-step sign-in on: the code comes next. */
   | { twoStepToken: string };
 
 export function finishSignIn(session: PrismSignInSession, nextPath: string | null | undefined) {
@@ -35,7 +34,6 @@ export function finishSignIn(session: PrismSignInSession, nextPath: string | nul
   return { session, redirectTo: session.privacyNoticeRequired ? privacyNoticePath(next) : next };
 }
 
-/** A supplier already signed in by the API's cookie (from the shared sign-in page) continues without signing in again. */
 export async function resumeSupplierCookieSession(nextPath: string | null | undefined): Promise<{ session: PrismAuthenticatedSession; redirectTo: string } | null> {
   if (supplierAuthRepository.hasSignedInSession()) return null;
   const session = await supplierAuthRepository.cookieSession();
@@ -50,18 +48,15 @@ export async function signInSupplier(input: {
   const credentials = parseContract(loginSchema, input.draft, "Supplier sign-in");
   const authResponse = await supplierAuthRepository.login(credentials);
   if (!("kind" in authResponse)) return finishSignIn(authResponse, input.nextPath);
-  // Only PMCM admins are asked to set two-step sign-in up while signing in, and they belong in the event portal.
   if (authResponse.kind === "two_factor_setup_required") throw new Error(mapWrongPortalMessage("pmcm-admin"));
   return { twoStepToken: authResponse.token };
 }
 
-/** Emails a sign-in code; unknown emails look sent, so only a refused request is an error. */
 export async function requestSupplierEmailCode(email: string): Promise<void> {
   const input = parseContract(requestEmailSignInCodeSchema, { email }, "Sign-in code request");
   await supplierAuthRepository.requestEmailCode(input.email);
 }
 
-/** Signs in with the emailed code; an account with two-step sign-in on still gets its authenticator step. */
 export async function signInSupplierWithEmailCode(input: { email: string; code: string; nextPath?: string | null }): Promise<SupplierSignInResult> {
   const parsed = parseContract(verifyEmailSignInCodeSchema, { email: input.email, code: input.code }, "Sign-in code");
   const authResponse = await supplierAuthRepository.verifyEmailCode(parsed.email, parsed.code);
@@ -70,7 +65,6 @@ export async function signInSupplierWithEmailCode(input: { email: string; code: 
   return { twoStepToken: authResponse.token };
 }
 
-/** Finishes signing in with the code from the authenticator app; a PMCM account is turned away like at the password. */
 export async function verifySupplierSignInCode(input: {
   token: string;
   code: string;

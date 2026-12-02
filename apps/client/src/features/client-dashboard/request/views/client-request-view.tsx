@@ -10,10 +10,6 @@ import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { useClientWorkspace } from "../../workspace/shared";
 
-/**
- * The request form. The page title and description come from the portal shell, so the form does not repeat them.
- * The submit button explains itself while it is disabled.
- */
 export function ClientRequestView() {
   const { session, requestForm, setRequestForm, submitNewEventRequest, busy } = useClientWorkspace();
   const submitting = busy === "event-request";

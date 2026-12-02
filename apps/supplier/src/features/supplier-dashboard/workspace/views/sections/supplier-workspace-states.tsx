@@ -13,7 +13,6 @@ export function SupplierWorkspaceLoading() {
   );
 }
 
-/** Placeholder rows inside the shell while the workspace loads. */
 export function SupplierWorkspaceSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading your workspace" className="grid gap-4">

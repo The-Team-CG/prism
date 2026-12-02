@@ -13,16 +13,11 @@ export interface ClientCalendarItem {
   status: string;
   kind: ClientCalendarItemKind;
   eventId: string;
-  /** The event the entry belongs to; left out on the event day itself. */
   eventName?: string;
-  /** A short label for a month cell; payments say whether they are paid, late or due. */
   chipLabel?: string;
   look?: PortalCalendarLook;
-  /** A payment past its date with money still owed. */
   overdue?: boolean;
-  /** A paid payment. */
   done?: boolean;
-  /** A payment's whole amount and what is still owed on it. */
   amount?: number;
   remaining?: number;
 }
@@ -33,10 +28,6 @@ export type ClientCalendarView =
   | "calendar-deadlines"
   | "calendar-payment-due-dates";
 
-/**
- * The calendar links PMCM messages and older bookmarks use; each now opens the one calendar filtered to its kind.
- * Due dates are the payments still owed (paid ones hidden); the payment schedule is every payment.
- */
 const VIEW_FILTERS: Record<ClientCalendarView, { kind: ClientCalendarItemKind; openOnly: boolean }> = {
   "calendar-event-dates": { kind: "event", openOnly: false },
   "calendar-meetings": { kind: "visit", openOnly: false },
@@ -44,12 +35,10 @@ const VIEW_FILTERS: Record<ClientCalendarView, { kind: ClientCalendarItemKind; o
   "calendar-payment-due-dates": { kind: "payment", openOnly: false },
 };
 
-/** The category a calendar link opens on, and whether it hides what is done; nothing for the plain calendar. */
 export function clientCalendarFilter(view?: string): { kind?: ClientCalendarItemKind; openOnly: boolean } {
   return view && view in VIEW_FILTERS ? VIEW_FILTERS[view as ClientCalendarView] : { openOnly: false };
 }
 
-/** Calendar dates keep their day; timestamps land on their Philippine date. */
 function isoDay(value: string) {
   return manilaCalendarKey(value);
 }
@@ -61,7 +50,6 @@ function eventDates(events: CalendarEvent[]): ClientCalendarItem[] {
   return events.map((event) => ({ id: `event-${event.id}`, date: isoDay(event.eventDate), title: event.eventName, status: event.status, kind: "event", eventId: event.id }));
 }
 
-/** Each payment coloured by its state: paid, late, or still due. */
 function paymentDates(state: CalendarState, byId: Map<string, CalendarEvent>, today: string): ClientCalendarItem[] {
   return state.paymentMilestones.flatMap((payment) => {
     const event = byId.get(payment.eventId);
@@ -86,7 +74,6 @@ function siteVisits(state: CalendarState, byId: Map<string, CalendarEvent>): Cli
   });
 }
 
-/** The last day the client can request changes freely; after it a change needs a PMCM exception. */
 function changeCutoffs(events: CalendarEvent[]): ClientCalendarItem[] {
   return events.flatMap((event) => {
     if (event.archived || event.freezeStatus === "frozen" || !event.freezeDeadlineAt) return [];
@@ -94,11 +81,6 @@ function changeCutoffs(events: CalendarEvent[]): ClientCalendarItem[] {
   });
 }
 
-/**
- * Every dated entry the client calendar shows. Only dates PMCM or the client recorded appear:
- * event dates, payment due dates, scheduled site visits and the day change requests close.
- * Nothing is inferred from the event date.
- */
 export function buildClientCalendarItems(state: CalendarState, events: CalendarEvent[], today = manilaDateKey()): ClientCalendarItem[] {
   const byId = new Map(events.map((event) => [event.id, event]));
   const items = [...eventDates(events), ...paymentDates(state, byId, today), ...siteVisits(state, byId), ...changeCutoffs(events)];

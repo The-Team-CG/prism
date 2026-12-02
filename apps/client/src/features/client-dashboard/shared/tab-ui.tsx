@@ -73,9 +73,7 @@ export function formatDayLabel(day: string) {
   }
 }
 
-/* ── Shared primitives ─────────────────────────────────────── */
 
-/** The portal card: the shared Card with its header and body sections laid out inside, never nested in another card. */
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <UiCard className={cn("min-w-0 gap-0 overflow-hidden py-0", className)}>{children}</UiCard>;
 }

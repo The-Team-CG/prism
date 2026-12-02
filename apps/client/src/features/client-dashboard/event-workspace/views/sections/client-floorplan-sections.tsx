@@ -21,14 +21,8 @@ type OpenDraft = (draft: PrismFloorPlanDraft, readOnly: boolean) => void;
 
 const metres = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
-/**
- * The plan PMCM owns, first on the page: one heading with where it stands, its plan sheet (the same sheet PMCM prints and
- * downloads), and one button that opens it in the editor PMCM drew it in, read-only. While a version waits for the
- * client's review, the review panel below replaces the sheet.
- */
 export function OfficialLayoutSection({ draft, details, layout, reviewing, onOpenEditor }: {
   draft?: PrismFloorPlanDraft;
-  /** What the sheet says about the event and the plan. */
   details: PrismPlanSheetDetails | null;
   layout: ClientPlanLayout | null;
   reviewing: boolean;
@@ -52,7 +46,6 @@ export function OfficialLayoutSection({ draft, details, layout, reviewing, onOpe
       description={<>{officialPlanStatusLine(draft)}{comment ? <> Your note: &ldquo;{comment}&rdquo;</> : null}</>}
       headerOutside
       flush
-      /* While the client reviews, the review panel below carries the plan, so this heading has no surface of its own. */
       bare={reviewing}
       action={reviewing ? undefined : <Button type="button" onClick={() => onOpenEditor(draft, true)}>Open layout</Button>}
     >
@@ -80,7 +73,6 @@ function ideaStatus(draft: PrismFloorPlanDraft) {
   return { status: "Sent to PMCM", tone: "neutral" as const };
 }
 
-/** The client's own layout ideas as rows; each opens in the layout editor, editable only while PMCM has reopened it. */
 export function LayoutIdeasSection({ drafts, approved, onOpenEditor }: {
   drafts: PrismFloorPlanDraft[];
   approved: boolean;
@@ -134,7 +126,6 @@ export function GuidedLayoutNotes({
   busy: string | null;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  // Once sent, the ideas row says where they stand; the form returns only when PMCM reopens them.
   if (approved || !canEditClientFloorPlanPreference(preferenceDraft)) return null;
 
   return (

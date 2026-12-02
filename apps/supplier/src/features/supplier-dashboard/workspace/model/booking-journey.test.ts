@@ -22,7 +22,6 @@ describe("supplierBookingJourney", () => {
     expect(shape(waiting).slice(2, 3)).toEqual(["Confirmed:current(After the client signs)"]);
     expect(shape(waiting).at(-1)).toBe("Paid:next(No schedule yet)");
 
-    // A contract sent for review is the supplier's part done; the next step is getting ready.
     const sent = supplierBookingJourney({ request: request({ assignmentStatus: "confirmed", contractReviewStatus: "submitted" }), quotedAt: null, eventDate: "2027-01-08", payables: [], todayKey: "2026-12-02" });
     expect(shape(sent).slice(3, 5)).toEqual(["Contract:done(With PMCM)", "Ready:current"]);
 

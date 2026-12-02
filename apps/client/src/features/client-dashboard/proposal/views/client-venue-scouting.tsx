@@ -7,7 +7,6 @@ import { Button } from "@prism/ui/components/button";
 import { Card, CardBody, CardHeader } from "../../shared/tab-ui";
 import { useVenueScouting } from "../view-models/use-venue-scouting";
 
-/** FR-10: the venues PMCM scouted for this event; the client marks the one they prefer. */
 export function ClientVenueScouting({ eventId }: { eventId: string }) {
   const vm = useVenueScouting(eventId);
   const [note, setNote] = useState("");

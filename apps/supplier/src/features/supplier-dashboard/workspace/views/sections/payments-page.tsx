@@ -16,7 +16,6 @@ import { PayoutReceiptDialog } from "./payout-receipt-dialog";
 
 const linkButton = "inline-flex items-center gap-1 font-medium text-primary hover:text-primary/80";
 
-/** The supplier's side of one transfer: confirm it arrived, then send the official receipt, or see both done. */
 function ReceiptAction({ record, payable, receipts }: { record: PrismSupplierPayoutRecord; payable: PrismSupplierPayableMilestone; receipts: PayoutReceiptViewModel }) {
   if (record.kind !== "release") return null;
   const state = payoutReceiptState(record, payable.history);
@@ -44,7 +43,6 @@ function Releases({ step, booking, fresh, receipts }: { step: PaymentStep; booki
   );
 }
 
-/** Bookings PMCM has not scheduled payments for yet, folded into one line under the list. */
 function UnscheduledBookings({ bookings, agreed }: { bookings: SupplierBooking[]; agreed: number }) {
   if (bookings.length === 0) return null;
   return (
@@ -77,7 +75,6 @@ const ROWS_SHOWN = 6;
 
 type PaymentTotals = ReturnType<typeof supplierPaymentTotals>;
 
-/** "₱50,000 on 30 Nov · Year End Party" for the next payment with a date. */
 function nextPaymentLine(rows: PayoutRow[], next: PaymentTotals["next"]): string | null {
   if (!next?.dueDate) return null;
   const booking = rows.find((row) => row.booking.payables.some((payable) => payable.id === next.id))?.booking.eventName;
@@ -89,13 +86,11 @@ function leadHeading(late: boolean, next: boolean): string {
   return next ? "Next from PMCM" : "Nothing due from PMCM";
 }
 
-/** Under the figure: which booking is late and by how long, or the next payment, or that everything has arrived. */
 function LeadDetail({ late, totals, nextLine }: { late: PayoutRow | undefined; totals: PaymentTotals; nextLine: string | null }) {
   if (late?.next) return <p className="text-sm text-[#ffb3d1]">{late.booking.eventName}{totals.late > late.next.amount ? " and more" : ""} · {days(late.next.daysLate)} late</p>;
   return <p className="text-sm text-ink-foreground/70">{nextLine ?? "Every scheduled payout has arrived."}</p>;
 }
 
-/** Money PMCM is late on leads, with who to ask; with nothing late, the next payment. */
 function LeadCard({ rows, totals }: { rows: PayoutRow[]; totals: PaymentTotals }) {
   const late = rows.find((row) => row.next && row.next.daysLate > 0);
   const nextLine = nextPaymentLine(rows, totals.next);
@@ -128,7 +123,6 @@ function PaidSoFar({ totals, count }: { totals: ReturnType<typeof supplierPaymen
   );
 }
 
-/** The row's one button: confirm a transfer arrived, send its receipt, or ask about a late one. */
 function RowAction({ row, receipts, lead }: { row: PayoutRow; receipts: PayoutReceiptViewModel; lead: boolean }) {
   const action = row.action;
   if (!action) return null;
@@ -139,7 +133,6 @@ function RowAction({ row, receipts, lead }: { row: PayoutRow; receipts: PayoutRe
     : <Button type="button" size="sm" variant="outline" onClick={open}><Upload className="size-4" aria-hidden />Send receipt</Button>;
 }
 
-/** One booking: what is paid of what was scheduled, what is next, its one button; it opens to every payout and transfer. */
 function PayoutRowItem({ row, eventDate, todayKey, fresh, receipts, lead }: { row: PayoutRow; eventDate?: string | null; todayKey: string; fresh?: ReadonlySet<string>; receipts: PayoutReceiptViewModel; lead: boolean }) {
   const [open, setOpen] = useState(false);
   const steps = row.booking.payables.map((payable) => payoutStep(payable, todayKey));
@@ -174,16 +167,11 @@ function PayoutRowItem({ row, eventDate, todayKey, fresh, receipts, lead }: { ro
   );
 }
 
-/**
- * What PMCM pays the supplier: money PMCM is late on (or the next payment) and what has arrived so far, then one row per
- * booking with what is next and the one thing to do. Bookings without a schedule fold into one line.
- */
 export function PaymentsPage({ workspace, workflowWorkspace, selectedQuotes, readinessBoard, freshPayouts }: {
   workspace: SupplierWorkspace;
   workflowWorkspace: PrismSupplierWorkflowWorkspace | null;
   selectedQuotes: PrismSupplierQuote[];
   readinessBoard: PrismSupplierReadinessBoard | null;
-  /** Payouts sent since the last visit, marked "New". */
   freshPayouts?: ReadonlySet<string>;
 }) {
   const payables = workflowWorkspace?.payables ?? [];

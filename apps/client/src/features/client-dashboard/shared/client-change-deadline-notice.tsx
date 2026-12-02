@@ -6,10 +6,6 @@ import type { PrismEvent } from "@prism/types";
 import { cn } from "@/app/components/ui/utils";
 import { clientChangeDeadline } from "./client-change-deadline";
 
-/**
- * One line under the page heading on when the client can still request changes. It is plain text, not a box:
- * amber in the last two weeks and once changes are closed, muted otherwise.
- */
 export function ClientChangeDeadlineNotice({ event, todayKey }: { event: PrismEvent; todayKey: string }) {
   const deadline = clientChangeDeadline(event, todayKey);
   if (!deadline) return null;

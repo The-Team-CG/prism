@@ -13,12 +13,10 @@ import { formatPeso } from "@prism/ui/payment-track";
 import { owedNow } from "../model/client-money-rules";
 import type { ReportPaymentViewModel } from "../view-models/use-report-payment-view-model";
 
-/** Radix selects cannot hold an empty value, so "not sure which payment" is this sentinel. */
 const ANY_PAYMENT = "any-payment";
 
 const METHOD_ICON = { "Bank Transfer": Landmark, GCash: Smartphone, Cheque: ReceiptText } as const;
 
-/** "I've paid": the client tells PMCM about a transfer, with proof, so PMCM can check it and apply it. */
 export function ReportPaymentDialog({ vm, milestones }: { vm: ReportPaymentViewModel; milestones: PrismStatementMilestone[] }) {
   const open = milestones.filter((milestone) => owedNow(milestone) > 0);
   const { draft, update } = vm;

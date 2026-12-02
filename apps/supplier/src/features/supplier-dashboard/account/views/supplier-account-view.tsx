@@ -5,7 +5,6 @@ import { NotificationPreferencesPanel } from "@prism/ui/notification-preferences
 import { notificationPreferencesRepository } from "../../notifications/data/notification-preferences-repository";
 import { useSupplierAccountViewModel } from "../view-models/use-supplier-account-view-model";
 
-/** The supplier's account, on the account page every portal shares. */
 export function SupplierAccountView() {
   const vm = useSupplierAccountViewModel();
   return (

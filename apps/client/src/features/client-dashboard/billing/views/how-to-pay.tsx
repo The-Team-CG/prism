@@ -30,7 +30,6 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-/** One line to read and copy: what it is, its value, and a button that copies the value (or `copy`, when what is shown is formatted). */
 function CopyRow({ label, value, copy, strong }: { label: string; value: string; copy?: string; strong?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2">
@@ -52,10 +51,6 @@ function saveBlob(blob: Blob, fileName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/**
- * The QR for one account. A phone cannot scan its own screen, so it can be saved and opened from the banking or wallet
- * app. It loads only while its tab is showing.
- */
 function PaymentQrImage({ eventId, panel, active }: { eventId: string; panel: PayToPanel; active: boolean }) {
   const qr = usePaymentQr(eventId, panel.qrImageId, active);
   if (!panel.qrImageId) return null;
@@ -114,10 +109,6 @@ function Nothing({ messagesHref }: { messagesHref: string }) {
   );
 }
 
-/**
- * Where to send the money, with everything the client needs to pay: the amount to send, the reference to write, and each
- * account PMCM has turned on with its own copy buttons and QR, in a panel beside the bill.
- */
 export function HowToPay({ eventId, payTo, changedSinceIssued, statementNumber, amount, messagesHref }: {
   eventId: string;
   payTo: PaymentMethod[];

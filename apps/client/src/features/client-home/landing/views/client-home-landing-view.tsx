@@ -15,7 +15,6 @@ const SECTIONS = [
 const START = { label: "Start an inquiry", href: "/inquiry" };
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 
-/** The client portal's public page: what planning with PMCM looks like, and the inquiry that starts it. */
 export function ClientHomeLandingView() {
   return (
     <LandingPage portal="client">

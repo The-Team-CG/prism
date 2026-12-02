@@ -10,7 +10,6 @@ import { billingDocumentsRepository } from "../data/billing-documents-repository
 import { keptReceipts } from "../model/client-money-rules";
 import type { BillingDocumentDownload } from "../view-models/use-billing-document-download";
 
-/** Once everything is paid: every receipt in one place, and the statement of account that closes the account. */
 export function PaidInFull({ statement, settled, documents }: { statement: PrismStatementOfAccount; settled: boolean; documents: BillingDocumentDownload }) {
   const receipts = keptReceipts(statement);
   if (!settled || receipts.length === 0) return null;

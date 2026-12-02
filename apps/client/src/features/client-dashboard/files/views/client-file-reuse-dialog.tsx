@@ -12,7 +12,6 @@ import type { ClientFileLibraryViewModel } from "../view-models/use-client-file-
 
 const fileKey = (file: ClientLibraryFile) => `${file.eventId}:${file.id}`;
 
-/** One file the client could send again; an expired document can't be, so it says so instead. */
 function ReuseCandidate({ file, selected, disabled, onSelect }: { file: ClientLibraryFile; selected: boolean; disabled: boolean; onSelect: () => void }) {
   const expiry = fileExpiry(file.expiresAt);
   const details = [file.eventName, file.addedAt ? formatPortalDate(file.addedAt) : null, formatFileSize(file.size)].filter(Boolean).join(" · ");
@@ -42,10 +41,6 @@ function ReuseCandidate({ file, selected, disabled, onSelect }: { file: ClientLi
   );
 }
 
-/**
- * Picks a file the client already has on another event and sends a copy for one of this event's requirements,
- * so recurring documents (permits, company papers, brand kits) don't have to be found and uploaded again.
- */
 export function ClientFileReuseDialog({ vm }: { vm: ClientFileLibraryViewModel }) {
   const target = vm.reuseTarget;
   const query = vm.reuseQuery;

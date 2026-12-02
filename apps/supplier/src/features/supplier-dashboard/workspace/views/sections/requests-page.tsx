@@ -20,7 +20,6 @@ const DECIDED_SHOWN = 8;
 
 const DEADLINE_TEXT: Record<DeadlineTone, string> = { overdue: "text-danger", soon: "text-attention", later: "text-muted-foreground" };
 
-/** How many quotes PMCM picked, what they booked, and how many wait on PMCM now. */
 function QuoteStats({ history }: { history: ReturnType<typeof quoteHistory> }) {
   const sent = history.rows.length;
   const rate = sent ? Math.round((history.selected.count / sent) * 100) : 0;
@@ -33,7 +32,6 @@ function QuoteStats({ history }: { history: ReturnType<typeof quoteHistory> }) {
   );
 }
 
-/** One open request: when, what PMCM asked for, the deadline and where the quote stands, and its one button. */
 function RequestRow({ card, onOpen }: { card: RequestCardFacts; onOpen: () => void }) {
   const yours = card.stage === "to-quote";
   return (
@@ -52,7 +50,6 @@ function RequestRow({ card, onOpen }: { card: RequestCardFacts; onOpen: () => vo
   );
 }
 
-/** One decided quote: selected (opens its booking), not selected or closed (opens the quote as sent). */
 function DecidedRow({ row, onOpen }: { row: QuoteHistoryRow; onOpen: () => void }) {
   const selected = row.outcome === "selected";
   return (
@@ -69,7 +66,6 @@ function DecidedRow({ row, onOpen }: { row: QuoteHistoryRow; onOpen: () => void 
   );
 }
 
-/** The facts above the quote form: where the request stands and its dates. */
 function RequestFacts({ card }: { card: RequestCardFacts }) {
   return (
     <div className="min-w-0">
@@ -94,7 +90,6 @@ function NoRequests() {
 
 type Groups = ReturnType<typeof orderRequestCards>;
 
-/** Open on the first list with something in it. */
 function initialView(groups: Groups): View {
   if (groups["to-quote"].length) return "to-quote";
   return groups.sent.length ? "sent" : "decided";
@@ -113,13 +108,11 @@ function RequestTabs({ tabs, view, onPick }: { tabs: Array<{ id: View; label: st
   );
 }
 
-/** Requests to quote, or quotes with PMCM, each opening its brief and form. */
 function OpenRequestList({ rows, view, onOpen }: { rows: RequestCardFacts[]; view: View; onOpen: (requestId: string) => void }) {
   if (!rows.length) return <p className="px-5 py-6 text-sm text-muted-foreground">{view === "to-quote" ? "Nothing to quote right now. New requests from PMCM appear here." : "No quotes waiting on PMCM."}</p>;
   return <ul>{rows.map((card) => <RequestRow key={card.request.id} card={card} onOpen={() => onOpen(card.request.id)} />)}</ul>;
 }
 
-/** Quotes PMCM decided on, the first few shown and the rest a tap away. */
 function DecidedList({ decided, onOpen }: { decided: QuoteHistoryRow[]; onOpen: (quoteId: string) => void }) {
   const [all, setAll] = useState(false);
   if (!decided.length) return <p className="px-5 py-6 text-sm text-muted-foreground">PMCM hasn&apos;t decided on any of your quotes yet.</p>;
@@ -142,7 +135,6 @@ type QuoteFormProps = {
   onSubmitQuote: (ev: FormEvent<HTMLFormElement>, req: PrismSupplierQuoteRequest) => void;
 };
 
-/** One request opened: what PMCM asked for beside the quote form. */
 function QuoteFormPage({ open, onClose, forms, busy, onUpdateForm, onSubmitQuote }: QuoteFormProps & { open: RequestCardFacts | undefined; onClose: () => void }) {
   return (
     <FocusPage icon={ClipboardList}
@@ -172,7 +164,6 @@ function QuoteFormPage({ open, onClose, forms, busy, onUpdateForm, onSubmitQuote
   );
 }
 
-/** A decided quote as sent, with what PMCM asked for when the request had a note. */
 function DecidedQuotePanel({ row, onClose }: { row: QuoteHistoryRow | null; onClose: () => void }) {
   const asked = row?.request?.message;
   return (
@@ -192,10 +183,6 @@ function DecidedQuotePanel({ row, onClose }: { row: QuoteHistoryRow | null; onCl
   );
 }
 
-/**
- * Requests & quotes in one place: how many quotes PMCM picked, then one list filtered to what needs a quote, what is
- * with PMCM, or what PMCM decided. An open request opens its brief and the quote form; a selected quote opens its booking.
- */
 export function RequestsPage({
   workspace, quoteByRequest, readinessBoard, ...formProps
 }: QuoteFormProps & {

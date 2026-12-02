@@ -2,7 +2,6 @@ import type { PrismSupplierPayableMilestone, PrismSupplierPayoutRecord, PrismSup
 import { daysUntil, formatPortalDate } from "@prism/ui/format-date";
 import { formatPeso, paymentStepState, type PaymentStep } from "@prism/ui/payment-track";
 
-/** A supplier payout due within this many days is "due soon". */
 export const PAYOUT_DUE_SOON_DAYS = 7;
 
 const dayWord = (days: number) => (days === 1 ? "1 day" : `${days} days`);
@@ -24,7 +23,6 @@ function when(payable: PrismSupplierPayableMilestone, state: PaymentStep["state"
   return days <= PAYOUT_DUE_SOON_DAYS ? `${due} · ${days === 0 ? "today" : `in ${dayWord(days)}`}` : due;
 }
 
-/** One payout from PMCM as the supplier reads it: how much, how much has arrived, and when the rest is due. */
 export function payoutStep(payable: PrismSupplierPayableMilestone, todayKey: string): PaymentStep {
   const days = payable.dueDate ? daysUntil(payable.dueDate.slice(0, 10), todayKey) : null;
   const state = paymentStepState({ paid: payable.amountReleased, remaining: payable.remainingBalance }, days, PAYOUT_DUE_SOON_DAYS);
@@ -39,14 +37,9 @@ export type SupplierBooking = {
   contract: number | null;
   terms: string;
   payables: PrismSupplierPayableMilestone[];
-  /** What was agreed but is not in a scheduled payout yet: the whole contract until PMCM sets a schedule. */
   unscheduled: number;
 };
 
-/**
- * Every won booking with what PMCM pays for it, named by its event. A booking whose payment schedule is not set yet
- * is listed with its agreed amount, so the supplier sees it is coming.
- */
 export function supplierBookings(input: {
   payables: PrismSupplierPayableMilestone[];
   selectedQuotes: PrismSupplierQuote[];
@@ -58,7 +51,6 @@ export function supplierBookings(input: {
     const request = input.quoteRequests.find((item) => item.id === requestId);
     const quote = input.selectedQuotes.find((item) => item.requestId === requestId);
     const payables = input.payables.filter((payable) => payable.requestId === requestId).sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
-    // A withdrawn booking keeps only what PMCM already scheduled for it; the rest of its contract is no longer owed.
     const withdrawn = request?.assignmentStatus === "withdrawn";
     if (withdrawn && payables.length === 0) return [];
     const contract = quote?.amount ?? null;
@@ -75,19 +67,11 @@ export function supplierBookings(input: {
   });
 }
 
-/**
- * Bookings with agreed money PMCM has not put in a payout yet (a booking with no schedule, or the part of a contract its
- * schedule does not cover), and what that adds up to.
- */
 export function unscheduledBookings(bookings: SupplierBooking[]) {
   const waiting = bookings.filter((booking) => booking.payables.length === 0 || booking.unscheduled > 0);
   return { bookings: waiting, agreed: bookings.reduce((sum, booking) => sum + booking.unscheduled, 0) };
 }
 
-/**
- * Totals across every booking: paid so far, still to come, what is late, and the next payment due. Still to come
- * includes what was agreed on bookings without a schedule yet (`unscheduled`), so it never reads ₱0 while money is owed.
- */
 export function supplierPaymentTotals(payables: PrismSupplierPayableMilestone[], todayKey: string, unscheduled = 0) {
   const open = payables.filter((payable) => payable.remainingBalance > 0);
   const late = open.filter((payable) => payable.dueDate && (daysUntil(payable.dueDate.slice(0, 10), todayKey) ?? 0) < 0);
@@ -101,16 +85,10 @@ export function supplierPaymentTotals(payables: PrismSupplierPayableMilestone[],
   };
 }
 
-/** With no record of a visit, payouts sent within this many days count as new. */
 const NEW_WITHOUT_VISIT_DAYS = 14;
 
-/**
- * Payouts PMCM sent since the supplier last opened Payments, for the badge and the "New" marks. With no record of a
- * visit, only the last two weeks count, so a first visit does not mark years of history new.
- */
 export type PayoutReceiptState = "reversed" | "unconfirmed" | "confirmed" | "with-receipt";
 
-/** Where one money transfer stands on the supplier's side: not yet confirmed, confirmed, confirmed with their receipt, or reversed by PMCM. */
 export function payoutReceiptState(record: PrismSupplierPayoutRecord, history: PrismSupplierPayoutRecord[]): PayoutReceiptState {
   if (history.some((other) => other.reversesRecordId === record.id)) return "reversed";
   if (record.officialReceipt) return "with-receipt";
@@ -122,7 +100,6 @@ export function newPayoutReleases(payables: PrismSupplierPayableMilestone[], see
   return new Set(payables.flatMap((payable) => payable.history.filter((record) => record.kind === "release" && record.recordedAt > since).map((record) => record.id)));
 }
 
-/** The one thing a booking's payments need from the supplier: confirm a transfer arrived, send its receipt, or chase a late one. */
 export type PayoutRowAction =
   | { kind: "confirm"; record: PrismSupplierPayoutRecord; payable: PrismSupplierPayableMilestone }
   | { kind: "receipt"; record: PrismSupplierPayoutRecord; payable: PrismSupplierPayableMilestone }
@@ -132,7 +109,6 @@ export type PayoutRow = {
   booking: SupplierBooking;
   paid: number;
   total: number;
-  /** Everything late together, dated from the first one missed; else the next payout; null once all is paid. */
   next: { amount: number; dueDate: string | null; daysLate: number } | null;
   action: PayoutRowAction | null;
 };
@@ -147,10 +123,6 @@ function receiptAction(payables: PrismSupplierPayableMilestone[]): PayoutRowActi
   return null;
 }
 
-/**
- * One row per booking with a payment schedule: what is paid of what was scheduled, the payout that matters next and the
- * one thing to do. Bookings with money late come first (most late first), then by next due date, then paid-up ones.
- */
 export function payoutRows(bookings: SupplierBooking[], todayKey: string): PayoutRow[] {
   const rows = bookings.filter((booking) => booking.payables.length > 0).map((booking): PayoutRow => {
     const open = booking.payables.filter((payable) => payable.remainingBalance > 0);

@@ -16,7 +16,6 @@ vi.mock("../use-cases/sign-in", () => useCases);
 
 import { SignInView } from "./sign-in-view";
 
-// "Trouble signing in?" links to the guest and supplier portals.
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_GUEST_PORTAL_URL", "http://guest.test");
   vi.stubEnv("NEXT_PUBLIC_SUPPLIER_PORTAL_URL", "http://supplier.test");
@@ -86,7 +85,6 @@ describe("client sign-in (sign-in redesign)", () => {
 
     await waitFor(() => expect(useCases.signInClient).toHaveBeenCalled());
     expect(useCases.requestClientEmailCode).not.toHaveBeenCalled();
-    // The client portal's own page sends a supplier or PMCM account on to its portal, as the shared page does.
     expect(useCases.signInClient).toHaveBeenCalledWith(expect.objectContaining({ finish: useCases.finishFrontDoorSignIn }));
   });
 

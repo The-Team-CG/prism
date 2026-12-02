@@ -11,20 +11,17 @@ export const clientPrivacyRequestRepository = {
   submit(input: SubmitOwnPrivacyRequestInput): Promise<PrismOwnPrivacyRequest> {
     return clientApi.privacy.submitOwnRequest(input);
   },
-  /** The signed-in client's own data straight away, confirmed with their password. */
   download(password: string): Promise<PrismOwnPrivacyDownload> {
     return clientApi.privacy.downloadOwnData({ password });
   },
   cancel(requestId: string): Promise<PrismOwnPrivacyRequest> {
     return clientApi.privacy.cancelOwnRequest(requestId);
   },
-  /** Which privacy notice version the signed-in client accepted, and when. */
   async notice(): Promise<ClientPrivacyNotice> {
     return (await clientApi.auth.me()).privacyNotice;
   },
 };
 
-/** The signed-in client's own privacy requests. Refreshed after each submission or cancellation. */
 export const clientOwnPrivacyRequestsResource = defineResource<void, PrismOwnPrivacyRequest[]>({
   name: "client.own-privacy-requests",
   fetch: () => clientPrivacyRequestRepository.list(),

@@ -17,7 +17,6 @@ import type { useClientBillingDisputeViewModel } from "../view-models/use-client
 
 type DisputeForm = ReturnType<typeof useClientBillingDisputeViewModel>;
 
-/** Radix selects cannot hold an empty value, so "no related payment" is this sentinel in the list. */
 const WHOLE_STATEMENT = "whole-statement";
 
 const SEVERITY_ICON = { typo_correction: PencilLine, amount_discrepancy: Scale } as const;
@@ -57,10 +56,6 @@ function DisputeFields({ billing, milestones, disputeForm }: { billing: PrismBil
   );
 }
 
-/**
- * Charges the client questioned, which payment each is about and where it stands. The heading carries the way to
- * raise a new one, which opens a form; with nothing raised yet, the heading and its line are all there is.
- */
 export function BillingDisputes({ billing, milestones, disputeForm }: { billing: PrismBillingStatement; milestones: PrismStatementMilestone[]; disputeForm: DisputeForm }) {
   const [open, setOpen] = useState(false);
   const label = new Map(milestones.map((milestone) => [milestone.id, milestone.label]));

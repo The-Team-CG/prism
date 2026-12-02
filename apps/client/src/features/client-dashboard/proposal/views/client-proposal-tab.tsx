@@ -32,7 +32,6 @@ const changeRequestsLeft = (count: number) => (count === 1 ? "1 change request l
 
 type ProposalEvent = NonNullable<ClientProposalTabViewModel["selectedEvent"]>;
 
-/** Option A and B as cards to pick from, each with its total and what sets it apart. */
 function OptionCards({ vm, proposal }: { vm: ClientProposalTabViewModel; proposal: PrismIssuedProposalSummary }) {
   const highlights = proposalOptionHighlights(proposal.packages);
   return (
@@ -62,7 +61,6 @@ function OptionCards({ vm, proposal }: { vm: ClientProposalTabViewModel; proposa
   );
 }
 
-/** The client's answer, beside the proposal: pick a package, approve it or ask for changes. */
 function DecisionButtons({ vm, proposal }: { vm: ClientProposalTabViewModel; proposal: PrismIssuedProposalSummary }) {
   const approveLabel = vm.hasOptions ? (vm.option ? `Approve Option ${vm.option}` : "Pick an option to approve") : "Approve proposal";
   return (
@@ -83,7 +81,6 @@ function DecisionButtons({ vm, proposal }: { vm: ClientProposalTabViewModel; pro
   );
 }
 
-/** Questions go to PMCM in Messages; asking never approves or uses a change request. */
 function AskPmcm({ eventId }: { eventId: string }) {
   const conversation = useProposalConversation(eventId);
   return (
@@ -97,10 +94,6 @@ function AskPmcm({ eventId }: { eventId: string }) {
   );
 }
 
-/**
- * Beside the proposal on wide screens and after it on phones: the decision when it is the reader's turn, otherwise
- * where the proposal stands, then questions and the venue and styling options to review.
- */
 function DecisionPanel({ vm, event, proposal, onOpenBriefing }: { vm: ClientProposalTabViewModel; event: ProposalEvent; proposal: PrismIssuedProposalSummary; onOpenBriefing: () => void }) {
   const status = proposalClientStatus(event);
   const deciding = vm.packageReady && vm.isDecider && status === "pending";
@@ -117,7 +110,6 @@ function DecisionPanel({ vm, event, proposal, onOpenBriefing }: { vm: ClientProp
   );
 }
 
-/** While PMCM prepares the package: the briefing it is waiting on, or a promise to say when it is ready. */
 function PreparingBody({ needsBriefing, onOpenBriefing }: { needsBriefing: boolean; onOpenBriefing: () => void }) {
   if (!needsBriefing) return <p className="text-sm text-muted-foreground">We&apos;ll let you know as soon as it&apos;s ready to review.</p>;
   return (
@@ -128,7 +120,6 @@ function PreparingBody({ needsBriefing, onOpenBriefing }: { needsBriefing: boole
   );
 }
 
-/** The sentence under the heading, for where the proposal stands and whose turn it is. */
 function ProposalStatusBody({ vm, event, status, onOpenBriefing }: {
   vm: ClientProposalTabViewModel;
   event: ProposalEvent;
@@ -153,14 +144,12 @@ function ProposalStatusBody({ vm, event, status, onOpenBriefing }: {
   return <p className="text-sm text-muted-foreground">Read it, then approve it or ask for changes.</p>;
 }
 
-/** One sentence on where the proposal stands and, when it is the reader's turn, the two ways to answer. */
 function ProposalStatusHero({ vm, onOpenBriefing }: { vm: ClientProposalTabViewModel; onOpenBriefing: () => void }) {
   const event = vm.selectedEvent;
   if (!event) return null;
   const status = proposalClientStatus(event);
   const badge = proposalBadge(status, vm.packageReady);
   const ready = vm.proposal && vm.packageReady && status === "pending";
-  // The page's lead, not a card: one heading, one sentence and, when it is the reader's turn, the two answers.
   return (
     <section aria-labelledby="proposal-status-heading" className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -172,7 +161,6 @@ function ProposalStatusHero({ vm, onOpenBriefing }: { vm: ClientProposalTabViewM
   );
 }
 
-/** UAT 4.7: the whole proposal, with a way to print it or keep it as a PDF. */
 function ProposalDetails({ proposal, eventName }: { proposal: PrismIssuedProposalSummary; eventName: string }) {
   const content = { title: proposal.title, versionNumber: proposal.versionNumber, issuedAt: proposal.issuedAt, revisionNote: proposal.revisionNote, summary: proposal.summary, packages: proposal.packages };
   return (

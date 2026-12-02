@@ -2,10 +2,8 @@ import type { PrismStatementMilestone, PrismStatementOfAccount } from "@prism/ty
 import { daysUntil, formatPortalDate } from "@prism/ui/format-date";
 import { formatPeso, paymentStepState, type PaymentStep, type PaymentStepState } from "@prism/ui/payment-track";
 
-/** A payment due within this many days is "due soon": worth acting on now, not later. */
 export const DUE_SOON_DAYS = 14;
 
-/** What is still owed on a payment once money under review and disputed amounts are set aside. */
 export function owedNow(milestone: Pick<PrismStatementMilestone, "remaining" | "disputed">): number {
   return Math.max(0, milestone.remaining - milestone.disputed);
 }
@@ -14,12 +12,10 @@ function dayWord(days: number) {
   return days === 1 ? "1 day" : `${days} days`;
 }
 
-/** Where one payment stands, from the client's side. Money still being checked counts toward it but is marked. */
 export function milestoneState(milestone: PrismStatementMilestone, todayKey: string): PaymentStepState {
   return paymentStepState(milestone, daysUntil(milestone.dueDate, todayKey), DUE_SOON_DAYS);
 }
 
-/** When it is due, in words: "Due Nov 18 · in 4 days", "Due Oct 19 · 26 days late", "Paid Oct 13". */
 export function milestoneWhen(milestone: PrismStatementMilestone, state: PaymentStepState, todayKey: string): string {
   if (state === "paid") return milestone.settledOn ? `Paid ${formatPortalDate(milestone.settledOn)}` : "Paid in full";
   const due = `Due ${formatPortalDate(milestone.dueDate)}`;
@@ -92,7 +88,6 @@ function settledHeadline(statement: PrismStatementOfAccount): MoneyHeadline {
   return { tone: "success", title: "Paid in full", detail: last ? `Last payment ${formatPortalDate(last)}. Thank you.` : "Nothing more is due.", milestoneId: null };
 }
 
-/** The one line the client reads first: what is overdue, else what is due next, else that everything is paid. */
 export function moneyHeadline(statement: PrismStatementOfAccount, todayKey: string): MoneyHeadline | null {
   if (!statement.available || statement.milestones.length === 0) return null;
   const open = statement.milestones.filter((milestone) => owedNow(milestone) > 0);
@@ -105,10 +100,6 @@ export function moneyHeadline(statement: PrismStatementOfAccount, todayKey: stri
   return settledHeadline(statement);
 }
 
-/**
- * The amount to send now, for "How to pay": everything overdue, else the next payment. Amounts under review are left
- * out, and so is money the client already sent that PMCM is still checking or holding as credit. Zero when nothing is owed.
- */
 export function amountToSend(statement: PrismStatementOfAccount, todayKey: string): number {
   const open = statement.milestones.filter((milestone) => owedNow(milestone) > 0);
   const overdue = open.filter((milestone) => (daysUntil(milestone.dueDate, todayKey) ?? 0) < 0);
@@ -116,13 +107,11 @@ export function amountToSend(statement: PrismStatementOfAccount, todayKey: strin
   return Math.max(0, owing - checkingTotal(statement) - statement.creditHeld);
 }
 
-/** Money received and still counted, for the receipts a client keeps once everything is paid. */
 export function keptReceipts(statement: PrismStatementOfAccount) {
   return statement.lines.filter((line) => line.kind === "payment" && !line.reversed);
 }
 
 export type AccountGroupId = "overdue" | "due-soon" | "later" | "paid";
-/** One payment in the account view. `owed` is what is still to pay on it, leaving out amounts under review. */
 export type AccountPayment = { eventId: string; eventName: string; step: PaymentStep; dueDate: string; owed: number };
 export type AccountGroup = { id: AccountGroupId; title: string; payments: AccountPayment[]; total: number };
 
@@ -135,7 +124,6 @@ function groupOf(state: PaymentStepState): AccountGroupId {
   return "later";
 }
 
-/** Every payment across the client's events, grouped by when it needs them, soonest first within each group. */
 export function accountGroups(statements: PrismStatementOfAccount[], todayKey: string): AccountGroup[] {
   const groups = new Map<AccountGroupId, AccountPayment[]>((Object.keys(GROUP_TITLES) as AccountGroupId[]).map((id) => [id, []]));
   for (const statement of statements.filter((item) => item.available)) {
@@ -151,7 +139,6 @@ export function accountGroups(statements: PrismStatementOfAccount[], todayKey: s
   });
 }
 
-/** Totals across every event: billed, paid so far and still to pay. */
 export function accountTotals(statements: PrismStatementOfAccount[]) {
   const available = statements.filter((statement) => statement.available);
   return {
@@ -161,17 +148,14 @@ export function accountTotals(statements: PrismStatementOfAccount[]) {
   };
 }
 
-/** One event on the Payments page: what is paid, and the payment that needs the client next. */
 export type AccountRow = {
   eventId: string;
   eventName: string;
   paid: number;
   total: number;
-  /** The overdue amount (all overdue payments together), else the next payment; null when nothing is owed. */
   next: { amount: number; dueDate: string; daysLate: number } | null;
 };
 
-/** Each event with a statement, the most overdue first, then by when the next payment is due, paid-up events last. */
 export function accountRows(statements: PrismStatementOfAccount[], todayKey: string): AccountRow[] {
   const rows = statements.filter((statement) => statement.available && statement.milestones.length > 0).map((statement): AccountRow => {
     const open = statement.milestones.filter((milestone) => owedNow(milestone) > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate));

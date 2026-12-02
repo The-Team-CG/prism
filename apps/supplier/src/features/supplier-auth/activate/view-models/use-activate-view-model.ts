@@ -90,7 +90,6 @@ export function useSupplierActivateViewModel() {
     }
   }
 
-  /** An expired link sends a fresh sign-in code and opens the code step on the sign-in page. */
   async function emailFreshCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -107,7 +106,6 @@ export function useSupplierActivateViewModel() {
 
   return {
     view,
-    /** No link at all, as opposed to one that expired or was used. */
     linkMissing: token === "",
     preview,
     password,

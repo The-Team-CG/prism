@@ -8,10 +8,6 @@ import { supplierUnreadMessages } from "../data/supplier-messages-unread-resourc
 
 type BookedEvent = { eventId: string; eventName: string };
 
-/**
- * A supplier's conversations with PMCM across every booked event. A new conversation always goes to the PMCM
- * team; with several bookings it first names the event it is about.
- */
 export function useSupplierMessagesViewModel({ events, session }: { events: BookedEvent[]; session: PrismAuthenticatedSession }) {
   const [composing, setComposing] = useState(false);
   const [chosenEventId, setChosenEventId] = useState<string>();
@@ -54,7 +50,6 @@ export function useSupplierMessagesViewModel({ events, session }: { events: Book
     }
   }
 
-  // Without a booking there is no event to write about, so there is nothing to start.
   const compose: ChatCompose | undefined = events.length
     ? {
         open: composing,

@@ -2,19 +2,16 @@ import type { ChangeOwnPasswordInput, PrismCurrentUser, PrismOwnSession, PrismOw
 import { defineResource } from "@prism/portal-query";
 import { supplierApi } from "@/lib/prism-api";
 
-/** The signed-in supplier's own account as the API knows it. */
 export const supplierCurrentUserResource = defineResource<void, PrismCurrentUser>({
   name: "supplier.current-user",
   fetch: () => supplierApi.auth.me(),
 });
 
-/** Their own latest sign-ins. */
 export const supplierOwnSignInsResource = defineResource<void, PrismOwnSignIn[]>({
   name: "supplier.own-sign-ins",
   fetch: () => supplierApi.auth.mySignIns(),
 });
 
-/** The browsers they are signed in on now. */
 export const supplierOwnSessionsResource = defineResource<void, PrismOwnSession[]>({
   name: "supplier.own-sessions",
   fetch: () => supplierApi.auth.mySessions(),

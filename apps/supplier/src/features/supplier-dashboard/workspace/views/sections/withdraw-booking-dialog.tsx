@@ -10,10 +10,6 @@ import type { PrismSupplierQuoteRequest } from "../../model/supplier-workspace-t
 const EMPTY: SupplierWithdrawalForm = { reason: "", referralName: "", referralContact: "", sameRate: true };
 const FIELD = "rounded-md border border-border bg-card px-3 py-2 text-sm";
 
-/**
- * UAT 8.9: the supplier withdraws from their own booking. A reason is required; PMCM is alerted at once, and the supplier
- * can refer an equivalent replacement at the same rate.
- */
 export function WithdrawBookingDialog({ req, eventName, open, onOpenChange, busy, onWithdraw }: {
   req: PrismSupplierQuoteRequest;
   eventName: string;

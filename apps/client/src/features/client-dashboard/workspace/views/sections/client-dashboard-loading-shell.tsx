@@ -36,7 +36,6 @@ export function ClientDashboardLoadingShell({
   onSignOut: () => void;
 }) {
   const isEventScopedView = isEventScopedClientRoute(route, eventId);
-  // An event still loading already shows its own pages and phone bar, so nothing swaps once it arrives.
   const eventItems = isEventScopedView && eventId ? clientEventSidebarItems(eventId) : null;
   const navItems = eventItems ?? CLIENT_SIDEBAR_ITEMS.map((item) => ({
     ...item,

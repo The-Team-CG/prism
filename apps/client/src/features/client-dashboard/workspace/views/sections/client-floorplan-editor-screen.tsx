@@ -36,7 +36,6 @@ export function ClientFloorplanEditorScreen({
   officialScene: FloorplanSceneDocument | null;
   readOnly: boolean;
   saver: SceneSaver;
-  /** Changes on every open, so a reload mounts the editor again from the stored plan. */
   openId: number;
   onBack: () => void;
   onReload: () => void;

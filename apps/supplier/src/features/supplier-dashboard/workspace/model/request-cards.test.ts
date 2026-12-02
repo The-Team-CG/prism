@@ -27,7 +27,6 @@ describe("request cards", () => {
   });
 
   it("keeps a date-only deadline open through the end of its day in Manila", () => {
-    // The API sends the due date as a calendar day; at noon on it in Manila the quote is still due today.
     const noonOnDueDay = new Date("2026-11-20T04:00:00.000Z");
     expect(requestCardFacts(request("a", { dueDate: "2026-11-20" }), undefined, undefined, noonOnDueDay).deadline).toMatchObject({ label: "Due today", tone: "soon" });
     expect(requestCardFacts(request("a", { dueDate: "2026-11-20" }), quote(), undefined, noonOnDueDay).canRevise).toBe(true);
@@ -51,7 +50,6 @@ describe("request cards", () => {
       stage: "to-quote", asked: true, canRevise: true, action: "Revise quote",
       status: { owner: "PMCM asked for a revised quote" }, deadline: { label: "Due in 2 days", tone: "soon" },
     });
-    // Unanswered past its due date, the ask lapses and the quote stands.
     const lapsed = { ...asked, revisionDueAt: "2026-11-19T15:59:59.999Z" };
     expect(requestCardFacts(lapsed, quote(), undefined, NOW)).toMatchObject({ stage: "sent", asked: false, canRevise: false });
   });

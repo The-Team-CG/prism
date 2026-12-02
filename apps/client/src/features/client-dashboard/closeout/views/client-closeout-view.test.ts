@@ -7,7 +7,6 @@ import { ClientCloseoutView } from "./client-closeout-view";
 
 const mocks = vi.hoisted(() => ({ useClientCloseout: vi.fn() }));
 
-// The shared checkbox sizes itself with ResizeObserver, which jsdom does not provide.
 vi.stubGlobal("ResizeObserver", class {
   observe() {}
   unobserve() {}

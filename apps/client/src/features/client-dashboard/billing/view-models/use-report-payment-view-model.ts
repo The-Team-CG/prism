@@ -11,7 +11,6 @@ import { addPaymentProof, reportClientPayment, type ReportPaymentDraft } from ".
 
 const emptyDraft = (): ReportPaymentDraft => ({ amount: "", paidDate: manilaDateKey(), method: PAYMENT_RECEIPT_METHODS[0], referenceNumber: "", milestoneId: "", note: "", proof: null });
 
-/** The "I've paid" form: which payment, how much, when, how, the reference, and the proof. */
 export function useReportPaymentViewModel(eventId: string, milestones: PrismStatementMilestone[]) {
   const invalidate = useInvalidate();
   const [open, setOpen] = useState(false);
@@ -25,7 +24,6 @@ export function useReportPaymentViewModel(eventId: string, milestones: PrismStat
     await Promise.all([invalidate(clientStatementOfAccount, eventId), invalidate(clientStatementsOfAccount)]);
   }
 
-  /** Open the form for one payment, with what is still owed on it filled in. */
   function start(milestoneId?: string) {
     const target = milestones.find((milestone) => milestone.id === milestoneId) ?? milestones.find((milestone) => owedNow(milestone) > 0);
     setDraft({ ...emptyDraft(), milestoneId: target?.id ?? "", amount: target ? String(owedNow(target)) : "" });
@@ -53,7 +51,6 @@ export function useReportPaymentViewModel(eventId: string, milestones: PrismStat
     }
   }
 
-  /** Add proof to a payment already reported whose proof did not upload. */
   async function addProof(receiptId: string, file: File) {
     setProofBusyId(receiptId);
     setNotice(null);

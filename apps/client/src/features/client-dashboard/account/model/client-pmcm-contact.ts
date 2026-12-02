@@ -2,12 +2,7 @@ import type { PrismEventPmcmContact, PrismEvent } from "@prism/types";
 
 export type ClientPmcmContact = { name: string; detail: string };
 
-/**
- * The PMCM coordinator a client talks to: the one on their soonest upcoming event (falling back to their latest past
- * one), with the events they coordinate for this client. Null when no coordinator is assigned yet.
- */
 export function clientPmcmContact(
-  /** Coordinators on the client's events; the API sends only assignments still in force. */
   assignments: PrismEventPmcmContact[],
   events: Pick<PrismEvent, "id" | "eventName" | "eventDate">[],
   today: string,

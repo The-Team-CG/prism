@@ -6,7 +6,6 @@ import type { PrismClientChangeRequest } from "@prism/types";
 import { PortalQueryProvider } from "@prism/portal-query";
 import { useClientChangeRequestsViewModel } from "./use-client-change-requests-view-model";
 
-// Each test gets its own portal cache, as each signed-in session does.
 const wrapper = ({ children }: { children: ReactNode }) => createElement(PortalQueryProvider, { actorKey: "client@example.test", children });
 const render = (onChanged?: () => unknown) => renderHook(() => useClientChangeRequestsViewModel("evt_1", onChanged), { wrapper });
 
@@ -70,7 +69,6 @@ describe("useClientChangeRequestsViewModel", () => {
     expect(saved).toBe(true);
     expect(submitScopeChange).toHaveBeenCalledWith("evt_1", { title: "Add a sunset slot", description: "Move the cocktail hour", category: "schedule" });
     expect(list).toHaveBeenCalledTimes(2);
-    // The client's action list elsewhere on the page is refreshed too, so the new request shows there at once.
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 });

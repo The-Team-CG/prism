@@ -14,10 +14,6 @@ const STATUS_LABEL: Record<string, string> = {
   submitted: "Submitted",
 };
 
-/**
- * Official layouts PMCM has shared, one row per event, on one surface under the page heading. Each row opens the
- * approved layout when there is one, otherwise the version sent for review. Both are read-only.
- */
 export function ClientSharedFloorplansView() {
   const vm = useClientSharedFloorplansViewModel();
   return (

@@ -6,7 +6,6 @@ import type { PrismOwnPrivacyRequest } from "@prism/types";
 import { PortalQueryProvider } from "@prism/portal-query";
 import { useSupplierPrivacyRequestsViewModel } from "./use-supplier-privacy-requests-view-model";
 
-// Each test gets its own portal cache, as each signed-in session does.
 const wrapper = ({ children }: { children: ReactNode }) => createElement(PortalQueryProvider, { actorKey: "supplier@example.test", children });
 const render = () => renderHook(() => useSupplierPrivacyRequestsViewModel(), { wrapper });
 

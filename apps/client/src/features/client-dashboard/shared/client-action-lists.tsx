@@ -14,22 +14,15 @@ import { ClientListEmpty, ClientListRow } from "./client-list-ui";
 
 type OnAction = (action: ClientDashboardAction) => void;
 
-/** Within this many days a dated item stays in "Needs you" on Home; later ones wait under "Later". */
 export const CLIENT_NEEDS_YOU_WINDOW_DAYS = 7;
 
-/**
- * What the client should see first on Home: decisions, anything blocking or overdue, and what is due within a week.
- * The rest is real work but can wait, so it collapses under "Later".
- */
 export function isClientActionNow(action: ClientDashboardAction, todayKey: string): boolean {
   if (action.decision || action.priority === "critical") return true;
-  // A dated item follows its date, even when it holds a stage back; an undated blocker cannot wait.
   if (!action.dueAt) return Boolean(action.blocking);
   const days = daysUntil(manilaCalendarKey(action.dueAt), todayKey);
   return days !== null && days <= CLIENT_NEEDS_YOU_WINDOW_DAYS;
 }
 
-/** Blockers first, then decisions, then what holds a stage back, then the rest; soonest due first within each. */
 export function orderNeedsYou(actions: ClientDashboardAction[]): ClientDashboardAction[] {
   const rank = (action: ClientDashboardAction) =>
     action.priority === "critical" ? 0 : action.decision ? 1 : action.blocking || action.priority === "attention" ? 2 : 3;
@@ -40,7 +33,6 @@ export function orderNeedsYou(actions: ClientDashboardAction[]): ClientDashboard
     .map((entry) => entry.action);
 }
 
-/** The figure a row lines up in its status column, and what that figure means. */
 function rowStatus(action: ClientDashboardAction, todayKey: string): { status: string; detail?: string; tone?: PrismListTone; title?: string } {
   if (action.stage === "done") return { status: action.decidedAt ? formatPortalDate(action.decidedAt) : "Done", tone: "done" };
   const decision = action.decision;
@@ -56,7 +48,6 @@ function rowStatus(action: ClientDashboardAction, todayKey: string): { status: s
   return { status: formatStatusLabel(action.status) };
 }
 
-/** Colour marks only what the client still owes: settled rows read as done, decisions and other people's work stay grey. */
 function rowTone(action: ClientDashboardAction): PrismListTone {
   if (action.stage === "done") return "done";
   if (action.stage !== "needs_client" || action.decision) return "neutral";
@@ -68,7 +59,6 @@ function rowMeta(action: ClientDashboardAction, showEvent: boolean): string | un
   return meta || undefined;
 }
 
-/** What changed in a proposal version, as the decision row's second line. */
 function changeNoteDetail(action: ClientDashboardAction) {
   const note = action.decision?.kind === "proposal" ? action.decision.changeNote.trim() : "";
   return note ? <><span className="font-semibold">What changed:</span> {note}</> : undefined;
@@ -119,7 +109,6 @@ function RowList({ actions, todayKey, onAction, showEvent, primaryId }: {
   );
 }
 
-/** "Layout preferences, feedback and 2 more": what the collapsed Later group holds, by kind. */
 function laterSummary(actions: ClientDashboardAction[]): string {
   const titles = [...new Set(actions.map((action) => action.title.toLowerCase()))];
   const text = titles.length <= 2 ? titles.join(" and ") : `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
@@ -128,10 +117,6 @@ function laterSummary(actions: ClientDashboardAction[]): string {
 
 type ListScope = "account" | "event";
 
-/**
- * The client's actions sorted into the list's sections. On Home, what needs the client splits into now and Later;
- * inside an event every owed item is "now", and recently decided items get their own section.
- */
 function clientActionGroups(actions: ClientDashboardAction[], scope: ListScope, todayKey: string, leadActionId?: string) {
   const own = orderNeedsYou(actions.filter((action) => action.stage === "needs_client" && action.id !== leadActionId));
   const inEvent = scope === "event";
@@ -143,7 +128,6 @@ function clientActionGroups(actions: ClientDashboardAction[], scope: ListScope, 
     withPmcm: actions.filter((action) => action.stage === "with_pmcm"),
     toReview: actions.filter((action) => action.stage === "to_review"),
     done: inEvent ? actions.filter((action) => action.stage === "done").sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? "")) : [],
-    // Inside an event the first decision carries the screen's one filled button; on Home the hero already has it.
     primaryId: inEvent ? now.find((action) => action.decision)?.id : undefined,
     hasLead: Boolean(leadActionId && actions.some((action) => action.id === leadActionId)),
   };
@@ -168,7 +152,6 @@ function NeedsYouSection({ groups, rows }: { groups: ActionGroups; rows: RowProp
   );
 }
 
-/** Inside an event with nothing owed: one line, and a way to ask for a change when there is one. */
 function CaughtUpSection({ restWithPmcm, emptyAction }: { restWithPmcm: boolean; emptyAction?: { label: string; href: string } }) {
   return (
     <PrismSection id="client-actions" title="Needs you" count={0} headerOutside>
@@ -192,17 +175,10 @@ function RowsSection({ id, title, description, actions, rows }: { id: string; ti
   );
 }
 
-/** Home has nothing at all for the client: no owed work, nothing with PMCM, no news, and no hero step. */
 function nothingOnHome(groups: ActionGroups) {
   return groups.own.length + groups.withPmcm.length + groups.toReview.length === 0 && !groups.hasLead;
 }
 
-/**
- * Everything the client's action list holds, in one order on every screen: what needs the client, what is with
- * PMCM, news to read and, inside one event, what was recently decided. Each section is one heading and one surface
- * of aligned rows; decisions are tinted rows in the same grid. On Home the hero above already carries the screen's
- * filled button and `leadActionId` names its step, so the list adds none; inside an event the first decision gets it.
- */
 export function ClientActionLists({
   actions,
   onAction,
@@ -216,7 +192,6 @@ export function ClientActionLists({
   todayKey: string;
   scope: ListScope;
   leadActionId?: string;
-  /** Offered beside "You're all caught up" inside an event. */
   emptyAction?: { label: string; href: string };
 }) {
   const groups = clientActionGroups(actions, scope, todayKey, leadActionId);
@@ -238,10 +213,6 @@ export function ClientActionLists({
   );
 }
 
-/**
- * The top of an event's "Needs you" on its overview: a few rows in the shared order after the step the hero leads
- * with, and a link to the full list. Nothing renders when the hero's step is all there is.
- */
 export function ClientNeedsYouPreview({ actions, onAction, todayKey, leadActionId, allHref, limit = 3 }: {
   actions: ClientDashboardAction[];
   onAction: OnAction;

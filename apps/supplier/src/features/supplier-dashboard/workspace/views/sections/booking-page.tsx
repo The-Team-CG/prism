@@ -20,7 +20,6 @@ import { WithdrawBookingDialog } from "./withdraw-booking-dialog";
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const OPEN_TASK = new Set(["open", "in_progress", "changes_requested"]);
 
-/** Getting ready, counted: each schedule acknowledged and task submitted, out of those plus confirming readiness. */
 function readinessProgress(requestId: string, workflow: PrismSupplierWorkflowWorkspace | null) {
   const schedules = (workflow?.schedules ?? []).filter((schedule) => schedule.requestId === requestId);
   const tasks = (workflow?.creativeTasks ?? []).filter((task) => task.requestId === requestId);
@@ -28,7 +27,6 @@ function readinessProgress(requestId: string, workflow: PrismSupplierWorkflowWor
   return { done, total: schedules.length + tasks.length + 1 };
 }
 
-/** The one next step, with its one-tap action when it needs no form; otherwise its form is open below. */
 function NextStep({ card, onQuick }: { card: BookingCardFacts; onQuick: (card: BookingCardFacts) => void }) {
   const quick = card.quickAction;
   return (
@@ -45,7 +43,6 @@ function NextStep({ card, onQuick }: { card: BookingCardFacts; onQuick: (card: B
   );
 }
 
-/** When and where to arrive and leave, and the PMCM coordinators the supplier meets there. */
 function CallTime({ card, coordinators }: { card: BookingCardFacts; coordinators: string[] }) {
   const schedule = card.arrival;
   return (
@@ -69,7 +66,6 @@ function CallTime({ card, coordinators }: { card: BookingCardFacts; coordinators
   );
 }
 
-/** Days to go, Today on the day, nothing once it has passed or without a date. */
 function countdownFigure(away: number | null) {
   if (away === null || away < 0) return undefined;
   return away === 0 ? { value: "Today", label: "event day" } : { value: days(away), label: "to go" };
@@ -80,7 +76,6 @@ function nextPayoutLine(next: BookingCardFacts["nextPayout"]): string {
   return `Next ${formatPeso(next.amount)}${next.dueDate ? ` on ${formatPortalDate(next.dueDate)}` : ""}`;
 }
 
-/** What PMCM has released of what it billed, and the next payout; nothing to show until there is a schedule. */
 function BookingPayments({ card }: { card: BookingCardFacts }) {
   if (!card.money) {
     return (
@@ -99,10 +94,6 @@ function BookingPayments({ card }: { card: BookingCardFacts }) {
   );
 }
 
-/**
- * One booking as its own page, built from the event page every portal shares: the event's header, the supplier's
- * seven steps as a track, the next step, every step of the booking as one checklist, the call time and the payouts.
- */
 export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readinessBoard, workflowWorkspace, readinessNotes, statusNotes, busy, ...handlers }: {
   bookingId: string;
   selectedRequests: PrismSupplierQuoteRequest[];
