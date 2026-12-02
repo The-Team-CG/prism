@@ -11,7 +11,6 @@ import { isDashboardCacheFresh } from "./load-dashboard-workspace";
 import {
   COORDINATOR_HOME_PATH,
   coordinatorLocationRedirect,
-  isCoordinatorHomePath,
 } from "@/features/coordinators/desk/model/coordinator-portal-routes";
 
 type WorkspaceStatus = "idle" | "loading" | "ready" | "error";
@@ -90,10 +89,7 @@ function loadPmcmDashboard(isCancelled: () => boolean, setters: DashboardSession
 }
 
 function redirectCoordinatorOffPmcmPath(router: DashboardSessionLoadSetters["router"]) {
-  const pathname = portalAppPath(window.location.pathname);
-  const { search } = window.location;
-  if (isCoordinatorHomePath(pathname)) return;
-  const redirect = coordinatorLocationRedirect({ pathname, search });
+  const redirect = coordinatorLocationRedirect({ pathname: portalAppPath(window.location.pathname), search: window.location.search });
   if (redirect) router.replace(`${COORDINATOR_HOME_PATH}${redirect.search}`);
 }
 

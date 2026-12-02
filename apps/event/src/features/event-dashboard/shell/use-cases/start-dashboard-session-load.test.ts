@@ -54,24 +54,15 @@ describe("coordinator session load on a PMCM URL", () => {
     expect(loadCommandInboxMock).not.toHaveBeenCalled();
   });
 
-  it("keeps the view and event of a link to the coordinator's old home", () => {
-    window.history.replaceState(null, "", "/dashboard?view=tasks&event=evt_1");
-    const { router, value } = setters();
-
-    startDashboardSessionLoad(value);
-
-    expect(router.replace).toHaveBeenCalledWith("/coordinator?view=tasks&event=evt_1");
-  });
-
-  it("reads the old home under the portal's /event prefix the same way", () => {
+  it("reads a PMCM page under the portal's /event prefix the same way", () => {
     vi.stubEnv("NEXT_PUBLIC_PORTAL_BASE_PATH", "/event");
     try {
-      window.history.replaceState(null, "", "/event/dashboard/messages?event=evt_1");
+      window.history.replaceState(null, "", "/event/dashboard/finance?event=evt_1");
       const { router, value } = setters();
 
       startDashboardSessionLoad(value);
 
-      expect(router.replace).toHaveBeenCalledWith("/coordinator?event=evt_1&view=messages");
+      expect(router.replace).toHaveBeenCalledWith("/coordinator?view=shift&event=evt_1&notice=outside-portal");
     } finally {
       vi.unstubAllEnvs();
     }

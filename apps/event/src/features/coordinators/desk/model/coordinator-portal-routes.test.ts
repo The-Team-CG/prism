@@ -8,9 +8,8 @@ describe("coordinator portal routes", () => {
     expect(coordinatorLocationRedirect({ pathname: "/coordinator", search: "?view=games&event=evt_1" })).toBeNull();
   });
 
-  it("brings old /dashboard links home with their view and event, and other PMCM paths home with a notice", () => {
-    expect(coordinatorLocationRedirect({ pathname: "/dashboard", search: "?view=tasks&event=evt_1" })).toEqual({ search: "?view=tasks&event=evt_1" });
-    expect(coordinatorLocationRedirect({ pathname: "/dashboard/messages", search: "?event=evt_1" })).toEqual({ search: "?event=evt_1&view=messages" });
+  it("brings a coordinator on a PMCM path home to their shift, keeping the event and saying why", () => {
     expect(coordinatorLocationRedirect({ pathname: "/dashboard/finance", search: "?event=evt_1" })).toEqual({ search: "?view=shift&event=evt_1&notice=outside-portal" });
+    expect(coordinatorLocationRedirect({ pathname: "/dashboard", search: "?view=tasks" })).toEqual({ search: "?view=shift&notice=outside-portal" });
   });
 });

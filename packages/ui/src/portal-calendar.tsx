@@ -101,8 +101,6 @@ export type PortalCalendarProps<Item extends PortalCalendarItem> = PortalCalenda
   today: string;
   initialDate: string;
   initialView?: CalendarViewId;
-  initialKind?: string;
-  initialOpenOnly?: boolean;
   syncUrl?: boolean;
   eventKind?: string;
   cover?: (item: Item, size: PortalCalendarCoverSize) => ReactNode;
@@ -198,9 +196,9 @@ function CalendarFooter({ count, view }: { count: number; view: CalendarViewId }
   );
 }
 
-export function PortalCalendar<Item extends PortalCalendarItem>({ items, kinds, today, initialDate, initialView = "month", initialKind, initialOpenOnly = false, syncUrl = false, eventKind = "event", cover, className, onRangeChange, renderItem, detail }: PortalCalendarProps<Item>) {
+export function PortalCalendar<Item extends PortalCalendarItem>({ items, kinds, today, initialDate, initialView = "month", syncUrl = false, eventKind = "event", cover, className, onRangeChange, renderItem, detail }: PortalCalendarProps<Item>) {
   const headingId = useId();
-  const opening: CalendarPlace = { kind: initialKind && initialKind in kinds ? initialKind : null, view: initialView, date: initialDate, openOnly: initialOpenOnly };
+  const opening: CalendarPlace = { kind: null, view: initialView, date: initialDate, openOnly: false };
   const [view, setView] = useState<CalendarViewId>(opening.view);
   const [dayLayout, setDayLayout] = useState<CalendarDayLayout>("agenda");
   const [anchor, setAnchor] = useState(opening.date);

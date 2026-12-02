@@ -169,13 +169,6 @@ it("titles the tab after the view on screen, including a coordinator redirected 
   expect(document.title).toBe("Tasks & issues · P.R.I.S.M");
 });
 
-it("sends an old section link to Now with the outside-portal notice and keeps the event", () => {
-  window.history.replaceState(null, "", "/dashboard?section=coord-queue&event=evt_current");
-  render(<CoordinatorView session={session} state={{ events, assignments } as never} onRefresh={async () => {}} />);
-
-  expect(window.location.search).toBe("?view=shift&event=evt_current&notice=outside-portal");
-});
-
 it("opens the issue form from the top bar in one step, before the event's data has arrived", async () => {
   render(<CoordinatorView session={session} state={{ events, assignments } as never} onRefresh={async () => {}} />);
 
