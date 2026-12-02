@@ -2,7 +2,7 @@
 
 import {
   BillingPreview, ClientEventPreview, ClientPortalPreview, FloorplanPreview, GuestPassPreview, LandingBento, LandingClose,
-  LandingFooter, LandingHero, LandingNav, LandingPage, LandingPill, LandingShowcase, LandingStatement, LandingTile, LandingTrack,
+  LandingFooter, LandingHero, LandingNav, LandingPage, LandingShowcase, LandingStatement, LandingTile, LandingTrack,
   LandingPhotoTile,
 } from "@prism/ui/landing";
 
@@ -64,7 +64,6 @@ export function ClientHomeLandingView() {
             photo="conferenceHall"
             title="Your guests get a pass."
             body="No app and no account. Guests open it with the event code, check in at the door and leave feedback after."
-            footer={<LandingPill quiet href="/guest-pass-sample">Try the guest pass</LandingPill>}
           >
             <GuestPassPreview />
           </LandingTile>

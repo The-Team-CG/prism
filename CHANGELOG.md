@@ -10,6 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The client portal's "Try the guest pass" page (`/guest-pass-sample`) is removed with its browser-only sample event and the unused `.prism-serif` class; the client landing's guest pass tile shows what guests see.
 - Event Command's home page is a short page on the shared landing design for PMCM staff and coordinators: the events list and inbox, the coordinator's event day on a phone, and Sign in. The UI smoke checks the new page's words, and its sample-wording guard no longer trips on route names such as `/guest-pass-sample`.
 - The guest portal's home page uses the shared landing design: the pass on a phone, the programme, check-in, the host's game by PIN and feedback, with Open my pass and Join a game.
 - The supplier portal's home page uses the shared landing design: the supplier's work and a quote request drawn as the portal, bookings, event-day status from a phone, and Apply to supply with Check application status.

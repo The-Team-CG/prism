@@ -95,7 +95,6 @@
     font-family: var(--prism-font-mono);
   }
 
-  .prism-serif,
   .font-display {
     font-family: var(--prism-font-display) !important;
     letter-spacing: 0;
