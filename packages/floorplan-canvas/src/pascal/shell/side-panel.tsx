@@ -18,11 +18,9 @@ const PANELS: Record<PanelTab, { label: string; component: () => React.ReactNode
   layers: { label: "Layers", component: LayersPanel },
 };
 
-/** The tabs a plan offers: a read-only plan places nothing, so it has no Library; a presented plan has no guest list either. */
 export const panelTabs = (readOnly: boolean, presentation = false): PanelTab[] =>
   presentation ? ["layers"] : readOnly ? ["guests", "layers"] : ["library", "guests", "layers"];
 
-/** The editor's one left panel: Library, Guests and Layers as tabs in its own header. */
 export function SidePanel() {
   const { readOnly, presentation } = usePrismFloorplan();
   const tabs = panelTabs(readOnly, presentation);
@@ -41,7 +39,6 @@ export function SidePanel() {
   );
 }
 
-/** The one sidebar tab Pascal hosts; it is the whole left column, so Pascal's side menu stays off. */
 export const SIDE_PANEL_TAB: SidebarTab & { id: "panel" } = {
   id: "panel",
   label: "Plan",

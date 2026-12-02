@@ -1,11 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "../utils";
 
-/** A titled group inside an overlay, divided from the one before by a line rather than boxed. */
 export function OverlaySection({ title, description, action, children, className }: {
   title?: string;
   description?: ReactNode;
-  /** A small control at the right of the title, such as "Add". */
   action?: ReactNode;
   children: ReactNode;
   className?: string;

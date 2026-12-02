@@ -47,7 +47,6 @@ function coordinatorRoleTags(coordinator: PrismCoordinator) {
   return [];
 }
 
-/** Active, tagged for the chosen role, free that day when only available ones are shown, and holding every chosen skill. */
 function fitsFinder(c: PrismCoordinator, { roleFilter, selectedSkills, booked }: { roleFilter: CoordinatorRole | "all"; selectedSkills: string[]; booked: boolean }) {
   if (!c.active || booked) return false;
   if (roleFilter !== "all" && !coordinatorRoleTags(c).some((tag) => canonicalCoordinatorRole(tag) === roleFilter)) return false;
@@ -85,7 +84,6 @@ export function CoordinatorAssignmentDesk({
   roleRequirements: CoverageRequirement[];
   busy: boolean;
   onAssign: (coordinator: CoordinatorIdentity, role: CoordinatorRole, overrideConflict?: boolean) => Promise<void>;
-  /** Moves a coordinator's existing assignment on this event to another role, keeping its acknowledgement. */
   onChangeRole?: (assignmentId: string, role: CoordinatorRole) => Promise<void>;
   onLoadSuggestions: (role: CoordinatorRole, skills: string[]) => Promise<PrismCoordinatorSuggestion[]>;
   onLoadPoolAvailability?: () => Promise<PrismCoordinatorPoolAvailability | null>;
@@ -115,13 +113,11 @@ export function CoordinatorAssignmentDesk({
   const [conflictSuggestionStatus, setConflictSuggestionStatus] = useState<SuggestionLoadStatus>("idle");
 
   const eventDate = dateKey(event.eventDate);
-  // assignments spans every event so double-booking can be spotted; everything else here is about this event only.
   const eventAssignments = assignments.filter((a) => a.eventId === event.id);
   const pendingAcknowledgments = eventAssignments.filter((a) => a.status === "pending_acknowledgement");
   const operatorCandidates = eventAssignments.filter(isOperatorEligibleAssignment);
 
   const [pool, setPool] = useState<PrismCoordinatorPoolAvailability | null>(null);
-  // Assignments and withdrawals change who is free, so the count reloads whenever the roster of assignments does.
   const assignmentSignature = eventAssignments.map((a) => a.id + ":" + a.status).join("|");
   useEffect(() => {
     if (!onLoadPoolAvailability) return;
@@ -219,7 +215,6 @@ export function CoordinatorAssignmentDesk({
         <StaffingSummary roleRequirements={roleRequirements} assignmentCounts={assignmentCounts} eventEnded={hasEventDatePassed(event.eventDate, prismCalendarDateKey())} onEdit={setEditingTarget} />
       ) : null}
 
-      {/* Fielding: who is on the event, in which role, and one action per person to field or move them. */}
       <section id="coordinator-finder" aria-labelledby="coordinator-fielding-title" className="scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card">
         <header className="grid gap-3 px-5 pb-3 pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -277,7 +272,6 @@ export function CoordinatorAssignmentDesk({
         )}
       </section>
 
-      {/* Planning tools are used occasionally; assigning people is the main job of this tab. */}
       <details open={editingTarget ? true : undefined} className="group rounded-lg border border-border bg-card">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
           <span>
@@ -324,7 +318,6 @@ export function CoordinatorAssignmentDesk({
         </div>
       </details>
 
-      {/* Conflict modal */}
       {pendingConflict && (
         <ConfirmDialog icon={TriangleAlert} iconTone="warning"
           open
@@ -383,7 +376,6 @@ export function CoordinatorAssignmentDesk({
   );
 }
 
-/** The finder's "Skills" menu: required skill tags for the chosen role, and a search for coordinators who hold them. */
 function SkillFilterMenu({ onFind, ...filters }: ComponentProps<typeof CoordinatorSkillFilters> & { onFind: () => void }) {
   const { roleFilter, status, selected } = filters;
   return (

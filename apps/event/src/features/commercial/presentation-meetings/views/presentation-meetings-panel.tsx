@@ -33,7 +33,6 @@ export function downloadIcs(meeting: PrismPresentationMeeting) {
   URL.revokeObjectURL(url);
 }
 
-/** FR-61: PMCM offers two to four presentation times, the client picks one, and PMCM records attendance. */
 export function PresentationMeetingsPanel({ eventId }: { eventId: string }) {
   const [data, setData] = useState<PrismPresentationMeetings>({ meetings: [], atRisk: false });
   const [title, setTitle] = useState("Proposal presentation");

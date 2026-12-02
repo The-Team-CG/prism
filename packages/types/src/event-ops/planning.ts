@@ -1,6 +1,5 @@
 import type { PlanItemStatus, PlanningTemplateItemInput } from "../schemas/planning-inputs.js";
 
-/** One task of a published template version. */
 export type PrismPlanningTemplateItem = PlanningTemplateItemInput;
 
 export interface PrismPlanningTemplateVersion {
@@ -21,12 +20,10 @@ export interface PrismPlanningTemplateSummary {
   updatedAt: string;
 }
 
-/** A template with every version it was ever published as, newest first. */
 export interface PrismPlanningTemplate extends PrismPlanningTemplateSummary {
   versions: PrismPlanningTemplateVersion[];
 }
 
-/** One task on an event's plan: where it came from, who owns it, when it falls, and whether anyone has changed it. */
 export interface PrismEventPlanItem {
   id: string;
   eventId: string;
@@ -44,9 +41,7 @@ export interface PrismEventPlanItem {
   notes: string;
   dependsOn: string | null;
   dependsOnTitle: string | null;
-  /** The task it waits for is not done or skipped yet. Informational: PMCM may still finish this one. */
   waiting: boolean;
-  /** Someone changed its title, owner role, date or notes, so applying a newer version will not rewrite it. */
   customized: boolean;
   overdue: boolean;
 }
@@ -64,7 +59,6 @@ export interface PrismPlanAddition {
   title: string;
   ownerRole: string;
   dueDate: string;
-  /** The due date is already behind today: it is added anyway, flagged so nobody is surprised. */
   pastDue: boolean;
 }
 
@@ -75,7 +69,6 @@ export interface PrismPlanUpdate {
   changes: PrismPlanChange[];
 }
 
-/** Why an existing task is left as it is although the template now says something else. */
 export type PrismPlanKeptReason = "done" | "skipped" | "edited";
 
 export interface PrismPlanKept {
@@ -86,7 +79,6 @@ export interface PrismPlanKept {
   changes: PrismPlanChange[];
 }
 
-/** A task already on the plan that the chosen template version no longer lists. It is never deleted. */
 export interface PrismPlanRemovedFromTemplate {
   id: string;
   key: string;
@@ -94,7 +86,6 @@ export interface PrismPlanRemovedFromTemplate {
   status: PlanItemStatus;
 }
 
-/** What applying a template version would do to one event. Nothing changes until it is applied with the token. */
 export interface PrismPlanPreview {
   eventId: string;
   templateId: string;

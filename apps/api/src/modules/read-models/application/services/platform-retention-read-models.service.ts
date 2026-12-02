@@ -8,7 +8,6 @@ import type {
   PlatformRetentionSourceCategory,
 } from '../../contracts/ports/platform-retention-read-model.port';
 
-/** Values written by the existing privacy redactors; rows carrying them were already redacted. */
 const REDACTED_CLIENT_NAME = 'Redacted data subject';
 const REDACTED_GUEST_NAME = 'Redacted guest';
 

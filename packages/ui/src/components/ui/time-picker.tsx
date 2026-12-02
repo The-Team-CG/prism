@@ -8,7 +8,6 @@ import { cn } from "../../utils";
 
 const MINUTE_STEP_DEFAULT = 15;
 
-/** Every time of day in `step`-minute increments, as `HH:mm` values with "6:30 PM" labels. */
 export function timeOptions(step: number) {
   const options: { value: string; label: string }[] = [];
   for (let minutes = 0; minutes < 24 * 60; minutes += step) {
@@ -19,21 +18,17 @@ export function timeOptions(step: number) {
   return options;
 }
 
-/** "18:30" → "6:30 PM"; anything unreadable comes back unchanged. */
 export function timeLabel(value: string) {
   const date = parse(value.slice(0, 5), "HH:mm", new Date());
   return isValid(date) ? format(date, "h:mm a") : value;
 }
 
 type TimePickerProps = {
-  /** `HH:mm`, the same value `<input type="time">` produces. */
   value: string;
   onValueChange: (value: string) => void;
-  /** Earliest/latest allowed time as `HH:mm`. */
   min?: string;
   max?: string;
   minuteStep?: number;
-  /** Where the list opens when nothing is chosen yet. */
   scrollTo?: string;
   id?: string;
   name?: string;
@@ -65,7 +60,6 @@ export function TimePicker({
   const current = value ? value.slice(0, 5) : "";
   const options = React.useMemo(() => {
     const list = timeOptions(minuteStep);
-    // Keep an off-step saved time (e.g. 18:07) selectable instead of silently snapping it.
     if (current && !list.some((option) => option.value === current)) {
       list.push({ value: current, label: timeLabel(current) });
       list.sort((left, right) => left.value.localeCompare(right.value));
@@ -87,7 +81,6 @@ export function TimePicker({
   return (
     <div className={cn("relative w-full", className)}>
       {name ? <input type="hidden" name={name} value={value} /> : null}
-      {/* Keeps native required-field validation working on the button-driven picker. */}
       {required ? <input tabIndex={-1} aria-hidden className="pointer-events-none absolute inset-0 opacity-0" required value={value} onChange={() => undefined} /> : null}
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>

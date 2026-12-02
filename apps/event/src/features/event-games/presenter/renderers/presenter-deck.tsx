@@ -6,7 +6,6 @@ import { AudienceSlide } from "./audience-slide";
 
 type Totals = NonNullable<PrismGameHostState["aggregateResults"]>;
 
-/** Rating buckets are the whole numbers 1..n, so their labels give the scale. */
 function isRatingScale(results: Totals): boolean {
   return results.length > 1 && results.every(({ label }, index) => label === String(index + 1));
 }
@@ -35,11 +34,6 @@ function DeckResults({ results }: { results: Totals }) {
   );
 }
 
-/**
- * Presenter Deck slides. Word-cloud prompts show approved words whenever the server sends them, live or paused.
- * Choice and rating prompts show their totals in the slide's results window or after a pause, with the question
- * kept on screen; rating slides lead with the average. The server decides visibility; pending text is never read.
- */
 const PresenterDeckRenderer: PresenterRenderer = ({ state }) => {
   const approved = state.currentRound?.approvedResponses ?? [];
   const results = state.aggregateResults ?? [];

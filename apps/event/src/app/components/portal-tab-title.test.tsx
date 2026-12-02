@@ -8,7 +8,6 @@ import { DocumentTitleProvider } from "@prism/ui/document-title";
 const DEFAULT_TITLE = "P.R.I.S.M - Client Portal";
 
 beforeAll(() => {
-  // The sidebar reads these browser APIs; jsdom does not provide them.
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   Object.defineProperty(window, "matchMedia", {
     writable: true,

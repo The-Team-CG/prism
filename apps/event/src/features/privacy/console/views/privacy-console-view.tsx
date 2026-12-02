@@ -35,10 +35,6 @@ function QueueTab({ vm }: { vm: PrivacyConsoleViewModel }) {
   );
 }
 
-/**
- * PMCM privacy operations console. One tab at a time: the request queue, logging a request on someone's behalf, and,
- * for PMCM admins, legal holds and retention rules.
- */
 export function PrivacyConsoleView() {
   const vm = usePrivacyConsoleViewModel();
   const [tab, setTab] = useState<ConsoleTab>("queue");

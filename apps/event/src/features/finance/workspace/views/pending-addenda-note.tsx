@@ -2,7 +2,6 @@
 
 import { usePendingAddendaViewModel } from "../view-models/use-pending-addenda-view-model";
 
-/** Shows addenda whose billing or quote effect waits for PMCM countersignature, so the totals below are not read as final. */
 export function PendingAddendaNote({ eventId }: { eventId: string }) {
   const vm = usePendingAddendaViewModel(eventId);
   if (vm.lines.length === 0) return null;

@@ -22,7 +22,6 @@ const REJECTION_MESSAGES: Record<TableAssignmentIneligibleReason, string> = {
   'event-public': 'Table assignment is only available for private events.',
 };
 
-/** Rejects a plan save whose seat assignments break the shared table eligibility rule. */
 export function assertTableAssignmentsEligible(
   objects: readonly TableEligibilityObject[],
   guests: readonly { id: string; rsvp?: string }[],
@@ -31,7 +30,6 @@ export function assertTableAssignmentsEligible(
   if (rejection) throw new BadRequestException(REJECTION_MESSAGES[rejection.reason]);
 }
 
-/** Refuses new seat assignments on a plan for a public or large event; seats made before the rule applied are left alone. */
 export function assertSeatingAllowedForNewAssignments(
   previousObjects: readonly TableEligibilityObject[],
   nextObjects: readonly TableEligibilityObject[],
@@ -42,7 +40,6 @@ export function assertSeatingAllowedForNewAssignments(
   if (newTableAssignments(previousObjects, nextObjects).length > 0) throw new BadRequestException(REJECTION_MESSAGES[unavailable]);
 }
 
-/** A scene's tables in the shape the seating rule reads. */
 export function sceneTableEligibilityObjects(scene: FloorplanSceneDocument): TableEligibilityObject[] {
   return tableAssignmentsOf(scene).map((table) => ({
     id: table.tableId,

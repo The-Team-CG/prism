@@ -15,7 +15,6 @@ export type StorageUsageRule = {
   contentTypes: readonly string[];
 };
 
-/** Catalog-backed usage policy. Keep this table server-side; client hints are advisory only. */
 const SHARED_DOCUMENT_RULE: StorageUsageRule = {
   maxBytes: 25 * 1024 * 1024,
   contentTypes: [
@@ -67,7 +66,6 @@ export const STORAGE_USAGE_RULES: Record<StorageUsage, StorageUsageRule> = {
       'video/quicktime',
     ],
   },
-  // Proof of payment is a statement PDF or a screenshot: small, and never a document or a video.
   payment_receipt_evidence: {
     maxBytes: PAYMENT_RECEIPT_EVIDENCE_MAX_BYTES,
     contentTypes: [...PAYMENT_RECEIPT_EVIDENCE_CONTENT_TYPES],
@@ -80,7 +78,6 @@ export const STORAGE_USAGE_RULES: Record<StorageUsage, StorageUsageRule> = {
     maxBytes: 1024 * 1024,
     contentTypes: ['image/jpeg', 'image/png', 'image/webp'],
   },
-  // A file sent in a conversation, or with a quote request: documents and images, under the same cap as a client document.
   communication_attachment: SHARED_DOCUMENT_RULE,
   quote_request_attachment: SHARED_DOCUMENT_RULE,
 };

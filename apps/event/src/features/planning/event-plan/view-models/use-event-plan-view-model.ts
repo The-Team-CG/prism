@@ -13,7 +13,6 @@ export type PlanDialog = { kind: "apply" } | { kind: "edit"; itemId: string };
 
 export type EventPlanViewModel = ReturnType<typeof useEventPlanViewModel>;
 
-/** One event's plan: its tasks, the apply dialog with its preview, and the edit dialog for a single task. */
 export function useEventPlanViewModel(eventId: string) {
   const plan = useResource(eventPlan, eventId);
   const templates = useResource(planningTemplates, "all");

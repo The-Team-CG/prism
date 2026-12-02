@@ -6,7 +6,6 @@ import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { AuthenticationFailureDetails } from '@prism/contexts/platform-ops';
 import type { AuthAuditPort } from '../../contracts/auth-audit.port';
 
-/** Composition adapter keeps platform trust implementation out of identity application code. */
 @Injectable()
 export class AuthAuditAdapter implements AuthAuditPort {
   constructor(

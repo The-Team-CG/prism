@@ -15,8 +15,6 @@ describe('historical audit ordering', () => {
     expect(selectTiedAuditTail([root, tail, fork])).toBeUndefined();
   });
   it('separates an extra chain root from a severed hash link', () => {
-    // A second root is what an unhashed seed row looks like. Reporting it as a
-    // broken link sent a real incident investigation at the wrong table.
     const strayRoot = { id: 'stray', immutableHash: '', previousHash: null };
     const result = orderLinkedAuditLogs([strayRoot, root, tail]);
     expect(result.breakReason).toBe('multiple_roots');

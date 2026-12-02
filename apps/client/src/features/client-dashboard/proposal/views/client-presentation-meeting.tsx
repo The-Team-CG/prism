@@ -19,7 +19,6 @@ function downloadIcs(meeting: PrismPresentationMeeting) {
   URL.revokeObjectURL(url);
 }
 
-/** FR-61: the client picks one of PMCM's presentation times and adds it to their calendar. */
 export function ClientPresentationMeeting({ eventId }: { eventId: string }) {
   const [meeting, setMeeting] = useState<PrismPresentationMeeting | null>(null);
   const [busy, setBusy] = useState(false);

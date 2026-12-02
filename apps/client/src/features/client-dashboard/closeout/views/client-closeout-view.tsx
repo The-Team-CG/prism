@@ -18,13 +18,8 @@ const RATINGS = [1, 2, 3, 4, 5] as const;
 
 type CloseoutVm = ReturnType<typeof useClientCloseout>;
 type CloseoutWorkspace = NonNullable<CloseoutVm["workspace"]>;
-/** What the acknowledgement dialog is confirming. */
 type AckTarget = { kind: "wrap-up"; title: string } | { kind: "deliverable"; id: string; title: string };
 
-/**
- * After the event: what PMCM handed over, each confirmed from its own row, then the client's feedback. Nothing is
- * pre-filled, so a rating is always the client's own choice.
- */
 export function ClientCloseoutView({ eventId, archived }: { eventId: string; archived: boolean }) {
   const vm = useClientCloseout(eventId);
   const workspace = vm.workspace?.eventId === eventId ? vm.workspace : null;

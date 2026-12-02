@@ -17,12 +17,6 @@ import { canSeeSupplierReadiness } from '../mappers/run-sheet.mappers';
 import { buildSupplierReadinessItem, createSupplierReadinessClock, sortSupplierReadinessItems } from './event-read-models.supplier-readiness';
 import { LiveOpsReadModelsService } from './live-ops-read-models.service';
 
-/**
- * Read-only PMCM Handoff Brief (FL-021). Composes the live-ops read model (which already enforces
- * PMCM/coordinator event scope and unassigned-coordinator denial), the file requirement reader, and
- * the handoff log. Output is projected per field; coordinator scope never receives finance, private
- * supplier notes, audit categories, client identity, or guest access codes.
- */
 @Injectable()
 export class HandoffBriefReadModelsService {
   constructor(
@@ -54,7 +48,6 @@ export class HandoffBriefReadModelsService {
     };
   }
 
-  /** Mirrors the live-ops rule: PMCM, designated operators, and ingress/egress roles see supplier readiness. */
   private async supplierReadiness(eventId: string, liveOps: PrismLiveOps | PrismCoordinatorLiveOps, scope: PrismHandoffBriefScope): Promise<PrismHandoffBrief['supplierReadiness']> {
     const visible = canSeeSupplierReadiness(liveOps, scope);
     const requests = visible ? await this.queries.supplierReadinessRequestsForEvent(eventId) : [];

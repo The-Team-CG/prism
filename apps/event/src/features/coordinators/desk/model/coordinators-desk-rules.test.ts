@@ -89,16 +89,12 @@ describe("coordinators-desk-rules", () => {
 
 });
 
-/* ── EP-11-S02: coordinator task and issue logging ──────────────── */
 
 const roleView = {
   role: "Floor Director",
   assignment: { coordinatorName: "Marco Santos" },
 };
 
-// Deliberately different from assignment.coordinatorName. Finding 8: the
-// backend filter compares task.ownerName against the assignment name, so
-// sending the session name would silently drop the task from the queue.
 const session = { name: "marco.santos", email: "marco@pmcm.test", role: "coordinator" };
 
 describe("buildCoordinatorTaskInput", () => {
@@ -198,11 +194,9 @@ describe("isTaskOutsideOwnQueue", () => {
     expect(isTaskOutsideOwnQueue({
       assignedRole: "Floor Director", ownRole: "Floor Director", assignToMe: false,
     })).toBe(false);
-    // Literal special-cased by the backend at live-ops-read-models.service.ts:72.
     expect(isTaskOutsideOwnQueue({
       assignedRole: "General Coordinator", ownRole: "Floor Director", assignToMe: false,
     })).toBe(false);
-    // Assign-to-me admits it via the ownerName clause instead.
     expect(isTaskOutsideOwnQueue({
       assignedRole: "Usher", ownRole: "Floor Director", assignToMe: true,
     })).toBe(false);
@@ -216,7 +210,6 @@ describe("isTaskOutsideOwnQueue", () => {
 });
 
 describe("taskAssignedRoleOptions", () => {
-  // The API refuses a task for any other role from a coordinator who is not the designated operator.
   it("offers a non-designated Floor Director only their own role", () => {
     expect(taskAssignedRoleOptions(roleView, { canAssignAnyRole: false })).toEqual(["Floor Director"]);
   });
@@ -233,7 +226,6 @@ describe("taskAssignedRoleOptions", () => {
     ]);
   });
 
-  // The API refuses new tasks from an assignment whose role predates the catalog (#518), so no role would be accepted.
   it("offers no role to a coordinator whose saved role is outside the catalog", () => {
     expect(taskAssignedRoleOptions({ ...roleView, role: "Drone Marshal" }, { canAssignAnyRole: false })).toEqual([]);
   });
@@ -255,7 +247,6 @@ describe("resolveCoordinatorTaskRole", () => {
   });
 });
 
-/* ── EP-11-S03: coordinator self-attendance marking ──────────────── */
 
 describe("COORDINATOR_ATTENDANCE_CHOICES", () => {
   it("offers exactly present, late and absent, in that order", () => {
@@ -267,8 +258,6 @@ describe("COORDINATOR_ATTENDANCE_CHOICES", () => {
   });
 
   it("never offers pending or replaced", () => {
-    // pending is a schema default nobody chooses; replaced is written by the
-    // PMCM replacement flow (live-operations.service.ts:505-517).
     const values: string[] = COORDINATOR_ATTENDANCE_CHOICES.map((choice) => choice.value);
     expect(values).not.toContain("pending");
     expect(values).not.toContain("replaced");
@@ -290,9 +279,6 @@ describe("resolveOwnAttendanceStatus", () => {
   });
 
   it("PA-299: never falls back to the acknowledgment vocabulary", () => {
-    // status carries pending_acknowledgement / acknowledged. Neither is an
-    // attendance value, and neither may reach a control comparing against
-    // present / late / absent.
     expect(
       resolveOwnAttendanceStatus({ status: "pending_acknowledgement" } as { attendanceStatus?: string }),
     ).toBe("pending");
@@ -312,8 +298,6 @@ describe("attendanceChoiceLabel", () => {
 
 describe("isReplacedAssignment", () => {
   it("is true when either vocabulary marks the row replaced", () => {
-    // replaceCoordinatorAssignment writes status AND attendanceStatus in one
-    // transaction, so both are populated in practice.
     expect(isReplacedAssignment({ attendanceStatus: "replaced", status: "replaced" })).toBe(true);
     expect(isReplacedAssignment({ status: "replaced" })).toBe(true);
     expect(isReplacedAssignment({ attendanceStatus: "replaced" })).toBe(true);
@@ -340,15 +324,11 @@ describe("canMarkOwnAttendance", () => {
   });
 
   it("blocks while the attendance flow itself is in flight", () => {
-    // Both in-flight flags are folded in here rather than OR-ed at the call
-    // site, so the rule is tested rather than living in the view-model.
     expect(canMarkOwnAttendance({ assignment: live, busy: false, attendanceBusy: true, windowOpen: true })).toBe(false);
     expect(canMarkOwnAttendance({ assignment: live, busy: false, attendanceBusy: false, windowOpen: true })).toBe(true);
   });
 
   it("does NOT lock out a coordinator who already marked absent", () => {
-    // The reliability note is irreversible; attendanceStatus is not — the
-    // update overwrites it. A permanent lockout is not in AC1.
     expect(
       canMarkOwnAttendance({ assignment: { ...live, attendanceStatus: "absent" }, busy: false, windowOpen: true }),
     ).toBe(true);
@@ -359,7 +339,6 @@ describe("canMarkOwnAttendance outside the event window", () => {
   const live = { attendanceStatus: "pending", status: "acknowledged" };
 
   it("offers no mark, Absent included, once the window has closed", () => {
-    // The API rejects these marks anyway. The view must not offer a button that would fail.
     expect(canMarkOwnAttendance({ assignment: live, busy: false, windowOpen: false })).toBe(false);
     expect(canMarkOwnAttendance({ assignment: { ...live, attendanceStatus: "absent" }, busy: false, windowOpen: false })).toBe(false);
     expect(canConfirmPendingAttendance({ assignment: live, pendingChoice: "absent", busy: false, windowOpen: false })).toBe(false);
@@ -420,10 +399,6 @@ describe("canConfirmPendingAttendance", () => {
   });
 
   it("refuses once the assignment became replaced while the prompt was open", () => {
-    // The defect: the confirm prompt stays rendered after a PMCM replacement,
-    // the coordinator taps confirm, and a request fires against an assignment
-    // the server will reject. Rejecting at submit time is the guarantee;
-    // hiding the prompt is only a render concern and can lose the race.
     expect(
       canConfirmPendingAttendance({
         assignment: { attendanceStatus: "replaced", status: "replaced" },
@@ -453,9 +428,6 @@ describe("canConfirmPendingAttendance", () => {
   });
 
   it("does NOT treat an absent attendanceStatus as a missing assignment", () => {
-    // Guards the lockout regression: 'absent' is a status a coordinator can
-    // already hold and correct from. Only a replaced or missing assignment
-    // blocks confirming.
     expect(
       canConfirmPendingAttendance({
         assignment: { ...live, attendanceStatus: "absent" },
@@ -469,9 +441,6 @@ describe("canConfirmPendingAttendance", () => {
 
 describe("requiresAttendanceConfirmation", () => {
   it("confirms absent only", () => {
-    // Absent writes a severity 'critical' reliability note with no retraction
-    // path (live-operations.service.ts:627). Late writes 'warning', and is the
-    // status a coordinator taps while already behind schedule.
     expect(requiresAttendanceConfirmation("absent")).toBe(true);
     expect(requiresAttendanceConfirmation("late")).toBe(false);
     expect(requiresAttendanceConfirmation("present")).toBe(false);
@@ -480,16 +449,10 @@ describe("requiresAttendanceConfirmation", () => {
 
 describe("buildCoordinatorAttendanceInput", () => {
   it("sends the chosen status with empty notes", () => {
-    // notes flows verbatim into permanent reliability-note text
-    // (live-operations.service.ts:626). Whether a coordinator may write their
-    // own reason is a pending product decision, so nothing is sent.
     expect(buildCoordinatorAttendanceInput("late")).toEqual({ status: "late", notes: "" });
   });
 
   it("passes parseContract for every offered choice", () => {
-    // The schema types status as nonEmptyStringSchema, not an enum, so it will
-    // NOT reject an invalid status. COORDINATOR_ATTENDANCE_CHOICES is the only
-    // constraint; this asserts every value it offers is at least accepted.
     for (const choice of COORDINATOR_ATTENDANCE_CHOICES) {
       expect(() =>
         parseContract(
@@ -566,7 +529,6 @@ describe("operator and supplier check eligibility", () => {
 });
 
 describe("coordinator unavailable dates", () => {
-  // The API's overlap test for an event day (coordinators.service.ts resolveAssignmentPlan).
   const blocksEventDay = (range: { startsAt: string; endsAt: string }, eventDay: string) => {
     const dayStart = Date.parse(`${eventDay}T00:00:00.000Z`);
     return Date.parse(range.startsAt) < dayStart + 86_400_000 && Date.parse(range.endsAt) > dayStart;

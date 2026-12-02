@@ -2,7 +2,6 @@ import type { PresenterRenderer } from "../presenter-types";
 import { PresenterVoteBars } from "../presenter-blocks";
 import { AudienceSlide } from "./audience-slide";
 
-/** This or That slides: the two options while the room votes; the room's totals once the host pauses. */
 const ThisOrThatRenderer: PresenterRenderer = ({ state }) => {
   const results = state.aggregateResults ?? [];
   return (

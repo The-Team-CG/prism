@@ -3,19 +3,13 @@ export interface PrismSupportContact {
   phone?: string;
 }
 
-/**
- * A real way to reach PMCM about account access: email (with the situation pre-filled) and phone when
- * configured, otherwise the plain instruction. `topic` names the situation, e.g. "an expired invitation".
- */
 export function PrismAccountHelp({
   topic,
   fallback = "Contact PMCM for account issues or access requests.",
   contact,
 }: {
   topic: string;
-  /** Shown when no channel is configured; null when the surrounding copy already says what to do. */
   fallback?: string | null;
-  /** The deployment's PMCM channel; portals read it from their own environment. */
   contact: PrismSupportContact;
 }) {
   if (!contact.email && !contact.phone) return fallback ? <p>{fallback}</p> : null;

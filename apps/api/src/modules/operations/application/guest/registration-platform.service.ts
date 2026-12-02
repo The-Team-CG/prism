@@ -192,7 +192,6 @@ export class RegistrationPlatformService implements RegistrationPlatformReader {
     });
   }
 
-  /** PMCM tracks the Registration & Kiosks supplier's setup sub-ticket: not_requested → requested → confirmed. */
   async updateSetupConfirmation(eventId: string, input: UpdateRegistrationPlatformSetupInput, actor: ResolvedEventOpsActor): Promise<OpsRegistrationPlatform> {
     const existing = await this.prisma.opsRegistrationPlatform.findUnique({ where: { eventId } });
     if (!existing) throw new NotFoundException('Registration platform not configured for this event');
@@ -219,7 +218,6 @@ export class RegistrationPlatformService implements RegistrationPlatformReader {
       },
       write: (transactionContext) => {
         const db = this.transaction(transactionContext).prisma;
-        // The status is derived from the two timestamps, so the guarded write matches the timestamp state it expects.
         const guard = input.action === 'request'
           ? { eventId, setupRequestedAt: null, setupConfirmedAt: null }
           : { eventId, setupRequestedAt: { not: null }, setupConfirmedAt: null };
@@ -344,7 +342,6 @@ export class RegistrationPlatformService implements RegistrationPlatformReader {
   }
 }
 
-/** Single source of truth for setup confirmation: confirmed is setupConfirmedAt; requested is setupRequestedAt without it. */
 export function deriveSetupConfirmationStatus(platform: { setupRequestedAt: Date | null; setupConfirmedAt: Date | null }): PrismRegistrationPlatformSetupConfirmationStatus {
   if (platform.setupConfirmedAt) return 'confirmed';
   if (platform.setupRequestedAt) return 'requested';

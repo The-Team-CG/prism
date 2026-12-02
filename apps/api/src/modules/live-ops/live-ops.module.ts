@@ -22,10 +22,6 @@ import { EventScheduleService } from './application/event-schedule.service';
 import { LiveOpsOverdueTaskNotificationService } from './application/overdue-task-notification.service';
 import { LiveOpsOverdueTaskNotificationScheduler } from './application/overdue-task-notification.scheduler';
 
-/**
- * Owned tables: OpsEventDayLog, OpsEventDayTask, OpsUrgentIssue. Assignment and coordinator reliability changes use the Operations staffing port.
- * Read-only: Lifecycle supplies event state; Operations supplies coordinator and assignment references. LiveOps stores scalar event, operator, and handoff assignment IDs; history keeps its recorded display snapshots.
- */
 @Module({
   imports: [
     DatabaseModule,

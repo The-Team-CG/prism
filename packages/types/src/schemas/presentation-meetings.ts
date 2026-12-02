@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-/* FR-61 Presentation meeting scheduler. PMCM picks the platform and pastes the meeting link (UAT 7.6: no deep integration). */
-/** UAT 7.6: the video platforms PMCM meets clients on. */
 export const PRESENTATION_MEETING_PLATFORMS = ["zoom", "google_meet", "teams"] as const;
 export type PresentationMeetingPlatform = (typeof PRESENTATION_MEETING_PLATFORMS)[number];
 export const PRESENTATION_MEETING_PLATFORM_LABELS: Record<PresentationMeetingPlatform, string> = {
@@ -15,7 +13,6 @@ const PLATFORM_HOSTS: Record<PresentationMeetingPlatform, RegExp> = {
   teams: /(^|\.)teams\.(microsoft|live)\.com$/,
 };
 
-/** The platform a meeting link belongs to, from its host; null for any other link. */
 export function meetingLinkPlatform(link: string | null | undefined): PresentationMeetingPlatform | null {
   if (!link) return null;
   try {
@@ -33,7 +30,6 @@ export const proposePresentationMeetingSchema = z.object({
   title: z.string().trim().min(1).max(160),
   slots: z.array(slotSchema).min(2).max(4),
   meetingLink: z.string().trim().url().max(500).optional(),
-  /** UAT 7.6: the platform PMCM chose; a pasted link must belong to it. */
   platform: z.enum(PRESENTATION_MEETING_PLATFORMS).optional(),
 }).strict()
   .refine((input) => !(input.platform && input.meetingLink && meetingLinkPlatform(input.meetingLink) !== input.platform), { message: "The meeting link does not match the chosen platform", path: ["meetingLink"] });
@@ -60,11 +56,9 @@ export interface PrismPresentationMeeting {
 
 export interface PrismPresentationMeetings {
   meetings: PrismPresentationMeeting[];
-  /** Two no-shows in a row. */
   atRisk: boolean;
 }
 
-/** An iCalendar file for one scheduled meeting, so each party can add it to their own calendar. */
 export function presentationMeetingIcs(meeting: PrismPresentationMeeting): string | null {
   if (!meeting.chosen) return null;
   const stamp = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");

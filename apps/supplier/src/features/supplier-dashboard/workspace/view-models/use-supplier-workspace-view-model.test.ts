@@ -23,7 +23,6 @@ const workspace = { supplier: { id: "sup_1", name: "Supplier Co" }, quoteRequest
 
 type ViewModel = ReturnType<typeof useSupplierWorkspaceViewModel>;
 
-// A section page, keyed by section the way route navigation remounts it, inside the one dashboard-layout cache.
 function renderSection(section: SupplierDashboardSection, latest: { current: ViewModel | null }) {
   function SectionPage() {
     latest.current = useSupplierWorkspaceViewModel(section);
@@ -43,7 +42,6 @@ describe("useSupplierWorkspaceViewModel", () => {
     const result: { current: ViewModel | null } = { current: null };
     const { rerender } = render(renderSection("dashboard", result));
     await waitFor(() => expect(result.current?.status).toBe("success"));
-    // A supplier without a readiness board still gets the workspace.
     expect(result.current?.readinessBoard).toBeNull();
 
     rerender(renderSection("requests", result));

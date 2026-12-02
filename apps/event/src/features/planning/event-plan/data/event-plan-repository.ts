@@ -2,7 +2,6 @@ import { defineResource } from "@prism/portal-query";
 import type { ApplyEventPlanInput, PreviewEventPlanInput, UpdateEventPlanItemInput } from "@prism/types";
 import { eventApi } from "@/lib/prism-api";
 
-/** One event's plan. Short freshness: PMCM ticks tasks off and reapplies templates here. */
 export const eventPlan = defineResource({
   name: "planning.event-plan",
   staleMs: 5_000,

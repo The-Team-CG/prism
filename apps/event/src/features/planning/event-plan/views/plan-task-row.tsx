@@ -6,7 +6,6 @@ import { Checkbox } from "@prism/ui/components/checkbox";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { ownerLabel } from "../model/plan-rules";
 
-/** What deserves a glance on a task, in plain words. Never colour alone. */
 function flags(item: PrismEventPlanItem): string[] {
   return [
     item.overdue ? "Overdue" : "",

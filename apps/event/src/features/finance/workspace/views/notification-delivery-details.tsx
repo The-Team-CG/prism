@@ -16,7 +16,6 @@ function escalationCopy(row: DeliveryRow) {
   return row.escalatedAt ? " · Escalated to PMCM" : "";
 }
 
-/** One line per recipient: what the provider reported, the channel's readiness, and where acknowledgment stands. */
 function deliverySummary(row: DeliveryRow) {
   const status = row.status === "accepted" ? "Accepted by provider" : row.status;
   return [

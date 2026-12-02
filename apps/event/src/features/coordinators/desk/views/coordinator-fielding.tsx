@@ -8,18 +8,15 @@ import type { RoleCoverageRow } from "./coordinator-role-coverage";
 
 type Identity = Pick<PrismCoordinator, "id" | "name">;
 
-/** The catalog roles a coordinator is tagged for, in catalog order. */
 export function taggedRoles(coordinator: Pick<PrismCoordinator, "roleTags">): CoordinatorRole[] {
   const tags = new Set((Array.isArray(coordinator.roleTags) ? coordinator.roleTags : []).map((tag) => canonicalCoordinatorRole(tag)).filter(Boolean));
   return COORDINATOR_ROLES.filter((role) => tags.has(role));
 }
 
-/** Roles the event still needs come first in a menu, so the likely choice is at the top. */
 function orderForMenu(roles: CoordinatorRole[], short: Set<string>, preferred?: CoordinatorRole) {
   return [...roles].sort((a, b) => Number(b === preferred) - Number(a === preferred) || Number(short.has(b)) - Number(short.has(a)));
 }
 
-/** Closes the menu a choice was made in. */
 function closeMenu(event: SyntheticEvent) {
   event.currentTarget.closest("details")?.removeAttribute("open");
 }
@@ -55,7 +52,6 @@ function MenuItem({ label, detail, tone, disabled, onSelect }: { label: string; 
   );
 }
 
-/** The roles the event needs as chips: filled in green, short in amber; a chip narrows the list to that role. */
 export function RoleNeedChips({ rows, active, onPick }: { rows: RoleCoverageRow[]; active: CoordinatorRole | "all"; onPick: (role: CoordinatorRole | "all") => void }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">Nobody is fielded yet. Pick a coordinator below and choose their role.</p>;
   return (
@@ -83,12 +79,6 @@ export function RoleNeedChips({ rows, active, onPick }: { rows: RoleCoverageRow[
   );
 }
 
-/**
- * Fielding coordinators person-first: every active coordinator once, with the roles they are tagged for, whether
- * they are free on the event date, and what they hold here. One action per person: "Field as" for someone not on
- * the event (roles the event is short of first), or a menu to move or add a role for someone already on it.
- * It replaces role cards that listed the same coordinator once per tagged role.
- */
 export function CoordinatorFieldingList({
   coordinators,
   eventAssignments,

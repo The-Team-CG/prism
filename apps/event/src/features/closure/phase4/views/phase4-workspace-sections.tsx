@@ -47,11 +47,6 @@ function Phase4Status({ value, label: text }: { value: string; label: string }) 
   );
 }
 
-/**
- * Closing an event as one list of its gates, the same on every closure tab: each gate passed or numbered, what it
- * needs, and a way to the place that clears it, with the first open gate's button filled. Archive opens when all pass.
- * It replaces four figure cards that summarised the gates without saying how to clear them.
- */
 export function Phase4ClosureBoard({
   event,
   closeGates,
@@ -61,14 +56,11 @@ export function Phase4ClosureBoard({
 }: {
   event: PrismEvent;
   closeGates: PrismCloseGates | null;
-  /** The closure tab on screen: a gate that points at it scrolls to it rather than repeating it inline. */
   currentStep?: ClosureTabId;
-  /** Draws another closure step inside its gate, so a gate opens in place instead of switching tabs. */
   renderStep?: (tabId: ClosureTabId) => ReactNode;
   onOpenDestination: (destination: CloseGateDestination) => void;
 }) {
   const archive = phase4ArchiveStatus(event.archived, closeGates?.ready);
-  // Which inline gates are open; the first open gate starts open. A step mounts only while its gate is open.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const gates = closeGates?.gates ?? [];
   const passed = gates.filter((gate) => gate.passed).length;
@@ -142,7 +134,6 @@ export function Phase4ComplianceSection({
   onResolveCompliance: (checkId: string) => void;
   onOverrideCompliance: (checkId: string, reason: string) => void;
 }) {
-  // The toggle picks the phase on show: its checks, the rules that apply to it, and the phase a run evaluates.
   const phaseLabel = COMPLIANCE_PHASE_TOGGLES.find((option) => option.value === phase)?.label ?? "This phase";
   const phaseChecks = checks.filter((check) => appliesToCompliancePhase(check.phase, phase));
   const phaseRules = rules.filter((rule) => rule.active && appliesToCompliancePhase(rule.phase, phase));
@@ -184,13 +175,11 @@ export function Phase4ComplianceSection({
   );
 }
 
-/** Custom workspace rules on top of PMCM's built-in checks, which the rule list does not carry. */
 function workspaceRulesLine(count: number, phaseLabel: string) {
   if (count === 0) return `No workspace rules for ${phaseLabel}; PMCM's built-in checks still apply.`;
   return `${count} workspace rule${count === 1 ? "" : "s"} for ${phaseLabel}, alongside PMCM's built-in checks.`;
 }
 
-/** UAT 7.9: the phase is a row of toggle buttons, one tap each, each showing how many checks are open in it. */
 function CompliancePhaseToggles({ phase, openCounts, onPhase }: { phase: CompliancePhase; openCounts: Record<CompliancePhase, number>; onPhase: (value: CompliancePhase) => void }) {
   return (
     <div role="group" aria-label="Compliance phase" className="inline-flex flex-wrap rounded-md border border-border bg-background p-0.5">
@@ -248,7 +237,6 @@ function ComplianceCheckList({
   const settled = phaseChecks.filter((check) => check.status !== "open");
   return (
           <>
-            {/* Open checks need a decision; settled ones stay one click away. */}
             {groupChecksByPhase(phaseChecks.filter((check) => check.status === "open")).map((group) => (
               <section key={group.phase} aria-label={`${group.label} checks`} className="border-t border-border pt-3">
                 <h4 className="flex items-baseline gap-2 border-b border-border bg-muted/40 px-4 py-2 text-sm font-semibold text-foreground">
@@ -281,7 +269,6 @@ function ComplianceCheckList({
 const PHASE_LABELS: Record<string, string> = { planning: "Planning", pre_event: "Pre-event", event_day: "Onsite", closure: "Post-event" };
 const PHASE_ORDER = ["planning", "pre_event", "event_day", "closure"];
 
-/** Checks for the same rule can exist once per phase; grouping by phase shows why a title repeats. */
 function groupChecksByPhase(checks: PrismComplianceCheck[]) {
   const groups = new Map<string, PrismComplianceCheck[]>();
   for (const check of checks) {
@@ -352,7 +339,6 @@ function Phase4ComplianceCheckRow({
   );
 }
 
-/** datetime-local holds wall-clock time; submit reads it back as local, so prefill in local time too. */
 function toLocalDateTimeInput(iso: string) {
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -534,7 +520,6 @@ type CloseGate = PrismCloseGates["gates"][number];
 const gateNumberClass = (lead: boolean) =>
   cx("grid size-6 shrink-0 place-items-center rounded-full border text-xs font-semibold", lead ? "border-primary text-primary" : "border-border text-muted-foreground");
 
-/** An open gate whose own closure step opens under it, so it is cleared in place; the first open gate starts open. */
 function InlineGateRow({
   gate,
   index,
@@ -574,7 +559,6 @@ function InlineGateRow({
   );
 }
 
-/** A passed gate, or an open one with a button to the place that clears it. */
 function LinkedGateRow({
   gate,
   index,

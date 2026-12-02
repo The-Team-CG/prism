@@ -6,15 +6,12 @@ import {
   privacyConsentSchema,
   uploadMetadataSchema,
 } from "./common.js";
-/* Proposal and estimate writes. */
 
-/** The parts of a proposal a client can ask PMCM to change; they tell PMCM where to look before reading the note. */
 export const proposalRevisionAreaSchema = z.enum(["venue", "styling", "budget", "program", "guest_count", "suppliers", "other"]);
 export type ProposalRevisionArea = z.infer<typeof proposalRevisionAreaSchema>;
 
 export const reviewEventProposalSchema = z.object({
   action: z.enum(["approve", "request_revision"]),
-  /** The package the client approves when the proposal offers Option A and Option B; the conforme and billing follow it. */
   option: z.enum(["A", "B"]).optional(),
   revisionNote: optionalTrimmedStringSchema,
   revisionAreas: z.array(proposalRevisionAreaSchema).max(7).optional(),
@@ -51,20 +48,13 @@ export const issueProposalVersionSchema = z.object({
   title: nonEmptyStringSchema,
   summary: z.string().trim().default(''),
   costEstimateId: nonEmptyStringSchema,
-  /** FR-62: a second package (Option B) for a client whose budget is a range or not yet confirmed. */
   alternativeCostEstimateId: optionalTrimmedStringSchema,
-  /** FR-62: needed to offer two packages when the briefing names one fixed budget. */
   packageOverrideReason: z.string().trim().min(1).max(500).optional(),
   revisionNote: z.string().trim().default(''),
-  /** One key per drafted proposal: an identical retry replays the issued version instead of creating another. */
   idempotencyKey: nonEmptyStringSchema.optional(),
 });
 export type IssueProposalVersionInput = z.infer<typeof issueProposalVersionSchema>;
 
-/**
- * FR-62: how many packages a proposal should offer. One when the briefing names a single fixed budget, up to two when
- * the budget is a range or not given. PMCM can override with a reason.
- */
 export function proposalPackageLimit(budgetRange: string | null | undefined): 1 | 2 {
   const value = (budgetRange ?? "").trim();
   if (!value) return 2;
@@ -73,7 +63,6 @@ export function proposalPackageLimit(budgetRange: string | null | undefined): 1 
   return amounts.length === 1 && !isRange ? 1 : 2;
 }
 
-/* ── Supplier ─────────────────────────────────────────────────── */
 
 export const reviewSupplierApplicationSchema = z.object({
   action: z.enum(["request_proposal", "schedule", "approve", "decline"]),
@@ -101,7 +90,6 @@ export const createSupplierApplicationSchema = z.object({
   serviceInclusions: optionalTrimmedStringSchema,
   certifications: optionalTrimmedStringSchema,
   priceRange: optionalTrimmedStringSchema,
-  // No BNI flag (UAT 8.2): applicants don't declare it; PMCM sets it on the supplier's directory profile.
   portfolioUrl: optionalTrimmedStringSchema,
   additionalNotes: optionalTrimmedStringSchema,
 }).extend(privacyConsentSchema.shape);
@@ -154,10 +142,8 @@ export const createCommunicationThreadSchema = z.object({
 });
 export type CreateCommunicationThreadInput = z.infer<typeof createCommunicationThreadSchema>;
 
-/** Files one message may carry. */
 export const COMMUNICATION_MESSAGE_ATTACHMENT_LIMIT = 10;
 
-/** A message has text, files, or both: a file-only message has an empty body. */
 export const sendCommunicationMessageSchema = z.object({
   body: z.string().trim().default(""),
   attachmentObjectIds: z.array(nonEmptyStringSchema).max(COMMUNICATION_MESSAGE_ATTACHMENT_LIMIT).optional(),
@@ -169,13 +155,11 @@ export const sendCommunicationMessageSchema = z.object({
 });
 export type SendCommunicationMessageInput = z.infer<typeof sendCommunicationMessageSchema>;
 
-/** Without an event the count is the whole inbox; with one it is that event's conversations only. */
 export const communicationUnreadCountQuerySchema = z.object({
   eventId: nonEmptyStringSchema.optional(),
 });
 export type CommunicationUnreadCountQuery = z.infer<typeof communicationUnreadCountQuerySchema>;
 
-/** A conversation is open until PMCM closes it; a closed one takes no new messages until reopened. */
 export const communicationThreadStatusSchema = z.enum(["open", "closed"]);
 export type CommunicationThreadStatus = z.infer<typeof communicationThreadStatusSchema>;
 
@@ -184,7 +168,6 @@ export const updateCommunicationThreadStatusSchema = z.object({
 });
 export type UpdateCommunicationThreadStatusInput = z.infer<typeof updateCommunicationThreadStatusSchema>;
 
-/** Paging and search shared by the inbox and one event's conversation list. An empty `q` means no search. */
 const communicationThreadPageFields = {
   cursor: z.string().min(1).max(500).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(30),
@@ -225,12 +208,10 @@ export type CreateSupplierScheduleInput = z.infer<typeof createSupplierScheduleS
 export const updateSupplierEventStatusSchema = z.object({
   status: z.enum(["arrived", "set_up_ready", "done_leaving"]),
   notes: optionalTrimmedStringSchema,
-  /** Optional status photo: a confirmed upload from the supplier's storage upload, verified server-side. */
   storedObjectId: nonEmptyStringSchema.optional(),
 });
 export type UpdateSupplierEventStatusInput = z.infer<typeof updateSupplierEventStatusSchema>;
 
-/** PMCM-only correction of a supplier's event-day status; may also reset it to "not_started". */
 export const correctSupplierEventStatusSchema = z.object({
   status: z.enum(["not_started", "arrived", "set_up_ready", "done_leaving"]),
   reason: z.string().trim().min(1).max(500),

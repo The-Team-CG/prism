@@ -4,11 +4,6 @@ type Window = { count: number; resetAt: number };
 
 const MAX_TRACKED_KEYS = 5000;
 
-/**
- * Fixed-window attempt counter for the unauthenticated guest endpoints. It is per API instance and bounded in
- * memory: when too many keys are tracked it drops expired windows first and then the oldest ones. A key that stays
- * under its limit is never affected, so ordinary check-in and feedback traffic is not slowed down.
- */
 export class GuestAccessLimiter {
   private readonly windows = new Map<string, Window>();
 
@@ -25,7 +20,6 @@ export class GuestAccessLimiter {
     return { allowed: true };
   }
 
-  /** Whether the key has a window still open: it has been seen within its current window. */
   isTracking(key: string, now: number = Date.now()): boolean {
     const current = this.windows.get(key);
     return Boolean(current && current.resetAt > now);

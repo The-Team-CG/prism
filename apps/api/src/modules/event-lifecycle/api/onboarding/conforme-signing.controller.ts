@@ -5,7 +5,6 @@ import { Endpoint, RouteBody, RouteParam } from '@prism/kernel/shared';
 import { conformeRoutes as routes, type PrepareConformeInput, type PrismVerifiedEventActor, type SignConformeExecutionInput } from '@prism/types';
 import { ConformeSigningService } from '../../application/onboarding/conforme-signing.service';
 
-/** The conforme: PMCM prepares and signs it, the client signs it. Routes come from `conformeRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class ConformeSigningController {

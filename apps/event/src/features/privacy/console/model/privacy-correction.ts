@@ -2,7 +2,6 @@ import { privacyCorrectionPatchSchema, type PrivacyCorrectionPatch } from "@pris
 
 export type PrivacyCorrectionDraft = { name: string; email: string };
 
-/** Turns the operator's raw form values into the shared, strict correction patch. Blank fields are left out. */
 export function parsePrivacyCorrectionDraft(
   draft: PrivacyCorrectionDraft,
 ): { ok: true; patch: PrivacyCorrectionPatch } | { ok: false; message: string } {

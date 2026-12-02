@@ -21,7 +21,6 @@ import {
 } from "../model/compliance-rule-rules";
 import { ComplianceRuleSheet } from "./compliance-rule-sheet";
 
-/** Settings → Compliance rules: rules here apply to every event's compliance checks. */
 export function ComplianceRulesSettings({
   rules,
   catalog,
@@ -30,16 +29,13 @@ export function ComplianceRulesSettings({
   onUpdateRule,
 }: {
   rules: PrismComplianceRule[];
-  /** Every rule the checks run, built-in ones included, once loaded. */
   catalog?: PrismComplianceRule[];
   busy: boolean;
   onCreateRule: (input: ReturnType<typeof toCreateComplianceRuleInput>) => Promise<void>;
-  /** Saves changes to a workspace rule, including turning it off (`active: false`) or back on. */
   onUpdateRule: (ruleId: string, input: Partial<ReturnType<typeof toCreateComplianceRuleInput>> & { active?: boolean }) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<ComplianceRuleDraft>(EMPTY_COMPLIANCE_RULE_DRAFT);
   const [adding, setAdding] = useState(false);
-  /** The rule being edited; null while adding a new one. */
   const [editing, setEditing] = useState<PrismComplianceRule | null>(null);
   const active = activeWorkspaceRules(rules);
   const inactive = inactiveWorkspaceRules(rules);

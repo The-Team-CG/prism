@@ -35,9 +35,7 @@ describe("event-progress-rules", () => {
   it("uses the shared stage: briefing & proposal, then the conforme, then pre-planning", () => {
     expect(deriveLifecycleIndex({ ...event, status: "briefing" })).toBe(1);
     expect(deriveLifecycleIndex({ ...event, status: "briefing", proposalClientStatus: "approved" })).toBe(3);
-    // The fixture's operational status is "planning" (briefing submitted); that alone is not pre-planning.
     expect(deriveLifecycleIndex(event)).toBe(1);
-    // An approved proposal on a limited portal waits for the conforme.
     expect(deriveLifecycleIndex({ ...event, clientPortalStatus: "limited", proposalClientStatus: "approved" })).toBe(2);
     expect(deriveLifecycleIndex({ ...event, clientPortalStatus: "locked" })).toBe(0);
   });
@@ -71,7 +69,6 @@ describe("event-progress-rules", () => {
     ]);
     expect(milestones.find((m) => m.kind === "suppliers")?.detail).toBe("PMCM books them during planning");
 
-    // Booked suppliers come from the client timeline count; the other event's bookings do not count.
     const booked = deriveMilestones(event, workspace({
       clientEventTimelines: [{ ...other, confirmedSupplierCount: 5 }, { ...timeline, confirmedSupplierCount: 2 }],
     } as Partial<PrismClientWorkspace>), "2026-07-20").find((m) => m.kind === "suppliers");

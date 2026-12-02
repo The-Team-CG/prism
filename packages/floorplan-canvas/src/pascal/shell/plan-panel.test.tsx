@@ -17,7 +17,6 @@ vi.mock("./use-live-scene", () => ({ useLiveScene: () => live.scene }));
 
 const { PlanPanel } = await import("./plan-panel");
 
-/** A 20 × 15 m ballroom with two round tables 1.4 m apart, one short of the 1.5 m a seated pair needs. */
 function ballroom(): FloorplanSceneDocument {
   const { scene, levelId } = roomScene({ name: "Ballroom", widthM: 20, heightM: 15 }, "1.1.6");
   const table = (id: string, x: number) => ({ id, type: "prism-table", parentId: levelId, visible: true, label: id, rotation: 0, shape: "round", position: [x, 0, 6], width: 1.8, depth: 1.8, seats: 8, guestIds: [] });

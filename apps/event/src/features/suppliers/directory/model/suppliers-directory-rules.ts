@@ -4,14 +4,12 @@ import {
   type PrismSupplierCategory,
 } from "@prism/types";
 
-/** Pure supplier directory rules. */
 
 function parseOrDefault<T>(schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } }, value: unknown, fallback: T): T {
   const parsed = schema.safeParse(value);
   return parsed.success ? parsed.data : fallback;
 }
 
-/** The directory's filters from its URL; a malformed value falls back to that filter's default. */
 export function normalizeSupplierDirectoryQuery(search: URLSearchParams): PmcmSupplierDirectoryQuery {
   const queryFields = ["q", "categoryId", "tier", "rating", "sort", "direction", "page", "pageSize"];
   const input = Object.fromEntries(queryFields.flatMap((field) => {
@@ -103,17 +101,12 @@ export function isQuoteClosed(status: string) {
   return CLOSED_QUOTE_STATUSES.has(status);
 }
 
-/** A bid card's edge: green once selected, red when outside the budget range, otherwise the plain border. */
 export function quoteRowAccentClass(quote: { status: string; outsideAcceptableRange?: boolean }) {
   if (quote.status === "selected" || quote.status === "locked") return "border-success ring-1 ring-success";
   if (quote.outsideAcceptableRange) return "border-danger";
   return "border-border";
 }
 
-/**
- * Whether PMCM can ask a supplier for a revised quote, and the ask that is open. PMCM asks as often as it needs, one
- * ask at a time: a sent quote that is not decided yet, on a request without an open ask.
- */
 export function quoteRevisionState(
   quote: { status: string },
   request?: { status: string; revisionNote?: string | null; revisionDueAt?: string | null },
@@ -125,7 +118,6 @@ export function quoteRevisionState(
   return { canAsk: !decided && !asked && ["submitted", "revised"].includes(request?.status ?? ""), asked };
 }
 
-/** Three days from today, the default due date for a revised quote. */
 export function defaultRevisionDueDate(now = new Date()) {
   return new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -167,7 +159,6 @@ export function supplierContactFallback(supplier: { email?: string | null; phone
   return supplier.email || supplier.phone || "No contact on file";
 }
 
-/** Requests a supplier has not answered yet: still open, with no quote on them. PMCM can log a reply for these. */
 export function requestsAwaitingQuote<R extends { id: string; status: string }>(requests: readonly R[], quotes: readonly { requestId?: string }[]): R[] {
   const answered = new Set(quotes.map((quote) => quote.requestId).filter(Boolean));
   return requests.filter((request) => request.status === "open" && !answered.has(request.id));
@@ -175,7 +166,6 @@ export function requestsAwaitingQuote<R extends { id: string; status: string }>(
 
 export type LoggedQuoteDraft = { amount: string; inclusions: string; paymentTerms: string; notes: string };
 
-/** A quote PMCM received by phone or email, tied to the request it answers. Amount is typed whole pesos. */
 export function loggedQuoteInput(request: { id: string; supplierId?: string; categoryId?: string; supplierName: string; category: string }, draft: LoggedQuoteDraft) {
   const amount = Number(draft.amount.replace(/[₱,\s]/g, ""));
   return {

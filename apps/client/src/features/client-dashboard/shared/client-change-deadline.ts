@@ -1,17 +1,12 @@
 import { daysUntil, manilaCalendarKey } from "@prism/ui/format-date";
 import type { PrismEvent } from "@prism/types";
 
-/** Inside this many days the change cutoff is shown as a warning rather than a plain note. */
 export const CHANGE_DEADLINE_WARNING_DAYS = 14;
 
 export type ClientChangeDeadline =
   | { kind: "open"; deadlineAt: string; daysLeft: number; soon: boolean }
   | { kind: "closed" };
 
-/**
- * Where the client stands on changing the event: before PMCM's cutoff they can request changes freely; once the
- * event is frozen, or the cutoff has passed, a change needs a PMCM exception. No cutoff and not frozen: nothing to say.
- */
 export function clientChangeDeadline(
   event: Pick<PrismEvent, "freezeStatus" | "freezeDeadlineAt" | "archived">,
   todayKey: string,

@@ -132,33 +132,28 @@ const EVENT_PREFETCH_ROUTES = [
   "messages",
 ] as const satisfies ClientDashboardRoute[];
 
-/** Screens that need the full width: a canvas, a calendar grid and the two-pane chat. Every other page keeps to a reading width. */
 function disableEventNav(requiresEvent: boolean | undefined, hasEvent: boolean) {
   return Boolean(requiresEvent) && !hasEvent;
 }
 
-/** Overdue payments for the Billing badges: across events, and for the open event. */
 function billingBadgeCounts(payments: Parameters<typeof overduePaymentCount>[0] | undefined, eventId: string | undefined) {
   if (!payments) return {};
   const today = manilaDateKey();
   return { overduePayments: overduePaymentCount(payments, today), eventOverduePayments: eventId ? overduePaymentCount(payments, today, eventId) : undefined };
 }
 
-/** What the client owes, for the Home and Planning badges: across events, and for the open event. */
 function needsYouCounts(actionCenter: { items: Array<{ stage: string; eventId: string; kind: string }> } | null, eventId: string | undefined) {
   const own = (actionCenter?.items ?? []).filter((item) => item.stage === "needs_client");
   const ownEvent = eventId ? own.filter((item) => item.eventId === eventId) : undefined;
   return {
     needsYou: own.length,
     eventNeedsYou: ownEvent?.length,
-    // A conforme or addendum waiting for the client's signature, for the Conforme (or Proposal & conforme) badge.
     eventSignaturesWaiting: ownEvent?.filter((item) => item.kind === "conforme" || item.kind === "addendum").length,
   };
 }
 
 function eventNavItemBadge<T extends { id: string; label: string }>(item: T, unreadMessages?: number, overduePayments?: number, needsYou?: number, signaturesWaiting?: number): T {
   if (item.id === "event-overview") return { ...item, ...countNavBadge(needsYou, "thing needs you", "things need you") };
-  // Before the conforme it has its own entry; after, Proposal & conforme holds it and its addenda.
   if (item.id === "event-conforme" || (item.id === "event-proposal" && item.label === AGREED_LABEL)) return { ...item, ...countNavBadge(signaturesWaiting, "signature waits for you", "signatures wait for you") };
   if (item.id === "event-messages") return { ...item, ...unreadNavBadge(unreadMessages) };
   if (item.id === "event-billing") return { ...item, ...countNavBadge(overduePayments, "overdue payment") };
@@ -206,7 +201,6 @@ function clientWorkspaceShellNavigation({ route, portalView, isEventScopedView, 
   };
 }
 
-/** Inside an event the shell names it twice: the sidebar switch on wider screens, the top-bar switch on a phone. */
 function clientEventChrome({ inEventWorkspace, selectedEvent, events, onSwitch, onAllEvents, onHome }: {
   inEventWorkspace: boolean;
   selectedEvent?: PrismEvent;
@@ -241,10 +235,8 @@ export function ClientDashboardWorkspaceView({
     eventId,
     portalView,
   });
-  // The account's Messages item counts every conversation; the event workspace's Messages item counts that event's.
   const unreadMessages = useClientUnreadMessages();
   const unreadNotices = useClientUnreadNotices();
-  // Keyed on the route's event first, so the count starts before the workspace says which event is selected.
   const eventUnreadMessages = useClientUnreadMessages({ eventId: eventId ?? selectedEventId ?? undefined });
   const [screen, setScreen] = useState<Screen>({ name: "dashboard" });
   const [form, setForm] = useState<PreferenceForm>(initialPreference);
@@ -268,8 +260,6 @@ export function ClientDashboardWorkspaceView({
   const preferenceDrafts = useMemo(() => selectPreferenceDrafts(eventDrafts), [eventDrafts]);
   const preferenceDraft = preferenceDrafts[0];
   const { audit, billing, briefing, disputes, documents, notifications, payments } = selectEventWorkspaceResources(state, selectedEvent);
-  // This is a persisted read model. A failed load must not fall back to
-  // browser-clock-derived urgency from workspace data.
   const resolvedActionCenter = actionCenter;
   const clientActions = selectClientDashboardActions(resolvedActionCenter, selectedEvent?.id);
   const nextAction = selectNextAction(clientActions);
@@ -336,7 +326,6 @@ export function ClientDashboardWorkspaceView({
     });
   }, [router, selectedEvent]);
 
-  /** A new preference starts from the official layout, when PMCM has one; a preference already saved opens as saved. */
   async function officialSceneForNewPreference(plan: PreferencePlan, eventId: string): Promise<FloorplanSceneDocument | null> {
     if (hasPreferenceLayout(plan.scene) || !officialDraft) return null;
     const layout = await loadOfficialFloorPlan(eventId, officialDraft.id, officialDraft.status === "approved" ? "approved" : "submitted");
@@ -346,7 +335,6 @@ export function ClientDashboardWorkspaceView({
   async function openFloorplanEditor(draft: PrismFloorPlanDraft, readOnly = false) {
     if (!selectedEvent) return;
     try {
-      // The official plan is PMCM's: a client only ever sees it read-only.
       const locked = readOnly || draft.status === "approved" || draftIsOfficial(draft);
       if (locked && draftIsOfficial(draft)) {
         const layout = await loadOfficialFloorPlan(

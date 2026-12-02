@@ -10,17 +10,12 @@ import { placeNode } from "./place-node";
 
 export type Position = [number, number, number];
 
-/**
- * The cursor on the level, snapped to the editor's grid step. A placed piece always snaps: Pascal's own snapping mode
- * belongs to the kinds that declare a snap profile, and PRISM's pieces declare none, so asking it would never snap.
- */
 export function snappedPosition(event: GridEvent): Position {
   const [x, , z] = event.localPosition;
   const [sx, sz] = snapPointToGrid([x, z], useEditor.getState().gridSnapStep);
   return [sx, 0, sz];
 }
 
-/** The armed Library piece's values: the kind's defaults, then the tile's. */
 export function useArmedPieceValues(kind: PrismEventPieceType) {
   const tileValues = useEditor((state) => state.toolDefaults[kind]);
   return useMemo(() => ({ ...eventPieceDefaults(kind), ...tileValues }), [kind, tileValues]);
@@ -59,11 +54,6 @@ function Placement({ kind, levelId }: { kind: PrismEventPieceType; levelId: stri
   return null;
 }
 
-/**
- * Places the armed Library piece: each click on the plan or in 3D places one, and a ghost follows the snapped cursor
- * on the plan. It lives in the host, not Pascal's 3D tool slot, because Pascal mounts tools inside the 3D canvas,
- * which a plan opened in 2D never mounts. The tool stays armed for the next piece; Esc or Select ends it.
- */
 export function PiecePlacement() {
   const armed = useEditor((state) => (state.mode === "build" ? state.tool : null));
   const levelId = useViewer((state) => state.selection.levelId);

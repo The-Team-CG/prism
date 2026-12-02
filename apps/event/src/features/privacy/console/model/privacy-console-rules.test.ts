@@ -3,7 +3,6 @@ import { PRISM_PRIVACY_REQUEST_UNASSIGNED, listPrivacyRequestsQuerySchema } from
 import { toQueryString } from "@prism/api-client";
 import { initialPrivacyConsoleFilters, isClosedPrivacyRequest, privacyQueueQuery } from "./privacy-console-rules";
 
-/** The query string the client sends for a queue query. */
 const privacyQueueSearch = (query: Parameters<typeof toQueryString>[0]) => `?${toQueryString(query)}`;
 
 

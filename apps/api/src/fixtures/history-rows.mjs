@@ -1,12 +1,5 @@
 import { createHash } from 'node:crypto';
 
-/**
- * The `history` seed profile: five years of synthetic events around the scenario date, deterministic for a given
- * date. Four years back and one year ahead, four events a month, each carrying the records its stage would have:
- * archived and closing events with billing, payments, staffing, check-ins, feedback and closeout; a live event today;
- * planning and briefing events with suppliers and proposals; and an inquiry pipeline with declined, pending and new
- * inquiries. Every row is synthetic and marked "History seed"; conforme rows are fixtures, not legal signatures.
- */
 
 export const HISTORY_WINDOW = { monthsBack: 48, monthsAhead: 12, eventsPerMonth: 4 };
 const DAYS_PER_MONTH = 30.44;
@@ -53,7 +46,6 @@ const NEW_SUPPLIERS = [
   { id: 'sup_hist_luma', category_id: 'supcat_hist_lights', name: 'Luma Lights and Sound', email: 'bookings@luma.test', tier: 'tier_1' },
   { id: 'sup_hist_frame', category_id: 'supcat_hist_photo', name: 'Frame and Co. Studios', email: 'studio@frameco.test', tier: 'tier_1' },
 ];
-/** Category key to the suppliers that serve it; registration and florals reuse the accounts profile's suppliers. */
 const SUPPLIERS_BY_CATEGORY = {
   registration: [{ id: 'sup_xperto', category_id: 'supcat_digital_registration', name: 'XPERTO Registration', category: 'Registration & Kiosks' }],
   florals: [{ id: 'sup_bloom', category_id: 'supcat_production', name: 'Bloom Florals', category: 'Production' }],
@@ -65,7 +57,6 @@ const SUPPLIERS_BY_CATEGORY = {
   photo: [{ id: 'sup_hist_frame', category_id: 'supcat_hist_photo', name: 'Frame and Co. Studios', category: 'Photo and Video' }],
 };
 
-/** Deterministic pseudo-random numbers (mulberry32), so the same scenario date seeds the same history. */
 function random(seed) {
   let state = seed >>> 0;
   return () => {
@@ -81,9 +72,7 @@ const pick = (next, list) => list[Math.floor(next() * list.length)];
 const between = (next, low, high) => Math.round(low + next() * (high - low));
 const roundTo = (value, step) => Math.round(value / step) * step;
 const sql = (text) => ({ sql: text });
-/** A timestamp relative to the scenario anchor (midnight Asia/Manila on the scenario date). */
 const at = (days, hours = 0) => sql(`($1::timestamptz + interval '${days} days ${hours} hours')`);
-/** A calendar date: the app stores date-only values (event dates, due dates) at UTC midnight, eight hours after Manila midnight. */
 const day = (days) => at(days, 8);
 
 function literal(value) {
@@ -93,13 +82,11 @@ function literal(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-/** Null values are left out: a bare NULL in the seed's SELECT is typed text, so the column default applies instead. */
 function row(table, data, identity, key = 'id') {
   const present = Object.entries(data).filter(([, value]) => value !== null);
   return { table, key, identity, columns: present.map(([column]) => column), select: present.map(([, value]) => literal(value)).join(', ') };
 }
 
-/** Where an event sits relative to the scenario date decides which records it has. */
 export function historyStage(days) {
   if (days < -45) return 'archived';
   if (days < 0) return 'closure';
@@ -109,7 +96,6 @@ export function historyStage(days) {
   return 'inquiry';
 }
 
-/** The events of the five-year window: date offset, client, kind and amounts. */
 export function historyEvents() {
   const events = [];
   for (let month = -HISTORY_WINDOW.monthsBack; month < HISTORY_WINDOW.monthsAhead; month += 1) {
@@ -120,7 +106,6 @@ export function historyEvents() {
       events.push(describeEvent(seq, days === 0 ? 1 : days, next));
     }
   }
-  // Two events happen today, so live operations always has a live event: one is the client fixture account's.
   events.push(describeEvent(events.length + 1, 0, random(424242), 0));
   events.push(describeEvent(events.length + 1, 0, random(434343), 3));
   return events;
@@ -128,7 +113,6 @@ export function historyEvents() {
 
 function describeEvent(seq, days, next, clientIndex) {
   const kind = pick(next, EVENT_KINDS);
-  // Every fifth event belongs to the client fixture account, so the client portal has a history too.
   const client = clientIndex !== undefined ? CLIENTS[clientIndex] : seq % 5 === 0 ? CLIENTS[0] : CLIENTS[1 + (seq % (CLIENTS.length - 1))];
   const budget = roundTo(between(next, 450_000, 3_200_000), 10_000);
   const declined = days < 0 && seq % 11 === 0;
@@ -204,7 +188,6 @@ function briefingRow(event) {
   }, ['event_id']);
 }
 
-/** Selected suppliers: one quote request and selected quote per category, priced from the budget. */
 function supplierLines(event) {
   return event.kind.categories.map((category, index) => {
     const supplier = SUPPLIERS_BY_CATEGORY[category][event.seq % SUPPLIERS_BY_CATEGORY[category].length];
@@ -251,7 +234,6 @@ function proposalRows(event) {
   };
 }
 
-/** Deposit and balance: past events are paid (the last month's balance is partly paid), upcoming events have paid deposits. */
 function paymentState(event, which) {
   if (event.stage === 'archived') return { status: 'paid', share: 1 };
   if (event.stage === 'closure') return which === 'deposit' ? { status: 'paid', share: 1 } : event.seq % 2 ? { status: 'partially_paid', share: 0.5 } : { status: 'pending', share: 0 };
@@ -310,7 +292,6 @@ const COORDINATORS = [
 
 function staffingRows(event) {
   const past = event.stage === 'archived' || event.stage === 'closure';
-  // Today's two events take different general coordinators; history alternates between them.
   const lead = event.days === 0 ? COORDINATORS[event.client.userId ? 0 : 1] : COORDINATORS[event.seq % 2];
   return [lead, COORDINATORS[2]].map((coordinator) => row('operations.coordinator_assignments', {
     id: `coord_asg_hist_${event.id}_${coordinator.id}`, event_id: `evt_hist_${event.id}`, coordinator_id: coordinator.id, coordinator_name: coordinator.name,
@@ -346,7 +327,6 @@ function closeoutRow(event) {
   }, ['event_id']);
 }
 
-/** The records an event has at its stage. */
 function rowsForEvent(event) {
   const inquiry = inquiryRow(event);
   if (event.stage === 'declined' || event.stage === 'inquiry') return [inquiry];
@@ -356,7 +336,6 @@ function rowsForEvent(event) {
   rows.push(...proposal.rows, ...billingRows(event, proposal.total), ...staffingRows(event));
   if (event.stage === 'planning') return rows;
   rows.push(...guestRows(event));
-  // About seven in ten past clients answered the closeout survey.
   if (event.stage !== 'live' && event.seq % 10 < 7) rows.push(closeoutRow(event));
   return rows;
 }

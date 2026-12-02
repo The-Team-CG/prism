@@ -28,7 +28,6 @@ function ReviewRow({ entry, vm }: { entry: PmcmReviewEntry; vm: PmcmFileLibraryV
   );
 }
 
-/** Files waiting for PMCM's decision, oldest first, with preview, approve, reject and approve-several. */
 export function PmcmReviewQueue({ vm }: { vm: PmcmFileLibraryViewModel }) {
   if (!vm.queue.length) return null;
   const allSelected = vm.selected.size === vm.queue.length;

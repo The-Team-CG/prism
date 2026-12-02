@@ -45,7 +45,6 @@ export class EventGamesEventAccessAdapter implements GameEventAccessPort {
     if (!event) throw new NotFoundException('Event not found');
     if (actor.role === OpsUserRole.PmcmAdmin || actor.role === OpsUserRole.System) return;
 
-    // Games are a live-operations surface: a declined assignment never carries host access.
     const scoped = scopeActorToEvent(actor, {
       ...event,
       coordinatorAssignments: event.coordinatorAssignments.filter((assignment) =>

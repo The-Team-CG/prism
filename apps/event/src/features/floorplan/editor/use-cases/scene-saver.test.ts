@@ -4,7 +4,6 @@ import { createSceneSaver } from "./scene-saver";
 
 const scene: FloorplanSceneDocument = { format: "pascal-v1", pascalVersion: "1.1.6", nodes: {}, rootNodeIds: [] };
 
-/** A plan store that refuses a save made against any version but its latest, as the API does with 409. */
 function planStore(initialUpdatedAt: string) {
   let current = initialUpdatedAt;
   let saves = 0;

@@ -4,7 +4,6 @@ export interface MilestoneFactsShape {
   amount: number;
   amountPaid: number;
   remainingBalance: number;
-  /** Calendar date, YYYY-MM-DD. */
   dueDate: string;
 }
 

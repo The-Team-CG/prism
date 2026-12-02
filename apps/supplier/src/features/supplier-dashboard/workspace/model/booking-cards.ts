@@ -5,10 +5,8 @@ import { supplierBookingJourney } from "./booking-journey";
 import type { PrismSupplierQuoteRequest } from "./supplier-workspace-types";
 
 const YOUR_TURN = "Your next step";
-/** A booking is urgent when it is the supplier's turn and the event is this close, or arrival is already late. */
 const URGENT_WITHIN_DAYS = 7;
 
-/** A step that needs no form, so the card can do it in one tap instead of opening the booking. */
 export type BookingQuickAction = { kind: "confirm-assignment" } | { kind: "acknowledge-schedule"; revision: number };
 
 export type BookingCardFacts = {
@@ -20,15 +18,11 @@ export type BookingCardFacts = {
   next: { title: string; owner: string };
   yourTurn: boolean;
   urgent: boolean;
-  /** The event day has passed: the booking moves to Done. */
   done: boolean;
   steps: { done: number; total: number };
-  /** When and where to arrive, and when to leave, once PMCM has set a schedule. */
   arrival: { at: string; leaveAt: string; location: string } | null;
   quickAction: BookingQuickAction | null;
-  /** What PMCM agreed to pay on this booking and has released so far; null before a payment schedule exists. */
   money: { billed: number; released: number } | null;
-  /** The next payout still to come, soonest first. */
   nextPayout: { amount: number; dueDate: string | null } | null;
 };
 
@@ -46,7 +40,6 @@ function nextPayout(payables: PrismSupplierPayableMilestone[]): BookingCardFacts
   return open[0] ? { amount: open[0].remainingBalance, dueDate: open[0].dueDate } : null;
 }
 
-/** The same order the next step follows: a late arrival or a contract to fix comes before a one-tap step. */
 function quickAction(readiness: PrismSupplierReadinessItem | undefined): BookingQuickAction | null {
   if (!readiness || readiness.quoteStatus !== "selected" || readiness.ingressLate) return null;
   if (readiness.assignmentStatus === SUPPLIER_AWAITING_CONFORME) return null;
@@ -60,7 +53,6 @@ function daysAway(readiness: PrismSupplierReadinessItem | undefined, todayKey: s
   return readiness?.eventDate ? daysUntil(manilaCalendarKey(readiness.eventDate), todayKey) : null;
 }
 
-/** Everything one booking card shows, from the booking, its readiness item and its payouts. */
 export function bookingCardFacts(
   request: PrismSupplierQuoteRequest,
   readiness: PrismSupplierReadinessItem | undefined,
@@ -69,7 +61,6 @@ export function bookingCardFacts(
 ): BookingCardFacts {
   const next = readiness ? supplierNextStep(readiness, true) : { title: "Review booking preparation", owner: YOUR_TURN };
   const own = payables.filter((payable) => payable.requestId === request.id);
-  // The same seven steps the booking's page draws as its track.
   const steps = supplierBookingJourney({ request, quotedAt: null, eventDate: readiness?.eventDate ?? null, payables: own, todayKey });
   const yourTurn = next.owner === YOUR_TURN;
   const days = daysAway(readiness, todayKey);
@@ -93,7 +84,6 @@ export function bookingCardFacts(
 
 const dateOf = (card: BookingCardFacts) => card.eventDate ?? "9999";
 
-/** Where a booking is, as the supplier's stage strip groups it. */
 export type BookingStage = "client" | "confirm" | "ready" | "event-day" | "paid" | "done";
 
 export const BOOKING_STAGES: ReadonlyArray<{ id: BookingStage; label: string }> = [
@@ -105,10 +95,6 @@ export const BOOKING_STAGES: ReadonlyArray<{ id: BookingStage; label: string }> 
   { id: "done", label: "Done" },
 ];
 
-/**
- * A booking's stage: waiting on the client's conforme, then the supplier's confirmation, then getting ready, the event
- * day itself, then waiting on payouts until everything is paid.
- */
 export function bookingStage(card: BookingCardFacts, todayKey = manilaDateKey()): BookingStage {
   if (card.request.assignmentStatus === SUPPLIER_AWAITING_CONFORME) return "client";
   if (card.request.assignmentStatus !== "confirmed") return "confirm";
@@ -120,10 +106,6 @@ export function bookingStage(card: BookingCardFacts, todayKey = manilaDateKey())
 
 export type BookingGroup = { id: string; title: string; cards: BookingCardFacts[]; folded?: boolean };
 
-/**
- * The Bookings list: what needs the supplier first (urgent, then soonest), then the rest of this week, then later
- * bookings by date, then bookings whose event has passed, most recent first and folded.
- */
 export function groupBookings(cards: BookingCardFacts[], todayKey = manilaDateKey()): BookingGroup[] {
   const days = (card: BookingCardFacts) => (card.eventDate ? daysUntil(manilaCalendarKey(card.eventDate), todayKey) ?? Infinity : Infinity);
   const live = cards.filter((card) => days(card) >= 0);

@@ -92,7 +92,6 @@ export class TrustRoutePolicy {
     throw new ForbiddenException(deniedMessage);
   }
 
-  /** Clients and suppliers file and track their own privacy requests; every other role, PMCM included, is refused and audited. */
   async requireSelfServiceRequester(actor: TrustActor, resource: string) {
     if (actor.role === OpsUserRole.Client || actor.role === OpsUserRole.Supplier) return;
     await this.auditService.audit(undefined, actor.name, `403 forbidden access: ${resource}`, {

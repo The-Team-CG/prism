@@ -89,7 +89,6 @@ describe('EventClosureService wrap-up', () => {
       sections: { issues: completed, feedback: completed },
       clientAcknowledged: true,
     }, actor);
-    // No logistics completion record exists in this harness, so the checklist cannot complete.
     expect(updated.status).toBe('pending');
     expect(records[0].sections.issues.status).toBe('complete');
     expect(records[0].sections.logistics).toMatchObject({ status: 'pending' });
@@ -107,7 +106,6 @@ describe('EventClosureService wrap-up', () => {
     expect(records[0].twelveHourReminderAt).toEqual(new Date('2026-09-07T12:00:00.000Z'));
     expect(records[0].twentyFourHourReminderAt).toEqual(new Date('2026-09-08T00:00:00.000Z'));
     expect(notifications.write).toHaveBeenCalledTimes(2);
-    // The event team owns the wrap-up, so PMCM is reminded in the app; the client is never sent internal reminders.
     expect(notifications.write).toHaveBeenCalledWith(expect.objectContaining({ recipient: 'PMCM Admin', channel: 'in_app', message: 'The wrap-up for Event is still open 12 hours after the event.' }), expect.anything());
     expect(prisma.opsEvent.update).toBeUndefined();
   });

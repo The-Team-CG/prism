@@ -2,7 +2,6 @@ import { Star } from "lucide-react";
 import { supplierStandingLabel } from "@prism/types";
 import styles from "./supplier-workspace.module.css";
 
-/** What the BNI badge means, for the tooltip and screen readers. */
 export const BNI_TITLE = "BNI: Business Network International member";
 
 export function SupplierAvatar({ name, identity = false }: { name: string; identity?: boolean }) {

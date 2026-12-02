@@ -351,8 +351,6 @@ export class CoordinatorsService {
     actor: { id?: string | null; coordinatorId?: string | null; email?: string | null },
   ) {
     const coordinator = await this.resolveCoordinatorForActor(actor);
-    // Only an assignment the coordinator still works counts: a declined one grants nothing. When PMCM has given them
-    // another role since, the newest one is the role they work now.
     const assignments = (await this.listAssignmentsForEvent(eventId)).filter((item) => isActiveCoordinatorAssignmentStatus(item.status));
     return [...assignments].reverse().find((item) => sameText(item.coordinatorId, coordinator.id)) ?? null;
   }

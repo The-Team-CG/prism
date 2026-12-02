@@ -26,11 +26,6 @@ function deliverables(inclusions: unknown): string[] {
     .filter(Boolean);
 }
 
-/**
- * The formal notice a supplier receives when PMCM selects their quote: the event, the deliverables they quoted, the
- * ingress window (or that PMCM has not set one yet) and the agreed payment terms. It repeats only what the supplier
- * already submitted or PMCM scheduled for them, never other bids or client details.
- */
 export function buildSupplierAssignmentNotice(input: SupplierAssignmentNoticeInput): string {
   const items = deliverables(input.inclusions);
   const lines = [

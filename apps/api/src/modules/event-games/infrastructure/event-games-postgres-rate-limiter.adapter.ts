@@ -89,8 +89,6 @@ export class EventGamesPostgresRateLimiter implements GameRateLimiterPort {
   private bucketsFor(input: GameRateLimitRequest): RateLimitBucket[] {
     if (input.action === 'pin_attempt' || input.action === 'join') {
       return [
-        // This is a coarse pre-lookup guard. Successful attendees often share a venue IP and PIN,
-        // so the tighter source and PIN-digest limits apply only after a failed lookup below.
         this.sourceBucket(input.action, 'pin-join-source', input.sourceFingerprint, this.limit('EVENT_GAME_PIN_ATTEMPTS_PER_SOURCE_PER_MINUTE', 1_000), input.eventId),
         this.globalBucket(input.action, 'pin-join-global', input.globalBudgetKey, this.limit('EVENT_GAME_PIN_ATTEMPTS_GLOBAL_PER_MINUTE', 10_000)),
       ];
@@ -113,7 +111,6 @@ export class EventGamesPostgresRateLimiter implements GameRateLimiterPort {
     }
     if (input.action === 'lobby_start') {
       return [
-        // Per-source cap below the global budget, so one client cannot drain it. Shared venue Wi-Fi or carrier NAT puts many guests behind one address, so this stays well above a single guest's pace.
         this.sourceBucket(input.action, 'lobby-start-source', input.sourceFingerprint, this.limit('EVENT_GAME_LOBBY_STARTS_PER_SOURCE_PER_MINUTE', 600), this.optionalEventId(input)),
         this.globalBucket(input.action, 'lobby-start-global', input.globalBudgetKey, this.limit('EVENT_GAME_LOBBY_STARTS_GLOBAL_PER_MINUTE', 5_000)),
       ];

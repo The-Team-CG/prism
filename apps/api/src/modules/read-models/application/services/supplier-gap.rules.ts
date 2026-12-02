@@ -5,15 +5,12 @@ export type SupplierGapSupplier = {
   categoryId: string;
   tier: string;
   capacityRating?: string | null;
-  /** Availability row for the event date, if PMCM or the supplier recorded one. */
   availability: { blocked: boolean; capacity: number } | null;
-  /** Selected bookings this supplier already holds on the event date, across events. */
   bookingsOnDate: number;
 };
 
 export type SupplierGapCategory = { id: string; name: string; coveredByThisEvent: boolean };
 
-/** No availability row means the supplier has not ruled the date out, matching the selection capacity check. */
 export function isSupplierAvailable(supplier: SupplierGapSupplier): boolean {
   if (!supplier.availability) return true;
   if (supplier.availability.blocked || supplier.availability.capacity < 1) return false;

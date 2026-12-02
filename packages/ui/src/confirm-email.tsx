@@ -12,22 +12,16 @@ export type EmailConfirmationState =
 const MISSING_TOKEN = "This link is incomplete. Open the link from the email again, or ask for a new one from your account page.";
 const DEAD_LINK = "This link has expired or was already used. Ask for a new one from your account page.";
 
-/** The API's own sentence when it gives one; a bare transport failure ("…request failed: 400") becomes plain words. */
 export function emailConfirmationProblem(cause: unknown): string {
   const message = cause instanceof Error ? cause.message.trim() : "";
   if (!message || /request failed|^\d{3}$|bad request|not found/i.test(message)) return DEAD_LINK;
   return message;
 }
 
-/**
- * Opens the link from a change-of-email message once, as the page loads. On success every session has ended, so the
- * portal clears the one it keeps (\`onConfirmed\`) and the person signs in with the new address.
- */
 export function useEmailConfirmation(confirm: (token: string) => Promise<PrismEmailChangeConfirmed>, onConfirmed?: () => void) {
   const [state, setState] = useState<EmailConfirmationState>({ status: "checking" });
   const started = useRef(false);
   useEffect(() => {
-    // The token is used once, so a second effect run (React's development double-run) must not send it again.
     if (started.current) return;
     started.current = true;
     const token = new URLSearchParams(window.location.search).get("token");
@@ -46,7 +40,6 @@ export function useEmailConfirmation(confirm: (token: string) => Promise<PrismEm
   return state;
 }
 
-/** What the confirmation page shows under its heading, with the way on to sign in. */
 export function EmailConfirmationResult({ state, signInHref, submitClassName }: { state: EmailConfirmationState; signInHref: string; submitClassName?: string }) {
   if (state.status === "checking") return <p role="status" className="text-sm text-muted-foreground">Confirming your new email…</p>;
   if (state.status === "failed") {
@@ -67,7 +60,6 @@ export function EmailConfirmationResult({ state, signInHref, submitClassName }: 
   );
 }
 
-/** The title the confirmation page heads with, for each state. */
 export function emailConfirmationTitle(state: EmailConfirmationState) {
   if (state.status === "done") return "Email changed";
   if (state.status === "failed") return "This link did not work";

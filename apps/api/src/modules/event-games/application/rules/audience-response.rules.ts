@@ -2,7 +2,6 @@ import type { GameRuleCurrentRound, GameRuleDefinition } from '../../contracts/g
 import type { PrismEventGameTemplateConfiguration, PrismSubmitEventGameActionInput } from '@prism/types';
 import { configurationErrors, templateConfiguration } from './template-configuration';
 
-/** FR-40: Live Poll, Word Cloud and Open Q and A run as timed rounds the room answers. None is scored. */
 type AudienceKind = 'live-poll' | 'word-cloud' | 'open-qa';
 type AudienceRound = Extract<PrismEventGameTemplateConfiguration, { kind: AudienceKind }>['rounds'][number];
 

@@ -26,7 +26,6 @@ const engagements = {
   hasNextPage: false,
 } as never;
 
-/** Chooses an item in a Radix Select the way a keyboard user does: open the trigger, then pick the option. */
 function chooseOption(trigger: HTMLElement, option: string) {
   fireEvent.keyDown(trigger, { key: "Enter" });
   fireEvent.click(screen.getByRole("option", { name: option }));

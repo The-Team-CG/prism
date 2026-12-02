@@ -33,4 +33,3 @@ export function EventDashboardClientsSectionView() {
   return <ClientDirectory clients={clientRecordsForView} balances={balances} lastActive={lastActive} onOpenClient={navigateClient} />;
 }
 
-/** Team routes whose data isn't modelled separately yet say so, instead of silently repeating the roster. */

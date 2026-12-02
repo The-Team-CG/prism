@@ -3,16 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type MenuProps = {
-  /** The button that opens the menu; it receives the open state for `aria-expanded`. */
   trigger(props: { open: boolean; toggle(): void }): ReactNode;
-  /** The menu's content; `close` dismisses it after an item acts. */
   children(close: () => void): ReactNode;
   align?: "left" | "right" | "center";
 };
 
 const ALIGN = { left: "left-0", right: "right-0", center: "left-1/2 -translate-x-1/2" } as const;
 
-/** A small dropdown the top bar's menus share; a click outside or Escape closes it. */
 export function Menu({ trigger, children, align = "right" }: MenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);

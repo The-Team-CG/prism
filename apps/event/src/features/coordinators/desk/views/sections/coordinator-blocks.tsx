@@ -4,10 +4,6 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/app/components/ui/utils";
 
-/**
- * Nothing here yet, as one card: an icon, what is missing and why, and the way forward under the text, so the button
- * lines up with the words rather than the icon.
- */
 export function CoordinatorEmpty({ icon: Icon, title, children, action, className }: {
   icon: LucideIcon;
   title: string;

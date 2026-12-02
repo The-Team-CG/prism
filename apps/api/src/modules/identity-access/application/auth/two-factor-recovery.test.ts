@@ -37,10 +37,8 @@ describe('two-factor recovery (sign-in redesign)', () => {
 
     await expect(consumeBackupCode(db as never, user.id, codes[0]!.toUpperCase().replace('-', ' '))).resolves.toBe(true);
     await expect(consumeBackupCode(db as never, user.id, codes[0]!)).resolves.toBe(false);
-    // Bound to the account: another person cannot use it.
     await expect(consumeBackupCode(db as never, 'usr_other', codes[1]!)).resolves.toBe(false);
 
-    // A new set replaces the old one.
     await issueBackupCodes(db as never, user.id);
     await expect(consumeBackupCode(db as never, user.id, codes[1]!)).resolves.toBe(false);
   });

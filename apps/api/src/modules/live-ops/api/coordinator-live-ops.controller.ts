@@ -11,7 +11,6 @@ export class CoordinatorLiveOpsController {
     private readonly eventAccessPolicyService: EventAccessPolicyService,
   ) {}
 
-  /** The role view for the coordinator's next upcoming (else latest) assigned event; null when nothing is assigned. */
   @Get('focus-role-view')
   @UseGuards(EventSessionGuard)
   focusRoleView(@VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
@@ -26,7 +25,6 @@ export class CoordinatorLiveOpsController {
     return this.readService.getCoordinatorRoleView(eventId, actor);
   }
 
-  /** Published run sheet schedule and event status for an event the coordinator is assigned to. */
   @Get('events/:eventId/schedule')
   @UseGuards(EventSessionGuard)
   eventSchedule(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {

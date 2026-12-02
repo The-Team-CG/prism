@@ -7,16 +7,13 @@ export type EventService = {
   categoryId: string;
   name: string;
   stage: ServiceStage;
-  /** One line under the name: who is booked and for how much, how many quotes are in, or who was asked. */
   detail: string;
-  /** The client asked for this service in the briefing. */
   fromBriefing: boolean;
 };
 
 const peso = (value: number) => new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 }).format(value);
 const normalise = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-/** A briefing service ("Photo and Video") matched to its supplier category by name or slug. */
 function categoryFor(service: string, categories: PrismSupplierCategory[]) {
   const key = normalise(service);
   return categories.find((category) => normalise(category.name) === key || normalise(category.slug ?? "") === key);
@@ -24,11 +21,6 @@ function categoryFor(service: string, categories: PrismSupplierCategory[]) {
 
 const STAGE_ORDER: Record<ServiceStage, number> = { compare: 0, not_requested: 1, waiting: 2, booked: 3 };
 
-/**
- * The services this event needs, one row each, in the order PMCM acts on them: quotes in to compare, services not
- * requested yet, those waiting on suppliers, then what is booked. A service comes from the client's briefing, or from
- * a category PMCM already asked suppliers about.
- */
 export function eventServices({ services, categories, requests, quotes }: {
   services: string[];
   categories: PrismSupplierCategory[];

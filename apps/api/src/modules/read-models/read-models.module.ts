@@ -43,10 +43,6 @@ import { PmcmOverviewQueries } from './application/queries/pmcm-overview.queries
 import { PmcmOverviewService } from './application/services/pmcm-overview.service';
 import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
 
-/**
- * Read-only composition context. It owns no writes and composes the public
- * reader ports exposed by the bounded contexts that own the underlying tables.
- */
 @Module({
   imports: [
     DatabaseModule,

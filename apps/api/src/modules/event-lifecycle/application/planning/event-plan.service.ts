@@ -28,7 +28,6 @@ const dateOnly = (key: string) => new Date(`${key}T00:00:00.000Z`);
 const definedOnly = <T extends Record<string, unknown>>(record: T): Partial<T> =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined)) as Partial<T>;
 
-/** Whether an edit changes what the template would have said, so a later reapply must leave the task alone. */
 function changesTheTask(item: OpsEventPlanItem, input: UpdateEventPlanItemInput): boolean {
   const reworded = (['title', 'ownerRole', 'notes'] as const).some((field) => input[field] !== undefined && input[field] !== item[field]);
   return reworded || (input.dueDate !== undefined && input.dueDate !== dateKeyOf(item.dueDate));
@@ -46,11 +45,6 @@ interface Prepared {
   diff: PlanDiff;
 }
 
-/**
- * An event's plan: the dated, owned tasks that came from planning templates. Applying a template is two steps, a preview
- * that changes nothing and an apply that must present that preview's token. Work that has begun is never rewritten and
- * nothing is deleted, so a template can be applied again whenever it changes.
- */
 @Injectable()
 export class EventPlanService {
   constructor(
@@ -79,10 +73,6 @@ export class EventPlanService {
     });
   }
 
-  /**
-   * What the plan would do to follow the event date: each template the event already follows, at the version it already has,
-   * so only dates move. `asOfDateKey` previews a date that is only being considered; such a preview cannot be applied.
-   */
   async previewSync(eventId: string, asOfDateKey: string | null): Promise<PrismPlanPreview[]> {
     const event = await this.requireEvent(this.prisma, eventId);
     const pinned = await this.pinnedVersions(this.prisma, eventId);
@@ -94,7 +84,6 @@ export class EventPlanService {
     return previews;
   }
 
-  /** Applies the previewed templates together or not at all: any one that changed since its preview refuses the lot. */
   async applySync(eventId: string, input: SyncEventPlanInput, actor: PlanningActor): Promise<PrismPlanApplyResult> {
     return this.prisma.$transaction(async (tx) => {
       const event = await this.lockOpenEvent(tx, eventId);
@@ -126,7 +115,6 @@ export class EventPlanService {
     return updated;
   }
 
-  /** What an edit writes. Changing the words, owner role, date or notes keeps a later reapply from rewriting the task. */
   private editData(item: OpsEventPlanItem, input: UpdateEventPlanItemInput, actor: PlanningActor): Prisma.OpsEventPlanItemUpdateInput {
     const { status, dueDate, ...text } = input;
     return {
@@ -137,7 +125,6 @@ export class EventPlanService {
     };
   }
 
-  /** Locks the event row so two applies of its plan run one after the other, and refuses a plan that can no longer change. */
   private async lockOpenEvent(tx: Tx, eventId: string) {
     // QUERY_AUDIT_RAW_SQL: row lock on one event so two applies of its plan run one after the other; Prisma has no delegate for FOR UPDATE.
     await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.events WHERE id = ${eventId} FOR UPDATE`;
@@ -146,7 +133,6 @@ export class EventPlanService {
     return event;
   }
 
-  /** The preview must still hold: it is refused if the plan moved since, so nothing unseen is written. */
   private async applyPrepared(tx: Tx, eventId: string, templateId: string, prepared: Prepared, previewToken: string, actor: PlanningActor, sync: boolean) {
     if (this.toPreview(eventId, templateId, prepared).previewToken !== previewToken) {
       throw new ConflictException(`The plan changed since you previewed ${prepared.templateName}. Preview it again before applying`);
@@ -164,7 +150,6 @@ export class EventPlanService {
     });
   }
 
-  /** Each template the event follows, at the highest version any of its tasks carries. */
   private async pinnedVersions(db: PrismaService | Tx, eventId: string): Promise<Array<{ templateId: string; version: number }>> {
     // QUERY_AUDIT_ALLOW_UNBOUNDED: one row per template an event follows, a handful at most.
     const groups = await db.opsEventPlanItem.groupBy({ by: ['templateId'], where: { eventId }, _max: { templateVersion: true }, orderBy: { templateId: 'asc' } });
@@ -191,7 +176,6 @@ export class EventPlanService {
   ): Promise<Prepared> {
     const template = await db.opsPlanningTemplate.findUnique({ where: { id: templateId } });
     if (!template) throw new NotFoundException('Planning template not found');
-    // A plan already built from an archived template keeps working; archiving only stops it going to more events.
     if (template.archivedAt && !options.allowArchived) throw new ConflictException('This template is archived and cannot be applied to more events');
     const version = requestedVersion ?? template.currentVersion;
     const stored = await db.opsPlanningTemplateVersion.findUnique({ where: { templateId_version: { templateId, version } } });

@@ -6,14 +6,12 @@ import { pmcmDocumentRepository } from "../data/pmcm-document-repository";
 import { pmcmEventStoredFiles } from "../data/pmcm-file-library-resources";
 import { quoteRequestFileChoices } from "../model/pmcm-file-library";
 
-/** UAT PRO-4: the event files PMCM can send with a quote request, and an upload for a file only suppliers get. */
 export function useQuoteRequestFiles(eventId: string) {
   const invalidate = useInvalidate();
   const objects = useResource(pmcmEventStoredFiles, eventId);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** Resolves to the new file's id, or null when the upload failed (the error is shown). */
   async function upload(file: File): Promise<string | null> {
     setUploading(true);
     setError(null);

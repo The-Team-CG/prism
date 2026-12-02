@@ -7,10 +7,8 @@ import { EventDashboardSkeleton, SkeletonCard, SkeletonLine } from "@/app/(porta
 import { useCoordinatorHomePrefetch } from "../../desk/view-models/use-coordinator-home-prefetch";
 import { useCoordinatorPortalViewModel } from "../view-models/use-coordinator-portal-view-model";
 
-// The desk is the whole portal; loading it on its own keeps the PMCM dashboard out of the coordinator's download.
 const CoordinatorView = dynamic(() => import("../../desk/views/coordinator-view").then((mod) => mod.CoordinatorView));
 
-/** The coordinator portal at /coordinator: a skeleton while the assigned events load, then the desk. */
 export function CoordinatorPortalView() {
   const vm = useCoordinatorPortalViewModel();
   useCoordinatorHomePrefetch();

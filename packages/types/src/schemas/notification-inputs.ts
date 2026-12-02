@@ -6,17 +6,13 @@ export const acknowledgeNotificationReceiptSchema = z.object({ version: z.string
 export type AcknowledgeNotificationReceiptInput = z.infer<typeof acknowledgeNotificationReceiptSchema>;
 export const requestNotificationAcknowledgmentSchema = z.object({ dueAt: z.iso.datetime({ offset: true }), reason: z.string().trim().min(1).max(500) }).strict();
 export type RequestNotificationAcknowledgmentInput = z.infer<typeof requestNotificationAcknowledgmentSchema>;
-/** The event areas a notice can point at. Each portal maps a section to its own route, or to no link when its role has no such page. */
 export const notificationEventSectionSchema = z.enum(['overview', 'briefing', 'proposal', 'floorplans', 'billing', 'files', 'changes', 'live_ops']);
 export type NotificationEventSection = z.infer<typeof notificationEventSectionSchema>;
 export const notificationActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('supplier_schedule'), requestId: z.string().min(1).max(200), revision: z.number().int().positive() }).strict(),
   z.object({ kind: z.literal('event_section'), eventId: z.string().min(1).max(200), section: notificationEventSectionSchema }).strict(),
-  /** One conversation in Messages. */
   z.object({ kind: z.literal('conversation'), eventId: z.string().min(1).max(200), threadId: z.string().min(1).max(200), portal: z.enum(['client', 'supplier', 'event', 'coordinator']).optional() }).strict(),
-  /** One payment receipt on PMCM's receipts desk, such as a payment the client reported. */
   z.object({ kind: z.literal('payment_receipt'), receiptId: z.string().min(1).max(200) }).strict(),
-  /** The reader's own privacy requests, on their portal's Privacy page. */
   z.object({ kind: z.literal('privacy_request'), requestId: z.string().min(1).max(200) }).strict(),
 ]);
 export type NotificationAction = z.infer<typeof notificationActionSchema>;
@@ -25,7 +21,6 @@ export interface PrismNotificationInboxItem {
   id: string;
   notificationId: string;
   eventId: string | null;
-  /** The event's name, so a notice can say which event it is about; null for a notice with no event. */
   eventName?: string | null;
   channel: string;
   message: string;
@@ -35,11 +30,9 @@ export interface PrismNotificationInboxItem {
   acknowledgedAt: string | null;
   acknowledgmentDueAt?: string | null;
   action?: NotificationAction;
-  /** Channel copies of this notice; every version is validated when recording receipt. */
   deliveries?: Array<{ id: string; version: string }>;
 }
 
-/** The most notices one inbox read returns; "load more" asks for a larger page up to this. */
 export const NOTIFICATION_INBOX_MAX_LIMIT = 200;
 export const NOTIFICATION_INBOX_PAGE_SIZE = 30;
 
@@ -48,12 +41,9 @@ export const notificationInboxQuerySchema = z.object({
 });
 export type NotificationInboxQuery = z.infer<typeof notificationInboxQuerySchema>;
 
-/** The signed-in account's notices, newest first, with how many are still unread across the whole inbox. */
 export interface PrismNotificationInbox {
   items: PrismNotificationInboxItem[];
-  /** Unread notices the account can still open, not just those in `items`. */
   unread: number;
-  /** True when older notices exist beyond `items`. */
   hasMore: boolean;
 }
 

@@ -104,7 +104,6 @@ describe("inquiry-intake-rules", () => {
 
   it("saves on basic detail only, leaves blank optional fields out of the request, and trims the rest", () => {
     expect(isInquiryLogFormReady(initialLogForm)).toBe(false);
-    // Channel and referral source are not guessed: they stay unset until the operator picks them.
     expect(initialLogForm).toMatchObject({ channel: "", source: "" });
     expect(inquiryLogMissingFields(initialLogForm)).toEqual(["Client name", "Email", "Event name", "Event date"]);
     const basicOnly = { ...initialLogForm, clientName: "Ada", email: "ada@acme.test", eventName: "Gala", eventDate: "2099-01-15" };
@@ -193,7 +192,6 @@ describe("inquiryNextStep", () => {
     [{ ...base, status: "new" }, "Review inquiry"],
     [{ ...base, status: "pending" }, "Review inquiry"],
     [{ ...base, status: "declined" }, "Declined"],
-    // Briefing and proposal come before the conforme (UAT 4.1).
     [base, "Briefing & proposal in Events"],
     [{ ...base, conformeSentAt: "2026-10-01" }, "Waiting for signed conforme"],
     [{ ...base, conformeSentAt: "2026-10-01", conformeSignedAt: "2026-10-03" }, "Send client invitation"],

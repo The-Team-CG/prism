@@ -31,12 +31,10 @@ import { Card, CardBody } from "./shell-ui";
 
 export type SupplierWorkspaceSectionProps = {
   section: SupplierDashboardSection;
-  /** One booking's own page, inside Bookings. */
   bookingId?: string;
   session: PrismAuthenticatedSession;
   workspace: SupplierWorkspace | null;
   workflowWorkspace: PrismSupplierWorkflowWorkspace | null;
-  /** Payout releases PMCM sent since the supplier last opened Payments. */
   freshPayouts?: ReadonlySet<string>;
   error: string | null;
   quoteByRequest: Map<string, PrismSupplierQuote>;

@@ -20,7 +20,6 @@ export function effectivePostponementSnapshot(
     const reschedule = decision.assignmentImpact.reschedule;
     if (reschedule) snapshotDecision = decision;
 
-    // Later decisions that release the assignments invalidate the old snapshot.
     if (snapshotDecision && decision !== snapshotDecision) {
       const snapshotIds = new Set(snapshotDecision.assignmentImpact.reschedule?.assignmentIds ?? []);
       if (decision.assignmentImpact.releasedAssignmentIds.some((id) => snapshotIds.has(id))) {

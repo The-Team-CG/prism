@@ -1,9 +1,5 @@
 import { PROPOSAL_DRAFT_SECTION_TITLES } from "./schemas/ai-governance.js";
 
-/**
- * UAT 4.7: the proposal as the client reads it. Each package lists what is included by category, with a subtotal per
- * category and the total. Item prices stay with PMCM: the client sees what they get and what each part costs.
- */
 export interface PrismProposalPackageItem {
   description: string;
   quantity: number;
@@ -20,13 +16,11 @@ export interface PrismProposalPackage {
   categories: PrismProposalPackageCategory[];
 }
 
-/** One section of the proposal text: a known heading (Executive Summary, Event Concept…) or none, and its paragraphs. */
 export interface PrismProposalTextSection {
   heading: string | null;
   paragraphs: string[];
 }
 
-/** An estimate line as the proposal reads it; whole pesos. */
 export interface PrismProposalLineSource {
   category: string;
   description: string;
@@ -34,7 +28,6 @@ export interface PrismProposalLineSource {
   totalAmount: number;
 }
 
-/** Groups estimate lines by category in the order PMCM entered them, dropping item prices. */
 export function proposalPackage(lines: readonly PrismProposalLineSource[]): PrismProposalPackage {
   const categories = new Map<string, PrismProposalPackageCategory>();
   for (const line of lines) {
@@ -50,10 +43,6 @@ export function proposalPackage(lines: readonly PrismProposalLineSource[]): Pris
 
 const SECTION_TITLES = new Set<string>(Object.values(PROPOSAL_DRAFT_SECTION_TITLES));
 
-/**
- * Splits the proposal text into sections. A block that starts with one of the proposal's section titles on its own line
- * becomes that section; other blocks are plain paragraphs of the section before them.
- */
 export function proposalTextSections(text: string): PrismProposalTextSection[] {
   const sections: PrismProposalTextSection[] = [];
   for (const block of text.replace(/\r\n/g, "\n").split(/\n\s*\n/).map((value) => value.trim()).filter(Boolean)) {

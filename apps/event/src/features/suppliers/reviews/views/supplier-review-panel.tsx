@@ -12,13 +12,11 @@ export type SupplierReviewPanelProps = {
   onReviewForm: (patch: Partial<SupplierReviewForm>) => void;
   onReviewDimension: (dimensionId: string, value: string) => void;
   onSubmitReview: () => void;
-  /** Defaults to "notes present"; the closure prompt flow passes the full dimension-complete gate. */
   canSubmit?: boolean;
   missingDimensionNames?: string[];
   validationMessage?: string | null;
 };
 
-/** Radix Select cannot hold an empty-string item, so "none" stands for an unrated dimension. */
 const NOT_RATED = "none";
 const RATINGS = ["5", "4", "3", "2", "1"];
 

@@ -17,7 +17,6 @@ function mailto(pass: PrismGuestQrPass, link: string): string {
   return `mailto:${encodeURIComponent(pass.email)}?subject=${encodeURIComponent("Your event pass")}&body=${encodeURIComponent(body)}`;
 }
 
-/** FR-39 Mode 1: PMCM issues QR passes to guests with an email, then prints them or emails each guest their pass link. */
 export function QrPassSheet({ eventId }: { eventId: string }) {
   const [passes, setPasses] = useState<PrismGuestQrPass[]>([]);
   const [busy, setBusy] = useState(false);

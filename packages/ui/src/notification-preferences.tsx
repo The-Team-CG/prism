@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./com
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "./components/ui/item";
 import { Switch } from "./components/ui/switch";
 
-/** The account's own notification operations; each portal passes its authenticated API client group. */
 export interface NotificationPreferencesActions {
   mine(): Promise<PrismNotificationPreferences>;
   setViberEnabled(input: UpdateNotificationPreferencesInput): Promise<PrismNotificationPreferences>;
@@ -23,7 +22,6 @@ function emailStatusCopy(delivery: PrismNotificationPreferences["emailDelivery"]
 
 type RunAction = (action: () => Promise<PrismNotificationPreferences | void>) => Promise<void>;
 
-/** Viber once PMCM has it configured: link it with a one-time code, then turn updates on or off, or unlink. */
 function ViberRow({ preferences, link, busy, run, actions, onLink }: {
   preferences: PrismNotificationPreferences;
   link: PrismViberLink | null;
@@ -66,13 +64,8 @@ function ViberRow({ preferences, link, busy, run, actions, onLink }: {
   );
 }
 
-/**
- * FR-25: account notification channels, shared by the client, supplier and event portals. Email is always on;
- * Viber is optional and linked by opening a one-time code in the P.R.I.S.M bot.
- */
 export function NotificationPreferencesPanel({ actions, bare = false }: {
   actions: NotificationPreferencesActions;
-  /** Inside another surface (a side panel): no card of its own, so it is not a box inside a box. */
   bare?: boolean;
 }) {
   const [preferences, setPreferences] = useState<PrismNotificationPreferences | null>(null);
@@ -96,7 +89,6 @@ export function NotificationPreferencesPanel({ actions, bare = false }: {
   useEffect(() => { void run(() => actions.mine()); }, [actions, run]);
 
   const description = `Manage event updates for ${preferences?.email ?? "your account email"} and Viber.`;
-  // The channels are rows separated by dividers, not boxes inside the card.
   const rows = (
       <div className="divide-y divide-border">
         <Item className="rounded-none px-0">

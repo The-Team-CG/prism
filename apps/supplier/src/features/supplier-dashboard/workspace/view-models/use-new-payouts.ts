@@ -5,10 +5,6 @@ import type { PrismSupplierPayableMilestone } from "@prism/types";
 import { supplierPaymentsLastSeenStore } from "../data/supplier-payments-last-seen-store";
 import { newPayoutReleases } from "../model/supplier-payments";
 
-/**
- * New payouts for the Payments badge. Opening Payments marks them seen for next time, but keeps them marked "New"
- * on the page during this visit.
- */
 export function useNewPayouts(actorId: string | undefined, payables: PrismSupplierPayableMilestone[], onPayments: boolean) {
   const [seenBefore, setSeenBefore] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);

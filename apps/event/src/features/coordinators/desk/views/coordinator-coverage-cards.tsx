@@ -28,7 +28,6 @@ function requirementSkills(requirement: CoverageRequirement | null): string[] {
   return requirement && "requiredSkills" in requirement ? requirement.requiredSkills : [];
 }
 
-/** How many coordinators in the whole pool are free on the event date, so PMCM knows the room before assigning. */
 export function PoolAvailabilityNote({ pool }: { pool: PrismCoordinatorPoolAvailability | null }) {
   if (!pool) return null;
   const elsewhere = pool.alreadyAssigned > 0 ? ` · ${pool.alreadyAssigned} assigned to events that day` : "";
@@ -40,7 +39,6 @@ export function PoolAvailabilityNote({ pool }: { pool: PrismCoordinatorPoolAvail
   );
 }
 
-/** Coordinators who withdrew inside the 48-hour window: the replacement is urgent, so it is not left in history. */
 export function EmergencyWithdrawalsNotice({ assignments }: { assignments: PrismCoordinatorAssignment[] }) {
   const emergencies = assignments.filter((assignment) => assignment.emergencyChange);
   if (emergencies.length === 0) return null;
@@ -94,10 +92,6 @@ export function StaffingSummary({ roleRequirements, assignmentCounts, eventEnded
   );
 }
 
-/**
- * What a tile says about its target. Before the event it is a to-do only while the target is unmet; a met target
- * that is still unconfirmed or missing a skill says what is left. After the event it reads as a record.
- */
 export function coverageTileStatus({ assigned, required, acknowledged, complete, eventEnded }: {
   assigned: number;
   required: number;
@@ -136,7 +130,6 @@ function RequirementTile({ requirement, assignedFallback, eventEnded, onEdit }: 
   );
 }
 
-/** Seeds its fields from the target being edited; the desk remounts it (by key) when that target changes. */
 export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClearEdit }: {
   busy: boolean;
   roleOptions: readonly CoordinatorRole[];

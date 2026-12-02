@@ -10,11 +10,6 @@ type Tool = { id: string; label: string; hint: string; icon: LucideIcon; isActiv
 
 const building = (tool: string) => (state: EditorState) => state.mode === "build" && state.tool === tool;
 
-/**
- * The tools a planner works the plan with. Select, Measure and Delete answer to Pascal's own keys (V, M, X). Wall, Door
- * and Window shape the venue itself: a wall is drawn one segment at a time, so a planner can add a partition or close a
- * room, and a door or window is dropped onto a wall, where Pascal keeps it. Existing walls are edited by selecting them.
- */
 const TOOLS: ReadonlyArray<Tool> = [
   {
     id: "select",
@@ -55,7 +50,6 @@ const TOOLS: ReadonlyArray<Tool> = [
     icon: BrickWall,
     isActive: building("wall"),
     arm: () => {
-      // One wall at a time, not Pascal's rectangle room, which would also lay a floor and a ceiling.
       selectWallDrawVariant("walls");
       useEditor.getState().armToolMode({ mode: "build", tool: "wall" });
     },
@@ -84,7 +78,6 @@ export function ToolGroup() {
     <div role="group" aria-label="Tools" className="flex items-center gap-0.5">
       {TOOLS.map(({ id, label, hint, icon: Icon, arm }) => (
         <Fragment key={id}>
-          {/* The venue's own tools sit apart from the tools that work on whatever is placed. */}
           {id === "wall" ? <span aria-hidden className="mx-1 h-5 w-px bg-border" /> : null}
           <button
             type="button"

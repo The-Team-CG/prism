@@ -10,7 +10,6 @@ export class SupplierFinderAgent {
 
     for (const supplier of suppliers) {
       throwIfAborted(signal);
-      // Deduplicate by name (multiple seed runs can create duplicate supplier records)
       if (seenNames.has(supplier.name)) continue;
       seenNames.add(supplier.name);
 
@@ -45,7 +44,7 @@ export class SupplierFinderAgent {
   }
 
   private computeReliabilityScore(supplier: PareSupplierCandidateSource): number {
-    if (supplier.reviewRatings.length === 0) return 0.5; // Unknown — neutral
+    if (supplier.reviewRatings.length === 0) return 0.5;
 
     const avgRating = supplier.reviewRatings.reduce((sum, rating) => sum + rating, 0) / supplier.reviewRatings.length;
     const score = (avgRating - 1) / 4;

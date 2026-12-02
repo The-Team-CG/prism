@@ -18,8 +18,6 @@ function createService() {
       {
         id: 'evt_sample',
         inquiryId: 'inq_sample',
-        // Bare new Date() on purpose: the conforme gate checks null vs non-null, so the value is
-        // inert, and a dated literal here would be a future check:test-clocks liability.
         inquiry: { email: 'ana@example.test', conformeSignedAt: new Date() },
         clientName: 'Ana Reyes',
         eventName: 'Ayala Summit',
@@ -674,7 +672,6 @@ describe('FloorPlanWorkflowService', () => {
       .filter((node) => node.type === 'wall');
     const longest = Math.max(...walls.map((wall) => Math.hypot(wall.end![0] - wall.start![0], wall.end![1] - wall.start![1])));
     expect(walls.length).toBeGreaterThan(0);
-    // The old pixel-era default drew a 1400 m wall here.
     expect(longest).toBeLessThanOrEqual(31);
   });
 
@@ -1145,11 +1142,9 @@ describe('FloorPlanWorkflowService', () => {
       { actorId: 'user_client_1', name: 'Ana Reyes', role: 'client' },
     );
 
-    // The preference itself is still recorded...
     expect(draft.status).toBe('client_submitted');
     expect(draft.createdByRole).toBe('client');
     expect(state.floorPlans[0]).toMatchObject({ ownerId: 'user_client_1' });
-    // ...and PMCM is still told the client wants changes.
     expect(notificationOutboxWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({
         eventId: 'evt_sample',
@@ -1158,7 +1153,6 @@ describe('FloorPlanWorkflowService', () => {
       }),
       undefined,
     );
-    // ...but the approved event is not knocked out of approved state.
     expect(state.events[0]).toMatchObject({ floorPlanStatus: 'approved', readiness: 'Floorplan approved' });
   });
 

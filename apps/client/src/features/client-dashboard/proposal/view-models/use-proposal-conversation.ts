@@ -6,7 +6,6 @@ import { conversationHash } from "@prism/ui/portal-path";
 import { dashboardHref } from "../../workspace/model/client-dashboard-navigation";
 import { proposalConversationRepository } from "../data/proposal-conversation-repository";
 
-/** Opens the event's proposal conversation in Messages. */
 export function useProposalConversation(eventId: string) {
   const router = useRouter();
   const [opening, setOpening] = useState(false);

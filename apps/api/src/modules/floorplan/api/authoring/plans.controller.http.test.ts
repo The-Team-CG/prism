@@ -89,7 +89,6 @@ const transaction = {
   $queryRawUnsafe: async () => [],
 };
 
-// The session guard re-reads the account, so the mock must match the identities that sign the test tokens.
 const accounts = new Map([
   ['client-owner', { email: 'ana.owner@example.test', role: 'client' }],
   ['client-other', { email: 'ana.other@example.test', role: 'client' }],
@@ -126,7 +125,6 @@ const prismaMock = {
     { provide: PrismaServiceToken, useValue: prismaMock as unknown as PrismaService },
     { provide: AUDIT_WRITER, useValue: auditWriter },
     { provide: FLOORPLAN_EVENT_REFERENCE_READER, useValue: lifecycleEventReferences },
-    // Scene saves seat from the event roster; Dee Lim has declined.
     { provide: FLOORPLAN_SEATING_FACTS, useValue: { listSeatingGuests: async () => [{ id: 'g-dee', name: 'Dee Lim', rsvp: 'declined' }], bookedSupplierIds: async () => new Set<string>() } },
   ],
 })

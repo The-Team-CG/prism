@@ -20,7 +20,6 @@ function saveLabel(mode: "create" | "edit", busy: boolean) {
 
 type SupplierOption = { supplierId: string; supplierName: string };
 
-/** Which suppliers a supplier-owned requirement is aimed at: all selected ones, or a chosen few. */
 function AssignedSuppliersField({
   draft,
   suppliers,
@@ -63,7 +62,6 @@ function AssignedSuppliersField({
   );
 }
 
-/** Taking a request back asks first; files already sent stay in Library. */
 function RemoveRequest({ busy, onRemove }: { busy: boolean; onRemove: () => void }) {
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
@@ -98,7 +96,6 @@ export function FileRequirementEditorForm({
   error: string | null;
   onSave: (draft: FileRequirementDraft) => void;
   onCancel: () => void;
-  /** Takes the request back; offered when editing one. */
   onRemove?: () => void;
   suppliers: Array<{ supplierId: string; supplierName: string }>;
 }) {
@@ -118,7 +115,6 @@ export function FileRequirementEditorForm({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (draft.ownerRole === "supplier" && draft.targetSpecific && !draft.targetSupplierIds?.length) return;
-    // PMCM and the owner must always see the requirement; the API rejects drafts that omit either.
     const visibleToRoles = [...new Set([...draft.visibleToRoles, draft.ownerRole, "pmcm-admin"])];
     onSave({ ...draft, visibleToRoles });
   }

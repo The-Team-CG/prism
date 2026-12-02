@@ -8,10 +8,6 @@ const ESCALATABLE_LEVELS: readonly LiveOpsEscalationLevelValue[] = [
   LiveOpsEscalationLevel.Critical,
 ];
 
-/**
- * Framework-independent policy violation. Service callers translate this
- * into a transport-specific error (e.g. Nest's BadRequestException).
- */
 export class EscalationPolicyViolation extends Error {
   constructor(message: string) {
     super(message);
@@ -19,12 +15,6 @@ export class EscalationPolicyViolation extends Error {
   }
 }
 
-/**
- * Resolves and validates a requested escalation level. `none` is a valid
- * ops constant (the resting state before any escalation) but is not a
- * level a caller may escalate *to* — escalation always moves to
- * RoleLead, Pmcm, or Critical.
- */
 export function resolveEscalationLevel(value?: string): LiveOpsEscalationLevelValue {
   const escalationLevel = value?.trim();
   if (!escalationLevel) return LiveOpsEscalationLevel.RoleLead;

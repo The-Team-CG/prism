@@ -65,12 +65,10 @@ type SupplierWithProfile = Omit<SupplierProfileBase, 'reviews' | 'reliabilityNot
 
 type CategoryWithDimensions = OpsSupplierCategory & { reviewDimensions: OpsSupplierReviewDimension[] };
 
-/** Event assessments below this rating (1-5) flag the supplier for internal review with a reliability note (FR-79, UAT 8.10). */
 const SUPPLIER_REVIEW_FLAG_BELOW_RATING = 3.5;
 const SUPPLIER_TEXT_FIELDS = ['name', 'contactName', 'email', 'phone', 'serviceInclusions', 'performanceNotes'] as const;
 type SupplierTextField = (typeof SUPPLIER_TEXT_FIELDS)[number];
 
-/** The free-text supplier fields present on an update, trimmed; absent fields stay untouched. */
 function trimmedSupplierText(input: UpdateSupplierInput): Partial<Record<SupplierTextField, string>> {
   const data: Partial<Record<SupplierTextField, string>> = {};
   for (const field of SUPPLIER_TEXT_FIELDS) {
@@ -258,8 +256,6 @@ export class SuppliersService {
 
   private async assertAssessmentAvailable(supplierId: string, input: CreateSupplierReviewInput, db: PrismaService | Prisma.TransactionClient) {
     if (!input.eventId) return;
-    // One PMCM assessment per supplier per event. A retry carrying the same idempotency key falls through to the
-    // unique-key replay path, which also rejects a payload that differs from the original.
     const existingForEvent = await db.opsSupplierReview.findFirst({
       where: { supplierId, eventId: input.eventId }, select: { id: true, idempotencyKey: true },
     });
@@ -296,7 +292,6 @@ export class SuppliersService {
           : undefined,
       },
     });
-    // FR-79: an event assessment below 3.5 out of 5 flags the supplier for PMCM's internal review; suppliers never see it.
     if (input.eventId && input.rating < SUPPLIER_REVIEW_FLAG_BELOW_RATING) {
       const noteKey = `supplier-underperformance-note:${reviewId}`;
       await db.opsSupplierReliabilityNote.upsert({
@@ -311,7 +306,6 @@ export class SuppliersService {
     const keyConflict = isIdempotencyKeyViolation(error);
     const assessmentConflict = isAssessmentUniqueViolation(error);
     if (!keyConflict && !assessmentConflict) throw error;
-    // A same-key retry can trip either unique index; the key lookup decides between replay and conflict.
     const existing = input.idempotencyKey
       ? await db.opsSupplierReview.findFirst({
         where: { idempotencyKey: input.idempotencyKey },
@@ -339,7 +333,6 @@ export class SuppliersService {
   }
 
   private async validateDimensionRatings(categoryId: string, ratings: NonNullable<CreateSupplierReviewInput['dimensionRatings']>, db: PrismaService | Prisma.TransactionClient) {
-    // An assessment is complete only when every active dimension of the supplier's category is rated once.
     const ratedIds = new Set(ratings.map((rating) => rating.dimensionId));
     if (ratedIds.size !== ratings.length) throw new BadRequestException('Duplicate supplier review dimensions are not allowed');
     const activeDimensions = await db.opsSupplierReviewDimension.findMany({

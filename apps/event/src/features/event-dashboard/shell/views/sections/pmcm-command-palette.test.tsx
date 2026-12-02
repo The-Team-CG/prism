@@ -15,7 +15,6 @@ const ayala = { id: "evt_ayala", eventName: "Ayala Tech Summit 2026", clientName
 const inquiry = { id: "inq_ayala", clientName: "Ayala Tech", eventName: "Ayala Tech Summit 2026", status: "accepted" } as PrismInquiry;
 
 beforeAll(() => {
-  // cmdk and the sidebar read these browser APIs; jsdom does not provide them.
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   Element.prototype.scrollIntoView = () => {};
   Object.defineProperty(window, "matchMedia", {

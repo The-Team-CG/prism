@@ -8,7 +8,6 @@ const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a calend
   "Expected a real calendar date",
 );
 
-/** The calendar window is bounded so one request cannot read the whole history. */
 export const PMCM_CALENDAR_MAX_DAYS = 800;
 
 export const pmcmCalendarQuerySchema = z

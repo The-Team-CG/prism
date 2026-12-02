@@ -27,10 +27,6 @@ export function supplierFileHasPreview(file: Pick<SupplierLibraryFile, "objectId
   return Boolean(file.objectId) && (file.kind === "pdf" || file.kind === "image");
 }
 
-/**
- * Loads a previewable file into a local object URL, re-typed from its stored kind so it is only ever shown as the PDF
- * or image it is, and released when the preview changes.
- */
 export function useSupplierFilePreview(session: PrismAuthenticatedSession, file: SupplierLibraryFile | null): SupplierFilePreview {
   const [preview, setPreview] = useState<SupplierFilePreview>({ status: "none" });
   const objectId = file && supplierFileHasPreview(file) ? file.objectId! : null;
@@ -63,10 +59,6 @@ export function useSupplierFilePreview(session: PrismAuthenticatedSession, file:
   return preview;
 }
 
-/**
- * The supplier's Files page. Before an event is chosen: what PMCM still needs across every booking, what the supplier
- * sent, and the certifications on their record. For a chosen event: what PMCM still needs for it and every file sent for it.
- */
 export function useSupplierFileLibraryViewModel(input: {
   workspace: SupplierWorkspace;
   session: PrismAuthenticatedSession;
@@ -93,12 +85,10 @@ export function useSupplierFileLibraryViewModel(input: {
   const events = useMemo(() => buildSupplierFileEvents(rows, input.readinessBoard?.items ?? [], manilaDateKey()), [rows, input.readinessBoard]);
   const event = events.find((entry) => entry.eventId === input.eventId) ?? null;
   const scopeId = event?.eventId ?? null;
-  // One event's files once chosen; before that, what the supplier sent across every booking. Certifications are the record.
   const scoped = useMemo(() => files.filter((file) => (scopeId ? file.eventId === scopeId : file.group !== "certification")), [files, scopeId]);
   const record = useMemo(() => files.filter((file) => file.group === "certification"), [files]);
   const needed = useMemo(() => buildSupplierNeededFiles(rows, eventNames).filter((item) => !scopeId || item.eventId === scopeId), [rows, eventNames, scopeId]);
 
-  /** Sets or clears when one of the supplier's own booking documents stops being valid. */
   async function setExpiry(file: SupplierLibraryFile, expiresAt: string | null) {
     if (!file.objectId || saving) return;
     setSaving(true);
@@ -125,7 +115,6 @@ export function useSupplierFileLibraryViewModel(input: {
     uploading: requirements.uploading,
     upload: requirements.upload,
     events,
-    /** The chosen event, once it is known to be one of the supplier's; null shows every event. */
     event,
     needed,
     files: useMemo(() => filterSupplierFiles(scoped, filter, query), [scoped, filter, query]),

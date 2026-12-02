@@ -13,7 +13,6 @@ export class EventPrivacyService {
     private readonly storage: StorageObjectService,
   ) {}
 
-  /** PMCM picks an image from the event's files as its cover, or clears it to go back to the generated cover. */
   async setEventCover(eventId: string, input: SetEventCoverInput, actor: ResolvedEventOpsActor) {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, archived: true, coverObjectId: true } });
     if (!event) throw new NotFoundException('Event not found');
@@ -29,7 +28,6 @@ export class EventPrivacyService {
     return { eventId, coverObjectId: input.objectId };
   }
 
-  /** FR-24: PMCM switches optional modules off (or back on) for one event. */
   async setEventModules(eventId: string, input: SetEventModulesInput, actor: ResolvedEventOpsActor) {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, archived: true, disabledModules: true } });
     if (!event) throw new NotFoundException('Event not found');
@@ -43,7 +41,6 @@ export class EventPrivacyService {
     return { eventId, disabledModules: input.disabledModules };
   }
 
-  /** PMCM sets whether the event is private or public. Public events cannot use table assignment or the seating list. */
   async setEventPrivacy(eventId: string, input: SetEventPrivacyInput, actor: ResolvedEventOpsActor) {
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, archived: true, privacy: true } });

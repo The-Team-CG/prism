@@ -11,30 +11,21 @@ import type { OverlayTone } from "./overlay-visuals";
 export type ConfirmDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The question, e.g. "Archive HIMAP Word Scramble?". */
   title: string;
-  /** One sentence on what happens. */
   description?: ReactNode;
-  /** Names the action: "Archive game", never "Confirm". */
   actionLabel: string;
   cancelLabel?: string;
-  /** "danger" when something is lost: the action turns red and focus starts on Cancel. */
   tone?: "default" | "danger";
   busy?: boolean;
   busyLabel?: string;
   error?: string | null;
   onAction: () => void;
-  /** Holds the action until the content is complete, such as a reason that must be written. */
   actionDisabled?: boolean;
-  /** The tinted icon tile that says the stakes before a word is read; red with `tone="danger"`. */
   icon?: LucideIcon;
-  /** Overrides the tile's colour, such as "warning" for a double booking. */
   iconTone?: OverlayTone;
-  /** Rare extra content between the sentence and the buttons, such as alternatives to choose instead. */
   children?: ReactNode;
 };
 
-/** A yes-or-no before something that matters. Centered on wide screens, a bottom sheet on phones. */
 export function ConfirmDialog({ open, onOpenChange, title, description, actionLabel, cancelLabel = "Cancel", tone = "default", busy = false, busyLabel, error, onAction, actionDisabled = false, icon, iconTone, children }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);

@@ -10,7 +10,6 @@ import { AuditService } from './audit.service';
 import { mapOwnPrivacyRequest, OPEN_PRIVACY_REQUEST_STATUSES, privacyRequestDueAt, SELF_SERVICE_DOWNLOAD_NOTE } from './privacy-request.mapper';
 import { PrivacyOperationsService } from './privacy-operations.service';
 
-/** A requester's own history is a short list, so it is capped rather than paged. */
 export const OWN_PRIVACY_REQUEST_LIST_LIMIT = 50;
 
 type Requester = {
@@ -20,10 +19,6 @@ type Requester = {
   subjectType: 'client' | 'supplier';
 };
 
-/**
- * Identity comes only from the verified session actor: the role decides the subject type and the token email
- * decides the subject. Nothing the caller sends can change who the request is about.
- */
 function requesterOf(actor: ResolvedEventOpsActor): Requester {
   if (actor.role !== OpsUserRole.Client && actor.role !== OpsUserRole.Supplier) {
     throw new ForbiddenException('Only clients and suppliers can file their own privacy requests');
@@ -37,10 +32,6 @@ function requesterOf(actor: ResolvedEventOpsActor): Requester {
   return { id, name, email, subjectType: actor.role };
 }
 
-/**
- * The subject a requester's own requests are filed under. A PMCM-logged request about the same person may carry
- * the native `account` subject type, so both spellings count as theirs.
- */
 function ownSubjectWhere(requester: Requester): Prisma.OpsPrivacyRequestWhereInput {
   return {
     subjectEmail: requester.email,
@@ -48,7 +39,6 @@ function ownSubjectWhere(requester: Requester): Prisma.OpsPrivacyRequestWhereInp
   };
 }
 
-/** Self-service privacy requests: a client or supplier files one and tracks it. PMCM still verifies and executes it. */
 @Injectable()
 export class OwnPrivacyRequestService {
   constructor(
@@ -58,10 +48,6 @@ export class OwnPrivacyRequestService {
     private readonly privacyOperations: PrivacyOperationsService,
   ) {}
 
-  /**
-   * Lets the requester download their own data straight away, once their password confirms it is them. The download
-   * is recorded as a finished export request in their history (and PMCM's queue), and audited like a PMCM export.
-   */
   async downloadOwn(input: DownloadOwnPrivacyDataInput, actor: ResolvedEventOpsActor): Promise<PrismOwnPrivacyDownload> {
     const requester = requesterOf(actor);
     const identityConfirmedAt = await this.passwords.confirmPassword(requester.id, input.password);
@@ -96,12 +82,10 @@ export class OwnPrivacyRequestService {
     });
   }
 
-  /** Files a request once the requester has confirmed who they are with their account password. */
   async submit(input: SubmitOwnPrivacyRequestInput, actor: ResolvedEventOpsActor): Promise<PrismOwnPrivacyRequest> {
     const requester = requesterOf(actor);
     const identityConfirmedAt = await this.passwords.confirmPassword(requester.id, input.password);
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Serialize submissions per requester so two concurrent requests cannot both pass the open-request check below.
       const lockKey = `privacy-self-service:${requester.email}`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`; // QUERY_AUDIT_RAW_SQL: one fixed lock key per requester email, taken before the duplicate check in the same transaction.
 
@@ -126,8 +110,6 @@ export class OwnPrivacyRequestService {
           createdAt: submittedAt,
           dueAt: privacyRequestDueAt(submittedAt),
           eventId: null,
-          // The requester signed in with their own account, so the request is about that account: PMCM executes a
-          // deletion or correction against a native account only under the account subject.
           subjectType: 'account',
           subjectEmail: requester.email,
           subjectName: requester.name,
@@ -156,10 +138,6 @@ export class OwnPrivacyRequestService {
     });
   }
 
-  /**
-   * Withdraws one of the requester's own requests. Only a request PMCM has not reviewed yet can be withdrawn; once
-   * PMCM has started, the requester asks PMCM instead.
-   */
   async cancel(requestId: string, actor: ResolvedEventOpsActor): Promise<PrismOwnPrivacyRequest> {
     const requester = requesterOf(actor);
     return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {

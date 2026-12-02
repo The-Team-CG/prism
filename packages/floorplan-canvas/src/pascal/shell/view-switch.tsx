@@ -9,7 +9,6 @@ const VIEWS: ReadonlyArray<{ value: VisibleScene; label: string }> = [
   { value: "split", label: "Split" },
 ];
 
-/** 2D, 3D or the plan beside 3D, replacing Pascal's view bar. */
 export function ViewSwitch() {
   const current = useEditor(visibleScene);
   return <Segmented label="View" options={VIEWS} value={current} onChange={(scene) => useEditor.getState().setViewLayout(sceneLayout(scene))} />;

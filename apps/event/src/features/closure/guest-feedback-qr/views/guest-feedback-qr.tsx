@@ -6,14 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@prism/ui/components/c
 import { FieldGroup } from "@prism/ui/components/field";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 
-/** The guest-portal link the QR opens: the event code is filled in, and the guest lands on the page with feedback. */
 export function guestFeedbackLink(accessCode: string): string {
   const origin = portalUrlsFromEnvironment().NEXT_PUBLIC_GUEST_PORTAL_URL;
   if (!origin) throw new Error("NEXT_PUBLIC_GUEST_PORTAL_URL is not configured");
   return `${origin.replace(/\/+$/, "")}/open?code=${encodeURIComponent(accessCode)}&next=${encodeURIComponent("/dashboard")}`;
 }
 
-/** New-EX2 / FR-41: a post-event QR for the LED wall or table cards that opens the guest feedback page; no account or app needed. */
 export function GuestFeedbackQr({ accessCode }: { accessCode: string | null | undefined }) {
   if (!accessCode) {
     return (

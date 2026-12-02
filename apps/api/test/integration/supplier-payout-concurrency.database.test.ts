@@ -30,7 +30,6 @@ function connect() {
   return new PrismaService();
 }
 
-/** One confirmed supplier assignment with a locked quote and a ₱100 payable, plus the service that works on it. */
 async function seedPayable(prisma: PrismaService) {
   const suffix = randomUUID().replaceAll('-', '');
   const ids = {
@@ -75,7 +74,6 @@ async function seedPayable(prisma: PrismaService) {
   return { ids, service, notices, pmcm, supplier, policy };
 }
 
-/** Owner schemas have no cross-domain cascades, so remove Commercial rows before Lifecycle rows. */
 async function cleanup(prisma: PrismaService, ids: Awaited<ReturnType<typeof seedPayable>>['ids']) {
   await prisma.opsStoredObject.deleteMany({ where: { eventId: ids.eventId } });
   await prisma.opsSupplierPayoutRecord.deleteMany({ where: { milestoneId: ids.milestoneId, reversesRecordId: { not: null } } });
@@ -112,7 +110,6 @@ describe.skipIf(!live)('supplier payouts against PostgreSQL', () => {
       expect(records[0]?.amount).toBe(70);
       const milestone = await prisma.opsSupplierPayableMilestone.findUnique({ where: { id: ids.milestoneId } });
       expect(milestone?.status).toBe('partially_released');
-      // The supplier hears once, for the release that went through, never for the refused one.
       expect(notices).toHaveLength(1);
       expect(notices[0]?.message).toMatch(/^PMCM sent ₱70 for Concurrency test payable on Payout Concurrency Event by bank transfer \(ref release-(one|two)\)\.$/);
     } finally {
@@ -137,7 +134,6 @@ describe.skipIf(!live)('supplier payouts against PostgreSQL', () => {
       expect(firstView?.officialReceipt).toBeNull();
       expect(notices).toEqual([expect.objectContaining({ recipient: 'PMCM Admin', message: 'Payout Concurrency Supplier confirmed the ₱60 PMCM sent reached them.' })]);
 
-      // Confirming again changes nothing and tells PMCM nothing new.
       await service.confirmPayoutReceived(first.id, {}, supplier);
       expect(notices).toHaveLength(1);
 
@@ -153,11 +149,8 @@ describe.skipIf(!live)('supplier payouts against PostgreSQL', () => {
       const stored = await prisma.opsSupplierPayoutRecord.findUnique({ where: { id: first.id } });
       expect(stored?.receivedAt?.toISOString()).toBe(firstView?.receivedAt);
 
-      // A file stored for another payout cannot be used as this payout's receipt.
       await expect(service.confirmPayoutReceived(second.id, { officialReceiptObjectId: receipt.id }, supplier)).rejects.toThrow('not a finished upload');
-      // PMCM cannot confirm on the supplier's behalf.
       await expect(service.confirmPayoutReceived(second.id, {}, pmcm)).rejects.toThrow();
-      // A reversed payout cannot be confirmed.
       await service.reversePayout(second.id, { paymentDate, reason: 'Sent to the wrong account', idempotencyKey: `reverse-b-${ids.suffix}` }, pmcm);
       await expect(service.confirmPayoutReceived(second.id, {}, supplier)).rejects.toThrow('PMCM reversed this payment');
     } finally {

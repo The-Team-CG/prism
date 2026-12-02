@@ -17,14 +17,12 @@ describe("PresenterDeckFields layout", () => {
     const fieldsets = screen.getAllByRole("group");
     expect(fieldsets).toHaveLength(2);
     for (const fieldset of fieldsets) {
-      // Without items-start, the grid stretches the Prompt type select to the textarea's height.
       expect(fieldset.className).toContain("items-start");
       expect(fieldset.className).toContain("sm:grid-cols-2");
 
       const labels = Array.from(fieldset.querySelectorAll(":scope > label"));
       const optionsLabel = labels.find((label) => label.textContent?.startsWith("Options"));
       expect(optionsLabel?.className).toContain("sm:col-span-2");
-      // Options comes after Prompt type and Seconds open, so it never sits beside the select.
       expect(labels.at(-1)).toBe(optionsLabel);
       expect(optionsLabel?.querySelector("textarea")?.getAttribute("data-slot")).toBe("textarea");
     }

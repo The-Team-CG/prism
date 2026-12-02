@@ -3,12 +3,10 @@ import type { EventClientRecord } from "./event-dashboard-selectors";
 
 const CLOSED_EVENT_STATUSES = ["completed", "cancelled", "closed"];
 
-/** Still being worked: not archived and not completed, cancelled or closed. */
 export function isOpenClientEvent(event: Pick<PrismEvent, "archived" | "status">): boolean {
   return !event.archived && !CLOSED_EVENT_STATUSES.includes(event.status);
 }
 
-/** Inquiries that still need a decision or are on hold, as opposed to settled history. */
 function isOpenInquiry(inquiry: Pick<PrismInquiry, "status">): boolean {
   return inquiry.status === "new" || inquiry.status === "pending_review" || inquiry.status === "pending";
 }
@@ -16,24 +14,15 @@ function isOpenInquiry(inquiry: Pick<PrismInquiry, "status">): boolean {
 export type ClientYear = { year: string; events: PrismEvent[]; inquiries: PrismInquiry[] };
 
 export type ClientDossierSummary = {
-  /** Events still being worked, soonest first. */
   active: PrismEvent[];
-  /** Inquiries still waiting on a decision, newest first. */
   openInquiries: PrismInquiry[];
-  /** Everything else, folded by the year of the event date, newest year first. */
   history: ClientYear[];
   figures: { events: number; upcoming: number; completed: number; inquiries: number };
-  /** The first time the client reached PMCM: their earliest inquiry or event. */
   since: string | null;
 };
 
 const yearOf = (date: string | null | undefined) => (date && /^\d{4}/.test(date) ? date.slice(0, 4) : "Undated");
 
-/**
- * One client's relationship with PMCM: what is active now, what waits on a decision, and the rest of their history
- * folded by year. A long-standing client otherwise listed every past event and inquiry in one column (70 inquiries
- * and 14,000px on a phone).
- */
 export function summarizeClientDossier(client: Pick<EventClientRecord, "events" | "inquiries">, todayKey: string): ClientDossierSummary {
   const active = client.events.filter(isOpenClientEvent).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
   const openInquiries = client.inquiries.filter(isOpenInquiry).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -68,16 +57,12 @@ export function summarizeClientDossier(client: Pick<EventClientRecord, "events" 
 }
 
 export type ClientLifetime = {
-  /** Current payment milestones across every event the client has had with PMCM, in pesos. */
   billed: number;
-  /** The mean of the closeout ratings the client sent, to one decimal, or null before any. */
   averageRating: number | null;
   ratings: number;
-  /** The client's latest portal sign-in across their events. */
   lastActiveAt: string | null;
 };
 
-/** What the client has been worth to PMCM and how recently they were around, from the per-event facts. */
 export function clientLifetime(eventIds: readonly string[], facts: ReadonlyArray<PrismPmcmClientEventFacts> | undefined): ClientLifetime | undefined {
   if (!facts) return undefined;
   const ids = new Set(eventIds);

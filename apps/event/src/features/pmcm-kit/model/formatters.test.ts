@@ -29,9 +29,7 @@ describe("pmcm display formatters", () => {
   });
 
   it("never shows a raw stored identifier", () => {
-    // Older audit rows spell roles with underscores; both spellings name the same actor.
     expect(roleLabel("pmcm_admin")).toBe(roleLabel("pmcm-admin"));
-    // Identifiers without a product name still read as words rather than tokens.
     expect(roleLabel("event_day_operator")).toBe("Event day operator");
     expect(floorplanSourceLabel("venue_import")).toBe("Venue import");
     expect(statusLabel("in_review")).toBe("In review");

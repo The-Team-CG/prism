@@ -95,25 +95,16 @@ export interface PrismPrivacyRequest {
   reviewedAt?: string | null;
   executedBy?: string | null;
   executedAt?: string | null;
-  /** SLA deadline, set when the request is logged. */
   dueAt: string;
-  /** True only while the request is still open (submitted or approved) and past `dueAt`. */
   overdue: boolean;
-  /** PMCM operator user id that owns the request, or null when unassigned. */
   assignedTo: string | null;
-  /** `self_service` when the client or supplier filed the request; `pmcm_logged` when PMCM logged it. */
   source: "pmcm_logged" | "self_service" | string;
-  /** When the requester confirmed who they are, and how (`account_password`); null when nobody confirmed it. */
   identityConfirmedAt: string | null;
   identityMethod: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/**
- * A requester's own privacy request. It carries only what the requester may see: no PMCM notes, assignee,
- * review reason, or execution details. `outcomeMessage` is written server-side from the status.
- */
 export interface PrismOwnPrivacyRequest {
   id: string;
   type: "access" | "correction" | "deletion" | "export" | string;
@@ -122,19 +113,15 @@ export interface PrismOwnPrivacyRequest {
   dueAt: string;
   completedAt: string | null;
   outcomeMessage: string;
-  /** True while PMCM has not reviewed it yet, the only time the requester can withdraw it. */
   cancellable: boolean;
-  /** When the requester confirmed who they are with their account password; null for requests PMCM logged. */
   identityConfirmedAt: string | null;
 }
 
-/** A self-service download: the export itself, and the finished request that records it in the person's history. */
 export interface PrismOwnPrivacyDownload {
   request: PrismOwnPrivacyRequest;
   export: PrismPrivacyExportBundle;
 }
 
-/** One page of the PMCM privacy request queue. */
 export interface PrismPrivacyRequestPage {
   items: PrismPrivacyRequest[];
   page: number;
@@ -143,7 +130,6 @@ export interface PrismPrivacyRequestPage {
   hasMore: boolean;
 }
 
-/** One owner's subject-scoped records in an access/export bundle. Records never include credentials or PMCM-internal notes. */
 export interface PrismPrivacyExportSection {
   owner: "event-lifecycle" | "commercial" | "operations" | "identity-access";
   surface: string;
@@ -157,7 +143,6 @@ export interface PrismPrivacyExportBundle {
   sections: PrismPrivacyExportSection[];
 }
 
-/** Result of executing a privacy request; `export` is present only for access and export requests. */
 export interface PrismPrivacyExecutionResult extends PrismPrivacyRequest {
   export: PrismPrivacyExportBundle | null;
 }
@@ -201,7 +186,6 @@ export interface PrismNotificationLog {
   createdAt: string;
 }
 
-/** Provider acceptance for one resolved address. This is not proof of delivery or reading. */
 export interface PrismNotificationRecipientDelivery {
   id: string;
   recipient: string;
@@ -214,7 +198,6 @@ export interface PrismNotificationRecipientDelivery {
   acknowledgmentDueAt?: string | null;
   acknowledgedAt?: string | null;
   escalatedAt?: string | null;
-  /** The second, final chase: PMCM again and the event's coordinators. */
   secondEscalatedAt?: string | null;
 }
 

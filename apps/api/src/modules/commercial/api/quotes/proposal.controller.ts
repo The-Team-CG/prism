@@ -6,7 +6,6 @@ import { proposalRoutes as routes, type PrismVerifiedEventActor } from '@prism/t
 import { ProposalLifecycleService } from '../../application/quotes/proposal-lifecycle.service';
 import { CommunicationService } from '../../application/suppliers/communication.service';
 
-/** The proposal's draft source and its conversation. Routes come from `proposalRoutes` in `@prism/types` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class ProposalController {

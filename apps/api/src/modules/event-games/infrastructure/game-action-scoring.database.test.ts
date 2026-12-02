@@ -179,7 +179,6 @@ databaseSuite('Event games action and team scoring PostgreSQL invariants', () =>
       eventId, sessionId, roundKey: 'round-tally',
     }, transaction))).resolves.toBe(2);
 
-    // The first guest answered round 1 (in the earlier retry test) and round 2 correctly: two in a row.
     const winner = await read((transaction) => actionStore.getParticipantState({
       eventId, sessionId, participationGrantId: grantIds[0], roundKey: 'round-tally',
     }, transaction));

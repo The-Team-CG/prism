@@ -4,30 +4,21 @@ import type { ReactNode } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, CircleDashed, Hourglass, Scale, type LucideIcon } from "lucide-react";
 import { cn } from "./utils";
 
-/**
- * Where one scheduled payment stands. The same states read the same way in every portal: what the client owes PMCM,
- * and what PMCM owes a supplier.
- */
 export type PaymentStepState = "paid" | "checking" | "overdue" | "due-soon" | "partly" | "upcoming" | "disputed";
 
 export interface PaymentStep {
   id: string;
   label: string;
   amount: number;
-  /** Counted toward this payment so far, including money still being checked. */
   paid: number;
-  /** Part of `paid` not yet confirmed. */
   checking?: number;
   state: PaymentStepState;
-  /** When it is or was due, in words: "Due Nov 18 · in 4 days", "Paid Oct 13". */
   when: string;
-  /** Short facts worth seeing at a glance: "₱30,000 under review". */
   notes?: string[];
 }
 
 const pesoFormat = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
 
-/** Whole pesos, written the same way everywhere: ₱125,000. */
 export function formatPeso(amount: number): string {
   return pesoFormat.format(amount);
 }
@@ -44,11 +35,6 @@ const LOOK: Record<PaymentStepState, StateLook> = {
   disputed: { icon: Scale, label: "Under review", dot: "bg-attention text-white", text: "text-attention", rest: "bg-attention-soft" },
 };
 
-/**
- * Where a scheduled payment stands, from its amounts and how many days remain until it is due (negative once late).
- * One rule for every portal: settled money still being checked is "checking"; owed money past due is "overdue" unless
- * all of it is disputed; due within `dueSoonDays` is "due-soon"; otherwise "partly" or "upcoming".
- */
 export function paymentStepState(
   payment: { paid: number; remaining: number; checking?: number; disputed?: number },
   daysUntilDue: number | null,
@@ -84,10 +70,6 @@ function Segment({ step }: { step: PaymentStep }) {
   );
 }
 
-/**
- * The whole schedule as one bar: each payment takes room in proportion to its amount, filled as far as it is paid.
- * Striped fill is money still being checked; the unpaid rest takes the payment's state colour.
- */
 export function PaymentProgressBar({ steps, className, showLabels = true }: { steps: PaymentStep[]; className?: string; showLabels?: boolean }) {
   const total = steps.reduce((sum, step) => sum + step.amount, 0);
   const paid = steps.reduce((sum, step) => sum + step.paid, 0);
@@ -112,7 +94,6 @@ export function PaymentProgressBar({ steps, className, showLabels = true }: { st
   );
 }
 
-/** A ring that fills as the total is paid, with the share in the middle. */
 export function PaymentRing({ paid, total, size = 88, label }: { paid: number; total: number; size?: number; label?: string }) {
   const share = percent(paid, total);
   const radius = 15.5;
@@ -154,10 +135,6 @@ function StepNotes({ notes }: { notes?: string[] }) {
   );
 }
 
-/**
- * The schedule as a timeline: one stop per payment with an icon for where it stands, connected top to bottom.
- * `detail` renders under a payment (receipts, actions); `heading` is an optional line above each label, such as the event.
- */
 export function PaymentTimeline({
   steps,
   detail,
@@ -203,13 +180,11 @@ export function PaymentTimeline({
   );
 }
 
-/** One figure at the top of a money page: an icon in its state's colour, what it counts, the amount and a detail. */
 export function MoneyTile({ icon: Icon, label, value, detail, tone }: {
   icon: LucideIcon;
   label: string;
   value: string;
   detail: string;
-  /** The icon's colours, such as "bg-danger-soft text-danger"; grey when there is nothing to report. */
   tone: string;
 }) {
   return (
@@ -224,30 +199,20 @@ export function MoneyTile({ icon: Icon, label, value, detail, tone }: {
   );
 }
 
-/** The money page's figures in one row: three or four tiles, two to a row on a tablet. */
 export function MoneyTiles({ children, count }: { children: ReactNode; count: 3 | 4 }) {
   return <div className={cn("grid gap-3 sm:grid-cols-2", count === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>{children}</div>;
 }
 
-/**
- * One event's money, the same card for what a client pays PMCM and what PMCM pays a supplier: the event and a line
- * under it, how much is paid of the total on the right, the schedule as a bar, and (as `children`) its timeline.
- * With `href` the card opens the event's billing.
- */
 export function PaymentEventCard({ title, detail, detailTone = "text-muted-foreground", paid, total, totalWord = "billed", steps, href, link: Link, empty, children }: {
   title: string;
-  /** The line under the name: where the money stands ("₱95,000 overdue") or the booking's terms. */
   detail?: ReactNode;
   detailTone?: string;
   paid: number;
-  /** Null when no amount is agreed yet. */
   total: number | null;
-  /** What the total is: "billed", "agreed". */
   totalWord?: string;
   steps: PaymentStep[];
   href?: string;
   link?: React.ComponentType<{ href: string; className?: string; children: ReactNode }>;
-  /** Shown instead of the bar while there is no schedule. */
   empty?: string;
   children?: ReactNode;
 }) {
@@ -269,7 +234,6 @@ export function PaymentEventCard({ title, detail, detailTone = "text-muted-foreg
       {children}
     </>
   );
-  // One column that may shrink: an auto column would grow to the longest event name and push the card off a phone.
   const frame = "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5";
   if (href && Link) return <Link href={href} className={cn(frame, "transition-colors hover:border-primary/40")}>{body}</Link>;
   return <section className={frame}>{body}</section>;

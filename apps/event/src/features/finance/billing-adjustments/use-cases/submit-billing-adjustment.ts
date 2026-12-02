@@ -18,7 +18,6 @@ import {
   disputeAmountError,
 } from "../model/billing-adjustment-rules";
 
-/** Command port the use cases depend on; the repository satisfies it structurally. */
 export type BillingAdjustmentCommands = {
   createDispute: (eventId: string, input: CreateBillingDisputeInput) => Promise<unknown>;
   resolveDispute: (eventId: string, disputeId: string, input: ResolveBillingDisputeInput) => Promise<unknown>;
@@ -34,7 +33,6 @@ function failLocalRule(message: string | null): void {
   if (message) throw new Error(message);
 }
 
-/** Refuses blocked input before any request is sent; the shared schema then produces the wire body. */
 export async function submitBillingDispute(
   writer: Pick<BillingAdjustmentCommands, "createDispute">,
   eventId: string,
@@ -67,7 +65,6 @@ export async function submitBillingCorrection(
   return writer.createCorrection(eventId, input);
 }
 
-/** Rejecting a correction requires a reason; approval needs none. The shared schema enforces the same rule. */
 export async function submitCorrectionResolution(
   writer: Pick<BillingAdjustmentCommands, "resolveCorrection">,
   eventId: string,
@@ -88,7 +85,6 @@ export async function submitAdditionalBilling(
   return writer.createAdditionalBilling(eventId, input);
 }
 
-/** Waiver reason is required: blank input is blocked here, before the waiver request is built. */
 export async function submitAdditionalBillingWaiver(
   writer: Pick<BillingAdjustmentCommands, "waiveAdditionalBilling">,
   eventId: string,

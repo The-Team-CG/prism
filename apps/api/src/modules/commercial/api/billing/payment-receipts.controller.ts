@@ -20,11 +20,6 @@ import {
 } from '@prism/types';
 import { PaymentReceiptService } from '../../application/billing/payment-receipt.service';
 
-/**
- * Money that arrived outside P.R.I.S.M. A receipt is not tied to one event: it is recorded first and applied to
- * milestones afterwards, so every route here is PMCM finance only and takes no event scope. Paths, methods, statuses
- * and response shapes come from `paymentReceiptRoutes` in `@prism/types` (ADR-0011).
- */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class PaymentReceiptsController {
@@ -39,7 +34,6 @@ export class PaymentReceiptsController {
     return this.receipts.listReceipts(query);
   }
 
-  // Declared before the ':receiptId' routes so the static path is not read as a receipt id.
   @Endpoint(routes.allocationTargets)
   async allocationTargets(
     @RouteQuery(routes.allocationTargets) query: ListPaymentAllocationTargetsQuery,

@@ -3,7 +3,6 @@
 import type { PrismZoneNode } from "@prism/types";
 import { usePrismFloorplan } from "../editor-context";
 
-/** The suppliers working in a zone, picked from those booked on the event. */
 export function ZoneSuppliersField({ node, onUpdate }: { node: PrismZoneNode; onUpdate: (patch: Partial<PrismZoneNode>) => void }) {
   const { suppliers, readOnly } = usePrismFloorplan();
   const booked = new Set(suppliers.map((supplier) => supplier.id));

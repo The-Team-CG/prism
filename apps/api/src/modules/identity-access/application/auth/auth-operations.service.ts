@@ -56,7 +56,6 @@ function isPrismaSerializationFailure(error: unknown) {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2034';
 }
 
-/** PMCM admins always sign in with a second step; anyone else does once they have turned two-step sign-in on. */
 function needsSecondStep(user: Pick<OpsUser, 'role' | 'twoFactorSecret'>) {
   return user.role === OpsUserRole.PmcmAdmin || Boolean(user.twoFactorSecret);
 }
@@ -65,10 +64,8 @@ function hashTwoFactorChallenge(challengeId: string) {
   return createHash('sha256').update(challengeId, 'utf8').digest('hex');
 }
 
-/** How many of their own sign-ins a person sees on their account page. */
 const OWN_SIGN_IN_LIMIT = 10;
 
-/** How long a signed-out or expired browser session row is kept before the person's next sign-in clears it. */
 const ENDED_SESSION_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 @Injectable()
@@ -81,13 +78,11 @@ export class AuthOperationsService {
     private readonly totpService: TotpService,
   ) {}
 
-  /** `device` is the browser's user agent, summarised into "Chrome on Windows" for the person's own sign-in list. */
   async login(email: string, password: string, device?: string, trustedDeviceToken?: string) {
     const normalizedEmail = canonicalAccountEmail(email);
     const user = await this.prisma.opsUser.findUnique({ where: { email: normalizedEmail } });
 
     if (!user) {
-      // Same hashing work as a known account, so response time does not reveal which emails exist.
       await AuthSecurityService.verifyPassword(null, password);
       await this.rejectUnknownLogin(normalizedEmail);
       throw new UnauthorizedException(INVALID_CREDENTIALS);
@@ -95,16 +90,11 @@ export class AuthOperationsService {
 
     await this.assertLoginAllowed(user, normalizedEmail, password);
     const browser = deviceName(device);
-    // A browser trusted after an authenticator code skips that step; first-time setup is never skipped.
     const trusted = Boolean(user.twoFactorSecret) && await isTrustedDevice(this.prisma, user, trustedDeviceToken);
     const updated = await this.recordAcceptedSignIn(user, normalizedEmail, password, browser, trusted);
     return this.issueLoginSession(updated, browser, trusted);
   }
 
-  /**
-   * Signs in an account whose emailed code was just verified (clients and suppliers). The same lock, approval, audit
-   * and second-step rules apply as for a password; only the proof of identity differs.
-   */
   async signInWithVerifiedEmail(userId: string, device?: string) {
     const user = await this.prisma.opsUser.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException(INVALID_CREDENTIALS);
@@ -145,8 +135,6 @@ export class AuthOperationsService {
     const now = new Date();
     const locked = user.permanentLockout || Boolean(user.lockedUntil && user.lockedUntil > now);
 
-    // The password is checked before any lock is disclosed. A locked account never gets
-    // a counter increment from a wrong password, so an attacker cannot extend a lock.
     if (!(await AuthSecurityService.verifyPassword(user.password, password))) {
       if (!locked) await this.recordFailedLoginAttempt(user.id, 'Invalid password');
       throw new UnauthorizedException(INVALID_CREDENTIALS);
@@ -168,10 +156,7 @@ export class AuthOperationsService {
     }
   }
 
-  /** `password` is null for an emailed-code sign-in, which has no password to rehash. */
   private async recordAcceptedSignIn(user: OpsUser, normalizedEmail: string, password: string | null, device?: string, trustedDevice = false) {
-    // Anyone with a second step still to pass has their lock counters reset only when a session is issued
-    // (see verifyTwoFactor). Everyone else's counters reset here.
     const requiresTwoFactor = needsSecondStep(user) && !trustedDevice;
     const updated = await this.prisma.opsUser.update({
       where: { id: user.id },
@@ -253,10 +238,6 @@ export class AuthOperationsService {
     return this.issueUserSession(updated, device);
   }
 
-  /**
-   * Issues a session for one browser and records it, so the person can see where they are signed in and sign one
-   * device out. The same write clears this person's rows that ended over a month ago.
-   */
   private async issueUserSession(user: OpsUser, device: string): Promise<PrismSignInSession> {
     const now = new Date();
     const sessionId = randomBytes(24).toString('base64url');
@@ -276,8 +257,6 @@ export class AuthOperationsService {
     }
     const user = await this.findTwoFactorUser(verifiedToken);
     if (user.twoFactorSecret) throw new ForbiddenException('Two-factor setup has already been completed for this account');
-    // The secret waits as pending until a code from it verifies, so an abandoned setup never locks the admin out.
-    // A setup opened again (a reload, a second tab) shows the same secret, so the first QR keeps working.
     const pending = user.twoFactorPendingSecret ? this.readableSecret(user.twoFactorPendingSecret) : null;
     const secret = pending ?? this.totpService.generateSecret();
     if (!pending) {
@@ -318,7 +297,6 @@ export class AuthOperationsService {
     const verifiedToken = this.authSessionService.verifyTwoFactorToken(token);
     const user = await this.findTwoFactorUser(verifiedToken);
     const { enrolling, storedSecret } = this.twoFactorSecretFor(user, verifiedToken);
-    // A backup code stands in for the authenticator once it is set up; setting it up always needs the app's code.
     const usingBackupCode = isBackupCodeAttempt(code);
     if (usingBackupCode && enrolling) throw new UnauthorizedException('Enter the six-digit code from your authenticator app to finish setting it up');
     const step = usingBackupCode ? null : this.totpService.acceptedStep(this.readTwoFactorSecret(storedSecret), code, user.twoFactorLastStep);
@@ -346,7 +324,6 @@ export class AuthOperationsService {
     ]);
     const session = await this.issueUserSession(updated, browser);
     const extras: { backupCodes?: string[]; trustedDeviceToken?: string } = {};
-    // A newly set-up authenticator comes with backup codes for a lost phone, shown once.
     if (enrolling) extras.backupCodes = await issueBackupCodes(this.prisma, updated.id);
     if (trustDevice) extras.trustedDeviceToken = await issueTrustedDevice(this.prisma, updated, browser);
     return { ...session, ...extras };
@@ -383,7 +360,6 @@ export class AuthOperationsService {
             where: {
               ...this.twoFactorChallengeWhere(verifiedToken, now),
               ...(enrolling ? { twoFactorSecret: null, twoFactorPendingSecret: storedSecret } : { twoFactorSecret: storedSecret }),
-              // The code's step must still be newer than the last one accepted, so one code never signs in twice.
               ...(step === null ? {} : { AND: [{ OR: [{ twoFactorLastStep: null }, { twoFactorLastStep: { lt: step } }] }] }),
             },
             data: {
@@ -411,7 +387,6 @@ export class AuthOperationsService {
     throw new ConflictException('Two-factor challenge could not be completed; sign in again');
   }
 
-  /** A first-time setup checks the code against the pending secret and enrols it only when the code is right. */
   private twoFactorSecretFor(user: OpsUser, verifiedToken: { purpose: string }) {
     const enrolling = !user.twoFactorSecret && verifiedToken.purpose === 'setup';
     const storedSecret = enrolling ? user.twoFactorPendingSecret : user.twoFactorSecret;
@@ -427,14 +402,12 @@ export class AuthOperationsService {
     }
   }
 
-  /** The secret the code was checked against is still the one on the account, enrolled or pending as it was read. */
   private twoFactorSecretUnchanged(current: OpsUser, enrolling: boolean, storedSecret: string): boolean {
     return enrolling
       ? current.twoFactorSecret === null && current.twoFactorPendingSecret === storedSecret
       : current.twoFactorSecret === storedSecret;
   }
 
-  /** The pending secret in clear, or null when it can no longer be read (then setup starts over with a new one). */
   private readableSecret(encrypted: string): string | null {
     try {
       return this.totpService.decryptSecret(encrypted);
@@ -492,11 +465,6 @@ export class AuthOperationsService {
     };
   }
 
-  /**
-   * Confirms the signed-in person still knows their password, for an action that needs proof of who they are. A wrong
-   * password counts toward the same lockout as sign-in, so a stolen session cannot be used to guess it any faster.
-   * A wrong password is a 403, not a 401: portals treat a 401 as an expired session and would sign the person out.
-   */
   async confirmPassword(accountId: string, password: string): Promise<Date> {
     const user = await this.prisma.opsUser.findUnique({ where: { id: accountId } });
     if (!user) throw new UnauthorizedException('Account is no longer available');
@@ -563,10 +531,6 @@ export class AuthOperationsService {
     const normalizedEmail = canonicalAccountEmail(approvalInput.email);
     const user = await this.prisma.opsUser.findUnique({ where: { email: normalizedEmail } });
 
-    // An existing request (pending, approved or declined) is never rewritten by a new request, so a
-    // declined request stays declined until a PMCM admin acts on it. An already-approved account gets
-    // no request at all, and neither does an invited one: its invitation is the path to a login.
-    // The receipt and audit are the same either way.
     if (user && user.approvalStatus !== AccountApprovalStatus.Approved && user.approvalStatus !== AccountApprovalStatus.Invited) {
       await this.prisma.opsApprovalRequest.upsert({
         where: { id: `approval_${user.id}` },
@@ -602,7 +566,6 @@ export class AuthOperationsService {
     return { message: APPROVAL_REQUEST_RECEIVED_MESSAGE };
   }
 
-  /** Signs this browser out. Other devices stay signed in; the account page signs those out. */
   async logout(actor: PrismVerifiedEventActor) {
     await this.prisma.$transaction(async (tx) => {
       const revoked = await tx.opsUserSession.updateMany({
@@ -622,7 +585,6 @@ export class AuthOperationsService {
     });
   }
 
-  /** Changes the signed-in person's own name. Their sessions carry the old name until they next sign in. */
   async updateOwnProfile(actor: PrismVerifiedEventActor, input: UpdateOwnProfileInput): Promise<PrismCurrentUser> {
     return this.prisma.$transaction(async (tx) => {
       const saved = await tx.opsUser.updateMany({ where: { id: actor.id, sessionVersion: actor.sessionVersion }, data: { name: input.name } });
@@ -641,11 +603,6 @@ export class AuthOperationsService {
     });
   }
 
-  /**
-   * Changes the signed-in person's password. The current password proves it is them (a wrong one counts toward the
-   * sign-in lockout, and is a 403 so the portal does not sign them out), and every session ends, this one included,
-   * so they sign in again with the new password.
-   */
   async changeOwnPassword(actor: PrismVerifiedEventActor, input: ChangeOwnPasswordInput): Promise<void> {
     await this.confirmPassword(actor.id, input.currentPassword);
     const hash = await AuthSecurityService.hashPassword(input.newPassword);
@@ -668,7 +625,6 @@ export class AuthOperationsService {
     });
   }
 
-  /** The signed-in person's own latest sign-ins: when, whether it worked, and the browser. No addresses or reasons. */
   async listOwnSignIns(actor: PrismVerifiedEventActor): Promise<PrismOwnSignIn[]> {
     const entries = (await this.authAudit.listLoginHistory(actor.id, OWN_SIGN_IN_LIMIT)) as Array<{ id: string; status: string; device: string; createdAt: string }>;
     return entries.map((entry) => ({
@@ -685,7 +641,6 @@ export class AuthOperationsService {
     return this.mapCurrentUser(user, actor.expiresAt, await this.pendingEmailOf(user.id));
   }
 
-  /** Records that the signed-in person has read the current notice. The session version guard refuses a revoked session. */
   async acknowledgePrivacyNotice(actor: PrismVerifiedEventActor, version: string) {
     await this.prisma.$transaction(async (tx) => {
       const saved = await tx.opsUser.updateMany({
@@ -732,8 +687,6 @@ export class AuthOperationsService {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.opsUser.findUnique({ where: { id: userId } });
       if (!user) throw new NotFoundException('Account not found');
-      // Bumping sessionVersion revokes every open session. A PMCM admin's next sign-in starts two-factor setup again;
-      // anyone else signs in with their password and can turn two-step sign-in back on from their account page.
       const saved = await tx.opsUser.update({
         where: { id: user.id },
         data: {
@@ -898,7 +851,6 @@ export class AuthOperationsService {
     };
   }
 
-  /** The email change still waiting for its link, shown on the account page. */
   private async pendingEmailOf(userId: string): Promise<PrismCurrentUser['pendingEmail']> {
     const open = await this.prisma.opsEmailChangeRequest.findFirst({
       where: { userId, consumedAt: null, cancelledAt: null, expiresAt: { gt: new Date() } },

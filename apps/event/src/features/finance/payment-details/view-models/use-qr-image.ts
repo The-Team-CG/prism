@@ -5,7 +5,6 @@ import { paymentDetailsCommands } from "../data/payment-details-repository";
 
 export type QrImage = { status: "none" } | { status: "loading" } | { status: "ready"; url: string } | { status: "error"; message: string };
 
-/** Loads a stored payment QR into a local object URL, which is released when the image changes or the screen closes. */
 export function useQrImage(imageId: string | null): QrImage {
   const [image, setImage] = useState<QrImage>({ status: "none" });
   useEffect(() => {

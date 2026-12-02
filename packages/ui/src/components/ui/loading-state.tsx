@@ -2,14 +2,11 @@ import { cn } from "../../utils";
 import { Skeleton } from "./skeleton";
 
 interface LoadingStateProps {
-  /** What is loading, for example "Loading suppliers…". Read aloud; not shown. */
   label: string;
-  /** How many placeholder lines to draw. */
   lines?: number;
   className?: string;
 }
 
-/** Placeholder lines for content that is on its way, so the page keeps its shape instead of showing a line of text. */
 export function LoadingState({ label, lines = 3, className }: LoadingStateProps) {
   return (
     <div role="status" aria-live="polite" className={cn("grid gap-2", className)}>

@@ -9,7 +9,6 @@ describe('EventGamesLobbyController trusted request source', () => {
       startIndependentGame: vi.fn(),
     };
     const controller = new EventGamesLobbyController(lobbies as never);
-    // Behind a load balancer the socket is the proxy; Express resolves request.ip to the guest once trust proxy is set.
     const request = {
       ip: '203.0.113.10',
       socket: { remoteAddress: '10.0.0.5' },

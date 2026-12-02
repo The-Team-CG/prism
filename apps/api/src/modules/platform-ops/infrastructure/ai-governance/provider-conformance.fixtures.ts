@@ -3,7 +3,6 @@ import type {
   AiProviderResponse,
 } from '../../contracts/ai-governance/ai-gateway.port';
 
-/** PII-free fixture shared by provider adapter conformance tests. */
 export const AI_PROVIDER_CONFORMANCE_REQUEST: AiProviderRequest = {
   model: 'claude-sonnet-4-6',
   systemPrompt: 'Return the requested synthetic draft through the registered tool.',
@@ -51,5 +50,4 @@ export const AI_PROVIDER_CONFORMANCE_EXPECTED_RESPONSE: AiProviderResponse = {
   endpointTag: 'anthropic-direct',
 };
 
-/** This is syntactically valid text but violates the shared non-empty output contract. */
 export const AI_PROVIDER_CONFORMANCE_INVALID_OUTPUT_TEXT = '{"subject":"","body":""}';

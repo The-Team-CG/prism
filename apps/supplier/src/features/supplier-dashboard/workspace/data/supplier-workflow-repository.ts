@@ -91,7 +91,6 @@ export const supplierWorkflowRepository = {
     return result;
   },
 
-  /** Says a payout reached the supplier, first uploading their official receipt for it when one is given. */
   async confirmPayoutReceived(session: PrismAuthenticatedSession, supplierId: string, eventId: string, recordId: string, file?: File) {
     let officialReceiptObjectId: string | undefined;
     if (file) {
@@ -109,7 +108,6 @@ export const supplierWorkflowRepository = {
     return eventOpsClient.supplierWorkflows.confirmPayoutReceived(recordId, officialReceiptObjectId ? { officialReceiptObjectId } : {});
   },
 
-  /** Uploads an event-day status photo and returns the stored object the status update must reference. */
   async uploadStatusPhoto(session: PrismAuthenticatedSession, supplier: PrismSupplier, request: PrismSupplierQuoteRequest, file: File) {
     const key = `status:${supplier.id}:${request.id}:${await contentFingerprint(file)}`;
     const currentAttemptId = attemptId(key);
@@ -124,7 +122,6 @@ export const supplierWorkflowRepository = {
     return stored.id;
   },
 
-  /** Event-day status update; the actor is derived from the bearer token, as on the other workflow writes. */
   updateEventStatus(_session: PrismAuthenticatedSession, requestId: string, status: string, notes: string, storedObjectId?: string) {
     return eventOpsClient.supplierWorkspace.updateEventStatus(
       requestId,

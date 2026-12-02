@@ -32,10 +32,6 @@ export class AddendumConformeService {
     @Inject(COMMERCIAL_ADDENDUM_IMPACT_WRITER) private readonly commercial: CommercialAddendumImpactWriter,
   ) {}
 
-  /**
-   * PMCM sends an issued addendum to the client in the conforme's format and signs it as approver. One execution exists
-   * per addendum version; a repeat returns it unchanged.
-   */
   async requestExecution(eventId: string, addendumId: string, input: PrepareAddendumInput, actor: ResolvedEventOpsActor): Promise<PrismAddendumConformeExecution> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'addendum conforme request', eventId);
     this.requireVerifiedIdentity(actor);
@@ -97,7 +93,6 @@ export class AddendumConformeService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** The addendum as a PDF in the conforme's layout, for PMCM and the event's client. */
   async pdf(eventId: string, addendumId: string, actor: ResolvedEventOpsActor) {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client], 'addendum PDF', eventId);
     const execution = await this.prisma.opsAddendumConformeExecution.findUnique({
@@ -110,7 +105,6 @@ export class AddendumConformeService {
     return { fileName: `${number}.pdf`, pdf: renderAddendumPdf(mapped) };
   }
 
-  /** Only the event's verified primary client signs; their signature completes the addendum and applies its changes. */
   async signAsClient(eventId: string, addendumId: string, input: SignAddendumInput, actor: ResolvedEventOpsActor, metadata: RequestMetadata) {
     await this.access.requireActorRole(actor, [OpsUserRole.Client], 'addendum conforme signature', eventId);
     return this.sign(eventId, addendumId, input, actor, metadata);
@@ -150,14 +144,9 @@ export class AddendumConformeService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /**
-   * The client's signature completes the addendum: its stored plan is applied (pending -> effective), the billing line
-   * records the signed version, and the event's signed totals move to the addendum's new total.
-   */
   private async complete(tx: Prisma.TransactionClient, execution: ExecutionWithContext, actor: ResolvedEventOpsActor) {
     const completedAt = new Date();
     if (execution.addendum.status === 'pending') await this.makeEffective(tx, execution, completedAt);
-    // The billing line carrying this addendum's delta is found through the addendum's own impact record, then matched by addendum id.
     const billingSourceId = await this.addendumBillingSourceId(tx, execution.addendumId);
     const trace = billingSourceId
       ? await this.commercial.recordConformeExecution({
@@ -187,7 +176,6 @@ export class AddendumConformeService {
     return mapAddendumConformeExecution(completed);
   }
 
-  /** The pending -> effective transition. The only place the stored plan is applied; it runs inside the client signature transaction. */
   private async makeEffective(tx: Prisma.TransactionClient, execution: ExecutionWithContext, effectiveAt: Date) {
     const transition = await tx.opsAddendum.updateMany({
       where: { id: execution.addendumId, status: 'pending' },
@@ -236,7 +224,6 @@ export class AddendumConformeService {
     if (execution.documentSha256 !== sha256(execution.documentContent)) throw new ConflictException('Addendum conforme content integrity check failed');
   }
 
-  /** Client-safe snapshot: only the contract-level comparison is signed; supplier quote lines stay PMCM-only. */
   private snapshotOf(addendum: { versionNumber: number; title: string; summary: string; financialDelta: number; comparison: unknown }, eventName: string): AddendumConformeSnapshot {
     const comparison = (addendum.comparison ?? {}) as { contract?: ComparisonChanges };
     return {
@@ -246,7 +233,6 @@ export class AddendumConformeService {
   }
 }
 
-/** The structured addendum, or null for one prepared as text before the format. */
 function structuredAddendum(value: unknown) {
   const document = addendumConformeDocumentSchema.parse(value);
   return document.kind === 'addendum' ? document : null;

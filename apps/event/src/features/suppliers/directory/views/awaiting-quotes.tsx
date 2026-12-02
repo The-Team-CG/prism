@@ -15,10 +15,6 @@ import { loggedSupplierQuote } from "../use-cases/log-supplier-quote";
 
 const EMPTY: LoggedQuoteDraft = { amount: "", inclusions: "", paymentTerms: "", notes: "" };
 
-/**
- * Suppliers asked for a quote who have not sent one through their link. When one answers by phone or email, PMCM logs
- * the quote here and it joins the comparison like any other.
- */
 export function AwaitingQuotes({ requests, quotes, busy, onLogQuote }: { requests: readonly SupplierQuoteRequestRow[]; quotes: readonly SupplierQuoteRow[]; busy: boolean; onLogQuote: (input: AddSupplierQuoteInput) => Promise<boolean> }) {
   const waiting = requestsAwaitingQuote(requests, quotes);
   const [logging, setLogging] = useState<SupplierQuoteRequestRow | null>(null);

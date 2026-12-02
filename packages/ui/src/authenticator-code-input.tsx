@@ -5,7 +5,6 @@ import { cn } from "./utils";
 
 const CODE_LENGTH = 6;
 
-/** Six boxes for an authenticator code over one real input, so paste, autofill and the phone's number pad all work. */
 export function AuthenticatorCodeInput({
   value,
   onChange,
@@ -17,7 +16,6 @@ export function AuthenticatorCodeInput({
   onChange: (value: string) => void;
   disabled?: boolean;
   invalid?: boolean;
-  /** The id of the message that explains an invalid code. */
   errorId?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);

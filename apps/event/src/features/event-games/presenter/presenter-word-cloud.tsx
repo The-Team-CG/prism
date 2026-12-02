@@ -20,7 +20,6 @@ const HEIGHT = 480;
 const SLICE_MS = 12;
 
 export function PresenterWordCloud({ responses, title = "Word cloud" }: { responses: readonly string[]; title?: string }) {
-  // Polling supplies a fresh array each time. Keep the layout stable when its contents have not changed.
   const responseKey = JSON.stringify(responses);
   const terms = useMemo(() => wordCloudTerms(JSON.parse(responseKey)), [responseKey]);
   const [placed, setPlaced] = useState<CloudWord[] | null>(null);
@@ -36,7 +35,6 @@ export function PresenterWordCloud({ responses, title = "Word cloud" }: { respon
       colour: COLOURS[index % COLOURS.length],
       rotate: index > 2 && index % 5 === 0 && text.length <= 18 ? 90 : 0,
     }));
-    // A fixed sequence keeps the cloud from jumping on identical refreshes.
     let seed = 42;
     const layout = new CloudLayout()
       .size([WIDTH, HEIGHT])
@@ -45,8 +43,6 @@ export function PresenterWordCloud({ responses, title = "Word cloud" }: { respon
         seed = (seed * 16807) % 2147483647;
         return seed / 2147483647;
       });
-    // Largest first, so the big words claim the middle. Placement is synchronous, so it works in short slices and
-    // yields between them to keep the presenter screen responsive; a changed response list cancels the pass.
     const queue = [...words].sort((a, b) => b.size - a.size);
     const result: CloudWord[] = [];
     let cancelled = false;
@@ -55,7 +51,6 @@ export function PresenterWordCloud({ responses, title = "Word cloud" }: { respon
       const sliceEnd = Date.now() + SLICE_MS;
       while (queue.length && Date.now() < sliceEnd) {
         const word = queue.shift() as CloudWord;
-        // Arial has no 600 weight, so browsers draw it bold: measuring at the drawn weight keeps words from colliding.
         const sprite = layout.getSprite(word.text, { datum: word, font: "Arial", weight: "bold", size: word.size, rotate: word.rotate, padding: 14 });
         const placedWord = sprite ? layout.place(sprite) : null;
         if (placedWord) result.push({ ...placedWord.datum, x: placedWord.x, y: placedWord.y });

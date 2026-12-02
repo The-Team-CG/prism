@@ -29,7 +29,6 @@ type CommercialPrisma = PrismTransactionContext['prisma'];
 type BillingSourceRow = NonNullable<Awaited<ReturnType<CommercialPrisma['opsBillingSource']['findFirst']>>>;
 type SupplierQuoteRow = NonNullable<Awaited<ReturnType<CommercialPrisma['opsSupplierQuote']['findFirst']>>>;
 
-/** The approved billing source the plan names, if its totals and line items still match the issue-time baseline. */
 async function verifiedBillingSource(prisma: CommercialPrisma, eventId: string, plan: AddendumPlannedImpacts['billing']): Promise<BillingSourceRow | null> {
   if (!plan) return null;
   const source = await prisma.opsBillingSource.findFirst({ where: { id: plan.billingSourceId, eventId, status: 'approved' } });
@@ -39,7 +38,6 @@ async function verifiedBillingSource(prisma: CommercialPrisma, eventId: string, 
   return source;
 }
 
-/** Each planned quote must still be selected in this event at its issue-time amount. */
 async function verifiedSelectedQuotes(prisma: CommercialPrisma, eventId: string, changes: AddendumPlannedImpacts['quotes']): Promise<Array<{ quote: SupplierQuoteRow; targetAmount: number }>> {
   const verified: Array<{ quote: SupplierQuoteRow; targetAmount: number }> = [];
   // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each planned quote is one event-scoped row with its own baseline, checked inside the caller's Serializable transaction.
@@ -67,10 +65,6 @@ async function writeBillingImpact(prisma: CommercialPrisma, billing: BillingSour
   };
 }
 
-/**
- * An addendum may lower a supplier's agreed amount only down to what PMCM has already scheduled to pay them: the
- * schedule is what PMCM releases, so it must not promise more than the quote now agrees.
- */
 async function assertQuoteCoversScheduledPayouts(prisma: CommercialPrisma, quoteId: string, targetAmount: number) {
   const scheduled = (await prisma.opsSupplierPayableMilestone.aggregate({ where: { quoteId, status: { not: 'cancelled' } }, _sum: { amount: true } }))._sum.amount ?? 0;
   if (targetAmount < scheduled) {
@@ -120,10 +114,8 @@ export class CommercialAddendumImpactService implements CommercialAddendumImpact
 
   async apply(input: ApplyCommercialAddendumInput, transaction: PrismTransactionContext): Promise<CommercialAddendumImpact[]> {
     const prisma = transaction.prisma;
-    // Verify every baseline before the first write, so a stale plan changes nothing even outside a rolled-back transaction.
     const billing = await verifiedBillingSource(prisma, input.eventId, input.plan.billing);
     const quotes = await verifiedSelectedQuotes(prisma, input.eventId, input.plan.quotes);
-    // Payouts scheduled since the preview are caught here, still before anything is written.
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: bounded by one addendum's quote changes.
     for (const { quote, targetAmount } of quotes) await assertQuoteCoversScheduledPayouts(prisma, quote.id, targetAmount);
 

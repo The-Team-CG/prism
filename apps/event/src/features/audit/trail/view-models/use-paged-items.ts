@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-/** Client-side paging over an already-loaded list; returns to the first page whenever the list changes. */
 export function usePagedItems<T>(items: readonly T[], pageSize: number) {
   const [page, setPage] = useState(0);
   const [source, setSource] = useState(items);

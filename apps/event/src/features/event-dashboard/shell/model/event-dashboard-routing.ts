@@ -23,14 +23,12 @@ export type RouteState = { section: DashboardSection; tab: DetailTab; eventId?: 
 
 export type EventDashboardClientProps = Partial<RouteState>;
 
-/** An event's overview leads with the event itself, so the page title above it would only repeat the name. */
 export function isEventOverviewRoute(state: RouteState): boolean {
   return state.section === "events" && Boolean(state.eventId) && state.tab === "overview";
 }
 
 const PRODUCT_NAME = "P.R.I.S.M";
 
-/** Each event workspace tab has one canonical URL segment. Alias URLs redirect to these in next.config. */
 export const EVENT_TAB_ROUTES: Record<DetailTab, string> = {
   overview: "overview",
   games: "registration",
@@ -48,7 +46,6 @@ export const EVENT_TAB_ROUTES: Record<DetailTab, string> = {
   messages: "messages",
 };
 
-/** The route of one event workspace tab. The Games tab is the Registration route's `part=games` section. */
 export function eventWorkspaceHref(eventId: string, tab: DetailTab = "overview"): string {
   const href = `/dashboard/events/${encodeURIComponent(eventId)}/${EVENT_TAB_ROUTES[tab]}`;
   return tab === "games" ? `${href}?part=games` : href;
@@ -63,7 +60,6 @@ export const EVENT_TAB_BY_ROUTE = Object.fromEntries(
   Object.entries(EVENT_TAB_ROUTES).map(([tabId, route]) => [route, tabId]),
 ) as Record<string, DetailTab>;
 
-/** The client dossier's tabs, in display order. Each one is its own URL. */
 export const CLIENT_DOSSIER_VIEWS: ReadonlyArray<{ view: string; label: string }> = [
   { view: "overview", label: "Overview" },
   { view: "history", label: "History" },
@@ -101,13 +97,11 @@ export function eventListRouteState(view = "all"): RouteState {
   return { section: "events-list", tab: "overview", view: isEventListView(view) ? view : "all" };
 }
 
-/** Canonical event workspace segments → tab. `run-sheet` is its own page that renders the live operations tab. */
 export const EVENT_WORKSPACE_ROUTE_TABS: Record<string, DetailTab> = {
   ...EVENT_TAB_BY_ROUTE,
   "run-sheet": "live-ops",
 };
 
-/** Canonical event workspace segments → sidebar item. Alias segments are not listed; they redirect. */
 export const EVENT_WORKSPACE_ROUTE_ITEMS: Record<string, string> = {
   overview: "event-overview",
   registration: "event-games",
@@ -125,7 +119,6 @@ export const EVENT_WORKSPACE_ROUTE_ITEMS: Record<string, string> = {
   closure: "event-report",
 };
 
-/** Sub-views that filter their section. Calendar, Messages, Files, Finance and Settings have none and redirect to their parent. */
 export const SECTION_ROUTE_ITEMS: Record<string, Record<string, string>> = {
   team: {
     all: "team-all",
@@ -223,10 +216,6 @@ for (const [section, items] of Object.entries(SECTION_ROUTE_ITEMS)) {
   }
 }
 
-/**
- * The sidebar item that owns a route. Sections without a sidebar entry (Tasks, Files, Messages, Finance
- * outside an event) return undefined, so no unrelated item such as Inbox is highlighted.
- */
 const SECTION_SIDEBAR_ITEM: Partial<Record<DashboardSection, string>> = {
   dashboard: "dashboard",
   suppliers: "suppliers",
@@ -271,7 +260,6 @@ export function routeStateForSidebarItem(id: string): RouteState | undefined {
 }
 
 export function activeSidebarItemFromRoute(routeState: RouteState): string | undefined {
-  // Finance's tabs are not tied to an event: Finance stays lit even if an event was selected before.
   const financeItem = routeState.section === "finance" && routeState.view ? SECTION_ROUTE_ITEMS.finance[routeState.view] : undefined;
   if (financeItem) return "finance";
   const eventScopedItem = EVENT_SCOPED_SIDEBAR_ITEM[routeState.section];
@@ -294,9 +282,7 @@ export function routeLoadingShellCopy(routeState: RouteState) {
 export type EventDashboardShellCopy = {
   title: string;
   description: string;
-  /** Breadcrumb labels after the role. Sections without a sidebar entry are named here. */
   breadcrumb: string[];
-  /** The browser tab title, e.g. "Planning & decisions · Ayala Summit · P.R.I.S.M". */
   documentTitle: string;
 };
 
@@ -318,7 +304,6 @@ const ROUTE_DESCRIPTIONS: Partial<Record<DashboardSection, string>> = {
   dashboard: "What needs PMCM, across every event. Every item opens the work it belongs to.",
 };
 
-/** Copy for a view that has its own page inside a section, keyed `section:view`. */
 const VIEW_SHELL_COPY: Record<string, EventDashboardShellCopy> = {
   "finance:receipts": {
     title: "Payments received",
@@ -350,7 +335,6 @@ const ROUTE_TITLES: Partial<Record<DashboardSection, string>> = {
   inquiries: "Inquiries",
 };
 
-/** The browser tab title for a page: its named parts, then the product, e.g. "Suppliers · P.R.I.S.M". */
 export function pageDocumentTitle(parts: Array<string | undefined>): string {
   return [...parts.filter((part): part is string => Boolean(part)), PRODUCT_NAME].join(" · ");
 }
@@ -399,19 +383,12 @@ export function routeShellCopy(
   };
 }
 
-// Sections that render from their own scoped reads (approval requests, the inbox, the supplier workspace)
-// and must not wait for the PMCM reference.
 const SCOPED_READ_SECTIONS: ReadonlySet<DashboardSection> = new Set(["dashboard", "suppliers"]);
 
-/** Every other section renders from the PMCM reference (plus its own scoped reads); none reads whole-system state. */
 export function sectionNeedsPmcmReference(section: DashboardSection): boolean {
   return !SCOPED_READ_SECTIONS.has(section);
 }
 
-/**
- * The route a sidebar destination opens, so the shell renders it as a real link (new tab, copy link).
- * Event sections need an event; without one they stay buttons and the click handler chooses.
- */
 export function eventSidebarItemHref(id: string, eventId?: string | null): string | undefined {
   const staticRoute = SIDEBAR_STATIC_ROUTES[id];
   if (staticRoute) return staticRoute;

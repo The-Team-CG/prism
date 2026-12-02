@@ -13,7 +13,6 @@ describe("merging a refreshed conversation list", () => {
     const [merged] = mergeRefreshedThreads(current, incoming, { threadId: "open", page: null });
     expect(merged.messages.map((item) => item.id)).toEqual(["m1", "m2", "m3", "m4"]);
     expect(merged.messagesNextCursor).toBe("older");
-    // It is on screen, so the arrival is read rather than counted as unread.
     expect(merged.unreadCount).toBe(0);
   });
 

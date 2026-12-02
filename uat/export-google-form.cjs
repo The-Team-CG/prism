@@ -1,5 +1,3 @@
-// Produce the paste-ready Apps Script file and the readable question bank from uat-test-cases.gs,
-// without external dependencies. Both outputs are generated; edit uat-test-cases.gs instead.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -18,7 +16,6 @@ function loadBank() {
   return vm.runInContext('UAT_FORM', context);
 }
 
-// Backslashes first, so an escaped pipe in the source cannot turn back into a cell break.
 const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
 function questionBank(bank = loadBank()) {

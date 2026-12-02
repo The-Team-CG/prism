@@ -5,10 +5,6 @@ import { Tabs, TabsList, TabsTrigger } from "@prism/ui/components/tabs";
 
 export type ClientRouteTab = { id: string; label: string; href: string; count?: number };
 
-/**
- * Sub-views that live on their own routes. Each tab is a link, so the active tab is the route the
- * page is on (`activeId`) and the browser back button walks the views.
- */
 export function ClientRouteTabs({ label, tabs, activeId }: { label: string; tabs: ClientRouteTab[]; activeId: string }) {
   return (
     <Tabs value={activeId} className="min-w-0">

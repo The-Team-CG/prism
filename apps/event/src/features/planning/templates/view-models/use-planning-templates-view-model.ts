@@ -12,7 +12,6 @@ export type TemplateDialog = { kind: "new" } | { kind: "edit"; templateId: strin
 
 export type PlanningTemplatesViewModel = ReturnType<typeof usePlanningTemplatesViewModel>;
 
-/** The template catalogue: the list, and the one dialog that creates a template or publishes its next version. */
 export function usePlanningTemplatesViewModel() {
   const list = useResource(planningTemplates, "all");
   const invalidate = useInvalidate();

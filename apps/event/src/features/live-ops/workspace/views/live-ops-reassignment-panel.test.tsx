@@ -55,7 +55,6 @@ describe("ReassignmentReviewPanel", () => {
 });
 
 describe("LiveOperationsWorkspace desk order", () => {
-  // The event is dated Oct 2, 2026; pin the clock before it so the desk is still live.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-01T04:00:00Z"));
@@ -282,7 +281,6 @@ describe("LiveOperationsWorkspace event-day task blocking", () => {
     const onBlockTask = vi.fn(async () => {});
     renderDesk(onBlockTask, vi.fn(async () => {}));
 
-    // Blocking sits behind the row's More, so the list reads as tasks rather than rows of buttons.
     fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Mark blocked" }));
     const confirm = screen.getByRole("button", { name: "Confirm blocked" }) as HTMLButtonElement;

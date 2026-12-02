@@ -25,10 +25,8 @@ export interface PrismSupplierContractVersion {
   uploadedAt: string;
   reviewedAt: string | null;
   reviewedBy: string | null;
-  /** Contract total the supplier stated, and the selected quote amount it was compared with. */
   contractTotal: number | null;
   quotedTotal: number | null;
-  /** True when the contract total differs from the selected quote (FR-77 supplier-initiated mismatch). */
   quoteMismatch: boolean;
 }
 
@@ -89,9 +87,7 @@ export interface PrismSupplierPayoutRecord {
   notes: string | null;
   reversesRecordId: string | null;
   recordedAt: string;
-  /** When the supplier confirmed the money reached them; null until they do. */
   receivedAt: string | null;
-  /** The supplier's official receipt for this payout, when they attached one. */
   officialReceipt: { objectId: string; fileName: string } | null;
 }
 

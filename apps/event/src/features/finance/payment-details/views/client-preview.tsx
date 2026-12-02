@@ -7,7 +7,6 @@ import { QrPicture } from "./qr-field";
 
 const SAMPLE_AMOUNT = 50000;
 
-/** What a client sees under "How to pay", with a sample amount, so PMCM can check it reads right before saving. */
 export function ClientPreview({ methods }: { methods: PaymentMethod[] }) {
   const shown = methods.filter((method) => method.enabled);
   return (

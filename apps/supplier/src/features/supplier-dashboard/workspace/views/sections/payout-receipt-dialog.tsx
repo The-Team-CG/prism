@@ -8,7 +8,6 @@ import type { PayoutReceiptViewModel } from "../../view-models/use-payout-receip
 
 const RECEIPT_ACCEPT = "application/pdf,image/jpeg,image/png";
 
-/** Confirm a transfer reached the supplier, and attach their official receipt now or later. */
 export function PayoutReceiptDialog({ vm }: { vm: PayoutReceiptViewModel }) {
   const target = vm.target;
   const addingReceipt = Boolean(target?.alreadyConfirmed);

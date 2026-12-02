@@ -6,10 +6,6 @@ import { prefersReducedMotion } from "./motion";
 const COLOURS = ["#c01867", "#1d6f9c", "#c2470a", "#1c7a70", "#f2b134", "#ffffff"];
 const PIECES = 36;
 
-/**
- * A short burst of confetti over its parent, for a right answer or a win. It plays once on mount, takes no
- * pointer events and leaves nothing behind; viewers who prefer reduced motion see nothing.
- */
 export function ConfettiBurst({ className }: { className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {

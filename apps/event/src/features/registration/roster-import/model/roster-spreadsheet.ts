@@ -1,14 +1,9 @@
-/**
- * Turns a pasted spreadsheet (CSV or tab-separated) into the existing guest roster
- * import payload. Row validation uses the shared `importGuestRosterSchema` row contract.
- */
 import { GUEST_WALK_IN_ROSTER_SOURCE, importGuestRosterSchema, type ImportGuestRosterInput } from "@prism/types";
 
 type RosterRow = ImportGuestRosterInput["rows"][number];
 
 const rowSchema = importGuestRosterSchema.shape.rows.element;
 
-/** Template column order; the first four are the ones operators normally fill. */
 export const ROSTER_TEMPLATE_COLUMNS = ["guestName", "category", "table", "sourceKey", "email", "phone", "company", "eligibility", "rsvp", "dietary"] as const;
 export type RosterColumn = (typeof ROSTER_TEMPLATE_COLUMNS)[number];
 
@@ -27,7 +22,6 @@ export const ROSTER_COLUMN_LABELS: Record<RosterColumn, string> = {
 
 const REQUIRED_COLUMNS: RosterColumn[] = ["guestName", "sourceKey"];
 
-/** Header spellings accepted for each payload field (compared without case, spaces, or punctuation). */
 const HEADER_ALIASES: Record<RosterColumn, string[]> = {
   guestName: ["guestname", "name", "fullname", "guest"],
   category: ["category", "type", "guestcategory"],
@@ -50,22 +44,16 @@ export function buildRosterTemplateCsv(): string {
 }
 
 export type RosterPreviewRow = {
-  /** 1-based line number in the pasted text, for operator-facing messages. */
   line: number;
   values: Partial<Record<RosterColumn, string>>;
   errors: string[];
 };
 
 export type RosterSpreadsheetPreview = {
-  /** Header problems that prevent reading any row. */
   headerErrors: string[];
-  /** Pasted header cells, in order. */
   headers: string[];
-  /** The field each pasted column feeds, by position; null means ignored. */
   mapping: Array<RosterColumn | null>;
-  /** Columns that were recognised, in pasted order. */
   columns: RosterColumn[];
-  /** Pasted headers that were ignored. */
   ignoredHeaders: string[];
   rows: RosterPreviewRow[];
   validCount: number;
@@ -94,7 +82,6 @@ type ParserState = {
   recordLine: number;
 };
 
-/** Inside quotes: "" is a literal quote, a lone " closes the field, anything else (including newlines) is text. Returns chars consumed. */
 function quotedStep(state: ParserState, char: string, next: string | undefined): number {
   if (char === '"' && next === '"') {
     state.field += '"';
@@ -131,7 +118,6 @@ function plainStep(state: ParserState, char: string, delimiter: string) {
   }
 }
 
-/** RFC 4180-style parser: quoted fields may contain delimiters, quotes ("") and line breaks. */
 export function parseDelimited(text: string, delimiter: string): DelimitedRecord[] {
   const state: ParserState = { records: [], cells: [], field: "", inQuotes: false, line: 1, recordLine: 1 };
   let index = 0;
@@ -152,7 +138,6 @@ function autoColumn(header: string): RosterColumn | null {
   return ROSTER_TEMPLATE_COLUMNS.find((column) => HEADER_ALIASES[column].includes(normalized)) ?? null;
 }
 
-/** Operator choices keyed by pasted column position; `null` ignores that column. Unset positions use header matching. */
 export type RosterColumnOverrides = Partial<Record<number, RosterColumn | null>>;
 
 function mapHeaders(headers: string[], overrides: RosterColumnOverrides): Array<RosterColumn | null> {
@@ -178,7 +163,6 @@ function issueMessage(path: PropertyKey[], message: string): string {
   return label ? `${label}: ${message}` : message;
 }
 
-/** The row as the shared contract expects it: blank cells dropped and eligibility lower-cased. */
 function rowCandidate(values: Partial<Record<RosterColumn, string>>): Partial<Record<RosterColumn, string>> {
   const candidate = Object.fromEntries(Object.entries(values).filter(([, value]) => value)) as Partial<Record<RosterColumn, string>>;
   if (candidate.eligibility) candidate.eligibility = candidate.eligibility.toLowerCase();
@@ -208,7 +192,6 @@ function previewRows(body: DelimitedRecord[], mapping: Array<RosterColumn | null
   });
 }
 
-/** Reads pasted spreadsheet text into preview rows with per-row errors, using any column choices the operator made. */
 export function previewRosterSpreadsheet(text: string, overrides: RosterColumnOverrides = {}): RosterSpreadsheetPreview {
   const empty: RosterSpreadsheetPreview = { headerErrors: [], headers: [], mapping: [], columns: [], ignoredHeaders: [], rows: [], validCount: 0, errorCount: 0 };
   const trimmed = text.replace(/^﻿/, "");
@@ -230,10 +213,6 @@ export function previewRosterSpreadsheet(text: string, overrides: RosterColumnOv
   return { headerErrors: [], headers, mapping, columns, ignoredHeaders, rows, validCount: rows.length - errorCount, errorCount };
 }
 
-/**
- * Builds the shared import payload only when every row is valid. Imports reconcile a
- * whole source, so sending a partial roster would withdraw the guests on skipped rows.
- */
 export function buildRosterImportPayload(source: string, preview: RosterSpreadsheetPreview): ImportGuestRosterInput | null {
   if (preview.headerErrors.length > 0 || preview.errorCount > 0 || preview.rows.length === 0) return null;
   const rows: RosterRow[] = preview.rows.map((row) => rowSchema.parse(rowCandidate(row.values)));

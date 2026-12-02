@@ -10,11 +10,6 @@ export type SupplierWorkspaceBundle = {
   workflows: PrismSupplierWorkflowWorkspace;
 };
 
-/**
- * Everything the supplier dashboard sections show, read once and shared by every section, so moving between
- * Bookings, Quotes and the rest reuses it instead of reloading. The readiness board is optional for suppliers
- * without one.
- */
 export const supplierWorkspaceResource = defineResource({
   name: "supplier.workspace",
   fetch: async (session: PrismAuthenticatedSession): Promise<SupplierWorkspaceBundle> => {

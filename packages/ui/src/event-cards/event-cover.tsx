@@ -1,13 +1,8 @@
 import { Briefcase, CalendarHeart, GraduationCap, PartyPopper, Presentation, Rocket, Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "../utils";
 
-/** The drawn cover for one kind of event: its short name, a picture and two colours. */
 type CoverLook = { label: string; icon: LucideIcon; from: string; to: string };
 
-/**
- * One look per inquiry event type, matched loosely so older wording ("Corporate Event") and free text ("Wedding")
- * still land on a fitting cover. These are illustration colours, chosen to read under white text and a white tag.
- */
 const COVER_LOOKS: Array<{ match: RegExp; look: CoverLook }> = [
   { match: /corporate|company|business/i, look: { label: "Corporate", icon: Briefcase, from: "#c7d4fb", to: "#4c67cf" } },
   { match: /conference|summit|forum|seminar/i, look: { label: "Conference", icon: Presentation, from: "#bfe9ef", to: "#1d8aa1" } },
@@ -25,11 +20,6 @@ export function coverLook(eventType: string | null | undefined): CoverLook {
   return COVER_LOOKS.find((entry) => entry.match.test(type))?.look ?? DEFAULT_LOOK;
 }
 
-/**
- * The picture at the top of an event card: PMCM's chosen photo when there is one, otherwise a cover drawn from the
- * event type, so every event is recognisable at a glance from its first day. The colour and drawing say the type, so
- * the cover carries no label.
- */
 export function EventCover({ eventType, imageUrl, small = false, className }: {
   eventType?: string | null;
   imageUrl?: string | null;

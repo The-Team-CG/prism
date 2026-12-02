@@ -25,9 +25,7 @@ describe("CommandHomeSelectedEvent", () => {
     expect(screen.getByText("Post-event checks")).toBeTruthy();
     expect(screen.queryByText("Active events")).toBeNull();
     const open = screen.getByRole("link", { name: /Open workspace/ });
-    // A real address, so PMCM can open the workspace in a new tab or copy its link.
     expect(open.getAttribute("href")).toBe("/dashboard/events/evt_gala/overview");
-    // Modified clicks are left to the browser; a plain click stays in the app.
     fireEvent.click(open, { ctrlKey: true });
     expect(onOpenEvent).not.toHaveBeenCalled();
     fireEvent.click(open);

@@ -9,7 +9,6 @@ type Shape = PrismTableNode["shape"];
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" as const };
 
-/** Each shape drawn top-down, as the Library tiles and the plan draw it. */
 const SHAPES: Record<Shape, { title: string; glyph: ReactNode }> = {
   round: { title: "Round", glyph: <circle cx="8" cy="8" r="5.5" {...stroke} /> },
   rect: { title: "Long", glyph: <rect x="1.5" y="5" width="13" height="6" rx="0.8" {...stroke} /> },
@@ -28,7 +27,6 @@ const options = prismTableShapes.map((shape) => ({
   ),
 }));
 
-/** The table's shape as five drawn buttons; picking one reshapes the table as the shape field always has. */
 export function ShapeField({ node, onUpdate }: { node: PrismTableNode; onUpdate: (patch: Partial<PrismTableNode>) => void }) {
   const { readOnly } = usePrismFloorplan();
   return (

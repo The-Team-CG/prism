@@ -26,7 +26,6 @@ export class CoordinatorSuggestionsService {
     return this.listForConflict(event, query.role, undefined, this.prisma, query.skills);
   }
 
-  /** How many coordinators in the whole active pool are free, assigned elsewhere or blocked on the event's date. */
   async poolAvailabilityForEvent(eventId: string): Promise<PrismCoordinatorPoolAvailability> {
     const event = await this.eventReferences.findOperationsEvent(eventId);
     if (!event) throw new NotFoundException('Event not found');

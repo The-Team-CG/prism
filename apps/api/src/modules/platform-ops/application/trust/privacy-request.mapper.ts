@@ -28,15 +28,12 @@ export type OpsPrivacyRequestRecord = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Statuses that still need PMCM action and can therefore breach the SLA. */
 export const OPEN_PRIVACY_REQUEST_STATUSES = [PrivacyRequestStatus.Submitted, PrivacyRequestStatus.Approved] as const;
 
-/** SLA deadline for a request submitted at `submittedAt`. */
 export function privacyRequestDueAt(submittedAt: Date): Date {
   return new Date(submittedAt.getTime() + PRISM_PRIVACY_REQUEST_SLA_DAYS * DAY_MS);
 }
 
-/** Executed and rejected requests are closed and never overdue, however late they were closed. */
 export function isPrivacyRequestOverdue(request: Pick<OpsPrivacyRequestRecord, 'status' | 'dueAt'>, now: Date): boolean {
   return (OPEN_PRIVACY_REQUEST_STATUSES as readonly string[]).includes(request.status) && request.dueAt.getTime() < now.getTime();
 }
@@ -73,13 +70,10 @@ export function mapPrivacyRequest(request: OpsPrivacyRequestRecord, now: Date = 
   };
 }
 
-/** The execution note on an export the requester downloaded themselves, so their history can say so. */
 export const SELF_SERVICE_DOWNLOAD_NOTE = 'Downloaded by the requester';
 
-/** Statuses that close a request at review time, so their review date is when it closed. */
 const CLOSED_ON_REVIEW: string[] = [PrivacyRequestStatus.Rejected, PrivacyRequestStatus.Cancelled];
 
-/** Requester-safe wording for each status. PMCM review reasons and notes are never shown to the requester. */
 function ownPrivacyRequestOutcomeMessage(status: string, identityConfirmed: boolean): string {
   switch (status) {
     case PrivacyRequestStatus.Submitted:
@@ -99,7 +93,6 @@ function ownPrivacyRequestOutcomeMessage(status: string, identityConfirmed: bool
   }
 }
 
-/** Maps a request to the requester-facing read type. Only the requester's own rows may be passed in. */
 export function mapOwnPrivacyRequest(request: OpsPrivacyRequestRecord): PrismOwnPrivacyRequest {
   return {
     id: request.id,

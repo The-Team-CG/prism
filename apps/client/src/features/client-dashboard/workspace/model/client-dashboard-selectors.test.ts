@@ -84,7 +84,6 @@ const events: PrismEvent[] = [
 ];
 
 const workspace = {
-  // The API lists archived events separately from active workspace events.
   events: events.filter((event) => !event.archived),
   archivedEvents: events.filter((event) => event.archived),
   floorPlanDrafts: [

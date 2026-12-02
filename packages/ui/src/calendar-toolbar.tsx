@@ -52,7 +52,6 @@ export function CalendarToolbar({ headingId, rangeLabel, anchor, view, dayLayout
   );
 }
 
-/** The done filter, shown only on calendars that have finished entries (or with it already on). */
 function DoneFilter({ openOnly, onChange }: { openOnly: boolean; onChange?: (openOnly: boolean) => void }) {
   if (!onChange) return null;
   return (
@@ -69,7 +68,6 @@ export function CalendarFilters({ query, onQueryChange, activeKind, onKindChange
   activeKind: string | null;
   onKindChange: (kind: string | null) => void;
   openOnly: boolean;
-  /** Absent when no entry can be done, so the option is not offered. */
   onOpenOnlyChange?: (openOnly: boolean) => void;
   timing: CalendarTiming;
   onTimingChange: (timing: CalendarTiming) => void;

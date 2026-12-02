@@ -11,12 +11,10 @@ export function initialsFor(name: string, initials?: string) {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** What the account menu holds, in the sidebar footer on desktop and behind the avatar in the phone top bar. */
 export function AccountMenuEntries({ user, items, onSignOut, rowClassName }: {
   user: PrismUserSummary;
   items?: PrismAppShellProps["accountMenuItems"];
   onSignOut?: () => void;
-  /** Phones pass a taller row so each entry is a comfortable tap. */
   rowClassName?: string;
 }) {
   return (

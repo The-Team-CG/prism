@@ -36,10 +36,6 @@ const ACTIVE_TASK_STATUSES = ["open", "in_progress", "changes_requested"];
 const CONTRACT_ACTION_STATUSES = ["missing", "changes_requested", undefined];
 const ASSIGNMENT_FIRST = "Confirm the assignment first.";
 
-/**
- * One booking step as a checklist row: its tile coloured by state, what it is and where it stands. The current step
- * opens with its form; finished steps fold away; locked steps say why.
- */
 function BookingStepPanel({ title, state, summary, children }: { title: string; state: PanelState; summary?: string; children?: ReactNode }) {
   const [open, setOpen] = useState(state === "current");
   const tile = (
@@ -222,7 +218,6 @@ function EventDayStep({ req, note, busy, onStatusNoteChange, onUpdateStatus }: {
   );
 }
 
-/** Every step of one booking, in the order the work happens, as one checklist. */
 export function BookingSteps({ req, workflowWorkspace, readinessNote, statusNote, busy, handlers }: {
   req: PrismSupplierQuoteRequest;
   workflowWorkspace: PrismSupplierWorkflowWorkspace | null;

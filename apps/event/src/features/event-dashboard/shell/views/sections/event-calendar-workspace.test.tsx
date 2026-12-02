@@ -9,7 +9,6 @@ import { EventCalendarWorkspace } from "./event-calendar-workspace";
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-12T00:00:00Z")); });
 afterEach(() => { cleanup(); vi.useRealTimers(); window.history.replaceState(null, "", "/"); });
 
-// jsdom has no ResizeObserver; the popover that lists a crowded day's hidden items measures itself with one.
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "scrollTo", { configurable: true, value: vi.fn() });
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -52,7 +51,6 @@ describe("EventCalendarWorkspace", () => {
     expect(onRangeChange).toHaveBeenLastCalledWith({ from: "2026-11-12", to: "2026-11-12" });
     expect(screen.getByRole("button", { name: "Agenda" }).getAttribute("aria-pressed")).toBe("true");
     const agenda = within(screen.getByRole("region", { name: "Daily agenda" }));
-    // All-day entries say no time; only real times are written out.
     expect(agenda.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Quote dueGala", "Morning visit9am – 9:15am · Gala", "Afternoon visit2pm · Gala",
     ]);
@@ -177,7 +175,6 @@ describe("EventCalendarWorkspace", () => {
       </PortalQueryProvider>,
     );
     const cell = within(document.querySelector<HTMLElement>('[data-date="2026-11-10"]') as HTMLElement);
-    // What is due on the first line, the event on its own second line, each cut on its own.
     const chip = cell.getByRole("button", { name: /Lights quote due · Gala/ });
     expect([...chip.children].map((line) => line.textContent)).toEqual(["Lights quote due", "Gala"]);
     fireEvent.click(chip);
@@ -185,7 +182,6 @@ describe("EventCalendarWorkspace", () => {
     const terms = panel.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent]);
     expect(terms).toEqual([["Event", "Gala"], ["Client", "Ayala Corp"]]);
     expect(panel.getByText("2 days ago")).toBeTruthy();
-    // With no photo chosen, the event's drawn cover (picked from its type) heads the panel.
     expect(screen.getByRole("dialog").querySelector("[aria-hidden] svg")).toBeTruthy();
   });
 
@@ -421,7 +417,6 @@ describe("EventCalendarWorkspace", () => {
     const { cell } = renderCalendar();
     fireEvent.click(within(cell()).getByRole("button", { name: /Lights quote due/ }));
     fireEvent.keyDown(window, { key: "w" });
-    // The panel is modal, so the calendar behind it is hidden from queries by default.
     expect(screen.getByRole("button", { name: "Calendar view: Month", hidden: true })).toBeTruthy();
 
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });

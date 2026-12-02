@@ -7,7 +7,6 @@ import { usePostEventDeliverablesViewModel } from "../view-models/use-post-event
 
 const COUNTDOWN_TONE: Record<string, string> = { open: "text-muted-foreground", soon: "text-attention", overdue: "text-destructive" };
 
-/** Re-reads the clock every minute so the countdown stays honest while the panel is open. */
 function useMinuteClock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

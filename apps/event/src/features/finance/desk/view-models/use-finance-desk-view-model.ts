@@ -9,7 +9,6 @@ import { financeDeskCommands, financeDeskLastSeenStore } from "../data/finance-d
 import { financeDesk } from "../data/finance-desk-resource";
 import { filterQueue, isNewSince, queueGroupCounts, receivablesCsv, type QueueGroup } from "../model/finance-desk-analysis";
 
-/** The desk's last visit, read once; opening the desk records this visit for next time but keeps today's marks. */
 function useLastVisit() {
   const [lastSeen, setLastSeen] = useState<string | null>(null);
   useEffect(() => {
@@ -21,7 +20,6 @@ function useLastVisit() {
   return lastSeen;
 }
 
-/** Verify one or many client payments with one note. Each is verified on its own, so one failure does not stop the rest. */
 function useVerify(onDone: () => void) {
   const invalidate = useInvalidate();
   const [targets, setTargets] = useState<PrismFinanceDeskItem[]>([]);
@@ -90,7 +88,6 @@ function downloadCsv(desk: PrismFinanceDesk, todayKey: string) {
 export const canVerify = (item: PrismFinanceDeskItem) => item.kind === "verify_payment" && Boolean(item.receiptId);
 export const canRemind = (item: PrismFinanceDeskItem) => item.kind === "client_overdue" && Boolean(item.milestoneId);
 
-/** The desk's queue tools: filter and search, "new since your last visit", selection for bulk verify, and inline actions. */
 export function useFinanceDeskViewModel(desk: PrismFinanceDesk, todayKey: string) {
   const [group, setGroup] = useState<QueueGroup>("all");
   const [query, setQuery] = useState("");

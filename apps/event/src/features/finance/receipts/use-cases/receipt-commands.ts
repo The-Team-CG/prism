@@ -25,7 +25,6 @@ export type ReceiptDraft = {
   payerName: string;
   eventId: string;
   notes: string;
-  /** Apply the whole receipt to this milestone straight away; empty keeps the money unapplied. */
   milestoneId: string;
 };
 
@@ -44,10 +43,6 @@ function requireText(text: string, message: string): string {
   return text.trim();
 }
 
-/**
- * Each command refuses blocked input before any request is sent, then lets the shared schema produce the wire body.
- * A fresh idempotency key per submission means a double click or a retry after a dropped response cannot record twice.
- */
 export async function submitReceipt(writer: Pick<ReceiptCommands, "record">, draft: ReceiptDraft): Promise<PrismPaymentReceipt> {
   const amount = requireAmount(draft.amount, "Amount received");
   requireText(draft.receivedDate, "Choose the date the money arrived.");
@@ -89,10 +84,6 @@ export async function submitAllocationReversal(
   return writer.reverseAllocation(receiptId, recordId, input);
 }
 
-/**
- * Proof of payment is uploaded as a file of the receipt's event, then bound to the receipt. The file is checked here first
- * so a wrong file never leaves the browser; the server checks it again, and refuses a file that was not uploaded for this receipt.
- */
 export async function submitEvidence(
   writer: Pick<ReceiptCommands, "uploadEvidence" | "attachEvidence">,
   receipt: Pick<PrismPaymentReceipt, "id" | "eventId">,

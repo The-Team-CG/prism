@@ -4,11 +4,6 @@ import { formatPortalDateTime } from "@prism/ui/format-date";
 import { useRoleBriefs } from "../view-models/use-role-briefs";
 import { LoadingState } from "@prism/ui/components/loading-state";
 
-/** New-CO2: the signed-in coordinator's own role brief for the event. */
-/**
- * UAT 9.5: the coordinator's own Script section, beside Assignments, Run sheet and Issues. It is the script and cues
- * PMCM wrote for this coordinator's role, read large enough to follow on the day. Fees and other money never appear.
- */
 export function CoordinatorScriptPage({ eventId, role }: { eventId: string; role?: string }) {
   const vm = useRoleBriefs(eventId);
   const brief = vm.briefs[0];

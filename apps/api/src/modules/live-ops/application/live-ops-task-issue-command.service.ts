@@ -353,8 +353,6 @@ export class LiveOpsTaskIssueCommandService {
     const request = await prisma.opsEventTaskReassignmentRequest.findFirst({ where: { id: requestId, eventId } });
     if (!request) throw new NotFoundException('Task reassignment request not found');
     if (request.status !== 'pending') throw new BadRequestException('Task reassignment request is already decided');
-    // autoApproveAt is metadata for a future system sweep. A submitted human
-    // decision must never be rewritten based on elapsed time.
     const status = input.decision;
     const reason = input.reason?.trim() ?? '';
     if (status === 'rejected' && !reason) throw new BadRequestException('A rejection reason is required');
@@ -470,7 +468,6 @@ export class LiveOpsTaskIssueCommandService {
         if (status && !isOpsConstantValue(UrgentIssueStatus, status)) {
           throw new BadRequestException('Unsupported urgent issue status');
         }
-        // UAT 10.3: an issue is never resolved without a note, and a resolved issue keeps its note.
         const resolution = input.resolution !== undefined ? input.resolution.trim() : current.resolution?.trim();
         const resolving = status === UrgentIssueStatus.Resolved || (status === undefined && current.status === UrgentIssueStatus.Resolved);
         if (resolving && !resolution) {

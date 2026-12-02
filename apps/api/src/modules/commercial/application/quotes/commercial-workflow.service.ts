@@ -45,15 +45,10 @@ function parseDate(value: string) {
   return parsed;
 }
 
-/** The request inside the supplier portal: the supplier's requests page opened on this one. */
 function supplierPortalRequestLink(portal: string, requestId: string) {
   return `${portal}/dashboard/requests#supplier-work-${encodeURIComponent(requestId)}`;
 }
 
-/**
- * The quote request notice; its first sentence is the email's heading. Every supplier quotes in the supplier portal, so
- * the link is always the request there. A supplier who has not set up their account yet was just sent the invitation.
- */
 export function quoteRequestNotice(input: { category: string; link: string; invited: boolean; fileCount: number }) {
   const files = input.fileCount ? ` PMCM attached ${input.fileCount === 1 ? 'a file' : `${input.fileCount} files`} for you.` : '';
   const open = input.invited
@@ -66,10 +61,6 @@ function normalizedInclusions(value: unknown): string[] {
   return Array.isArray(value) ? value.map((item) => String(item).trim()) : [];
 }
 
-/**
- * True when a resend carries the same normalized content as the supplier's current quote. A submit (POST) treats
- * omitted fields as empty; a revise (PATCH) treats omitted fields as unchanged.
- */
 function isIdenticalQuoteResend(
   requestedMode: 'submit' | 'revise',
   quote: OpsSupplierQuote,
@@ -100,7 +91,6 @@ function assertExistingQuoteSaveAllowed(
   if (isSupplierQuoteLocked(quote.status)) {
     throw new BadRequestException('Supplier quote is already locked');
   }
-  // A retried identical request is a replay: it makes no new version.
   if (isIdenticalQuoteResend(requestedMode, quote, input)) return 'replay';
   const window = supplierQuoteWindow({ status: request.status, dueDate: request.dueDate, revisionDueAt: request.revisionDueAt, quoteStatus: quote.status });
   if (window === 'closed') {
@@ -145,7 +135,6 @@ function requireVerifiedCommercialActor(
   return { ...actor, id, name, email: email || undefined, verified: true };
 }
 
-/** What a supplier's quote save writes: the amount, whether it is outside the category's range, and the form. */
 type QuoteSave = {
   amount: number;
   outsideAcceptableRange: boolean;
@@ -154,7 +143,6 @@ type QuoteSave = {
   input: Partial<SubmitSupplierQuoteInput>;
 };
 
-/** The quote deadline as the end of its day in Manila; it cannot already have passed. */
 function futureQuoteDeadline(deadline: string | null | undefined): Date | null {
   if (!deadline) return null;
   const dueDate = quoteDeadlineInstant(parseDate(deadline));
@@ -176,10 +164,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     @Inject(ACCOUNT_PROVISIONING) private readonly accountProvisioning: AccountProvisioningPort,
   ) {}
 
-  /**
-   * A supplier quotes in the supplier portal, so one without an account yet is invited along with the request (a
-   * pending invitation is sent again). Resolves true when an invitation went out with this request.
-   */
   private async inviteSupplierWithoutAccount(supplier: OpsSupplier, actor: { id: string; name: string; role: string }) {
     const email = supplier.email.trim();
     if (!email || (await this.accounts.findApprovedRoleByEmail(email)) === OpsUserRole.Supplier) return false;
@@ -190,7 +174,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return invitation.outcome === 'invited';
   }
 
-  /** The supplier's email when on file; otherwise the name, which the outbox records as a failed row with its reason. */
   private async supplierRecipient(supplierId: string | null, supplierName: string) {
     const supplier = supplierId ? await this.prisma.opsSupplier.findUnique({ where: { id: supplierId }, select: { email: true } }) : null;
     return supplier?.email.trim() || supplierName;
@@ -265,7 +248,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
               fileObjectIds,
             },
           });
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           const requestData = suppliersToRequest.map((supplier) => {
             return {
               id: `qr_${randomUUID()}`,
@@ -276,7 +258,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
               category: category!.name,
               dueDate,
               confidentialBid: Boolean(input.confidentialBid),
-              // Only what PMCM wrote: the event, category and deadline already head the supplier's page.
               message: input.note ?? '',
               status: SupplierQuoteRequestStatus.Open,
               roundId: round.id,
@@ -335,7 +316,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return requests.map(mapSupplierQuoteRequest);
   }
 
-  /** The event a PMCM-entered quote belongs to, and the quote request it answers when it names one, on that event. */
   private async requireQuoteTarget(eventId: string, requestId: string | undefined) {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId } });
     if (!event) throw new NotFoundException('Event not found');
@@ -402,8 +382,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
           },
         });
       },
-      // PMCM logged this quote itself, so nobody is notified: a supplier asked for a quote gets the request link from
-      // the quote request flow, and PMCM needs no notice of its own entry.
       sideEffects: async (quote) => {
         await writeAudit(this.auditWriter,
           eventId,
@@ -424,21 +402,18 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return mapSupplierQuote(quote);
   }
 
-  /** UAT PRO-4: the ids of the files PMCM attached to this request's round, in the order PMCM chose them. */
   private async roundFileIds(request: OpsSupplierQuoteRequest): Promise<string[]> {
     if (!request.roundId) return [];
     const round = await this.prisma.opsSupplierQuoteRound.findUnique({ where: { id: request.roundId }, select: { fileObjectIds: true } });
     return round?.fileObjectIds ?? [];
   }
 
-  /** UAT PRO-4: the files PMCM attached to a supplier's own request that are still in the event's files. */
   async quoteRequestFiles(request: OpsSupplierQuoteRequest): Promise<QuoteRequestFile[]> {
     const fileIds = await this.roundFileIds(request);
     const described = await this.quoteFiles.describeEventLibraryFiles(request.eventId, fileIds);
     return fileIds.flatMap((id) => described.get(id) ?? []);
   }
 
-  /** UAT PRO-4: one attached file of a supplier's own request. A file PMCM later removed from the event is gone. */
   async readQuoteRequestFile(request: OpsSupplierQuoteRequest, fileId: string) {
     if (!(await this.roundFileIds(request)).includes(fileId)) throw new NotFoundException('File not found');
     const download = await this.quoteFiles.readEventLibraryFile(request.eventId, fileId);
@@ -446,7 +421,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return download;
   }
 
-  /** A supplier's quote on their own request; the caller has already checked the request is theirs. */
   async submitSupplierQuote(requestId: string, input: SubmitSupplierQuoteInput) {
     return mapSupplierQuoteForSupplier(await this.saveSupplierQuote(requestId, input, 'submit'));
   }
@@ -489,7 +463,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
 
         const selected = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
           await this.assertSupplierCapacityAvailable(tx, eventId, quote!);
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           await tx.opsSupplierQuote.updateMany({
             where: { eventId, category: quote!.category, id: { not: quote!.id } },
             data: { status: SupplierQuoteStatus.NotSelected },
@@ -507,7 +480,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
             });
           }
 
-          // Only this category's other open requests close; a quote without a category id is matched by its category name.
           await tx.opsSupplierQuoteRequest.updateMany({
             where: {
               eventId,
@@ -621,11 +593,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     if (assignedCount >= availability.capacity) throw new BadRequestException('Supplier gap warning: supplier capacity is already committed for the event date');
   }
 
-  /**
-   * A compare-and-swap on the version the supplier was updating: validateState read it outside this transaction, so
-   * of two concurrent updates only one matches; the other is refused instead of silently overwriting it. An answered
-   * ask is closed: the supplier is back to waiting for PMCM.
-   */
   private async reviseQuoteVersion(tx: Prisma.TransactionClient, quote: OpsSupplierQuote, request: OpsSupplierQuoteRequest, save: QuoteSave) {
     const { input, category } = save;
     const { count } = await tx.opsSupplierQuote.updateMany({
@@ -656,10 +623,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return saved;
   }
 
-  /**
-   * Two first submissions can both pass validateState before either quote exists. Claiming the request here lets only
-   * one create the quote: the other replays it when it sent the same quote, and is refused otherwise.
-   */
   private async createFirstQuote(tx: Prisma.TransactionClient, request: OpsSupplierQuoteRequest, save: QuoteSave): Promise<{ quote: OpsSupplierQuote; replay: boolean }> {
     const { input, category } = save;
     const claimed = await tx.opsSupplierQuoteRequest.updateMany({
@@ -695,13 +658,11 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return { quote: saved, replay: false };
   }
 
-  /** The suppliers PMCM picked in the category, or every Tier 1 supplier in it when PMCM picked none. */
   private suppliersToAsk(categoryId: string, supplierIds: string[] | undefined) {
     if (supplierIds?.length) return this.prisma.opsSupplier.findMany({ where: { id: { in: supplierIds }, categoryId }, orderBy: { name: 'asc' } });
     return this.prisma.opsSupplier.findMany({ where: { categoryId, tier: 'tier_1' }, orderBy: { name: 'asc' } });
   }
 
-  /** Files attached to a quote request come from the event's own library. */
   private async assertFilesInEventLibrary(eventId: string, fileObjectIds: string[]) {
     if (!fileObjectIds.length) return;
     if ((await this.quoteFiles.describeEventLibraryFiles(eventId, fileObjectIds)).size !== fileObjectIds.length) {
@@ -749,7 +710,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
           return Promise.resolve(quote);
         }
         return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           const save: QuoteSave = { amount, outsideAcceptableRange, revisedAt, category, input };
           if (effectiveMode === 'revise') {
             if (!quote) throw new NotFoundException('Supplier quote not found');
@@ -786,7 +746,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     });
   }
 
-  /** Saves where a request stands now: an expired request, or a lapsed ask for a revised quote. */
   private async expireQuoteRequestIfNeeded(request: OpsSupplierQuoteRequest) {
     const current = resolveQuoteRequestStatus(request);
     if (current.status === request.status) return request;
@@ -796,9 +755,7 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     });
   }
 
-  /** Keeps a version of the quote as it now stands; `askedNote` is PMCM's ask that this version answered. */
   private recordQuoteVersion(tx: Prisma.TransactionClient, quote: OpsSupplierQuote, askedNote: string | null) {
-    // The id is stable, like the migration's backfill, so a replayed save never stores the same version twice.
     return tx.opsSupplierQuoteVersion.createMany({
       data: [{
         id: `qv_${quote.id}_${quote.revisionNumber}`,
@@ -820,7 +777,6 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return rows.map(audience === 'pmcm' ? mapQuoteVersion : mapQuoteVersionForSupplier);
   }
 
-  /** PMCM: every version of a quote on the event, oldest first. */
   async quoteVersions(eventId: string, quoteId: string, actor: ResolvedEventOpsActor) {
     requireVerifiedCommercialActor(actor);
     const quote = await this.prisma.opsSupplierQuote.findFirst({ where: { id: quoteId, eventId }, select: { id: true } });
@@ -828,16 +784,11 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     return { versions: await this.versionsOf(quote.id, 'pmcm') };
   }
 
-  /** A supplier's own quote on their request, every version, oldest first; none before they quote. */
   async supplierQuoteVersions(request: OpsSupplierQuoteRequest) {
     const quote = await this.prisma.opsSupplierQuote.findFirst({ where: { requestId: request.id }, select: { id: true } });
     return { versions: quote ? await this.versionsOf(quote.id, 'supplier') : [] };
   }
 
-  /**
-   * PMCM asks the supplier for a revised quote: what should change and the day it is due. One ask is open at a time
-   * per request, and PMCM can ask again once it is answered or lapsed. The supplier is told by email.
-   */
   async askForQuoteRevision(eventId: string, quoteId: string, input: AskQuoteRevisionInput, actor: ResolvedEventOpsActor) {
     const verifiedActor = requireVerifiedCommercialActor(actor);
     const quote = await this.prisma.opsSupplierQuote.findFirst({ where: { id: quoteId, eventId } });

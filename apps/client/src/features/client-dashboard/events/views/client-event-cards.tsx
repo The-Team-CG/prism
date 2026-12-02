@@ -15,7 +15,6 @@ type CardProps = { event: PrismEvent; action?: PrismClientActionItem; todayKey: 
 
 const eventHref = (event: PrismEvent) => dashboardHref(clientEventCardOpenRoute(event), event.id);
 
-/** The next dated things on an event, soonest first: a payment due, a proposal to review, a visit to confirm. */
 export function comingUpForEvent(event: PrismEvent, actions: PrismClientActionItem[], limit = 3): PrismClientActionItem[] {
   return actions
     .filter((item) => item.eventId === event.id && item.dueAt)
@@ -41,7 +40,6 @@ function ComingUp({ items }: { items: PrismClientActionItem[] }) {
   );
 }
 
-/** The client's own most urgent step on an event; what is with PMCM or only news is not a step. */
 export function nextClientAction(event: PrismEvent, actions: PrismClientActionItem[]): PrismClientActionItem | undefined {
   return actions.find((item) => item.eventId === event.id && item.stage === "needs_client");
 }
@@ -65,7 +63,6 @@ function NextStep({ event, action }: { event: PrismEvent; action?: PrismClientAc
   );
 }
 
-/** The client's nearest event, large: how many days are left, where it stands, and what they need to do. */
 export function NextEventHero({ event, action, todayKey, onOpen, comingUp = [] }: CardProps & { comingUp?: PrismClientActionItem[] }) {
   const countdown = isPrismEventDateConfirmed(event) ? eventCountdown(event.eventDate, todayKey) : null;
   const days = countdown && countdown.days >= 0 ? countdown.days : null;
@@ -91,7 +88,6 @@ export function NextEventHero({ event, action, todayKey, onOpen, comingUp = [] }
   );
 }
 
-/** Any other event: date, how far away, stage, and the client's next step on it. A finished event is a short card. */
 export function ClientEventCard({ event, action, todayKey, onOpen }: CardProps) {
   const past = isPastClientEvent(event);
   const coverUrl = useEventCoverUrl(event.id, event.coverObjectId);
@@ -107,18 +103,15 @@ export function ClientEventCard({ event, action, todayKey, onOpen }: CardProps) 
   );
 }
 
-/** The soonest event still ahead (today counts); an open event whose date has passed is not "next". */
 export function featuredClientEvent(events: PrismEvent[], todayKey: string): PrismEvent | undefined {
   return events.find((event) => !isPastClientEvent(event) && isPrismEventDateConfirmed(event) && (eventCountdown(event.eventDate, todayKey)?.days ?? -1) >= 0);
 }
 
-/** The client's events as cards: the soonest one ahead large, then the rest in a grid. */
 export function ClientEventCards({ events, actions, todayKey, onOpen, featureFirst }: {
   events: PrismEvent[];
   actions: PrismClientActionItem[];
   todayKey: string;
   onOpen: (id: string) => void;
-  /** Show the first event large; off while searching, so results keep one shape. */
   featureFirst: boolean;
 }) {
   const feature = featureFirst ? featuredClientEvent(events, todayKey) : undefined;

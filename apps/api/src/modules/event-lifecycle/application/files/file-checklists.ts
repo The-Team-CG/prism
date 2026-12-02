@@ -7,15 +7,10 @@ import { dueAtBeforeEvent } from '../../domain/file-request-rules';
 
 type ChecklistActor = { id?: string | null; name: string; role: string; email?: string | null };
 
-/** A file checklist is kept per kind of event, matched without regard to case or spacing. */
 export function checklistEventType(value: string | null | undefined) {
   return (value ?? '').trim().toLocaleLowerCase('en-US');
 }
 
-/**
- * Adds a file checklist's requests to an event. A file already asked for on the event is left as it is; a due date
- * given as days before the event is counted from the event's date and moves with it.
- */
 export async function addChecklistRequests(
   tx: Prisma.TransactionClient,
   auditWriter: AuditWriter,
@@ -48,10 +43,6 @@ export async function addChecklistRequests(
   return created;
 }
 
-/**
- * A new event starts with the file checklist for its kind, when PMCM keeps one. Runs in the transaction that creates
- * the event; senders hear about the files once the event opens to the client.
- */
 export async function applyChecklistToNewEvent(
   tx: Prisma.TransactionClient,
   auditWriter: AuditWriter,

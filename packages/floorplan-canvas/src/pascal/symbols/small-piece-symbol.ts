@@ -2,11 +2,6 @@ import type { FloorplanGeometry } from "@pascal-app/core";
 import type { PrismPieceNode } from "@prism/types";
 import { DASH, LOOK, label, placed, shade, shadowOf } from "./symbol-kit";
 
-/**
- * Every other piece drawn as itself from above, in the presentation colours of its 3D finish: a buffet's chafing dishes on
- * its cloth, a speaker's driver, a plant's leaves, the cross on a first aid point. Each drawing is centred on the piece,
- * its front (the guest side) toward +y. A piece with no drawing of its own is its footprint, filled and named.
- */
 
 type Draw = (w: number, d: number) => FloorplanGeometry[];
 
@@ -44,7 +39,6 @@ const disc = (cx: number, cy: number, r: number, fill: string, extras: Record<st
   ({ kind: "circle", cx, cy, r, fill, stroke: shade(fill, 0.22), strokeWidth: 0.01, ...extras }) as FloorplanGeometry;
 const stroke = (x1: number, y1: number, x2: number, y2: number, color: string, width = 0.02): FloorplanGeometry =>
   ({ kind: "line", x1, y1, x2, y2, stroke: color, strokeWidth: width, strokeLinecap: "round" }) as FloorplanGeometry;
-/** The whole footprint as the clickable body, with a soft shadow under it. */
 const body = (w: number, d: number, fill: string, extras: Record<string, unknown> = {}): FloorplanGeometry[] => {
   const shape = { ...rect(0, 0, w, d, fill, extras), pointerEvents: "all" } as FloorplanGeometry;
   return [shadowOf(shape), shape];
@@ -53,14 +47,11 @@ const roundBody = (w: number, d: number, fill: string): FloorplanGeometry[] => {
   const shape = { ...disc(0, 0, Math.min(w, d) / 2, fill), pointerEvents: "all" } as FloorplanGeometry;
   return [shadowOf(shape), shape];
 };
-/** `count` evenly spaced positions across a span centred on 0. */
 const across = (span: number, count: number) => Array.from({ length: count }, (_, index) => -span / 2 + (span * (index + 0.5)) / count);
 const fit = (span: number, pitch: number) => Math.max(1, Math.min(12, Math.floor(span / pitch)));
 
-/** A counter in wood with a lighter top along its front. */
 const counter: Draw = (w, d) => [...body(w, d, COLOR.woodDark), rect(0, d * 0.12, w - 0.06, d * 0.6, COLOR.wood)];
 
-/** A clothed serving table. */
 const clothed: Draw = (w, d) => body(w, d, COLOR.linen);
 
 const DRAWINGS: Record<string, Draw> = {
@@ -147,7 +138,6 @@ const DRAWINGS: Record<string, Draw> = {
   power: (w, d) => [{ ...rect(0, d / 2 - 0.15, 0.4, 0.3, COLOR.olive), pointerEvents: "all" } as FloorplanGeometry, rect(0, -0.15, 0.3, d - 0.3, COLOR.yellow, { stroke: "none" })],
 };
 
-/** Pieces whose drawing already says what they are, at a size where a name would only crowd it. */
 const SELF_EVIDENT = new Set(["uplight", "plant", "extinguisher", "power", "first-aid", "wheelchair-space", "stanchions", "umbrella", "speaker", "arch", "welcome-sign"]);
 
 const WORDS: Record<string, string> = { led: "LED", foh: "FOH", av: "AV" };
@@ -158,7 +148,6 @@ function variantName(variant: string): string {
   return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(" ");
 }
 
-/** A piece's drawing and, unless the drawing says it plainly, its name from its label or variant ("led-wall" → "LED wall"). */
 export function smallPieceSymbol(node: PrismPieceNode, fallback: string): FloorplanGeometry {
   const draw = DRAWINGS[node.variant] ?? ((w: number, d: number) => body(w, d, "#e9e4dc"));
   const name = node.label || variantName(node.variant) || fallback;

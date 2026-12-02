@@ -36,29 +36,17 @@ const MAX_MONTH_CHIPS = 3;
 
 export type PortalCalendarItem = {
   id: string;
-  /** Calendar date, YYYY-MM-DD. */
   date: string;
   title: string;
-  /** Shorter text for a narrow month cell; the full title stays in the tooltip. */
   chipLabel?: string;
-  /** Second line in the agenda and day views: a place, an owner, an amount. */
   detail?: string;
-  /**
-   * The event this entry belongs to, named the same way on every portal: after what is due on a month chip, under it
-   * everywhere else. Left out on the event's own day, whose title already names it.
-   */
   eventName?: string;
-  /** Past its date and still open, such as a late payment: listed first in the highlights wherever its date falls. */
   overdue?: boolean;
-  /** The event the entry belongs to, so its details panel can list the event's other entries. */
   eventId?: string;
-  /** Finished, such as a paid payment or an approved layout: hidden by the "Hide paid and done" filter. */
   done?: boolean;
   kind: string;
-  /** Philippine wall-clock time, HH:mm. Items without one are all-day. */
   startTime?: string;
   endTime?: string;
-  /** Overrides the kind's colours and name for this item, such as a payment coloured by whether it is paid, late or due. */
   look?: PortalCalendarLook;
 };
 export type PortalCalendarKind = { label: string; chip: string; dot: string };
@@ -68,26 +56,22 @@ export type PortalCalendarLook = Partial<PortalCalendarKind> & { chip: string };
 
 export type PaymentCalendarState = "paid" | "late" | "due";
 
-/** One colour per payment state on every portal's calendar, with the word that says it so colour is never alone. */
 export const PAYMENT_CALENDAR_LOOK: Record<PaymentCalendarState, PortalCalendarKind & { word: string }> = {
   paid: { label: "Paid", chip: "bg-success-soft text-success hover:bg-success/15", dot: "bg-success", word: "paid" },
   late: { label: "Payment late", chip: "bg-danger-soft text-danger hover:bg-danger/15", dot: "bg-danger", word: "late" },
   due: { label: "Payment due", chip: "bg-attention-soft text-attention hover:bg-attention/15", dot: "bg-attention", word: "due" },
 };
 
-/** The red "late" look for any overdue entry, named for what it is: "Task late". Same colours as a late payment. */
 export function lateCalendarLook(label: string): PortalCalendarLook {
   const { chip, dot } = PAYMENT_CALENDAR_LOOK.late;
   return { chip, dot, label };
 }
 
-/** Paid when nothing is left; late when its date has passed; otherwise due. Dates are YYYY-MM-DD. */
 export function paymentCalendarState(dueDate: string, today: string, paid: boolean): PaymentCalendarState {
   if (paid) return "paid";
   return dueDate < today ? "late" : "due";
 }
 
-/** Portals own navigation: each renders the link or button for an item with the class and style it is given. */
 export type PortalCalendarItemRenderer<Item extends PortalCalendarItem> = (input: {
   item: Item;
   variant: "chip" | "block" | "card";
@@ -97,19 +81,13 @@ export type PortalCalendarItemRenderer<Item extends PortalCalendarItem> = (input
   children: ReactNode;
 }) => ReactNode;
 
-/** A strip on a highlight card, or the banner across the top of the details panel. */
 export type PortalCalendarCoverSize = "strip" | "banner";
 
-/** One labelled fact in an item's details panel: "Amount", "₱84,000". */
 export type PortalCalendarFact = { label: string; value: ReactNode };
 
-/** Opt-in details panel: clicking an item opens it in a side panel instead of navigating straight away. */
 export type PortalCalendarDetail<Item extends PortalCalendarItem> = {
-  /** Facts listed under the item's event in the same layout on every portal: amount, status, place, client. With facts, the item's `detail` line is left to the agenda. */
   facts?: (item: Item) => PortalCalendarFact[];
-  /** Portal content shown under the item's own date, time and detail. */
   body?: (item: Item) => ReactNode;
-  /** The portal's link or button that leaves the calendar for the place the item is handled. */
   action?: (item: Item) => ReactNode;
 };
 
@@ -120,26 +98,15 @@ type PortalCalendarNavigation<Item extends PortalCalendarItem> =
 export type PortalCalendarProps<Item extends PortalCalendarItem> = PortalCalendarNavigation<Item> & {
   items: Item[];
   kinds: Record<string, PortalCalendarKind>;
-  /** Today's Philippine calendar date (YYYY-MM-DD). */
   today: string;
-  /** The date the calendar opens on. */
   initialDate: string;
   initialView?: CalendarViewId;
-  /** The category the calendar opens filtered to, such as a deep link to payment dates. */
   initialKind?: string;
-  /** Opens with paid and done entries hidden, such as a link to what is still due. */
   initialOpenOnly?: boolean;
-  /** Keeps the category, view, date and done filter in the address, so links and refreshes open the same place. */
   syncUrl?: boolean;
-  /** The kind that marks an event's own day, so the next one always has a place in the highlights. */
   eventKind?: string;
-  /**
-   * The picture of an item's event (the shared event cover), shown on the next event's highlight and at the top of the
-   * details panel. Null when the portal does not know the event.
-   */
   cover?: (item: Item, size: PortalCalendarCoverSize) => ReactNode;
   className?: string;
-  /** Called with the dates on screen when the calendar opens and whenever the view or period changes. */
   onRangeChange?: (range: VisibleRange) => void;
 };
 
@@ -155,12 +122,7 @@ const weekendTexture: CSSProperties = { backgroundImage: "repeating-linear-gradi
 const isWeekend = (dateKey: string) => [0, 6].includes(new Date(`${dateKey}T00:00:00Z`).getUTCDay());
 const kindOf = (kinds: Record<string, PortalCalendarKind>, kind: string) => kinds[kind] ?? { label: kind, chip: "bg-muted text-foreground", dot: "bg-muted-foreground" };
 const chipOf = (kinds: Record<string, PortalCalendarKind>, item: PortalCalendarItem) => lookOf(kinds, item).chip;
-/** What an entry says in one line: what is due, then whose event, so a calendar across events is never ambiguous. */
 const chipText = (item: PortalCalendarItem) => [item.chipLabel ?? item.title, item.eventName].filter(Boolean).join(" · ");
-/**
- * A chip's words. With an event, "what" fills the first line and the event a second, lighter one, each cut on its own,
- * so a long event name never pushes the "what" out of view. The event's own day may wrap to two lines.
- */
 function ChipText({ item }: { item: PortalCalendarItem }) {
   const time = item.startTime ? <span className="mr-1 font-normal opacity-70">{clockLabel(item.startTime)}</span> : null;
   if (!item.eventName) return <span className="line-clamp-2">{time}{item.chipLabel ?? item.title}</span>;
@@ -171,9 +133,7 @@ function ChipText({ item }: { item: PortalCalendarItem }) {
     </>
   );
 }
-/** An entry's time; empty for all-day entries, which most are, so only real times are written out. */
 const timeRange = (item: PortalCalendarItem) => (item.startTime ? [clockLabel(item.startTime), item.endTime ? clockLabel(item.endTime) : null].filter(Boolean).join(" – ") : "");
-// A look's own name ("Payment late") leads, so an entry's state is said in words and never by colour alone.
 const tooltip = (item: PortalCalendarItem) => [item.title, item.look?.label, item.eventName, timeRange(item), item.detail].filter(Boolean).join(" · ");
 const secondLine = (item: PortalCalendarItem) => [item.look?.label, timeRange(item), item.eventName, item.detail].filter(Boolean).join(" · ");
 
@@ -186,7 +146,6 @@ function itemsByDate<Item extends PortalCalendarItem>(items: Item[]) {
 
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-/** Search, category, timing and the done filter, and the items each leaves on the calendar. */
 function useCalendarFilters<Item extends PortalCalendarItem>(items: Item[], kinds: Record<string, PortalCalendarKind>, opening: CalendarPlace) {
   const [query, setQuery] = useState("");
   const [activeKind, setActiveKind] = useState<string | null>(opening.kind);
@@ -210,7 +169,6 @@ function useCalendarFilters<Item extends PortalCalendarItem>(items: Item[], kind
 const searchText = (kinds: Record<string, PortalCalendarKind>, item: PortalCalendarItem) =>
   [item.title, item.detail, item.chipLabel, item.eventName, kindOf(kinds, item.kind).label].filter(Boolean).join(" ").toLocaleLowerCase();
 
-/** M, W, D and A switch views while no panel is open and the reader is not typing. */
 function useViewShortcuts(paused: boolean, onView: (view: CalendarViewId) => void) {
   useEffect(() => {
     if (paused) return;
@@ -240,7 +198,6 @@ function CalendarFooter({ count, view }: { count: number; view: CalendarViewId }
   );
 }
 
-/** A calendar with month, week, day and agenda views. Role-neutral: portals decide which items exist and where each leads. */
 export function PortalCalendar<Item extends PortalCalendarItem>({ items, kinds, today, initialDate, initialView = "month", initialKind, initialOpenOnly = false, syncUrl = false, eventKind = "event", cover, className, onRangeChange, renderItem, detail }: PortalCalendarProps<Item>) {
   const headingId = useId();
   const opening: CalendarPlace = { kind: initialKind && initialKind in kinds ? initialKind : null, view: initialView, date: initialDate, openOnly: initialOpenOnly };
@@ -319,10 +276,6 @@ function CalendarContent<Item extends PortalCalendarItem>({ view, dayLayout, anc
   }
 }
 
-/**
- * Nothing on screen: say so, and offer the nearest entries before and after the period, so an empty month is a step
- * toward the work instead of a dead end.
- */
 function EmptyPeriod<Item extends PortalCalendarItem>({ text, items, inPeriod, periodStart, onJump }: {
   text: string;
   items: Item[];
@@ -361,7 +314,6 @@ function PanelFacts({ facts }: { facts: PortalCalendarFact[] }) {
   );
 }
 
-/** The event's other entries in the panel; choosing one shows it in the same panel. */
 function RelatedEntries<Item extends PortalCalendarItem>({ heading, items, kinds, today, eventKind, onSelect }: {
   heading: string;
   items: Item[];
@@ -403,7 +355,6 @@ type PanelProps<Item extends PortalCalendarItem> = {
   onSelect: (id: string) => void;
 };
 
-/** What the entry is, with how many days late it is or a countdown; it sits above the title in the panel header. */
 function PanelStatus({ item, kinds, today }: { item: PortalCalendarItem; kinds: Record<string, PortalCalendarKind>; today: string }) {
   const kind = lookOf(kinds, item);
   const late = lateLabel(item, today);
@@ -415,7 +366,6 @@ function PanelStatus({ item, kinds, today }: { item: PortalCalendarItem; kinds: 
   );
 }
 
-/** The facts in one layout on every portal, the portal's own content, then the event's other entries. */
 function PanelBody<Item extends PortalCalendarItem>({ item, related, kinds, today, eventKind, detail, onSelect }: Omit<PanelProps<Item>, "cover"> & { item: Item }) {
   const facts = [...(item.eventName ? [{ label: "Event", value: item.eventName }] : []), ...(detail.facts?.(item) ?? [])];
   return (
@@ -428,7 +378,6 @@ function PanelBody<Item extends PortalCalendarItem>({ item, related, kinds, toda
   );
 }
 
-/** An item's details: its event's picture, what it is and when, the same facts layout on every portal, then the event's other entries. */
 function ItemPanel<Item extends PortalCalendarItem>({ item, onClose, cover, detail, ...rest }: PanelProps<Item> & { item: Item | null; onClose: () => void }) {
   const picture = item ? cover?.(item, "banner") : null;
   return (
@@ -472,12 +421,10 @@ function MonthView<Item extends PortalCalendarItem>({ items, kinds, today, rende
 
   return (
     <>
-      {/* Phone: the month as a dated list. */}
       <div className="sm:hidden">
         <AgendaList dates={weeks.flat().filter(inMonth)} byDate={byDate} kinds={kinds} renderItem={renderItem} today={today} items={monthItems} />
       </div>
 
-      {/* Tablet and desktop: the month grid. */}
       <div className="hidden sm:block">
         <div className="grid grid-cols-7 border-b border-border/60 bg-muted/35 text-center text-xs text-muted-foreground" aria-hidden>
           {WEEKDAYS.map((day) => <span key={day} className="px-2 py-3">{day}</span>)}
@@ -623,7 +570,6 @@ function DayColumn<Item extends PortalCalendarItem>({ dateKey, items, kinds, ren
 
 const blockPadding = (minutes: number) => (minutes < 45 ? "py-0.5" : minutes < 60 ? "py-1" : "py-2");
 
-/** A timed block's words, sized to the block: a title line, then time and event once there is room, the detail on long blocks. */
 function BlockText({ item, minutes }: { item: PortalCalendarItem; minutes: number }) {
   return (
     <>

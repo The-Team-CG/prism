@@ -34,7 +34,6 @@ type BookingLookup = {
   categoryFor: (row: WorkflowRow) => string;
 };
 
-/** One booked supplier: what for and at what price, then where each part stands, amber where PMCM must act. */
 function BookedSupplierRow({ row, lookup, onOpen }: { row: WorkflowRow; lookup: BookingLookup; onOpen: (requestId: string) => void }) {
   const summary = summarizeSupplierWorkflow(row);
   const quote = lookup.quoteFor(row);
@@ -56,7 +55,6 @@ function BookedSupplierRow({ row, lookup, onOpen }: { row: WorkflowRow; lookup: 
   );
 }
 
-/** Loading, none booked yet, or the booked suppliers with the ones that need PMCM first. */
 function BookedSuppliers({ loading, rows, lookup, onOpen }: { loading: boolean; rows: WorkflowRow[]; lookup: BookingLookup; onOpen: (requestId: string) => void }) {
   if (loading) return <LoadingState label="Loading supplier bookings…" />;
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No supplier is booked yet. Select a quote above and the booking appears here.</p>;
@@ -77,12 +75,6 @@ function bookingDescription(row: WorkflowRow, lookup: BookingLookup): string {
   return [lookup.categoryFor(row), `assignment ${row.assignmentStatus}`, quote ? money(quote.amount) : null].filter(Boolean).join(" · ");
 }
 
-/**
- * The event's booked suppliers, one row each: what they are booked for and at what price, then where the schedule,
- * contract, deliverables and payables stand, amber where PMCM must act. A row opens that supplier in a side panel,
- * where each part is a short list and its form opens only when asked for. It replaces a card per supplier holding
- * five open forms inside a card inside the section.
- */
 export function PmcmSupplierWorkflowsPanel({ eventId, eventDate, requests, quotes }: { eventId: string; eventDate?: string; requests: PrismSupplierQuoteRequest[]; quotes: PrismSupplierQuote[] }) {
   const vm = usePmcmSupplierWorkflows(eventId);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -118,7 +110,6 @@ export function PmcmSupplierWorkflowsPanel({ eventId, eventDate, requests, quote
   );
 }
 
-/** One part of the supplier panel: a heading with what it holds, and an action that opens its form in place. */
 function Part({ title, summary, action, children }: { title: string; summary?: ReactNode; action?: ReactNode; children?: ReactNode }) {
   return (
     <section className="grid gap-2 py-4">
@@ -151,7 +142,6 @@ function ScheduleSection({ row, others, vm }: { row: WorkflowRow; others: Workfl
   const draft = { ingressAt: vm.value(key, "ingressAt"), egressAt: vm.value(key, "egressAt") };
   const check = checkScheduleDraft(draft, others.filter((other) => other.requestId !== row.requestId));
   const startEditing = () => {
-    // Changing a published schedule starts from what the supplier already has.
     if (!editing && row.schedule && !draft.ingressAt && !draft.egressAt) {
       vm.setValue(key, "ingressAt", toDateTimeInputValue(row.schedule.ingressAt));
       vm.setValue(key, "egressAt", toDateTimeInputValue(row.schedule.egressAt));
@@ -189,7 +179,6 @@ function ScheduleSection({ row, others, vm }: { row: WorkflowRow; others: Workfl
 }
 
 const EVENT_DAY_STATUSES = [["not_started", "Not started"], ["arrived", "Arrived"], ["set_up_ready", "Set up and ready"], ["done_leaving", "Done and leaving"]] as const;
-/** Radix Select cannot hold an empty-string item, so "none" stands for "no status chosen yet". */
 const NO_STATUS = "none";
 
 function StatusCorrection({ row, vm }: { row: WorkflowRow; vm: WorkflowViewModel }) {
@@ -309,7 +298,6 @@ function PayoutReleaseForm({ milestone, vm }: { milestone: PayableMilestone; vm:
   return <div className="mt-2 grid gap-2 sm:grid-cols-2"><Input type="number" min="1" step="1" placeholder="Release amount" value={amount} onChange={(e) => vm.setValue(milestone.id, "amount", e.target.value)} /><DatePicker aria-label="Payment date" value={paymentDate} onValueChange={(value) => vm.setValue(milestone.id, "paymentDate", value)} /><Input placeholder="Method" value={method} onChange={(e) => vm.setValue(milestone.id, "method", e.target.value)} /><Input placeholder="Reference number" value={vm.value(milestone.id, "referenceNumber")} onChange={(e) => vm.setValue(milestone.id, "referenceNumber", e.target.value)} /><Button className="justify-self-start" size="sm" disabled={vm.busy || !canSubmit} onClick={() => void vm.releasePayout(milestone.id)}>Save release</Button></div>;
 }
 
-/** Whether the supplier confirmed the money arrived, and their official receipt when they sent one. */
 function SupplierConfirmation({ record, vm }: { record: PayableRecord; vm: WorkflowViewModel }) {
   if (!record.receivedAt) return record.kind === "release" ? <span className="text-muted-foreground">Supplier has not confirmed it yet</span> : null;
   return (

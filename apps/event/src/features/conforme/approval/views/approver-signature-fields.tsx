@@ -3,7 +3,6 @@
 import { SignaturePad } from "@prism/ui/signature";
 import type { ApproverSignatureState } from "../view-models/use-approver-signature";
 
-/** "Approved by": the title, phone and signature PMCM signs a conforme or addendum with. */
 export function ApproverSignatureFields({ state }: { state: Pick<ApproverSignatureState, "title" | "setTitle" | "phone" | "setPhone" | "mark" | "setMark" | "loading"> }) {
   if (state.loading) return <p className="text-sm text-muted-foreground">Loading your signature…</p>;
   return (

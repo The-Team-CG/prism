@@ -22,8 +22,6 @@ export const guessPictureRule: GameRuleDefinition = {
     const stage = parsed.stages[stageIndex];
     if (!stage) return null;
     return {
-      // One guess per participant for the whole picture: the unique submission key is per round, so a per-stage key
-      // would let a correct guess at stage 1 score again at stage 2. Later stages only lower the points.
       key: 'picture-1',
       number: stageIndex + 1,
       total: parsed.stages.length,
@@ -32,9 +30,6 @@ export const guessPictureRule: GameRuleDefinition = {
       participantData: { kind: 'guess-picture', mediaObjectId: parsed.mediaObjectId, stage: stageIndex + 1 },
     };
   },
-  // Any well-formed guess for the current stage is recorded; scoring decides whether it is correct, so wrong guesses
-  // are not an answer oracle. A wrong guess uses up the participant's one guess for the whole picture, so later
-  // stages are closed to them too.
   validateSubmission: ({ configuration, currentRound, action }) => {
     const parsed = templateConfiguration(configuration, 'guess-picture');
     if (!parsed || !('templateId' in action) || action.templateId !== 'guess-picture'

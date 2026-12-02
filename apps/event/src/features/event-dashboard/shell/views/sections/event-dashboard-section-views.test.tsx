@@ -116,7 +116,6 @@ describe("global event-scoped destinations without a selected event", () => {
 
   it("opens Finance on the desk across events, with what needs PMCM first, and Files on each event's open requirements", async () => {
     const { unmount } = render(<PortalQueryProvider actorKey="pmcm:test"><EventDashboardFinanceSectionView /></PortalQueryProvider>);
-    // No event has to be chosen first.
     expect(await screen.findByRole("link", { name: "₱66,000 overdue from Acme" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Choose an event" })).toBeNull();
     expect(screen.getByRole("link", { name: "₱66,000 overdue from Acme" }).getAttribute("href")).toBe("/dashboard/events/evt-gala/billing");
@@ -141,7 +140,6 @@ describe("global event-scoped destinations without a selected event", () => {
 
     render(<PortalQueryProvider actorKey="pmcm:test"><EventDashboardMessagesSectionView /></PortalQueryProvider>);
 
-    // No event has to be chosen first: the conversation and its event are listed straight away.
     expect(screen.queryByRole("heading", { name: "Choose an event" })).toBeNull();
     expect(await screen.findByText("Good morning")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Stage setup timing" })).toBeTruthy();

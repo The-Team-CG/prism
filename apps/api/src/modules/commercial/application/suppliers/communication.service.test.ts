@@ -53,14 +53,12 @@ describe('CommunicationService thread creation', () => {
 type InboxMessage = { id: string; threadId: string; senderId: string; senderRole: string; body: string; createdAt: Date; attachments?: Array<{ storedObjectId: string }> };
 type StoredThread = { id: string; eventId: string; subject: string; status: 'open' | 'closed'; updatedAt: Date; lastReadAt: Date | null; messages: InboxMessage[] };
 type OrClause = { subject?: { contains: string }; eventId?: { in: string[] }; messages?: { some: { body: { contains: string } } } };
-/** A keyset clause: either "older than this activity" or "same activity, id before this one". */
 type CursorClause = { updatedAt: { lt: Date } | Date; id?: { lt: string } };
 type ThreadWhere = { eventId?: string | { in: string[] }; status?: string; OR?: OrClause[]; AND?: Array<{ OR: CursorClause[] }> };
 
 const inboxActor = { id: 'u_supplier', name: 'Bloom Florals', email: 'bloom@example.test', role: 'supplier', explicit: true, verified: true } as const;
 const eventNames: Record<string, string> = { event_a: 'Founders gala', event_b: 'Product expo' };
 
-/** Mirrors the unread rule the service asks for in one grouped count: someone else's message after this account's read time. */
 function groupUnread(messages: InboxMessage[], where: { senderId: { not: string }; OR: Array<{ threadId: string; createdAt?: { gt: Date } }> }) {
   const counts = new Map<string, number>();
   for (const message of messages) {
@@ -91,7 +89,6 @@ function passesCursor(thread: StoredThread, where: ThreadWhere) {
     : thread.updatedAt < clause.updatedAt.lt));
 }
 
-/** A small in-memory store for the thread and message queries the service makes, honouring membership, scope, status, search, keyset order and take. */
 function inboxStore(threads: StoredThread[], readable: string[] = Object.keys(eventNames), access = { requireActorRole: vi.fn() }) {
   const newestFirst = (a: StoredThread, b: StoredThread) => b.updatedAt.getTime() - a.updatedAt.getTime() || (a.id < b.id ? 1 : -1);
   const messagesFor = (thread: StoredThread, take: number) => [...thread.messages].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1)).slice(0, take);
@@ -123,7 +120,6 @@ function inboxStore(threads: StoredThread[], readable: string[] = Object.keys(ev
     },
   };
   const participants = {
-    // Like the real reader: an event the account cannot read is refused by resolveForEvent, and dropped from the inbox.
     readableEventIds: vi.fn(async (_actorId: string, ids: string[]) => new Set(ids.filter((id) => readable.includes(id)))),
     resolveForEvent: vi.fn(async (_actorId: string, eventId: string) => { if (!readable.includes(eventId)) throw new ForbiddenException('Not on this event'); return inboxActor; }),
     displayNames: vi.fn(async () => new Map([['u_client', 'Ana Reyes'], ['u_supplier', 'Bloom Florals']])),
@@ -267,8 +263,6 @@ const people = {
 type PersonId = keyof typeof people;
 const pmcm = people.u_pmcm;
 
-/** A stateful stand-in for the thread's members and status, so each mutation is checked against what changed. */
-/** The argument of the last call to a mocked writer, so tests can read the audit or notice row that was written. */
 function lastWrite(mock: { mock: { calls: unknown[][] } }) {
   return mock.mock.calls[mock.mock.calls.length - 1]?.[0];
 }
@@ -338,19 +332,15 @@ describe('CommunicationService membership and status', () => {
   it('lets PMCM add eligible people, reactivates a removed member, audits it, and notifies each added person', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-14T09:00:00.000Z'));
-    // Sixty messages were sent before anyone joined; joining must not turn them into unread messages.
     const history = Array.from({ length: 60 }, (_, index) => ({ id: `old_${index}`, threadId: 'thread_1', senderId: 'u_supplier', senderRole: 'supplier', body: `Earlier ${index}`, createdAt: new Date('2026-11-12T08:00:00.000Z'), attachments: [] }));
     const h = managementHarness({ members: [{ actorId: 'u_pmcm' }, { actorId: 'u_client', active: false }], messages: history });
     await h.service.addParticipants('thread_1', { actorIds: ['u_coord', 'u_client'] }, pmcm);
     expect(h.activeIds()).toEqual(['u_pmcm', 'u_client', 'u_coord']);
     expect(lastWrite(h.audit.write)).toMatchObject({ eventId: 'event_1', action: expect.stringContaining('Added communication participants'), actionType: 'create', metadata: { addedActorIds: ['u_coord', 'u_client'] } });
-    // Each added person gets the email, and the Viber row only where it can be delivered.
     expect(h.outbox.write.mock.calls[0][0]).toMatchObject({ recipient: 'cora@example.test', channel: 'email', message: expect.stringContaining('added you to "Parking" for Founders gala'), action: { kind: 'conversation', eventId: 'event_1', threadId: 'thread_1', portal: 'coordinator' } });
     expect(h.outbox.write.mock.calls.map(([input]) => input.recipient)).toEqual(['cora@example.test', 'cora@example.test', 'ana@example.test', 'ana@example.test']);
-    // Right after joining, the history is read: nothing is unread, for a new member or a reactivated one.
     await expect(h.service.unreadCount({}, people.u_coord)).resolves.toEqual({ unread: 0 });
     await expect(h.service.unreadCount({}, people.u_client)).resolves.toEqual({ unread: 0 });
-    // The next message from PMCM is the first unread one for each of them.
     vi.setSystemTime(new Date('2026-11-14T09:05:00.000Z'));
     await h.service.sendMessage('thread_1', { body: 'Load-in moved to 2pm', idempotencyKey: 'key_join' }, pmcm);
     await expect(h.service.unreadCount({}, people.u_coord)).resolves.toEqual({ unread: 1 });
@@ -358,7 +348,6 @@ describe('CommunicationService membership and status', () => {
   });
 
   it('refuses a PMCM admin who is not an active member, without returning the conversation', async () => {
-    // PMCM can read a conversation only as a member, so a non-member gets nothing from the management routes either.
     const h = managementHarness({ members: [{ actorId: 'u_pmcm', active: false }, { actorId: 'u_client' }, { actorId: 'u_supplier' }] });
     await expect(h.service.addParticipants('thread_1', { actorIds: ['u_coord'] }, pmcm)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(h.service.removeParticipant('thread_1', 'u_client', pmcm)).rejects.toBeInstanceOf(ForbiddenException);
@@ -398,9 +387,7 @@ describe('CommunicationService membership and status', () => {
     await expect(h.service.listMessages('thread_1', {}, client)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(h.service.listInbox(firstPage, client)).resolves.toMatchObject({ items: [] });
     await expect(h.service.unreadCount({}, client)).resolves.toEqual({ unread: 0 });
-    // The conversation is still in the inbox of a member who stayed.
     expect((await h.service.listInbox(firstPage, people.u_supplier)).items.map((row) => row.id)).toEqual(['thread_1']);
-    // A conversation is opened by id only for a member; the removed member is refused, as its messages are.
     await expect(h.service.getThread('thread_1', people.u_supplier)).resolves.toMatchObject({ id: 'thread_1', status: 'open' });
     await expect(h.service.getThread('thread_1', client)).rejects.toBeInstanceOf(ForbiddenException);
   });
@@ -440,7 +427,6 @@ describe('new-message notices', () => {
   it('says who wrote, where, and the start of the message', () => {
     expect(newMessageNotice({ senderName: 'Ana Reyes', senderRole: 'client', subject: 'Stage setup', eventName: 'Founders gala', body: 'Can we move\n\nload-in to 2pm?' }))
       .toBe('New message from Ana Reyes (Client) in "Stage setup" for Founders gala: Can we move load-in to 2pm?');
-    // A sender whose name is only their role is not named twice.
     expect(newMessageNotice({ senderName: 'PMCM', senderRole: 'pmcm-admin', subject: 'Parking', body: 'Passes are ready' })).toBe('New message from PMCM in "Parking": Passes are ready');
     const long = newMessageNotice({ senderName: 'Bloom Florals', senderRole: 'supplier', subject: 'Flowers', body: 'x'.repeat(500) });
     expect(long.endsWith(`${'x'.repeat(139)}…`)).toBe(true);
@@ -462,7 +448,6 @@ describe('new-message notices', () => {
 
     await expect(service.sendMessage('thread_1', { body: 'Can we move load-in?', idempotencyKey: 'key_1' }, sender)).resolves.toMatchObject({ id: 'msg_1', senderName: 'Ana Reyes' });
 
-    // A member without an email address gets nothing; the other gets one row per channel.
     expect(outbox.write.mock.calls.map(([input]) => [input.recipient, input.channel, input.idempotencyKey])).toEqual([
       ['mys@pmcm.test', 'email', 'communication-message:msg_1:email:mys@pmcm.test'],
       ['mys@pmcm.test', 'viber', 'communication-message:msg_1:viber:mys@pmcm.test'],

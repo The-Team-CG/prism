@@ -8,10 +8,6 @@ import { ApplyTemplateDialog } from "./apply-template-dialog";
 import { EditTaskDialog } from "./edit-task-dialog";
 import { PlanTaskRow } from "./plan-task-row";
 
-/**
- * An event's planning tasks, built from PMCM's templates. Applying a template is a preview first and then a confirmation,
- * and applying it again later never rewrites finished or edited work.
- */
 export function EventPlanPanel({ eventId, archived = false }: { eventId: string; archived?: boolean }) {
   const vm = useEventPlanViewModel(eventId);
   const { progress } = vm;

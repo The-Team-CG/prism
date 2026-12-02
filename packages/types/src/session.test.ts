@@ -23,7 +23,6 @@ function createStorage(initial: Record<string, string> = {}) {
   };
 }
 
-/** A browser-like cookie jar: a write with Max-Age=0 deletes, a read returns "name=value; ...". */
 function stubCookieJar() {
   const jar = new Map<string, string>();
   vi.stubGlobal("document", {
@@ -140,7 +139,6 @@ describe("Prism session navigation cookies", () => {
     expect(writes[writes.length - 1]).toMatch(/^prism_client_session=\S+; Path=\/; SameSite=Lax; Max-Age=(3599|3600); Secure$/);
     expect(writes[writes.length - 1]).toContain(`prism_client_session=${expiresAt};`);
     expect(writes[writes.length - 1]).not.toContain("bearer-secret");
-    // The token lives in the API's HttpOnly cookie; page storage never keeps it.
     expect(JSON.stringify(storage.snapshot())).not.toContain("bearer-secret");
 
     clearPrismSession(PRISM_SESSION_STORAGE_KEYS.client, { storage });

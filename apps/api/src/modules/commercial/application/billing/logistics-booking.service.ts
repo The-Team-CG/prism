@@ -13,7 +13,6 @@ function mapBooking(row: OpsLogisticsBooking): PrismLogisticsBooking {
   };
 }
 
-/** New-P4: PMCM records the courier booking for returning client assets; a priced booking raises a draft logistics billing source. */
 @Injectable()
 export class LogisticsBookingService {
   constructor(

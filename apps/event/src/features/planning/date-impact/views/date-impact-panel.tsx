@@ -6,10 +6,6 @@ import { impactHeadline } from "../model/impact-rules";
 import { useDateImpactViewModel } from "../view-models/use-date-impact-view-model";
 import { ApprovedSection, PaymentsSection, PlanSection, SuppliersSection } from "./impact-sections";
 
-/**
- * What moving an event's date touches, before or after it is recorded. This only reads: bookings, payments and anything the
- * client approved stay with their owners. The one thing that can follow the date from here is the plan, by an explicit step.
- */
 export function DateImpactPanel({ eventId }: { eventId: string }) {
   const vm = useDateImpactViewModel(eventId);
   const { impact } = vm;

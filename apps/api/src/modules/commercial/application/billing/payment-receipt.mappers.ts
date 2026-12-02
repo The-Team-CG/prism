@@ -24,7 +24,6 @@ export function mapPaymentRefund(refund: OpsPaymentRefund): PrismPaymentRefund {
   };
 }
 
-/** `labels` maps milestone ids to their label so each allocation reads "Deposit", not an id. */
 export function mapPaymentReceipt(receipt: ReceiptWithLedger, labels: Map<string, string>, evidence: Map<string, PrismPaymentReceiptEvidence> = new Map()): PrismPaymentReceipt {
   const balance = receiptBalance(receipt.amount, receipt.records, receipt.refunds);
   const status = receiptStatus(receipt.status);
@@ -71,7 +70,6 @@ export function mapPaymentReceipt(receipt: ReceiptWithLedger, labels: Map<string
     possibleDuplicateOfId: receipt.possibleDuplicateOfId,
     applied: balance.applied,
     refunded: balance.refunded,
-    // A rejected or reversed receipt says the money never arrived, so none of it is left to apply.
     unapplied: status === 'rejected' || status === 'reversed' ? 0 : balance.unapplied,
     allocations,
     refunds: receipt.refunds.map(mapPaymentRefund),

@@ -81,10 +81,6 @@ function historyToJson(entries: PrismRetentionPolicyHistoryEntry[]): Prisma.Inpu
   }));
 }
 
-/**
- * Policy configuration and the PMCM review queue. Nothing here deletes or anonymizes on its own:
- * only an explicit operator execution, re-checked against the legal hold and retention period, changes data.
- */
 function assertPendingReviewItem(status: string) {
   if (status !== 'pending') {
     throw new BadRequestException('Only pending review items can be executed; a held item waits until its legal hold is released');
@@ -170,7 +166,6 @@ export class PrivacyRetentionService {
     return rows.map(mapRetentionReviewItem);
   }
 
-  /** Dismisses a review item whose candidate no longer exists; nothing in the subject's data is changed. */
   private async dismissStaleReviewItem(tx: Prisma.TransactionClient, itemId: string, decidedBy: string, now: Date) {
     const closed = await tx.opsRetentionReviewItem.updateMany({
       where: { id: itemId, status: 'pending' },
@@ -209,7 +204,6 @@ export class PrivacyRetentionService {
       const policy = await tx.opsRetentionPolicy.findUnique({ where: { category: item.policyCategory } });
       if (!policy?.enabled) throw new BadRequestException('The retention policy for this item is disabled');
 
-      // Re-read the subject inside the transaction so the decision uses current data, not the sweep-time snapshot.
       const candidate = await this.retentionReads.findRetentionCandidate(
         { category, subjectId: item.subjectId, eventId: item.eventId },
         { prisma: tx, correlationId: `privacy-retention-item:${item.id}`, actorId: verifiedActor.id },
@@ -271,7 +265,6 @@ export class PrivacyRetentionService {
         surfaces: redaction.surfaces,
       };
     });
-    // Thrown after commit so the held status written above persists.
     if (outcome.held) throw new ConflictException('An active legal hold blocks this record; the review item is now held');
     return { ...mapRetentionReviewItem(outcome.item), touchedRecords: outcome.touchedRecords, surfaces: outcome.surfaces };
   }

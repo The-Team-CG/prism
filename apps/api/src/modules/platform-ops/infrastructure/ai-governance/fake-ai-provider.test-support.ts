@@ -5,11 +5,6 @@ import type {
   AiProviderStreamEvent,
 } from '../../contracts/ai-governance/ai-gateway.port';
 
-/**
- * Test-only provider adapter. It speaks as the Anthropic route (so it matches the `anthropic-*`
- * profiles and the `anthropic-direct` endpoint policy) and answers every registered use case with a
- * fixed, schema-valid reply. Production code never imports it; the runtime has no fake provider.
- */
 function getInput(request: AiProviderRequest): Record<string, unknown> {
   const message = request.messages.find((candidate) => candidate.role === 'user');
   if (!message || message.role !== 'user') return {};
@@ -106,5 +101,4 @@ export class FakeAiProviderAdapter implements AiProviderAdapter {
   }
 }
 
-/** Config values that select the real-data Anthropic route (ZDR confirmed) for tests using the fake adapter. */
 export const FAKE_ZDR_ENV = { AI_PROVIDER: 'anthropic', AI_ZDR_CONFIRMED: 'true' } as const;

@@ -12,7 +12,6 @@ function hasText(value: string) {
   return Boolean(value.trim());
 }
 
-/** "Other" only counts as an answer once the client says what it is. */
 function hasChoice(choice: string, otherDetail: string) {
   return choice === INQUIRY_OTHER_OPTION ? hasText(otherDetail) : Boolean(choice);
 }
@@ -31,7 +30,6 @@ function isEventStepValid(form: InquiryForm) {
   return hasText(form.eventName) && hasChoice(form.eventType, form.eventTypeOther) && Boolean(form.eventDate) && hasText(form.expectedGuests);
 }
 
-/** The event type PMCM reads: the client's own words when they picked "Other". */
 export function inquiryEventTypeLabel(form: InquiryForm): string {
   return form.eventType === INQUIRY_OTHER_OPTION ? form.eventTypeOther.trim() || form.eventType : form.eventType;
 }
@@ -52,7 +50,6 @@ function groupDigits(digits: string, sizes: number[]): string {
   return parts.join(" ");
 }
 
-/** Keeps only digits (plus a leading "+") and spaces them like a Philippine mobile number as the client types. */
 export function formatInquiryPhone(value: string): string {
   const international = value.trimStart().startsWith("+");
   const digits = value.replace(/\D/g, "").slice(0, international ? 15 : 11);
@@ -152,19 +149,16 @@ export function buildInquiryPayload(form: InquiryForm): CreatePrismInquiryInput 
 }
 
 export function mapInquirySubmitError(error: unknown, fallback = "Unable to submit inquiry"): string {
-  // fetch rejects with a TypeError when the network or the API is unreachable.
   if (error instanceof TypeError) {
     return "PMCM could not be reached. Check your connection and send again; your answers are still here.";
   }
   if (error instanceof Error && error.message.trim()) {
-    // Surface first Zod boundary issue without the "Create inquiry failed validation:" prefix when possible.
     const stripped = error.message.replace(/^Create inquiry failed validation:\s*/i, "");
     return stripped || error.message;
   }
   return fallback;
 }
 
-/** Today on the Philippine calendar, so the picker never offers yesterday in the early-morning hours. */
 export function inquiryMinDate(now: Date = new Date()): string {
   return prismCalendarDateKey(now);
 }
@@ -183,7 +177,6 @@ const REQUIRED_BY_STEP: Record<number, Array<[keyof InquiryForm, string]>> = {
   3: [["privacyConsentAccepted", "your consent"]],
 };
 
-/** What still blocks this step, in words, so the action can say why it cannot continue. */
 export function missingInquiryFields(form: InquiryForm, step: number): string[] {
   return (REQUIRED_BY_STEP[step] ?? [])
     .filter(([key]) => {

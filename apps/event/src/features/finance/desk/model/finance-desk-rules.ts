@@ -14,7 +14,6 @@ function when(milestone: PrismStatementMilestone, state: PaymentStep["state"], t
   return days <= 14 ? `${due} · ${days === 0 ? "today" : `in ${dayWord(days)}`}` : due;
 }
 
-/** One client payment as PMCM reads it: what is left, what still has to be verified, what the client questions. */
 export function financeStep(milestone: PrismStatementMilestone, todayKey: string): PaymentStep {
   const state = paymentStepState(milestone, daysUntil(milestone.dueDate, todayKey));
   const notes: string[] = [];
@@ -26,7 +25,6 @@ export function financeStep(milestone: PrismStatementMilestone, todayKey: string
 
 export type FinanceTone = "danger" | "attention" | "info" | "success" | "neutral";
 
-/** The one line for an event's money: overdue, else next due, else paid (and whether it is still being verified). */
 export function financeHeadline(event: PrismFinanceDeskEvent, todayKey: string): { tone: FinanceTone; title: string; detail: string } {
   if (!event.statementSent) return { tone: "attention", title: "Statement not sent", detail: `${formatPeso(event.billed)} billed; the client cannot see or pay it yet.` };
   if (event.overdue > 0) {
@@ -44,7 +42,6 @@ export function financeHeadline(event: PrismFinanceDeskEvent, todayKey: string):
 
 export type PayoutState = "paid" | "overdue" | "due-soon" | "partly" | "upcoming";
 
-/** Where a supplier payout stands: paid out, late, due within a week, part paid, or later. */
 export function payoutState(payout: PrismFinanceDeskPayout, todayKey: string): PayoutState {
   if (payout.released >= payout.amount) return "paid";
   const days = payout.dueDate ? daysUntil(payout.dueDate, todayKey) : null;
@@ -53,7 +50,6 @@ export function payoutState(payout: PrismFinanceDeskPayout, todayKey: string): P
   return payout.released > 0 ? "partly" : "upcoming";
 }
 
-/** Short label for each kind of work in the queue, used to group and to name its icon. */
 export const QUEUE_KIND_LABEL: Record<PrismFinanceDeskItemKind, string> = {
   client_overdue: "Client overdue",
   verify_payment: "Verify",

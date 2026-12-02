@@ -141,7 +141,6 @@ describe('ChangeManagementService Commercial ownership', () => {
     const result = await service.issueAddendum('evt_addendum', input, actor);
 
     expect(result).toMatchObject({ eventId: 'evt_addendum', versionNumber: 1, financialDelta: 10, status: 'pending', effectiveAt: null, plannedImpacts: plan });
-    // Issuing only plans: the commercial writer is asked to preview, never to apply, and no impact row exists yet.
     expect(commercialWriter.preview).toHaveBeenCalledWith({
       eventId: 'evt_addendum',
       financialDelta: 10,
@@ -151,7 +150,6 @@ describe('ChangeManagementService Commercial ownership', () => {
     expect(prisma.opsBillingSource.update).not.toHaveBeenCalled();
     expect(prisma.opsSupplierQuote.update).not.toHaveBeenCalled();
     expect(prisma.opsAddendumImpact.createMany).not.toHaveBeenCalled();
-    // The issuance audit entry is readable through client workspaces, so it records supplier quote counts, never quote lines or amounts.
     expect(auditWrite).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'Issued immutable addendum', metadata: expect.objectContaining({ comparison: { contract: [], quoteChangeCount: 1 }, commercialEffect: 'pending_client_signature' }) }),
       expect.anything(),
@@ -233,9 +231,7 @@ describe('ChangeManagementService approval single-use', () => {
   const pmcm = { id: 'user_pmcm', role: OpsUserRole.PmcmAdmin, name: 'PMCM Admin', explicit: true } satisfies ResolvedEventOpsActor;
 
   it('rejects a second addendum that reuses an approved freeze exception once the first is withdrawn', async () => {
-    // Stateful exception row: the first conditional consume wins, every later one matches nothing.
     const exception = { id: 'freeze_ex_1', eventId: 'evt_addendum', status: 'approved', consumedAt: null as Date | null };
-    // Stateful addenda: the first one is pending until it is withdrawn, which frees the pending slot but not the approval.
     const addenda: Array<{ id: string; status: string; versionNumber: number }> = [];
     const prisma = {
       opsEvent: { findUnique: async () => ({ id: 'evt_addendum', archived: false, freezeStatus: 'frozen' }) },
@@ -293,7 +289,6 @@ describe('ChangeManagementService client change requests', () => {
     const requests = await service.listClientChangeRequests('evt_1', client);
 
     expect(requests).toEqual([{ id: 'freeze_ex_1', source: 'freeze_exception', requestedChange: 'Add stage lighting', category: null, status: 'not_approved', clientResponse: null, updatedAt: '2026-10-12T00:00:00.000Z', withdrawable: false }]);
-    // Redaction: no internal reason, decision note, or PMCM actor identity may appear anywhere in the client payload.
     const serialized = JSON.stringify(requests);
     expect(serialized).not.toContain('venue cost overrun');
     expect(serialized).not.toContain('insurance not covered');
@@ -301,7 +296,6 @@ describe('ChangeManagementService client change requests', () => {
   });
 
   it('lets the client who owns the event through its inquiry email read change requests and addenda', async () => {
-    // The event has no client email of its own, as in fixtures and older records; ownership falls back to the inquiry email.
     const event = { id: 'evt_1', clientPortalStatus: 'unlocked', clientEmail: null, clientName: 'Ana Reyes' };
     const findUniqueOrThrow = vi.fn(async (args: { include?: { inquiry?: unknown } }) =>
       args.include?.inquiry ? { ...event, inquiry: { email: 'ana@ayala.test' } } : event);

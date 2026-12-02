@@ -16,20 +16,16 @@ export type PreferenceEditorShellProps = {
   eventName: string;
   draftName: string;
   draftStatus: string;
-  /** What the printed and downloaded plan sheet says about the event and these ideas. */
   sheetDetails?: PrismPlanSheetDetails;
-  /** Sends the preference to PMCM with the scene as it stands, including edits autosave has not written yet. */
   onSubmit(scene: FloorplanSceneDocument): Promise<unknown>;
   onReload(): void;
   onBack(): void;
 };
 
-/** The client's own preference: no guests and no suppliers, since the event team seats guests on the official layout. */
 const NO_GUESTS: never[] = [];
 const SEATING = { allowed: false, reason: "Your event team seats guests on the official layout." };
 const ignoreSave = async () => undefined;
 
-/** The client's layout preference in the Pascal editor. Read-only sessions get no save or submit at all. */
 export function PreferenceEditorShell(props: PreferenceEditorShellProps) {
   const { plan, officialScene, readOnly, guestCount, saver, eventName, draftName, draftStatus, sheetDetails, onSubmit, onReload, onBack } = props;
   const [scene] = useState(() => openingScene(plan, officialScene, PASCAL_VERSION));

@@ -70,7 +70,6 @@ function ProofFrame({ preview, fileName }: { preview: ProofPreview; fileName: st
     : <img src={preview.url} alt={`Proof of payment: ${fileName}`} className="max-h-80 w-full rounded-md border border-border bg-white object-contain" />;
 }
 
-/** Proof of payment, shown inline so PMCM can check it against the amount and reference without leaving the receipt. */
 function Evidence({ receipt, onView }: { receipt: PrismPaymentReceipt; onView: () => void }) {
   const preview = useProofPreview(receipt.evidence);
   const { evidence } = receipt;

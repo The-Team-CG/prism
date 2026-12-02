@@ -32,18 +32,15 @@ describe("buildSupplierCalendarItems", () => {
       ["deadline", "2026-11-12"],
       ["deliverable", "2026-11-20"],
       ["payment", "2026-11-25"],
-      // 22:00 UTC is the next morning in Manila, so arrival falls on the event day.
       ["event", "2026-12-01"],
       ["arrival", "2026-12-01"],
       ["departure", "2026-12-01"],
     ]);
-    // Timed items carry their Manila wall-clock time so the day and week views can place them.
     expect(items.filter((item) => item.startTime).map((item) => [item.kind, item.startTime])).toEqual([
       ["deliverable", "10:00"],
       ["arrival", "06:00"],
       ["departure", "18:00"],
     ]);
-    // Every entry but the event day names its event, which the shared calendar puts after the chip label; a payment says whether it is due or late.
     expect(items.map((item) => [item.kind, item.chipLabel, item.eventName])).toEqual([
       ["deadline", "Quote due", "Gala"],
       ["deliverable", "Slides", "Gala"],

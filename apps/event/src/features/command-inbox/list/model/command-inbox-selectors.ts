@@ -41,16 +41,12 @@ export function selectCriticalCommandInboxCount(items: PrismCommandInboxItem[]):
 }
 
 export interface CommandInboxTriage {
-  /** Critical blockers: the only rows that get strong warning treatment. */
   urgent: PrismCommandInboxItem[];
-  /** Warning and attention rows that still need a decision. */
   needsAction: PrismCommandInboxItem[];
-  /** Informational updates, collapsed by default. */
   reference: PrismCommandInboxItem[];
   counts: { urgent: number; needsAction: number; reference: number; total: number };
 }
 
-/** Splits loaded rows into triage bands. Counts cover the loaded page only; the inbox does not report totals across pages. */
 export function selectCommandInboxTriage(items: PrismCommandInboxItem[]): CommandInboxTriage {
   const sorted = selectCommandInboxItemsBySeverity(items);
   const urgent = sorted.filter((entry) => entry.severity === "critical");

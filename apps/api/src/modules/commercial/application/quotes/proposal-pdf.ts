@@ -19,10 +19,6 @@ function packageLines(heading: string | null, pkg: PrismProposalPackage) {
   ];
 }
 
-/**
- * The client copy of an issued proposal: title, text, then each package by category with subtotals and the total.
- * Item prices never reach this file, the same as the client portal.
- */
 export function renderProposalPdf(input: { eventName: string; versionNumber: number; title: string; summary: string; revisionNote: string; packages: PrismProposalPackage[]; issuedAt: Date }) {
   const twoPackages = input.packages.length > 1;
   const lines = [

@@ -7,11 +7,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { formatAttachmentSize, type ChatStoredFile } from "./chat-display";
 import type { ComposerAttachment } from "./composer";
 
-/**
- * The attach menu: a file from the device, or one already in the event's Files. `remaining` is how many more files
- * the message can carry; picking more at once from the device attaches only that many, so nothing is uploaded that
- * the send would then refuse.
- */
 export function AttachButton({ onAttachFile, onAttachStoredFile, onListStoredFiles, remaining }: { onAttachFile: (file: File) => void; onAttachStoredFile: (file: ChatStoredFile) => void; onListStoredFiles: () => Promise<ChatStoredFile[]>; remaining: number }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
@@ -44,7 +39,6 @@ export function AttachButton({ onAttachFile, onAttachStoredFile, onListStoredFil
   );
 }
 
-/** The files on the message being written. A file that is still transferring shows that; a failed one stays until removed. */
 export function AttachmentChips({ attachments, onRemove }: { attachments: ComposerAttachment[]; onRemove?: (key: string) => void }) {
   return (
     <ul aria-label="Attached files" className="mb-2 flex flex-wrap gap-1.5">
@@ -68,7 +62,6 @@ export function AttachmentChips({ attachments, onRemove }: { attachments: Compos
 
 type PickerState = { status: "loading" } | { status: "ready"; files: ChatStoredFile[] } | { status: "error" };
 
-/** The event's stored files, listed when opened. The chosen one is copied into the conversation on Attach. */
 function StoredFilePicker({ open, onOpenChange, onList, onPick }: { open: boolean; onOpenChange: (open: boolean) => void; onList: () => Promise<ChatStoredFile[]>; onPick: (file: ChatStoredFile) => void }) {
   const [state, setState] = useState<PickerState>({ status: "loading" });
   const [selected, setSelected] = useState<ChatStoredFile | null>(null);
@@ -84,7 +77,6 @@ function StoredFilePicker({ open, onOpenChange, onList, onPick }: { open: boolea
     return () => {
       current = false;
     };
-    // The list is fetched once per opening.
   }, [open]);
 
   return (

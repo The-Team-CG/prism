@@ -13,10 +13,6 @@ function timestamp(value: Date) {
   return value.toISOString();
 }
 
-/**
- * When the client's change requests close. A freeze records its own deadline; an open event closes at its automatic
- * freeze, five days before event day. A cancelled event or one whose date is still to be confirmed has no cutoff.
- */
 function changeCutoff(event: Pick<OpsEvent, 'freezeStatus' | 'freezeDeadlineAt' | 'eventDate' | 'status'>): Date | null {
   if (event.freezeStatus === 'frozen') return event.freezeDeadlineAt;
   if (event.status === 'cancelled' || !isPrismEventDateConfirmed(event)) return null;
@@ -45,14 +41,11 @@ export function mapBillingEvent(event: EventWithDrafts) {
     clientEventDayViewEnabled: event.clientEventDayViewEnabled,
     disabledModules: event.disabledModules as PrismEvent['disabledModules'],
     proposalClientStatus: event.proposalClientStatus,
-    // The client's own decision history and change cutoff: how many change requests are used, when they last
-    // decided, and when changes close. PMCM's freeze reason and exceptions stay out.
     proposalRevisionCount: event.proposalRevisionCount,
     proposalReviewedAt: event.proposalReviewedAt?.toISOString() ?? null,
     freezeStatus: event.freezeStatus,
     freezeDeadlineAt: changeCutoff(event)?.toISOString() ?? null,
     readiness: event.readiness,
-    // When PMCM recorded the end of the event: it opens the client's Closeout & feedback (rating and testimonial).
     actualEndedAt: event.actualEndedAt?.toISOString() ?? null,
     archived: event.archived,
     floorPlanStatus: event.floorPlanStatus,

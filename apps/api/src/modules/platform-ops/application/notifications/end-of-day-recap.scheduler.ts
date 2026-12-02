@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { EndOfDayRecapService, manilaDayKey } from './end-of-day-recap.service';
 
-/** Checks each minute; the service queues the day's recap once 18:00 Philippine time has passed, at most once a day. */
 @Injectable()
 export class EndOfDayRecapScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(EndOfDayRecapScheduler.name);

@@ -1,21 +1,15 @@
 import type { PrismFinanceDesk, PrismFinanceDeskEvent, PrismFinanceDeskItem, PrismFinanceDeskPayout, PrismStatementOfAccount } from '@prism/types';
 
-/** A client payment due within this many days is "due soon". */
 export const CLIENT_DUE_SOON_DAYS = 14;
-/** A supplier payout due within this many days is "due soon". */
 export const SUPPLIER_DUE_SOON_DAYS = 7;
 
 export interface FinanceDeskFacts {
-  /** Today's Philippine calendar date, YYYY-MM-DD. */
   today: string;
   events: Array<{ id: string; eventName: string; eventDate: string | null; clientName: string }>;
-  /** Each event's current statement as PMCM sees it, with whether the client has it yet. */
   statements: Array<{ statement: PrismStatementOfAccount; sent: boolean }>;
-  /** Live and rejected receipts are not needed here: only money still being checked or not yet applied. */
   receipts: Array<{
     id: string; eventId: string | null; amount: number; receivedDate: string; method: string; referenceNumber: string;
     status: 'recorded' | 'verified'; source: 'pmcm' | 'client'; unapplied: number; forPayment: string | null; hasProof: boolean;
-    /** When it was recorded, ISO. */
     recordedAt: string;
   }>;
   disputes: Array<{ id: string; eventId: string; amount: number; reason: string; payment: string | null; raisedOn: string }>;
@@ -30,7 +24,6 @@ const shortDate = (iso: string) => new Intl.DateTimeFormat('en-PH', { month: 'sh
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 
-/** Whole days from today to a date: negative once it has passed. */
 export function daysFrom(today: string, date: string): number {
   return Math.round((Date.parse(`${date.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
 }
@@ -154,13 +147,11 @@ function totals(facts: FinanceDeskFacts, events: PrismFinanceDeskEvent[]): Prism
   };
 }
 
-/** Events with money out first (most overdue first), then by the next payment due. */
 function byAttention(a: PrismFinanceDeskEvent, b: PrismFinanceDeskEvent) {
   const next = (event: PrismFinanceDeskEvent) => event.milestones.find((milestone) => owed(milestone) > 0)?.dueDate ?? '9999';
   return b.overdue - a.overdue || next(a).localeCompare(next(b)) || a.eventName.localeCompare(b.eventName);
 }
 
-/** Finance across every active event, from the facts alone: what needs PMCM, in order, and where each event's money stands. */
 export function buildFinanceDesk(facts: FinanceDeskFacts, generatedAt: string): PrismFinanceDesk {
   const events = facts.statements.filter((entry) => entry.statement.available).map((entry) => eventMoney(facts, entry)).sort(byAttention);
   const queue = [...clientOverdueItems(facts, events), ...receiptItems(facts), ...adjustmentItems(facts), ...payoutItems(facts), ...setupItems(facts)].sort(byUrgency);

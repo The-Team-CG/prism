@@ -20,7 +20,6 @@ function matches(row: Row, where: Record<string, any> = {}) {
   });
 }
 
-/** In-memory stand-in for the Prisma calls the scope change service makes, so the status and consumption rules are exercised. */
 function fakeStore(options: { event?: Partial<Row>; exceptions?: Row[]; addenda?: Row[]; rows?: Row[] } = {}) {
   const event = { id: 'evt_1', eventName: 'Launch Gala', status: 'planning', archived: false, freezeStatus: 'open', clientName: 'Client Contact', clientPortalStatus: 'unlocked', inquiry: { email: 'client@example.com' }, ...options.event };
   const rows = new Map<string, Row>((options.rows ?? []).map((row) => [row.id, row]));

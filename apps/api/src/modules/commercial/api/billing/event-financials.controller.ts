@@ -5,7 +5,6 @@ import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-sessi
 import type { PrismVerifiedEventActor } from '@prism/types';
 import { EventFinancialsService } from '../../application/billing/event-financials.service';
 
-/** Where one event stands financially. It shows margin and supplier cost, so it is for PMCM finance only. */
 @Controller('events')
 @UseGuards(EventSessionGuard)
 export class EventFinancialsController {

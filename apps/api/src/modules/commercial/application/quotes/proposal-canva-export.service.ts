@@ -7,7 +7,6 @@ import type { PrismCanvaDesign } from '@prism/types';
 
 const peso = (amount: number) => `PHP ${amount.toLocaleString('en-PH')}`;
 
-/** FR-59: the latest issued proposal fills PMCM's Canva proposal template; PMCM finishes the deck in Canva. */
 @Injectable()
 export class ProposalCanvaExportService {
   constructor(

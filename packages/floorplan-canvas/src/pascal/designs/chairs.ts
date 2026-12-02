@@ -1,36 +1,22 @@
 import type { ChairStyle } from "../dressing";
 import { HALF_PI, box, cylinder, ellipsoid, flag, roundedBox, type Shape, type Vec3 } from "./kit";
 
-/**
- * One chair, drawn in its own frame: the seat's centre at the origin, the front facing +z (toward the table) and the
- * back at −z. Its parent part's frame places and turns it. Each style is drawn as itself, at a rental chair's real
- * proportions: a 46 cm seat, a back to about 92 cm raked a little back, rounded edges throughout. A `sash` ties a satin
- * band round the back with a bow and two tails behind.
- */
 export const CHAIR_SEAT_HEIGHT_M = 0.46;
 const BACK_TOP_M = 0.92;
-/** How far a back leans back from upright, in radians, and so how far back its top sits. */
 const RAKE = 0.08;
 const BACK_Z = -0.18;
 const atRake = (height: number) => BACK_Z - (height - CHAIR_SEAT_HEIGHT_M) * Math.tan(RAKE);
 const LEAN: Vec3 = [-RAKE, 0, 0];
 
-/** A post from the floor to `top`, standing at (x, z) and leaning back with the chair's rake. */
 const backPost = (id: string, slot: "chair_frame", x: number, thickness: number, top: number): Shape =>
   cylinder(id, slot, [thickness, top, thickness], [x, top / 2, atRake(top / 2)], { rotation: LEAN, segments: 10 });
 
-/** A horizontal rod along x at height y and depth z: rungs and back rails. */
 const rod = (id: string, slot: "chair_frame", length: number, thickness: number, y: number, z: number): Shape =>
   cylinder(id, slot, [thickness, length, thickness], [0, y, z], { rotation: [0, 0, HALF_PI], segments: 8 });
 
-/** A rod along z at (x, y): side stretchers. */
 const sideRod = (id: string, x: number, thickness: number, y: number): Shape =>
   cylinder(id, "chair_frame", [thickness, 0.36, thickness], [x, y, 0], { rotation: [HALF_PI, 0, 0], segments: 8 });
 
-/**
- * The chiavari: bamboo-turned legs with rings, an H of stretchers, a seat apron under a tied cushion, and a back of three
- * rails with short spindles between the upper two. The tiffany is the same chair in resin.
- */
 function chiavari(): Shape[] {
   const legX = 0.19;
   const rings = [0.14, 0.29].flatMap((y, level) =>
@@ -56,7 +42,6 @@ function chiavari(): Shape[] {
   ];
 }
 
-/** The banquet chair: a deep padded seat and a raked padded back on a slim tubular frame. */
 function banquet(): Shape[] {
   const legs: Array<[number, number]> = [[-0.19, 0.18], [0.19, 0.18], [-0.19, -0.17], [0.19, -0.17]];
   return [
@@ -69,7 +54,6 @@ function banquet(): Shape[] {
   ];
 }
 
-/** The cross-back: square wood legs and aprons, an X between two back rails, and a linen seat pad. */
 function crossBack(): Shape[] {
   const xLegs: Array<[number, number]> = [[-0.19, 0.18], [0.19, 0.18]];
   const crossLength = Math.hypot(0.34, 0.3);
@@ -88,7 +72,6 @@ function crossBack(): Shape[] {
   ];
 }
 
-/** The ghost chair: clear acrylic, tapered legs, a rounded seat and a Louis medallion back on two short stems. */
 function ghost(): Shape[] {
   const legs: Array<[number, number]> = [[-0.18, 0.17], [0.18, 0.17], [-0.18, -0.16], [0.18, -0.16]];
   return [
@@ -99,7 +82,6 @@ function ghost(): Shape[] {
   ];
 }
 
-/** A fitted spandex cover: a skirt from the floor to the seat and a sleeve over the back, soft at every edge. */
 function covered(): Shape[] {
   return [
     roundedBox("cover_skirt", "chair_cover", [0.47, CHAIR_SEAT_HEIGHT_M + 0.02, 0.46], [0, (CHAIR_SEAT_HEIGHT_M + 0.02) / 2, 0], 0.045),
@@ -107,7 +89,6 @@ function covered(): Shape[] {
   ];
 }
 
-/** A satin band round the back, tied behind in a bow with two tails. */
 function sash(style: ChairStyle): Shape[] {
   const height = 0.68;
   const z = atRake(height);
@@ -129,5 +110,4 @@ export function chairShapes(style: ChairStyle): Shape[] {
   return [...STYLES[style](), ...sash(style)];
 }
 
-/** The chair's flags: a sash is the one choice a chair of a style still takes. */
 export const CHAIR_PARAMETERS = [flag("sash", "Sash")];

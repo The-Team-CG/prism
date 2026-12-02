@@ -30,7 +30,6 @@ const textareaClass = cn("min-h-28 bg-card", PRISM_AUTH_INPUT_CLASS_NAME);
 
 type UpdateFn = <K extends keyof SupplierApplicationForm>(key: K, value: SupplierApplicationForm[K]) => void;
 
-/** One labelled section of the application; the legend names it for screen readers and keeps the page scannable. */
 function FormSection({ legend, children }: { legend: string; children: ReactNode }) {
   return (
     <FieldSet className="min-w-0 gap-5">

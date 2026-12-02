@@ -7,12 +7,7 @@ import { cn } from "../utils";
 
 const PRISM_MARK_SRC = new URL("../../assets/images/prism-mark.svg", import.meta.url).toString();
 
-/*
- * The parts the landing pages draw the portals with. A preview is a picture of a portal screen, not a working one:
- * it is hidden from assistive technology and nothing in it takes focus.
- */
 
-/** A counter that steps every `ms`, frozen for people who prefer reduced motion: drives a preview's short loop. */
 export function usePreviewTick(ms: number) {
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -48,7 +43,6 @@ export function PreviewDate({ month, day }: { month: string; day: number }) {
   );
 }
 
-/** A date tile beside two lines: the head of most previews. */
 export function PreviewHead({ month, day, label, title, aside }: { month?: string; day?: number; label: string; title: string; aside?: ReactNode }) {
   return (
     <div className="mb-3.5 flex items-center gap-3">
@@ -88,7 +82,6 @@ export function PreviewBar({ value, ink = false }: { value: number; ink?: boolea
   );
 }
 
-/** Looks like the portal's filled button; it is a picture of one. */
 export function PreviewAction({ children, quiet = false, className }: { children: ReactNode; quiet?: boolean; className?: string }) {
   return (
     <span className={cn("mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold", quiet ? "bg-muted text-ink" : "bg-[var(--landing-accent)] text-[var(--landing-accent-on)]", className)}>
@@ -134,7 +127,6 @@ export function PreviewWindow({ address, nav, active, children }: { address: str
   );
 }
 
-/** Two small figures side by side. */
 export function PreviewStats({ items }: { items: [string, ReactNode][] }) {
   return (
     <div className="mt-2.5 grid grid-cols-2 gap-2">

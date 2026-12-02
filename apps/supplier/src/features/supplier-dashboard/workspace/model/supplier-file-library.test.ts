@@ -60,15 +60,12 @@ describe("supplier file library", () => {
       ["fire-safety.pdf", "Certification", "Expires 2026-11-25", undefined],
       ["electrical.pdf", "Electrical license · PRC", "Expired", undefined],
     ]);
-    // A certification close to expiry is flagged; an expired one is urgent.
     expect(files.find((file) => file.id === "cert_2")?.tone).toBe("attention");
     expect(files.find((file) => file.id === "cert_1")?.tone).toBe("urgent");
     expect(countSupplierFiles(files)).toEqual({ all: 6, booking: 3, contract: 1, certification: 2 });
     expect(filterSupplierFiles(files, "all", "permit").map((file) => file.name)).toEqual(["permit.pdf"]);
-    // A booking document carries the date its file is valid until, and the supplier who sent it may change it.
     expect(files.find((file) => file.name === "permit.pdf")).toMatchObject({ expiresAt: "2026-11-30T00:00:00.000Z", datable: true });
     expect(files.find((file) => file.id === "ctr_1")?.datable).toBeUndefined();
-    // The supplier can send a newer file for a requirement PMCM has not approved, from its current file only.
     expect(files.filter((file) => file.replaces).map((file) => [file.name, file.replaces?.key])).toEqual([["insurance-2025.pdf", "insurance"]]);
   });
 

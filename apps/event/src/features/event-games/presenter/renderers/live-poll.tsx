@@ -2,7 +2,6 @@ import type { PresenterRenderer } from "../presenter-types";
 import { PresenterVoteBars } from "../presenter-blocks";
 import { AudienceSlide } from "./audience-slide";
 
-/** Live Poll slides: the options while the room votes; the totals as bars once the host pauses. Never totals while live. */
 const LivePollRenderer: PresenterRenderer = ({ state }) => {
   const results = state.aggregateResults ?? [];
   return (

@@ -23,21 +23,16 @@ export const EVENT_REGISTER_VIEWS = [
   { href: "/dashboard/events?part=archive", label: "Archive" },
 ] as const;
 
-/** Rows a stage shows before "Show more"; a search shows every match. */
 const GROUP_PREVIEW = 5;
 
 export type EventMoney = { billed: number; paid: number; checking: number };
 
-/** Counts that say an event has something to read or collect, beyond the one thing it needs. */
 export type EventActivity = { messages?: number; files?: number };
 
 export type EventRegisterData = {
-  /** The Inbox's items per event; undefined until that read arrives. */
   attention?: Map<string, PrismPmcmEventAttention>;
   money?: Map<string, EventMoney>;
-  /** How many events each view tab holds, keyed by the tab's address. */
   viewCounts?: Record<string, number>;
-  /** Unread messages and still-open file requirements per event, once those reads arrive. */
   activity?: Map<string, EventActivity>;
 };
 
@@ -57,7 +52,6 @@ function matches(event: PrismEvent, query: string) {
 
 const FIELD = "h-9 rounded-md border border-border bg-card text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
 
-/** The one toolbar for every events view: which events, any extra filter, and search. */
 export function EventRegisterToolbar({ activeId, query, onQuery, counts, filter }: { activeId: string; query?: string; onQuery?: (value: string) => void; counts?: Record<string, number>; filter?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,7 +91,6 @@ function NoEvents({ query }: { query: string }) {
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-/** What a stage's events need from PMCM, for the strip: anything urgent, then anything waiting, else on track. */
 function stageSignal(events: PrismEvent[], attention: Map<string, PrismPmcmEventAttention> | undefined): { text: string; tone: string } | null {
   if (!attention || events.length === 0) return null;
   const urgent = events.filter((event) => (attention.get(event.id)?.counts.critical ?? 0) > 0).length;
@@ -107,7 +100,6 @@ function stageSignal(events: PrismEvent[], attention: Map<string, PrismPmcmEvent
   return { text: "On track", tone: "text-muted-foreground" };
 }
 
-/** The five working stages with how many events each holds and what they need; picking one narrows the list to it. */
 function StageStrip({ counts, byStage, attention, active, onPick }: {
   counts: Record<PrismLifecycleStage, number>;
   byStage: Map<PrismLifecycleStage, PrismEvent[]>;
@@ -142,7 +134,6 @@ function StageStrip({ counts, byStage, attention, active, onPick }: {
   );
 }
 
-/** "in 9 days", "today", "6 days ago". */
 function whenText(eventDate: string, todayKey: string): string {
   const countdown = eventCountdown(eventDate, todayKey);
   if (!countdown) return "";
@@ -151,8 +142,6 @@ function whenText(eventDate: string, todayKey: string): string {
   return `${plural(-countdown.days, "day")} ago`;
 }
 
-/** The one thing an event needs from PMCM, or that it is on track; nothing until the Inbox read arrives. */
-/** Unread messages and open file requirements, each a small icon and number; nothing when both are clear. */
 function ActivityCounts({ activity }: { activity?: EventActivity }) {
   const messages = activity?.messages ?? 0;
   const files = activity?.files ?? 0;
@@ -166,7 +155,6 @@ function ActivityCounts({ activity }: { activity?: EventActivity }) {
 }
 
 function EventSignal({ event, attention, loaded, todayKey }: { event: PrismEvent; attention?: PrismPmcmEventAttention; loaded: boolean; todayKey: string }) {
-  // A past date with no recorded end outranks everything: the event is owed its close-out.
   if (isPrismCloseOutOwed(event, todayKey)) return <span className="flex items-center gap-1.5 text-xs font-semibold text-danger"><Archive aria-hidden className="size-3.5 shrink-0" />Date passed · start the close-out</span>;
   if (!loaded) return null;
   if (!attention || !needsPmcm(attention)) {
@@ -199,7 +187,6 @@ function PaidCell({ money }: { money?: EventMoney }) {
 
 const ROW_GRID = "grid grid-cols-[44px_minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_16px] items-center gap-4 max-lg:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_16px] max-sm:grid-cols-[44px_minmax(0,1fr)_16px] max-sm:gap-3";
 
-/** One event as a row: its cover, name and client, when it is, what is paid, and the one thing it needs. */
 function EventRow({ event, data, todayKey, muted, onOpenEvent }: { event: PrismEvent; data: EventRegisterData; todayKey: string; muted?: boolean; onOpenEvent: (id: string) => void }) {
   const coverUrl = useEventCoverUrl(event.id, event.coverObjectId);
   const when = whenText(event.eventDate, todayKey);
@@ -231,7 +218,6 @@ function EventRow({ event, data, todayKey, muted, onOpenEvent }: { event: PrismE
 
 const SHOW_MORE = "w-full border-t border-border px-4 py-2.5 text-left text-sm font-medium text-primary hover:bg-muted/40";
 
-/** One stage's events under its heading, the first few shown. */
 function StageGroup({ stage, events, data, todayKey, query, onOpenEvent }: { stage: PrismLifecycleStage; events: PrismEvent[]; data: EventRegisterData; todayKey: string; query: string; onOpenEvent: (id: string) => void }) {
   const [all, setAll] = useState(false);
   const look = STAGE_ICON[stage];
@@ -252,7 +238,6 @@ function StageGroup({ stage, events, data, todayKey, query, onOpenEvent }: { sta
   );
 }
 
-/** Archived and cancelled events, folded until asked for (open while searching or with nothing else to show). */
 function FinishedEvents({ events, data, todayKey, open, onShow, onOpenEvent }: { events: PrismEvent[]; data: EventRegisterData; todayKey: string; open: boolean; onShow: () => void; onOpenEvent: (id: string) => void }) {
   return (
     <section aria-labelledby="events-finished" className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -272,11 +257,6 @@ function RegisterStatus({ total, query }: { total: number; query: string }) {
   return <p role="status" className="sr-only">{total} event{total === 1 ? "" : "s"} in this view{query ? ` matching “${query}”` : ""}</p>;
 }
 
-/**
- * Every event by lifecycle stage: a strip of the five working stages with their counts and what they need (pick one
- * to narrow the list), then one list grouped by stage, what is on now first. Each row says when, what is paid and
- * the one thing the event needs. Archived and cancelled events sit folded at the end.
- */
 export function EventRegister({ events, data = {}, onOpenEvent }: { events: PrismEvent[]; data?: EventRegisterData; onOpenEvent: (id: string) => void }) {
   const pathname = usePathname();
   const [query, setQuery] = useListFilter("q");

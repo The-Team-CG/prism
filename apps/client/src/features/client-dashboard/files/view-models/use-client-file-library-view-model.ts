@@ -32,16 +32,11 @@ function uploadNotice(sent: string[], requirementLabel: string | undefined, even
   return sent.length === 1 ? `${sent[0]} added to ${eventName}.` : `${sent.length} files added to ${eventName}.`;
 }
 
-/** The client's events for Files: upcoming first, then past ones kept for later reference. */
 export function useClientFileEvents() {
   const { state, session } = useClientWorkspace();
   return useMemo(() => orderClientEvents(selectClientEventHistoryEvents(state, session)), [state, session]);
 }
 
-/**
- * One event's file library for the client: what PMCM still needs from them above all of the event's files on fixed
- * shelves. `openEvent`, when given, lets a search across every event open a match in its own event.
- */
 export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?: (eventId: string) => void) {
   const { state, session, portalView } = useClientWorkspace();
   const events = useClientFileEvents();
@@ -101,7 +96,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     inputRef.current.click();
   }
 
-  /** Uploads one file, reusing its retry identity after a failure; returns why it failed, if it did. */
   async function uploadOne(file: File, targetEventId: string, requirementKey: string | undefined) {
     const fileKey = `${targetEventId}:${requirementKey ?? ""}:${file.name}:${file.size}:${file.lastModified}`;
     const attemptId = uploadAttempts.current.get(fileKey) ?? globalThis.crypto.randomUUID();
@@ -115,10 +109,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     }
   }
 
-  /**
-   * Sends files one at a time so each keeps its own retry identity. A requirement takes one file (the newest
-   * upload is the one PMCM reviews); general uploads take several.
-   */
   async function uploadFiles(selected: File[], requirementKey?: string) {
     const { files, unsupportedMessage } = uploadableClientFiles(selected, requirementKey);
     if (files.length === 0 || !eventId || busy) {
@@ -146,7 +136,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     setBusy(false);
   }
 
-  /** Files chosen in the picker go to the requirement whose button opened it, if any. */
   function uploadPicked(list: FileList | null | undefined) {
     const requirementKey = pendingRequirement.current;
     pendingRequirement.current = undefined;
@@ -154,7 +143,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  /** Opens an account-wide search result in its own event, with its preview. */
   function openSearchResult(file: ClientLibraryFile) {
     if (!file.eventId) return;
     setSearchAll(false);
@@ -164,7 +152,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     if (file.eventId !== eventId) openEvent?.(file.eventId);
   }
 
-  /** Sends a copy of a file from another event for one of this event's requirements. */
   async function reuseFile(source: ClientLibraryFile) {
     const target = reuseTarget;
     setReuseTarget(null);
@@ -189,7 +176,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     }
   }
 
-  /** Sets or clears when one of the client's own files stops being valid. */
   async function setExpiry(file: ClientLibraryFile, expiresAt: string | null) {
     if (!eventId || !file.objectId || busy) return;
     setBusy(true);
@@ -206,7 +192,6 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     }
   }
 
-  /** Every downloadable file of this event in one ZIP, a folder per shelf; a very large set asks first. */
   async function downloadAll(confirmed = false) {
     const entries = clientArchiveEntries(files);
     if (entries.length === 0 || archiving) return;

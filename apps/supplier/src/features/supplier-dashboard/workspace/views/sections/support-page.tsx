@@ -10,7 +10,6 @@ import { Disclosure } from "./shell-ui";
 
 type Stage = { icon: LucideIcon; title: string; body: string; section: SupplierDashboardSection; link: string };
 
-/** The four stages every piece of supplier work goes through, each with the page where it happens. */
 const STAGES: Stage[] = [
   { icon: ReceiptText, title: "Quote", body: "PMCM sends a request. Price it before the deadline; you can revise once.", section: "requests", link: "Requests & quotes" },
   { icon: BadgeCheck, title: "Booking", body: "If PMCM selects your quote, confirm the booking, upload your signed contract and confirm readiness.", section: "bookings", link: "Bookings" },
@@ -27,10 +26,6 @@ const QUESTIONS: Array<{ question: string; answer: string; section?: SupplierDas
   { question: "My details changed. How do I update them?", answer: "Your sign-in email and password are in Account. Your business details (contact person, phone, services) are kept by PMCM; ask them to update your record from Services & profile.", section: "account", link: "Open Account" },
 ];
 
-/**
- * Help for suppliers: how to reach PMCM first (every channel this supplier can use right now), then how work moves
- * from quote to payment with the page for each stage, then answers to the questions suppliers ask most.
- */
 export function SupportPage({ hasBookings }: { hasBookings: boolean }) {
   const contact = pmcmSupportContactFromEnvironment();
   const reachable = hasBookings || Boolean(contact.email || contact.phone);

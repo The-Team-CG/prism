@@ -2,10 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import type { CommunicationAttachmentGate, CommunicationThreadAccess } from '@prism/contexts/platform-ops';
 
-/**
- * What platform-ops needs to know about a conversation to authorize one of its files: its event, whether it is
- * closed, and whether the account is an active member. Storage never reads the conversation tables itself.
- */
 @Injectable()
 export class CommunicationAttachmentGateService implements CommunicationAttachmentGate {
   constructor(private readonly prisma: PrismaService) {}

@@ -6,7 +6,6 @@ import { cn } from "./utils";
 
 const WIDTH = 300;
 const HEIGHT = WIDTH / SIGNATURE_PAD_ASPECT;
-/** Points closer than this (0–1 of the pad) add nothing to a stroke. */
 const MIN_STEP = 0.004;
 const MAX_POINTS = 600;
 const MAX_STROKES = 80;
@@ -17,7 +16,6 @@ function strokePath(stroke: readonly (readonly [number, number])[]) {
   return stroke.map(([x, y], index) => `${index ? "L" : "M"}${(x * WIDTH).toFixed(1)} ${(y * HEIGHT).toFixed(1)}`).join(" ");
 }
 
-/** A signature as it was made: the drawn strokes, or the typed name in a handwriting face. */
 export function SignatureMark({ mark, className }: { mark: PrismSignatureMark; className?: string }) {
   if (mark.kind === "typed") {
     return <p className={cn("font-[cursive] text-3xl italic leading-none text-[#182054]", className)}>{mark.name}</p>;
@@ -31,9 +29,6 @@ export function SignatureMark({ mark, className }: { mark: PrismSignatureMark; c
   );
 }
 
-/**
- * Sign by drawing with a finger, pen or mouse, or by typing a name. `onChange` gets the mark, or null while it is empty.
- */
 export function SignaturePad({ value, onChange, label = "Signature", className }: {
   value: PrismSignatureMark | null;
   onChange: (mark: PrismSignatureMark | null) => void;
@@ -42,7 +37,6 @@ export function SignaturePad({ value, onChange, label = "Signature", className }
 }) {
   const [mode, setMode] = useState<"drawn" | "typed">(value?.kind ?? "drawn");
   const [strokes, setStrokeState] = useState<Point[][]>(value?.kind === "drawn" ? value.strokes : []);
-  // The strokes as drawn so far; pointer handlers read and extend it between renders.
   const current = useRef(strokes);
   const drawing = useRef(false);
 
@@ -89,7 +83,6 @@ export function SignaturePad({ value, onChange, label = "Signature", className }
   }
 
   function switchTo(next: "drawn" | "typed") {
-    // Choosing the mode already shown keeps the mark: clearing it would leave a typed name that no longer counts.
     if (next === mode) return;
     setMode(next);
     setStrokes([]);

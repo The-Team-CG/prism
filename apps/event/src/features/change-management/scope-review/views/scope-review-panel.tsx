@@ -8,8 +8,6 @@ import { impactLabels, isOpenScopeChange, scopeChangeCategoryLabels, scopeChange
 import { useScopeReviewViewModel, type ApprovalDraft } from "../view-models/use-scope-review-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
 
-/** PMCM decides scope changes. Clients see only the status and the client response written here. */
-/** Radix Select cannot take an empty-string item value, so "no addendum" uses this sentinel. */
 const NO_ADDENDUM = "__no_addendum__";
 
 export function ScopeChangeReviewPanel({ eventId, frozen }: { eventId: string; frozen: boolean }) {

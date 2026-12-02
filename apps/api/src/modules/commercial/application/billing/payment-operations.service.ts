@@ -119,7 +119,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
             affectedLabel: balance.label,
             severity: 'warning',
           }, transactionContext);
-          // "At risk" is PMCM's flag, so PMCM sees it in the app. The client already has the due-date reminders.
           await writeNotification(this.notificationOutboxWriter, event.id, 'PMCM Admin', `Payment at risk: the ${balance.label} for ${event.eventName} is still unpaid close to the event`, 'in_app', {
             idempotencyKey: `payment-risk-alert:${balance.id}`, action: eventSectionAction(event.id, 'billing'),
           }, transactionContext);
@@ -131,7 +130,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
     await this.enqueueUpcomingReminders(now);
   }
 
-  /** FR-92: queue-only advance reminders at the configured day thresholds, one per milestone and threshold. */
   private async enqueueUpcomingReminders(now: Date) {
     const daysBefore = parsePaymentReminderDays(process.env.PAYMENT_REMINDER_DAYS_BEFORE);
     const horizon = addDays(now, Math.max(...daysBefore));
@@ -151,7 +149,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
       const event = eventById.get(milestone.eventId);
       const threshold = reachedReminderThreshold(milestone.dueDate, now, daysBefore);
       if (!event || threshold === null) continue;
-      // Written the way the portals show money and dates: "₱626,080" and "Dec 4, 2026".
       const amount = `₱${Math.round(milestone.remainingBalance).toLocaleString('en-PH')}`;
       const due = milestone.dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
       await writeNotification(this.notificationOutboxWriter, event.id, 'Client', `${milestone.label} of ${amount} for ${event.eventName} is due ${due}.`, undefined, {
@@ -160,10 +157,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
     }
   }
 
-  /**
-   * Overdue milestones (due date passed, balance still owed) get one queue-only client reminder per milestone.
-   * The outbox upserts on the idempotency key, so repeated sweeps never duplicate a reminder row.
-   */
   private async enqueueOverdueReminders(now: Date) {
     const overdue = await this.prisma.opsPaymentMilestone.findMany({
       where: { dueDate: { lt: now }, remainingBalance: { gt: 0 }, status: { not: 'paid' }, supersededAt: null },
@@ -189,10 +182,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
     }
   }
 
-  /**
-   * PMCM reminds the client about one payment still owed. One reminder per payment per Philippine day: a second the same
-   * day sends nothing. The reminder is written to the audit log, which is the payment's history.
-   */
   async remindClient(eventId: string, milestoneId: string, actor: BillingActor, now = new Date()): Promise<PrismPaymentReminder> {
     actor = requireBillingActor(actor);
     const milestone = await this.prisma.opsPaymentMilestone.findFirst({ where: { id: milestoneId, eventId, supersededAt: null }, select: { id: true, label: true, dueDate: true, remainingBalance: true } });
@@ -242,7 +231,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
         if (!saved) throw new NotFoundException('Payment milestone not found');
         return saved;
       },
-      // A PMCM admin made this change, so it is audited and nobody is notified of it.
       sideEffects: async (payment) => {
         await writeAudit(this.auditWriter, eventId, actor.name, `Marked ${payment.label} as ${status}`, {
           actorRole: actor.role,
@@ -313,7 +301,6 @@ export class PaymentOperationsService implements PaymentStatusReader {
             return duplicateReplay;
           }
           assertPaymentWithinBalance(lockedMilestone, history, input);
-          // Recording against a milestone records the money that arrived and applies all of it in one step.
           const receipt = await recordReceiptForPayment(tx, {
             eventId,
             amount: input.amountReceived,

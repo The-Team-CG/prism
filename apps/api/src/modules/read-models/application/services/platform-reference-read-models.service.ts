@@ -20,7 +20,6 @@ import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import { readEventAccessScope } from '../../event-scope';
 
 const MAX_STORED_OBJECT_BINDINGS = 1000;
-/** A client's account-wide file search reads at most this many of their events. */
 const MAX_CLIENT_FILE_EVENTS = 50;
 
 @Injectable()
@@ -35,7 +34,6 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       if (!this.operationsEventReferences) throw new ServiceUnavailableException('Lifecycle event reference capability is unavailable');
       if (!await this.operationsEventReferences.findOperationsEvent(eventId, transaction)) return null;
     }
-    // Same scope facts as every other event-level gate: current coordinator assignments and quote-request status.
     const event = await readEventAccessScope(transaction?.prisma ?? this.prisma, eventId);
     if (!event) return null;
     return {
@@ -80,7 +78,6 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       (row.targetSupplierIds.length === 0 || row.targetSupplierIds.includes(supplierId)));
   }
 
-  /** Bounded by the requested object ids, so a cap can never hide a binding that narrows a file. */
   async findStoredObjectRequirementBindings(eventId: string, objectIds: readonly string[]): Promise<Array<{ objectId: string; documentType: string }>> {
     if (objectIds.length === 0) return [];
     const rows = await this.prisma.opsDocument.findMany({
@@ -88,7 +85,6 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       select: { storageKey: true, type: true },
       take: MAX_STORED_OBJECT_BINDINGS,
     });
-    // A full page could hide a binding that narrows a file, so the lookup fails closed instead of truncating.
     if (rows.length >= MAX_STORED_OBJECT_BINDINGS) throw new ServiceUnavailableException('File requirement bindings exceed the file access bound');
     return rows.flatMap((row) => (row.storageKey ? [{ objectId: row.storageKey, documentType: row.type }] : []));
   }

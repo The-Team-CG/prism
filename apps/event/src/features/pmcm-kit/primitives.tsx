@@ -34,10 +34,6 @@ export function Metric({ label, value, icon: Icon }: { label: string; value: str
 
 export type SegmentedOption = { value: string; label: string; count?: number };
 
-/**
- * The one segmented filter/mode style for PMCM views, built on the shared single-selection ToggleGroup.
- * Choosing the active option again keeps it selected, so the group always has a value.
- */
 export function SegmentedControl({
   label,
   options,

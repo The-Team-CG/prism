@@ -5,7 +5,6 @@ export type ProviderAdapterErrorDetails = {
   requestId?: string;
 };
 
-/** A safe, normalized failure from a provider transport or provider response. */
 export class ProviderAdapterError extends Error {
   constructor(
     readonly code: AiFailureCode,

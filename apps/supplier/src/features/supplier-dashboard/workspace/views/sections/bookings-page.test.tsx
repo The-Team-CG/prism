@@ -7,7 +7,6 @@ import type { PrismSupplierWorkflowWorkspace } from "@prism/types";
 import { BookingsPage } from "./bookings-page";
 import { BookingPage } from "./booking-page";
 
-/** Cards read a cover through the portal cache; none of these events has a chosen cover, so nothing is fetched. */
 const render = (ui: ReactElement) => renderPlain(<PortalQueryProvider actorKey="ops@xperto.test">{ui}</PortalQueryProvider>);
 
 const request = (id: string, over: Record<string, unknown> = {}) => ({
@@ -56,12 +55,10 @@ describe("supplier bookings", () => {
     expect(within(yours).getByRole("img", { name: "2 of 7 steps done" })).toBeTruthy();
     expect(within(yours).getByText("₱50,000 of ₱242,500 paid")).toBeTruthy();
     expect(within(section(/^Later/)).getByText("Contract awaiting review")).toBeTruthy();
-    // A booking whose event has passed is folded under After the event.
     const after = section(/After the event/);
     expect(within(after).queryByText("Event past")).toBeNull();
     fireEvent.click(within(after).getByRole("button", { name: "Show" }));
     expect(within(after).getByText("Event past")).toBeTruthy();
-    // The stage strip counts each stage and says what it needs.
     expect(screen.getByRole("button", { name: /To confirm\s*1\s*Needs you/ })).toBeTruthy();
   });
 
@@ -149,7 +146,6 @@ describe("supplier bookings", () => {
     fireEvent.click(within(section(/Needs you/)).getByRole("button", { name: "Confirm booking" }));
     expect(handlers.onConfirmAssignment).toHaveBeenCalledWith(expect.objectContaining({ id: "soon" }));
 
-    // A booking waiting on PMCM still says when and where to arrive.
     expect(within(section(/^Later/)).getByText(/^Arrive .* · Gate 3$/)).toBeTruthy();
   });
 });

@@ -14,7 +14,6 @@ const SECTIONS = [
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 const APPLY = { label: "Apply to supply", href: "/apply" };
 
-/** The supplier portal's public page: what working with PMCM looks like, sign-in, and the application for new suppliers. */
 export function SupplierHomeLandingView() {
   return (
     <LandingPage portal="supplier">

@@ -7,7 +7,6 @@ import {
   PreviewTag, PreviewTitle, PreviewWindow, PreviewBar, usePreviewTick,
 } from "./preview-parts";
 
-/* Pictures of the client and supplier portals for their landing pages. The event, names and amounts are samples. */
 
 const STAGES = ["Inquiry", "Proposal", "Conforme", "Planning", "Event day", "After"];
 
@@ -145,7 +144,6 @@ export function BookingPreview() {
 
 const DAY_STATES = [["Arrived", "1:04 PM"], ["Setting up", "Now"], ["Done", "Ready"]] as const;
 
-/** The supplier's event-day status walks arrived, setting up, done. */
 export function DayStatusPreview() {
   const current = (usePreviewTick(3000) + 1) % 3;
   return (

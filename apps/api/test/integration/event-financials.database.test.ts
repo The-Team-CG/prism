@@ -35,7 +35,6 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
     } });
     await prisma.opsEvent.create({ data: { id: eventId, inquiryId: id('inquiry'), clientName: 'Financials Client', eventName: 'Financials Event', eventDate: new Date('2031-04-18T09:00:00.000Z') } });
 
-    // Price: an approved estimate of 140,000 in two categories, and a statement of 150,000.
     await prisma.opsCostEstimate.create({ data: { id: id('estimate'), eventId, budgetAmount: 200000, totalAmount: 140000, status: 'approved' } });
     await prisma.opsCostEstimateLine.createMany({ data: [
       { id: id('line1'), estimateId: id('estimate'), category: 'Catering', description: 'Buffet', quantity: 1, unitAmount: 90000, totalAmount: 90000 },
@@ -43,14 +42,12 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
     ] });
     await prisma.opsBillingStatement.create({ data: { id: id('statement'), eventId, number: `BS-${suffix}`, totalAmount: 150000 } });
 
-    // Milestones: two active, and one replaced that still carries an old payment which must not count.
     const due = new Date('2031-03-01T00:00:00.000Z');
     await prisma.opsPaymentMilestone.createMany({ data: [
       { id: id('deposit'), eventId, label: 'Deposit', amount: 100000, remainingBalance: 100000, dueDate: due },
       { id: id('balance'), eventId, label: 'Balance', amount: 50000, remainingBalance: 50000, dueDate: new Date('2026-10-01T00:00:00.000Z') },
       { id: id('old'), eventId, label: 'Replaced deposit', amount: 70000, remainingBalance: 70000, dueDate: due, supersededAt: new Date() },
     ] });
-    // Money: 60,000 verified and 30,000 not yet checked go to the deposit; 5,000 of the unchecked is undone; 12,000 is held unapplied.
     const checked = await receipts.recordReceipt({ amount: 60000, receivedDate: '2026-11-01', method: 'Bank Transfer', referenceNumber: `FIN-A-${suffix}`, eventId } as never, actor);
     await receipts.allocate(checked.id, { milestoneId: id('deposit'), amount: 60000 }, actor);
     await receipts.verify(checked.id, { notes: 'Matches the statement' }, actor);
@@ -64,7 +61,6 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
       id: id('staleRecord'), eventId, milestoneId: id('old'), amountReceived: 70000, paymentDate: new Date('2026-10-01'), paymentMethod: 'Bank Transfer', receiptId: stale.id,
     } });
 
-    // Supplier side: a selected Catering quote (60,000) and a locked Sound quote (30,000); a received quote is not committed.
     await prisma.opsSupplierCategory.create({ data: { id: id('category'), slug: `${id('category')}-slug`, name: 'Financials Category' } });
     await prisma.opsSupplier.create({ data: { id: id('supplier'), categoryId: id('category'), name: 'Financials Supplier', email: `${id('supplier')}@example.test` } });
     for (const [key, category, amount, status] of [['q1', 'Catering', 60000, 'selected'], ['q2', 'Sound', 30000, 'locked'], ['q3', 'Catering', 99000, 'received']] as const) {
@@ -111,12 +107,9 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
 
     expect(summary).toMatchObject({ eventId, eventName: 'Financials Event' });
     expect(summary.price).toEqual({ estimated: 140000, estimateStatus: 'approved', billed: 150000, statementNumber: `BS-${suffix}` });
-    // The replaced milestone and its 70,000 payment are not part of what this statement collects. Only the past-due balance is overdue;
-    // unapplied is the 12,000 cheque plus the 5,000 left of the receipt whose payment was undone and re-applied in part.
     expect(summary.collections).toEqual({
       scheduled: 150000, received: 85000, credit: 0, outstanding: 65000, overdue: 50000, verifiedReceived: 60000, unverifiedReceived: 25000, unapplied: 12000 + 5000,
     });
-    // Only selected and locked quotes commit PMCM; the received quote does not. A reversal takes money back out.
     expect(summary.costs).toEqual({ committed: 90000, scheduled: 60000, actual: 35000, toPay: 55000 });
     expect(summary.margin).toEqual({ expected: 60000, basis: 'statement', cashToDate: 50000 });
     expect(summary.categories).toEqual([

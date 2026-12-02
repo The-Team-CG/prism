@@ -9,29 +9,20 @@ import { OverlayIcon, type OverlayTone } from "./overlay-visuals";
 
 export type FocusPageProps = {
   open: boolean;
-  /** Called when the person closes the page (after the discard question when `dirty`). */
   onClose: () => void;
-  /** The task: "Issue addendum". */
   title: string;
-  /** The tinted icon tile beside the title. */
   icon?: LucideIcon;
   iconTone?: OverlayTone;
-  /** Which record it is about, beside the title: "HIMAP Year End Party". */
   context?: ReactNode;
-  /** The main action, usually a submit button tied to the page's form by `form=`; absent when the page's own form carries it. */
   primaryAction?: ReactNode;
-  /** Quieter actions before it, such as Save draft. */
   secondaryActions?: ReactNode;
-  /** What the other side receives, shown beside the editor on wide screens. */
   preview?: ReactNode;
   previewLabel?: string;
-  /** The phone tab for the editor side: "Edit" by default, "Sign" for a document to sign. */
   editLabel?: string;
   dirty?: boolean;
   children: ReactNode;
 };
 
-/** The bar: close, the title and its context, then the actions; on phones the main action sits at the bottom. */
 function FocusBar({ title, context, icon, iconTone, primaryAction, secondaryActions, onClose }: Pick<FocusPageProps, "title" | "context" | "icon" | "iconTone" | "primaryAction" | "secondaryActions"> & { onClose: () => void }) {
   return (
     <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-5 pt-[env(safe-area-inset-top)] max-sm:px-3">
@@ -46,13 +37,11 @@ function FocusBar({ title, context, icon, iconTone, primaryAction, secondaryActi
       </div>
       <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
       {secondaryActions ? <div className="flex items-center gap-2 max-sm:hidden">{secondaryActions}</div> : null}
-      {/* On phones the main action leaves the bar for the bottom of the screen, above the home bar. */}
       {primaryAction ? <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:border-t max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:[&_button]:h-12 max-sm:[&_button]:w-full">{primaryAction}</div> : null}
     </header>
     );
   }
   
-  /** On phones the editor and the preview take turns. */
   function PreviewTabs({ editLabel, previewLabel, showPreview, onShow }: { editLabel: string; previewLabel: string; showPreview: boolean; onShow: (preview: boolean) => void }) {
     return (
       <div role="tablist" aria-label="Edit or preview" className="flex gap-1 border-b border-border bg-card px-4 py-2 lg:hidden">
@@ -66,11 +55,6 @@ function FocusBar({ title, context, icon, iconTone, primaryAction, secondaryActi
     );
   }
   
-  /**
-   * Full screen for documents and long editors: a bar with ✕, the title and the actions; the editor, and beside it the
-   * live document the other side will read. On phones the editor and preview take turns and the action sits at the
-   * bottom.
-   */
   export function FocusPage({ open, onClose, title, context, primaryAction, secondaryActions, preview, previewLabel = "Preview", editLabel = "Edit", icon, iconTone, dirty, children }: FocusPageProps) {
     const [showPreview, setShowPreview] = useState(false);
     const editorRef = useRef<HTMLDivElement>(null);

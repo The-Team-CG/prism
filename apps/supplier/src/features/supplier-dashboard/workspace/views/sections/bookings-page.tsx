@@ -18,7 +18,6 @@ import { Card, CardBody } from "./shell-ui";
 
 type StageSummary = { count: number; note: string; tone: "primary" | "danger" | "muted" };
 
-/** Each stage's count and the one thing worth knowing about it. */
 function stageSummaries(cards: BookingCardFacts[], stageOf: (card: BookingCardFacts) => BookingStage, todayKey: string): Record<BookingStage, StageSummary> {
   const of = (stage: BookingStage) => cards.filter((card) => stageOf(card) === stage);
   const yours = (list: BookingCardFacts[]) => list.filter((card) => card.yourTurn).length;
@@ -36,7 +35,6 @@ function stageSummaries(cards: BookingCardFacts[], stageOf: (card: BookingCardFa
   };
 }
 
-/** The six stages as a strip of counts; picking one shows only its bookings, picking it again shows all. */
 function StageStrip({ summaries, active, onPick }: { summaries: Record<BookingStage, StageSummary>; active: BookingStage | null; onPick: (stage: BookingStage | null) => void }) {
   return (
     <div role="group" aria-label="Booking stages" className="grid grid-cols-6 gap-2 max-lg:grid-cols-3 max-sm:-mx-4 max-sm:flex max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1">
@@ -61,7 +59,6 @@ function StageStrip({ summaries, active, onPick }: { summaries: Record<BookingSt
   );
 }
 
-/** The row's one button: a quick step from the list, or open the booking (filled when it is the supplier's turn). */
 function BookingRowAction({ card, href, onQuick }: { card: BookingCardFacts; href: string; onQuick: (card: BookingCardFacts) => void }) {
   const quick = card.quickAction;
   if (quick && !card.done) {
@@ -70,7 +67,6 @@ function BookingRowAction({ card, href, onQuick }: { card: BookingCardFacts; hre
   return <Button asChild size="sm" variant={card.yourTurn ? "default" : "outline"}><Link href={href} aria-label={`Open ${card.eventName}`}>{card.yourTurn ? "Do it" : "Open"}</Link></Button>;
 }
 
-/** One booking: when, what and where, its next step with steps done, what PMCM has paid, and one button. */
 function BookingRow({ card, onQuick }: { card: BookingCardFacts; onQuick: (card: BookingCardFacts) => void }) {
   const href = supplierBookingPageHref(card.request.id);
   const where = card.arrival ? `Arrive ${formatPortalTime(card.arrival.at)} · ${card.arrival.location}` : card.request.category;
@@ -113,10 +109,6 @@ function BookingGroupList({ group, onQuick }: { group: BookingGroup; onQuick: (c
   );
 }
 
-/**
- * Bookings by stage: a strip of the six stages with their counts, then one list grouped by when each booking needs
- * the supplier. Each row opens the booking's own page; a one-tap step (confirm, acknowledge) runs from the row.
- */
 export function BookingsPage({ selectedRequests, readinessBoard, workflowWorkspace, ...handlers }: {
   selectedRequests: PrismSupplierQuoteRequest[];
   readinessBoard: PrismSupplierReadinessBoard | null;

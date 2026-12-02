@@ -13,7 +13,6 @@ describe("buildCoordinatorCalendarItems", () => {
   it("shows every assigned event day, and the open event's open deadlines and other schedule days", () => {
     const items = buildCoordinatorCalendarItems(events, {
       eventId: "e1",
-      // 22:00Z on the 18th is 06:00 on the 19th in Manila.
       tasks: [task("t1", "2026-11-18T22:00:00.000Z"), task("done", "2026-11-18T22:00:00.000Z", "done"), task("undated", null)],
       days: [day("d1", "2026-11-20", "Main day"), day("d0", "2026-11-19", "Load-in")],
     }, "2026-11-10");

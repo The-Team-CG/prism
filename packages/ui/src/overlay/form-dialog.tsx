@@ -13,53 +13,32 @@ export type FormSuccess = { title: string; description?: ReactNode };
 export type FormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The task: "Record payment". */
   title: string;
-  /** At most one line of facts: which event, how much. */
   description?: ReactNode;
-  /** Names what submitting does: "Send to PMCM". */
   submitLabel: string;
   busyLabel?: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  /** False keeps the action disabled until the form can be sent. */
   canSubmit?: boolean;
   busy?: boolean;
   error?: string | null;
-  /** Closing with unsaved changes asks first. */
   dirty?: boolean;
-  /** "md" is 560 px, "lg" 720 px. */
   size?: "md" | "lg";
   cancelLabel?: string;
-  /** Quiet text at the left of the footer on wide screens. */
   footerHint?: ReactNode;
-  /** A second action beside Cancel, such as Preview. */
   secondaryAction?: ReactNode;
-  /** "danger" turns the submit button red, for a form that removes something. */
   tone?: "default" | "danger";
-  /** The tinted icon tile in the header: what kind of task this is. */
   icon?: LucideIcon;
   iconTone?: OverlayTone;
-  /** A band under the header for the thing the form is about, such as `AmountHero`. */
   hero?: ReactNode;
-  /**
-   * What to say once it went through. When the form closes after a successful send (not after Cancel), a check with
-   * this line shows until the person presses Done.
-   */
   success?: FormSuccess;
-  /** Lets the form validate natively; off by default so the page's own rules and messages apply. */
   nativeValidation?: boolean;
   children: ReactNode;
 };
 
-/**
- * A few fields and done. Centered on wide screens and a bottom sheet on phones; the header and footer stay put while
- * the fields scroll. Ctrl/⌘ Enter sends, and closing with unsaved changes asks first.
- */
 export function FormDialog({ open, onOpenChange, title, description, submitLabel, busyLabel, onSubmit, canSubmit = true, busy = false, error, dirty, size = "md", cancelLabel = "Cancel", footerHint, secondaryAction, tone = "default", icon, iconTone, hero, success, nativeValidation = false, children }: FormDialogProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const guard = useDiscardGuard(open, dirty);
-  // A send in flight: if the form then closes, it closed because it went through.
   const sent = useRef<FormSuccess | null>(null);
   const [done, setDone] = useState<FormSuccess | null>(null);
   const wasOpen = useRef(open);
@@ -76,8 +55,6 @@ export function FormDialog({ open, onOpenChange, title, description, submitLabel
     }
   };
   const submitDisabled = busy || !canSubmit;
-  // Only the footer's button (or Ctrl/⌘ Enter) sends the form: a button inside the fields that forgot type="button"
-  // must not submit it.
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     if (submitter && !submitter.hasAttribute("data-overlay-submit")) {
@@ -125,7 +102,6 @@ export function FormDialog({ open, onOpenChange, title, description, submitLabel
   );
 }
 
-/** The moment after a send: a check, one line, Done. */
 function SuccessDialog({ success, onDone }: { success: FormSuccess | null; onDone: () => void }) {
   return (
     <DialogPrimitive.Root open={success !== null} onOpenChange={(next) => { if (!next) onDone(); }}>

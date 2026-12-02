@@ -18,7 +18,6 @@ const TARGET_ACTIONS: Record<PmcmCalendarTarget, string> = {
   billing: "Open billing",
 };
 
-/** What the calendar knows about each event beyond its entries: who it is for, where, its stage and its picture. */
 export type PmcmCalendarEvent = Pick<PrismEvent, "id" | "clientName" | "status">
   & Partial<Pick<PrismEvent, "venue" | "eventType" | "coverObjectId" | "archived" | "actualEndedAt" | "clientPortalStatus" | "proposalClientStatus">>;
 

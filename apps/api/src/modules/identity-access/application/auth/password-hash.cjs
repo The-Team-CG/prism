@@ -1,10 +1,5 @@
 'use strict';
 
-// Single password hash format for PRISM operator accounts:
-//   scrypt$N=<cost>,r=<blockSize>,p=<parallelism>$<saltHex>$<derivedKeyHex>
-// Parameters travel with every hash, so verification never guesses them and a
-// future parameter change is a policy upgrade on sign-in, not a format change.
-// Only this format is accepted: there is no legacy or plaintext branch.
 
 const { randomBytes, scrypt: scryptCallback, timingSafeEqual } = require('node:crypto');
 const { promisify } = require('node:util');
@@ -17,11 +12,9 @@ const MAX_COST_N = 2 ** 20;
 const MAX_BLOCK_SIZE_R = 32;
 const MAX_PARALLELISM_P = 16;
 
-// OWASP-listed scrypt setting (N=2^14, r=8, p=5), about 16 MiB of memory per hash.
 const CURRENT_SCRYPT_PARAMS = Object.freeze({ N: 2 ** 14, r: 8, p: 5 });
 
 function memoryLimit({ N, r, p }) {
-  // Node/OpenSSL need about 128 * r * (N + p + 2) bytes; the margin keeps the limit above that.
   return 128 * r * (N + p + 2) + 1024 * 1024;
 }
 
@@ -47,7 +40,6 @@ function formatScryptPasswordHash({ params, salt, derivedHex }) {
   return `${PREFIX}$N=${params.N},r=${params.r},p=${params.p}$${salt}$${derivedHex}`;
 }
 
-/** Returns null for anything that is not a well-formed hash in the current format. */
 function parseScryptPasswordHash(stored) {
   if (typeof stored !== 'string') return null;
   const parts = stored.split('$');
@@ -61,7 +53,6 @@ function paramsEqual(left, right) {
   return left.N === right.N && left.r === right.r && left.p === right.p;
 }
 
-/** True when the value is in the current format with the current target parameters. */
 function isCurrentScryptPasswordHash(stored) {
   const parsed = parseScryptPasswordHash(stored);
   return parsed !== null && paramsEqual(parsed.params, CURRENT_SCRYPT_PARAMS);
@@ -77,7 +68,6 @@ async function hashScryptPassword(password) {
   return formatScryptPasswordHash({ params: CURRENT_SCRYPT_PARAMS, salt, derivedHex: derived.toString('hex') });
 }
 
-/** Returns false for unrecognised stored values; it never compares plaintext. */
 async function verifyScryptPassword(stored, candidate) {
   const parsed = parseScryptPasswordHash(stored);
   if (!parsed) return false;

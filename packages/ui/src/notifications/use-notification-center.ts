@@ -9,7 +9,6 @@ import { manilaDateKey } from "../format-date";
 import { useVisibleRefresh } from "../chat/use-visible-refresh";
 import { filterNotices, groupNoticesByDay, needsAcknowledgment, noticesNeedingYou, type Notice, type NoticeFilter } from "./notice-model";
 
-/** The account's inbox operations; each portal passes its authenticated API client group. */
 export interface NoticeActions {
   inbox(limit?: number): Promise<PrismNotificationInbox>;
   markNoticeRead(id: string, input: AcknowledgeNotificationReceiptInput): Promise<unknown>;
@@ -17,7 +16,6 @@ export interface NoticeActions {
   markAllNoticesRead(): Promise<unknown>;
 }
 
-/** A notice sent on two channels is one row with a copy per channel; each copy is validated against its own version. */
 function eachCopy(notice: Notice, send: (id: string, input: AcknowledgeNotificationReceiptInput) => Promise<unknown>) {
   return Promise.all((notice.deliveries ?? [notice]).map((copy) => send(copy.id, parseContract(acknowledgeNotificationReceiptSchema, { version: copy.version }, "Notification receipt"))));
 }
@@ -29,10 +27,6 @@ function withRead(inbox: PrismNotificationInbox | null, ids: ReadonlySet<string>
   return { ...inbox, items, unread: ids === "all" ? 0 : Math.max(0, inbox.unread - newlyRead) };
 }
 
-/**
- * The notification inbox for one portal: the newest notices, what is waiting on the reader, notices grouped by day, and
- * the actions on them. `onChange` runs after anything the reader did, so a navigation badge can read again.
- */
 export function useNotificationCenter(actions: NoticeActions, onChange?: () => void) {
   const [limit, setLimit] = useState(NOTIFICATION_INBOX_PAGE_SIZE);
   const [inbox, setInbox] = useState<PrismNotificationInbox | null>(null);
@@ -87,13 +81,11 @@ export function useNotificationCenter(actions: NoticeActions, onChange?: () => v
 
   const items = useMemo(() => inbox?.items ?? [], [inbox]);
   const todayKey = manilaDateKey();
-  // What is waiting on the reader is listed above the days, so the days hold everything else.
   const days = useMemo(() => groupNoticesByDay(filterNotices(items.filter((notice) => !needsAcknowledgment(notice)), filter), todayKey), [items, filter, todayKey]);
   const needsYou = useMemo(() => noticesNeedingYou(items), [items]);
   return {
     loading: inbox === null && !error, error, filter, setFilter, days, needsYou, busy,
     total: items.length, unread: inbox?.unread ?? 0,
-    // The API reads at most the newest NOTIFICATION_INBOX_MAX_LIMIT notices; past that there is nothing more to ask for.
     hasMore: (inbox?.hasMore ?? false) && limit < NOTIFICATION_INBOX_MAX_LIMIT,
     atLimit: (inbox?.hasMore ?? false) && limit >= NOTIFICATION_INBOX_MAX_LIMIT,
     read, readAll, acknowledge, retry,

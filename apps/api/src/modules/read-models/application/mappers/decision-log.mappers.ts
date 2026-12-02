@@ -6,17 +6,12 @@ export type DecisionLogSources = NonNullable<Awaited<ReturnType<EventReadModelQu
 type AuditAttributionRow = DecisionLogSources['auditAttributions'][number];
 type AddendumDecisionRow = { status: string; withdrawalReason: string | null; _count: { impacts: number } };
 
-/** A pending addendum has no applied impacts yet, so its label says so instead of showing a zero count. */
 function addendumStateLabel(row: AddendumDecisionRow) {
   if (row.status === 'pending') return "pending the client's signature";
   if (row.status === 'withdrawn') return row.withdrawalReason ? `withdrawn: ${row.withdrawalReason}` : 'withdrawn';
   return `effective, ${row._count.impacts} impact${row._count.impacts === 1 ? '' : 's'}`;
 }
 
-/**
- * Attribution index over audit rows keyed by `affectedType:affectedId`. Audit rows only fill the
- * actor name/role a source row does not store; reasons always come from the source row itself.
- */
 export function indexAuditAttributions(rows: AuditAttributionRow[]) {
   const byRecord = new Map<string, AuditAttributionRow[]>();
   const newestFirst = [...rows].sort((left, right) =>
@@ -29,7 +24,6 @@ export function indexAuditAttributions(rows: AuditAttributionRow[]) {
     list.push(row);
     byRecord.set(key, list);
   }
-  /** Prefers the newest audit row by the named actor, else the newest row for the record. */
   return (type: string, id: string, actorName?: string | null): PrismDecisionLogActor => {
     const candidates = byRecord.get(`${type}:${id}`) ?? [];
     const match = (actorName ? candidates.find((row) => sameName(row.actor, actorName)) : undefined) ?? candidates[0];
@@ -57,7 +51,6 @@ function entry(
   };
 }
 
-/** Maps every decision source of one event into decision-log entries (unordered). */
 export function mapDecisionLogEntries(sources: DecisionLogSources): PrismDecisionLogEntry[] {
   const attribute = indexAuditAttributions(sources.auditAttributions);
   return [
@@ -178,7 +171,6 @@ function archiveOverrideEntries(sources: DecisionLogSources, attribute: Attribut
   ];
 }
 
-/** Newest first; ties break on the stable entry id so pages never overlap. */
 export function compareDecisionLogEntries(left: PrismDecisionLogEntry, right: PrismDecisionLogEntry) {
   const byTime = right.decidedAt.localeCompare(left.decidedAt);
   return byTime !== 0 ? byTime : right.id.localeCompare(left.id);

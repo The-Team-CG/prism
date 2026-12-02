@@ -5,7 +5,6 @@ import { formatFileSize } from "@prism/ui/file-library";
 import { quoteRequestFileUrl } from "../../data/quote-request-files-resource";
 import { useQuoteRequestFiles } from "../../view-models/use-quote-request-files";
 
-/** UAT PRO-4: the files PMCM attached to the request, each a plain download link. Nothing shows when there are none. */
 export function QuoteRequestFiles({ requestId }: { requestId: string }) {
   const files = useQuoteRequestFiles(requestId);
   if (!files.length) return null;

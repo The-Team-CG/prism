@@ -1,4 +1,3 @@
-// PARE types
 
 export type PARECandidate = {
   supplierId: string;

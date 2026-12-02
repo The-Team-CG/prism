@@ -55,7 +55,6 @@ function createPaymentService() {
     recordedAt: new Date('2026-06-20T01:00:00.000Z'),
   };
   const history = [existingRecord];
-  // A live receipt for another transfer, held by a different event: its reference must not be recordable again.
   const receipts: Array<{ id: string; method: string; referenceNumber: string; referenceKey: string | null; amount: number; receivedDate: Date }> = [
     { id: 'prcp_other', method: 'GCash', referenceNumber: 'GC-9001', referenceKey: 'gc9001', amount: 12000, receivedDate: new Date('2026-06-19T00:00:00.000Z') },
   ];
@@ -126,7 +125,6 @@ function createPaymentService() {
   return { service, paymentService, prisma, audit, notifications, history, milestone, documentVault, receipts };
 }
 
-/** PMCM's saved payment details: a bank account, a GCash with a QR, and a cheque that is turned off. */
 const SAVED_PAYMENT_DETAILS = {
   revision: 4,
   methods: [
@@ -221,7 +219,6 @@ describe('BillingOperationsService', () => {
 
     expect(issued).toHaveLength(1);
     expect(issued[0].paymentDetailsRevision).toBe(4);
-    // Only methods that are on, as the text printed on the statement; the QR is not part of the printed copy.
     expect(issued[0].paymentMethods).toEqual([
       { label: 'BPI', details: ['PMCM Events', '1234-5678-90', 'Use the statement number'].join('\n') },
       { label: 'GCash', details: ['PMCM Finance', '0917 123 4567'].join('\n') },
@@ -375,7 +372,6 @@ describe('BillingOperationsService', () => {
       await expect(refused).rejects.toThrow(/550000.*Proposal v2 total of 500000.*additional billing/);
       expect(prisma.opsBillingSource.updateMany).not.toHaveBeenCalled();
 
-      // Once the client signs the conforme (Option B with VAT here), its total is the cap instead.
       prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample', contractTotal: 540000 });
       await expect(service.approveBillingSource('evt_sample', 'bsrc_sample', {}, billingActor)).rejects.toThrow(/550000.*signed conforme total of 540000/);
       prisma.opsEvent.findUnique.mockResolvedValue({ id: 'evt_sample', contractTotal: 560000 });
@@ -458,7 +454,6 @@ describe('BillingOperationsService', () => {
     await paymentService.runPaymentRiskSweep();
 
     expect(milestone.status).toBe('at_risk');
-    // PMCM gets one in-app alert with the transition that makes the audit row; the client keeps only the due-date reminders.
     const atRiskAlerts = notifications.write.mock.calls.filter((call) =>
       (call[0] as { idempotencyKey?: string }).idempotencyKey === 'payment-risk-alert:pay_downpayment');
     expect(atRiskAlerts).toHaveLength(1);
@@ -524,7 +519,6 @@ describe('BillingOperationsService', () => {
       idempotencyKey: `payment-manual-reminder:${milestone.id}:2026-11-14`, action: { kind: 'event_section', eventId: 'evt_sample', section: 'billing' },
     }), expect.anything());
 
-    // The audit log already has today's reminder: nothing more is sent.
     prisma.opsAuditLog.findFirst.mockResolvedValueOnce({ id: 'audit_reminder' });
     await expect(paymentService.remindClient('evt_sample', milestone.id, actor, now)).resolves.toMatchObject({ alreadySentToday: true });
     expect(notifications.write).toHaveBeenCalledTimes(1);
@@ -678,7 +672,6 @@ describe('BillingOperationsService', () => {
     );
 
     expect(prisma.opsPaymentRecord.create).toHaveBeenCalledTimes(1);
-    // The money that arrived is kept as its own receipt, and the payment record is the amount applied from it.
     expect(prisma.opsPaymentReceipt.create).toHaveBeenCalledTimes(1);
     const receipt = prisma.opsPaymentReceipt.create.mock.calls[0][0].data;
     expect(receipt).toMatchObject({ amount: 25000, method: 'Bank Transfer', referenceNumber: 'BNK-456', referenceKey: 'bnk456', eventId: 'evt_sample', recordedBy: 'Finance Operator' });

@@ -60,7 +60,6 @@ export class OpsEventCoordinatorAssignmentsController {
     return this.assignmentCommands.withdrawCoordinator(eventId, assignmentId, dto, actor);
   }
 
-  /** PMCM moves an assignment to another catalog role the coordinator is tagged for. */
   @Patch(':eventId/coordinators/:assignmentId/role')
   @UseGuards(EventSessionGuard)
   changeCoordinatorRole(

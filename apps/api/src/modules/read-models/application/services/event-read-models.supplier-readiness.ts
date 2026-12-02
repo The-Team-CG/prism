@@ -10,7 +10,6 @@ import { supplierIngressLateGraceMinutes } from '@prism/contexts/commercial';
 import { CONFIDENTIAL_EVENT_NAME, isSupplierBidIdentityHidden } from '@prism/kernel/event-core';
 import { priorityRank, toIso } from './event-read-models.inbox';
 
-/** Event-day statuses the late-ingress sweep treats as "not yet reported". */
 const UNREPORTED_EVENT_DAY_STATUSES = new Set(['not_started', 'planned']);
 
 export type SupplierReadinessScheduleSource = {
@@ -60,7 +59,6 @@ function eventDateKey(eventDate: Date | string | null | undefined): string | nul
   return typeof eventDate === 'string' ? eventDate.slice(0, 10) : eventDate.toISOString().slice(0, 10);
 }
 
-/** What a supplier may know about the event behind a request; PMCM projections keep the full event. */
 export function supplierFacingEventRef(request: { confidentialBid: boolean; status: string }, event: SupplierReadinessEventRef): SupplierReadinessEventRef {
   if (!event || !isSupplierBidIdentityHidden(request)) return event;
   return { eventName: CONFIDENTIAL_EVENT_NAME, clientName: null, eventDate: event.eventDate };
@@ -91,10 +89,6 @@ function mapSchedule(schedule: SupplierReadinessScheduleSource): PrismSupplierRe
   };
 }
 
-/**
- * Mirrors SupplierIngressLateMonitorService: a confirmed, selected supplier with a planned schedule whose
- * ingress passed the grace window and who has not reported arrival is late, even before the sweep runs.
- */
 export function isSupplierIngressLate(request: SupplierReadinessRequestSource, clock: SupplierReadinessClock) {
   const eventDayStatus = request.eventDayStatus ?? 'not_started';
   if (eventDayStatus === 'late') return true;
@@ -159,7 +153,6 @@ function supplierReadinessPriority(input: {
   return 'info';
 }
 
-/** Supplier-safe readiness item. Never includes PMCM verification notes or reviewer identity. */
 export function buildSupplierReadinessItem(
   request: SupplierReadinessRequestSource,
   event: SupplierReadinessEventRef,
@@ -210,7 +203,6 @@ export function buildSupplierReadinessItem(
   };
 }
 
-/** PMCM projection: the same item the supplier sees plus quote lock and private review notes. */
 export function buildPmcmSupplierReadinessItem(
   request: SupplierReadinessRequestSource,
   event: SupplierReadinessEventRef,

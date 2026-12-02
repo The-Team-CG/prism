@@ -33,7 +33,6 @@ function isEventsFilterId(value: string | undefined): value is ClientEventsFilte
   return EVENT_FILTER_OPTIONS.some((option) => option.id === value);
 }
 
-/** The filter a portal view names; "upcoming" also answers to the home page's upcoming-events link. */
 function activeFilterId(portalView: string | undefined): ClientEventsFilterId {
   if (portalView === "dashboard-upcoming-events") return "events-upcoming";
   return isEventsFilterId(portalView) ? portalView : "events-all";
@@ -59,7 +58,6 @@ export function ClientEventsView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        {/* Filters change the route, so they are route-linked tabs that open in new tabs and keep the active state readable. */}
         <ClientRouteTabs
           label="Event status filters"
           activeId={activeEventFilterId}

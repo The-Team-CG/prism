@@ -9,14 +9,11 @@ export interface PrismCommunicationParticipant {
   id: string;
   actorId: string;
   actorRole: string;
-  /** The account's display name. People in one conversation see each other's names, never emails. */
   name?: string;
   active: boolean;
-  /** Own read time, or other members' times only in a PMCM response. */
   lastReadAt?: string | null;
 }
 
-/** PMCM-only projection for the active members of one conversation. */
 export interface PrismCommunicationReadReceipt {
   actorId: string;
   name?: string;
@@ -30,7 +27,6 @@ export interface PrismCommunicationParticipantChoice {
   role: string;
 }
 
-/** A file attached to a message. Download it through the storage object id, which is the attachment id. */
 export interface PrismCommunicationAttachment {
   id: string;
   fileName: string;
@@ -43,7 +39,6 @@ export interface PrismCommunicationMessage {
   threadId: string;
   senderId: string;
   senderRole: string;
-  /** Kept on the message so a sender who has left the conversation still has a name. */
   senderName?: string;
   body: string;
   attachments: PrismCommunicationAttachment[];
@@ -54,7 +49,6 @@ export interface PrismCommunicationThread {
   id: string;
   eventId: string;
   subject: string;
-  /** Closed by PMCM; a closed conversation takes no new messages until reopened. */
   status: CommunicationThreadStatus;
   createdBy: string;
   createdAt: string;
@@ -65,14 +59,12 @@ export interface PrismCommunicationThread {
   unreadCount?: number;
 }
 
-/** One row of the cross-event inbox: the conversation and its latest message, without its history. */
 export interface PrismCommunicationInboxThread extends Omit<PrismCommunicationThread, "messages" | "messagesNextCursor"> {
   eventName: string;
   lastMessage: PrismCommunicationMessage | null;
   unreadCount: number;
 }
 
-/** Unread messages across the conversations the signed-in account can see in its inbox. */
 export interface PrismCommunicationUnreadCount {
   unread: number;
 }
@@ -87,7 +79,6 @@ export interface PrismCoordinatorAssignment {
   attendanceStatus?: string;
   attendanceMarkedAt?: string | null;
   attendanceNotes?: string;
-  /** Who marked the attendance (UAT 9.7). */
   attendanceMarkedBy?: string;
   replacedByAssignmentId?: string | null;
   replacementReason?: string;
@@ -103,7 +94,6 @@ export interface PrismCoordinatorAssignment {
   withdrawalReason?: string;
   withdrawnAt?: string | null;
   withdrawnBy?: string | null;
-  /** True when the coordinator withdrew inside the 48-hour emergency window before the event day. */
   emergencyChange?: boolean;
   acknowledgementHistory?: PrismCoordinatorAssignmentAcknowledgment[];
   createdAt?: string;
@@ -118,14 +108,12 @@ export interface PrismCoordinatorSuggestion {
   matchedSkillCount: number;
   requiredSkillCount: number;
 }
-/** Who is free to be staffed on an event's date, counted across the whole active coordinator pool. */
 export interface PrismCoordinatorPoolAvailability {
   eventDate: string;
   activeCoordinators: number;
   available: number;
   alreadyAssigned: number;
   markedUnavailable: number;
-  /** Available coordinators per catalog role; a coordinator holding several role tags counts under each. */
   availableByRole: Array<{ role: string; available: number }>;
 }
 
@@ -138,7 +126,6 @@ export interface PrismCoordinatorAssignmentAcknowledgment {
   createdAt: string;
 }
 
-/** Result from the Operations attendance command; `changed` suppresses duplicate LiveOps log intent. */
 export interface PrismCoordinatorAttendanceUpdateResult {
   assignment: PrismCoordinatorAssignment;
   changed: boolean;
@@ -156,7 +143,6 @@ export interface PrismCoordinatorReliabilityHistoryEntry {
   createdAt: string;
 }
 
-/** Aggregated staffing evidence used in a PMCM event insights card. */
 export interface PrismCoordinatorInsightFacts {
   assignments: number;
   awaitingAcknowledgement: number;
@@ -214,7 +200,6 @@ export interface PrismAcknowledgementReminderResult {
   }>;
 }
 
-/** The coordinator PMCM has designated as Event Day System Operator, if any. */
 export interface PrismEventOperatorDesignation {
   eventId: string;
   operator: {
@@ -253,7 +238,6 @@ export interface PrismGuestRosterEntry {
   table?: string | null;
   eligibility: string;
   rsvp: "confirmed" | "pending" | "declined";
-  /** Free text, empty when none were given. */
   dietary: string;
   verificationStatus: "pending" | "verified" | "rejected";
   source: string;
@@ -266,7 +250,6 @@ export interface PrismGuestRosterEntry {
   updatedAt?: string;
 }
 
-/** Minimal guest details exposed to assigned registration coordinators. */
 export interface PrismCoordinatorRegistrationEntry {
   id: string;
   eventId: string;
@@ -278,7 +261,6 @@ export interface PrismCoordinatorRegistrationEntry {
   checkedInAt?: string | null;
   walkIn: boolean;
   reviewSubmittedAt?: string | null;
-  /** Set when registration staff flag an unauthorized walk-in; cleared when it is verified. */
   verificationFlaggedAt?: string | null;
   verificationFlaggedBy?: string | null;
 }
@@ -296,15 +278,11 @@ export interface PrismGuestEventPass {
   guestAccessCode: string;
   watermark: string;
   feedbackAvailability: PrismGuestFeedbackAvailability;
-  /** Venue from the event's latest briefing; omitted when none is recorded. */
   venue?: string;
-  /** Confirmed start time (HH:mm, Philippine time) from the latest briefing; omitted when not confirmed. */
   startTime?: string;
-  /** The event's games lobby, omitted until PMCM opens one. */
   gamesLobbySlug?: string;
 }
 
-/** One programme segment as a guest sees it: what, when and where. Staff roles and timings stay with PMCM. */
 export interface PrismGuestProgrammeSegment {
   id: string;
   title: string;
@@ -314,7 +292,6 @@ export interface PrismGuestProgrammeSegment {
   status: PrismScheduleSegmentStatus;
 }
 
-/** The event's published programme for the guest pass, with what is on now. Empty until PMCM authors a schedule. */
 export interface PrismGuestProgramme {
   segments: PrismGuestProgrammeSegment[];
   timer: PrismLiveOpsTimer;
@@ -347,7 +324,6 @@ export interface PrismGuestFeedback {
   submittedAt: string;
 }
 
-/** Minimal acknowledgement returned to a guest after submitting or withdrawing feedback consent. */
 export interface PrismGuestFeedbackReceipt {
   id: string;
   eventId: string;
@@ -362,11 +338,9 @@ export interface PrismGuestFeedbackMedia {
   sizeBytes: number;
   status: string;
   blocker: string;
-  /** The byte-checked stored file; null on media recorded before guest uploads were stored. */
   storedObjectId: string | null;
 }
 
-/** New-SEC3: a guest feedback photo or video stored after its bytes passed the file checks. */
 export interface PrismGuestFeedbackMediaUpload {
   objectId: string;
   kind: "photo" | "video";
@@ -397,7 +371,6 @@ export interface PrismRegistrationPlatform {
   expectedPaxMin: number;
   expectedPaxMax: number;
   status: PrismRegistrationPlatformStatus;
-  /** Derived server-side from setupRequestedAt and setupConfirmedAt; not stored separately. */
   setupConfirmationStatus: PrismRegistrationPlatformSetupConfirmationStatus;
   setupRequestedAt: string | null;
   setupConfirmedAt: string | null;
@@ -512,9 +485,7 @@ export interface PrismLiveOps {
   isDesignatedOperator?: boolean;
   canMarkDelegatedAttendance?: boolean;
   taskReassignmentRequests?: PrismEventTaskReassignmentRequest[];
-  /** UAT 10.4: asset returns and venue clearance, newest first. Coordinators see them only as ingress and egress staff or operator. */
   clearanceLogs?: PrismEventClearanceLog[];
-  /** The ingress and egress staff, the operator and PMCM log clearance. */
   canLogClearance?: boolean;
 }
 
@@ -593,7 +564,6 @@ export interface PrismEventSchedule {
   serverTime: string;
 }
 
-/** Kinds of time-ordered run sheet entries (FL-026). */
 export type PrismRunSheetEntryKind =
   | "segment"
   | "ingress"
@@ -601,40 +571,23 @@ export type PrismRunSheetEntryKind =
   | "task_due"
   | "issue";
 
-/** Run sheet audience: PMCM/system see the full event; coordinators see their projected subset. */
 export type PrismRunSheetScope = "pmcm" | "coordinator";
 
-/**
- * One time-ordered run sheet line, built server-side from schedule segments,
- * supplier ingress/egress windows, open task due times and open issue creation
- * times. Entries never carry private supplier, finance or audit notes.
- */
 export interface PrismRunSheetEntry {
-  /** Stable key: `${kind}:${referenceId}`. */
   id: string;
   kind: PrismRunSheetEntryKind;
   at: string;
   endAt: string | null;
   title: string;
   status: string;
-  /** Responsible role, person, or supplier label shown on the sheet. */
   ownerLabel: string;
   location: string;
-  /** Id of the underlying segment, supplier schedule, task, or issue. */
   referenceId: string;
-  /** Issue severity or task priority when relevant. */
   severity: string | null;
-  /** True for still-open tasks/issues whose time is before the selected day. */
   carriedOver: boolean;
 }
 
-/**
- * Untimed guest operations block on the run sheet: registration platform state and expected headcount, guest roster
- * verification counts, walk-in policy, and registration/usher staffing. Carries counts and planned state only. It never
- * carries guest names, check-in records, or live check-in totals.
- */
 export interface PrismRunSheetGuestOperations {
-  /** Null until PMCM configures a registration platform for the event. */
   registrationPlatform: {
     platformType: PrismRegistrationPlatformType;
     status: PrismRegistrationPlatformStatus;
@@ -642,11 +595,8 @@ export interface PrismRunSheetGuestOperations {
     expectedPaxMin: number;
     expectedPaxMax: number;
   } | null;
-  /** Null when the event has no walk-in policy recorded. */
   walkIn: { policy: "closed" | "open" | "threshold"; threshold: number | null } | null;
-  /** Active (not withdrawn) roster entries by verification status. Counts only. */
   rosterVerification: { verified: number; pending: number; flagged: number };
-  /** Active registration and usher assignments the viewer may see: all for PMCM and the designated operator, otherwise their own. */
   registrationStaff: Array<{ coordinatorName: string; role: string; status: string }>;
 }
 
@@ -662,9 +612,7 @@ export interface PrismEventRunSheet {
   generatedAt: string;
   day: PrismEventScheduleDay;
   days: PrismRunSheetDayOption[];
-  /** False when the actor's role does not receive supplier readiness or ingress/egress windows. */
   supplierWindowsVisible: boolean;
-  /** Sorted by `at`, then kind (segment, ingress, egress, task_due, issue), then reference id. */
   entries: PrismRunSheetEntry[];
   coordinators: PrismCoordinatorAssignment[];
   supplierCommitments: Array<{
@@ -672,10 +620,8 @@ export interface PrismEventRunSheet {
     supplierName: string;
     category: string;
     status: string;
-    /** Empty outside PMCM scope; supplier event-day notes stay PMCM-only on the run sheet. */
     notes: string;
   }>;
-  /** Null when the actor's role does not receive the guest operations block. */
   guestOperations: PrismRunSheetGuestOperations | null;
   openTasks: PrismEventDayTask[];
   openIssues: PrismUrgentIssue[];
@@ -724,7 +670,6 @@ export interface PrismEventEodReport {
   issues: string[];
   risksForTomorrow: string[];
   submittedAt: string;
-  /** Set by PMCM when tasks named in this report are incomplete; null when not flagged. */
   incompleteTasksFlaggedAt: string | null;
   incompleteTasksFlaggedBy: string | null;
   replies: PrismEventEodReply[];
@@ -778,7 +723,6 @@ export interface PrismCoordinatorRoleView
   assignment: PrismCoordinatorAssignment;
 }
 
-/** Published run sheet schedule and event status, readable by a coordinator assigned to the event. */
 export interface PrismCoordinatorEventSchedule {
   eventId: string;
   eventStatus: string;

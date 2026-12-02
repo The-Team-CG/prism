@@ -52,7 +52,6 @@ const auditTrailCommands = {
   loginHistory: (userId: string) => eventApi.audit.loginHistory(userId),
   pmcmReference: () => eventApi.pmcm.reference(),
   privacyInventory: (eventId?: string) => eventApi.audit.privacyInventory(eventId),
-  // Only the total is used here; the privacy console owns the full paged queue.
   privacyRequestQueue: (eventId?: string) =>
     eventApi.privacyAdmin.requests({ status: "submitted", limit: 1, ...(eventId && eventId !== "all" ? { eventId } : {}) }),
   securityAlerts: () => eventApi.audit.alerts(),

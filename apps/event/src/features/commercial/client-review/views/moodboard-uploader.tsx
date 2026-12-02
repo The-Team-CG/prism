@@ -15,7 +15,6 @@ function MoodboardThumbnail({ object }: { object: PrismStoredObject }) {
   return url ? <img src={url} alt={object.originalFileName} className="h-24 w-24 rounded-md object-cover" /> : <div className="grid h-24 w-24 place-items-center rounded-md bg-muted text-3xs text-muted-foreground">{object.originalFileName}</div>;
 }
 
-/** FR-09 / FR-30: PMCM attaches moodboard images to the styling option the client reviews. */
 export function MoodboardUploader({ eventId, itemId }: { eventId: string; itemId: string }) {
   const [images, setImages] = useState<PrismStoredObject[]>([]);
   const [busy, setBusy] = useState(false);

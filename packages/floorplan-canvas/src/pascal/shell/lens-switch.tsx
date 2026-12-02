@@ -14,14 +14,9 @@ const LENSES: ReadonlyArray<{ value: PrismLens; label: string }> = [
 
 const CHECK_LENSES: ReadonlySet<PrismLens> = new Set(["sightlines", "guest-flow"]);
 
-/**
- * How the plan is coloured, floating at the top of the canvas. Seating appears only for events whose guests can be
- * seated; what a check lens finds is listed in the inspector's Plan panel.
- */
 export function LensSwitch() {
   const { seating, presentation } = usePrismFloorplan();
   const active = usePrismLens();
-  // A presented plan keeps the lenses that show the plan; the check lenses are the planner's.
   const lenses = LENSES.filter(({ value }) => (value !== "seating" || seating.allowed) && !(presentation && CHECK_LENSES.has(value)));
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center">

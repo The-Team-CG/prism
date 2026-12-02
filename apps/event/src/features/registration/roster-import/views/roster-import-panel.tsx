@@ -11,12 +11,6 @@ const EM_DASH = "—";
 const PREVIEW_COLUMNS = ["guestName", "category", "table", "sourceKey"] as const;
 const TEMPLATE_HREF = `data:text/csv;charset=utf-8,${encodeURIComponent(buildRosterTemplateCsv())}`;
 
-/**
- * Spreadsheet-first roster import: download the template, paste rows (or choose a CSV),
- * check the preview, then import. Raw JSON stays available under Advanced.
- */
-/** Load the chosen file, then clear the input so choosing the same file again re-reads it. */
-/** Radix Select cannot take an empty-string item value, so "ignore this column" uses this sentinel. */
 const NO_ROSTER_COLUMN = "__ignore_column__";
 
 function pickRosterFile(input: HTMLInputElement, loadFile: (file: File) => Promise<void> | void) {
@@ -25,7 +19,6 @@ function pickRosterFile(input: HTMLInputElement, loadFile: (file: File) => Promi
   input.value = "";
 }
 
-/** Drop or choose a CSV; the dashed area highlights while a file is dragged over it. */
 function RosterDropZone({ disabled, onFile }: { disabled: boolean; onFile: (file: File) => void }) {
   const [dragging, setDragging] = useState(false);
   return (
@@ -170,7 +163,6 @@ export function RosterImportPanel({
 
 type RosterPreviewModel = ReturnType<typeof useRosterImportViewModel>["preview"];
 
-/** One field picker per pasted column, prefilled from the header so operators only fix what was not recognised. */
 function RosterColumnMatching({ preview, onMatch, disabled }: { preview: RosterPreviewModel; onMatch: (index: number, column: RosterColumn | null) => void; disabled: boolean }) {
   if (preview.headers.length === 0) return null;
   return (

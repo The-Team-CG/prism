@@ -22,7 +22,6 @@ type SupplierDirectoryTableProps = {
   searchDraft: string;
   loading: boolean;
   error: string | null;
-  /** Each supplier's soonest upcoming confirmed booking, once loaded. */
   nextBookings?: ReadonlyMap<string, PrismPmcmSupplierNextBooking>;
   onSearch: (value: string) => void;
   onQueryChange: QueryChange;
@@ -30,11 +29,9 @@ type SupplierDirectoryTableProps = {
   onRetry: () => void;
 };
 
-/** Radix Select cannot hold an empty-string item, so "all" stands for "no filter". */
 const ALL = "all";
 const PAGE_SIZES = [25, 50] as const;
 
-/** One sort menu: each option is a field and its direction, instead of a field menu plus a separate arrow button. */
 const SORTS: Array<{ id: string; label: string; sort: PmcmSupplierDirectoryQuery["sort"]; direction: PmcmSupplierDirectoryQuery["direction"] }> = [
   { id: "name-asc", label: "Name A to Z", sort: "name", direction: "asc" },
   { id: "rating-desc", label: "Highest rated", sort: "rating", direction: "desc" },
@@ -42,7 +39,6 @@ const SORTS: Array<{ id: string; label: string; sort: PmcmSupplierDirectoryQuery
   { id: "certifications-asc", label: "Certificates needing attention", sort: "certifications", direction: "asc" },
 ];
 
-/** What PMCM is missing for a supplier: contact gaps and certificates needing attention, one line each. */
 export function supplierGaps(supplier: Pick<SupplierRow, "contactName" | "email" | "phone" | "certifications">): string[] {
   const gaps: string[] = [];
   if (!supplier.contactName.trim()) gaps.push("No contact person");
@@ -54,11 +50,6 @@ export function supplierGaps(supplier: Pick<SupplierRow, "contactName" | "email"
   return gaps;
 }
 
-/**
- * The supplier directory as cards: what each supplier does and at what tier, how often PMCM has booked them, how
- * they are rated, and what PMCM is missing for them. Categories are chips, sorting is one menu, and pages stay
- * server-side.
- */
 export function SupplierDirectoryCards(props: SupplierDirectoryTableProps) {
   const canGoPrevious = props.query.page > 0;
   const canGoNext = Boolean(props.directory?.hasNextPage);
@@ -142,7 +133,6 @@ function SupplierDirectoryFilters({ categories, query, searchDraft, onSearch, on
   );
 }
 
-/** PMCM's service categories as one dropdown: the list is too long for a row of chips (UAT 8.1). */
 function CategoryFilter({ categories, categoryId, onQueryChange }: Pick<SupplierDirectoryTableProps, "categories" | "onQueryChange"> & { categoryId?: string }) {
   return (
     <Select value={categoryId ?? ALL} onValueChange={(value) => onQueryChange({ categoryId: value === ALL ? undefined : value, page: 0 })}>

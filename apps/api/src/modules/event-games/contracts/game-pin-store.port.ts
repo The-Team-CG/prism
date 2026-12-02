@@ -3,7 +3,6 @@ import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 
 export const GAME_PIN_STORE = Symbol('GAME_PIN_STORE');
 
-/** Signals that a grant insert/readback invariant failed and the surrounding transaction must roll back. */
 export class GameParticipantGrantPersistenceError extends Error {
   constructor() {
     super('Participant grant could not be verified');
@@ -42,7 +41,6 @@ export interface IssuedGamePinRecord {
 }
 
 export interface GamePinStorePort {
-  /** Remove expired active PIN reservations and preserve their digest-only history in this transaction. */
   releaseExpiredReservations(
     input: { now: Date },
     transaction: PrismTransactionContext,

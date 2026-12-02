@@ -13,7 +13,6 @@ const client: ResolvedEventOpsActor = { id: 'client-1', role: OpsUserRole.Client
 const approval: PrepareAddendumInput = { approver: { mark: { kind: 'typed', name: 'Mys Sandico' }, title: 'CEO & Founder' } };
 const signature = { mark: { kind: 'typed' as const, name: 'JL Botor' }, representativeName: 'JL Botor', designation: 'President', companyAddress: 'C2 Building, Taguig City' };
 
-/** An ended event whose conforme carried VAT, with in-memory charges and addenda. */
 function harness() {
   const event = {
     id: 'evt_1', inquiryId: 'inq_ABC123', eventName: 'Year End Party', eventDate: new Date('2026-12-10T00:00:00Z'), clientName: 'JL Botor',

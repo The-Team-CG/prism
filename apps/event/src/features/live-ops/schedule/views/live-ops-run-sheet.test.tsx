@@ -71,7 +71,6 @@ describe("LiveOpsRunSheetView", () => {
     expect(within(list).getAllByRole("listitem")).toHaveLength(4);
     expect(rows.map((row) => row.getAttribute("data-kind") ?? "now")).toEqual(["issue", "ingress", "segment", "now", "task_due"]);
     expect(screen.getByRole("separator", { name: "Now" })).toBeTruthy();
-    // Supplier ingress still planned after its time, and the program not started, are overdue; the future task is not.
     expect(rows.filter((row) => row.getAttribute("data-overdue") === "true").map((row) => row.getAttribute("data-kind"))).toEqual(["ingress", "segment"]);
     expect(screen.getByText(/Carried over from/)).toBeTruthy();
     expect(screen.getByText(/Supplier ingress · Technicals · Dock B/)).toBeTruthy();

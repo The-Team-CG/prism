@@ -327,7 +327,6 @@ function buildSplitTheRoomConfiguration(draft: DraftOfKind<"split-the-room">): u
 
 type DraftConfigurationBuilder<D> = (draft: D) => unknown;
 
-/** Room-wide game kinds built from their own draft shape; singleplayer and presenter kinds are handled first. */
 const ROOM_CONFIGURATION_BUILDERS: Partial<{ [K in ConfigurationDraft["kind"]]: DraftConfigurationBuilder<DraftOfKind<K>> }> = {
   "live-trivia": buildLiveTriviaConfiguration,
   bingo: buildBingoConfiguration,
@@ -344,7 +343,6 @@ function buildConfiguration(draft: ConfigurationDraft): unknown {
   if (socialSingleplayer) return socialSingleplayer;
   const puzzleSingleplayer = buildPuzzleSingleplayerConfiguration(draft);
   if (puzzleSingleplayer) return puzzleSingleplayer;
-  // The lookup is keyed by kind, so each builder always receives its own draft shape.
   const build = ROOM_CONFIGURATION_BUILDERS[draft.kind] as DraftConfigurationBuilder<ConfigurationDraft> | undefined;
   return build ? build(draft) : null;
 }
@@ -570,7 +568,6 @@ type ExtendedFieldsProps<D> = {
   mediaBusy: boolean;
 };
 type ExtendedFieldsRenderer<D> = (props: ExtendedFieldsProps<D>) => ReactNode;
-/** The draft shape whose kind union includes K (audience drafts share one shape across three kinds). */
 type ExtendedDraftOfKind<D, K> = D extends { kind: infer DK } ? (K extends DK ? D : never) : never;
 
 const renderAudienceFields: ExtendedFieldsRenderer<AudienceDraft> = ({ draft, onChange }) =>
@@ -596,7 +593,6 @@ const EXTENDED_TEMPLATE_FIELDS: {
 };
 
 function ExtendedTemplateFields(props: ExtendedFieldsProps<ExtendedTemplateDraft>) {
-  // The lookup is keyed by kind, so each renderer always receives its own draft shape.
   const renderFields = EXTENDED_TEMPLATE_FIELDS[props.draft.kind] as ExtendedFieldsRenderer<ExtendedTemplateDraft>;
   return <>{renderFields(props)}</>;
 }

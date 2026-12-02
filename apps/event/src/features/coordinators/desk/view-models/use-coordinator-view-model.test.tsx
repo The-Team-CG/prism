@@ -5,8 +5,6 @@ import { PortalQueryProvider } from "@prism/portal-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_DAY_LIVE_UPDATE_INTERVAL_MS } from "@/features/live-ops/workspace/view-models/use-event-day-live-updates";
 
-// Mocked so no request can leave during the test. The regression assertion is
-// literally "this was never called".
 vi.mock("../use-cases/coordinator-desk-actions", () => ({
   loadCoordinatorRoleView: vi.fn(async () => null),
   acknowledgeAndRefreshRoleView: vi.fn(async () => null),
@@ -18,13 +16,11 @@ vi.mock("../use-cases/coordinator-desk-actions", () => ({
   markAttendanceAndRefreshRoleView: vi.fn(async () => null),
 }));
 
-// The focus read the shell starts with the workspace; by default it names no event, so each test's own read runs.
 const focusFetch = vi.hoisted(() => vi.fn(async (): Promise<unknown> => null));
 vi.mock("../data/coordinators-repository", () => ({
   coordinatorFocusRoleView: { name: "coordinator.focus-role-view", staleMs: 30_000, fetch: focusFetch },
 }));
 
-// Each render gets its own portal cache, as each signed-in coordinator does.
 const wrapper = ({ children }: { children: ReactNode }) => createElement(PortalQueryProvider, { actorKey: "marco@pmcm.test", children });
 const renderHook: typeof renderTestHook = (callback, options) => renderTestHook(callback, { wrapper, ...options });
 
@@ -72,7 +68,6 @@ function renderVm(assignment: Record<string, unknown>) {
 }
 
 describe("EP-11-S03: pending Absent confirm must not survive a replacement", () => {
-  // The event is 2026-06-18; these confirm flows only run inside its attendance window, on the event day.
   beforeEach(() => {
     vi.mocked(markAttendanceAndRefreshRoleView).mockClear();
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -118,8 +113,6 @@ describe("EP-11-S03: pending Absent confirm must not survive a replacement", () 
 });
 
 describe("legacy coordinator task creation", () => {
-  // The API refuses new tasks from an assignment whose role predates the catalog, so the desk says why instead of
-  // sending a request that fails with a 403.
   it("does not offer task logging to a coordinator whose saved role is outside the catalog, and says why", async () => {
     vi.mocked(loadCoordinatorRoleView).mockResolvedValue({
       role: "Volunteer Lead",
@@ -189,7 +182,6 @@ describe("coordinator event selection", () => {
       onRefresh: async () => {},
     }));
 
-    // With several assigned events, one opens by default instead of an empty "choose an event" screen.
     expect(result.current.event).toBeDefined();
     act(() => result.current.selectEvent("evt_1"));
     await waitFor(() => expect(result.current.event?.id).toBe("evt_1"));

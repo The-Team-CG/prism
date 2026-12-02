@@ -38,7 +38,6 @@ function PreviewDetails({ file, vm }: { file: ClientLibraryFile; vm: ClientFileL
   );
 }
 
-/** Every upload for the file's requirement, newest first; the current one is in bold. */
 function PreviewVersions({ file, vm }: { file: ClientLibraryFile; vm: ClientFileLibraryViewModel }) {
   const versions = file.versions ?? [];
   if (versions.length < 2) return null;
@@ -87,10 +86,6 @@ function PreviewActions({ file, vm, eventId }: { file: ClientLibraryFile; vm: Cl
   );
 }
 
-/**
- * A file opened from the library, in the panel every portal shares: the file itself when the browser can show it,
- * then what it is for, its review state and PMCM's reason, earlier versions, and the actions that apply.
- */
 export function ClientFilePreviewSheet({ vm, eventId }: { vm: ClientFileLibraryViewModel; eventId: string }) {
   const file = vm.preview;
   const index = file ? vm.files.findIndex((entry) => entry.id === file.id) : -1;

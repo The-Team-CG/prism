@@ -5,7 +5,6 @@ export type UrgentIssueReference = {
   eventId: string;
 };
 
-/** LiveOps-owned same-event incident lookup for commands that require a current issue. */
 export interface UrgentIssueReferenceReader {
   findUrgentIssueForEvent(
     eventId: string,

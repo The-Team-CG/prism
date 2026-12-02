@@ -17,7 +17,6 @@ import { CONFIRMED_CANCELLATION_FEE_WRITER, type ConfirmedCancellationFeeWriter,
 import { moveFileRequestDueDates } from '../files/file-request-due-dates';
 
 const DATE_TO_BE_CONFIRMED = 'date_to_be_confirmed';
-/** "postponed" is the status the older rule left on a postponed event; a postponement now keeps the status. */
 const PAUSED_STATUSES = new Set([DATE_TO_BE_CONFIRMED, 'postponed']);
 const TERMINAL_STATUSES = new Set(['cancelled', 'archived']);
 
@@ -25,7 +24,6 @@ function longDate(dateKey: string) {
   return new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${dateKey}T00:00:00.000Z`));
 }
 
-/** What the client is told about a decision on their event, in plain words. The internal reason is not included. */
 export function eventDecisionClientNotice(eventName: string, decision: EventDecisionInput['decision'], newEventDate: string | null) {
   if (decision === 'cancelled') return `${eventName} has been cancelled. PMCM will contact you about the next steps.`;
   if (decision === 'postponed' && newEventDate) return `${eventName} has moved to ${longDate(newEventDate)}. PMCM is confirming the venue for the new date.`;
@@ -75,7 +73,6 @@ export class EventDecisionService {
     };
   }
 
-  /** FR-96: what cancelling would cost, so PMCM sets the fee from the contract rather than typing it blind. The standard fee is 15% of the gross project amount (UAT 7.8); PMCM may go down to 10%. */
   async cancellationSummary(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismCancellationSummary> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'cancellation summary', eventId);
     return this.buildCancellationSummary(eventId, this.prisma);
@@ -101,8 +98,6 @@ export class EventDecisionService {
   }
 
   async list(eventId: string, actor: ResolvedEventOpsActor) {
-    // Decision rows include commercial impact and actor details; event readers
-    // such as clients and coordinators must not receive the full audit record.
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'event decision history', eventId);
     await this.requireEvent(eventId);
     return this.prisma.opsEventDecision.findMany({ where: { eventId }, orderBy: { decidedAt: 'asc' } });
@@ -118,7 +113,6 @@ export class EventDecisionService {
         }
         const event = await this.requireEvent(eventId, tx);
         const decisionId = `decision_${randomUUID()}`;
-        // Consumption happens before any Operations or Commercial side effect, so a lost race stops the decision early.
         const freezeExceptionId = await this.consumeFreezeExceptionForDecision(tx, eventId, event.freezeStatus, input, decisionId);
         const { nextDate, nextStatus, ...priorState } = await this.validateEventState(tx, event, input);
         await this.assertCancellationFee(eventId, input, tx);
@@ -142,7 +136,6 @@ export class EventDecisionService {
     }
   }
 
-  /** FR-97: a moved date needs the venue re-confirmed; the downpayment carries over and no fee applies. */
   private async queueVenueConfirmation(tx: Prisma.TransactionClient, eventId: string, input: EventDecisionInput, decisionId: string) {
     await tx.opsVenueConfirmationTask.create({ data: {
       id: `vct_${randomUUID()}`, eventId, decisionId, decision: input.decision,
@@ -171,18 +164,11 @@ export class EventDecisionService {
   private isIdempotencyRace(error: unknown): boolean {
     if (!error || typeof error !== 'object' || !('code' in error)) return false;
     if (error.code === 'P2002' || error.code === 'P2034') return true;
-    // A serialization failure inside a raw query (for example an event row lock) surfaces as a Prisma raw-query
-    // error that carries the PostgreSQL SQLSTATE 40001 in its metadata or message.
     const meta = 'meta' in error ? (error.meta as { code?: unknown } | undefined) : undefined;
     const message = 'message' in error ? String(error.message) : '';
     return meta?.code === '40001' || (error.code === 'P2010' && message.includes('40001'));
   }
 
-  /**
-   * A decision is recorded only before event day. Postponing moves the date and keeps the event's status, so
-   * planning carries on to event day on the new date. "Date to be confirmed" pauses the event until a later
-   * postponement sets a date and restores the status the pause replaced. Cancelling is terminal.
-   */
   private async validateEventState(tx: Prisma.TransactionClient, event: Awaited<ReturnType<EventDecisionService['requireEvent']>>, input: EventDecisionInput) {
     const { status, eventDate } = event;
     if (event.archived || TERMINAL_STATUSES.has(status)) throw new BadRequestException(`Event is already ${event.archived ? 'archived' : status}`);
@@ -192,17 +178,12 @@ export class EventDecisionService {
     return { status, eventDate: eventDate.toISOString(), nextDate, nextStatus: await this.nextStatus(tx, event, input) };
   }
 
-  /** The status the decision leaves: cancelled, paused for a date, or the status a postponement carries on from. */
   private async nextStatus(tx: Prisma.TransactionClient, event: { id: string; status: string }, input: EventDecisionInput): Promise<string> {
     if (input.decision === 'cancelled') return 'cancelled';
     if (input.decision === 'date_to_be_confirmed') return DATE_TO_BE_CONFIRMED;
     return PAUSED_STATUSES.has(event.status) ? this.statusBeforePause(tx, event.id) : event.status;
   }
 
-  /**
-   * The status a paused event resumes: the newest decision's prior status that was not itself a pause. Events
-   * left at "postponed" by the older rule resume the same way.
-   */
   private async statusBeforePause(tx: Prisma.TransactionClient, eventId: string): Promise<string> {
     // QUERY_AUDIT_ALLOW_UNBOUNDED: one row per decision on a single event.
     const decisions = await tx.opsEventDecision.findMany({ where: { eventId }, orderBy: { decidedAt: 'desc' }, select: { priorState: true } });
@@ -241,11 +222,6 @@ export class EventDecisionService {
     };
   }
 
-  /**
-   * Scope-changing decisions on a frozen event need an approved freeze exception for this event.
-   * Each approval is single-use: the conditional update only succeeds while it is unconsumed, so a
-   * concurrent second decision that loses the row lock sees count 0 and is rejected.
-   */
   private async consumeFreezeExceptionForDecision(
     tx: Prisma.TransactionClient,
     eventId: string,
@@ -283,10 +259,6 @@ export class EventDecisionService {
     }
   }
 
-  /**
-   * A release or cancellation tells each booked supplier their assignment is released. A moved date that keeps the
-   * bookings still reaches every booked supplier, so no one turns up on the old day (UAT 7.7).
-   */
   private async notifySuppliersOfDecision(
     tx: Prisma.TransactionClient,
     eventName: string,

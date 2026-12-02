@@ -51,7 +51,6 @@ function quickSubmitLabel(detailed: boolean, busy: boolean, type: QuickIssueType
   return type ? "Send to PMCM" : "Pick what kind first";
 }
 
-/** UAT 10.2: check the open issues before reporting the same thing twice. */
 function AlreadyLogged({ logged, onViewIssues }: { logged: number; onViewIssues: () => void }) {
   if (!logged) return null;
   return (
@@ -62,10 +61,6 @@ function AlreadyLogged({ logged, onViewIssues }: { logged: number; onViewIssues:
   );
 }
 
-/**
- * Reporting an issue in a few taps, as one Form: what kind, where, an optional note, send. Severity starts at High
- * because that is what most on-site reports are. "More details" swaps in the full fields with what was chosen so far.
- */
 export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOpenChange, onDone, logged, onViewIssues }: {
   issueForm: CoordinatorIssueFormModel;
   areas: string[];
@@ -73,9 +68,7 @@ export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOp
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
-  /** How many issues are open on the event already. */
   logged: number;
-  /** UAT 10.2: opens the issues already logged, so a coordinator checks before reporting the same thing twice. */
   onViewIssues: () => void;
 }) {
   const [type, setType] = useState<QuickIssueType | null>(null);
@@ -83,7 +76,6 @@ export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOp
   const [note, setNote] = useState("");
   const [severity, setSeverity] = useState("high");
   const [detailed, setDetailed] = useState(false);
-  // Each report starts fresh.
   useEffect(() => {
     if (!open) return;
     setType(null);

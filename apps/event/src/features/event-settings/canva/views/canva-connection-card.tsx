@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { PrismCanvaConnection } from "@prism/types";
 import { canvaRepository } from "../data/canva-repository";
 
-/** FR-59 and New-P3: PMCM connects the organization's Canva account once; proposals and testimonials then fill its templates. */
 export function CanvaConnectionCard() {
   const [connection, setConnection] = useState<PrismCanvaConnection | null>(null);
   const [error, setError] = useState<string | null>(null);

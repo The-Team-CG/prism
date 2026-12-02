@@ -16,23 +16,18 @@ import { cn } from "./utils";
 
 export { accountChange } from "./account-security";
 
-/** Who is signed in, as the account page heads with it. */
 export type AccountIdentity = {
   name: string;
   email: string;
   organization: string;
   roleLabel: string;
-  /** A change of sign-in email waiting for the link sent to the new address. */
   pendingEmail?: PrismPendingEmailChange | null;
 };
 
-/** The PMCM person a client or supplier talks to, with the way to message them. */
 export type AccountContact = { name: string; detail: string; href: string };
 
-/** A role's own place beyond the personal account: a supplier record, PMCM's workspace settings. */
 export type AccountLink = { title: string; description: string; href: string };
 
-/** A client's or supplier's privacy at a glance: open requests, the soonest due, and the notice they accepted. */
 export type AccountPrivacySummary = {
   openCount: number;
   nextDueAt: string | null;
@@ -40,26 +35,18 @@ export type AccountPrivacySummary = {
   href: string;
 };
 
-/** What the signed-in person can change about their own account; absent where a portal does not offer it. */
 export type AccountActions = {
   saveName?: AccountChange<{ name: string }>;
-  /** Resolves null once changed; the portal then signs the person out, since every session ended. */
   changePassword?: AccountChange<{ currentPassword: string; newPassword: string }>;
-  /** Signs out one other browser, by its session id. */
   signOutSession?: AccountChange<string>;
-  /** Signs out every browser but this one. */
   signOutOtherSessions?: AccountChange<void>;
-  /** Turns two-step sign-in on or off. */
   twoStep?: AccountTwoStepActions;
-  /** Changes the sign-in email through a link sent to the new address. */
   changeEmail?: AccountEmailActions;
 };
 
 export type AccountSecuritySummary = {
-  /** When this sign-in happened. */
   signedInAt: string | null;
   twoFactorEnabled: boolean;
-  /** Two-step sign-in cannot be turned off for this role (PMCM staff). */
   twoFactorRequired: boolean;
 };
 
@@ -67,10 +54,6 @@ type Panel = "name" | "email" | "password" | "two-step" | "devices" | "sign-ins"
 
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?";
 
-/**
- * Failed sign-ins since the person's last visit: those after the sign-in before this one. The list is newest first,
- * and this visit's sign-in is the first success in it.
- */
 export function failedSinceLastVisit(signIns: PrismOwnSignIn[]): PrismOwnSignIn[] {
   const failed: PrismOwnSignIn[] = [];
   let successes = 0;
@@ -82,10 +65,8 @@ export function failedSinceLastVisit(signIns: PrismOwnSignIn[]): PrismOwnSignIn[
   return failed;
 }
 
-/** One setting: its name, its value now, and either a chevron that opens it, a link, or its own button. */
 function Row({ label, value, onOpen, href, action }: { label: string; value: string; onOpen?: () => void; href?: string; action?: ReactNode }) {
   const name = `${label}: ${value}`;
-  // On a phone the value sits under its label, so it has the full width instead of a squeezed column.
   const body = (
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
@@ -97,7 +78,6 @@ function Row({ label, value, onOpen, href, action }: { label: string; value: str
   );
   const rowClass = "flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left";
   if (onOpen) return <li><button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={name} className={cn(rowClass, "hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring")}>{body}</button></li>;
-  // Plain anchors skip Next's basePath, so the portal's hosting prefix (/event, /supplier) is added here.
   if (href) return <li><a href={portalHref(href)} aria-label={name} className={cn(rowClass, "hover:bg-muted/40")}>{body}</a></li>;
   return <li className={rowClass}>{body}</li>;
 }
@@ -154,7 +134,6 @@ function SecurityGroup({ security, actions, signIns, sessions, open }: {
   );
 }
 
-/** A notice version is its publication date (2026-10-25); anything else is shown as written. */
 const noticeName = (version: string) => (/^\d{4}-\d{2}-\d{2}$/.test(version) ? `notice of ${formatPortalDate(version)}` : `notice ${version}`);
 
 function privacyValue(privacy: AccountPrivacySummary) {
@@ -180,13 +159,11 @@ function HelpGroup({ contact, privacy, links }: { contact: AccountContact | null
   );
 }
 
-/** The panels that show or manage something; the name, email and password open as Forms instead. */
 type DetailsPanelKind = Exclude<Panel, "name" | "email" | "password">;
 const PANEL_TITLES: Record<DetailsPanelKind, { title: string; description?: string; icon: LucideIcon }> = {
   "two-step": { title: "Two-step sign-in", description: "A code from an authenticator app after your password.", icon: ShieldCheck },
   devices: { title: "Where you're signed in", description: "Sign out devices you don't use or recognise.", icon: MonitorSmartphone },
   "sign-ins": { title: "Recent sign-ins", description: "Your last 10. Don't recognise one? Change your password.", icon: History },
-  // The channel list carries its own heading and line.
   notifications: { title: "Notifications", icon: Bell },
 };
 
@@ -202,7 +179,6 @@ type PanelProps = {
   onSaved: (note: string) => void;
 };
 
-/** What each details panel holds; null when the portal did not pass what it needs. */
 const PANEL_BODIES: Record<DetailsPanelKind, (props: PanelProps) => ReactNode> = {
   "two-step": ({ security, actions, onPanel, onSaved }) => security && actions.twoStep ? (
     <TwoStepPanel enabled={security.twoFactorEnabled} required={security.twoFactorRequired} actions={actions.twoStep}
@@ -215,7 +191,6 @@ const PANEL_BODIES: Record<DetailsPanelKind, (props: PanelProps) => ReactNode> =
 
 const isDetailsPanel = (panel: Panel | null): panel is DetailsPanelKind => panel !== null && panel in PANEL_TITLES;
 
-/** Name, email and password: Forms, each offered only when the portal can save it. */
 function AccountForms({ panel, identity, actions, onPanel, onSaved }: PanelProps) {
   const close = (open: boolean) => { if (!open) onPanel(null); };
   return (
@@ -231,7 +206,6 @@ function AccountForms({ panel, identity, actions, onPanel, onSaved }: PanelProps
   );
 }
 
-/** Two-step sign-in, devices, sign-ins and notifications: Details panels. Sign-ins hands off to changing the password. */
 function AccountDetails(props: PanelProps) {
   const { panel, actions, onPanel } = props;
   const details = isDetailsPanel(panel) ? panel : null;
@@ -250,10 +224,6 @@ function AccountDetails(props: PanelProps) {
   );
 }
 
-/**
- * The one task a row opens. Name, email and password are Forms; two-step sign-in, devices, sign-ins and notifications
- * are Details panels. Panels hand off to each other, and only one is open at a time.
- */
 function AccountPanel(props: PanelProps) {
   return (
     <>
@@ -263,27 +233,18 @@ function AccountPanel(props: PanelProps) {
   );
 }
 
-/**
- * The signed-in person's own account, the same on every portal. At first glance it answers one question, whether
- * anything needs them (a banner only then), and lists each setting as a row with its value now. A row opens its one
- * task in a side panel; nothing is edited in place. Role-neutral: portals pass their own data and panels.
- */
 export function AccountScreen({ identity, loading, error, security, notifications, privacy, contact, links, actions = {}, signIns = null, sessions = null }: {
   identity: AccountIdentity | null;
   loading: boolean;
   error: string | null;
   security: AccountSecuritySummary | null;
-  /** The portal's notification channel settings, opened from the Notifications row. */
   notifications: ReactNode;
   privacy: AccountPrivacySummary | null;
   contact: AccountContact | null;
   links: AccountLink[];
   today?: string;
-  /** What the person can change; each portal wires its own API calls. */
   actions?: AccountActions;
-  /** Their own latest sign-ins, once loaded. */
   signIns?: PrismOwnSignIn[] | null;
-  /** The browsers they are signed in on now, once loaded. */
   sessions?: PrismOwnSession[] | null;
 }) {
   const [panel, setPanel] = useState<Panel | null>(null);

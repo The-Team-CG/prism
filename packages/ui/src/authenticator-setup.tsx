@@ -5,10 +5,6 @@ import { Check, Copy, Download, Printer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "./components/ui/button";
 
-/**
- * Adding P.R.I.S.M. to an authenticator app: the QR to scan on wide screens, the app link on phones (a phone can't
- * scan its own screen), and the key in groups of four, as authenticator apps show it, to type in by hand.
- */
 export function AuthenticatorSetupKey({ secret, otpauthUri }: { secret: string; otpauthUri: string }) {
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
   const copyKey = () => navigator.clipboard.writeText(secret).then(() => setCopy("copied"), () => setCopy("failed"));
@@ -51,10 +47,6 @@ function printCodes(codes: string[]) {
   page.print();
 }
 
-/**
- * One-time backup codes, shown once: download, copy or print them. `onKept` fires on the first of those, so a screen can
- * hold the way on until the codes are kept somewhere.
- */
 export function BackupCodesSheet({ codes, onKept }: { codes: string[]; onKept?: () => void }) {
   const [copied, setCopied] = useState(false);
   const text = codes.join("\n");

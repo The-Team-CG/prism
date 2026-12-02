@@ -12,7 +12,6 @@ function avatarTone(seed: string) {
   return AVATAR_TONES[hash % AVATAR_TONES.length];
 }
 
-/** A person's initials, or a group mark when `name` is omitted. The same seed always gets the same tone. */
 export function ChatAvatar({ name, seed, size = "md" }: { name?: string; seed: string; size?: keyof typeof SIZES }) {
   return (
     <Avatar aria-hidden className={SIZES[size]}>
@@ -23,7 +22,6 @@ export function ChatAvatar({ name, seed, size = "md" }: { name?: string; seed: s
   );
 }
 
-/** A conversation looks like who it is with: one other person's initials, or a group mark for several. */
 export function ThreadAvatar({ thread, viewerId, size }: { thread: ChatThread; viewerId?: string; size?: keyof typeof SIZES }) {
   const others = threadMembers(thread, viewerId);
   return others.length === 1 ? <ChatAvatar name={others[0].name} seed={others[0].id} size={size} /> : <ChatAvatar seed={thread.id} size={size} />;

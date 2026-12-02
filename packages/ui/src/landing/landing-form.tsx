@@ -8,7 +8,6 @@ import { LandingHalo } from "./landing-sections";
 
 const COLUMN = "mx-auto w-[min(760px,calc(100%-32px))]";
 
-/** The landing's floating bar on a page of its own: the brand and one quiet action, scrolling away with the page. */
 function LandingBar({ action }: { action?: LandingLink }) {
   return (
     <div className="absolute inset-x-0 top-2.5 z-30 flex justify-center px-4 md:top-[18px]">
@@ -20,7 +19,6 @@ function LandingBar({ action }: { action?: LandingLink }) {
   );
 }
 
-/** The serif headline of a public page: the second line is set in italics in the portal's colour. */
 function SerifTitle({ title, stacked = false, className }: { title: [string, string]; stacked?: boolean; className?: string }) {
   return (
     <h1 className={cn("font-serif text-[clamp(44px,6vw,84px)] font-normal leading-[0.95] tracking-[-0.015em]", className)}>
@@ -29,10 +27,6 @@ function SerifTitle({ title, stacked = false, className }: { title: [string, str
   );
 }
 
-/**
- * A public form in the landing's voice: the headline on the paper dither and the form as a white card rising out of
- * it, with `after` under the card. Used for the client's inquiry and its edit link.
- */
 export function LandingFormPage({ title, lede, action, children, after }: {
   title: [string, string];
   lede: ReactNode;
@@ -59,7 +53,6 @@ export function LandingFormPage({ title, lede, action, children, after }: {
   );
 }
 
-/** A full-screen message on the paper dither: a done or closed state of a public form, with its next actions. */
 export function LandingMessagePage({ title, lede, icon, action, actions, children }: {
   title: [string, string];
   lede: ReactNode;
@@ -84,7 +77,6 @@ export function LandingMessagePage({ title, lede, icon, action, actions, childre
   );
 }
 
-/** Stages in a row with the first `reached` lit: where the visitor stands in PMCM's process. */
 export function LandingStages({ steps, reached = 1, className }: { steps: [string, string][]; reached?: number; className?: string }) {
   return (
     <ol className={cn("relative mx-auto grid w-[min(980px,100%)] grid-cols-2 gap-x-3 gap-y-[22px] text-left md:grid-cols-6 md:gap-y-0", className)}>

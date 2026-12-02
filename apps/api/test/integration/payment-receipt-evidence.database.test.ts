@@ -30,7 +30,6 @@ describe.skipIf(!live)('payment receipt evidence against PostgreSQL', () => {
   const record = (extra: Record<string, unknown> = {}) =>
     receipts.recordReceipt({ amount: 25000, receivedDate: '2026-11-10', method: 'Bank Transfer', referenceNumber: ref(), ...extra } as never, actor);
 
-  // A proof of payment as storage would leave it once an upload is confirmed; `overrides` makes the near-misses.
   const storedProof = async (receiptId: string, eventId: string, overrides: Record<string, unknown> = {}) => {
     const id = `evidence_obj_${suffix}_${(sequence += 1)}`;
     await prisma.opsStoredObject.create({ data: {
@@ -48,7 +47,6 @@ describe.skipIf(!live)('payment receipt evidence against PostgreSQL', () => {
     process.env.DIRECT_URL = databaseUrl!;
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
-    // The real storage service is the evidence reader, so the lookups below run the same queries production does.
     const storage = new StorageObjectService(prisma, {} as never, new StorageValidationService());
     receipts = new PaymentReceiptService(prisma, auditWriter, storage);
 
@@ -90,14 +88,12 @@ describe.skipIf(!live)('payment receipt evidence against PostgreSQL', () => {
     const otherEvent = await record({ eventId: ids.eventB });
     const refuses = (objectId: string, receiptId = receipt.id) => expect(receipts.attachEvidence(receiptId, { objectId }, actor)).rejects.toBeInstanceOf(BadRequestException);
 
-    // Another receipt's proof, another event's proof, a upload still in flight, a deleted file, and a file of the wrong kind.
     await refuses(await storedProof(other.id, ids.eventA));
     await refuses(await storedProof(receipt.id, ids.eventB));
     await refuses(await storedProof(receipt.id, ids.eventA, { lifecycleState: 'requested', storedAt: null }));
     await refuses(await storedProof(receipt.id, ids.eventA, { deletedAt: new Date() }));
     await refuses(await storedProof(receipt.id, ids.eventA, { usage: 'client_document', ownerRecordType: 'event', ownerRecordId: ids.eventA }));
     await refuses(`evidence_obj_missing_${suffix}`);
-    // Proof stored under this event cannot be hung on a receipt held for a different one.
     await refuses(await storedProof(receipt.id, ids.eventA), otherEvent.id);
 
     expect((await receipts.getReceipt(receipt.id)).evidenceObjectId).toBeNull();
@@ -117,7 +113,6 @@ describe.skipIf(!live)('payment receipt evidence against PostgreSQL', () => {
     const second = await storedProof(live.id, ids.eventA);
     await receipts.attachEvidence(live.id, { objectId: first }, actor);
     expect(await receipts.attachEvidence(live.id, { objectId: second }, actor)).toMatchObject({ evidenceObjectId: second });
-    // The earlier file stays in storage; only the link moved.
     expect(await prisma.opsStoredObject.findUniqueOrThrow({ where: { id: first } })).toMatchObject({ lifecycleState: 'stored', deletedAt: null });
   });
 
@@ -133,7 +128,6 @@ describe.skipIf(!live)('payment receipt evidence against PostgreSQL', () => {
     await expect(receipts.earmark(held.id, { eventId: ids.eventB }, actor)).rejects.toThrow(/already held for an event/);
     expect((await receipts.getReceipt(held.id)).eventId).toBe(ids.eventA);
 
-    // Once held for an event, the same receipt can take its proof.
     const objectId = await storedProof(held.id, ids.eventA);
     expect(await receipts.attachEvidence(held.id, { objectId }, actor)).toMatchObject({ evidenceObjectId: objectId });
   });

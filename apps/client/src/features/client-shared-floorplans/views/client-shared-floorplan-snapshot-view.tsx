@@ -32,14 +32,12 @@ const SNAPSHOT_LABEL: Record<PrismClientFloorplanSnapshotType, string> = {
 
 const metres = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
-/** "Approved version · 36 × 24 m · Read-only": which version the reader is looking at, in one line. */
 function snapshotLine(type: PrismClientFloorplanSnapshotType, layout: ClientPlanLayout) {
   const drawing = drawingOfScene(layout.scene);
   const size = drawing ? `${metres(drawing.room.width)} × ${metres(drawing.room.depth)} m` : null;
   return [SNAPSHOT_LABEL[type], size, "Read-only"].filter(Boolean).join(" · ");
 }
 
-/** Approved and submitted versions of the same layout, as links, so the reader can compare them. */
 function SnapshotSwitch({ entry, current }: { entry: PrismClientSharedFloorplanEntry; current: PrismClientFloorplanSnapshotType }) {
   if (entry.availableSnapshots.length < 2) return null;
   const order: PrismClientFloorplanSnapshotType[] = ["approved", "submitted"];
@@ -59,10 +57,6 @@ function SnapshotSwitch({ entry, current }: { entry: PrismClientSharedFloorplanE
   );
 }
 
-/**
- * A layout PMCM shared, as a viewer: the plan drawn to scale and fitted to the frame, one line saying which version it
- * is, and a switch between the approved and the reviewed version when both were shared.
- */
 export function ClientSharedFloorplanSnapshotView({
   eventId,
   draftId,
@@ -77,7 +71,6 @@ export function ClientSharedFloorplanSnapshotView({
   const type = snapshotType as PrismClientFloorplanSnapshotType;
   const { entry, layout } = vm;
   const title = entry?.draftName ?? "Shared floorplan";
-  // Open layout shows the plan in the editor PMCM drew it in, read-only and full screen.
   const [open, setOpen] = useState(false);
   const snapshot = entry && layout
     ? { entry, layout, details: sharedSnapshotSheetDetails(entry, type, layout.venue) }
@@ -128,7 +121,6 @@ function SnapshotUnavailable({ loading, error }: Pick<ReturnType<typeof useClien
   );
 }
 
-/** The portal's own frame, with the way back through Shared floorplans in the breadcrumb. */
 function SnapshotFrame({
   title,
   session,
@@ -140,7 +132,6 @@ function SnapshotFrame({
   onNavigate: (href: string) => void;
   children: ReactNode;
 }) {
-  // Only pages this frame can open: an event-owned page has no link outside its event, and a dead row helps no one.
   const navItems = CLIENT_SIDEBAR_ITEMS.map((item) => ({ ...item, href: clientSidebarLinkHref(item.id) })).filter((item) => item.href);
   return (
     <PrismDashboardShell

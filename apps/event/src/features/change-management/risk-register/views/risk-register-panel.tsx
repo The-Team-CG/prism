@@ -14,7 +14,6 @@ const RISK_STATUS_OPTIONS = [
   { value: "closed", label: "Closed" },
 ] as const satisfies ReadonlyArray<{ value: PrismEventRisk["status"]; label: string }>;
 
-/** FR-07: risks by event phase, rated by likelihood and impact, with mitigation and owner. */
 export function RiskRegisterPanel({ eventId }: { eventId: string }) {
   const vm = useRiskRegister(eventId);
   const [draft, setDraft] = useState({ phase: "planning" as EventRiskPhase, title: "", likelihood: 3, impact: 3, mitigation: "", owner: "" });

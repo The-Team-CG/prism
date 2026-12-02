@@ -18,11 +18,6 @@ function tokenHash(token: string) {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
-/**
- * The portal an account signs in through, which decides where its reset link leads. Exhaustive over the
- * role constants, so a new role is a compile error here. Guests sign in with event codes and have no
- * password reset page; system and unknown accounts have no portal sign-in. Those roles receive no link.
- */
 export function portalForAccountRole(role: OpsUserRole): ApiLinkedPortalApp | null {
   switch (role) {
     case OpsUserRole.Client:
@@ -70,7 +65,6 @@ export class PasswordResetService {
       },
     );
 
-    // An account without a password is activated by its invitation, not by a reset, so no link is sent for it.
     if (!rateLimited && user && user.password !== null) {
       const portal = portalForAccountRole(user.role as OpsUserRole);
       if (portal) {
@@ -81,7 +75,6 @@ export class PasswordResetService {
             data: { id: `prt_${randomUUID()}`, userId: user.id, tokenHash: tokenHash(token), expiresAt },
           });
         });
-        // Not awaited: a provider round-trip would make known accounts answer more slowly than unknown ones.
         void this.deliverResetLink(user.id, user.email, this.resetUrlFor(portal, token));
       }
     }
@@ -103,8 +96,6 @@ export class PasswordResetService {
           data: { consumedAt: now },
         });
         if (consumed.count !== 1) throw new BadRequestException('Invalid or expired password reset token');
-        // One reset settles the account: the other links mailed to it stop working, and so does any email change
-        // asked for before it.
         await tx.opsPasswordResetToken.updateMany({ where: { userId: candidate.userId, consumedAt: null }, data: { consumedAt: now } });
         await cancelOpenEmailChanges(tx, candidate.userId, now);
 
@@ -157,7 +148,6 @@ export class PasswordResetService {
     try {
       await this.delivery.deliver({ recipient, resetUrl });
     } catch {
-      // The reason is deliberately not logged: it can carry provider detail, and the URL must never reach a log.
       this.logger.warn('Password reset email was not delivered; the link expires unused');
       await this.recordAudit('System', 'Password reset delivery failed', {
         actorRole: OpsUserRole.System,

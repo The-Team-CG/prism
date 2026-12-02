@@ -15,7 +15,6 @@ vi.mock("../use-cases/event-sign-in", () => ({
 }));
 
 beforeEach(() => {
-  // "Trouble signing in?" links clients and suppliers to the shared sign-in page on the client portal.
   vi.stubEnv("NEXT_PUBLIC_CLIENT_PORTAL_URL", "http://client.test");
   router.replace = vi.fn();
   vi.mocked(resumeEventCookieSession).mockResolvedValue(null);
@@ -108,10 +107,8 @@ describe("authenticator recovery (sign-in redesign)", () => {
     vi.mocked(beginEventTwoFactorSetup).mockResolvedValue({ kind: "two_factor_setup", token: "setup-fixture", secret: "fixture-secret", otpauthUri: "otpauth://totp/test" });
     vi.mocked(verifyEventTwoFactor).mockResolvedValue({ kind: "redirect", redirectTo: "/dashboard", backupCodes: ["k7p2-9xqm", "a2b3-c4d5"] });
     await passwordSignIn();
-    // Setting the authenticator up has no trust or backup-code options yet.
     expect(screen.queryByRole("checkbox", { name: "Trust this device for 30 days" })).toBeNull();
 
-    // A new PMCM account is secured in its own steps, not as more sign-in.
     expect(screen.getByRole("heading", { name: "Secure your account" })).toBeTruthy();
     expect(screen.getByText("Step 1 of 2 · Connect your authenticator app")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value: "012345" } });
@@ -121,7 +118,6 @@ describe("authenticator recovery (sign-in redesign)", () => {
     expect(list.textContent).toContain("k7p2-9xqm");
     expect(screen.getByRole("heading", { name: "Save your backup codes" })).toBeTruthy();
     for (const name of ["Download", "Copy", "Print"]) expect(screen.getByRole("button", { name })).toBeTruthy();
-    // Going on waits until the codes are kept: downloaded, copied or printed.
     const next = screen.getByRole("button", { name: "Continue to P.R.I.S.M." }) as HTMLButtonElement;
     expect(next.disabled).toBe(true);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });

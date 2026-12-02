@@ -13,7 +13,6 @@ function describeSaveError(error: unknown) {
   return "Unable to save the file requirement.";
 }
 
-/** PMCM edit state for the matrix panel. `onSaved` reloads the matrix so derived status stays authoritative. */
 export function useFileRequirementEditorViewModel(eventId: string | undefined, onSaved: () => Promise<void> | void) {
   const [target, setTarget] = useState<FileRequirementEditTarget | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,7 +49,6 @@ export function useFileRequirementEditorViewModel(eventId: string | undefined, o
     }
   }
 
-  /** Takes the request back; the files already sent stay in Library. */
   async function remove(key: string) {
     if (!eventId) return;
     setBusy(true);
@@ -69,7 +67,6 @@ export function useFileRequirementEditorViewModel(eventId: string | undefined, o
 
   const [reminding, setReminding] = useState<string | null>(null);
 
-  /** Reminds whoever has not sent the file; the API sends each of them at most one reminder a day. */
   async function remind(key: string) {
     if (!eventId || reminding) return;
     setReminding(key);

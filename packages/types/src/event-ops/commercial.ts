@@ -14,9 +14,7 @@ export interface PrismSupplierQuote {
   acceptableMax?: number | null;
   outsideAcceptableRange: boolean;
   status: string;
-  /** The current version: 1 for the first quote, one more for each update. */
   revisionNumber?: number;
-  /** The amount of the version before this one, so PMCM sees what changed; null for a first version. */
   previousAmount?: number | null;
   revisedAt?: string | null;
   selectedAt?: string | null;
@@ -85,9 +83,7 @@ export interface PrismSupplierQuoteRequest {
   dueDate?: string | null;
   confidentialBid: boolean;
   status: string;
-  /** What PMCM asked the supplier to change, while its ask for a revised quote is open. */
   revisionNote?: string | null;
-  /** When that ask is due; the supplier's last quote stands after it. */
   revisionDueAt?: string | null;
   assignmentStatus?: string;
   assignmentConfirmedAt?: string | null;
@@ -96,7 +92,6 @@ export interface PrismSupplierQuoteRequest {
   readinessNotes?: string;
   eventDayStatus?: string;
   eventDayStatusAt?: string | null;
-  /** Who reported the day's status: the supplier, the ingress and egress staff, the operator or PMCM (UAT 9.7). */
   eventDayStatusBy?: string;
   eventDayNotes?: string;
   eventDayVerificationStatus?: string;
@@ -119,11 +114,6 @@ export type PrismSupplierTier =
   | "pending_first_event"
   | string;
 
-/**
- * PMCM's internal supplier standing (UAT 8.1): Tier 1 is "Preferred"; Tier 2 splits on the BNI flag into
- * "BNI Preferred" and "Non-BNI Preferred"; a supplier without a completed event is a "New supplier".
- * Internal to PMCM: never show it in the supplier portal.
- */
 export function supplierStandingLabel(tier: PrismSupplierTier, bniMember = false): string {
   if (tier === "tier_1") return "Preferred";
   if (tier === "tier_2") return bniMember ? "BNI Preferred" : "Non-BNI Preferred";
@@ -131,7 +121,6 @@ export function supplierStandingLabel(tier: PrismSupplierTier, bniMember = false
   return tier.replace(/_/g, " ").replace(/^\w/, (letter) => letter.toUpperCase());
 }
 
-/** The tiers PMCM sets on a supplier, labelled as standings; Tier 2's BNI split comes from the separate BNI flag. */
 export const SUPPLIER_TIER_OPTIONS = [
   { value: "tier_1", label: "Preferred" },
   { value: "tier_2", label: "BNI / Non-BNI Preferred" },
@@ -214,7 +203,6 @@ export interface PrismSupplier {
   phone: string;
   serviceInclusions: string;
   performanceNotes: string;
-  /** PMCM's capacity or scale rating; null while unrated. */
   capacityRating?: "small" | "medium" | "large" | null;
   applicationDate: string;
   aggregateRating: number | null;
@@ -259,6 +247,5 @@ export interface PrismSupplierApplicationStatusResult {
   status: PrismSupplierApplicationStatus;
   submittedAt: string;
   reviewedAt: string | null;
-  /** PMCM's reason, shared with the applicant once the application is declined; null otherwise. */
   declineReason: string | null;
 }

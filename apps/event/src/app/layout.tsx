@@ -3,7 +3,6 @@ import "./globals.css";
 import { Toaster } from "@prism/ui/components/sonner";
 import { DocumentTitleProvider } from "./components/document-title";
 
-// No title here: the tab title belongs to the page, rendered through DocumentTitleProvider.
 export const metadata: Metadata = {
   description:
     "Coordinator-facing onsite command portal for assignments, readiness, supplier status, and urgent issue handling.",

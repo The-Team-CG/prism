@@ -4,10 +4,6 @@ import { useEffect, useState } from "react";
 import { conformeApproverSchema, type PrismSavedApproval, type PrismSignatureMark } from "@prism/types";
 import { approvalRepository } from "../data/approval-repository";
 
-/**
- * PMCM's "Approved by": title, phone and signature, started from the approval they last signed with. `initial` skips the
- * load when the caller already has it; `approver` is the valid input to send, or null while something is missing.
- */
 export function useApproverSignature(initial?: PrismSavedApproval | null) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");

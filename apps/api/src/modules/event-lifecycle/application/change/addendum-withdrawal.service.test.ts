@@ -16,7 +16,6 @@ afterEach(() => vi.useRealTimers());
 const pmcm = { id: 'pmcm-1', role: OpsUserRole.PmcmAdmin, email: 'pmcm@example.test', name: 'PMCM Admin', explicit: true, verified: true } satisfies ResolvedEventOpsActor;
 const withdrawInput = { reason: 'Venue cannot take the rig' };
 
-// Stateful addendum and conforme rows: the conditional updates succeed only when the status they expect still holds.
 function harness({ status = 'pending', conforme = 'awaiting_client' as string | null }: { status?: string; conforme?: string | null } = {}) {
   const addendum = { id: 'addendum_1', eventId: 'evt_1', versionNumber: 2, title: 'Add stage lighting', status, plannedImpacts: status === 'pending' ? { financialDelta: 0, billing: null, quotes: [] } : null, effectiveAt: null as Date | null, withdrawnAt: null as Date | null, withdrawalReason: null as string | null, withdrawnBy: null as string | null, documentId: 'doc_1', documentState: 'pending', signatureMethod: 'scanned_document', comparison: { contract: [], quotes: [] }, financialDelta: 0, summary: '', issuedAt: new Date('2026-10-19T09:00:00.000Z') };
   const execution = conforme ? { id: 'acx_1', addendumId: 'addendum_1', eventId: 'evt_1', versionNumber: 2, status: conforme, document: { kind: 'text', text: 'doc' }, documentContent: 'doc', documentSha256: 'a'.repeat(64), createdAt: new Date('2026-10-19T09:00:00.000Z'), completedAt: null, signatures: [] } : null;

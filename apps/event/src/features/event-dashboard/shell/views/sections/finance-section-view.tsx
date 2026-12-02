@@ -5,7 +5,6 @@ import { FinanceTabs } from "./finance-tabs";
 import { FinancialWorkspace } from "@/features/finance/workspace";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 
-/** Finance: with an event chosen, that event's billing; otherwise the desk's To do, Clients or Suppliers tab across every event. */
 export function EventDashboardFinanceSectionView({ part = "todo" }: { part?: FinanceDeskPart }) {
   const {
     selectedEvent,

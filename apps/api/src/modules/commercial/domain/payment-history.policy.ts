@@ -6,12 +6,10 @@ const readableDay = (value: Date) => new Intl.DateTimeFormat('en-US', { month: '
 
 export interface PaymentHistoryFacts {
   milestone: { id: string; label: string; amount: number; amountPaid: number; remainingBalance: number; dueDate: Date; createdAt: Date };
-  /** Money applied to this payment, and any reversal of it. */
   records: Array<{
     id: string; amountReceived: number; paymentMethod: string; referenceNumber: string; recordedAt: Date; recordedBy: string | null;
     receiptId: string; reversesRecordId: string | null; reversalReason: string | null;
   }>;
-  /** Receipts the client reported for this payment, or whose money was applied to it. */
   receipts: Array<{
     id: string; amount: number; method: string; referenceNumber: string; source: string; recordedBy: string; createdAt: Date;
     verifiedAt: Date | null; verifiedBy: string | null; rejectedAt: Date | null; rejectedBy: string | null; rejectionReason: string | null;
@@ -61,7 +59,6 @@ function disputeEntries(dispute: DisputeFact): Entry[] {
   return entries;
 }
 
-/** When the money that settled the payment was applied, counting only money still applied. */
 function paidInFull(facts: PaymentHistoryFacts): Entry[] {
   if (facts.milestone.remainingBalance > 0) return [];
   const undone = new Set(facts.records.flatMap((record) => (record.reversesRecordId ? [record.reversesRecordId] : [])));
@@ -71,7 +68,6 @@ function paidInFull(facts: PaymentHistoryFacts): Entry[] {
   return [{ id: `paid:${facts.milestone.id}`, kind: 'paid_in_full', at: last, amount: facts.milestone.amount, by: null, title: 'Paid in full', detail: `${peso.format(facts.milestone.amount)} received toward ${facts.milestone.label}.` }];
 }
 
-/** Everything that happened to one payment, oldest first, as PMCM reads it in the payment's history. */
 export function buildPaymentHistory(facts: PaymentHistoryFacts): PrismPaymentHistory {
   const { milestone } = facts;
   const entries: Entry[] = [

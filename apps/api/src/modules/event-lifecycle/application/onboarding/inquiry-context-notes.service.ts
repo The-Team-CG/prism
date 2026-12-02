@@ -13,7 +13,6 @@ function mapNote(row: OpsInquiryContextNote): PrismInquiryContextNote {
   };
 }
 
-/** FR-53: PMCM's pre-conforme notes log on an inquiry, carried into the event workspace as Pre-Conforme Context. */
 @Injectable()
 export class InquiryContextNotesService {
   constructor(
@@ -42,7 +41,6 @@ export class InquiryContextNotesService {
     return mapNote(row);
   }
 
-  /** The event's inquiry notes, read once the event workspace exists. */
   async forEvent(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismInquiryContextNote[]> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'pre-conforme context', eventId);
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { inquiryId: true } });

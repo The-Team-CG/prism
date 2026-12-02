@@ -9,7 +9,6 @@ describe('client inquiry messages', () => {
     expect(inquiryAcceptedText('Gala', null)).toContain('PMCM will send you a link');
 
     expect(inquiryDeclinedText('Gala', 'Date Unavailable')).toContain("We're not available on your requested date.");
-    // Internal reasons are never disclosed.
     expect(inquiryDeclinedText('Gala', 'Budget too low')).not.toMatch(/budget/i);
     expect(inquiryDeclinedText('Gala').split('. ')[0]).toContain('Gala');
   });

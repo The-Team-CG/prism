@@ -167,7 +167,6 @@ describe('W14 billing operations', () => {
     const typo = requestBillingCorrectionSchema.parse({ statementId: 'stmt_w14', reason: 'Client name misspelled', severity: 'typo_correction', idempotencyKey: 'typo-text' });
     await expect(service.requestBillingCorrection('evt_w14', typo, actor)).resolves.toMatchObject({ severity: 'typo_correction', correctedTotalAmount: null });
     expect(prisma.opsBillingCorrection.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ severity: 'typo_correction' }) }));
-    // A typo correction needs no second approver and moves no amount, so the requester can approve it without a replacement.
     await expect(service.resolveBillingCorrection('evt_w14', correction.id, { action: 'approve' }, actor)).resolves.toMatchObject({ status: 'approved', replacementStatementId: null });
     expect(billingOperationsService.generateBillingStatement).not.toHaveBeenCalled();
   });
@@ -341,7 +340,6 @@ describe('W14 billing operations', () => {
     expect(additional.status).toBe('waived');
     await expect(service.waiveAdditionalBilling('evt_w14', additional.id, input, actor)).rejects.toBeInstanceOf(BadRequestException);
 
-    // A charge on an addendum the client is reading is fixed.
     Object.assign(additional, { status: 'pending', addendumId: 'pea_1' });
     await expect(service.waiveAdditionalBilling('evt_w14', additional.id, input, actor)).rejects.toBeInstanceOf(BadRequestException);
   });

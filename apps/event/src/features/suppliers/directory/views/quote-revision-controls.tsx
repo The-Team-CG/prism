@@ -11,7 +11,6 @@ import { money, type SupplierQuoteRequestRow, type SupplierQuoteRow } from "@/fe
 import { defaultRevisionDueDate, quoteRevisionState } from "../model/suppliers-directory-rules";
 import { useQuoteVersions } from "../view-models/use-quote-versions";
 
-/** The bid's version and, when PMCM asked for a revision, what it asked and by when. */
 export function QuoteRevisionLine({ quote, request }: { quote: SupplierQuoteRow; request?: SupplierQuoteRequestRow }) {
   const { asked } = quoteRevisionState(quote, request);
   const version = quote.revisionNumber ?? 1;
@@ -23,7 +22,6 @@ export function QuoteRevisionLine({ quote, request }: { quote: SupplierQuoteRow;
   );
 }
 
-/** Every version of the bid, newest first, loaded when PMCM opens it. */
 export function QuoteVersionHistory({ eventId, quoteId, versionCount }: { eventId: string; quoteId: string; versionCount: number }) {
   const [open, setOpen] = useState(false);
   const { versions, loading } = useQuoteVersions(eventId, quoteId, open);
@@ -51,7 +49,6 @@ export function QuoteVersionHistory({ eventId, quoteId, versionCount }: { eventI
   );
 }
 
-/** PMCM's "Ask for a revised quote": what should change and the day it is due. */
 export function AskRevisionButton({ quote, request, busy, onAsk }: {
   quote: SupplierQuoteRow;
   request?: SupplierQuoteRequestRow;

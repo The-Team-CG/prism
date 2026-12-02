@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@pris
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@prism/ui/components/empty';
 import { LiveOpsRunSheet } from './live-ops-run-sheet';
 
-/** "45 min", "2 h 5 min", "less than a minute": how long, the way a coordinator reads a clock. */
 export function formatTimerDuration(seconds: number) {
   const minutes = Math.floor(Math.max(0, seconds) / 60);
   if (minutes < 1) return 'less than a minute';

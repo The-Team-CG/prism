@@ -7,7 +7,6 @@ import { OwnPrivacyRequestService } from '../../application/trust/own-privacy-re
 import { SecurityOperationsService } from '../../application/trust/security-operations.service';
 import { resolveActor, TrustRoutePolicy } from './audit-privacy.controller';
 
-/** A client or supplier's own privacy requests. The actor comes from the verified session, never from the body. */
 @Controller('privacy/requests')
 export class OpsOwnPrivacyRequestController {
   private readonly policy: TrustRoutePolicy;
@@ -40,7 +39,6 @@ export class OpsOwnPrivacyRequestController {
     return this.ownPrivacyRequestService.submit(dto, actor);
   }
 
-  /** Downloads the requester's own data straight away; the password in the body confirms it is them. */
   @Post('mine/export')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.OK)

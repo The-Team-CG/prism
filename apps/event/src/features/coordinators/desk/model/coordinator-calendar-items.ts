@@ -8,28 +8,21 @@ export type CoordinatorCalendarKind = "event" | "task" | "schedule_day";
 
 export type CoordinatorCalendarItem = {
   id: string;
-  /** Philippine calendar date, YYYY-MM-DD. */
   date: string;
-  /** Philippine wall-clock time, HH:mm; absent for all-day items. */
   startTime?: string;
   title: string;
   kind: CoordinatorCalendarKind;
   eventId: string;
-  /** The event the entry belongs to; left out on the event day itself. */
   eventName?: string;
-  /** An open task past its due date, shown in the red "Task late" look. */
   overdue?: boolean;
   look?: PortalCalendarLook;
-  /** The coordinator view where this item is handled. */
   view: CoordinatorViewId;
 };
 
 const CLOSED_TASK_STATUSES = ["done", "cancelled", "closed"];
 
-/** What the coordinator has loaded for the event they have open; the other assigned events only have a date. */
 export type CoordinatorCalendarFocus = { eventId: string; tasks: PrismEventDayTask[]; days: PrismEventScheduleDay[] };
 
-/** The open event's open task deadlines and its schedule days other than the event day itself. */
 function focusedEventItems(
   event: Pick<PrismEvent, "id" | "eventName">,
   focus: CoordinatorCalendarFocus,
@@ -48,11 +41,6 @@ function focusedEventItems(
   return [...tasks, ...days];
 }
 
-/**
- * Every dated entry on the coordinator's calendar: the day of each event they are assigned to, plus the open
- * event's task deadlines and its other schedule days (load-in, load-out). The event day itself is not repeated
- * as a schedule day.
- */
 export function buildCoordinatorCalendarItems(
   events: Array<Pick<PrismEvent, "id" | "eventName" | "eventDate">>,
   focus: CoordinatorCalendarFocus | null,

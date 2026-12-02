@@ -39,7 +39,6 @@ export function InquiryIntakeLog({
   onAccept: (inquiry: PrismInquiry) => Promise<void>;
   onPend: (inquiry: PrismInquiry) => Promise<void>;
   onDecline: (inquiry: PrismInquiry, reason?: string, detail?: string) => Promise<void>;
-  /** Where PMCM schedules a review meeting for a repeat inquiry: the original inquiry's event. */
   reviewMeetingHref?: (inquiryId: string) => string | null;
   onMerge: (primary: PrismInquiry, input: { sourceInquiryId: string; reason: string }) => Promise<void>;
   onLogOnBehalf: (input: LogInquiryOnBehalfInput) => Promise<void>;
@@ -47,7 +46,6 @@ export function InquiryIntakeLog({
 }) {
   const [query, setQuery] = useListFilter("q");
   const unreviewedCount = inquiries.filter((inquiry) => inquiry.status === "new").length;
-  // Open on the decisions waiting for PMCM; accepted history is one filter change away.
   const [status, setStatus] = useListFilter("inquiryStatus", unreviewedCount > 0 ? AWAITING_REVIEW : "all");
   const [source, setSource] = useListFilter("inquirySource", "all");
   const [clientType, setClientType] = useListFilter("clientType", "all");
@@ -138,7 +136,6 @@ export function InquiryIntakeLog({
           onAccept={() => onAccept(opened)}
           onPend={() => onPend(opened)}
           onDecline={() => {
-            // The confirm dialog must not sit under the open drawer, where it would be inert to keyboard and screen readers.
             setDeclining(opened);
             setOpenedId(null);
           }}

@@ -17,10 +17,6 @@ import { clientEventDateLabel } from "../../model/client-dashboard-view-rules";
 
 type SwitcherEvent = Pick<PrismEvent, "id" | "eventName" | "eventDate" | "status">;
 
-/**
- * The way back to all events, then the open event; switching keeps the section the client is on.
- * The back row sits where Home sits in the portal sidebar.
- */
 export function ClientEventSwitcher({
   events,
   selected,
@@ -72,7 +68,6 @@ export function ClientEventSwitcher({
   );
 }
 
-/** The open event in the phone top bar: tapping it switches events, or goes back to all of them or to Home. */
 export function ClientPhoneEventSwitcher({
   events,
   selected,

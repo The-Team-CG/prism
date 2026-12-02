@@ -24,10 +24,8 @@ export type FileRequirementStatus = PrismFileRequirementStatus;
 export type FileRequirementMatrixItem = PrismFileRequirementItem;
 export type FileRequirementsMatrix = PrismFileRequirementsMatrix;
 
-/** Selected quote requests per event; a bound event has a handful, so the cap only guards against runaway rows. */
 const MAX_SELECTED_SUPPLIERS = 200;
 
-/** "1 payment", "3 payments". */
 function count(value: number, noun: string) {
   return `${value} ${noun}${value === 1 ? '' : 's'}`;
 }
@@ -44,16 +42,11 @@ function distinctSuppliers(rows: Array<{ supplierId: string | null; supplierName
   return [...byId.values()];
 }
 
-/** The billing row the matrix references is the first statement; it is referenceable only once that statement is sent. */
 function firstStatementSent(statements: ReadonlyArray<{ id: string }>, sentIds: ReadonlySet<string>) {
   const first = statements[0];
   return Boolean(first && sentIds.has(first.id));
 }
 
-/**
- * What an audience may reference in the matrix: documents, the signed conforme, and the billing row, each
- * decided by the shared file policy. No audience is the full PMCM view.
- */
 function audienceView<T extends { type: string; storageKey?: string | null }>(
   audience: FileAccessActor | undefined,
   input: {
@@ -98,12 +91,10 @@ export class FileRequirementsMatrixService {
     return event;
   }
 
-  /** Non-PMCM readers see the billing row only once PMCM has sent a statement. */
   async hasSentBillingStatement(eventId: string): Promise<boolean> {
     return (await this.prisma.opsBillingStatement.count({ where: { eventId, sentAt: { not: null } } })) > 0;
   }
 
-  /** `audience` narrows the matrix to what that actor may reference; omitted means the full PMCM view. */
   async buildForEvent(eventId: string, prisma: Prisma.TransactionClient = this.prisma, now: Date = new Date(), audience?: FileAccessActor): Promise<FileRequirementsMatrix> {
     const event = await prisma.opsEvent.findUnique({ where: { id: eventId } });
     if (!event) throw new NotFoundException('Event not found');
@@ -127,7 +118,6 @@ export class FileRequirementsMatrixService {
       : [];
     const storedObjectById = new Map(storedObjects.map((object) => [object.id, object]));
     const objectAvailability = new Map(storedObjects.map((object) => [object.id, object.lifecycleState === 'stored']));
-    // A document belongs to the supplier that owns its stored object; event-owned and unbound files belong to no supplier.
     const objectOwnerSupplier = new Map(storedObjects.map((object) => [object.id, object.ownerRecordType === 'supplier' ? object.ownerRecordId : null]));
     const documentFacts = documents.map((document) => ({
       ...document,
@@ -137,8 +127,6 @@ export class FileRequirementsMatrixService {
     }));
     const suppliers = distinctSuppliers(selectedSupplierRows);
 
-    // An audience sees only what the shared file policy lets it reference, so counts, status, and ids
-    // all come from what it may download.
     const { visibleDocuments, visibleStoredConforme, billingReferenceable } = audienceView(audience, {
       documents, documentFacts, storedObjectById, storedConforme, persistedRequirements, billingStatements,
     });
@@ -152,7 +140,6 @@ export class FileRequirementsMatrixService {
         detail: issues.length === 0 ? 'No urgent issue is still open' : `${count(issues.length, 'urgent issue')} still open`,
       },
     ];
-    // Overrides change ownership, visibility, required state, and due dates only; close gates read derived status.
     return { eventId, items: mergeFileRequirementOverrides(derived, persistedRequirements, visibleDocuments, suppliers, now) };
   }
 
@@ -162,7 +149,6 @@ export class FileRequirementsMatrixService {
       prisma.opsEvent.findUnique({ where: { id: eventId }, select: { status: true } }),
     ]);
     const byKey = new Map(matrix.items.map((item) => [item.key, item]));
-    // A cancelled event never had an event day, so its deliverables, logistics and client feedback gates do not apply.
     const afterEventDay = (key: string, label: string, item: FileRequirementMatrixItem | undefined) => event?.status === 'cancelled'
       ? { key, label, passed: true, detail: 'Not needed: the event was cancelled before event day' }
       : this.gate(key, label, item);
@@ -206,7 +192,6 @@ export class FileRequirementsMatrixService {
     ];
   }
 
-  /** Detail text is deliberately generic: the completion summary and private notes never enter the matrix. */
   private logisticsItem(record: { assetReturnsVerified: boolean; recordedAt: Date } | null): DerivedFileRequirementItem {
     const recorded = record?.assetReturnsVerified === true;
     return {
@@ -285,7 +270,6 @@ export class FileRequirementsMatrixService {
     };
   }
 
-  /** Every required file PMCM asked for is approved; a cancelled event owes none. */
   private requestedFilesGate(items: FileRequirementMatrixItem[], cancelled: boolean) {
     if (cancelled) return { key: 'requested_files', label: 'Requested files', passed: true, detail: 'Not needed: the event was cancelled' };
     const open = items.filter((item) => item.origin === 'custom' && item.required && item.status !== 'approved').map((item) => item.label);

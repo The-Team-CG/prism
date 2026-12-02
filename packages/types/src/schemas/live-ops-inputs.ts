@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { isoDateStringSchema, nonEmptyStringSchema, optionalTrimmedStringSchema } from "./common.js";
 import { coordinatorRoleSchema } from "./coordinator-roles.js";
-/* ── Live ops ─────────────────────────────────────────────────── */
 
 export const createEventScheduleDaySchema = z.object({
   dayDate: isoDateStringSchema,
@@ -61,7 +60,6 @@ export const createEventEodReplySchema = z.object({
 });
 export type CreateEventEodReplyInput = z.infer<typeof createEventEodReplySchema>;
 
-/** PMCM-only: flag or clear incomplete tasks named in an end-of-day report. */
 export const setEventEodIncompleteTasksSchema = z.object({
   flagged: z.boolean(),
 });
@@ -114,7 +112,6 @@ export const updateCoordinatorAttendanceSchema = z.object({
 });
 export type UpdateCoordinatorAttendanceInput = z.infer<typeof updateCoordinatorAttendanceSchema>;
 
-/* Issue reporting and live supplier-status verification. */
 
 export const createUrgentIssueSchema = z.object({
   title: nonEmptyStringSchema,
@@ -135,7 +132,6 @@ export const updateUrgentIssueSchema = z.object({
   resolution: optionalTrimmedStringSchema,
   slaDueAt: optionalTrimmedStringSchema,
 }).superRefine((value, ctx) => {
-  // UAT 10.3: every issue is resolved with a note saying what was done.
   if (value.status === "resolved" && !value.resolution?.trim()) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Add a resolution note before resolving the issue", path: ["resolution"] });
   }
@@ -162,14 +158,12 @@ export const verifySupplierStatusSchema = z.object({
 });
 export type VerifySupplierStatusInput = z.infer<typeof verifySupplierStatusSchema>;
 
-/** On-site report of a supplier's event-day status by the ingress coordinator, a designated operator or PMCM. */
 export const reportSupplierSiteStatusSchema = z.object({
   status: z.enum(["arrived", "set_up_ready", "done_leaving"]),
   notes: optionalTrimmedStringSchema,
 });
 export type ReportSupplierSiteStatusInput = z.infer<typeof reportSupplierSiteStatusSchema>;
 
-/** UAT 10.4: an asset returned or a venue area cleared at egress. */
 export const CLEARANCE_LOG_STATUSES = {
   asset_return: ["returned", "missing", "damaged"],
   venue_clearance: ["cleared", "needs_follow_up"],

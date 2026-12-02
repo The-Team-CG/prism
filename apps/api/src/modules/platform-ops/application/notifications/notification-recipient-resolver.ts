@@ -25,10 +25,6 @@ function addressesOrFailure(addresses: string[], emptyReason: string): ResolvedN
   return unique.length > 0 ? { status: 'resolved', addresses: unique } : { status: 'failed', reason: emptyReason };
 }
 
-/**
- * Turns an outbox recipient into delivery addresses at send time. The recipient is either an
- * email address or one of the known role labels; anything else fails with a stored reason.
- */
 export async function resolveNotificationRecipients(
   recipient: string,
   eventId: string | null,

@@ -16,19 +16,16 @@ const ACCOUNT_MENU_SECTIONS: ReadonlySet<string> = new Set(["support", "account"
 
 type SupplierVm = ReturnType<typeof useSupplierWorkspaceViewModel>;
 
-/** A booking's page leads with the event itself, so its title is kept for screen readers and the breadcrumb. */
 function bookingNameOf(bookingId: string | undefined, readinessBoard: SupplierVm["readinessBoard"]): string | null {
   if (!bookingId) return null;
   return readinessBoard?.items.find((item) => item.requestId === bookingId)?.eventName ?? "Booking";
 }
 
-/** The shell's title and breadcrumb: a booking's event, or the section. Account menu pages name themselves. */
 function shellHeading(bookingName: string | null, meta: NonNullable<SupplierVm["meta"]>, section: SupplierDashboardSection) {
   if (bookingName) return { title: bookingName, description: undefined, titleClassName: "sr-only", breadcrumb: ["Bookings", bookingName] };
   return { title: meta.title, description: meta.description, titleClassName: undefined, breadcrumb: ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined };
 }
 
-/** Calendar, Messages and a booking's page use the full width; the rest keep a readable column. */
 function contentWidth(section: SupplierDashboardSection, booking: boolean): string {
   return section === "calendar" || section === "messages" || booking ? "space-y-5" : "max-w-5xl space-y-5";
 }

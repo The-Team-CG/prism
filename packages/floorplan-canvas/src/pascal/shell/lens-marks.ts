@@ -3,7 +3,6 @@ import { isRoundTable } from "@prism/floorplan-scene";
 import { isPrismEventPieceType, type FloorplanSceneDocument, type PrismLayoutIssue } from "@prism/types";
 import { isCheckLens, tableFill, type PrismLens, type TableFill } from "../lens";
 
-/** One shape the lens overlay draws over a piece: a table's fill, a muted piece, or an emphasised zone. */
 export type LensMark = {
   id: string;
   look: TableFill | "muted" | "zone" | "issue";
@@ -17,7 +16,6 @@ export type LensMark = {
 
 type Piece = { id: string; type: string; shape?: unknown; position: [number, number, number]; rotation: number; width: number; depth: number; seats?: number; guestIds?: string[] };
 
-/** Chairs reach about this far past a table's edge; muting a table covers them too. */
 const CHAIR_REACH_M = 0.9;
 
 function lookFor(piece: Piece, lens: PrismLens, flagged: ReadonlySet<string>): LensMark["look"] {
@@ -41,17 +39,11 @@ function markFor(piece: Piece, lens: PrismLens, flagged: ReadonlySet<string>): L
   };
 }
 
-/** What the layout checks find under a check lens: sight lines under Sightlines, everything else under Guest flow. */
 export function lensIssues(scene: FloorplanSceneDocument, lens: PrismLens): PrismLayoutIssue[] {
   if (!isCheckLens(lens)) return [];
   return layoutChecks(scene).filter((issue) => (issue.kind === "sightline") === (lens === "sightlines"));
 }
 
-/**
- * What a lens draws over the plan. Seating fills each visible table by how full it is and mutes every other piece;
- * Supplier zones emphasises zones and mutes the rest; Sightlines and Guest flow mark the pieces their checks flag and mute
- * the rest. Layout draws nothing.
- */
 export function lensMarks(scene: FloorplanSceneDocument, lens: PrismLens, issues: PrismLayoutIssue[] = lensIssues(scene, lens)): LensMark[] {
   if (lens === "layout") return [];
   const flagged = new Set(issues.flatMap((issue) => issue.pieceIds));

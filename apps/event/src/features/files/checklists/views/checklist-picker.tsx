@@ -10,10 +10,6 @@ import { checklistEventType, checklistItemSummary, checklistLabel } from "../mod
 
 const SETTINGS_HREF = "/dashboard/settings?tab=templates#file-checklists";
 
-/**
- * Adds a file checklist's files to one event, its own kind's checklist first, with a preview of what will be asked
- * for. Files already asked for on the event are left as they are.
- */
 export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { eventId: string; eventType?: string | null; onApplied: () => void; onClose?: () => void }) {
   const templates = useResource(fileChecklists, "signed-in");
   const [picked, setPicked] = useState<string | null>(null);

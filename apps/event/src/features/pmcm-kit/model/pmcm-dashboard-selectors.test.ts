@@ -66,7 +66,6 @@ describe("event-workspace-selectors", () => {
     const scoped = selectEventWorkspaceResources({ id: "e1" }, workspace);
     expect(scoped.activeDraft?.id).toBe("d-ws");
     expect(scoped.assignments.map((entry) => entry.id)).toEqual(["as-ws"]);
-    // Another event's workspace never leaks in; until the right one loads, every list is empty.
     const other = selectEventWorkspaceResources({ id: "e2" }, workspace);
     expect(other.drafts).toEqual([]);
     expect(other.assignments).toEqual([]);

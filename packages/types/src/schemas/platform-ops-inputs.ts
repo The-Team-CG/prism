@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { nonEmptyStringSchema, optionalTrimmedStringSchema } from "./common.js";
-/* ── Audit and privacy operations ────────────────────────────── */
 
 export const privacyRequestTypeSchema = z.enum(["access", "correction", "deletion", "export"]);
 
@@ -14,12 +13,10 @@ export const createPrivacyRequestSchema = z.object({
 });
 export type CreatePrivacyRequestInput = z.infer<typeof createPrivacyRequestSchema>;
 
-/** A client or supplier files their own request; PMCM verifies identity before acting on it. */
 export const submitOwnPrivacyRequestSchema = z
   .object({
     requestType: privacyRequestTypeSchema,
     details: z.string().trim().max(1000).optional(),
-    /** The requester's account password, which confirms who they are; checked and never stored. */
     password: z.string().min(1, "Enter your password to confirm it is you").max(200),
   })
   .superRefine((input, context) => {
@@ -29,7 +26,6 @@ export const submitOwnPrivacyRequestSchema = z
   });
 export type SubmitOwnPrivacyRequestInput = z.infer<typeof submitOwnPrivacyRequestSchema>;
 
-/** Downloading your own data straight away: the account password confirms it is you, as for any privacy request. */
 export const downloadOwnPrivacyDataSchema = z.object({
   password: z.string().min(1, "Enter your password to confirm it is you").max(200),
 }).strict();

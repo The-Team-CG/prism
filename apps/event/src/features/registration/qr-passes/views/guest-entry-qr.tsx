@@ -4,17 +4,12 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 
-/** The guest-portal link the event's entry QR opens: the code is carried in the link, so the pass opens with nothing to type. */
 export function guestEntryLink(accessCode: string): string {
   const origin = portalUrlsFromEnvironment().NEXT_PUBLIC_GUEST_PORTAL_URL;
   if (!origin) throw new Error("NEXT_PUBLIC_GUEST_PORTAL_URL is not configured");
   return `${origin.replace(/\/+$/, "")}/open?code=${encodeURIComponent(accessCode)}`;
 }
 
-/**
- * One QR for the whole event, for invitations, table cards and the entrance. A guest who scans it lands on their pass
- * and can check in; it carries only the event code they would otherwise type.
- */
 export function GuestEntryQr({ accessCode }: { accessCode: string | null | undefined }) {
   const [copied, setCopied] = useState(false);
   if (!accessCode) {

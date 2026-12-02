@@ -14,7 +14,6 @@ export interface SupplierNewPasswordFieldsProps {
   onToggleShowPassword: () => void;
 }
 
-/** New-password inputs, show/hide toggle and live checklist shared by password reset and account activation. */
 export function SupplierNewPasswordFields({
   password,
   confirmPassword,

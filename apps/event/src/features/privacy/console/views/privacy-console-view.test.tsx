@@ -81,14 +81,12 @@ describe("PrivacyConsoleView", () => {
 
     render(<PrivacyConsoleView />);
 
-    // The same due pill the requester sees: red, with how many days late.
     expect((await screen.findByText(/^Due Oct 1, 2026 · \d+ days late$/)).className).toContain("text-danger");
     fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
 
     await waitFor(() => expect(repository.assignRequest).toHaveBeenCalledWith("priv_overdue", { assignedTo: "usr_maxine" }));
     await waitFor(() => expect(repository.queue).toHaveBeenCalledTimes(2));
 
-    // Retention is its own tab; its panel and data load only once it is opened.
     expect(retentionLoad).not.toHaveBeenCalled();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Retention" }), { button: 0 });
     expect(within(await screen.findByRole("region", { name: "Retention policies" })).getByText("Retention policies and review queue")).toBeTruthy();

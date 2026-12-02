@@ -1,6 +1,5 @@
 import { BUDGET_EXPECTATION_LABELS, type PrismClientReviewItem } from "@prism/types";
 
-/** FR-09: full revision history per option type, newest first, with the client's decision and budget answer. */
 export function ClientReviewHistory({ items }: { items: PrismClientReviewItem[] }) {
   const ordered = [...items].sort((a, b) => a.kind.localeCompare(b.kind) || b.version - a.version);
   if (ordered.length === 0) return null;

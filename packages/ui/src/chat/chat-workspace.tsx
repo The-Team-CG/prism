@@ -17,22 +17,18 @@ export type ChatWorkspaceProps = {
   visibleThreads?: ChatThread[];
   viewerId?: string;
   activeThreadId?: string;
-  /** The conversation a link opened. On a phone it opens straight onto that conversation instead of the list. */
   linkedThreadId?: string;
   onOpenThread: (id: string) => void;
-  /** A conversation is on screen. On a phone that is only once it is opened from the list. */
   onThreadShown?: (id: string) => void;
   onThreadHidden?: () => void;
   query?: string;
   onQueryChange?: (value: string) => void;
-  /** Open or Closed. The portal owns the list, so the server applies it. */
   statusTab?: ThreadStatusTab;
   onStatusTabChange?: (tab: ThreadStatusTab) => void;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
   loading: boolean;
-  /** The open conversation's earlier messages are still being fetched. */
   historyLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -42,24 +38,19 @@ export type ChatWorkspaceProps = {
   onSend: () => void;
   onLoadOlder: () => void;
   composerPlaceholder?: (thread: ChatThread) => string;
-  /** Shown instead of the two panes when there are no threads and the viewer cannot start one. */
   empty?: { title: string; body: string };
   compose?: ChatCompose;
   className?: string;
   notificationPrompt?: ReactNode;
   showReadReceipts?: boolean;
-  /** Header controls for the open conversation. Portals pass these only for a role that may manage it. */
   renderHeaderActions?: (thread: ChatThread) => ReactNode;
-  /** Controls in the closed note under the conversation (for PMCM, Reopen). */
   renderClosedAction?: (thread: ChatThread) => ReactNode;
 } & Partial<AttachmentControls> & {
-  /** Fetches a message's files for their rows and previews. */
   downloadAttachment?: ChatAttachmentDownloader;
 };
 
 type PhonePane = "list" | "chat";
 
-/** True from the `md` breakpoint up, where the list and the conversation sit side by side. Unknown until measured. */
 function useTwoPanes() {
   const [twoPanes, setTwoPanes] = useState<boolean>();
   useEffect(() => {
@@ -76,7 +67,6 @@ function useTwoPanes() {
   return twoPanes;
 }
 
-/** How far the element starts from the top of the page, so it can take exactly the rest of the viewport. */
 function usePageOffset<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [offset, setOffset] = useState<number>();
@@ -86,7 +76,6 @@ function usePageOffset<T extends HTMLElement>() {
     const measure = () => setOffset(Math.round(node.getBoundingClientRect().top + window.scrollY));
     measure();
     window.addEventListener("resize", measure);
-    // Content above the chat can appear or wrap after the first paint.
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : undefined;
     observer?.observe(document.body);
     return () => {
@@ -110,7 +99,6 @@ function isFullScreen(twoPanes: boolean | undefined, phonePane: PhonePane) {
   return twoPanes === false && phonePane === "chat";
 }
 
-/** Nothing to list and nothing to start: the whole workspace is one empty or error state. */
 function hasNothingToShow({ threads, loading, compose }: Pick<ChatWorkspaceProps, "threads" | "loading" | "compose">) {
   return !loading && threads.length === 0 && !compose;
 }
@@ -131,7 +119,6 @@ function chatPaneClass(phonePane: PhonePane) {
   return cn("min-h-0 min-w-0 flex-col bg-background md:flex", phonePane === "chat" ? "flex max-md:fixed max-md:inset-0 max-md:z-50" : "hidden");
 }
 
-/** The message shown when there is nothing to open: a load error with a retry, or the portal's empty copy. */
 function EmptyState({ error, onRetry, empty }: Pick<ChatWorkspaceProps, "error" | "onRetry" | "empty">) {
   if (error) {
     return (
@@ -146,7 +133,6 @@ function EmptyState({ error, onRetry, empty }: Pick<ChatWorkspaceProps, "error" 
   return <PaneState icon={<MessageSquareText />} title={empty?.title ?? "No conversations yet"} body={empty?.body} />;
 }
 
-/** The right-hand pane: loading, starting a conversation, the open conversation, or the empty state. */
 function ChatDetail({ props, twoPanes, active, composing, back }: { props: ChatWorkspaceProps; twoPanes?: boolean; active?: ChatThread; composing: boolean; back: () => void }) {
   const { compose, loading } = props;
   if (loading) return <PaneState icon={<Loader2 className="animate-spin" />} title="Loading conversations…" />;
@@ -171,7 +157,6 @@ function ChatDetail({ props, twoPanes, active, composing, back }: { props: ChatW
         onSend: props.onSend,
         busy: props.busy,
         error: props.error,
-        // Short enough to stay on one line in a phone composer; the header already names the conversation.
         placeholder: props.composerPlaceholder?.(active) ?? "Write a message",
         enterSends: twoPanes !== false,
         attachments: props.attachments,
@@ -185,11 +170,6 @@ function ChatDetail({ props, twoPanes, active, composing, back }: { props: ChatW
   );
 }
 
-/**
- * Messenger-style conversations: a chat list beside the open conversation. On a phone the list fills the
- * page and an opened conversation takes the whole screen, so the composer is always in view.
- * Presentation only; portals own loading, sending and who may start threads.
- */
 export function ChatWorkspace(props: ChatWorkspaceProps) {
   const { threads, compose, loading, onThreadShown } = props;
   const [phonePane, setPhonePane] = useState<PhonePane>("list");
@@ -211,7 +191,6 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
     if (linkedThreadId) setPhonePane("chat");
   }, [linkedThreadId]);
 
-  // The page behind a full-screen conversation must not scroll with it.
   useEffect(() => {
     if (!fullScreen) return;
     const previous = document.body.style.overflow;

@@ -38,7 +38,6 @@ export class OpsEventFileRequirementsController {
     const scoped = resolveFileEventScope(actor, event);
     await this.eventAccessPolicyService.requireCanReadEvent(scoped.actor, event, 'file requirements matrix', scoped.scope);
 
-    // The matrix is built for this actor's audience, so ids and counts never exceed what it may download.
     const matrix = await this.fileRequirementsMatrixService.buildForEvent(eventId, undefined, undefined, { role: scoped.actor.role, supplierId: scoped.actor.supplierId });
     const items = scopeFileRequirementItemsForActor(visibleFileRequirementItems(matrix.items, actor.role), scoped.actor);
     const privileged = actor.role === 'pmcm-admin' || actor.role === 'system';
@@ -136,7 +135,6 @@ export class FileRequirementTemplatesController {
   }
 }
 
-/** A file PMCM asked for: taken back, or chased with a reminder. Routes come from `fileRequestRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class FileRequestsController {

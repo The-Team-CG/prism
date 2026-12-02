@@ -19,7 +19,6 @@ export type FloorplanProjectionResult = {
   version: number;
 };
 
-/** Lifecycle-owned, version-checked projection writer for Floorplan state. */
 export interface FloorplanProjectionWriter {
   project(input: FloorplanProjectionInput, transaction: PrismTransactionContext): Promise<FloorplanProjectionResult>;
 }

@@ -8,7 +8,6 @@ import {
 
 export type { EventCommandData, EventCommandDataErrors, EventCommandPart };
 
-/** The event command data a screen renders: live ops on the live desk, registration on registration and games, the stage checklist elsewhere. */
 export function eventCommandPartsFor(section: string, tab: string): EventCommandPart[] {
   if (section === "events" && tab === "live-ops") return ["liveOps"];
   if (section === "events" && (tab === "registration" || tab === "games")) return ["registration"];

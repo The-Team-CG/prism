@@ -5,15 +5,13 @@ import type { PrismNotificationInbox, PrismNotificationInboxItem, PrismNotificat
 import { NotificationCenter, groupNoticesByDay, noticeDue, noticesNeedingYou } from '@prism/ui/notifications';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
-// The center reads the clock for days and deadlines, so the date is fixed; timers stay real for the async waits.
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-16T04:00:00.000Z')); });
 
-const NOW = new Date('2026-11-16T04:00:00.000Z'); // noon in Manila
+const NOW = new Date('2026-11-16T04:00:00.000Z');
 const TODAY = '2026-11-16';
 const hoursAgo = (hours: number) => new Date(NOW.getTime() - hours * 3_600_000).toISOString();
 const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
 
-/** A notice version is a 64-character hex digest; this one is made from the id so a test can name it. */
 const versionOf = (id: string) => Buffer.from(id).toString('hex').padEnd(64, '0');
 
 function notice(id: string, over: Partial<PrismNotificationInboxItem> = {}): PrismNotificationInboxItem {
@@ -39,7 +37,7 @@ describe('notice grouping', () => {
   it('splits notices into Philippine calendar days, naming today and yesterday', () => {
     const days = groupNoticesByDay([
       notice('a', { createdAt: '2026-11-16T03:00:00.000Z' }),
-      notice('b', { createdAt: '2026-11-15T20:00:00.000Z' }), // 4am Nov 16 in Manila: still today
+      notice('b', { createdAt: '2026-11-15T20:00:00.000Z' }),
       notice('c', { createdAt: '2026-11-15T03:00:00.000Z' }),
       notice('d', { createdAt: '2026-11-10T03:00:00.000Z' }),
     ], TODAY);
@@ -105,7 +103,6 @@ describe('the notification center', () => {
 
   it('marks everything read at once and filters to what is unread', async () => {
     const actions = actionsFor({ items: [notice('a'), notice('b', { readAt: hoursAgo(1) })], unread: 1, hasMore: false });
-    // After the call, the server reports everything read.
     actions.markAllNoticesRead.mockImplementation(async () => {
       actions.inbox.mockResolvedValue({ items: [notice('a', { readAt: hoursAgo(0) }), notice('b', { readAt: hoursAgo(1) })], unread: 0, hasMore: false });
       return { marked: 1 };

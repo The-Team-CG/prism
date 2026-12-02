@@ -17,22 +17,15 @@ type MessageRow = Prisma.OpsCommunicationMessageGetPayload<{ select: typeof mess
 type ThreadRow = Prisma.OpsCommunicationThreadGetPayload<{ select: { id: true; eventId: true; subject: true; status: true; createdBy: true; createdAt: true; updatedAt: true; participants: { where: { active: true }; select: typeof participantSelect }; messages: { take: 101; orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]; select: typeof messageSelect } } }>;
 type InboxRow = Omit<ThreadRow, 'messages'> & { messages: MessageRow[] };
 type Names = ReadonlyMap<string, string>;
-/** Display facts of each message's attachments, keyed by message id. */
 type Files = ReadonlyMap<string, PrismCommunicationAttachment[]>;
 type MessageCursor = { createdAt: string; id: string };
 const threadFields = { id: true, eventId: true, subject: true, status: true, createdBy: true, createdAt: true, updatedAt: true } as const;
 const readerRoles = [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client, OpsUserRole.Supplier, OpsUserRole.Coordinator];
 const ROLE_LABELS: Record<string, string> = { [OpsUserRole.PmcmAdmin]: 'PMCM', [OpsUserRole.System]: 'PMCM', [OpsUserRole.Client]: 'Client', [OpsUserRole.Supplier]: 'Supplier', [OpsUserRole.Coordinator]: 'Coordinator' };
 const PREVIEW_LENGTH = 140;
-/** The topic of the conversation each event keeps for its proposal. */
 const PROPOSAL_TOPIC = 'proposal';
-/** The only roles that may change who is in a conversation or whether it is closed. */
 const PMCM_ROLES: readonly string[] = [OpsUserRole.PmcmAdmin, OpsUserRole.System];
 
-/**
- * What a new-message notice says, on every channel: who wrote, in which conversation and event, and the start of
- * the message, so it can be read without signing in (FR-64).
- */
 export function newMessageNotice(input: { senderName: string; senderRole: string; subject: string; eventName?: string; body: string }) {
   const text = input.body.replaceAll(/\s+/g, ' ').trim();
   const preview = text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH - 1).trimEnd()}…` : text;
@@ -51,7 +44,6 @@ function decodeCursor(value?: string): MessageCursor | undefined {
     return { createdAt: new Date(parsed.createdAt).toISOString(), id: parsed.id };
   } catch { throw new BadRequestException('Invalid communication message cursor'); }
 }
-/** Keyset position in the conversation list: the last row shown, by activity then id. */
 type ThreadCursor = { updatedAt: string; id: string };
 type ThreadPageScope = { actorId: string; eventIds: string[] };
 type ThreadPageQuery = { cursor?: string; limit: number; q?: string; status: CommunicationThreadStatus };
@@ -68,23 +60,17 @@ function portalFor(role: string) {
   return role === OpsUserRole.Coordinator ? 'coordinator' : role === OpsUserRole.Client ? 'client' : role === OpsUserRole.Supplier ? 'supplier' : 'event';
 }
 function threadStatus(value: string): CommunicationThreadStatus { return value === 'closed' ? 'closed' : 'open'; }
-/** Refuses a change that would leave fewer than two members, or no PMCM member, in the conversation. */
 function assertMembershipAllowed(remaining: Array<{ actorRole: string }>) {
   if (remaining.length < 2) throw new BadRequestException('A conversation needs at least two members');
   if (!remaining.some((member) => PMCM_ROLES.includes(member.actorRole))) throw new BadRequestException('A conversation needs a PMCM member');
 }
 function normalizeLimit(value?: number) { return !Number.isFinite(value) || !value || value < 1 ? 100 : Math.min(Math.trunc(value), 100); }
 
-/**
- * The payload a retry must match. A message without files keeps the hash it has always had, so an existing
- * idempotent retry still matches; a message with files folds their ids in, so a different attachment set is a new message.
- */
 function messagePayloadHash(threadId: string, senderId: string, body: string, attachmentObjectIds: string[]) {
   const payload = attachmentObjectIds.length ? { threadId, senderId, body, attachmentObjectIds } : { threadId, senderId, body };
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
-/** What the new-message notice shows in place of an empty body: "sent 2 files". */
 function attachmentSummary(count: number) { return `sent ${count} ${count === 1 ? 'file' : 'files'}`; }
 
 @Injectable()
@@ -104,7 +90,6 @@ export class CommunicationService {
     });
   }
 
-  /** PMCM picks recipients. A booked supplier cannot: their thread always goes to the PMCM admins. */
   private async threadRecipients(input: CreateCommunicationThreadInput, actor: ResolvedEventOpsActor) {
     if (actor.role !== OpsUserRole.Supplier) {
       return Promise.all([...new Set(input.participantActorIds ?? [])].map((id) => this.participants.resolveForEvent(id, input.eventId)));
@@ -116,11 +101,6 @@ export class CommunicationService {
 
   listEligibleParticipants(eventId: string, actor: ResolvedEventOpsActor) { return this.participants.listEligibleForEvent(eventId, actor); }
 
-  /**
-   * UAT 4.7: the one conversation where the client and PMCM talk about an event's proposal. It is created the first
-   * time either side opens it, and each opening adds whoever should be in it and is not yet: the PMCM admins and the
-   * event's client contacts. Someone PMCM removed is not added back.
-   */
   async openProposalConversation(eventId: string, actor: ResolvedEventOpsActor): Promise<{ threadId: string }> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client], 'proposal conversation', eventId);
     const opener = await this.participants.resolveForEvent(actor.id ?? '', eventId);
@@ -143,14 +123,12 @@ export class CommunicationService {
       await writeAudit(this.auditWriter, eventId, opener.name, `Created communication thread: ${thread.id}`, { actorRole: opener.role, actorEmail: opener.email, actionType: 'create', category: 'communication', affectedType: 'communication_thread', affectedId: thread.id, affectedLabel: 'Proposal' }, { prisma: this.prisma, actorId: opener.id, correlationId: `communication-thread:${thread.id}` });
       return thread.id;
     } catch (error) {
-      // Both sides opened it at once; the other request created it.
       if ((error as { code?: string }).code !== 'P2002') throw error;
       const created = await this.prisma.opsCommunicationThread.findUniqueOrThrow({ where: { eventId_topic: { eventId, topic: PROPOSAL_TOPIC } }, select: { id: true } });
       return created.id;
     }
   }
 
-  /** One page of the conversations in one event, most recent activity first, optionally filtered by status and search. */
   async listThreads(query: CommunicationThreadsQuery, actor: ResolvedEventOpsActor) {
     await this.access.requireActorRole(actor, readerRoles, 'communication threads', query.eventId);
     const verified = await this.participants.resolveForEvent(actor.id ?? '', query.eventId);
@@ -159,7 +137,6 @@ export class CommunicationService {
     return { items: page.items.map((row) => this.safeThread(row, verified.id!, unreadByThread.get(row.id) ?? 0, names, files)), limit: query.limit, nextCursor: page.nextCursor, hasMore: page.hasMore };
   }
 
-  /** One conversation the account is a member of, read the same way as its messages. */
   async getThread(threadId: string, actor: ResolvedEventOpsActor) {
     const { verified } = await this.authorizeThread(threadId, actor, 'communication thread');
     await this.ensureMembership(threadId, verified.id!);
@@ -169,10 +146,6 @@ export class CommunicationService {
     return this.safeThread(row, verified.id!, unreadByThread.get(row.id) ?? 0, await this.names([row]), await this.filesFor(row.messages));
   }
 
-  /**
-   * One page of every conversation the account is in, across the events it can still read, most recent activity first.
-   * The readable events are resolved before paging, so an unreadable event never shortens a page.
-   */
   async listInbox(query: CommunicationInboxQuery, actor: ResolvedEventOpsActor): Promise<PrismCursorPage<PrismCommunicationInboxThread>> {
     await this.access.requireActorRole(actor, readerRoles, 'communication inbox');
     if (!actor.id) throw new BadRequestException('The inbox requires a verified account');
@@ -193,31 +166,22 @@ export class CommunicationService {
     return { items, limit: query.limit, nextCursor: page.nextCursor, hasMore: page.hasMore };
   }
 
-  /**
-   * Unread messages for the inbox, or for one event's conversations when `eventId` is given. Both use the inbox's
-   * membership and read rule, with no message bodies loaded. An event the account cannot read is refused (403),
-   * as `listThreads` refuses it.
-   */
   async unreadCount(query: CommunicationUnreadCountQuery, actor: ResolvedEventOpsActor): Promise<PrismCommunicationUnreadCount> {
     await this.access.requireActorRole(actor, readerRoles, 'communication unread count', query.eventId);
     if (!actor.id) throw new BadRequestException('The inbox requires a verified account');
     const actorId = actor.id;
     if (query.eventId) await this.participants.resolveForEvent(actorId, query.eventId);
-    // A closed conversation is finished: it stops counting toward the navigation badge. Every open conversation is counted, with no cap.
     const rows = await this.prisma.opsCommunicationThread.findMany({ where: { participants: { some: { actorId, active: true } }, status: 'open', eventId: query.eventId }, select: { id: true, eventId: true, participants: { where: { active: true }, select: participantSelect } } });
     const readable = await this.participants.readableEventIds(actorId, rows.map((row) => row.eventId));
     const counts = await this.unreadCounts(rows.filter((row) => readable.has(row.eventId)), actorId);
     return { unread: [...counts.values()].reduce((sum, count) => sum + count, 0) };
   }
 
-  /** Events where the account is an active member and may still read: the set the inbox and search are limited to. */
   private async readableEventIdsFor(actorId: string): Promise<string[]> {
     const memberships = await this.prisma.opsCommunicationThread.findMany({ where: { participants: { some: { actorId, active: true } } }, distinct: ['eventId'], select: { eventId: true } });
-    // Membership alone is not access: a cancelled booking or a locked portal hides that event's conversations too.
     return [...await this.participants.readableEventIds(actorId, memberships.map((row) => row.eventId))];
   }
 
-  /** Keyset page of the account's conversations in `scope.eventIds`. Membership and the event scope always apply first. */
   private async threadPage(scope: ThreadPageScope, query: ThreadPageQuery, messagesTake: number) {
     const cursor = decodeThreadCursor(query.cursor);
     const where = await this.threadPageWhere(scope, query, cursor);
@@ -244,7 +208,6 @@ export class CommunicationService {
     return where;
   }
 
-  /** A conversation matches when its subject, its event's name, or any of its messages contains the text. */
   private async searchClauses(eventIds: string[], q: string): Promise<Prisma.OpsCommunicationThreadWhereInput[]> {
     const events = await this.prisma.opsEvent.findMany({ where: { id: { in: eventIds }, eventName: { contains: q, mode: 'insensitive' } }, select: { id: true } });
     return [
@@ -327,7 +290,6 @@ export class CommunicationService {
       ]);
       const event = await tx.opsEvent.findUnique({ where: { id: thread.eventId }, select: { eventName: true } });
       const notice = newMessageNotice({ senderName: verified.name, senderRole: verified.role, subject: details?.subject ?? 'a conversation', eventName: event?.eventName, body: body || attachmentSummary(attachmentObjectIds.length) });
-      // Email always goes out; the Viber row reaches only people who linked Viber and kept it on, and is skipped for the rest.
       const deliveries = recipients.filter((recipient) => recipient.actorEmail).flatMap((recipient) => (['email', 'viber'] as const).map((channel) => ({ email: recipient.actorEmail!, role: recipient.actorRole, channel })));
       await Promise.all(deliveries.map(({ email, role, channel }) => {
         return writeNotification(this.notificationOutboxWriter, thread.eventId, email, notice, channel, { idempotencyKey: `communication-message:${message.id}:${channel}:${email}`, action: { kind: 'conversation', eventId: thread.eventId, threadId, portal: portalFor(role) } }, { prisma: tx, correlationId: `communication-message:${message.id}` });
@@ -338,7 +300,6 @@ export class CommunicationService {
     });
   }
 
-  /** PMCM adds eligible people to a conversation. A removed member is reactivated, and sees the whole history again. */
   async addParticipants(threadId: string, input: AddCommunicationParticipantsInput, actor: ResolvedEventOpsActor) {
     const { thread, verified } = await this.authorizeManager(threadId, actor, 'add communication participants');
     const eligible = new Map((await this.participants.listEligibleForEvent(thread.eventId, verified)).map((person) => [person.id, person]));
@@ -352,7 +313,6 @@ export class CommunicationService {
       await this.lockThread(tx, threadId);
       const current = await tx.opsCommunicationParticipant.findMany({ where: { threadId, active: true, actorId: { in: input.actorIds } }, select: { actorId: true } });
       if (current.length) throw new BadRequestException('Someone chosen is already in this conversation');
-      // Joining starts read: the history stays visible, but only messages sent after this moment count as unread.
       const joinedAt = new Date();
       await Promise.all(people.map((person) =>
         // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: at most 20 people per request (addCommunicationParticipantsSchema), each with its own upsert.
@@ -367,7 +327,6 @@ export class CommunicationService {
     });
   }
 
-  /** PMCM removes a member: they lose access at once. The conversation keeps at least two members and one PMCM member. */
   async removeParticipant(threadId: string, removedActorId: string, actor: ResolvedEventOpsActor) {
     const { thread, verified } = await this.authorizeManager(threadId, actor, 'remove communication participant');
     return this.prisma.$transaction(async (tx) => {
@@ -381,7 +340,6 @@ export class CommunicationService {
     });
   }
 
-  /** PMCM closes a finished conversation, or reopens it. */
   async setStatus(threadId: string, input: UpdateCommunicationThreadStatusInput, actor: ResolvedEventOpsActor) {
     const { thread, verified } = await this.authorizeManager(threadId, actor, 'communication thread status');
     return this.prisma.$transaction(async (tx) => {
@@ -393,7 +351,6 @@ export class CommunicationService {
     });
   }
 
-  /** Tells each added person, on the channels a message uses, that they were added and where the conversation is. */
   private async queueJoinNotices(tx: Prisma.TransactionClient, join: { eventId: string; threadId: string; subject: string; batchId: string; sender: string; people: Array<{ id: string; email: string; role: string }> }) {
     const event = await tx.opsEvent.findUnique({ where: { id: join.eventId }, select: { eventName: true } });
     const where = event?.eventName ? ` for ${event.eventName}` : '';
@@ -402,16 +359,11 @@ export class CommunicationService {
     await Promise.all(deliveries.map(({ person, channel }) => writeNotification(this.notificationOutboxWriter, join.eventId, person.email, notice, channel, { idempotencyKey: `communication-join:${join.batchId}:${channel}:${person.email}`, action: { kind: 'conversation', eventId: join.eventId, threadId: join.threadId, portal: portalFor(person.role) } }, { prisma: tx, correlationId: `communication-join:${join.batchId}` })));
   }
 
-  /** Membership and status changes run under the thread row lock, so they serialize with message sends. */
   private lockThread(tx: Prisma.TransactionClient, threadId: string) {
     // QUERY_AUDIT_RAW_SQL: serialize message sequencing, membership and status changes for this thread.
     return tx.$queryRaw`SELECT id FROM "commercial"."communication_threads" WHERE id = ${threadId} FOR UPDATE`;
   }
 
-  /**
-   * Each attached file must be this conversation's own stored upload from the sender, and not already on a message.
-   * Runs under the thread lock, so two sends cannot claim the same file.
-   */
   private async assertAttachable(tx: Prisma.TransactionClient, threadId: string, objectIds: string[], senderId: string) {
     if (!objectIds.length) return;
     const records = await this.attachments.findStoredCommunicationAttachments({ objectIds, context: { prisma: tx, correlationId: threadId } });
@@ -438,7 +390,6 @@ export class CommunicationService {
   private async authorizeManager(threadId: string, actor: ResolvedEventOpsActor, resource: string) {
     const scope = await this.authorizeThread(threadId, actor, resource);
     if (!PMCM_ROLES.includes(scope.verified.role)) throw new ForbiddenException('Only PMCM can change conversation members or status');
-    // A PMCM admin can read a conversation only as a member, so managing one requires the same membership as reading it.
     await this.ensureMembership(threadId, scope.verified.id!);
     return scope;
   }
@@ -456,12 +407,10 @@ export class CommunicationService {
     if (!membership) throw new ForbiddenException('Actor is not an active thread participant');
   }
 
-  /** Display names for everyone taking part in, or quoted by, these conversations. */
   private names(rows: Array<{ participants: Array<{ actorId: string }>; messages: Array<{ senderId: string }> }>, db?: Prisma.TransactionClient): Promise<Names> {
     return this.participants.displayNames(rows.flatMap((row) => [...row.participants.map(({ actorId }) => actorId), ...row.messages.map(({ senderId }) => senderId)]), db);
   }
 
-  /** Unread counts for the given conversations in one grouped query: someone else's message newer than this account's read time. */
   private async unreadCounts(rows: Array<Pick<ThreadRow, 'id' | 'participants'>>, actorId: string): Promise<Map<string, number>> {
     const readAt = new Map(rows.map((row) => [row.id, row.participants.find((participant) => participant.actorId === actorId)?.lastReadAt ?? null]));
     if (!readAt.size) return new Map();
@@ -481,7 +430,6 @@ export class CommunicationService {
     return { id: message.id, threadId: message.threadId, senderId: message.senderId, senderRole: message.senderRole, ...(senderName ? { senderName } : {}), body: message.body, attachments: files.get(message.id) ?? [], createdAt: message.createdAt.toISOString() };
   }
 
-  /** Display facts for the files on these messages, in one batch; a file that is no longer stored is left out. */
   private async filesFor(messages: Array<{ id: string; attachments: Array<{ storedObjectId: string }> }>): Promise<Files> {
     const objectIds = [...new Set(messages.flatMap((message) => message.attachments.map((attachment) => attachment.storedObjectId)))];
     if (!objectIds.length) return new Map();
@@ -492,7 +440,6 @@ export class CommunicationService {
     })]));
   }
 
-  /** Other members' read times are available only through the PMCM-authorized receipts endpoint. */
   private safeThread(row: ThreadRow | InboxRow, actorId: string, unreadCount: number, names: Names, files: Files) {
     const messages = row.messages.slice(0, 100);
     const oldest = messages[messages.length - 1];

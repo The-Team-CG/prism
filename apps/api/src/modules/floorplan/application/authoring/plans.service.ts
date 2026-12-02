@@ -26,16 +26,11 @@ type UpdatePlanChanges = Omit<UpdatePlanInput, 'expectedUpdatedAt'>;
 
 const ZONE_SUPPLIER_MESSAGE = 'Zones can only name suppliers booked on this event.';
 
-/** A scene save is validated; any other save passes through unchanged. */
 function acceptedPlanChanges(changes: UpdatePlanChanges): UpdatePlanChanges {
   if (changes.scene === undefined) return changes;
   return { ...changes, scene: acceptedScene(changes.scene) };
 }
 
-/**
- * The layout a save leaves in place for the seating rule, and, when the save changes the layout, the before and after
- * to compare for new seats. A scene save compares the stored scene's tables with the saved ones by the same ids.
- */
 type SeatingLayouts = {
   next: readonly TableEligibilityObject[];
   newSeats?: { previous: readonly TableEligibilityObject[]; next: readonly TableEligibilityObject[] };
@@ -46,7 +41,6 @@ function seatingLayouts(plan: PlanRow, scene: FloorplanSceneDocument): SeatingLa
   return { next, newSeats: { previous: sceneTableEligibilityObjects(storedScene(plan)), next } };
 }
 
-/** A plan row with the draft it belongs to, if any. */
 type PlanRow = Prisma.FloorPlanGetPayload<{
   include: { opsDraft: { select: { eventId: true; sourceType: true; status: true } } };
 }>;
@@ -66,10 +60,6 @@ function isPrismaSerializationFailure(error: unknown): boolean {
 }
 
 type EventPrivacy = 'private' | 'public';
-/**
- * A plan as PMCM and client readers see it: the owning event's privacy decides whether seating is open, and its draft's
- * status (null for a template plan) says whether it can still be edited.
- */
 type PlanView = FloorPlan & { eventPrivacy: EventPrivacy; draftStatus: string | null };
 
 @Injectable()
@@ -111,7 +101,6 @@ export class PlansService {
     return this.mapPlan(row, await this.eventPrivacyOf(row.eventId));
   }
 
-  /** A plan with no event is never private, so seating on it stays closed. */
   private async eventPrivacyOf(eventId: string | null): Promise<EventPrivacy> {
     if (!eventId) return 'public';
     const reference = await this.lifecycleEventReferences.findFloorplanEvent(eventId);
@@ -137,8 +126,6 @@ export class PlansService {
       const eventIdBeforeLocks = stateBeforeLocks.opsDraft?.eventId ?? stateBeforeLocks.eventId;
       const lifecycleEvent = await this.lifecycleEventForUpdate(tx, planId, eventIdBeforeLocks);
 
-      // Lifecycle event and ocular rows are locked by the owner capability first. Lock the
-      // Floorplan-owned draft second so approval and plan edits follow one stable lock order.
       if (stateBeforeLocks.opsDraft) {
         // QUERY_AUDIT_RAW_SQL: serialize plan mutation with same-domain draft approval.
         await tx.$queryRawUnsafe(
@@ -194,10 +181,6 @@ export class PlansService {
     return this.mapPlan(updated, await this.eventPrivacyOf(plan.opsDraft?.eventId ?? plan.eventId));
   }
 
-  /**
-   * Official PMCM saves that change the layout must keep every seat assignment eligible, and may only add seats where the
-   * event allows seating. Client preference saves carry no guest roster, so they are not checked here.
-   */
   private assertTableAssignmentsEligible(plan: PlanRow, changes: UpdatePlanChanges, actor: ResolvedEventOpsActor, eventPrivacy: EventPrivacy, rosterGuests: FloorplanSeatingGuest[] | null) {
     if (actor.role === OpsUserRole.Client || !changes.scene || !rosterGuests) return;
     const layouts = seatingLayouts(plan, changes.scene);
@@ -222,7 +205,6 @@ export class PlansService {
     return guests;
   }
 
-  /** The Lifecycle event a plan update locks against; a plan with no event has none. */
   private async lifecycleEventForUpdate(tx: Prisma.TransactionClient, planId: string, eventId: string | null) {
     if (!eventId) return null;
     const event = await this.lifecycleEventReferences.findFloorplanEvent(eventId, { prisma: tx, correlationId: `floorplan-plan-update:${planId}` });
@@ -334,7 +316,6 @@ export class PlansService {
       this.toReadableEvent(lifecycleEvent),
       'client floorplan preference',
     );
-    // A client's only write is their layout: the scene, on a preference PMCM has reopened for revision.
     const forbiddenFields = Object.keys(changes).filter((field) => field !== 'scene');
     if (forbiddenFields.length > 0) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'client floorplan preference mutation', eventId);

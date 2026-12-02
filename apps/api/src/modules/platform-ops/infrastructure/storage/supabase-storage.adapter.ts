@@ -16,7 +16,6 @@ type SupabaseStorageResponse = {
   token?: string;
 };
 
-/** Private-bucket Supabase Storage adapter. Credentials are server-only and are never returned to clients. */
 @Injectable()
 export class SupabaseStorageAdapter implements StorageAdapter {
   readonly providerName = 'supabase-storage';
@@ -52,8 +51,6 @@ export class SupabaseStorageAdapter implements StorageAdapter {
 
   async confirmUpload(input: StorageAdapterConfirmRequest): Promise<StorageConfirmation> {
     const path = this.objectPath(input.providerObjectKey);
-    // Server-generated files (proposal PDFs, receipts) arrive as bytes with no browser upload, so write them
-    // first. No upsert: each object key is new, and an existing object must never be silently replaced.
     if (input.bytes) {
       await this.request(`/object/${this.encodedBucket()}/${path}`, {
         method: 'POST',

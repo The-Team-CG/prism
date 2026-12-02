@@ -23,15 +23,10 @@ export interface PlanningActor {
 const MAX_TEMPLATES = 200;
 const MAX_VERSIONS = 100;
 
-/** The tasks as the list stores them, so two versions with the same tasks compare equal however they were typed. */
 function fingerprint(items: readonly PlanningTemplateItemInput[]): string {
   return JSON.stringify(items.map((item) => [item.key, item.title, item.ownerRole, item.offsetDays, item.dependsOn, item.notes]));
 }
 
-/**
- * Planning templates and their versions. A published version never changes: an edit publishes the next one, so an event
- * can always say which version of which template its tasks came from. Tasks, dates and owners only.
- */
 @Injectable()
 export class PlanningTemplatesService {
   constructor(
@@ -77,7 +72,6 @@ export class PlanningTemplatesService {
     return this.get(templateId);
   }
 
-  /** Publishes the next version. Earlier versions, and events already following them, are untouched. */
   async publishVersion(templateId: string, input: PublishPlanningTemplateVersionInput, actor: PlanningActor): Promise<PrismPlanningTemplate> {
     await this.prisma.$transaction(async (tx) => {
       await this.lockTemplate(tx, templateId);
@@ -101,7 +95,6 @@ export class PlanningTemplatesService {
     return this.get(templateId);
   }
 
-  /** An archived template cannot be applied to more events. Plans already built from it keep working. */
   async setArchived(templateId: string, archived: boolean, actor: PlanningActor): Promise<PrismPlanningTemplate> {
     await this.prisma.$transaction(async (tx) => {
       await this.lockTemplate(tx, templateId);
@@ -116,7 +109,6 @@ export class PlanningTemplatesService {
     return this.get(templateId);
   }
 
-  /** Serializes publishing and archiving of one template, so two editors cannot both publish the same next version. */
   private async lockTemplate(tx: Prisma.TransactionClient, templateId: string) {
     // QUERY_AUDIT_RAW_SQL: row lock on one planning template; Prisma has no delegate for SELECT ... FOR UPDATE.
     await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.planning_templates WHERE id = ${templateId} FOR UPDATE`;

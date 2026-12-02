@@ -27,13 +27,6 @@ import {
 } from '../mappers/run-sheet.mappers';
 import { LiveOpsReadModelsService } from './live-ops-read-models.service';
 
-/**
- * Read-only Event Day Run Sheet (FL-026). Composes the live-ops read model (which enforces
- * PMCM/coordinator event scope, unassigned-coordinator denial, and per-role task/issue/supplier
- * projection) with supplier ingress/egress windows into one time-ordered list, plus an untimed guest
- * operations block for PMCM, the designated operator, and registration/usher roles. Coordinator scope
- * never receives supplier event-day notes, PMCM escalation notes, or coordinator attendance/replacement notes.
- */
 @Injectable()
 export class RunSheetReadModelsService {
   constructor(
@@ -57,7 +50,6 @@ export class RunSheetReadModelsService {
     const visibleSuppliers = supplierWindowsVisible ? liveOps.supplierStatuses : [];
     const supplierWindows = visibleSuppliers.length ? await this.queries.supplierSchedulesForEvent(eventId) : [];
     const openTasks = liveOps.tasks.filter(isOpenRunSheetTask);
-    // Coordinators see every issue on the Issues page; their run sheet keeps to their own role's work (UAT 10.2).
     const openIssues = liveOps.urgentIssues.filter(isOpenRunSheetIssue).filter((issue) => isOwnRunSheetIssue(issue, liveOps, scope, actor.name));
     const guestOperations = canSeeGuestOperations(liveOps, scope)
       ? await this.loadGuestOperations(eventId, liveOps)
@@ -123,7 +115,6 @@ function sameLabel(left?: string | null, right?: string | null) {
   return Boolean(left?.trim()) && left!.trim().toLowerCase() === right?.trim().toLowerCase();
 }
 
-/** A coordinator's run sheet shows the open issues of their own role or queue; PMCM and the operator see them all. */
 function isOwnRunSheetIssue(issue: { ownerRole?: string | null; ownerName?: string | null }, liveOps: { role?: string; isDesignatedOperator?: boolean }, scope: PrismRunSheetScope, actorName: string) {
   if (scope !== 'coordinator' || liveOps.isDesignatedOperator) return true;
   return sameLabel(issue.ownerRole, liveOps.role) || sameLabel(issue.ownerName, actorName);

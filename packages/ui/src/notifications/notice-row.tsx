@@ -9,13 +9,10 @@ import { cn } from "../utils";
 import { noticeIcon } from "./notice-look";
 import { isUnread, needsAcknowledgment, noticeDue, type Notice } from "./notice-model";
 
-/** Where a notice sends the reader, and what the link says. Each portal decides: the same notice opens a different page for each role. */
 export type NoticeLink = { href: string; label: string };
 
-/** How long a click waits for "read" to be saved before leaving the page, so the page change does not cancel it. */
 const READ_BEFORE_LEAVING_MS = 1500;
 
-/** A plain left click on an unread notice saves it as read, then follows the link; any other click leaves the browser to it. */
 function openNotice(event: MouseEvent<HTMLAnchorElement>, notice: Notice, onRead: (notice: Notice) => Promise<void>) {
   const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
   if (!isUnread(notice)) return;
@@ -30,7 +27,6 @@ function openNotice(event: MouseEvent<HTMLAnchorElement>, notice: Notice, onRead
 }
 
 function NoticeTitle({ notice, link, onRead }: { notice: Notice; link: NoticeLink | null; onRead: (notice: Notice) => Promise<void> }) {
-  // overflow-wrap: anywhere also narrows the min-content width, so a long token wraps even in a button sized to fit.
   const style = cn("block w-full whitespace-pre-wrap text-left text-sm [overflow-wrap:anywhere]", isUnread(notice) ? "font-semibold text-foreground" : "text-foreground/80");
   if (link) {
     return <a href={portalHref(link.href)} className={cn(style, "outline-none after:absolute after:inset-0")} onClick={(event) => openNotice(event, notice, onRead)}>{notice.message}</a>;
@@ -54,7 +50,6 @@ function DueLine({ notice, todayKey, busy, onAcknowledge }: { notice: Notice; to
   return notice.acknowledgedAt ? <p className="mt-1 text-xs text-muted-foreground">Receipt acknowledged</p> : null;
 }
 
-/** One notice: what it is about, which event, when, and what it asks of the reader. The whole row opens its item. */
 export function NoticeRow({ notice, link, todayKey, busy, onRead, onAcknowledge }: {
   notice: Notice;
   link: NoticeLink | null;

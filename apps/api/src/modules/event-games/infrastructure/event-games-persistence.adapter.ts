@@ -346,7 +346,6 @@ export class EventGamesPersistenceAdapter implements GamePersistencePort {
     `;
     const result = rows[0];
     if (!result) {
-      // Same response for a missing or out-of-event session; no cross-event existence leak.
       throw new ConflictException('Game session is not in a state that accepts this command');
     }
 

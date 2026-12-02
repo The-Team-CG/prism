@@ -21,7 +21,6 @@ export async function signOutClientSession(): Promise<void> {
   try {
     await clientDashboardRepository.logout();
   } catch {
-    // Signing out locally is the user's intent; the server token dies at expiry.
   } finally {
     clientDashboardRepository.clearSession();
   }
@@ -64,7 +63,6 @@ export function loadOfficialFloorPlan(
   return clientDashboardRepository.loadFloorPlanSnapshot(eventId, draftId, type);
 }
 
-/** Sends the client's scene to PMCM as their revised preference; only a preference PMCM has reopened can take one. */
 export function submitFloorPlanEditorScene(eventId: string, draft: PrismFloorPlanDraft, scene: FloorplanSceneDocument) {
   return clientDashboardRepository.createFloorPlanPreference(eventId, buildReopenedFloorPlanPreferencePayload(draft, scene));
 }

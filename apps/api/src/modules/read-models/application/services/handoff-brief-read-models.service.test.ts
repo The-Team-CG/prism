@@ -235,8 +235,6 @@ function createService(input: {
   return new HandoffBriefReadModelsService(queries, liveOps, fileRequirements);
 }
 
-// Pinned between CREATED_AT (2026-08-01) and the event date (2026-08-20) so the
-// dated fixtures are evaluated against a fixed clock.
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-08-02T09:00:00.000Z'));

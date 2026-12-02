@@ -96,7 +96,6 @@ function CodeField({ vm }: { vm: SignInVm }) {
   );
 }
 
-/** First sign-in of a PMCM account: add P.R.I.S.M. to an authenticator app, then enter the code it shows. */
 function ConnectAuthenticator({ vm }: { vm: SignInVm }) {
   return (
     <div className="flex flex-col gap-6">
@@ -109,7 +108,6 @@ function ConnectAuthenticator({ vm }: { vm: SignInVm }) {
   );
 }
 
-/** A returning sign-in: the code from the app, or a backup code. */
 function VerifyCode({ vm }: { vm: SignInVm }) {
   return (
     <div className="flex flex-col gap-5">
@@ -129,7 +127,6 @@ function VerifyCode({ vm }: { vm: SignInVm }) {
   );
 }
 
-/** The other ways in, and how to reach PMCM, behind "Trouble signing in?". */
 function SignInHelp() {
   return (
     <PrismAuthHelp
@@ -140,7 +137,6 @@ function SignInHelp() {
   );
 }
 
-/** Submit waits for a full code, or after setup for the backup codes to be kept. */
 function isSubmitBlocked(vm: SignInVm, codesKept: boolean): boolean {
   if (vm.phase === "backup-codes") return !codesKept;
   if (vm.phase === "password") return false;
@@ -155,7 +151,6 @@ function signInHeading(phase: SignInVm["phase"]) {
 
 export function EventSignInView() {
   const vm = useEventSignInViewModel();
-  // Going on after setup waits until the backup codes were downloaded, copied or printed.
   const [codesKept, setCodesKept] = useState(false);
   const passwordPhase = vm.phase === "password";
   const heading = signInHeading(vm.phase);

@@ -27,10 +27,6 @@ const STATUS_TONE: Record<PrismClientChangeRequest["status"], ClientRowTone> = {
 const categoryLabel = (category: PrismClientChangeRequest["category"]) =>
   scopeChangeCategoryOptions.find((option) => option.value === category)?.label;
 
-/**
- * The client's change requests: one heading with the screen's one button, the line on when changes close, and one
- * row per request. A row opens the request, where PMCM's answer is read and a request under review can be withdrawn.
- */
 export function ClientChangeRequestsPanel({ eventId, notice, canRequest = true }: { eventId: string; notice?: ReactNode; canRequest?: boolean }) {
   const { refresh } = useClientWorkspace();
   const vm = useClientChangeRequestsViewModel(eventId, refresh);

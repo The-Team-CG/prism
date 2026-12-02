@@ -14,7 +14,6 @@ import {
 } from '@prism/types';
 import { EventPlanService } from '../../application/planning/event-plan.service';
 
-/** An event's plan is PMCM's working list. Clients, suppliers, guests and coordinators never reach it. */
 @Controller('events')
 @UseGuards(EventSessionGuard)
 export class EventPlanController {
@@ -29,7 +28,6 @@ export class EventPlanController {
     return this.plans.listItems(eventId);
   }
 
-  /** Changes nothing: shows what applying the template would add, update, keep and leave. */
   @Post(':eventId/plan/preview')
   @HttpCode(HttpStatus.OK)
   async preview(

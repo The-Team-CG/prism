@@ -13,7 +13,6 @@ import type {
 
 type LocalAuthorization = { kind: 'upload' | 'download'; objectKey: string; expiresAt: number };
 
-/** Development-only adapter. It must never be used as production object storage. */
 @Injectable()
 export class LocalFileSystemStorageAdapter implements StorageAdapter {
   readonly providerName = 'local-filesystem-development';
@@ -90,13 +89,11 @@ export class LocalFileSystemStorageAdapter implements StorageAdapter {
     }
   }
 
-  /** Resolve an upload URL issued by this adapter and persist real bytes atomically. */
   async writeBytes(uploadUrl: string, bytes: Uint8Array) {
     const authorization = this.resolveAuthorization(uploadUrl, 'upload');
     await this.writeObject(authorization.objectKey, bytes);
   }
 
-  /** Resolve a download URL issued by this adapter and return the stored bytes. */
   async readBytes(downloadUrl: string) {
     const authorization = this.resolveAuthorization(downloadUrl, 'download');
     try {
@@ -132,8 +129,6 @@ export class LocalFileSystemStorageAdapter implements StorageAdapter {
     const temporary = `${path}.${randomUUID()}.part`;
     await writeFile(temporary, bytes, { flag: 'wx' });
     try {
-      // A hard link publishes the complete temp file atomically and fails if a
-      // previous request already claimed this immutable object path.
       await link(temporary, path);
     } catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;

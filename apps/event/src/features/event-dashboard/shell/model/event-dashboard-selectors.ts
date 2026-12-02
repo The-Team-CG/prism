@@ -22,12 +22,6 @@ function contactKey(inquiry: PrismInquiry) {
   return email ? `email:${email}` : `name:${clientKey(inquiry.companyName || inquiry.clientName)}`;
 }
 
-/**
- * One record per client contact. Inquiries group by the contact's email, the identity their client
- * account is created from. Events join the record of the inquiry they came from (`inquiryId`), so an
- * event never splits from its client because the event's display name differs from the inquiry's.
- * Events without a known inquiry fall back to their client name.
- */
 export function selectClientRecords(events: PrismEvent[], inquiries: PrismInquiry[]): EventClientRecord[] {
   const byContact = new Map<string, EventClientRecord>();
   const contactByInquiry = new Map<string, string>();
@@ -47,7 +41,6 @@ export function selectClientRecords(events: PrismEvent[], inquiries: PrismInquir
     contactByInquiry.set(inquiry.id, key);
     grouped.set(key, [...(grouped.get(key) ?? []), inquiry]);
   });
-  // A contact who books for one company is listed under it; one who books for several is listed under their own name.
   grouped.forEach((contactInquiries, key) => {
     const [first] = contactInquiries;
     const companies = new Set(contactInquiries.map((inquiry) => inquiry.companyName?.trim()).filter(Boolean));
@@ -109,10 +102,6 @@ export function selectEventsForView(events: PrismEvent[], view: string): PrismEv
 
 const NOT_STARTABLE_STATUSES = new Set(["event_day", "cancelled", "postponed", "date_to_be_confirmed", "archived"]);
 
-/**
- * Mirrors the API start-event-day guard: unlocked (signed conforme), client-approved proposal, approved
- * official floorplan, not ended or archived.
- */
 export function canStartEventDay(event: PrismEvent): boolean {
   return (
     !event.archived &&

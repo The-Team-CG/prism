@@ -35,7 +35,6 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov', 'html'],
       reportsDirectory: './coverage',
-      // Practice bar (looser than industry 80%): raise toward 80/80/80/75 over time.
       thresholds: {
         lines: 50,
         statements: 50,

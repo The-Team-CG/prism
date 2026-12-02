@@ -188,7 +188,6 @@ describe('OpsEventFileRequirementsController', () => {
 
   it("scopes a supplier's read to its own fulfilment and never returns another supplier's uploaded object", async () => {
     const { controller, fileRequirementsMatrixService } = createController();
-    // supplier_1 (Sonic Line Events, the verified actor's event quote) is missing; supplier_2 (Atlas Sound) has uploaded.
     const insurance = {
       key: 'insurance_certificate', label: 'Insurance certificate', ownerRole: 'supplier', visibleToRoles: [OpsUserRole.PmcmAdmin, OpsUserRole.Supplier],
       status: 'missing', required: true, overdue: true, origin: 'custom', auditCategory: 'documents', sourceWorkflow: 'custom',

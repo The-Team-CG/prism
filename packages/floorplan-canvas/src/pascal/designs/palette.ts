@@ -1,7 +1,3 @@
-/**
- * Every material slot the event designs use. A slot names what a surface is made of; the materials that colour it
- * live in `materials.ts`, and a piece's card (linen, overlay, sash, chair style) picks the instance per slot.
- */
 export const SLOT_PALETTE = {
   table_top: { label: "Table top", color: "#d9cfc4", finish: "wood" },
   pedestal: { label: "Pedestal", color: "#9aa0a6", finish: "metal" },
@@ -84,5 +80,4 @@ export type SlotId = keyof typeof SLOT_PALETTE;
 
 export type SlotFinish = "glass" | "metal" | "wood";
 
-/** The palette read as plain entries, so an entry without a finish types as one with `finish` unset. */
 export const SLOT_LOOKS: Record<SlotId, { label: string; color: string; finish?: SlotFinish }> = SLOT_PALETTE;

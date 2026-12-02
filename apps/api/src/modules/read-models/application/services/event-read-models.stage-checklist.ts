@@ -1,10 +1,8 @@
 import type { PrismLifecycleStage, PrismStageChecklistItem } from '@prism/types';
 import { countNoun } from '@prism/kernel/shared';
 
-/** What the overview needs to say which steps finish the event's current stage. Counts and a few states, never rows. */
 export type StageChecklistInputs = {
   stage: PrismLifecycleStage;
-  /** Philippine calendar day, `YYYY-MM-DD`, for what is due or late. */
   todayKey: string;
   briefingsCount: number;
   ocularVisit: { status: string; scheduledAt: string | null } | null;
@@ -16,7 +14,6 @@ export type StageChecklistInputs = {
   proposalClientStatus: string | null;
   proposalApprovedAt: string | null;
   conforme: { status: string; createdAt: string; completedAt: string | null } | null;
-  /** The client's portal invitation, so a waiting briefing says whether the client has even opened it. */
   invitation: { status: string; sentAt: string | null; openedAt: string | null } | null;
   lastConformeReminderAt: string | null;
   billingStatementsCount: number;
@@ -40,7 +37,6 @@ const daysBetween = (fromKey: string, toKey: string) => Math.round((Date.parse(`
 
 type Item = PrismStageChecklistItem;
 
-/** Whether the client has the portal invitation the briefing waits on: sent, opened, expired or never sent. */
 function invitationLine(invitation: StageChecklistInputs['invitation']): string {
   if (!invitation || invitation.status === 'not_sent') return 'invitation not sent';
   if (invitation.status === 'expired') return 'invitation expired';
@@ -53,7 +49,6 @@ function briefingItem(input: StageChecklistInputs): Item {
   return { key: 'briefing', label: 'Client briefing', detail: `Waiting for the client · ${invitationLine(input.invitation)}`, status: 'waiting', targetTab: 'briefing' };
 }
 
-/** The venue visit: done or waived, scheduled, asked for by the client, or still needed before the official plan. */
 function ocularVisitItem(visit: StageChecklistInputs['ocularVisit']): Item {
   const item = { key: 'ocular-visit', label: 'Ocular visit', targetTab: 'overview' } as const;
   if (visit?.status === 'waived') return { ...item, detail: 'Waived', status: 'done' };
@@ -92,7 +87,6 @@ function briefingProposal(input: StageChecklistInputs): Item[] {
   return [briefingItem(input), ocularVisitItem(input.ocularVisit), supplierQuotesItem(input), ...proposalItems(input)];
 }
 
-/** The client's signature: after the conforme goes out, signed, or waiting (late after five days) with the last reminder. */
 function clientSignatureItem(input: StageChecklistInputs): Item {
   const item = { key: 'client-signature', label: 'Client signature', targetTab: 'overview' } as const;
   const execution = input.conforme;
@@ -141,7 +135,6 @@ function money(input: StageChecklistInputs): Item {
   };
 }
 
-/** Suppliers booked: none yet, all requests settled, or some still open. */
 function suppliersItem(input: StageChecklistInputs): Item {
   const item = { key: 'suppliers', label: 'Suppliers booked', targetTab: 'suppliers' } as const;
   const booked = input.selectedSupplierCount;
@@ -164,7 +157,6 @@ function floorplanItem(input: StageChecklistInputs): Item {
   return { ...item, detail: input.floorPlanDraftsCount > 0 ? `${countNoun(input.floorPlanDraftsCount, 'draft')}, none approved` : 'Not started', status: 'todo' };
 }
 
-/** A planning step that is done once it has anything in it. */
 function countedItem(key: string, label: string, targetTab: string, count: number, done: string, empty: string): Item {
   return { key, label, detail: count > 0 ? done : empty, status: count > 0 ? 'done' : 'todo', targetTab };
 }
@@ -207,7 +199,6 @@ function onsite(input: StageChecklistInputs): Item[] {
   ];
 }
 
-/** The close gates PMCM must pass to archive, each named as PMCM reads it. */
 function postEvent(input: StageChecklistInputs): Item[] {
   const tab: Record<string, string> = { billing: 'billing', requested_files: 'files', issues: 'live-ops' };
   return input.closeGates.map((gate) => ({
@@ -219,10 +210,6 @@ function postEvent(input: StageChecklistInputs): Item[] {
   }));
 }
 
-/**
- * The steps that finish the event's current lifecycle stage, in the order the work happens. Accepting the inquiry is
- * decided in Inquiries before the event exists, so an event starts at briefing and proposal.
- */
 export function buildStageChecklist(input: StageChecklistInputs): Item[] {
   switch (input.stage) {
     case 'inquiry':

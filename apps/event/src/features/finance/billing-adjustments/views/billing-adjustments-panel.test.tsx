@@ -103,7 +103,6 @@ describe("BillingAdjustmentsPanel creation flows", () => {
     );
 
     expect(screen.queryByLabelText("Urgent issue behind it")).toBeNull();
-    // Nothing is open yet, so there is no addendum to send.
     expect(screen.queryByRole("button", { name: /Sign and send addendum/ })).toBeNull();
     fireEvent.click(buttonFor("Add a charge"));
 

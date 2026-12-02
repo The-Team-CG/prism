@@ -23,7 +23,6 @@ const SEVERITY_TONE: Record<PrismCommandInboxItem["severity"], OverlayTone> = { 
 type Filter = "all" | "blockers" | "money" | "event";
 type WhenTone = "late" | "soon" | "quiet";
 
-/** Due phrase when the item has a deadline, otherwise when it was added. */
 export function inboxRowWhen(item: Pick<PrismCommandInboxItem, "dueAt" | "createdAt" | "severity">, todayKey: string): { label: string; tone: WhenTone; title?: string } | null {
   const days = item.dueAt ? daysUntil(manilaCalendarKey(item.dueAt), todayKey) : null;
   if (days !== null && item.dueAt) {
@@ -36,7 +35,6 @@ export function inboxRowWhen(item: Pick<PrismCommandInboxItem, "dueAt" | "create
 
 const WHEN_TONE: Record<WhenTone, string> = { late: "font-semibold text-danger", soon: "font-semibold text-attention", quiet: "text-muted-foreground" };
 
-/** Three or more items of the same kind and title collapse into one expandable row. */
 const CLUSTER_MIN = 3;
 
 export function clusterInboxItems(items: PrismCommandInboxItem[]) {
@@ -57,10 +55,6 @@ export function clusterInboxItems(items: PrismCommandInboxItem[]) {
 
 type Bucket = { id: string; title: string; items: PrismCommandInboxItem[] };
 
-/**
- * Work by when it is due, so lateness reads before anything else: overdue, today (with blockers that carry no date),
- * this week, later, then work with no due date.
- */
 export function inboxBuckets(items: PrismCommandInboxItem[], todayKey: string): Bucket[] {
   const buckets: Bucket[] = [
     { id: "overdue", title: "Overdue", items: [] },
@@ -165,7 +159,6 @@ function groupByEvent(items: PrismCommandInboxItem[]) {
 
 const PANEL_ACTION = "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors";
 
-/** Open the event, and the one action that does the item. */
 function InboxItemFooter({ item }: { item: PrismCommandInboxItem }) {
   return (
     <>
@@ -175,7 +168,6 @@ function InboxItemFooter({ item }: { item: PrismCommandInboxItem }) {
   );
 }
 
-/** Whether it blocks the event, its area, when it is due or was added, and what it is about. */
 function InboxItemBody({ item, todayKey }: { item: PrismCommandInboxItem; todayKey: string }) {
   const when = inboxRowWhen(item, todayKey);
   return (
@@ -200,7 +192,6 @@ function inboxItemHead(item: PrismCommandInboxItem) {
   };
 }
 
-/** The item beside the list: what it is, whose, when, and the one action that does it. */
 function InboxItemPanel({ item, todayKey, onClose }: { item: PrismCommandInboxItem | null; todayKey: string; onClose: () => void }) {
   const head = item ? inboxItemHead(item) : null;
   return (
@@ -274,7 +265,6 @@ function InboxPager({ inbox, onPageChange }: { inbox: PrismPmcmCommandInbox | nu
 
 type InboxListGroup = { id: string; title: string; items: PrismCommandInboxItem[] };
 
-/** By event, or by when it is due, narrowed to blockers or money. */
 function inboxGroups(filter: Filter, lists: { urgent: PrismCommandInboxItem[]; money: PrismCommandInboxItem[]; actionable: PrismCommandInboxItem[] }, todayKey: string): InboxListGroup[] {
   if (filter === "event") return groupByEvent(lists.actionable).map((group) => ({ id: `command-inbox-event-${group.key}`, title: group.title, items: group.items }));
   const shown = filter === "blockers" ? lists.urgent : filter === "money" ? lists.money : lists.actionable;
@@ -283,14 +273,12 @@ function inboxGroups(filter: Filter, lists: { urgent: PrismCommandInboxItem[]; m
 
 type InboxList = {
   groups: InboxListGroup[];
-  /** Updates and reference, folded at the end of the full list. */
   reference: PrismCommandInboxItem[];
   todayKey: string;
   selectedId: string | null;
   onSelect: (item: PrismCommandInboxItem) => void;
 };
 
-/** Loading, a failed first load, nothing pending, or the grouped list. */
 function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; onRefresh: () => void }) {
   if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card p-6 text-center"><LoadingState label="Loading command inbox..." /></section>;
   if (!inbox) {
@@ -323,14 +311,8 @@ function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: Prism
   );
 }
 
-/**
- * PMCM's work across events as a triage list: grouped by when it is due (overdue first), one line per item with
- * its red, amber or blue tile saying how urgent it is, and the item opening beside the list so the next one is one
- * click away. Filters narrow to blockers or money, or regroup by event; updates stay folded at the end.
- */
 export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, lead }: {
   inbox: PrismPmcmCommandInbox | null;
-  /** Shown above the list, such as what is on today; it makes room for an open item like the list does. */
   lead?: ReactNode;
   onRefresh: () => void;
   onPageChange: (page: number) => void;

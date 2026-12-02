@@ -56,11 +56,6 @@ export class TotpService {
     return base32Encode(randomBytes(20));
   }
 
-  /**
-   * The time step a code belongs to, or null when it is wrong. A code accepted once must not work again, so a step
-   * at or before `lastAcceptedStep` (the account's last accepted one) is refused; the caller stores the step it
-   * accepts in the same write that completes the sign-in.
-   */
   acceptedStep(secret: string, candidate: string, lastAcceptedStep: number | null = null, nowMs = Date.now()): number | null {
     if (!/^\d{6}$/.test(candidate)) return null;
     const currentCounter = Math.floor(nowMs / 1000 / TOTP_PERIOD_SECONDS);

@@ -23,7 +23,6 @@ import type {
 } from "@prism/types";
 
 export const eventAuthRepository = {
-  /** Ends a session the API opened for an account this portal turns away, so it does not stay live on the server. */
   endRejectedSession(accessToken: string): Promise<void> {
     return createEventOpsClient({ getAuthToken: () => accessToken }).auth.logout().catch(() => undefined);
   },
@@ -31,7 +30,6 @@ export const eventAuthRepository = {
     return eventApi.auth.login(input);
   },
 
-  /** The token that lets this browser skip the authenticator step for this email, if it was trusted. */
   trustedDeviceToken(email: string): string | undefined {
     return readTrustedDevices()[email.trim().toLowerCase()];
   },
@@ -65,10 +63,6 @@ export const eventAuthRepository = {
     return eventApi.auth.activateAccount(input);
   },
 
-  /**
-   * The session the API's HttpOnly cookie holds for this portal (set by the shared "Sign in to P.R.I.S.M." page),
-   * shaped like a sign-in, or null when there is none. The token itself stays in the cookie.
-   */
   async cookieSession(): Promise<PrismSignInSession | null> {
     try {
       const me = await eventApi.auth.me();

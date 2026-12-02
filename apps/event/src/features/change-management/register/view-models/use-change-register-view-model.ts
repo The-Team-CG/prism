@@ -42,7 +42,6 @@ export function useChangeRegisterViewModel(eventId: string, options: { frozen: b
     return () => { requestVersion.current += 1; };
   }, [reload]);
 
-  // Mutations surface their own validation or API error and then refresh the register so the view matches the server.
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);

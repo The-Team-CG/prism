@@ -79,7 +79,6 @@ describe.skipIf(!live)('event planning against PostgreSQL', () => {
 
     expect(second).toMatchObject({ currentVersion: 2 });
     expect(second.versions.map((version) => version.version)).toEqual([2, 1]);
-    // The first version is exactly what was published, however many came after.
     expect(second.versions[1]!.items.map((entry) => entry.offsetDays)).toEqual([-30, -10]);
     expect((await templates.list()).find((entry) => entry.id === created.id)).toMatchObject({ currentVersion: 2, itemCount: 2 });
     await expect(templates.create({ name: created.name, description: '', items: [item('x')] }, actor)).rejects.toBeInstanceOf(ConflictException);
@@ -94,7 +93,6 @@ describe.skipIf(!live)('event planning against PostgreSQL', () => {
     const preview = await plans.preview(ids.eventA, { templateId: template.id });
     expect(preview).toMatchObject({ eventDate: '2031-04-18', version: 1, unchanged: 0, update: [], kept: [] });
     expect(preview.add.map((entry) => [entry.key, entry.dueDate])).toEqual([['book-venue', '2031-01-18'], ['send-invoice', '2031-03-19']]);
-    // A preview changes nothing.
     expect(await rows(ids.eventA, template.id)).toHaveLength(0);
 
     const result = await applyPreview(ids.eventA, preview);
@@ -103,7 +101,6 @@ describe.skipIf(!live)('event planning against PostgreSQL', () => {
     expect(invoice).toMatchObject({ dueDate: '2031-03-19', ownerRole: 'Account manager', dependsOn: 'book-venue', dependsOnTitle: 'Task book-venue', waiting: true, status: 'open', customized: false, notes: 'Use the PMCM template' });
     expect(result.items.find((entry) => entry.key === 'book-venue')).toMatchObject({ waiting: false, ownerRole: 'Operations' });
 
-    // Presenting the same preview again is refused rather than applied twice; a fresh preview finds nothing to do.
     await expect(applyPreview(ids.eventA, preview)).rejects.toThrow(/plan changed since you previewed/);
     const again = await previewAndApply(ids.eventA, template.id);
     expect(again.preview).toMatchObject({ add: [], update: [], kept: [], unchanged: 2 });
@@ -142,14 +139,11 @@ describe.skipIf(!live)('event planning against PostgreSQL', () => {
     const result = await applyPreview(ids.eventA, preview);
     expect(result).toMatchObject({ added: 1, updated: 1, kept: 3 });
     const after = await byKey();
-    // Finished and edited work is exactly as it was.
     expect(after.a).toMatchObject({ title: 'Task a', status: 'done', dueDate: first.a!.dueDate, templateVersion: 1 });
     expect(after.b).toMatchObject({ dueDate: new Date('2031-03-01T00:00:00.000Z'), ownerName: 'Ana', customized: true });
     expect(after.c).toMatchObject({ status: 'skipped', dueDate: first.c!.dueDate });
-    // The untouched open task moved and was stamped with the new version; the new task arrived.
     expect(after.d).toMatchObject({ ownerRole: 'Finance', templateVersion: 2, dueDate: new Date('2031-02-17T00:00:00.000Z') });
     expect(after.f).toMatchObject({ templateVersion: 2, status: 'open' });
-    // The task the template dropped is still on the plan.
     expect(after.e).toMatchObject({ status: 'open', templateVersion: 1 });
     expect(Object.keys(after)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
   });
@@ -168,7 +162,6 @@ describe.skipIf(!live)('event planning against PostgreSQL', () => {
     await applyPreview(ids.eventA, preview);
 
     expect((await plans.listItems(ids.eventA)).filter((entry) => entry.templateId === template.id).map((entry) => [entry.key, entry.dueDate])).toEqual([['done-one', '2031-04-04'], ['open-one', '2031-04-18']]);
-    // The other event follows its own date and was never touched.
     expect((await plans.listItems(ids.eventB)).filter((entry) => entry.templateId === template.id).map((entry) => entry.dueDate)).toEqual(['2031-06-06', '2031-06-06']);
     await prisma.opsEvent.update({ where: { id: ids.eventA }, data: { eventDate: new Date('2031-04-18T00:00:00.000Z') } });
   });
@@ -193,7 +186,6 @@ describe.skipIf(!live)('event planning against PostgreSQL', () => {
     expect(done.completedAt).not.toBeNull();
     expect(await plans.updateItem(ids.eventA, a!.id, { status: 'open' }, actor)).toMatchObject({ status: 'open', completedAt: null, completedBy: null });
 
-    // Naming the person doing it is not a change to the task; changing its date is.
     expect(await plans.updateItem(ids.eventA, b!.id, { ownerName: 'Ana Reyes' }, actor)).toMatchObject({ ownerName: 'Ana Reyes', customized: false });
     expect(await plans.updateItem(ids.eventA, b!.id, { dueDate: '2031-03-30' }, actor)).toMatchObject({ dueDate: '2031-03-30', customized: true });
 

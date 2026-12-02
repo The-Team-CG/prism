@@ -49,7 +49,6 @@ export function activeLegalHoldWhere(scope: PrivacyLegalHoldScope): Prisma.OpsPr
   return {
     ...legalHoldIdentityWhere(scope),
     releasedAt: null,
-    // A global deletion covers every event, so every active event-scoped hold must block it.
     ...(scope.eventId ? { OR: [{ eventId: null }, { eventId: scope.eventId }] } : {}),
   };
 }

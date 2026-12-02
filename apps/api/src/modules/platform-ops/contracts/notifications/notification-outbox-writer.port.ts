@@ -1,7 +1,6 @@
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { NotificationAction, NotificationEventSection } from '@prism/types';
 
-/** The link a notice carries into one area of an event, in each reader's own portal. */
 export function eventSectionAction(eventId: string, section: NotificationEventSection): NotificationAction {
   return { kind: 'event_section', eventId, section };
 }
@@ -24,7 +23,6 @@ export interface NotificationOutboxWriter {
 
 export type NotificationOutboxWriteOptions = Omit<NotificationOutboxWriteInput, 'eventId' | 'recipient' | 'message' | 'channel'>;
 
-/** Preserve the readable application-level outbox call shape at the port. */
 export function writeNotification(
   writer: NotificationOutboxWriter,
   eventId: string | undefined,

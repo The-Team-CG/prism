@@ -149,7 +149,6 @@ export interface PrismUser {
   lockedUntil?: string | null;
   permanentLockout?: boolean;
   sessionVersion?: number;
-  /** Whether two-step sign-in is on; PMCM's account list shows it so an admin can reset it for a lost phone. */
   twoFactorEnabled?: boolean;
 }
 
@@ -160,13 +159,9 @@ export interface PrismAuthenticatedSession extends PrismUser {
   tokenType?: "Bearer";
 }
 
-/** Session returned when sign-in or two-factor completes. */
 export interface PrismSignInSession extends PrismAuthenticatedSession {
-  /** True until the person acknowledges the current privacy notice version. */
   privacyNoticeRequired: boolean;
-  /** Returned once, when the person asked to trust this browser; the portal keeps it to skip the authenticator step. */
   trustedDeviceToken?: string;
-  /** Returned once, when an authenticator was just set up: one-time codes for a lost phone. Shown, never stored. */
   backupCodes?: string[];
 }
 
@@ -187,7 +182,6 @@ export interface PrismTwoFactorSetup {
   otpauthUri: string;
 }
 
-/** What the authenticator app needs to add this account; two-step sign-in is on once a code from it is confirmed. */
 export interface PrismOwnTwoFactorSetup {
   secret: string;
   otpauthUri: string;
@@ -202,27 +196,22 @@ export type PrismAuthResponse =
   | PrismTwoFactorSetupRequired
   | PrismTwoFactorRequired;
 
-/** Same body for every approval request, so the response never reveals whether an account exists. */
 export interface PrismApprovalRequestReceipt {
   message: string;
 }
 
-/** Same body whether or not the token matched, so an activation response never reveals token state. */
 export interface PrismAccountActivationReceipt {
   message: string;
 }
 
-/** Who an open invitation link is for, so the first-visit page can greet them before they confirm. */
 export interface PrismInvitationPreview {
   name: string;
   email: string;
   organization: string;
   role: string;
-  /** Clients and suppliers confirm and continue; PMCM staff set a password. */
   passwordRequired: boolean;
 }
 
-/** Result of provisioning an account login. `invited` means the activation email was accepted by the mail provider. */
 export type PrismAccountInvitationOutcome =
   | { outcome: "invited"; sentAt: string; expiresAt: string }
   | { outcome: "existing_account" }
@@ -238,53 +227,40 @@ export interface PrismCurrentUser {
   organization: string;
   twoFactorEnabled: boolean;
   privacyNoticeRequired: boolean;
-  /** The privacy notice version this person accepted and when; nulls until they first accept one. */
   privacyNotice: { version: string | null; acknowledgedAt: string | null };
-  /** When this person last signed in, which for the signed-in person is this sign-in. */
   lastSignInAt: string | null;
-  /** A change of sign-in email waiting for the link sent to the new address; null when there is none. */
   pendingEmail: PrismPendingEmailChange | null;
   expiresAt: string;
 }
 
-/** A requested sign-in email, waiting until the link sent to it is opened. */
 export interface PrismPendingEmailChange {
   email: string;
   expiresAt: string;
 }
 
-/** The result of opening the confirmation link: the email to sign in with from now on. */
 export interface PrismEmailChangeConfirmed {
   email: string;
 }
 
-/** One of the signed-in person's own recent sign-ins: when, whether it worked, and the browser it came from. */
 export interface PrismOwnSignIn {
   id: string;
   at: string;
   succeeded: boolean;
-  /** "Chrome on Windows", or "Unknown device" for older entries. */
   device: string;
 }
 
-/** A browser the signed-in person is signed in on now. */
 export interface PrismOwnSession {
   id: string;
-  /** "Chrome on Windows", or "Unknown device". */
   device: string;
   signedInAt: string;
-  /** Last request from this browser, to within a few minutes. */
   lastActiveAt: string;
-  /** The browser asking. It signs out with Sign out, not from this list. */
   current: boolean;
 }
 
-/** How many other browsers "Sign out everywhere else" signed out. */
 export interface PrismOwnSessionsSignedOut {
   signedOut: number;
 }
 
-/** Identity administration result; carries no secrets or password material. */
 export interface PrismIdentityAccountSummary {
   id: string;
   email: string;
@@ -308,6 +284,5 @@ export interface PrismVerifiedEventActor extends PrismEventOpsActorContext {
   name: string;
   actorName: string;
   expiresAt: string;
-  /** The signed-in browser's session row, which can be signed out on its own. */
   sessionId: string;
 }

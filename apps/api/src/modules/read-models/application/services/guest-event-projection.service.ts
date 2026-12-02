@@ -11,10 +11,6 @@ const MAX_COORDINATOR_WORKSPACE_DRAFTS = 100;
 const MAX_GUEST_PROGRAMME_DAYS = 14;
 const MAX_GUEST_PROGRAMME_SEGMENTS = 200;
 
-/**
- * Guests only see arrival facts PMCM has agreed to: the briefing the client's approved proposal was built on.
- * A briefing resubmitted after that approval is unconfirmed until the proposal is approved again.
- */
 function confirmedArrivalFrom(
   proposalClientStatus: string,
   proposalReviewedAt: Date | null,
@@ -74,7 +70,6 @@ export class GuestEventProjectionService implements GuestEventProjectionReader {
     return {
       ...guestEvent,
       ...(confirmedArrival ? { confirmedArrival } : {}),
-      // The lobby is offered only while it is open, the same rule the lobby itself applies.
       ...(lobby && !isEventGameLobbyClosed(guestEvent) ? { gamesLobbySlug: lobby.lobbySlug } : {}),
       floorPlanDrafts: (drafts.get(eventId) ?? []).map(({ id, floorPlanId, isActive }) => ({ id, floorPlanId, isActive })),
     };

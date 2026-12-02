@@ -27,7 +27,6 @@ export type ClientRequestForm = {
   privacyConsentAccepted: boolean;
 };
 
-/** Minimal router surface used by client dashboard pages */
 export type ClientWorkspaceRouter = {
   push: (href: string) => void;
   prefetch: (href: string) => void;
@@ -81,7 +80,6 @@ export type ClientWorkspaceValue = {
   submitPreference: (ev: FormEvent<HTMLFormElement>) => Promise<void>;
   submitNewEventRequest: (ev: FormEvent<HTMLFormElement>) => Promise<void>;
   signOut: () => Promise<void>;
-  /** Event-scoped chrome (header + subnav) when an event is selected */
   eventHeader: ReactNode;
   isEventScopedView: boolean;
 };

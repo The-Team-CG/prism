@@ -7,7 +7,6 @@ export type RegistrationSupplierReference = {
   selectedForEvent: boolean;
 };
 
-/** Commercial-owned check for a supplier selected for Operations registration use. */
 export interface RegistrationSupplierReferenceReader {
   findRegistrationSupplier(
     eventId: string,

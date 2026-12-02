@@ -4,7 +4,6 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { FileText, Upload, type LucideIcon } from "lucide-react";
 import { cn } from "../utils";
 
-/** What an overlay is about, said by colour before a word is read: money, a warning, losing something. */
 export type OverlayTone = "primary" | "success" | "warning" | "danger" | "info" | "neutral";
 
 const TONE: Record<OverlayTone, string> = {
@@ -16,7 +15,6 @@ const TONE: Record<OverlayTone, string> = {
   neutral: "bg-muted text-muted-foreground",
 };
 
-/** The tinted icon tile at the start of an overlay's header. */
 export function OverlayIcon({ icon: Icon, tone = "primary", className }: { icon: LucideIcon; tone?: OverlayTone; className?: string }) {
   return (
     <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-xl", TONE[tone], className)}>
@@ -25,17 +23,10 @@ export function OverlayIcon({ icon: Icon, tone = "primary", className }: { icon:
   );
 }
 
-/**
- * The amount a money form is about, as its headline: the figure, what it is, and how much of the total is paid.
- * Sits in a band under the header.
- */
 export function AmountHero({ amount, label, caption, progress }: {
   amount: string;
-  /** Beside the figure, such as "due Dec 4". */
   label?: ReactNode;
-  /** Under the bar, such as "₱604,800 of ₱1,209,600 paid". */
   caption?: ReactNode;
-  /** Paid share of the total, 0 to 1. */
   progress?: number;
 }) {
   return (
@@ -56,9 +47,7 @@ export function AmountHero({ amount, label, caption, progress }: {
 
 export type ChoiceOption<Value extends string> = { value: Value; label: string; icon?: LucideIcon; description?: ReactNode; aside?: ReactNode };
 
-/** A choice as cards to tap, each with its icon, instead of a dropdown. */
 export function ChoiceCards<Value extends string>({ label, options, value, onChange, columns = 3, className }: {
-  /** Names the group for screen readers; show a visible label beside it. */
   label: string;
   options: readonly ChoiceOption<Value>[];
   value: Value | null;
@@ -98,7 +87,6 @@ export function ChoiceCards<Value extends string>({ label, options, value, onCha
 
 const sizeLabel = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
-/** A picked file as you will send it: a thumbnail for an image, its type for anything else. */
 function FileThumb({ file }: { file: File }) {
   const [url, setUrl] = useState<string | null>(null);
   const image = file.type.startsWith("image/");
@@ -117,10 +105,6 @@ function FileThumb({ file }: { file: File }) {
   );
 }
 
-/**
- * A file field as a drop zone: drag a file on, or choose one, and see what you picked. The native input stays labelled
- * for keyboards and screen readers.
- */
 export function FileDrop({ label, file, accept, hint, onFile, required, id }: {
   label: string;
   file: File | null;
@@ -174,7 +158,6 @@ export function FileDrop({ label, file, accept, hint, onFile, required, id }: {
 const AVATAR_COLOURS = ["bg-[#5b8def]", "bg-[#e3826a]", "bg-[#8a6fd1]", "bg-[#3aa38a]", "bg-[#d4a23a]", "bg-[#c4517d]"];
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?";
 
-/** A person as their initials on a colour that stays the same for the same name. */
 export function Avatar({ name, className }: { name: string; className?: string }) {
   const colour = AVATAR_COLOURS[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % AVATAR_COLOURS.length];
   return <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white", colour, className)}>{initialsOf(name)}</span>;
@@ -182,7 +165,6 @@ export function Avatar({ name, className }: { name: string; className?: string }
 
 export type Fact = { icon?: LucideIcon; label: string; value: ReactNode };
 
-/** A record's key facts, two to a row, each with a small icon. */
 export function FactGrid({ facts }: { facts: readonly Fact[] }) {
   if (!facts.length) return null;
   return (
@@ -200,7 +182,6 @@ export function FactGrid({ facts }: { facts: readonly Fact[] }) {
   );
 }
 
-/** "NOV / 5" on a white tile, for a record's date over its cover. */
 export function DateTile({ date }: { date: string }) {
   const value = new Date(date.length === 10 ? `${date}T00:00:00` : date);
   if (Number.isNaN(value.getTime())) return null;

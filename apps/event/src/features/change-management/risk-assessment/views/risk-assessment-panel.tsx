@@ -8,7 +8,6 @@ import { isLoweringRiskLevel, riskLevelLabel, riskLevelOptions } from "../model/
 import { useRiskAssessmentViewModel } from "../view-models/use-risk-assessment-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
 
-/** PMCM-only. The suggestion comes from open compliance risks; the recorded level is the authoritative one. */
 export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
   const vm = useRiskAssessmentViewModel(eventId);
   const view = vm.view;
@@ -81,7 +80,6 @@ function RiskAssessmentForm({
   busy: boolean;
   onSubmit: (draft: RecordEventRiskAssessmentInput) => Promise<boolean>;
 }) {
-  // Starts empty until PMCM chooses a level; a recorded level is shown as the current value.
   const [level, setLevel] = useState<RiskLevel | "">(recordedLevel ?? "");
   const [summary, setSummary] = useState("");
   const [mitigations, setMitigations] = useState("");

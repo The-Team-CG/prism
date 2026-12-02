@@ -9,7 +9,6 @@ const mark = { kind: 'drawn' as const, strokes: [[[0.1, 0.5], [0.4, 0.2], [0.8, 
 const prepareInput: PrepareConformeInput = { vatEnabled: true, notes: ['Crew meals by the client'], approver: { mark, title: 'CEO & Founder', phone: '0917 8344978' } };
 const clientSignature = { mark: { kind: 'typed' as const, name: 'JL Botor' }, representativeName: 'JL Botor', designation: 'President', companyAddress: 'C2 Building, Bonifacio Global City' };
 
-/** An in-memory inquiry, event and conforme store behind the transaction client the service uses. */
 function createFixture() {
   const inquiry = {
     id: 'inq_1', status: 'accepted', normalizedEmail: 'client@example.test', email: 'client@example.test', clientName: 'Client Person',
@@ -128,7 +127,6 @@ describe('ConformeSigningService', () => {
     const prepared = await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
 
     await expect(f.service.forClientEvent('evt_1', clientActor as never)).resolves.toMatchObject({ execution: { id: prepared.id, status: 'awaiting_client' } });
-    // A version stored before its event was linked still names the event, so /conforme can open it.
     await expect(f.service.currentForClient(clientActor as never)).resolves.toMatchObject({ executions: [{ id: prepared.id, eventId: 'evt_1' }] });
     await f.service.signForClient({ ...clientSignature, executionId: prepared.id, templateVersion: prepared.templateVersion, documentSha256: prepared.documentSha256 }, clientActor as never, {});
     await expect(f.service.forClientEvent('evt_1', clientActor as never)).resolves.toMatchObject({ execution: { id: prepared.id, status: 'completed' } });

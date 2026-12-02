@@ -22,9 +22,7 @@ export type AiGatewayRuntimeConfig = {
   profileId: AiRouteProfileId;
   liveUseCases: ReadonlySet<AiUseCaseId>;
   isProduction: boolean;
-  /** Operator override that lets a production-mode deployment (for example UAT) use a non-ZDR route. */
   allowTestDataInProduction?: boolean;
-  /** False when no provider is configured: every use case is blocked until one is. */
   configured: boolean;
 };
 
@@ -54,7 +52,6 @@ const OPENROUTER_ROUTE: AiRoute = {
   allowedDataClasses: [...ZDR_DATA_CLASSES],
 };
 
-/** Fixtures-only lockdown. Never selected automatically; choose it with AI_ROUTE_PROFILE to refuse real data. */
 const ANTHROPIC_FIXTURES_ONLY_ROUTE: AiRoute = {
   ...anthropicRoute(false),
   adapterRevision: 'anthropic-messages-v1',
@@ -66,12 +63,6 @@ function profileOf(id: string, route: AiRoute): AiRouteProfile {
   return { id, routesByTier: { fast: route, strong: route } };
 }
 
-/**
- * Selectable route profiles. Anthropic direct is ZDR only when the operator confirms a
- * zero-data-retention agreement with AI_ZDR_CONFIRMED; otherwise it is a test-data route that
- * production refuses. OpenRouter requests ZDR on every call and fails closed when the endpoint
- * cannot honor it. anthropic-synthetic is an explicit fixtures-only lockdown.
- */
 export const AI_ROUTE_PROFILES: Readonly<Record<string, AiRouteProfile>> = {
   'anthropic-zdr': profileOf('anthropic-zdr', anthropicRoute(true)),
   'anthropic-test-data': profileOf('anthropic-test-data', anthropicRoute(false)),
@@ -79,7 +70,6 @@ export const AI_ROUTE_PROFILES: Readonly<Record<string, AiRouteProfile>> = {
   'openrouter-zdr': profileOf('openrouter-zdr', OPENROUTER_ROUTE),
 };
 
-/** Placeholder when no provider is configured. It has no live use cases, so every call is blocked. */
 const UNCONFIGURED_PROFILE: AiRouteProfile = profileOf('unconfigured', anthropicRoute(false));
 
 function parseLiveUseCases(rawLiveUseCases: string): Set<AiUseCaseId> {
@@ -244,7 +234,6 @@ function loadSelectedProfile(
   return parsedProfile;
 }
 
-/** With a provider configured every use case is live. AI_LIVE_USE_CASES narrows that list. */
 function resolveLiveUseCases(config: Pick<ConfigService, 'get'>): Set<AiUseCaseId> {
   const rawLiveUseCases = config.get<string>('AI_LIVE_USE_CASES')?.trim() || '';
   if (rawLiveUseCases) return parseLiveUseCases(rawLiveUseCases);
@@ -292,7 +281,6 @@ export function resolveAiRoute(
   return profile.routesByUseCase?.[useCaseId] ?? profile.routesByTier[modelTier];
 }
 
-/** A stable digest of the exact selected provider/model route for one use case. */
 export function computeAiRouteRevision(
   profile: AiRouteProfile,
   useCaseId: AiUseCaseId,

@@ -14,7 +14,6 @@ describe("client overview at a glance", () => {
       ["Event day", "next", "Dec 11"],
       ["After", "next", "Feedback"],
     ]);
-    // Before the proposal is approved, the briefing comes first until the client sends it.
     const early = { ...planning, status: "briefing", clientPortalStatus: "limited" as const, proposalClientStatus: "pending" as const };
     expect(clientJourney({ event: early, hasBriefing: false, proposalAt: null, conformeAt: null, leftForYou: 1 }).find((step) => step.state === "current")?.id).toBe("briefing");
     expect(clientJourney({ event: early, hasBriefing: true, briefingAt: "2026-11-22", proposalAt: null, conformeAt: null, leftForYou: 0 }).find((step) => step.state === "current")).toMatchObject({ id: "proposal", note: "Nothing waiting on you" });

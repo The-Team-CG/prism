@@ -27,28 +27,20 @@ import {
   type Vec3,
 } from "./kit";
 
-/**
- * A table's own design: its cloth, overlay or runner, centrepiece and number card. Its chairs and place settings are not
- * part of it; they stand at the table's seat spots (`seatSpots` in `@prism/floorplan-scene`), drawn as copies of one
- * chair and one setting (see `index.ts`).
- */
 
 const DINING_HEIGHT_M = 0.75;
 const COCKTAIL_HEIGHT_M = 1.1;
 const CLOTH_LIFT_M = 0.005;
 export const TABLE_TOP_M = DINING_HEIGHT_M + CLOTH_LIFT_M;
-/** How far a cloth's skirt hangs out from the table's edge, and the spacing of its folds round a round table. */
 const SKIRT_OUT_M = 0.035;
 const FOLD_SPACING_M = 0.15;
 
-/** The dressing flags a dining table's design takes, set from its card. */
 const DRESSING_PARAMETERS = [flag("overlay", "Overlay"), flag("numbered", "Table number")];
 
 function dressingValues(node: PrismTableNode): Record<string, number> {
   return { overlay: accentOf(node.overlay) ? 1 : 0, numbered: node.number === undefined ? 0 : 1 };
 }
 
-/** Points round a centre: a bloom cluster's heads, given as [dx, dz, lift, size]. */
 const DOME: Array<[number, number, number, number]> = [
   [0, 0, 0.17, 0.13],
   [0.1, 0.02, 0.14, 0.11],
@@ -60,7 +52,6 @@ const DOME: Array<[number, number, number, number]> = [
   [0.13, -0.06, 0.1, 0.09],
 ];
 
-/** A low arrangement: a short glass bowl under a dome of blooms, with greenery spilling over the rim. */
 function lowFloral(): Shape[] {
   return [
     revolve("low_bowl", "vase", [[0, 0.002], [0.08, 0.002], [0.11, 0.07], [0.105, 0.075], [0, 0.03]], [0, TABLE_TOP_M, 0], { segments: 24 }),
@@ -72,7 +63,6 @@ function lowFloral(): Shape[] {
   ];
 }
 
-/** A tall arrangement: a slim glass cylinder under a crown of blooms, with greenery falling from it. */
 function tallFloral(): Shape[] {
   const crown = TABLE_TOP_M + 0.68;
   return [
@@ -87,7 +77,6 @@ function tallFloral(): Shape[] {
   ];
 }
 
-/** Three lit pillar candles of stepped heights, each in a hurricane glass, on a ring of greenery. */
 function candles(): Shape[] {
   return [0, 1, 2].flatMap((index) => {
     const dx = (index - 1) * 0.12;
@@ -107,7 +96,6 @@ const CENTREPIECES: Record<Exclude<Centerpiece, "none">, { label: string; shapes
   candles: { label: "Candles", shapes: candles },
 };
 
-/** The card's centrepiece as a design of its own, which a table repeats along its length; none for a bare table. */
 export function centrepieceDesign(node: PrismTableNode): EventDesign | null {
   const kind = centerpieceOf(node.centerpiece);
   if (kind === "none") return null;
@@ -121,10 +109,8 @@ export function centrepieceDesign(node: PrismTableNode): EventDesign | null {
   return { recipe, values: { greenery: 1 } };
 }
 
-/** Space a long run's centrepieces this far apart, as a banquet is dressed. */
 const CENTREPIECE_SPACING_M = 1.8;
 
-/** Where a table's centrepieces stand: the middle of a round, and evenly along each run of a long table. */
 export function centrepieceSpots(node: PrismTableNode): Array<{ x: number; z: number }> {
   if (node.shape === "round" || node.shape === "cocktail") return [{ x: 0, z: 0 }];
   const runs = node.shape === "rect" ? [{ id: "table", length: node.width, centre: [0, 0] as [number, number], alongZ: false, outward: 1 as const }] : joinedRuns(node);
@@ -137,7 +123,6 @@ export function centrepieceSpots(node: PrismTableNode): Array<{ x: number; z: nu
   });
 }
 
-/** A table-number card in a slim stand. */
 function numberCard(x: Expr, z: Expr): Shape[] {
   return [
     cylinder("number_stand", "number_card", [0.008, 0.14, 0.008], [x, TABLE_TOP_M + 0.07, z], { segments: 6, when: "numbered" }),
@@ -145,10 +130,6 @@ function numberCard(x: Expr, z: Expr): Shape[] {
   ];
 }
 
-/**
- * The round cloth's section, from the middle of the top out over a soft rolled edge and down to a slight pool on the
- * floor. Revolved, it is the cloth's body; its folds stand round it.
- */
 function roundClothProfile(radius: Expr): [Expr, Expr][] {
   return [
     [0, TABLE_TOP_M],
@@ -162,7 +143,6 @@ function roundClothProfile(radius: Expr): [Expr, Expr][] {
   ];
 }
 
-/** Soft vertical folds round a round cloth's skirt: one shallow rounded pleat every 15 cm of its circumference. */
 function roundFolds(radius: Expr): Shape[] {
   const angle = ringAngle("folds");
   const ring = add(radius, SKIRT_OUT_M);
@@ -175,13 +155,8 @@ function roundFolds(radius: Expr): Shape[] {
   ];
 }
 
-/** How many folds a round cloth of `diameter` falls in. */
 const foldsFor = (diameter: number) => Math.min(64, Math.max(16, Math.round((PI * (diameter + 0.1)) / FOLD_SPACING_M)));
 
-/**
- * A round table under a floor-length linen: the cloth lies flat over the top, rolls over its edge and falls in soft
- * folds to a slight pool on the floor, so no frame shows. A square overlay sits on the diagonal when it has one.
- */
 function roundDesign(node: PrismTableNode): EventDesign {
   const radius = div("diameter", 2);
   const recipe = designOf({
@@ -203,10 +178,6 @@ function roundDesign(node: PrismTableNode): EventDesign {
   return { recipe, values: { diameter: node.width, folds: foldsFor(node.width), ...dressingValues(node) } };
 }
 
-/**
- * A standing cocktail table under a stretch cover, cinched at its waist by a band in the overlay colour when it has one,
- * flaring to the floor.
- */
 function cocktailDesign(node: PrismTableNode): EventDesign {
   const radius = div("diameter", 2);
   const top = COCKTAIL_HEIGHT_M + CLOTH_LIFT_M;
@@ -241,10 +212,6 @@ function cocktailDesign(node: PrismTableNode): EventDesign {
   return { recipe, values: { diameter: node.width, overlay: accentOf(node.overlay) ? 1 : 0 } };
 }
 
-/**
- * A run of table: its fitted floor-length cloth with a slight pool at the hem, its runner falling over both ends when it
- * has an overlay, and its centrepiece.
- */
 function runShapes({ id, length, centre: [x, z], alongZ }: TableRun, depth: number): Shape[] {
   const along = (a: number, b: number): [number, number] => (alongZ ? [b, a] : [a, b]);
   const [sizeX, sizeZ] = along(length + 0.05, depth + 0.05);

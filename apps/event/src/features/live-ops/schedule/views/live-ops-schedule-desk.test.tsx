@@ -94,10 +94,8 @@ beforeEach(() => {
   repository.replyEodReport.mockResolvedValue({ id: "reply_1" });
 });
 
-/** Opening the calendar pop-up is slow in jsdom when the whole suite runs in parallel. */
 const PICKER_TEST_TIMEOUT_MS = 20_000;
 
-/** Picks a day and time in the shared date-and-time picker; the clock is pinned so it opens on October 2026. */
 function pickDateTime(trigger: HTMLElement, day: number, time: string) {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-01T12:00:00"));

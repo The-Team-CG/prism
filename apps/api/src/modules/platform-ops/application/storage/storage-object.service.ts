@@ -52,15 +52,10 @@ import {
 } from '../../contracts/storage/storage.port';
 import { StorageValidationService } from './storage-validation.service';
 
-// Retention and legal-hold policy is owned by W29 and is not implemented here.
 
-// Keep the generic storage API closed to owner pairs without production callers.
-// This allowlist does not validate target-row existence; each owner capability must do that.
 const STORAGE_OWNER_USAGE_REGISTRY: Readonly<Record<string, readonly StorageUsage[]>> = {
   billing_statement: ['event_deliverable'],
   client_review_item: ['event_deliverable'],
-  // event_deliverable: a file PMCM shares from the event's Files library. Only PMCM may upload it.
-  // quote_request_attachment: a file PMCM uploads only for the suppliers on a quote request (UAT PRO-4).
   event: ['client_document', 'signed_conforme', 'guest_feedback_media', 'event_deliverable', 'quote_request_attachment'],
   event_game_definition: ['event_game_media'],
   event_game_lobby: ['event_game_branding'],
@@ -87,10 +82,6 @@ function isConfirmedSupplierUpload(object: OpsStoredObject | null, input: Stored
     object.lifecycleState === 'stored' && validTarget && validChecksum;
 }
 
-/**
- * UAT PRO-4: files PMCM can send with a quote request: the event's library (PMCM's shared files and the client's
- * documents) and files uploaded only for suppliers. Stored and not deleted.
- */
 function eventLibraryFile(eventId: string) {
   return { eventId, ownerRecordType: 'event', ownerRecordId: eventId, usage: { in: ['event_deliverable', 'client_document', 'quote_request_attachment'] }, lifecycleState: 'stored', deletedAt: null };
 }
@@ -103,10 +94,6 @@ function isSupportedStorageOwner(ownerRecordType: string, usage: string) {
   return STORAGE_OWNER_USAGE_REGISTRY[ownerRecordType]?.includes(usage as StorageUsage) ?? false;
 }
 
-/**
- * Write-path access: uploaders reach their own requested objects. Requirement
- * narrowing and billing sent state apply to reads only.
- */
 const WRITE_ACCESS_CONTEXT: FileAccessContext = { requirementVisibility: [], billingStatementSent: false };
 
 function sameUploadOwnerAndActor(object: OpsStoredObject, input: StorageServiceRequest) {
@@ -120,19 +107,14 @@ function sameUploadContent(object: OpsStoredObject, input: StorageServiceRequest
     object.checksumSha256 === declaration.checksumSha256 && object.eventId === input.eventId;
 }
 
-/** An account-wide client file search returns at most this many matches. */
 const CLIENT_FILE_SEARCH_LIMIT = 100;
 
-/** An upload left requested or failed this long is abandoned. */
 const ABANDONED_UPLOAD_DAYS = 3;
 const ABANDONED_UPLOAD_BATCH = 200;
-/** How many pages of conversation files one sweep reads past sent ones before it stops until the next run. */
 const UNATTACHED_SWEEP_MAX_PAGES = 50;
-/** An event's file list shows at most this many files the actor may see, read in pages of EVENT_FILE_PAGE. */
 const EVENT_FILE_LIST_LIMIT = 500;
 const EVENT_FILE_PAGE = 500;
 const EVENT_FILE_MAX_PAGES = 20;
-/** A conversation file stored but never attached to a message this long is removed. */
 const UNATTACHED_CONVERSATION_FILE_HOURS = 24;
 const ABANDONED_UPLOAD_CLEANUP_ACTOR: ResolvedEventOpsActor = {
   id: 'system:abandoned-upload-cleanup',
@@ -143,7 +125,6 @@ const ABANDONED_UPLOAD_CLEANUP_ACTOR: ResolvedEventOpsActor = {
   verified: true,
 };
 
-/** Supplier evidence and issued statements stay on record; only a stored object can be deleted. */
 function assertDeletable(object: { ownerRecordType: string; usage: string; lifecycleState: string }) {
   if (object.ownerRecordType === 'supplier' && object.usage === 'supplier_document') {
     throw new ConflictException('Supplier workflow evidence is immutable; submit a new version instead');
@@ -214,7 +195,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return new Map(objects.map((object) => [object.id, receiptEvidenceOf(object)]));
   }
 
-  /** Verifies attachments for a send under the thread lock: the stored row, its owner, and its uploader. */
   async findStoredCommunicationAttachments(input: { objectIds: string[]; context?: PrismTransactionContext }): Promise<Map<string, StoredCommunicationAttachmentRecord>> {
     if (!input.objectIds.length) return new Map();
     const rows = await this.database(input.context).opsStoredObject.findMany({ where: { id: { in: input.objectIds } }, take: input.objectIds.length });
@@ -224,7 +204,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     }]));
   }
 
-  /** Display facts for attachments that are stored and not deleted; a removed or unfinished file is absent. */
   async describeCommunicationAttachments(objectIds: string[]): Promise<Map<string, StoredCommunicationAttachment>> {
     if (!objectIds.length) return new Map();
     const rows = await this.prisma.opsStoredObject.findMany({
@@ -287,7 +266,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return { id: object.id, originalFileName: object.originalFileName, contentType: object.contentType, byteSize: object.declaredByteSize };
   }
 
-  /** Privacy erasure: a feedback item's stored media goes with it. A provider failure fails the erasure so it can be retried. */
   async eraseGuestFeedbackMedia(objectIds: string[], transaction: Prisma.TransactionClient): Promise<number> {
     if (objectIds.length === 0) return 0;
     const objects = await transaction.opsStoredObject.findMany({ where: { id: { in: objectIds }, usage: 'guest_feedback_media', lifecycleState: { not: 'deleted' } } });
@@ -305,7 +283,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return objects.length;
   }
 
-  /** Server-side upload for guest media: local adapters take the bytes directly, providers get an HTTP PUT. */
   private async writeProviderBytes(location: StorageUploadLocation, contentType: string, bytes: Uint8Array) {
     if (location.uploadUrl.startsWith('localfs://') || location.uploadUrl.startsWith('prismapi://')) {
       if (!this.adapter?.writeAuthorizedUpload) throw new ServiceUnavailableException('This storage provider requires a direct HTTP upload');
@@ -503,7 +480,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
         }
         return { status: 'ready', object: this.mapObject(current), location };
       }
-      // An upload that never finished may have been cleaned up; retrying it starts the same request again.
       const abandoned = current.lifecycleState === 'deleted' && !current.storedAt;
       if (current.lifecycleState !== 'failed' && !abandoned) throw new ConflictException('Only a failed storage request can be resumed');
       const replaced = await prisma.opsStoredObject.update({ where: { id: current.id }, data: { lifecycleState: 'requested', providerName: location.providerName, providerObjectKey: location.providerObjectKey, failureReason: null, failedAt: null, deletedAt: null, requestedAt: new Date() } });
@@ -581,7 +557,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     const validAuthorization = typeof input.uploadUrl === 'string' && (input.uploadUrl.startsWith('localfs://upload/') || input.uploadUrl === `prismapi://upload/${object.id}`);
     if (!validAuthorization) throw new ForbiddenException('Upload authorization is invalid');
     await this.adapter.writeAuthorizedUpload(input.uploadUrl, object.providerObjectKey ?? '', object.contentType, input.bytes);
-    // Persist the checksum-bound metadata declaration before the later confirmation call.
     if (declaration.checksumSha256 !== object.checksumSha256) throw new ConflictException('Uploaded bytes do not match the declaration');
   }
 
@@ -638,16 +613,11 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     }
   }
 
-  /** An image held in this event's files can be the event's cover: stored, an image, and not deleted. */
   async validateEventCoverReference(input: { eventId: string; objectId: string }, context?: PrismTransactionContext): Promise<void> {
     const object = await this.database(context).opsStoredObject.findUnique({ where: { id: input.objectId } });
     this.assertEventCoverObject(object, input.eventId);
   }
 
-  /**
-   * The event's cover image for anyone who can read the event: its client, its booked suppliers, its assigned
-   * coordinators and PMCM. The cover is shared on purpose, so this does not apply the file's own visibility.
-   */
   async issueEventCoverDownloadAuthorization(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventGameMediaAuthorization> {
     const object = await this.authorizedEventCover(eventId, actor);
     if (!this.adapter) throw new ServiceUnavailableException('Storage provider is not configured');
@@ -655,10 +625,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return { downloadUrl: authorization.downloadUrl, expiresAt: authorization.expiresAt.toISOString() };
   }
 
-  /**
-   * The cover's bytes from a local file-system provider, whose download address is not a public link. The reader must
-   * hold the authorization the cover route issued; the same event-read rule applies, not the file's own visibility.
-   */
   async readEventCoverContent(eventId: string, downloadUrl: string, actor: ResolvedEventOpsActor): Promise<{ bytes: Uint8Array; contentType: string }> {
     const object = await this.authorizedEventCover(eventId, actor);
     if (!this.adapter?.readAuthorizedDownload) throw new ServiceUnavailableException('This storage provider requires a direct HTTP download');
@@ -667,7 +633,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return { bytes, contentType: object.contentType };
   }
 
-  /** The event's cover object, once the reader is shown to be able to read the event. */
   private async authorizedEventCover(eventId: string, actor: ResolvedEventOpsActor): Promise<OpsStoredObject> {
     await this.requireActorEventScope(actor, eventId, 'event cover');
     const event = await this.findEvent(eventId);
@@ -795,15 +760,12 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return object.lifecycleState !== 'stored' || Boolean(object.deletedAt) || !object.providerObjectKey;
   }
 
-  /** Returns the event file hub metadata after applying the same event and role policy as downloads. */
   async listEventObjects(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismStoredObject[]> {
     const event = await this.findEvent(eventId);
     await this.requireActorEventScope(actor, eventId, 'list event documents');
     const scoped = resolveFileEventScope(actor, event);
     actor = scoped.actor;
     await this.accessPolicy.requireCanReadEvent(actor, event, 'list event documents', scoped.scope);
-    // The cap applies to what this actor may see: files the actor cannot see (guest photos, other suppliers' papers)
-    // are filtered page by page, so they never push the actor's own older files, such as the contract, off the list.
     const permitted: OpsStoredObject[] = [];
     let cursor: { createdAt: Date; id: string } | null = null;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: pages of EVENT_FILE_PAGE rows, at most EVENT_FILE_MAX_PAGES per listing.
@@ -826,17 +788,12 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return permitted.slice(0, EVENT_FILE_LIST_LIMIT).map((object) => this.presentForActor(actor, this.mapObject(object)));
   }
 
-  /** Provider keys, uploader ids, and failure detail stay with PMCM. */
   private presentForActor(actor: ResolvedEventOpsActor, mapped: PrismStoredObject): PrismStoredObject {
     if (actor.role === OpsUserRole.PmcmAdmin || actor.role === OpsUserRole.System) return mapped;
     const { uploaderActorId: _uploader, providerName: _provider, providerObjectKey: _key, failureReason: _failure, ...visible } = mapped;
     return visible;
   }
 
-  /**
-   * The signed-in client's stored files across their own events, matching a file name (newest first). Each event is
-   * read through the same rules as its own file list, so requirement visibility and unsent billing still apply.
-   */
   async searchClientObjects(actor: ResolvedEventOpsActor, query: string): Promise<PrismStoredObject[]> {
     await this.accessPolicy.requireActorRole(actor, [OpsUserRole.Client], 'search client files');
     if (!this.platformReferences) throw new ServiceUnavailableException('Event access read model is unavailable');
@@ -852,11 +809,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return matches.sort((left, right) => String(right.storedAt ?? '').localeCompare(String(left.storedAt ?? ''))).slice(0, CLIENT_FILE_SEARCH_LIMIT);
   }
 
-  /**
-   * Copies a stored file the actor may download into another event as a new client document. The source passes the
-   * download checks and the copy passes the same checks, validation and idempotency as a client upload to that
-   * event; the server moves the bytes, so nothing passes through the browser.
-   */
   async copyToClientEvent(input: { sourceObjectId: string; eventId: string; logicalTarget: string; actor: ResolvedEventOpsActor }): Promise<PrismStoredObject> {
     const source = await this.authorizeCopySource(input.sourceObjectId, input.actor);
     return this.copyStoredObject(source, {
@@ -864,10 +816,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     }, { auditAction: 'Copied file from another event', keepExpiry: true });
   }
 
-  /**
-   * Attaches a stored file of the same event to a conversation as a new conversation-owned copy. The source needs the
-   * download check; the copy needs the upload check for an active member of an open conversation. Bytes stay server-side.
-   */
   async copyToThread(input: { sourceObjectId: string; threadId: string; actor: ResolvedEventOpsActor }): Promise<PrismStoredObject> {
     const source = await this.authorizeCopySource(input.sourceObjectId, input.actor);
     return this.copyStoredObject(source, {
@@ -886,7 +834,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return source;
   }
 
-  /** The copy goes through the normal upload request, so the target's own rules apply to it, and the bytes move server-side. */
   private async copyStoredObject(
     source: OpsStoredObject,
     target: Pick<StorageServiceRequest, 'eventId' | 'ownerRecordType' | 'ownerRecordId' | 'logicalTarget' | 'usage' | 'actor'>,
@@ -899,7 +846,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     if (requested.status === 'failed') throw new ServiceUnavailableException(requested.reason);
     const bytes = await this.readProviderBytes(source);
     await this.writeProviderBytes(requested.location, source.contentType, bytes);
-    // A client copy is the same document, so it stays valid only as long as the original.
     const copy = options.keepExpiry && source.expiresAt
       ? await this.prisma.opsStoredObject.update({ where: { id: requested.object.id }, data: { expiresAt: source.expiresAt } })
       : await this.prisma.opsStoredObject.findUniqueOrThrow({ where: { id: requested.object.id } });
@@ -909,10 +855,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return this.presentForActor(target.actor, stored);
   }
 
-  /**
-   * Sets or clears the last day a stored document is valid. PMCM may date any file on an event it can read; anyone
-   * else only a file they uploaded themselves, on an event they can still read.
-   */
   async setObjectExpiry(input: { objectId: string; expiresAt: string | null; actor: ResolvedEventOpsActor }): Promise<PrismStoredObject> {
     const object = await this.prisma.opsStoredObject.findUnique({ where: { id: input.objectId } });
     if (!object || object.lifecycleState !== 'stored') throw new NotFoundException('Stored object not found');
@@ -931,11 +873,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return this.presentForActor(input.actor, this.mapObject(saved));
   }
 
-  /**
-   * Removes uploads that never finished: requested or failed and untouched for ABANDONED_UPLOAD_DAYS. They were never
-   * stored, so nothing can reference them; any partial bytes at the provider are deleted and the record is marked
-   * deleted (a later retry of the same upload can still resume it). Returns how many were removed.
-   */
   async cleanUpAbandonedUploads(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - ABANDONED_UPLOAD_DAYS * 24 * 60 * 60 * 1000);
     const abandoned = await this.prisma.opsStoredObject.findMany({
@@ -951,16 +888,10 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return removed + await this.cleanUpUnattachedConversationFiles(now);
   }
 
-  /**
-   * Removes conversation files that were stored but never attached to a message, once they are older than a day.
-   * Whether a file is attached is the communication context's answer, through the gate; storage never reads its tables.
-   */
   private async cleanUpUnattachedConversationFiles(now: Date): Promise<number> {
     const cutoff = new Date(now.getTime() - UNATTACHED_CONVERSATION_FILE_HOURS * 60 * 60 * 1000);
     let removed = 0;
     let cursor: { storedAt: Date; id: string } | null = null;
-    // Sent files stay stored for good and are the oldest rows, so the sweep pages past them instead of re-reading the
-    // same batch every run; otherwise unsent files stop being removed once a batch's worth of sent ones is old.
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: pages of ABANDONED_UPLOAD_BATCH rows, at most UNATTACHED_SWEEP_MAX_PAGES per sweep.
     for (let page = 0; page < UNATTACHED_SWEEP_MAX_PAGES && removed < ABANDONED_UPLOAD_BATCH; page += 1) {
       const candidates: OpsStoredObject[] = await this.prisma.opsStoredObject.findMany({
@@ -985,14 +916,9 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return removed;
   }
 
-  /**
-   * Same provider-delete and lifecycle path as an abandoned upload. A send may attach the file after the gate answered,
-   * so it is asked again right before removal; the lifecycle update only applies while the file is still stored and old.
-   */
   private async removeUnattachedFile(object: OpsStoredObject, cutoff: Date) {
     const stillUnattached = await this.attachmentGate?.unattachedObjectIds([object.id]);
     if (!stillUnattached?.has(object.id)) return false;
-    // The record is marked deleted first, and the bytes go only when that guarded update won.
     const changed = await this.prisma.opsStoredObject.updateMany({
       where: { id: object.id, usage: 'communication_attachment', lifecycleState: 'stored', deletedAt: null, storedAt: { lt: cutoff } },
       data: { lifecycleState: 'deleted', deletedAt: new Date() },
@@ -1006,8 +932,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
   }
 
   private async removeAbandonedUpload(object: OpsStoredObject, cutoff: Date) {
-    // Only if it is still unfinished and untouched: an upload that resumed meanwhile is left alone, bytes included,
-    // so the record is claimed first and the provider bytes are deleted only after that guarded update won.
     const changed = await this.prisma.opsStoredObject.updateMany({
       where: { id: object.id, storedAt: null, updatedAt: { lt: cutoff }, lifecycleState: { in: ['requested', 'failed'] } },
       data: { lifecycleState: 'deleted', deletedAt: new Date() },
@@ -1020,7 +944,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return true;
   }
 
-  /** The stored bytes of an object, read through the provider the way a download would. */
   private async readProviderBytes(object: OpsStoredObject): Promise<Uint8Array> {
     if (!this.adapter || !object.providerObjectKey) throw new ServiceUnavailableException('Storage provider is not configured');
     const authorization = await this.adapter.issueDownloadAuthorization(this.adapterRequest(object));
@@ -1033,7 +956,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return new Uint8Array(await response.arrayBuffer());
   }
 
-  /** Non-PMCM actors never see a billing statement file before PMCM sends the statement. */
   private async unsentBillingStatementIds(actor: ResolvedEventOpsActor, objects: OpsStoredObject[]): Promise<Set<string>> {
     if (actor.role === OpsUserRole.PmcmAdmin || actor.role === OpsUserRole.System) return new Set();
     const statementIds = objects.filter((object) => object.ownerRecordType === 'billing_statement').map((object) => object.ownerRecordId);
@@ -1046,11 +968,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     if ((await this.unsentBillingStatementIds(actor, [object])).has(object.ownerRecordId)) throw new NotFoundException('Stored object not found');
   }
 
-  /**
-   * Per-object read context: the visibility of every requirement the object is bound to,
-   * and whether its billing statement has been sent. PMCM is never narrowed. Other roles
-   * read bindings only for the object ids in question, so a cap cannot hide a narrowing.
-   */
   private async readAccessContexts(actor: ResolvedEventOpsActor, eventId: string, objects: OpsStoredObject[]): Promise<(object: OpsStoredObject) => FileAccessContext> {
     if (actor.role === OpsUserRole.PmcmAdmin || actor.role === OpsUserRole.System) {
       return () => ({ requirementVisibility: [], billingStatementSent: true });
@@ -1073,10 +990,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     }
   }
 
-  /**
-   * Write paths: the uploader's own object under the object-level rule, not requirement or billing read state. A client
-   * may finish uploading proof of payment they started, though only PMCM can read it afterwards.
-   */
   private async assertCanAccessObject(actor: ResolvedEventOpsActor, object: OpsStoredObject, resource: string) {
     const ownClientProof = actor.role === OpsUserRole.Client && object.usage === 'payment_receipt_evidence' && object.uploaderActorId === actor.id;
     if (!ownClientProof && !canAccessStoredObject(actor, object, WRITE_ACCESS_CONTEXT)) {
@@ -1102,7 +1015,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     if (input.ownerRecordType === 'client_review_item') await this.assertStylingMoodboardOwner(input);
   }
 
-  /** FR-09: a moodboard image belongs to one styling option of this event, under its own target. */
   private async assertStylingMoodboardOwner(input: StorageServiceRequest) {
     const target = /^styling-moodboard:([A-Za-z0-9_-]{1,100}):([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(input.logicalTarget);
     if (!target || target[1] !== input.ownerRecordId) throw new ForbiddenException('Moodboard images must target their styling option');
@@ -1126,7 +1038,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     }
   }
 
-  /** A file requirement the supplier may answer on an event where they are selected. */
   private async isRequirementTarget(input: StorageServiceRequest): Promise<boolean> {
     const requirement = /^supplier-requirement:([a-z][a-z0-9_]{1,62}):([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(input.logicalTarget);
     if (!requirement) return false;
@@ -1138,7 +1049,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     return true;
   }
 
-  /** A contract or creative upload for a confirmed booking of this supplier. */
   private async assertBookingTarget(input: StorageServiceRequest) {
     const match = /^supplier-(contract|creative):([A-Za-z0-9_-]{1,100}):([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(input.logicalTarget);
     if (!match) throw new ForbiddenException('Supplier document target is outside the verified booking');
@@ -1149,7 +1059,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     await this.assertCreativeTaskOwner(input, match);
   }
 
-  /** A supplier's official receipt targets one payout PMCM released to that supplier on this event. */
   private async isOwnPayoutReceiptTarget(input: StorageServiceRequest): Promise<boolean> {
     const receipt = /^supplier-payout-receipt:([A-Za-z0-9_-]{1,100}):([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(input.logicalTarget);
     if (!receipt) return false;
@@ -1168,7 +1077,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     if (!task) throw new ForbiddenException('Supplier creative upload is outside the verified task');
   }
 
-  /** A conversation file targets its own conversation, and may be requested only by an active member of an open one. */
   private async assertCommunicationUploadOwner(input: StorageServiceRequest) {
     const threadPattern = input.ownerRecordId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const target = new RegExp(`^communication-attachment:${threadPattern}:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, 'i');
@@ -1176,10 +1084,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     await this.assertThreadMembership(input.actor, input.ownerRecordId, input.eventId, 'request storage upload', { open: true });
   }
 
-  /**
-   * Conversation membership, checked through the communication context's gate. A removed member, or a file from
-   * another event, fails the same way; a closed conversation refuses new files only when `open` is requested.
-   */
   private async assertThreadMembership(actor: ResolvedEventOpsActor, threadId: string, eventId: string, resource: string, options: { open: boolean }) {
     if (!this.attachmentGate) throw new ServiceUnavailableException('Conversation access is unavailable');
     const access = await this.attachmentGate.findThreadAccess({ threadId, actorId: actor.id ?? '' });
@@ -1190,19 +1094,16 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     if (options.open && access.closed) throw new ConflictException('This conversation is closed');
   }
 
-  /** Only the person who attached a file may send its bytes or confirm it, and only while still a member. */
   private async assertConversationUploader(actor: ResolvedEventOpsActor, object: OpsStoredObject, resource: string) {
     if (object.usage !== 'communication_attachment') return;
     await this.assertThreadMembership(actor, object.ownerRecordId, object.eventId, resource, { open: false });
     if (object.uploaderActorId !== actor.id) throw new ForbiddenException('Only the person who attached this file can upload it');
   }
 
-  /** Evidence belongs to one live receipt held for this event, under its own target. */
   private async assertReceiptEvidenceOwner(input: StorageServiceRequest) {
     if (input.ownerRecordType !== 'payment_receipt') throw new BadRequestException('Receipt evidence must belong to a payment receipt');
     const target = /^payment-receipt-evidence:([A-Za-z0-9_-]{1,100}):[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.exec(input.logicalTarget);
     if (!target || target[1] !== input.ownerRecordId) throw new ForbiddenException('Receipt evidence must target its own receipt');
-    // A client may add proof only to a payment they reported themselves that PMCM has not checked yet.
     const client = input.actor.role === OpsUserRole.Client;
     const receipt = await this.prisma.opsPaymentReceipt.findFirst({
       where: { id: input.ownerRecordId, eventId: input.eventId, status: { in: client ? ['recorded'] : ['recorded', 'verified'] }, ...(client ? { source: 'client' } : {}) },
@@ -1269,13 +1170,10 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
       client_document: [OpsUserRole.PmcmAdmin, OpsUserRole.Client],
       supplier_document: [OpsUserRole.PmcmAdmin, OpsUserRole.Supplier],
       guest_feedback_media: [OpsUserRole.PmcmAdmin, OpsUserRole.Guest],
-      // Coordinators never read billing or proposal deliverables, so they cannot upload them either.
       event_deliverable: [OpsUserRole.PmcmAdmin, OpsUserRole.System],
       event_game_media: [OpsUserRole.PmcmAdmin, OpsUserRole.Coordinator],
       event_game_branding: [OpsUserRole.PmcmAdmin, OpsUserRole.Coordinator],
-      // Proof of payment is finance's to read. A client may upload it only for a payment they reported (checked above).
       payment_receipt_evidence: [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client],
-      // Anyone in a conversation may attach to it; membership of that conversation is the real gate.
       communication_attachment: [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client, OpsUserRole.Supplier, OpsUserRole.Coordinator],
       quote_request_attachment: [OpsUserRole.PmcmAdmin],
     };
@@ -1384,10 +1282,6 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     }, context);
   }
 
-  /**
-   * Storage audit rows carry object metadata only: never file bytes, provider
-   * object keys, or signed upload/download URLs.
-   */
   private async auditStorageAction(
     actor: ResolvedEventOpsActor,
     object: OpsStoredObject,

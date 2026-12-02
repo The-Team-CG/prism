@@ -4,10 +4,6 @@ import { StorageObjectService } from './storage-object.service';
 const SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 5 * 60 * 1000;
 
-/**
- * Every six hours, removes uploads that never finished (requested or failed for more than three days), so they stop
- * filling file lists and provider storage. Set PRISM_DISABLE_ABANDONED_UPLOAD_CLEANUP_JOB=1 to stop scheduling.
- */
 @Injectable()
 export class AbandonedUploadCleanupScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AbandonedUploadCleanupScheduler.name);

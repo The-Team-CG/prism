@@ -60,7 +60,6 @@ export function useLiveOperationsWorkspaceViewModel({
   async function confirmBlockTask() {
     if (!blockingTaskId) return;
     const input = parseContract(blockEventDayTaskSchema, { reason: blockReason }, "Onsite task blocker");
-    // A failed save (reported as false) keeps the dialog and its reason open to try again.
     if ((await onBlockTask(blockingTaskId, input)) === false) return;
     cancelBlockTask();
   }
@@ -91,7 +90,6 @@ export function useLiveOperationsWorkspaceViewModel({
       ownerRole: issueOwnerRole,
       slaDueAt: asIsoDateTime(issueSlaDueAt),
     });
-    // When the save fails the banner says why, and the form keeps what was typed.
     if (saved === false) return;
     setIssueTitle("");
     setIssueDescription("");

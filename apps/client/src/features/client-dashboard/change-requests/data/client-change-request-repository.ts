@@ -14,7 +14,6 @@ export const clientChangeRequestRepository = {
   },
 };
 
-/** The event's client-safe change requests, shared by the overview panel and prefetched when an event page opens. */
 export const clientEventChangeRequestsResource = defineResource({
   name: "client.event-change-requests",
   fetch: (eventId: string) => clientChangeRequestRepository.list(eventId),

@@ -7,7 +7,6 @@ import { supplierReliabilityScore } from '../../domain/supplier-reliability-scor
 
 const HISTORY_LIMIT = 200;
 
-/** FR-AI-06: reads one supplier's history and scores it; PMCM sees it on the supplier profile. */
 @Injectable()
 export class SupplierReliabilityScoreService {
   constructor(private readonly prisma: PrismaService, private readonly access: EventAccessPolicyService) {}

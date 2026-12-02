@@ -15,7 +15,6 @@ export function logisticsBrief(booking: PrismLogisticsBooking, eventName: string
   return `Logistics brief: ${eventName}\n${LOGISTICS_PROVIDER_LABELS[booking.provider]} booking ${booking.bookingReference}\nItems: ${booking.description}`;
 }
 
-/** New-P4: courier bookings for returning client assets, with a shareable brief; a priced booking adds a draft billing item. */
 export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string; eventName: string }) {
   const [items, setItems] = useState<PrismLogisticsBooking[]>([]);
   const [form, setForm] = useState({ provider: "lalamove" as Provider, bookingReference: "", description: "", amount: "0" });

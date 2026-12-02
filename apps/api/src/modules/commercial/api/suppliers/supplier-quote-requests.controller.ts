@@ -6,17 +6,11 @@ import { supplierQuoteRequestRoutes as routes, type PrismVerifiedEventActor, typ
 import { CommercialWorkflowService } from '../../application/quotes/commercial-workflow.service';
 import { SupplierNetworkWorkflowService } from '../../application/suppliers/supplier-network-workflow.service';
 
-/** An attachment header that keeps the file's own name, including characters outside ASCII. */
 function attachmentDisposition(fileName: string) {
   const fallback = fileName.replace(/[^\x20-\x7e]|["\\]/g, '_');
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/'/g, '%27')}`;
 }
 
-/**
- * A signed-in supplier quoting on, and reading the files of, their own quote requests. Every route first checks the
- * request is the caller's. Routes come from `supplierQuoteRequestRoutes` in `@prism/types` (ADR-0011); the file download
- * returns bytes, so it is a plain route.
- */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class SupplierQuoteRequestsController {
@@ -60,7 +54,6 @@ export class SupplierQuoteRequestsController {
     return this.commercial.supplierQuoteVersions(await this.ownRequest(requestId, verified));
   }
 
-  /** UAT PRO-4: one file PMCM attached to the supplier's request. Bytes, so a plain route. */
   @Get('supplier/quote-requests/:requestId/files/:fileId')
   async downloadFile(@Param('requestId') requestId: string, @Param('fileId') fileId: string, @VerifiedEventActor() verified: PrismVerifiedEventActor) {
     const { file, bytes } = await this.commercial.readQuoteRequestFile(await this.ownRequest(requestId, verified), fileId);

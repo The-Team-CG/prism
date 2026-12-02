@@ -31,7 +31,6 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   );
 }
 
-/** The top of an event's billing for PMCM: how much is in, the one thing to know, and the next things to do. */
 export function EventMoneyHero({
   money,
   todayKey,
@@ -44,7 +43,6 @@ export function EventMoneyHero({
   money: PrismFinanceDeskEvent;
   todayKey: string;
   busy: boolean;
-  /** Replaces the single statement's number when the event has several, e.g. "2 statements · 1 not sent". */
   label?: string;
   onRecord?: () => void;
   onSend?: () => void;
@@ -91,7 +89,6 @@ function HeroActions({ sent, busy, onRecord, onSend, pdf }: { sent: boolean; bus
 
 const ITEM_TONE: Record<PrismFinanceDeskItem["severity"], string> = { critical: "bg-danger-soft text-danger", warning: "bg-attention-soft text-attention", info: "bg-muted text-muted-foreground" };
 
-/** What this event is waiting on from PMCM, from the same queue as the finance desk. */
 export function EventFinanceQueue({ items }: { items: PrismFinanceDeskItem[] }) {
   if (items.length === 0) return null;
   return (
@@ -149,10 +146,6 @@ function StepActions({ payment, busy, reminding, onRecord, onRemind, onToggleRis
   );
 }
 
-/**
- * The client's payments as a bar and a timeline, each with the money applied to it and whether that money has been
- * verified, and the actions for what is still open.
- */
 export function EventPaymentSchedule({
   money,
   payments,
@@ -170,7 +163,6 @@ export function EventPaymentSchedule({
   busy: boolean;
   onRecord: (payment: PrismPaymentMilestone) => void;
   onToggleRisk: (payment: PrismPaymentMilestone) => void;
-  /** Reminding is offered once a payment is late or due within two weeks. */
   reminder?: { busyId: string | null; remind: (milestoneId: string, label: string) => void };
 }) {
   const [historyOf, setHistoryOf] = useState<PrismPaymentMilestone | null>(null);

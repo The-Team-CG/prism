@@ -32,11 +32,6 @@ type Decision =
   | { outcome: 'role_conflict' | 'existing_account' | 'account_not_active'; userId: string }
   | { outcome: 'issued'; userId: string; token: string; expiresAt: Date };
 
-/**
- * Creates account logins and their single-use activation links. It exposes no HTTP surface: identity's
- * controller calls the staff invite and resend methods, and other contexts call `provision` through the
- * reference module. Only activation sets a password, so an invited account cannot sign in before it.
- */
 @Injectable()
 export class AccountInvitationService implements AccountProvisioningPort {
   private readonly logger = new Logger(AccountInvitationService.name);
@@ -66,7 +61,6 @@ export class AccountInvitationService implements AccountProvisioningPort {
         activationUrl: this.activationUrlFor(input.role, decision.token),
       });
     } catch {
-      // The reason is not logged: provider detail can be sensitive, and the activation URL must never reach a log.
       this.logger.warn('Account invitation email was not delivered; the link stays open until it is resent or expires');
       await this.audit(input, email, decision.userId, 'delivery_failed', 'warning');
       return { outcome: 'delivery_failed' };
@@ -76,7 +70,6 @@ export class AccountInvitationService implements AccountProvisioningPort {
     return { outcome: 'invited', sentAt: now.toISOString(), expiresAt: decision.expiresAt.toISOString() };
   }
 
-  /** PMCM admins invite staff. Client and supplier logins come from the conforme and supplier approval flows. */
   async inviteStaff(input: CreateAccountInvitationInput, actor: ResolvedEventOpsActor): Promise<PrismAccountInvitationOutcome> {
     const verified = this.requirePmcmAdmin(actor);
     return this.provision({
@@ -90,7 +83,6 @@ export class AccountInvitationService implements AccountProvisioningPort {
     });
   }
 
-  /** Re-sends the open invitation of an account that has not been activated. The previous link stops working. */
   async resendInvitation(userId: string, actor: ResolvedEventOpsActor): Promise<PrismAccountInvitationOutcome> {
     const verified = this.requirePmcmAdmin(actor);
     const user = await this.prisma.opsUser.findUnique({ where: { id: userId } });
@@ -120,7 +112,6 @@ export class AccountInvitationService implements AccountProvisioningPort {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${email}))`;
       const existing = await tx.opsUser.findUnique({ where: { email } });
       if (existing && existing.role !== input.role) return { outcome: 'role_conflict', userId: existing.id };
-      // Only an approved account with a password already signs in. A pending or declined one is refused, not re-invited.
       if (existing && existing.approvalStatus !== AccountApprovalStatus.Invited) {
         const signsIn = existing.approvalStatus === AccountApprovalStatus.Approved && existing.password !== null;
         return { outcome: signsIn ? 'existing_account' : 'account_not_active', userId: existing.id };
@@ -164,7 +155,6 @@ export class AccountInvitationService implements AccountProvisioningPort {
 
   private activationUrlFor(role: InvitableAccountRole, token: string) {
     const portal = portalForAccountRole(role);
-    // Every invitable role has a portal sign-in; a null here means the role map and the invitable set have drifted.
     if (portal === null) throw new Error(`No portal sign-in is defined for invitable role ${role}`);
     const link = new URL(`${this.portalUrls[portal]}/activate`);
     link.searchParams.set('token', token);

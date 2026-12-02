@@ -16,16 +16,13 @@ const signedConforme: DerivedFileRequirementItem = {
 
 type Row = Record<string, any>;
 
-/** Uses the real merge policy so overrides, custom rows, and rejected uploads flow through the same rules as production. */
 type HarnessSupplier = { supplierId: string; supplierName: string; email: string };
 
 const atlas: HarnessSupplier = { supplierId: 'supplier_atlas', supplierName: 'Atlas Sound', email: 'atlas@example.test' };
 const sonic: HarnessSupplier = { supplierId: 'supplier_sonic', supplierName: 'Sonic Line Events', email: 'sonic@example.test' };
-/** A supplier-owned custom requirement; a fresh row each call because the harness mutates persisted rows. */
 const insuranceRequirement = (dueAt = '2026-10-01T00:00:00.000Z') => ({
   id: 'freq_sup', eventId, key: 'insurance_certificate', label: 'Insurance certificate', ownerRole: 'supplier', visibleToRoles: ['pmcm-admin', 'supplier'],
   required: true, dueAt: new Date(dueAt), sourceWorkflow: 'custom', isCustom: true, notes: null, revision: 1, updatedBy: 'pmcm',
-  // The column defaults to an empty list and is never null: no target means every selected supplier.
   targetSupplierIds: [] as string[],
 });
 
@@ -33,31 +30,23 @@ function createHarness(options: {
   rows?: Row[];
   derived?: DerivedFileRequirementItem[];
   rejectedDocuments?: Array<{ id: string; type: string }>;
-  /** Documents stored by one selected supplier; the matrix attributes them to that supplier only. */
   supplierDocuments?: Array<{ id: string; type: string; ownerSupplierId: string; validationStatus?: 'accepted' | 'rejected' }>;
   dueEvents?: string[];
   storedUpload?: Row | null;
   suppliers?: HarnessSupplier[];
   openSuppliers?: HarnessSupplier[];
-  /** When stored files stop being valid, by object id. */
   expiries?: Map<string, Date>;
-  /** Open events holding file requests, which the sweep checks for senders not told yet. */
   announceEvents?: string[];
-  /** The event's client portal access; nobody hears about requests while it is locked. */
   clientPortalStatus?: string;
 } = {}) {
   const selectedSuppliers = options.suppliers ?? [];
-  // Open quote requests exist on the event but are not selected: they resolve the actor's event scope, never a booking.
   const quoteRequests = [...selectedSuppliers, ...(options.openSuppliers ?? [])];
-  // Only the stored upload's owner is known to the matrix stand-in, mirroring the real object-owner mapping.
   const supplierOwnerOf = (storageKey: unknown) => (options.storedUpload?.id === storageKey && options.storedUpload?.ownerRecordType === 'supplier' ? options.storedUpload.ownerRecordId as string : null);
-  // Every stored request has a list of who was told; seeded rows count as already announced to nobody.
   const rows: Row[] = (options.rows ?? []).map((row) => ({ announcedTo: [], ...row }));
   const documents: Row[] = [];
   const templates: Row[] = [];
   const audits: Array<Record<string, any>> = [];
   const outbox: Array<Record<string, any>> = [];
-  // Only the suppliers selected on the event have contact emails read for reminders.
   const accountContacts = { findSelectedSupplierContacts: vi.fn(async () => selectedSuppliers.map((supplier) => ({ supplierId: supplier.supplierId, email: supplier.email || null }))) };
   const event = {
     id: eventId, eventName: 'UAT Gala', archived: false, eventDate: new Date('2026-12-01T00:00:00.000Z'), eventType: 'wedding',
@@ -67,7 +56,6 @@ function createHarness(options: {
     opsEvent: {
       findUnique: vi.fn(async () => event),
       findUniqueOrThrow: vi.fn(async () => event),
-      // The announcement pass asks for open events holding requests; the reminder pass for events with something due.
       findMany: vi.fn(async (query?: { where?: { id?: { gt?: string }; fileRequirements?: { some?: { isCustom?: boolean } } }; take?: number }) => (
         query?.where?.fileRequirements?.some?.isCustom ? options.announceEvents ?? [] : options.dueEvents ?? []).map((id) => ({ id }))),
     },
@@ -85,7 +73,6 @@ function createHarness(options: {
       }),
       updateMany: vi.fn(async ({ where, data }: { where: { id: string | { in: string[] }; revision?: number }; data: Row }) => {
         if (typeof where.id === 'object') {
-          // Marks who was told about a set of requests.
           const told = rows.filter((row) => (where.id as { in: string[] }).in.includes(row.id));
           told.forEach((row) => { row.announcedTo = [...row.announcedTo, data.announcedTo.push]; });
           return { count: told.length };
@@ -113,7 +100,6 @@ function createHarness(options: {
     },
     opsCoordinatorAssignment: { findMany: vi.fn(async () => []) },
     opsDocument: {
-      // The reminder sweep reads rejected files: seeded upload-check failures plus files PMCM rejected on review.
       findMany: vi.fn(async () => [...options.rejectedDocuments ?? [], ...documents.filter((row) => row.status === 'rejected').reverse()]),
       findFirst: vi.fn(async ({ where }: { where: Row }) => documents.find((row) => row.eventId === where.eventId && row.storageKey === where.storageKey) ?? null),
       create: vi.fn(async ({ data }: { data: Row }) => { documents.push(data); return data; }),
@@ -150,7 +136,6 @@ function createHarness(options: {
     recordForbiddenAccess: vi.fn(async () => undefined),
   };
   const auditWriter = { write: vi.fn(async (input: Record<string, any>) => { audits.push(input); return input; }) };
-  // Mirrors the outbox's idempotency: a repeated key keeps the existing row rather than queueing another.
   const notificationOutboxWriter = { write: vi.fn(async (input: Record<string, any>) => {
     if (!outbox.some((entry) => entry.idempotencyKey === input.idempotencyKey)) outbox.push(input);
     return input;
@@ -257,7 +242,6 @@ describe('FileRequirementCommandsService', () => {
     const eventIds = Array.from({ length: 205 }, (_, index) => `evt_${String(index + 1).padStart(3, '0')}`);
     const harness = createHarness({ rows: [overdueRow] });
     harness.prisma.opsEvent.findMany.mockImplementation(async (query) => {
-      // No request is waiting to be announced; the reminder pass pages through every event.
       if (query?.where?.fileRequirements?.some?.isCustom) return [];
       const afterId = query?.where?.id?.gt;
       return eventIds.filter((id) => !afterId || id > afterId).slice(0, query?.take ?? 100).map((id) => ({ id }));
@@ -402,14 +386,12 @@ describe('FileRequirementCommandsService', () => {
     const sonic = { id: 'usr_sonic', role: 'supplier', name: 'Sonic', email: 'sonic@example.test', explicit: true, verified: true };
     const atlas = { supplierId: 'supplier_atlas', supplierName: 'Atlas Sound', email: 'atlas@example.test' };
 
-    // Sonic has an open quote on the event but no selected booking.
     const unselected = createHarness({ rows: [requirement], storedUpload: upload, suppliers: [atlas], openSuppliers: [{ supplierId: 'supplier_sonic', supplierName: 'Sonic Line Events', email: 'sonic@example.test' }] });
     await expect(unselected.service.bindRequirementUpload(eventId, requirement.key, { objectId: upload.id }, sonic as never)).rejects.toBeInstanceOf(ForbiddenException);
     expect(unselected.documents).toHaveLength(0);
     expect(unselected.storedRequirementUploads.findStoredRequirementUpload).not.toHaveBeenCalled();
     expect(unselected.accessPolicy.recordForbiddenAccess).toHaveBeenCalledWith(expect.objectContaining({ supplierId: 'supplier_sonic' }), 'fulfil file requirement without a selected booking', eventId);
 
-    // Sonic has no quote on the event at all, so its supplier id never resolves.
     const absent = createHarness({ rows: [requirement], storedUpload: upload, suppliers: [atlas] });
     await expect(absent.service.bindRequirementUpload(eventId, requirement.key, { objectId: upload.id }, sonic as never)).rejects.toBeInstanceOf(ForbiddenException);
     expect(absent.documents).toHaveLength(0);
@@ -443,7 +425,6 @@ describe('FileRequirementCommandsService', () => {
     const reviewed = await harness.service.reviewRequirementFile(eventId, requirement.key, { documentId, decision: 'reject', reason: 'Policy has expired' }, pmcm);
     expect(reviewed.supplierFulfilments?.[0]).toMatchObject({ status: 'missing', reviewReason: 'Policy has expired' });
     expect(harness.documents[0]).toMatchObject({ status: 'rejected', validationStatus: 'accepted' });
-    // Only the supplier that sent the file hears about it, at its own contact.
     expect(harness.outbox).toEqual([
       expect.objectContaining({ recipient: 'PMCM Admin', message: 'Supplier Sonic sent "insurance.pdf" for "Insurance certificate". It is waiting for your review.' }),
       expect.objectContaining({ recipient: sonic.email, message: expect.stringContaining('Reason: Policy has expired') }),
@@ -457,7 +438,6 @@ describe('FileRequirementCommandsService', () => {
     const client = { id: 'client_1', role: 'client', name: 'Client', explicit: true, verified: true };
     const harness = createHarness({ rows: [requirement], storedUpload: upload });
     const first = (await harness.service.bindRequirementUpload(eventId, requirement.key, { objectId: upload.id }, client as never)).uploadedAssetId!;
-    // PMCM hears that a file is waiting for review.
     expect(harness.outbox).toEqual([expect.objectContaining({ recipient: 'PMCM Admin', message: 'The client sent "permit.pdf" for "Venue permit". It is waiting for your review.', action: { kind: 'event_section', eventId, section: 'files' } })]);
     harness.outbox.length = 0;
 
@@ -465,7 +445,6 @@ describe('FileRequirementCommandsService', () => {
     const rejected = await harness.service.reviewRequirementFile(eventId, requirement.key, { documentId: first, decision: 'reject', reason: 'The permit is unsigned' }, pmcm);
     expect(rejected).toMatchObject({ status: 'missing', validationStatus: 'rejected', reviewReason: 'The permit is unsigned' });
     expect(harness.outbox).toEqual([expect.objectContaining({ recipient: 'Client', message: expect.stringContaining('Reason: The permit is unsigned'), action: { kind: 'event_section', eventId, section: 'files' } })]);
-    // The reminder sweep reaches PMCM but does not send the client the same rejection twice.
     await harness.service.sendReminders(eventId, pmcm);
     expect(harness.outbox.map((entry) => entry.recipient)).toEqual(['Client', 'PMCM Admin']);
     await expect(harness.service.reviewRequirementFile(eventId, requirement.key, { documentId: first, decision: 'approve' }, pmcm)).rejects.toBeInstanceOf(ConflictException);
@@ -519,12 +498,10 @@ describe('FileRequirementCommandsService', () => {
     await harness.service.bindRequirementUpload(eventId, permit.key, { objectId: upload.id }, { id: 'client_1', role: 'client', name: 'Client', explicit: true, verified: true } as never);
     harness.outbox.length = 0;
 
-    // 9am Manila on the valid-until day: still valid, only the expiring warning goes out.
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-11-05T01:00:00.000Z'));
     expect(harness.outbox.map((entry) => entry.message).filter((message) => message.includes('stopped being valid'))).toEqual([]);
     expect(harness.outbox.every((entry) => entry.message.includes('stops being valid on Nov 5, 2026'))).toBe(true);
 
-    // 00:30 Manila the next day: expired, and the date names the Manila valid-until day.
     await harness.service.sendReminders(eventId, pmcm, new Date('2026-11-05T16:30:00.000Z'));
     expect(harness.outbox.slice(2).map((entry) => [entry.recipient, entry.message])).toEqual([
       ['Client', 'Your file for "Venue permit" stopped being valid on Nov 5, 2026. Send a current one from your Files page.'],
@@ -561,7 +538,6 @@ describe('FileRequirementCommandsService', () => {
     expect(first.eventType).toBe('wedding');
     expect(second.createdKeys).toEqual([]);
     expect(second.skippedExistingCount).toBe(2);
-    // 30 days before the 1 Dec event is the end of 1 Nov in Manila, and the request keeps the rule so it can move.
     const permit = harness.rows.find((row) => row.key === 'venue_permit');
     expect(permit?.dueAt.toISOString()).toBe('2026-11-01T15:59:59.000Z');
     expect(permit).toMatchObject({ dueOffsetDays: 30, fromChecklist: 'wedding' });

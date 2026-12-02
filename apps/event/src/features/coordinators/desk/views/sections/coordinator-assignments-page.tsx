@@ -18,7 +18,6 @@ import { FORM_ALERT } from "./coordinator-view-primitives";
 
 type Asking = { kind: "decline" | "withdraw"; row: AssignmentHistoryRow };
 
-/** "3 coming up · 4 worked · present at every one", with late arrivals and absences named when there are any. */
 function recordLine({ record }: AssignmentHistory): string {
   const clean = record.worked > 0 && record.late === 0 && record.absent === 0;
   return [
@@ -34,7 +33,6 @@ function target(row: AssignmentHistoryRow): AssignmentTarget {
   return { eventId: row.assignment.eventId, assignmentId: row.assignment.id };
 }
 
-/** One assignment ahead: when, where and as what, its track, and the one thing to do with it. */
 function UpcomingRow({ row, venue, filled, busy, todayKey, onConfirm, onAsk, onOpen }: {
   row: AssignmentHistoryRow;
   venue?: string;
@@ -87,11 +85,6 @@ function Group({ id, title, count, children }: { id: string; title: string; coun
   );
 }
 
-/**
- * Assignments: what PMCM is waiting on the coordinator to answer, then what is confirmed and coming up, each with
- * the same bar track as the client and supplier portals. Past events fold away. Withdrawing sits in a row's menu and
- * asks why.
- */
 export function CoordinatorAssignmentsPage({ assignments, events, busy, error, onAnswer, onWithdraw, onOpenEvent }: {
   assignments: PrismCoordinatorAssignment[];
   events: PrismEvent[];

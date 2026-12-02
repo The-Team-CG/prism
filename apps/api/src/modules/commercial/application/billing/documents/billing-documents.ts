@@ -2,7 +2,6 @@ import type { PrismStatementOfAccount } from '@prism/types';
 import { documentMethodLine } from './document-method-line';
 import { A4, PdfDocument, fit, measure, wrap, type Rgb } from '@prism/kernel/shared';
 
-/** P.R.I.S.M brand colours, as in the design tokens. */
 const C = {
   magenta: [192, 24, 103] as Rgb,
   magentaSoft: [253, 240, 246] as Rgb,
@@ -32,7 +31,6 @@ export function longDate(value: string | Date | null | undefined): string {
   return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date) : '—';
 }
 
-/** The magenta band with the wordmark on the left and the document's name and number on the right. */
 function header(doc: PdfDocument, title: string, number: string | null) {
   doc.rect(0, 0, A4.width, 92, C.magenta);
   doc.text(MARGIN, 44, 'P.R.I.S.M', { size: 22, bold: true, color: C.white });
@@ -47,7 +45,6 @@ function footer(doc: PdfDocument, generatedOn: string) {
   doc.text(A4.width - MARGIN, A4.height - 30, `Page ${doc.pageCount}`, { size: 8, color: C.muted, align: 'right' });
 }
 
-/** Keeps a block on one page: when it would run past the footer, the page is finished and a new one begun. */
 function room(doc: PdfDocument, y: number, needed: number, generatedOn: string): number {
   if (y + needed <= BOTTOM) return y;
   footer(doc, generatedOn);
@@ -55,10 +52,8 @@ function room(doc: PdfDocument, y: number, needed: number, generatedOn: string):
   return 56;
 }
 
-/** A fact for the grid: label, value, and how many columns it spans (a long event name gets two). */
 type Fact = [label: string, value: string, span?: number];
 
-/** Labelled facts in a grid: a small grey label over its value, filled left to right. */
 function facts(doc: PdfDocument, y: number, items: Fact[], columns = 3): number {
   const width = CONTENT / columns;
   let column = 0;
@@ -74,7 +69,6 @@ function facts(doc: PdfDocument, y: number, items: Fact[], columns = 3): number 
   return y + (row + 1) * 38 + 6;
 }
 
-/** Figure cards in a row; the last can be highlighted. */
 function figures(doc: PdfDocument, y: number, items: Array<{ label: string; value: string; tone?: 'magenta' | 'success' | 'danger' }>): number {
   const gap = 10;
   const width = (CONTENT - gap * (items.length - 1)) / items.length;
@@ -121,7 +115,6 @@ function drawCell(doc: PdfDocument, x: number, y: number, column: Column, cell: 
   doc.text(right ? x + column.width - 6 : x + 6, y, text, { size: 9.5, bold: value.bold, color: value.muted ? C.muted : C.ink, align: right ? 'right' : 'left' });
 }
 
-/** A table with a tinted header row and zebra rows; it continues on a new page, header and all, when it runs out of room. */
 export function table(doc: PdfDocument, y: number, columns: Column[], rows: Cell[][], generatedOn: string): number {
   const drawHeader = (top: number) => {
     doc.rect(MARGIN, top, CONTENT, 20, C.tint);
@@ -148,7 +141,6 @@ export function table(doc: PdfDocument, y: number, columns: Column[], rows: Cell
   return top + 14;
 }
 
-/** Where to send the money, with the reference to use. */
 function howToPay(doc: PdfDocument, y: number, methods: Array<{ label: string; details: string }>, reference: string | null, generatedOn: string): number {
   if (methods.length === 0) return y;
   const lines = methods.flatMap((method) => wrap(`${method.label}${method.details ? ` — ${method.details}` : ''}`, CONTENT - 32, 9.5));
@@ -174,7 +166,6 @@ export interface BillingStatementDocument {
   total: number;
 }
 
-/** The billing statement PMCM issues: who it is for, what is billed, when each payment is due, and how to pay. */
 export function renderBillingStatementPdf(input: BillingStatementDocument): Buffer {
   const doc = new PdfDocument();
   header(doc, 'BILLING STATEMENT', input.number);
@@ -206,11 +197,9 @@ export interface StatementOfAccountDocument {
   statement: PrismStatementOfAccount;
   clientName: string;
   eventDate: string | null;
-  /** Today's Philippine calendar date, YYYY-MM-DD. */
   today: string;
 }
 
-/** Everything billed, paid and owed for one event, with a stamp once it is paid in full. */
 export function renderStatementOfAccountPdf({ statement, clientName, eventDate, today }: StatementOfAccountDocument): Buffer {
   const doc = new PdfDocument();
   header(doc, 'STATEMENT OF ACCOUNT', statement.statementNumber);
@@ -232,7 +221,6 @@ export function renderStatementOfAccountPdf({ statement, clientName, eventDate, 
       { text: line.reversed ? 'Undone by PMCM (not counted)' : line.description, muted: line.reversed },
       { text: longDate(line.date), muted: line.reversed },
       { text: [line.method, line.reference].filter(Boolean).join(' · ') || '—', muted: line.reversed },
-      // An undone payment carries no sign: it is listed, not counted.
       { text: `${line.reversed ? '' : line.kind === 'refund' ? '-' : '+'}${pesos(line.amount)}`, muted: line.reversed, bold: !line.reversed },
     ]);
   y = table(doc, y, [{ label: 'Entry', width: CONTENT - 345 }, { label: 'Date', width: 80, align: 'right' }, { label: 'Method · reference', width: 165, align: 'right' }, { label: 'Amount', width: 100, align: 'right' }], lines, today);
@@ -255,7 +243,6 @@ export interface PaymentReceiptDocument {
   recordedOn: string;
 }
 
-/** A receipt for one payment PMCM applied: who paid, how much, for what, and how it arrived. */
 export function renderPaymentReceiptPdf(input: PaymentReceiptDocument): Buffer {
   const doc = new PdfDocument();
   header(doc, 'PAYMENT RECEIPT', input.receiptNumber);

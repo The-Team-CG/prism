@@ -60,7 +60,6 @@ describe.skipIf(!databaseUrl)('guest feedback PostgreSQL transaction acceptance'
 
   afterEach(() => {
     vi.useRealTimers();
-    // Keep event and inquiry parents because the current cross-schema event cascade also deletes audit evidence.
   });
 
   afterAll(async () => { await prisma?.$disconnect(); await pool?.end(); });

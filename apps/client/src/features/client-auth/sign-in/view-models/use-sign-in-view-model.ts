@@ -20,16 +20,12 @@ import {
 
 const nextFromLocation = () => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null);
 
-/** Seconds before another emailed code can be asked for, so a double tap does not burn the rate limit. */
 export const EMAIL_CODE_RESEND_SECONDS = 45;
 
-/** How the client proves it is them: an emailed code (the default) or their password. */
 export type ClientSignInMethod = "code" | "password";
 
-/** `frontDoor`: the shared "Sign in to P.R.I.S.M." page, which signs in anyone and sends them to their own portal. */
 export function useSignInViewModel({ frontDoor = false }: { frontDoor?: boolean } = {}) {
   const router = useRouter();
-  // Both pages send each account to its own portal; the client portal keeps clients.
   const finish = finishFrontDoorSignIn;
   const [draft, setDraft] = useState<SignInDraft>(INITIAL_SIGN_IN_DRAFT);
   const [method, setMethod] = useState<ClientSignInMethod>("code");
@@ -37,10 +33,8 @@ export function useSignInViewModel({ frontDoor = false }: { frontDoor?: boolean 
   const [error, setError] = useState<string | null>(null);
   const [signedInUser, setSignedInUser] = useState<(PrismUser & { signedInAt: string }) | null>(null);
   const [status, setStatus] = useState<SignInStatus>("idle");
-  /** Set once the password or emailed code was right and the account wants a code from its authenticator app. */
   const [twoStepToken, setTwoStepToken] = useState<string | null>(null);
   const [code, setCode] = useState("");
-  /** The address an emailed code went to; set, the form shows the code boxes. */
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
   const [emailCode, setEmailCode] = useState("");
   const [resendIn, setResendIn] = useState(0);
@@ -53,7 +47,6 @@ export function useSignInViewModel({ frontDoor = false }: { frontDoor?: boolean 
     setResendIn(EMAIL_CODE_RESEND_SECONDS);
   }, []);
 
-  // Signed in on the shared sign-in page: the API's cookie already holds this portal's session, so continue with it.
   useEffect(() => {
     if (frontDoor) return;
     let active = true;
@@ -110,7 +103,6 @@ export function useSignInViewModel({ frontDoor = false }: { frontDoor?: boolean 
     }
     setSignedInUser(result.session);
     setStatus("signed_in");
-    // The shared sign-in page sends suppliers and PMCM staff on to their own portal.
     if (/^https?:\/\//.test(result.redirectTo)) window.location.assign(result.redirectTo);
     else router.replace(result.redirectTo);
   }

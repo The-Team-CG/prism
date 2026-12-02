@@ -43,7 +43,6 @@ describe.skipIf(!databaseUrl)('closeout against PostgreSQL', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    // Keep event and inquiry parents because the current cross-schema event cascade also deletes audit evidence.
   });
 
   afterAll(async () => { await prisma?.$disconnect(); await pool?.end(); });

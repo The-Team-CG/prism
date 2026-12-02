@@ -65,10 +65,6 @@ function ChecklistRow({ row, index, vm }: { row: ChecklistRowDraft; index: numbe
   );
 }
 
-/**
- * Settings → Templates → File checklists: the files PMCM asks for on every event of one kind. A new event starts with
- * its kind's checklist; an existing event can add one from its Files tab.
- */
 export function FileChecklistsSettings() {
   const vm = useFileChecklistsSettingsViewModel();
   return (

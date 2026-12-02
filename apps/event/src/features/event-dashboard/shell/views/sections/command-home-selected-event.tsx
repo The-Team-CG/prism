@@ -8,10 +8,6 @@ import { RouteLink } from "@/features/pmcm-kit";
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
 import { Card, CardBody, CardHeader } from "./shell-ui";
 
-/**
- * Dashboard home companion to the command inbox: the selected event's status. With no event selected the
- * card is absent, since the Events destination already offers the way to pick one.
- */
 export function CommandHomeSelectedEvent({
   event,
   drafts,

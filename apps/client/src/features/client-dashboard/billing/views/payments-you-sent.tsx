@@ -31,11 +31,6 @@ function AddProof({ submission, busy, onAdd }: { submission: PrismPaymentSubmiss
   );
 }
 
-/**
- * Payments the client should hear about: ones PMCM is still checking, ones PMCM did not accept (with the reason and a
- * way to send them again), and ones the client reported that PMCM accepted.
- */
-/** The state label; a verified payment that is not fully applied yet also says how much is waiting. */
 function SubmissionStatus({ submission, label }: { submission: PrismPaymentSubmission; label: string }) {
   const awaitingApplication = submission.state === "accepted" && submission.unapplied > 0;
   return (

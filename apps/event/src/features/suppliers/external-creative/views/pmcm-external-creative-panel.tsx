@@ -8,10 +8,8 @@ import { useExternalCreative } from "../view-models/use-external-creative";
 
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 const STATUS_LABEL: Record<PrismExternalCreativeTicket["status"], string> = { requested: "Requested", in_progress: "In progress", delivered: "Delivered", completed: "Completed" };
-/** Radix Select cannot hold an empty-string item, so "none" stands for "no file chosen yet". */
 const NO_FILE = "none";
 
-/** FR-87: outsourced creative designers are tracked by PMCM only; no supplier entry or portal account. */
 export function PmcmExternalCreativePanel({ eventId, documents }: { eventId: string; documents: PrismDocument[] }) {
   const vm = useExternalCreative(eventId);
   const [form, setForm] = useState({ designerName: "", designerContact: "", deliverable: "", dueDate: "" });

@@ -15,7 +15,6 @@ export type StaffInvitationDraft = {
   role: string;
 };
 
-/** Invalid drafts never reach the API; the first schema issue is shown to the admin. */
 export async function inviteStaffAccount(
   draft: StaffInvitationDraft,
   invite: (input: CreateAccountInvitationInput) => Promise<PrismAccountInvitationOutcome>,

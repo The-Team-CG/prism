@@ -9,16 +9,13 @@ type EditForm = { eventName: string; eventType: string; eventDate: string; messa
 
 export type InquiryEditClosedReason = "invalid" | "unavailable";
 
-/** The message to show for a failed load: a bad or expired link is not the same problem as a server outage. */
 export function inquiryEditLoadFailure(caught: unknown): InquiryEditClosedReason {
   return caught instanceof PrismApiError && caught.status >= 500 ? "unavailable" : "invalid";
 }
 
-/** FR-50: the submitter changes their inquiry through the emailed link, for 24 hours or until PMCM reviews it. */
 export function useInquiryEditViewModel(token: string) {
   const [inquiry, setInquiry] = useState<PrismPublicInquiryEdit | null>(null);
   const [form, setForm] = useState<EditForm>({ eventName: "", eventType: "", eventDate: "", message: "", setupNotes: "" });
-  // Without a token there is nothing to load, so the page is closed from the start rather than asking the API for "".
   const [status, setStatus] = useState<"loading" | "ready" | "saving" | "saved" | "closed">(token ? "loading" : "closed");
   const [closedReason, setClosedReason] = useState<InquiryEditClosedReason>("invalid");
   const [error, setError] = useState<string | null>(null);

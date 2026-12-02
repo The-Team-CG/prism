@@ -38,7 +38,6 @@ const floorPlanPending: TriggerCheck = ({ event }, now) => {
   return { trigger: 'floorplan_pending', since: event.floorPlanSubmittedAt.toISOString(), detail: `Official floor plan awaiting approval for ${days} days` };
 };
 
-/** Which client follow-ups apply to the event right now. */
 export function activeClientMessageTriggers(facts: ClientMessageTriggerFacts, now: Date): PrismClientMessageTriggerState[] {
   if (facts.event.archived || facts.event.clientPortalStatus !== 'unlocked') return [];
   return [proposalUnanswered, addendumUnsigned, balanceDue, floorPlanPending]

@@ -41,7 +41,6 @@ describe('OpsPmcmCommandInboxController', () => {
 
     expect(eventAccessPolicyService.resolveActor).toHaveBeenCalledWith({}, verifiedActor);
     expect(eventReadModelsService.pmcmCommandInbox).toHaveBeenCalledWith({ role: 'pmcm-admin', name: 'Maxine' }, 0, undefined);
-    // The Inbox asks for up to fifty items per source so it rarely pages.
     await controller.commandInbox('0', '50', verifiedActor as any);
     expect(eventReadModelsService.pmcmCommandInbox).toHaveBeenLastCalledWith({ role: 'pmcm-admin', name: 'Maxine' }, 0, 50);
   });

@@ -7,7 +7,6 @@ import type { EventSession } from "@/app/lib/session";
 import { useEventMessagesViewModel } from "../view-models/use-event-messages-view-model";
 import { ConversationPeopleSheet, ReopenConversationButton } from "./conversation-management";
 
-/** One event's conversations, or, without an event, every conversation PMCM is in. */
 export function EventMessagesWorkspace({ event, events, session }: { event?: PrismEvent; events?: PrismEvent[]; session: EventSession }) {
   const vm = useEventMessagesViewModel({ event, events, session });
   const settings = session.role === 'coordinator' ? '/coordinator?view=notifications' : '/dashboard/notifications#viber-settings';

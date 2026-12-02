@@ -11,10 +11,6 @@ function read(): Record<string, string> {
   }
 }
 
-/**
- * When this browser's signed-in supplier last opened Payments. A convenience only: when storage is blocked or cleared,
- * only recent payouts are marked new.
- */
 export const supplierPaymentsLastSeenStore = {
   get(actorId: string): string | null {
     const value = read()[actorId];
@@ -24,7 +20,6 @@ export const supplierPaymentsLastSeenStore = {
     try {
       globalThis.localStorage?.setItem(KEY, JSON.stringify({ ...read(), [actorId]: seenAt }));
     } catch {
-      // Storage unavailable (private window, blocked site data): the marker is optional.
     }
   },
 };

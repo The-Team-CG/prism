@@ -10,7 +10,6 @@ export type CoordinatorEventCard = {
   assignment: PrismCoordinatorAssignment;
 };
 
-/** The events a coordinator can open: each event with their active assignment on it. */
 export function eventCards(events: PrismEvent[], assignments: PrismCoordinatorAssignment[]): CoordinatorEventCard[] {
   return events.flatMap((event) => {
     const eventAssignments = assignments.filter((assignment) => assignment.eventId === event.id);
@@ -22,7 +21,6 @@ export function eventCards(events: PrismEvent[], assignments: PrismCoordinatorAs
   });
 }
 
-/** Sidebar event picker, in the same place PMCM and clients switch events. */
 export function CoordinatorEventSwitcher({
   events,
   assignments,
@@ -40,7 +38,6 @@ export function CoordinatorEventSwitcher({
   if (!cards.length) {
     return <p className="rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">No events are assigned to you yet.</p>;
   }
-  // One assignment has nothing to switch between, so it is shown as text rather than a dropdown.
   if (cards.length === 1) {
     const [only] = cards;
     return (

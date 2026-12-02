@@ -8,10 +8,6 @@ function message(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-/**
- * PMCM's conforme dialog: the latest version and its signing status, and the next version built live from the approved
- * proposal as PMCM sets VAT and notes, then signs it as approver.
- */
 export function useConformeDialogViewModel(inquiryId: string, onPrepared: () => Promise<void> | void) {
   const [latest, setLatest] = useState<PrismConformeExecution | null>(null);
   const [draft, setDraft] = useState<PrismConformeDraft | null>(null);
@@ -63,7 +59,6 @@ export function useConformeDialogViewModel(inquiryId: string, onPrepared: () => 
         approver: { mark, title: title.trim(), phone: phone.trim() || undefined },
       });
       setLatest(prepared);
-      // The next version would be one higher; the draft follows it.
       setDraft({ ...draft, source: { ...draft.source, version: prepared.templateVersion + 1 } });
       await onPrepared();
     } catch (caught) {
@@ -73,7 +68,6 @@ export function useConformeDialogViewModel(inquiryId: string, onPrepared: () => 
     }
   }
 
-  /** The client signed on paper: the stored scan completes the conforme. Errors go back to the upload control. */
   async function uploadScan(file: File) {
     await uploadSignedConformeScan(inquiryId, file);
     await onPrepared();

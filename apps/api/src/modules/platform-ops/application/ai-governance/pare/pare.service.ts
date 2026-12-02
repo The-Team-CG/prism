@@ -55,7 +55,6 @@ import type { PareApprovalGovernance } from '../../../contracts/ai-governance/pa
 
 const PARE_LINEAR_CHAIN_PROVENANCE_VERSION = 1;
 const PARE_CHAIN_PROVENANCE_VERSION = 2;
-/** Real-data run without a synthetic chain: each stage audit carries the digest of its validated output. */
 const PARE_GATEWAY_DIGEST_VERSION = 3;
 const GATEWAY_REAL_DATA_OUTCOMES: ReadonlySet<string> = new Set(['zdr_approved', 'test_data_approved']);
 
@@ -351,7 +350,6 @@ function plainRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Every stage evidence of a real-data run: completed, in stage order, on one correlation id, no chain. */
 function assertGatewayEvidenceSet(evidenceSet: AiAuditEvidence[], requestId: string): void {
   const valid = evidenceSet.length === PARE_USE_CASE_IDS.length &&
     evidenceSet.every((evidence, index) =>
@@ -363,10 +361,6 @@ function assertGatewayEvidenceSet(evidenceSet: AiAuditEvidence[], requestId: str
   if (!valid) throw new BadRequestException('A matching durable PARE audit is required');
 }
 
-/**
- * The three stage outputs in the form the model produced them: the saved budget analysis carries real
- * candidate ids, which are re-masked from the saved candidate list. Null when the saved record is incomplete.
- */
 function savedStageOutputsAsProduced(reviewPayload: unknown): unknown[] | null {
   const data = plainRecord(reviewPayload);
   const candidates = pareCandidateSchema.array().safeParse(data.candidates);
@@ -404,7 +398,6 @@ function assertPareResultMatchesChain(evidenceSet: AiAuditEvidence[], pareResult
 @Injectable()
 export class PAREService implements PareApprovalGovernance {
   private readonly mode: PAREMode;
-  /** How live PARE feeds the gateway; null when the service has no gateway runtime (test wiring only). */
   private readonly liveInput: PareLiveInput | null;
   private readonly sanitizer: DataSanitizerService;
   private readonly eventContextAgent: EventContextAgent;
@@ -596,7 +589,6 @@ export class PAREService implements PareApprovalGovernance {
     sourceDispatchId?: string,
   ): Promise<PAREApprovalRecord> {
     const runEvidence = pareResult.runEvidence;
-    // Log to OpsAiAuditLog (ZDR sanitized)
     const { runEvidence: _runEvidence, ...reviewResult } = pareResult;
     const { data: reviewPayload, dataCategories } = this.sanitizer.sanitize(
       reviewResult as unknown as Record<string, unknown>,
@@ -840,11 +832,6 @@ export class PAREService implements PareApprovalGovernance {
     }
   }
 
-  /**
-   * A real-data run has no synthetic chain. Its integrity link is the gateway: each stage audit row
-   * records the digest of the output the model returned, and that must still equal the digest of the
-   * output saved for review. Every piece must be present, or approval fails closed.
-   */
   private async assertGatewayDigestApprovalAudit(
     prisma: Prisma.TransactionClient,
     audit: OpsAiAuditLog,
@@ -866,7 +853,6 @@ export class PAREService implements PareApprovalGovernance {
     await this.assertGatewayStageAudits(prisma, evidence, outputs, requestId);
   }
 
-  /** Each stage needs its own completed gateway audit row whose recorded output digest matches the saved output. */
   private async assertGatewayStageAudits(
     prisma: Prisma.TransactionClient,
     evidence: AiAuditEvidence[],

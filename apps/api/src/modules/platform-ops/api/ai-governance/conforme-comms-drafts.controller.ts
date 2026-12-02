@@ -37,8 +37,6 @@ export class ConformeCommsDraftsController {
         response.write(`data: ${JSON.stringify(event)}\n\n`);
       }
     } catch {
-      // Gateway failure outcomes are streamed as typed events. Other failures
-      // close the stream without exposing provider or database details.
     } finally {
       if (!response.writableEnded) response.end();
     }

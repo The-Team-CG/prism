@@ -11,7 +11,6 @@ import { UserRound } from "lucide-react";
 import type { PrismAccountMenuItem } from "@prism/ui";
 import { roleLabel } from "@/features/pmcm-kit/model/display-labels";
 
-/** Account sits first in the account menu, apart from the workspace settings in the sidebar. */
 const PMCM_ACCOUNT_MENU: PrismAccountMenuItem[] = [{ id: "account", label: "Account", icon: UserRound, href: "/dashboard/account" }];
 import { EventDashboardSkeleton, eventDashboardSkeletonVariant } from "@/app/(portal)/dashboard/components/event-dashboard-skeleton";
 import { useDocumentTitle } from "@/app/components/document-title";
@@ -20,7 +19,6 @@ import type { EventDashboardShellViewModel } from "../../view-models/use-event-d
 import { isEventOverviewRoute, pageDocumentTitle } from "../../model/event-dashboard-routing";
 import { pmcmMobileBar } from "../../view-models/use-event-dashboard-nav";
 
-// Opened only when PMCM works on a conforme, so it loads on demand rather than with every page.
 const ConformeDialog = dynamic(() =>
   import("@/features/conforme/signing/views/conforme-dialog").then((mod) => mod.ConformeDialog),
 );

@@ -5,7 +5,6 @@ import { AUDIT_WRITER, EventAccessPolicyService, type AuditWriter, type Resolved
 import { CANVA_DESIGNS, type CanvaDesigns } from '@prism/contexts/platform-ops';
 import type { PrismCanvaDesign } from '@prism/types';
 
-/** New-P3: an approved testimonial the client consented to share fills PMCM's Canva testimonial template. */
 @Injectable()
 export class TestimonialCanvaService {
   constructor(

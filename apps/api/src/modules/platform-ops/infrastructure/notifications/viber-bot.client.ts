@@ -6,19 +6,16 @@ import { parseViberJson } from '../../application/notifications/viber-json';
 
 const SEND_MESSAGE_URL = 'https://chatapi.viber.com/pa/send_message';
 const REQUEST_TIMEOUT_MS = 15_000;
-/** Viber status codes: 5 receiver not registered, 6 receiver not subscribed, 12 too many requests. */
 const NOT_SUBSCRIBED = new Set([5, 6]);
 const RETRYABLE = new Set([12]);
 
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 function parseViberResponse(raw: string) {
-  // Viber message tokens are 64-bit integers and may exceed Number.MAX_SAFE_INTEGER.
   const parsed = parseViberJson(raw);
   return viberSendResponseSchema.parse(parsed);
 }
 
-/** Viber REST Bot API client. Response bodies are reduced to status codes so no token or text reaches stored reasons. */
 export class ViberBotClient implements ViberBot {
   readonly botUri: string;
   readonly senderName: string;

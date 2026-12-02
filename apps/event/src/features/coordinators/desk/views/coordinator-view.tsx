@@ -47,7 +47,6 @@ import { CoordinatorTwoStepSuggestion } from "@/features/account";
 type CoordinatorVm = ReturnType<typeof useCoordinatorViewModel>;
 type NavigateTo = (view: CoordinatorViewId) => void;
 
-/** App-relative href for a sidebar item, so the shell can render it as a real link. */
 function viewHref(view: CoordinatorViewId, eventId?: string | null): string {
   return `${COORDINATOR_HOME_PATH}${coordinatorViewSearch(view, eventId)}`;
 }
@@ -68,7 +67,6 @@ function CoordinatorWorkSection({ vm }: { vm: CoordinatorVm }) {
   );
 }
 
-/** Primary issue entry point. It sits in the top bar on every view, so reporting takes one step from anywhere. */
 function ReportIssueButton({ onReport }: { onReport: () => void }) {
   return (
     <Button type="button" onClick={onReport} aria-label="Report an issue" className="min-h-11 rounded-md px-3 font-semibold">
@@ -109,13 +107,10 @@ function CoordinatorCalendarSection({ vm, onOpen }: { vm: CoordinatorVm; onOpen:
   return <CoordinatorCalendar items={buildCoordinatorCalendarItems(vm.assignedEvents, focus)} onOpen={onOpen} />;
 }
 
-/** Views that stay usable on an archived event: reading the run sheet, messages and everything account-wide. */
-/** Views showing the open event's live data, which carry the "Updated … ago" line. */
 const LIVE_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "games"];
 
 const READ_ONLY_SAFE_VIEWS: CoordinatorViewId[] = ["run-sheet", "messages", "calendar", "notifications", "account", "assignments"];
 
-/** Views that belong to the account, not to one event. */
 const ACCOUNT_VIEWS: Partial<Record<CoordinatorViewId, (vm: CoordinatorVm, onOpen: (view: CoordinatorViewId, eventId: string) => void, session: PrismAuthenticatedSession) => ReactElement>> = {
   calendar: (vm, onOpen) => <CoordinatorCalendarSection vm={vm} onOpen={onOpen} />,
   notifications: () => <AccountNotificationsView role="coordinator" />,
@@ -127,17 +122,14 @@ function coordinatorDescription(view: CoordinatorViewId, event: CoordinatorVm['e
   if (view === 'messages') return 'Conversations PMCM has invited you to across your assigned events.';
   if (view === 'account') return 'Who you are, how you sign in, and how PMCM reaches you.';
   if (!event) return 'Choose an assigned event to get started.';
-  // Now is titled with the event itself, so its line says when, where and as what.
   if (view === 'shift') return [eventPhase(event.eventDate, prismCalendarDateKey(), event) === 'day' ? 'Today' : formatPortalDate(event.eventDate), event.venue, roleName].filter(Boolean).join(' · ');
   return `${event.eventName} · ${formatPortalDate(event.eventDate)} · ${roleName}`;
 }
 
-/** Now leads with the event's name; every other page with its own. */
 function coordinatorTitle(view: CoordinatorViewId, event: CoordinatorVm['event']): string {
   return view === 'shift' && event ? event.eventName : COORDINATOR_VIEW_LABELS[view];
 }
 
-/** Pages for the open event. Without one, the coordinator is asked to choose. */
 function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }: {
   vm: CoordinatorVm;
   view: CoordinatorViewId;
@@ -181,10 +173,6 @@ function CoordinatorViewContent({ vm, view, session, onOpenItem, ...rest }: {
   return <EventViewContent vm={vm} view={view} session={session} onOpenItem={onOpenItem} {...rest} />;
 }
 
-/**
- * The view named in the URL, kept in step with Back and Forward. A PMCM or unknown path leaves the coordinator
- * portal and goes home; legacy section ids are rewritten in place, so old links keep their event and view.
- */
 function useCoordinatorLocation(selectEvent: (eventId: string | null) => void) {
   const pathname = usePathname() ?? COORDINATOR_HOME_PATH;
   const router = useRouter();
@@ -212,7 +200,6 @@ function useCoordinatorLocation(selectEvent: (eventId: string | null) => void) {
   return { requestedView, setActiveView, outsideNotice, setOutsideNotice };
 }
 
-/** The sidebar from a tablet up: every coordinator page, with open counts and unread badges. */
 function coordinatorSidebarItems(vm: CoordinatorVm, unreadMessages: number | undefined, unreadNotices: number | undefined) {
   const eventId = vm.event?.id;
   const openWork = vm.roleView ? openIssueList(vm.roleView.urgentIssues).length + vm.roleView.tasks.filter(isOpenTask).length : undefined;
@@ -236,11 +223,9 @@ function coordinatorSidebarItems(vm: CoordinatorVm, unreadMessages: number | und
   ];
 }
 
-/** Report an issue and Log a task, as panels over whatever page is open. Without a writable event, the page explains. */
 function useCoordinatorPanels(vm: CoordinatorVm, navigateTo: NavigateTo) {
   const [reporting, setReporting] = useState(false);
   const [logging, setLogging] = useState(false);
-  // Reporting must open at once, even while the event's data is still arriving on a slow connection.
   const canReport = Boolean(vm.event && !vm.readOnly);
   const writable = canReport && Boolean(vm.roleView);
   return {
@@ -264,7 +249,6 @@ function useCoordinatorPanels(vm: CoordinatorVm, navigateTo: NavigateTo) {
   };
 }
 
-/** Each live page's status: Tasks & issues counts its work and carries Add a task; Now and Run sheet only say when. */
 function pageStatus(view: CoordinatorViewId, vm: CoordinatorVm, panels: Panels) {
   if (!vm.roleView || view !== "tasks") return {};
   if (vm.taskForm.blockedReason) return { summary: workSummary(vm.roleView) };
@@ -288,7 +272,6 @@ function PageNotices({ vm, view, panels, outsideNotice, onDismiss, live }: { vm:
   );
 }
 
-/** Report an issue and Log a task: Forms that are bottom sheets on a phone and centered on a larger screen. */
 function CoordinatorPanels({ vm, panelState }: { vm: CoordinatorVm; panelState: ReturnType<typeof useCoordinatorPanels> }) {
   return (
     <>
@@ -298,10 +281,6 @@ function CoordinatorPanels({ vm, panelState }: { vm: CoordinatorVm; panelState: 
   );
 }
 
-/**
- * The view to show for the requested one. Registration without the registration role, or games for an event with the
- * module switched off, falls back to Now.
- */
 function resolveActiveView(requested: CoordinatorViewId, registrationOpen: boolean, event: CoordinatorVm["event"]): CoordinatorViewId {
   if (requested === "registration" && !registrationOpen) return "shift";
   if (requested === "games" && event && !isEventModuleEnabled(event, "games")) return "shift";

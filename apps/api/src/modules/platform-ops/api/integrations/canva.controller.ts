@@ -6,7 +6,6 @@ import { PRISM_PORTAL_URLS, type PrismPortalUrls } from '@prism/kernel/shared';
 import type { PrismVerifiedEventActor } from '@prism/types';
 import { CanvaConnectionService } from '../../application/integrations/canva-connection.service';
 
-/** FR-59 and New-P3: PMCM's organization-wide Canva connection. */
 @Controller('integrations/canva')
 export class CanvaController {
   constructor(
@@ -34,7 +33,6 @@ export class CanvaController {
     return this.canva.disconnect(this.access.resolveActor({}, actor));
   }
 
-  /** Canva redirects the browser here; the single-use state ties it to the PMCM request that started it. */
   @Get('callback')
   async callback(@Query('code') code: string | undefined, @Query('state') state: string | undefined, @Res() response: Response) {
     const settings = `${this.portals.event}/dashboard/settings`;

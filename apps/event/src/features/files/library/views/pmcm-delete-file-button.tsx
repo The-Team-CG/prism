@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 
-/** Deleting can't be undone, so the first click only asks; the second deletes. */
 export function PmcmDeleteFileButton({ fileName, disabled, onDelete }: { fileName: string; disabled: boolean; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {

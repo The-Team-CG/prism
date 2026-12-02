@@ -29,7 +29,6 @@ export type EventGamesHostOptions = {
 
 type HostWorkspace = Awaited<ReturnType<typeof eventGamesHostActions.loadWorkspace>>;
 
-/** A background refresh may clear only the live session's own error (or no error), never a game, create or lobby error. */
 function canClearRefreshError(target: EventGamesErrorTarget | null): boolean {
   return target === null || target === "live";
 }
@@ -61,7 +60,6 @@ function isEventClosed(status: string, archived: boolean, actualEndedAt?: string
 
 type AnalyticsSession = PrismEventGameAnalytics["sessions"][number];
 
-/** The session a host most likely wants to run: one already running, else the next one scheduled. */
 export function pickRunnableSession(sessions: readonly AnalyticsSession[] | undefined): string | null {
   if (!sessions?.length) return null;
   const running = sessions.find((session) => ["live", "paused", "lobby"].includes(session.status));
@@ -69,7 +67,6 @@ export function pickRunnableSession(sessions: readonly AnalyticsSession[] | unde
   return (running ?? scheduled)?.sessionId ?? null;
 }
 
-/** Where a failed action's error is shown: a game row, the create sheet, the lobby section, the live tab or response review. */
 export type EventGamesErrorTarget = `game:${string}` | "create" | "lobby" | "live" | "responses";
 
 function isCurrentHostLoad(
@@ -92,7 +89,6 @@ export function useEventGamesHostViewModel({
   const eventClosed = isEventClosed(eventStatus, archived, actualEndedAt);
   const canManage = hostRole && !eventClosed;
   const canReviewResponses = role === "pmcm-admin" && eventClosed;
-  // Lobby branding and the lobby logo stay with PMCM Admins; coordinators still see the lobby link.
   const canBrandLobby = role === "pmcm-admin" && canManage;
   const canReadWorkspace = canManage || canReviewResponses;
   const activeEventId = useRef(eventId);
@@ -116,7 +112,6 @@ export function useEventGamesHostViewModel({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorTarget, setErrorTarget] = useState<EventGamesErrorTarget | null>(null);
-  // Mirrors the current error target so a background refresh can read it without re-subscribing.
   const errorTargetRef = useRef<EventGamesErrorTarget | null>(null);
   useEffect(() => { errorTargetRef.current = errorTarget; }, [errorTarget]);
 
@@ -149,7 +144,6 @@ export function useEventGamesHostViewModel({
   const selectSession = useCallback(async (sessionId: string) => {
     activeSelectedSessionId.current = sessionId;
     setSelectedSessionId(sessionId);
-    // Drop the previous session's controls while this one loads, so Start or End can never act on the wrong session.
     setHostState(null);
     setResponses([]);
     setResponseCursor(null);
@@ -170,8 +164,6 @@ export function useEventGamesHostViewModel({
     return canManage && !activeSelectedSessionId.current ? pickRunnableSession(workspace.analytics?.sessions) : null;
   }, [canManage]);
 
-  // Ensure the lobby once per view, not on every reload after a command. If it cannot be fetched, the
-  // lobby section keeps its "Create lobby link" button, which reports the error; a later load retries.
   const ensureLobbyLink = useCallback((scopedEventId: string, isCurrent: () => boolean) => {
     if (lobbyEnsured.current) return;
     lobbyEnsured.current = true;
@@ -247,7 +239,6 @@ export function useEventGamesHostViewModel({
       setGames(workspace.games);
       setAnalytics(workspace.analytics);
       setLobbyBranding(workspace.branding);
-      // A background refresh may clear only the live session's own error, never a game, create or lobby error.
       if (canClearRefreshError(errorTargetRef.current)) {
         setError(null);
         setErrorTarget(null);

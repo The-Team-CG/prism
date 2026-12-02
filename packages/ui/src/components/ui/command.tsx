@@ -42,7 +42,6 @@ function CommandDialog({
   description?: string
   className?: string
   showCloseButton?: boolean
-  /** Replaces cmdk's fuzzy matching, so a short query only keeps items that really contain it. */
   filter?: React.ComponentProps<typeof CommandPrimitive>["filter"]
 }) {
   return (

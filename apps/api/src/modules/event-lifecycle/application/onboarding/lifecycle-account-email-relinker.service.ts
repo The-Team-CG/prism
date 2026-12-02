@@ -3,7 +3,6 @@ import type { Prisma } from '@prisma/client';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import type { AccountEmailRelink, AccountEmailRelinker } from '@prism/kernel/shared-kernel';
 
-/** A client's events are theirs through the inquiry email, so their inquiries (and unsent drafts) follow the account. */
 @Injectable()
 export class LifecycleAccountEmailRelinkerService implements AccountEmailRelinker {
   async relinkAccountEmail(input: AccountEmailRelink, tx: Prisma.TransactionClient) {

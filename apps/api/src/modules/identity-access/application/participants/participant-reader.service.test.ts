@@ -71,7 +71,6 @@ describe('ParticipantReaderService', () => {
     await expect(client.service.readableEventIds(client.user.id, ['evt_1', 'evt_other', 'evt_gone', 'evt_1'])).resolves.toEqual(new Set(['evt_1']));
     expect(client.policy.requireCanReadEvent).not.toHaveBeenCalled();
 
-    // The shared event policy still decides: an owned event behind a locked portal is not readable.
     client.policy.canReadEvent.mockReturnValue(false);
     await expect(client.service.readableEventIds(client.user.id, ['evt_1'])).resolves.toEqual(new Set());
 

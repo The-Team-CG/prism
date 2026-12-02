@@ -28,9 +28,6 @@ const OCULAR_VISIT_DONE = new Set(["completed", "waived"]);
 function renderOverview(ctx: ClientWorkspaceValue) {
   const { selectedEvent, officialDraft } = ctx;
   if (!selectedEvent) return null;
-  // The site visit comes before the official floorplan: the request form leads until it is asked for, then the
-  // visit is a Coming up line until it is done.
-  // A limited portal (before the conforme) asks for no venue visit yet.
   const visitOpen = selectedEvent.clientPortalStatus !== "limited" && (!ctx.ocularVisit || !OCULAR_VISIT_DONE.has(ctx.ocularVisit.status));
   const visitAsked = ctx.ocularVisit?.status === "requested" || ctx.ocularVisit?.status === "scheduled";
   return (
@@ -95,14 +92,12 @@ function renderChanges(ctx: ClientWorkspaceValue) {
 
 const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWorkspaceValue) => ReactNode>> = {
   overview: renderOverview,
-  // Progress folded into the overview's journey; old links land there.
   progress: renderOverview,
   guests: () => <ClientGuestsView />,
   actions: renderActions,
   briefing: (ctx) => ctx.selectedEvent ? (
     <ClientBriefingTab
       eventId={ctx.selectedEvent.id}
-      // The client lists its own suppliers once the conforme opens the full portal, as the API allows.
       ownSuppliersEnabled={ctx.selectedEvent.clientPortalStatus === "unlocked" && isEventModuleEnabled(ctx.selectedEvent, "client_owned_suppliers")}
       briefing={ctx.briefing}
       busy={ctx.busy === "briefing"}
@@ -121,7 +116,6 @@ const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWo
   summary: (ctx) => ctx.selectedEvent ? <ClientCloseoutView key={ctx.selectedEvent.id} eventId={ctx.selectedEvent.id} archived={ctx.selectedEvent.archived} /> : null,
 };
 
-/** Before the conforme the portal shows only the briefing, proposal and conforme; every other page says when it opens. */
 function OpensAfterConforme({ eventId }: { eventId?: string }) {
   return (
     <PrismSection id="opens-after-conforme" title="Opens after the conforme" description="Answer your briefing and approve the proposal first. PMCM then sends the conforme, and signing it opens the rest of your event workspace.">
@@ -132,13 +126,11 @@ function OpensAfterConforme({ eventId }: { eventId?: string }) {
   );
 }
 
-/** Everything the client owes and their change requests, opened from the overview; the tabs are the way between them. */
 const PLANNING_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
   { route: "actions", label: "To do" },
   { route: "changes", label: "Changes" },
 ];
 
-/** Once the conforme is signed, Proposal & conforme holds what the event was agreed on: the proposal, the briefing, the conforme. */
 const AGREED_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
   { route: "proposal", label: "Proposal" },
   { route: "briefing", label: "Briefing" },

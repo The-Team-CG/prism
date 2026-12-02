@@ -20,7 +20,6 @@ function saveFile(file: { blob: Blob; fileName: string }) {
 
 const message = (reason: unknown, fallback: string) => (reason instanceof Error ? reason.message : fallback);
 
-/** One event's file library for PMCM: what is waiting for review, every stored file, and PMCM's own uploads. */
 export function usePmcmFileLibraryViewModel(eventId: string, initialCoverObjectId: string | null = null, onCoverChange?: () => void) {
   const invalidate = useInvalidate();
   const objects = useResource(pmcmEventStoredFiles, eventId);

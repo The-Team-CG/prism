@@ -18,7 +18,6 @@ export function selectPendingApprovals(approvalRequests: PrismApprovalRequest[])
   return approvalRequests.filter((request) => request.status === "pending");
 }
 
-/** The selected event's records, all from its own workspace; until that loads, every list is empty. */
 export function selectEventWorkspaceResources(
   selectedEvent?: Pick<PrismEvent, "id">,
   eventWorkspace?: PrismPmcmEventWorkspace | null,

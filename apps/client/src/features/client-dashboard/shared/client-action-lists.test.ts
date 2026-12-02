@@ -36,7 +36,6 @@ describe("ClientActionLists", () => {
     expect(markup).toContain("What changed:</span> Dinner moved to 7 PM");
     expect(markup).toContain(">2 of 3 left<");
     expect(markup).toContain(">+₱48,000<");
-    // Inside an event the first decision carries the one filled button; Home leaves it to the hero.
     expect(markup.match(/bg-primary px-3 py-2/g)).toHaveLength(1);
     expect(render("account").match(/bg-primary px-3 py-2/g)).toBeNull();
   });
@@ -78,7 +77,6 @@ describe("isClientActionNow", () => {
     expect(isClientActionNow({ ...action, dueAt: "2026-11-18" }, "2026-11-10")).toBe(false);
     expect(isClientActionNow({ ...action, dueAt: null }, "2026-11-10")).toBe(false);
     expect(isClientActionNow({ ...action, priority: "critical" }, "2026-11-10")).toBe(true);
-    // A payment due soon holds a stage back but follows its date; an undated blocker cannot wait.
     expect(isClientActionNow({ ...action, blocking: true, dueAt: "2026-11-21" }, "2026-11-10")).toBe(false);
     expect(isClientActionNow({ ...action, blocking: true, dueAt: null }, "2026-11-10")).toBe(true);
     expect(isClientActionNow({ ...action, decision: items[0].decision }, "2026-11-10")).toBe(true);

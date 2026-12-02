@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { EVENT_MODULE_LABELS, EVENT_MODULES, type EventModule, type PrismEvent } from "@prism/types";
 
-/** FR-24: PMCM switches optional modules off for a simpler event; switching one back on restores its screens and data. */
 export function EventModulesControl({ selectedEvent, onSave }: { selectedEvent?: PrismEvent; onSave: (disabled: EventModule[]) => Promise<boolean> }) {
   const [disabled, setDisabled] = useState<EventModule[]>(selectedEvent?.disabledModules ?? []);
   const [saving, setSaving] = useState(false);

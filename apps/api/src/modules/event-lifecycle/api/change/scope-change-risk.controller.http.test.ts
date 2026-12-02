@@ -21,7 +21,6 @@ import { AddendumWithdrawalService } from '../../application/change/addendum-wit
 const sessionSecret = 'local-scope-change-risk-http-test-secret-with-entropy';
 const eventId = 'evt_1';
 
-// Accounts the session guard re-reads; the role and email must match the tokens signed below.
 const accounts: Record<string, { email: string; role: string }> = {
   'client-owner': { email: 'ana.owner@example.test', role: 'client' },
   'client-other': { email: 'ana.other@example.test', role: 'client' },
@@ -55,7 +54,6 @@ function matches(row: Row, where: Row = {}) {
   });
 }
 
-// Minimal in-memory tables: enough for the happy paths to reach the same reads and conditional writes the services make.
 const riskAssessments = new Map<string, Row>();
 const riskHistory: Row[] = [];
 
@@ -167,7 +165,6 @@ describe('scope change, risk, and addendum withdrawal routes, authenticated HTTP
   const riskBody = { level: 'high', summary: 'Venue access is uncertain', expectedRevision: 0 };
   const withdrawBody = { reason: 'Venue cannot take the rig' };
 
-  // Each row: the caller, the route, and the expected status. Happy paths are the first row of each route group.
   const cases: Array<{ label: string; actor: string; method: 'GET' | 'POST' | 'PATCH'; path: string; body?: unknown; status: number }> = [
     { label: 'client submits a scope change for their own event', actor: 'client-owner', method: 'POST', path: '/scope-changes', body: submitBody, status: 201 },
     { label: 'non-primary client cannot submit to another client event', actor: 'client-other', method: 'POST', path: '/scope-changes', body: submitBody, status: 403 },

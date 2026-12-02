@@ -7,10 +7,6 @@ import type { EventSession } from "@/app/lib/session";
 import { eventMessagesRepository } from "../data/event-messages-repository";
 import { eventUnreadMessages } from "../data/event-messages-unread-resource";
 
-/**
- * PMCM conversations. With an event it is that event's threads; without one it is the inbox across every
- * event, where a new conversation first names its event.
- */
 export function useEventMessagesViewModel({ event, events = [], session }: { event?: PrismEvent; events?: PrismEvent[]; session: EventSession }) {
   const canCompose = session.role === 'pmcm-admin';
   const [participants, setParticipants] = useState<PrismCommunicationParticipantChoice[]>([]);
@@ -42,7 +38,6 @@ export function useEventMessagesViewModel({ event, events = [], session }: { eve
     },
   });
 
-  // Who may join depends on the event, so the choices follow whichever event the new conversation is for.
   useEffect(() => {
     setParticipants([]);
     setSelected([]);
@@ -96,13 +91,11 @@ export function useEventMessagesViewModel({ event, events = [], session }: { eve
     onCreate: () => void createThread(),
   };
 
-  /** A membership or status change: the conversation is updated in place and the unread badge re-read. */
   function applyChange(next: PrismCommunicationThread) {
     chat.replaceThread(next);
     void invalidate(eventUnreadMessages);
   }
 
-  // PMCM only: the API refuses these for everyone else, and the controls are not offered to them either.
   const manage = canCompose
     ? {
         eligible: (eventId: string) => eventMessagesRepository.participants(eventId),

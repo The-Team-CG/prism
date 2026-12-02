@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { PrismCancellationSummary } from "@prism/types";
 import { changeRegisterRepository } from "../data/change-register-repository";
 
-/** FR-96: loads the cancellation financial summary once PMCM chooses to cancel. */
 export function useCancellationSummary(eventId: string, enabled: boolean) {
   const [summary, setSummary] = useState<PrismCancellationSummary | null>(null);
   const [error, setError] = useState<string | null>(null);

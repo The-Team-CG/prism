@@ -11,7 +11,6 @@ const deck = { configuration: { kind: 'presenter-deck', rounds: [
   { key: 'd3', type: 'word-cloud', prompt: 'One word for today', maxResponseLength: 12, durationSeconds: 30 },
 ] } };
 
-/** Each slide is a 30-second question followed by the results window. */
 const SLIDE = 30 + RESULTS_DISPLAY_SECONDS;
 
 const roundAt = (seconds: number) => presenterDeckRule.getCurrentRound({ configuration: deck, startedAt, now: at(seconds) })!;
@@ -33,11 +32,9 @@ describe('Presenter Deck rule', () => {
   });
 
   it('shows each slide\'s results for a fixed window after its question closes, then moves on', () => {
-    // The question window ends at the deadline; the same slide then stays up with its results open.
     expect(roundAt(30)).toMatchObject({ key: 'd1', number: 1, deadlineAt: at(30), resultsOpen: true });
     expect(roundAt(SLIDE - 1)).toMatchObject({ key: 'd1', number: 1, deadlineAt: at(30), resultsOpen: true });
     expect(roundAt(SLIDE)).toMatchObject({ key: 'd2', number: 2, resultsOpen: false });
-    // The last slide shows its results too, and the deck ends once that window closes.
     expect(roundAt(3 * SLIDE - 1)).toMatchObject({ key: 'd3', number: 3, resultsOpen: true });
     expect(presenterDeckRule.getCurrentRound({ configuration: deck, startedAt, now: at(3 * SLIDE) })).toBeNull();
   });

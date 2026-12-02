@@ -9,7 +9,6 @@ export type ProposalReviewOwnerUpdate = {
   reviewedBy: string | null;
 };
 
-/** Lifecycle-owned compare-and-set update for proposal review state stored on OpsEvent. */
 export interface ProposalReviewOwner {
   updateProposalReview(input: ProposalReviewOwnerUpdate, transaction: PrismTransactionContext): Promise<number>;
 }

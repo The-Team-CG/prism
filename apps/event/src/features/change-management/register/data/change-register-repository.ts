@@ -49,11 +49,9 @@ export const changeRegisterRepository = {
   recordDecision(eventId: string, input: RecordEventDecisionInput) {
     return eventApi.events.recordDecision(eventId, input);
   },
-  /** PMCM signs the addendum as approver and sends it to the client, whose signature completes it. */
   sendAddendum(eventId: string, addendumId: string, approver: ConformeApproverInput): Promise<PrismAddendumConformeExecution> {
     return pmcmApi.addendumConforme.prepare({ params: { eventId, addendumId }, body: { approver } });
   },
-  /** The addendum's PDF in the conforme layout; the session cookie authorises the download. */
   addendumPdfUrl(eventId: string, addendumId: string) {
     return `${resolvePrismApiBaseUrl()}/events/${encodeURIComponent(eventId)}/addenda/${encodeURIComponent(addendumId)}/conforme-execution/pdf`;
   },

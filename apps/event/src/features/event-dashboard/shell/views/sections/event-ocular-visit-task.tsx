@@ -126,7 +126,6 @@ function OcularVisitScheduleForm({
   );
 }
 
-/** "Schedule visit" opens the date, time and notes form; the form closes again once the visit is saved or cancelled. */
 function OcularVisitScheduleControl({
   label,
   busy,
@@ -271,7 +270,6 @@ function OcularVisitActions({
   );
 }
 
-/** The status row's one control: it opens the schedule, completion and waiver controls only when PMCM can act. */
 function OcularVisitToggle({ expanded, canAct, onToggle }: { expanded: boolean; canAct: boolean; onToggle: () => void }) {
   return (
     <button
@@ -311,7 +309,6 @@ export function EventOcularVisitTask({
   const [formError, setFormError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const terminal = visit?.status === "completed" || visit?.status === "waived";
-  // PMCM can book a visit with no client request on file, act on a client's requested visit, or move a scheduled one.
   const canSchedule = isAdmin && !terminal;
   const scheduleLabel = visit?.status === "scheduled" ? "Reschedule visit" : "Schedule visit";
   const canComplete = isAdmin && visit?.status === "scheduled";

@@ -16,7 +16,6 @@ import type {
 } from '@prism/types';
 import { EventDayTaskStatus, UrgentIssueStatus } from '@prism/kernel/event-core';
 
-/** Supplier ingress/egress window as read for the run sheet; schedule notes are never selected. */
 export interface RunSheetSupplierWindow {
   id: string;
   requestId: string;
@@ -28,7 +27,6 @@ export interface RunSheetSupplierWindow {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Same-time tie-break order: program first, then arrivals, departures, task deadlines, issues. */
 const KIND_RANK: Record<PrismRunSheetEntryKind, number> = {
   segment: 0,
   ingress: 1,
@@ -40,10 +38,6 @@ const KIND_RANK: Record<PrismRunSheetEntryKind, number> = {
 const CLOSED_TASK_STATUSES: readonly string[] = [EventDayTaskStatus.Done, 'cancelled'];
 const CLOSED_ISSUE_STATUSES: readonly string[] = [UrgentIssueStatus.Resolved, UrgentIssueStatus.Cancelled];
 
-/**
- * Mirrors the live-ops rule: PMCM/system, the designated Event Day System Operator,
- * and ingress/egress roles see supplier readiness (and therefore supplier windows).
- */
 export function canSeeSupplierReadiness(liveOps: PrismLiveOps | PrismCoordinatorLiveOps, scope: PrismRunSheetScope) {
   if (scope === 'pmcm') return true;
   return Boolean(liveOps.isDesignatedOperator) || isIngressRole(liveOps.role);
@@ -54,7 +48,6 @@ export function isIngressRole(role?: string | null) {
   return value.includes('ingress') || value.includes('egress');
 }
 
-/** PMCM/system, the designated Event Day System Operator, and registration or usher roles see the guest operations block. */
 export function canSeeGuestOperations(liveOps: PrismLiveOps | PrismCoordinatorLiveOps, scope: PrismRunSheetScope) {
   if (scope === 'pmcm') return true;
   return Boolean(liveOps.isDesignatedOperator) || isGuestDeskRole(liveOps.role);
@@ -64,7 +57,6 @@ export interface GuestOperationsSources {
   event: Pick<PrismEvent, 'walkInPolicy' | 'walkInThreshold'>;
   platform: PrismRegistrationPlatform | null;
   roster: { verified: number; pending: number; flagged: number };
-  /** Assignments the viewer may see; only active registration and usher assignments are kept. */
   assignments: PrismCoordinatorAssignment[];
 }
 
@@ -90,10 +82,6 @@ export function buildGuestOperations(sources: GuestOperationsSources): PrismRunS
   };
 }
 
-/**
- * Explicit day id wins (undefined when unknown). Without one, prefer the schedule day
- * matching today's Philippine date, then the next upcoming day, then the first day.
- */
 export function selectRunSheetDay(days: PrismEventScheduleDay[], dayId: string | undefined, now: Date) {
   if (dayId) return days.find((day) => day.id === dayId);
   const today = prismCalendarDateKey(now);
@@ -102,7 +90,6 @@ export function selectRunSheetDay(days: PrismEventScheduleDay[], dayId: string |
     ?? days[0];
 }
 
-/** Philippine calendar day (UTC+8, no DST) of the schedule day, widened to cover that day's authored segments. */
 export function runSheetWindow(day: PrismEventScheduleDay) {
   let start = Date.parse(`${day.dayDate}T00:00:00.000+08:00`);
   let end = start + DAY_MS;
@@ -116,7 +103,6 @@ export function runSheetWindow(day: PrismEventScheduleDay) {
 export interface RunSheetEntrySources {
   day: PrismEventScheduleDay;
   supplierWindows: RunSheetSupplierWindow[];
-  /** Supplier statuses already projected for the actor; windows for other requests are dropped. */
   visibleSuppliers: Pick<PrismSupplierQuoteRequest, 'id' | 'supplierName' | 'category'>[];
   tasks: PrismEventDayTask[];
   issues: PrismUrgentIssue[];
@@ -130,13 +116,6 @@ export function isOpenRunSheetIssue(issue: PrismUrgentIssue) {
   return !CLOSED_ISSUE_STATUSES.includes(issue.status) && !issue.resolvedAt;
 }
 
-/**
- * Builds the merged, time-ordered run sheet for one schedule day:
- * - every segment of the day;
- * - supplier ingress/egress times inside the day window, for visible suppliers only;
- * - open task due times and open issue creation times up to the window end. Items
- *   before the window start are still open and are marked `carriedOver`.
- */
 export function buildRunSheetEntries(sources: RunSheetEntrySources): PrismRunSheetEntry[] {
   const window = runSheetWindow(sources.day);
   return [

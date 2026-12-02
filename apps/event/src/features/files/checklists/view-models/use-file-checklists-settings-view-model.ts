@@ -7,7 +7,6 @@ import { toast } from "@prism/ui/components/sonner";
 import { fileChecklists, fileChecklistsRepository } from "../data/file-checklists-repository";
 import { checklistInput, checklistKinds, checklistLabel, checklistRows, emptyChecklistRow, type ChecklistRowDraft } from "../model/file-checklist-rules";
 
-/** PMCM's file checklists: pick a kind of event, edit its files, save. */
 export function useFileChecklistsSettingsViewModel() {
   const templates = useResource(fileChecklists, "signed-in");
   const invalidate = useInvalidate();
@@ -19,7 +18,6 @@ export function useFileChecklistsSettingsViewModel() {
   const [error, setError] = useState<string | null>(null);
   const selected = eventType ?? kinds[0]?.eventType ?? null;
 
-  // The editor starts from the saved checklist whenever PMCM opens a kind, until they change something.
   useEffect(() => {
     if (!selected || dirty) return;
     setRows(checklistRows(templates.data?.find((template) => template.eventType === selected)));

@@ -1,6 +1,5 @@
 import { manilaDateKey } from "./format-date";
 
-/** A calendar month addressed by year and 0-based month index (0 = January). */
 export type CalendarMonth = { year: number; month: number };
 
 export type CalendarGridCell =
@@ -13,10 +12,6 @@ export function toDateKey(year: number, month: number, day: number) {
   return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
-/**
- * Event dates arrive as calendar dates (YYYY-MM-DD) or ISO timestamps. Calendar dates keep their day;
- * timestamps resolve to the Philippine calendar date. Returns null for unusable values.
- */
 export function eventDateKey(value?: string | null): string | null {
   if (!value) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -47,11 +42,6 @@ export function isDateKeyInMonth(dateKey: string, { year, month }: CalendarMonth
   return dateKey.startsWith(`${year}-${pad(month + 1)}-`);
 }
 
-/**
- * Builds a Sunday-first month grid: leading blanks for the weekday offset of day 1,
- * one cell per real date, and trailing blanks to complete the final week.
- * Events are matched by full YYYY-MM-DD, so other months never mark this one.
- */
 export function buildCalendarMonthGrid(
   calendarMonth: CalendarMonth,
   events: ReadonlyArray<{ id: string; eventDate: string }>,

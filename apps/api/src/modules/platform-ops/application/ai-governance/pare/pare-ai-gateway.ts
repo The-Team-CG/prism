@@ -41,10 +41,6 @@ function matchesPareRun(evidence: AiAuditEvidence, useCaseId: PareAiUseCaseId, t
     evidence.outcome === 'completed';
 }
 
-/**
- * Real-data routes (ZDR or test-data-only) need no synthetic provenance; a fixtures-only route
- * ('synthetic_verified') is eligible only with the server-verified provenance.
- */
 export function isPareRoutePolicyEligibleEvidence(evidence: AiAuditEvidence): boolean {
   if (evidence.routePolicyOutcome === 'zdr_approved' || evidence.routePolicyOutcome === 'test_data_approved') {
     return true;
@@ -52,7 +48,6 @@ export function isPareRoutePolicyEligibleEvidence(evidence: AiAuditEvidence): bo
   return evidence.routePolicyOutcome === 'synthetic_verified' && Boolean(evidence.syntheticProvenance);
 }
 
-/** The masked context for a real-data run; an unusable context is blocked before any provider call. */
 export function maskPareInput(ctx: PAREContext): PAREContext {
   try {
     return maskPareContext(ctx);
@@ -62,7 +57,6 @@ export function maskPareInput(ctx: PAREContext): PAREContext {
   }
 }
 
-/** Maps the model's budget analysis back to the real candidate, rejecting a changed copy. */
 export function unmaskPareBudget(ctx: PAREContext, output: PAREBudgetAnalysis): PAREBudgetAnalysis {
   try {
     return unmaskBudgetAnalysis(ctx.candidates ?? [], output);

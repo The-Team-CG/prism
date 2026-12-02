@@ -12,7 +12,6 @@ const eventDecisionFields = z.object({
   cancellationFeeAmount: z.number().int().nonnegative().default(0),
   depositTreatment: z.enum(["retain", "credit", "waive", "pending_review"]).default("pending_review"),
   supplierImpact: z.enum(["release_obligations", "preserve_obligations", "pending_review"]).default("pending_review"),
-  // Required on frozen events; the service verifies it is an approved, unused exception for this event.
   freezeExceptionId: optionalTrimmedStringSchema,
   idempotencyKey: nonEmptyStringSchema.optional(),
 });
@@ -23,11 +22,9 @@ function refineEventDecision(value: EventDecisionFields, ctx: z.RefinementCtx) {
   if (value.decision === "postponed" && !value.newEventDate) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["newEventDate"], message: "A new date is required for postponement" });
   }
-  // Impact review cannot be silently skipped: unresolved supplier impact is rejected outright.
   if (value.supplierImpact === "pending_review") {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["supplierImpact"], message: "Supplier impact must be resolved before recording this decision" });
   }
-  // FR-97: postponements never carry a cancellation fee.
   if (value.decision !== "cancelled" && value.cancellationFeeAmount > 0) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["cancellationFeeAmount"], message: "Only a cancellation can carry a cancellation fee" });
   }
@@ -37,7 +34,6 @@ function refineEventDecision(value: EventDecisionFields, ctx: z.RefinementCtx) {
   }
 }
 
-/** FR-96: once the conforme is signed the fee is 10 to 15 percent of the contract amount; before that, none. Amounts are whole pesos. */
 export const CANCELLATION_FEE_POLICY = { minPercent: 10, maxPercent: 15 } as const;
 
 export function cancellationFeeBounds(contractAmount: number, conformeSigned: boolean): { minimum: number; maximum: number } {
@@ -48,21 +44,15 @@ export function cancellationFeeBounds(contractAmount: number, conformeSigned: bo
   };
 }
 
-/** Decision treatment rules shared by the service-facing input and the PMCM write boundary. */
 export const eventDecisionSchema = eventDecisionFields.superRefine(refineEventDecision);
 export type EventDecisionInput = z.infer<typeof eventDecisionSchema>;
 
-/** FR-97: PMCM's outcome for the venue-confirmation sub-ticket opened by a postponement. */
 export const resolveVenueConfirmationSchema = z.object({
   outcome: z.enum(["confirmed", "unavailable"]),
   note: z.string().trim().max(1000).default(""),
 });
 export type ResolveVenueConfirmationInput = z.input<typeof resolveVenueConfirmationSchema>;
 
-/**
- * PMCM write boundary: a decision is recorded only after the coordinator, supplier, and billing impact review
- * has been confirmed, so the flag is required here rather than defaulted.
- */
 export const recordEventDecisionSchema = eventDecisionFields
   .extend({
     impactReviewAcknowledged: z.literal(true, { message: "Confirm the coordinator, supplier, and billing impact review before recording this decision" }),
@@ -70,15 +60,8 @@ export const recordEventDecisionSchema = eventDecisionFields
   .superRefine(refineEventDecision);
 export type RecordEventDecisionInput = z.infer<typeof recordEventDecisionSchema>;
 
-/**
- * Write DTOs for portal ↔ API mutations.
- * Schemas are the source of truth; types are `z.infer`.
- * Nest controllers should validate with `ZodValidationPipe` + these schemas.
- */
 
-/* ── Inquiry / onboarding ─────────────────────────────────────── */
 
-/** Client categories offered for new inquiries (product policy 2026-09-08; "Non-profit" renamed "Organization" 2026-11-27). */
 export const INQUIRY_CLIENT_CATEGORIES = ["Corporate", "Government", "Individual", "Organization"] as const;
 export type InquiryClientCategory = (typeof INQUIRY_CLIENT_CATEGORIES)[number];
 
@@ -87,7 +70,6 @@ export const inquiryClientCategorySchema = z
   .trim()
   .pipe(z.enum(INQUIRY_CLIENT_CATEGORIES));
 
-/** Lightweight spatial preference offered on the public inquiry. Choices are preferences for PMCM to plan from, not a floor plan. */
 export const INQUIRY_SEATING_ARRANGEMENTS = ["Theatre rows", "Banquet rounds", "Cocktail standing", "Classroom", "Boardroom or U-shape", "No preference"] as const;
 export const INQUIRY_STAGE_POSITIONS = ["Centre", "Left", "Right", "No stage", "Not sure"] as const;
 
@@ -116,7 +98,6 @@ export const createPrismInquirySchema = privacyConsentSchema.extend({
 });
 export type CreatePrismInquiryInput = z.infer<typeof createPrismInquirySchema>;
 
-/** PMCM logs an inquiry on behalf of a client with basic detail only. Whatever else is missing is completed later. */
 export const logInquiryOnBehalfSchema = z.object({
   clientName: nonEmptyStringSchema,
   companyName: optionalTrimmedStringSchema,
@@ -133,13 +114,11 @@ export const logInquiryOnBehalfSchema = z.object({
 export type LogInquiryOnBehalfInput = z.infer<typeof logInquiryOnBehalfSchema>;
 
 
-/* FR-50 Abandoned inquiry draft save and the 24-hour edit window. */
 export const INQUIRY_EDIT_WINDOW_HOURS = 24;
 export const INQUIRY_DRAFT_REMINDER_HOURS = 24;
 export const INQUIRY_DRAFT_RETENTION_DAYS = 30;
 export const inquiryAccessTokenSchema = z.string().trim().regex(/^[A-Za-z0-9_-]{32,64}$/, "This link is not valid");
 
-/** Saved only after the visitor accepts the privacy notice; before that the draft stays in the browser. */
 export const saveInquiryDraftSchema = z.object({
   privacyConsentAccepted: z.literal(true),
   email: z.string().trim().email().optional(),
@@ -153,7 +132,6 @@ export interface PrismInquiryDraft {
   updatedAt: string;
 }
 
-/** What a submitter may still change in the first 24 hours, before PMCM reviews the inquiry. */
 export const editPublicInquirySchema = createPrismInquirySchema.pick({
   eventName: true, eventType: true, eventDate: true, message: true, seatingArrangement: true, stagePosition: true, setupNotes: true,
 }).partial().strict();
@@ -170,10 +148,6 @@ export interface PrismPublicInquiryEdit {
   editableUntil: string;
 }
 
-/**
- * Full-details fields of the public inquiry. Privacy consent is left out: a client gives it on the public form,
- * which an inquiry logged on behalf never goes through.
- */
 const inquiryFullDetailsSchema = createPrismInquirySchema.pick({
   clientName: true,
   email: true,
@@ -184,10 +158,6 @@ const inquiryFullDetailsSchema = createPrismInquirySchema.pick({
   message: true,
 });
 
-/**
- * Derived, never stored. An inquiry logged on behalf is "Pending Full Details" while any full-details field is missing;
- * it clears by itself once they are filled in.
- */
 export function inquiryPendingFullDetails(inquiry: {
   clientName: string;
   email: string;
@@ -200,21 +170,18 @@ export function inquiryPendingFullDetails(inquiry: {
   return !inquiryFullDetailsSchema.safeParse(inquiry).success;
 }
 
-/** PMCM-only organization merge. The target inquiry comes from the route; public writers cannot reach this schema. */
 export const mergeInquirySchema = z.object({
   sourceInquiryId: nonEmptyStringSchema,
   reason: nonEmptyStringSchema,
 });
 export type MergeInquiryInput = z.infer<typeof mergeInquirySchema>;
 
-/** FR-44: PMCM corrects a client's company name; every change is logged with a reason. */
 export const updateInquiryCompanyNameSchema = z.object({
   companyName: z.string().trim().min(1).max(200),
   reason: nonEmptyStringSchema,
 });
 export type UpdateInquiryCompanyNameInput = z.infer<typeof updateInquiryCompanyNameSchema>;
 
-/** FR-02: an inquiry follows the standard path or the bidding path (a pitch against other agencies). */
 export const INQUIRY_INTAKE_PATHS = ["standard", "bidding"] as const;
 export const INQUIRY_BID_STATUSES = ["preparing", "submitted", "won", "lost"] as const;
 export const setInquiryIntakePathSchema = z.object({
@@ -241,7 +208,6 @@ export const updateInquiryStatusSchema = z.object({
   declineReason: z
     .enum(["Date Unavailable", "Outside Service Scope", "Budget Too Low", "Prior Issue", "Other"])
     .optional(),
-  /** UAT 3.7: what "Other" means, in PMCM's words. Kept with the reason and shown when the client inquires again. */
   declineReasonDetail: z.string().trim().max(300).optional(),
 }).superRefine((value, ctx) => {
   if (value.declineReason === "Other" && !value.declineReasonDetail?.trim()) {
@@ -249,7 +215,6 @@ export const updateInquiryStatusSchema = z.object({
   }
 });
 
-/** The decline reason as stored: "Other" carries PMCM's own words, e.g. "Other: client asked for a venue we do not serve". */
 export function storedInquiryDeclineReason(input: { declineReason?: string; declineReasonDetail?: string }): string | null {
   if (!input.declineReason) return null;
   const detail = input.declineReasonDetail?.trim();
@@ -270,7 +235,6 @@ export const uploadConformeSchema = z.object({
 });
 export type UploadConformeInput = z.infer<typeof uploadConformeSchema>;
 
-/** Venue kind on the briefing; suppliers see it on quote requests, including confidential bids (FR-36/FR-49). */
 export const BRIEFING_VENUE_TYPES = ["Hotel ballroom", "Function hall", "Convention center", "Restaurant", "Garden or outdoor", "Beach or resort", "Corporate office", "School or campus", "Other"] as const;
 export const briefingVenueTypeSchema = z.enum(BRIEFING_VENUE_TYPES);
 export type BriefingVenueType = z.infer<typeof briefingVenueTypeSchema>;
@@ -308,7 +272,6 @@ export type ArchiveSearchFilters = z.infer<typeof archiveSearchFiltersSchema>;
 export const wrapUpModeSchema = z.enum(["full", "quick"]);
 export type WrapUpMode = z.infer<typeof wrapUpModeSchema>;
 
-/** The post-event wrap-up window: PMCM has five days to endorse deliverables after the recorded actual end of the event. */
 export const WRAP_UP_WINDOW_HOURS = 5 * 24;
 
 export const wrapUpSectionSchema = z.object({
@@ -317,7 +280,6 @@ export const wrapUpSectionSchema = z.object({
   completedAt: z.string().datetime({ offset: true }).nullable().default(null),
 });
 
-/** One additional billing item PMCM spotted at wrap-up, kept as a draft until it is billed through the billing panel. */
 export const wrapUpBillingDraftItemSchema = z.object({
   label: z.string().trim().min(1).max(200),
   amount: z.number().int().min(0).max(2147483647),
@@ -333,7 +295,6 @@ export type StartEventWrapUpInput = z.infer<typeof startEventWrapUpSchema>;
 export const updateEventWrapUpSchema = z.object({
   mode: wrapUpModeSchema.optional(),
   requiredItems: z.record(z.string(), z.boolean()).optional(),
-  // Logistics is not writable here: its checklist state mirrors the PMCM logistics completion record.
   sections: z.object({
     issues: wrapUpSectionSchema.optional(),
     feedback: wrapUpSectionSchema.optional(),
@@ -345,7 +306,6 @@ export const updateEventWrapUpSchema = z.object({
 });
 export type UpdateEventWrapUpInput = z.infer<typeof updateEventWrapUpSchema>;
 
-/** PMCM-recorded logistics completion. Notes are PMCM-only and never returned to portals. */
 export const recordLogisticsCompletionSchema = z.object({
   assetReturnsVerified: z.literal(true),
   completionSummary: z.string().trim().min(1).max(2000),
@@ -354,7 +314,6 @@ export const recordLogisticsCompletionSchema = z.object({
 });
 export type RecordLogisticsCompletionInput = z.infer<typeof recordLogisticsCompletionSchema>;
 
-/** Side-by-side archive comparison: 2 to 4 distinct archived event ids, comma-separated in the query. */
 export const archiveComparisonQuerySchema = z.object({
   eventIds: z
     .string()
@@ -369,17 +328,14 @@ export const archiveComparisonQuerySchema = z.object({
     ),
 });
 export type ArchiveComparisonQuery = z.infer<typeof archiveComparisonQuerySchema>;
-/** PMCM-set event privacy. Private events may use table assignment and the seating list (under 200 guests). */
 export const eventPrivacySchema = z.enum(["private", "public"]);
 export type PrismEventPrivacy = z.infer<typeof eventPrivacySchema>;
 export const setEventPrivacySchema = z.object({ privacy: eventPrivacySchema });
 export type SetEventPrivacyInput = z.infer<typeof setEventPrivacySchema>;
 
-/** PMCM picks an image from the event's files as its cover, or null to go back to the generated cover. */
 export const setEventCoverSchema = z.object({ objectId: z.string().trim().min(1).max(200).nullable() }).strict();
 export type SetEventCoverInput = z.infer<typeof setEventCoverSchema>;
 
-/** FR-24 Toggle System: optional modules PMCM switches off for a simpler event. Every module starts on. */
 export const EVENT_MODULES = ["floorplans", "games", "venue_scouting", "accreditation", "logistics", "client_owned_suppliers"] as const;
 export type EventModule = (typeof EVENT_MODULES)[number];
 export const EVENT_MODULE_LABELS: Record<EventModule, string> = {

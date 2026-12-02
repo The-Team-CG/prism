@@ -8,7 +8,6 @@ import { submitClientPrivacyRequest } from "../use-cases/submit-client-privacy-r
 
 const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error && cause.message ? cause.message : fallback);
 
-/** The client's privacy page: their requests, a new request, withdrawing one PMCM has not started, and the notice they accepted. */
 export function useClientPrivacyRequestsViewModel() {
   const list = useResource(clientOwnPrivacyRequestsResource, undefined);
   const notice = useResource(clientPrivacyNoticeResource, undefined);
@@ -21,7 +20,6 @@ export function useClientPrivacyRequestsViewModel() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  /** Sends the request; true once PMCM has it, false with the reason in `error`. */
   async function submit(): Promise<boolean> {
     setBusy(true);
     setError(null);

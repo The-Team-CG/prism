@@ -9,10 +9,6 @@ import {
 
 export type { LogInquiryOnBehalfInput };
 
-/**
- * UAT 3.6: the open inquiry this one repeats, when it still holds the date. Such a repeat cannot be accepted into a
- * second event; the API refuses it as well.
- */
 export function repeatInquiryHoldingDate(inquiry: Pick<PrismInquiry, "duplicateOfInquiryId" | "status">, allInquiries: PrismInquiry[]): PrismInquiry | null {
   if (!inquiry.duplicateOfInquiryId || inquiry.status === "accepted" || inquiry.status === "declined") return null;
   const original = allInquiries.find((candidate) => candidate.id === inquiry.duplicateOfInquiryId);
@@ -40,7 +36,6 @@ export const logFormReferralSources = [
   "Other",
 ];
 
-// Channel and referral source start unset: a default would record a guess about how the client reached PMCM.
 export const initialLogForm = {
   clientName: "",
   companyName: "",
@@ -61,14 +56,12 @@ export function matchesAllOrValue(selected: string, value?: string | null) {
   return selected === "all" || selected === value;
 }
 
-/** Status filter value for the inquiries PMCM still has to decide on. */
 export const AWAITING_REVIEW = "awaiting_review";
 
 function matchesStatusFilter(selected: string, status: string) {
   return selected === AWAITING_REVIEW ? status === "new" : matchesAllOrValue(selected, status);
 }
 
-/** Undecided inquiries first, then newest received. */
 export function compareIntakeInquiries(
   left: Pick<PrismInquiry, "status" | "createdAt">,
   right: Pick<PrismInquiry, "status" | "createdAt">,
@@ -104,7 +97,6 @@ export function inquiryMatchesIntakeFilters(
   return dateRangeMatches(inquiry.eventDate, filters.dateRange, now);
 }
 
-/** How long a new inquiry has waited for PMCM's decision, coloured once it is worth chasing (2 days) or late (5). */
 export function inquiryWaitingAge(inquiry: Pick<PrismInquiry, "status" | "createdAt">, now = new Date()): { label: string; tone: "late" | "stale" | "fresh" } | null {
   if (inquiry.status !== "new") return null;
   const received = new Date(inquiry.createdAt).getTime();
@@ -114,7 +106,6 @@ export function inquiryWaitingAge(inquiry: Pick<PrismInquiry, "status" | "create
   return { label, tone: days >= 5 ? "late" : days >= 2 ? "stale" : "fresh" };
 }
 
-/** The client's other inquiries (same email, or same company), for "returning client" on review. Null for a first inquiry. */
 export function clientInquiryHistory(
   inquiry: Pick<PrismInquiry, "id" | "email" | "companyName">,
   allInquiries: Array<Pick<PrismInquiry, "id" | "email" | "companyName" | "status" | "acceptedAt" | "eventName" | "eventDate">>,
@@ -130,10 +121,6 @@ export function clientInquiryHistory(
 }
 
 
-/**
- * Labels of the basic fields still empty, in form order. Empty means Save is enabled. The rest may be left blank:
- * the inquiry is then saved as Pending Full Details until it is completed.
- */
 export function inquiryLogMissingFields(form: InquiryLogForm): string[] {
   const missing: Array<[string, boolean]> = [
     ["Client name", !form.clientName.trim()],
@@ -164,12 +151,10 @@ export function inquiryExtraDetailFields(inquiry: PrismInquiry) {
   return candidates.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 }
 
-/** An inquiry can be merged as a source unless it is already merged or has been accepted into a conforme path. */
 export function canMergeInquiry(inquiry: Pick<PrismInquiry, "status" | "mergedIntoInquiryId">) {
   return !inquiry.mergedIntoInquiryId && inquiry.status !== "accepted";
 }
 
-/** Primary candidates: open inquiries sharing the organization key or the contact email. The API enforces the same rule. */
 export function inquiryMergeCandidates(inquiry: PrismInquiry, all: PrismInquiry[]) {
   if (!canMergeInquiry(inquiry)) return [];
   const email = inquiry.email.trim().toLowerCase();
@@ -214,7 +199,6 @@ function mergeHistoryCue(merge: PrismInquiryMergeRecord) {
   return `Merged ${merge.mergedInquiryName || "an inquiry"} in by ${merge.actorName} on ${merge.matchBasis} match: ${merge.reason}`;
 }
 
-/** Plain-text history cues for the inquiry drawer. Names come from the loaded inquiry list when available. */
 export function inquiryHistoryCues(inquiry: PrismInquiry, all: PrismInquiry[]) {
   const byId = new Map(all.map((item) => [item.id, item]));
   const cues = [
@@ -246,7 +230,6 @@ export function toLogInquiryInput(form: InquiryLogForm): LogInquiryOnBehalfInput
 
 export type InquiryNextStep = { label: string; tone: "action" | "waiting" | "done" };
 
-/** What PMCM does next with an inquiry, from first review to the client's portal being in use. */
 export function inquiryNextStep(
   inquiry: Pick<
     PrismInquiry,
@@ -255,7 +238,6 @@ export function inquiryNextStep(
 ): InquiryNextStep {
   if (inquiry.status === "declined") return { label: "Declined", tone: "done" };
   if (inquiry.status !== "accepted") return { label: "Review inquiry", tone: "action" };
-  // Briefing and proposal come first; PMCM sends the conforme once the client approves the proposal.
   if (!inquiry.conformeSentAt && !inquiry.conformeSignedAt) return { label: "Briefing & proposal in Events", tone: "waiting" };
   if (!inquiry.conformeSignedAt) return { label: "Waiting for signed conforme", tone: "waiting" };
   if (inquiry.portalActivatedAt) return { label: "Planning in Events", tone: "done" };

@@ -26,8 +26,6 @@ export class ChangeManagementController {
     return this.service.requestException(eventId, input, this.access.resolveActor({}, verified));
   }
 
-  // Client-safe projection of freeze-exception rows and scope change requests. Event readers see status and the
-  // client response, never internal reasons, impact flags, or PMCM identities.
   @Get(':eventId/change-requests')
   @UseGuards(EventSessionGuard)
   async listClientChangeRequests(@Param('eventId') eventId: string, @VerifiedEventActor() verified: PrismVerifiedEventActor) {

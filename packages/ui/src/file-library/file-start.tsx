@@ -7,10 +7,6 @@ import { LoadingState } from "../components/ui/loading-state";
 import { FileFilterBar, FileTable, type FileFilterOption } from "./file-library";
 import { fileEventHref } from "./file-library-panel";
 
-/**
- * The start page of Files every portal shares, before an event is chosen: what PMCM still needs (the portal draws each
- * request with its own upload), a list of files across every event, and each event's library one line away.
- */
 
 function ShowMore({ hidden, open, onToggle, noun }: { hidden: number; open: boolean; onToggle: () => void; noun: string }) {
   if (hidden <= 0) return null;
@@ -21,18 +17,12 @@ function ShowMore({ hidden, open, onToggle, noun }: { hidden: number; open: bool
   );
 }
 
-/**
- * "PMCM needs from you", with its count: the first events' requests, the rest one tap away. Says so plainly when
- * nothing is asked for.
- */
 export function FileStartNeeded({ id = "files-needed", title = "PMCM needs from you", count, loading = false, groups, shown = 2 }: {
   id?: string;
   title?: string;
   count: number;
   loading?: boolean;
-  /** One block per event with its requests, drawn by the portal with its own upload. */
   groups: ReactNode[];
-  /** How many events show before "Show more". */
   shown?: number;
 }) {
   const [all, setAll] = useState(false);
@@ -52,7 +42,6 @@ export function FileStartNeeded({ id = "files-needed", title = "PMCM needs from 
   );
 }
 
-/** The filter bar, when the list has shelves and somewhere to send the filter and the search. */
 function FileStartFilters<Id extends string>({ title, filters, filter, onFilter, query, onQuery, searchLabel }: {
   title: string;
   filters?: ReadonlyArray<FileFilterOption<Id>>;
@@ -66,14 +55,11 @@ function FileStartFilters<Id extends string>({ title, filters, filter, onFilter,
   return <FileFilterBar label={`${title} filters`} filters={filters} value={filter} onChange={onFilter} query={query ?? ""} onQuery={onQuery} searchLabel={searchLabel ?? `Search ${title.toLowerCase()}`} />;
 }
 
-/** A list of files across events: filters and search on top, the first few rows, and "Show all". */
 export function FileStartList<Id extends string>({ id, title, aside, fromLabel = "Event", filters, filter, onFilter, query, onQuery, searchLabel, loading = false, empty, rows, shown = 8 }: {
   id: string;
   title: string;
   aside?: ReactNode;
-  /** The column naming where each file belongs or who sent it. */
   fromLabel?: string;
-  /** Shelves to filter by; leave out for a short list with no filter bar. */
   filters?: ReadonlyArray<FileFilterOption<Id>>;
   filter?: Id;
   onFilter?: (id: Id) => void;
@@ -81,9 +67,7 @@ export function FileStartList<Id extends string>({ id, title, aside, fromLabel =
   onQuery?: (query: string) => void;
   searchLabel?: string;
   loading?: boolean;
-  /** Shown when there are no rows. */
   empty: string;
-  /** `FileTableRow`s, already filtered. */
   rows: ReactNode[];
   shown?: number;
 }) {
@@ -107,7 +91,6 @@ export function FileStartList<Id extends string>({ id, title, aside, fromLabel =
 
 export type FileStartEvent = { id: string; name: string; date: string | null; detail?: string };
 
-/** Every event, one line each, to open its whole library. */
 export function FileEventList({ id = "files-by-event", title = "Every file, by event", events, onOpen, shown = 6 }: {
   id?: string;
   title?: string;

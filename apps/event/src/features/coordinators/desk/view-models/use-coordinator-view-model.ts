@@ -77,10 +77,6 @@ export type CoordinatorViewStatus = "idle" | "loading" | "success" | "error";
 
 export type AssignmentTarget = { eventId: string; assignmentId: string };
 
-/**
- * The coordinator's assignments and the event in focus: the one they picked, or the next upcoming assigned event
- * instead of asking them to pick one. Only an event with an active assignment can be in focus.
- */
 function coordinatorFocus(state: PrismCoordinatorWorkspace, name: string, selectedEventId: string | null) {
   const assignments = state.assignments.filter((item) => sameCoordinatorName(item.coordinatorName, name));
   const activeAssignments = assignments.filter(isCoordinatorAssignmentActive);
@@ -111,15 +107,12 @@ export function useCoordinatorViewModel({
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const { assignments, event, assignment, activeEventIds, defaultEventId } = coordinatorFocus(state, session.name, selectedEventId);
   const readOnly = Boolean(event?.archived);
-  // Same rule the API enforces on coordinator marks: the day before through the day after the event, Manila time.
   const attendanceWindowOpen = isCoordinatorAttendanceOpen(event?.eventDate, prismCalendarDateKey());
   const activeDraft = event?.floorPlanDrafts?.find((draft) => draft.eventId === event.id && draft.isActive);
   const [busy, setBusy] = useState(false);
   const [roleView, setRoleView] = useState<PrismCoordinatorRoleView | null>(null);
   const [roleViewStatus, setRoleViewStatus] = useState<CoordinatorViewStatus>("idle");
   const [roleViewError, setRoleViewError] = useState<string | null>(null);
-  // EP-11-S02: per-flow state. Deliberately NOT reusing busy or roleViewError,
-  // which carry PA-285 and PA-294.
   const [taskBusy, setTaskBusy] = useState(false);
   const [taskError, setTaskError] = useState<string | null>(null);
   const [issueBusy, setIssueBusy] = useState(false);
@@ -142,7 +135,6 @@ export function useCoordinatorViewModel({
   const [operatorError, setOperatorError] = useState<string | null>(null);
   const [supplierBusy, setSupplierBusy] = useState(false);
   const [supplierError, setSupplierError] = useState<string | null>(null);
-  // EP-11-S03: per-flow state, same reasoning as the S02 task and issue flows.
   const [attendanceBusy, setAttendanceBusy] = useState(false);
   const [attendanceError, setAttendanceError] = useState<string | null>(null);
   const [pendingAttendanceChoice, setPendingAttendanceChoice] =
@@ -208,7 +200,6 @@ export function useCoordinatorViewModel({
       setRoleViewStatus("success");
       setRoleViewError(null);
     } catch {
-      // Keep the last role-safe data visible during a temporary network failure.
     }
   }, [event?.id, session.email, session.name]);
 
@@ -218,16 +209,10 @@ export function useCoordinatorViewModel({
     refreshOnEnable: false,
   });
 
-  // The API lets only the designated operator give a task another role; everyone else logs for their own role, and a
-  // coordinator whose role is outside the catalog cannot log tasks at all.
   const taskRoleOptions = roleView ? taskAssignedRoleOptions(roleView, { canAssignAnyRole: Boolean(roleView.isDesignatedOperator) }) : [];
   const taskRoleChoice = resolveCoordinatorTaskRole(taskRole, roleView?.role, taskRoleOptions);
   const taskLoggingBlocked = roleView && !taskRoleOptions.length ? coordinatorTaskLoggingBlockedCopy(roleView.role) : null;
 
-  // HIDE half: once the assignment can no longer be marked — replaced by PMCM,
-  // or gone from the workspace entirely — drop any open confirm prompt so it
-  // cannot be tapped against stale state. Paired with the submit-time re-check
-  // in confirmAttendance, which is the guarantee; this is the render concern.
   const attendanceAssignmentUsable = canMarkOwnAttendance({ assignment, busy: readOnly, windowOpen: attendanceWindowOpen });
   useEffect(() => {
     if (!attendanceAssignmentUsable) setPendingAttendanceChoice(null);
@@ -238,7 +223,6 @@ export function useCoordinatorViewModel({
   const writableTarget = (target: AssignmentTarget | null): target is AssignmentTarget =>
     Boolean(target && isWritableCoordinatorEvent(state.events.find((item) => item.id === target.eventId)));
 
-  /** Confirms or declines any of the coordinator's assignments; the open event's data reloads when it is that one. */
   async function answer(target: AssignmentTarget | null, decision: "acknowledged" | "declined", reason?: string) {
     if (!writableTarget(target)) return;
     const input = parseContract(coordinatorAssignmentAcknowledgementSchema, { decision, reason }, "Coordinator assignment acknowledgement");
@@ -267,7 +251,6 @@ export function useCoordinatorViewModel({
     }
   }
 
-  /** Withdraws from any of the coordinator's assignments, with the reason PMCM needs to find a replacement. */
   async function withdraw(target: AssignmentTarget | null, reason: string) {
     if (!writableTarget(target)) return;
     const input = parseContract(withdrawCoordinatorAssignmentSchema, { reason }, "Coordinator assignment withdrawal");
@@ -316,8 +299,6 @@ export function useCoordinatorViewModel({
       setTaskDueAt("");
       return true;
     } catch (err) {
-      // PA-294: do NOT setRoleView(null) here. A failed submission must not
-      // blank the coordinator screen mid-event.
       setTaskError(err instanceof Error ? err.message : "Unable to log the task.");
       return false;
     } finally {
@@ -325,7 +306,6 @@ export function useCoordinatorViewModel({
     }
   }
 
-  /** Reports the issue in the form, or the one passed in by the quick report, which fills its own fields in one go. */
   async function logUrgentIssue(quick?: CoordinatorQuickIssue): Promise<boolean> {
     if (!isWritableCoordinatorEvent(event)) return false;
     if (!roleView) {
@@ -360,7 +340,6 @@ export function useCoordinatorViewModel({
       setIssueSlaDueAt("");
       return true;
     } catch (err) {
-      // PA-294: same constraint as logTask.
       setIssueError(err instanceof Error ? err.message : "Unable to log the urgent issue.");
       return false;
     } finally {
@@ -449,7 +428,6 @@ export function useCoordinatorViewModel({
     finally { setSupplierBusy(false); }
   }
 
-  /** UAT 10.4: the ingress and egress staff and the operator log asset returns and venue clearance. */
   async function logClearance(input: LogEventClearanceInput): Promise<boolean> {
     if (!isWritableCoordinatorEvent(event) || !(roleView?.isDesignatedOperator || isIngressOrEgressRole(roleView?.role))) return false;
     setOperatorBusy(true);
@@ -464,7 +442,6 @@ export function useCoordinatorViewModel({
     } finally { setOperatorBusy(false); }
   }
 
-  /** UAT 10.3: a coordinator takes an open issue in their own role; the operator still resolves it. */
   async function takeIssue(issueId: string) {
     if (!isWritableCoordinatorEvent(event) || !assignment || roleView?.isDesignatedOperator) return;
     setOperatorBusy(true);
@@ -475,7 +452,6 @@ export function useCoordinatorViewModel({
     finally { setOperatorBusy(false); }
   }
 
-  /** UAT 10.3: only the designated event day operator resolves (with a note) or escalates an issue from here. */
   async function resolveIssue(issueId: string, resolution: string) {
     if (!isWritableCoordinatorEvent(event) || !roleView?.isDesignatedOperator) return;
     setOperatorBusy(true);
@@ -528,13 +504,8 @@ export function useCoordinatorViewModel({
         input,
       });
       setRoleView(next);
-      // The badge and summary read attendanceStatus off the workspace prop, not
-      // off roleView, so the workspace must refresh too or the visible status
-      // stays stale. acknowledge() does the same.
       await onRefresh();
     } catch (err) {
-      // PA-294: do NOT setRoleView(null) here. A failed mark must not blank the
-      // coordinator screen mid-event.
       setAttendanceError(err instanceof Error ? err.message : "Unable to update your attendance.");
     } finally {
       setAttendanceBusy(false);
@@ -544,8 +515,6 @@ export function useCoordinatorViewModel({
   function markAttendance(choice: CoordinatorAttendanceChoice) {
     if (readOnly || !attendanceWindowOpen) return;
     setAttendanceError(null);
-    // Picking any choice clears a pending confirm first, so an unconfirmed
-    // Absent cannot survive into a later pick.
     setPendingAttendanceChoice(null);
     if (requiresAttendanceConfirmation(choice)) {
       setPendingAttendanceChoice(choice);
@@ -558,9 +527,6 @@ export function useCoordinatorViewModel({
     const choice = pendingAttendanceChoice;
     setPendingAttendanceChoice(null);
     if (!choice) return;
-    // REJECT half: re-check assignment state at submit time. The prompt may have
-    // outlived the assignment it was opened against (PMCM replacement, role-view
-    // refresh), and hiding it is a render concern that can lose that race.
     if (!canConfirmPendingAttendance({ assignment, pendingChoice: choice, busy: attendanceBusy, windowOpen: attendanceWindowOpen })) {
       return;
     }
@@ -583,8 +549,6 @@ export function useCoordinatorViewModel({
     setSelectedEventId(eventId);
   }
 
-  // PA-299 lives in the model, with its own test, so the rule cannot drift back
-  // into the acknowledgment vocabulary here.
   const attendanceStatus = resolveOwnAttendanceStatus(assignment);
   const attendanceCanMark = canMarkOwnAttendance({ assignment, busy: busy || readOnly, attendanceBusy, windowOpen: attendanceWindowOpen });
   const pendingAttendanceLabel = attendanceChoiceLabel(pendingAttendanceChoice);
@@ -592,7 +556,6 @@ export function useCoordinatorViewModel({
   return {
     status: roleViewStatus,
     assignments,
-    /** Events the coordinator is actively assigned to and that are not archived. */
     assignedEvents: state.events.filter((item) => activeEventIds.has(item.id)),
     assignment,
     event,
@@ -606,7 +569,6 @@ export function useCoordinatorViewModel({
     roleDataStatus: coordinatorRoleDataStatus(roleViewStatus, Boolean(roleView)),
     selectedEventId,
     registrationRole: isCoordinatorAssignmentActive(assignment ?? {}) && isRegistrationCoordinatorRole(assignment?.role),
-    // Bound so views can pass it straight to onClick without the click event becoming the decision.
     acknowledge: () => answer(selectedTarget, "acknowledged"),
     decline: (reason: string) => answer(selectedTarget, "declined", reason),
     withdraw: (reason: string) => withdraw(selectedTarget, reason),
@@ -702,7 +664,6 @@ export function useCoordinatorViewModel({
   };
 }
 
-/** What the quick report sends: its own title, severity, area and note, instead of the form's. */
 export type CoordinatorQuickIssue = { title: string; severity: string; affectedArea: string; description: string };
 
 function isWritableCoordinatorEvent(event: PrismEvent | undefined): event is PrismEvent {

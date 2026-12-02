@@ -1,4 +1,3 @@
-/** Guest PIN-join page for an event lobby, honouring a guest portal mounted under a base path. */
 export function resolveGuestGameJoinUrl(
   lobbySlug: string,
   guestPortalUrl: string,

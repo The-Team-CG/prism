@@ -22,10 +22,6 @@ function formatIssues(error: z.ZodError): PrismContractIssue[] {
   }));
 }
 
-/**
- * Parse untrusted input at a boundary. Throws {@link PrismContractError} on failure.
- * Prefer this (or `schema.safeParse`) over trusting raw form/API payloads.
- */
 export function parseContract<TSchema extends z.ZodTypeAny>(
   schema: TSchema,
   data: unknown,
@@ -39,7 +35,6 @@ export function parseContract<TSchema extends z.ZodTypeAny>(
   throw new PrismContractError(`${label} failed validation: ${detail}`, issues);
 }
 
-/** SafeParse helper that returns a user-facing first error message. */
 export function contractErrorMessage(
   error: z.ZodError,
   fallback = "Invalid input",

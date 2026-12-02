@@ -7,7 +7,6 @@ import { buildFinanceDesk, type FinanceDeskFacts } from '../../domain/finance-de
 import { LIVE_RECEIPT_STATUSES, receiptBalance } from '../../domain/payment-receipt.policy';
 import { buildStatementOfAccount } from '../../domain/statement-of-account.policy';
 
-/** Active events and the money rows around them stay in the hundreds; the caps only keep every read finite. */
 const MAX_EVENTS = 500;
 const MAX_ROWS = 5000;
 
@@ -20,10 +19,6 @@ function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
   return groups;
 }
 
-/**
- * PMCM finance across every active event, in one read: what is overdue, what money to check or apply, disputes and
- * corrections to answer, supplier payouts due, and each event's statement and payments.
- */
 @Injectable()
 export class FinanceDeskService {
   constructor(
@@ -64,7 +59,6 @@ export class FinanceDeskService {
         select: { id: true, eventId: true, milestoneId: true, receiptId: true, amountReceived: true, paymentDate: true, paymentMethod: true, referenceNumber: true, reversesRecordId: true },
         take: MAX_ROWS,
       }),
-      // Money still being checked, or checked and not yet applied, wherever it was meant to go.
       this.prisma.opsPaymentReceipt.findMany({
         where: { status: { in: [...LIVE_RECEIPT_STATUSES] }, OR: [{ eventId: null }, scope] },
         include: { records: { select: { amountReceived: true, milestoneId: true } }, refunds: { select: { id: true, amount: true, refundedDate: true, method: true, referenceNumber: true } } },

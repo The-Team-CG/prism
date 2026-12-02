@@ -9,7 +9,6 @@ import { loadSupplierDashboardSession } from "../use-cases/supplier-workspace-ac
 
 export type PayoutReceiptTarget = { record: PrismSupplierPayoutRecord; eventId: string; label: string; alreadyConfirmed: boolean };
 
-/** "I received this": the supplier confirms a transfer, optionally with their official receipt, and PMCM is told. */
 export function usePayoutReceipt(supplierId: string) {
   const invalidate = useInvalidate();
   const [target, setTarget] = useState<PayoutReceiptTarget | null>(null);

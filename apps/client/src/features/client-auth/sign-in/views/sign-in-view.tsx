@@ -14,7 +14,6 @@ type SignInVm = ReturnType<typeof useSignInViewModel>;
 
 const ERROR_ID = "sign-in-error";
 
-/** The other ways in, and how to reach PMCM, behind "Trouble signing in?". */
 function SignInHelp({ frontDoor }: { frontDoor: boolean }) {
   const urls = portalUrlsFromEnvironment();
   return (
@@ -31,10 +30,6 @@ function SignInHelp({ frontDoor }: { frontDoor: boolean }) {
   );
 }
 
-/**
- * One sign-in for everyone with an account. The shared "Sign in to P.R.I.S.M." page (`frontDoor`) and the client
- * portal's own sign-in look and work the same: clients stay here, suppliers and PMCM staff go on to their portal.
- */
 export function SignInView({ frontDoor = false }: { frontDoor?: boolean } = {}) {
   const vm = useSignInViewModel({ frontDoor });
   const form = vm.signedInUser ? <SignedInCard user={vm.signedInUser} /> : vm.twoStepToken ? <CodeForm vm={vm} /> : vm.codeSentTo ? <EmailCodeForm vm={vm} /> : <SignInForm vm={vm} />;

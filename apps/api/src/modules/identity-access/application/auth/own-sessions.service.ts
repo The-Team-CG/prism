@@ -6,10 +6,6 @@ import { AuditActionType, AuditCategory } from '@prism/kernel/event-core';
 import { writeAudit } from '@prism/kernel/access-control';
 import { AUTH_AUDIT, type AuthAuditPort } from '../../contracts/auth-audit.port';
 
-/**
- * Where the signed-in person is signed in, and signing devices out. Each sign-in records one row per browser (see
- * AuthOperationsService.issueUserSession); the session guard refuses a token whose row is signed out.
- */
 @Injectable()
 export class OwnSessionsService {
   constructor(
@@ -17,7 +13,6 @@ export class OwnSessionsService {
     @Inject(AUTH_AUDIT) private readonly authAudit: AuthAuditPort,
   ) {}
 
-  /** Browsers signed in now, this one first, then the most recently active. */
   async list(actor: PrismVerifiedEventActor): Promise<PrismOwnSession[]> {
     const rows = await this.prisma.opsUserSession.findMany({
       where: this.liveWhere(actor, new Date()),
@@ -36,7 +31,6 @@ export class OwnSessionsService {
       .sort((left, right) => Number(right.current) - Number(left.current));
   }
 
-  /** Signs out one other browser. This browser signs out with Sign out instead, which ends the visit here. */
   async signOut(actor: PrismVerifiedEventActor, sessionId: string): Promise<void> {
     if (sessionId === actor.sessionId) throw new BadRequestException('Use Sign out to sign out of this device.');
     await this.prisma.$transaction(async (tx) => {
@@ -49,7 +43,6 @@ export class OwnSessionsService {
     });
   }
 
-  /** Signs out every browser but this one. */
   async signOutOthers(actor: PrismVerifiedEventActor): Promise<PrismOwnSessionsSignedOut> {
     return this.prisma.$transaction(async (tx) => {
       const revoked = await tx.opsUserSession.updateMany({
@@ -61,7 +54,6 @@ export class OwnSessionsService {
     });
   }
 
-  /** Rows of this person's current session version that have not ended. An earlier version's rows are dead. */
   private liveWhere(actor: PrismVerifiedEventActor, now: Date): Prisma.OpsUserSessionWhereInput {
     return { userId: actor.id, sessionVersion: actor.sessionVersion ?? 0, revokedAt: null, expiresAt: { gt: now } };
   }

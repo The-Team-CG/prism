@@ -6,7 +6,6 @@ import type { PrismCommunicationReadReceipt } from "@prism/types";
 type ReceiptSource = (threadId: string) => Promise<PrismCommunicationReadReceipt[]>;
 type ReadState = { scope: string; threadId: string; rows: PrismCommunicationReadReceipt[] };
 
-/** Only a source authorized to expose read receipts supplies this loader. Hidden tabs do not poll. */
 export function useConversationReadReceipts({ scope, threadId, load }: { scope: string; threadId?: string; load?: ReceiptSource }) {
   const [state, setState] = useState<ReadState | null>(null);
   useEffect(() => {

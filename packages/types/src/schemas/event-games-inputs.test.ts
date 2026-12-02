@@ -291,7 +291,6 @@ describe("event game shared contracts", () => {
     expect(activeMultiplayerGameActionSchema.safeParse(vote).success).toBe(true);
     expect(activeMultiplayerGameActionSchema.safeParse(answer).success).toBe(true);
     expect(submitEventGameActionSchema.safeParse(vote).success).toBe(true);
-    // The schema cannot know a round's scaleMax; the API rule rejects out-of-range scale votes.
     expect(activeMultiplayerGameActionSchema.safeParse({ ...vote, payload: { option: "0" } }).success).toBe(true);
     expect(submitEventGameActionSchema.safeParse({ ...answer, payload: { option: "3" } }).success).toBe(false);
     expect(submitEventGameActionSchema.safeParse({ ...vote, payload: { response: "Inspiring" } }).success).toBe(false);

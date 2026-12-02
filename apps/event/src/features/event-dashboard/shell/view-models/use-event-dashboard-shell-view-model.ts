@@ -54,16 +54,12 @@ type Screen =
       name: "editor";
       event: PrismEvent;
       draft: PrismFloorPlanDraft;
-      /** The plan's stored Pascal scene, the guest count and privacy that decide seating, and the plan's version. */
       scene: FloorplanSceneDocument;
       pax: number;
       eventPrivacy: PrismEventPrivacy;
-      /** Saves the open Pascal scene one autosave at a time, each against the version the last one returned. */
       saver: SceneSaver;
-      /** The event's roster as the Pascal editor seats it, and its booked suppliers. */
       seatingGuests: PrismFloorplanSeatingGuest[];
       suppliers: PrismFloorplanSupplier[];
-      /** Changes on every open, so reloading the same draft remounts the editor. */
       openId: number;
       readOnly: boolean;
     };
@@ -86,7 +82,6 @@ export function useEventDashboardShellViewModel({
     };
   }, [initialClientId, initialEventId, initialSection, initialTab, initialView]);
 
-  // The page's own reads start now, from the event id in the URL, instead of after the shell's data arrives.
   const prefetch = usePrefetch();
   useEffect(() => {
     if (routeState.eventId) EVENT_PAGE_READS[routeState.view ?? routeState.tab]?.(prefetch, routeState.eventId);
@@ -251,7 +246,6 @@ export function useEventDashboardShellViewModel({
     await runLiveOpsForm(actionLabel, action);
   }
 
-  /** Runs a live-ops command and says whether it went through, so a form keeps what was typed when it did not. */
   async function runLiveOpsForm(actionLabel: string, action: () => Promise<unknown>): Promise<boolean> {
     setBusy(actionLabel);
     setError(null);
@@ -273,10 +267,6 @@ export function useEventDashboardShellViewModel({
     return true;
   }
 
-  /**
-   * An empty official draft for events with no saved template yet. The room starts at 40 m × 30 m and the
-   * briefing's venue and guest count carry over; PMCM resizes the room in the editor.
-   */
   async function createBlankDraft() {
     if (!selectedEvent) return;
     const draft = await commands.createFloorPlanDraft(selectedEvent.id, {
@@ -298,7 +288,6 @@ export function useEventDashboardShellViewModel({
       sourceType: "template",
       venueTemplateId: template.id,
       venue: template.venue || selectedEvent.eventName,
-      // This event's guest count decides seating, not the count of the event the template was saved from.
       pax: briefing?.guestCount,
     });
     await openEditor(selectedEvent, draft);
@@ -313,7 +302,6 @@ export function useEventDashboardShellViewModel({
     setScreen({ name: "editor", event, draft, scene: opened.scene, pax: opened.pax, eventPrivacy: opened.eventPrivacy, saver, seatingGuests, suppliers: bookedSuppliers(quoteRequests, event.id), openId: editorOpens.current, readOnly });
   }
 
-  /** Saves and submits the draft open in either editor, then shows it as in review on the floor plans page. */
   async function submitOpenDraft(save: () => Promise<unknown>) {
     if (screen.name !== "editor") return;
     const { event, draft } = screen;
@@ -326,7 +314,6 @@ export function useEventDashboardShellViewModel({
     });
   }
 
-  /** Submitting saves first; after a conflict that save would send nothing, so the submit stops instead. */
   function saveSceneForSubmit(scene: FloorplanSceneDocument) {
     const saver = screen.name === "editor" ? screen.saver : null;
     if (!saver) throw new Error("Open a floor plan in the Pascal editor before submitting it.");
@@ -334,7 +321,6 @@ export function useEventDashboardShellViewModel({
     return saver.save(scene);
   }
 
-  /** Opens the draft again from the stored plan, dropping the edits a conflict kept from saving. */
   function reloadEditor() {
     if (screen.name !== "editor") return Promise.resolve();
     const { event, draft, readOnly } = screen;
@@ -366,11 +352,8 @@ export function useEventDashboardShellViewModel({
   const eventWorkspaceDisabled = !selectedEvent;
   const activeSidebarItemId = activeSidebarItemFromRoute(routeState);
   const inEventWorkspace = Boolean(routeState.eventId) && !eventWorkspaceDisabled;
-  // Messages inside an event counts that event's conversations only.
   const unreadMessages = useEventUnreadMessages({ eventId: selectedEventId ?? undefined });
   const unreadNotices = useEventUnreadNotices();
-  // The Finance count is the desk's queue: what is late, to verify or apply, disputed, or owed to a supplier.
-  // Only PMCM has a finance desk; a coordinator has no Finance count to show.
   const financeQueue = useResource(financeDesk, session && isPmcmAdmin(session.role) ? "signed-in" : null);
   const shellNavItems = eventPortalNavItems({
     inEventWorkspace,

@@ -20,7 +20,6 @@ describe("date impact rules", () => {
 
     expect(syncableTemplates(withWork).map((template) => template.templateId)).toEqual(["a"]);
     expect(canSyncPlan(withWork)).toBe(true);
-    // A date that is only being considered cannot be applied: the event does not have it yet.
     expect(canSyncPlan({ ...withWork, planApplicable: false, newDate: "2027-01-06", shiftDays: 28 })).toBe(false);
     expect(canSyncPlan(impact({ plan: { templates: [preview({ unchanged: 3 })], movable: 0, kept: 0 } }))).toBe(false);
     expect(canSyncPlan(impact())).toBe(false);

@@ -1,10 +1,7 @@
 import { derivePrismLifecycleStage, isBeforePrismEventDay, type PrismAddendum, type PrismEventFreezeException, type PrismLifecycleStageFacts, type PrismSupplierQuote, type RecordEventDecisionInput } from "@prism/types";
 
-/** The decision form works in pesos; the API stores the cancellation fee in minor units (centavos). */
 export type RecordDecisionDraft = Omit<RecordEventDecisionInput, "cancellationFeeAmount"> & { cancellationFeePesos: string };
 
-/** "₱12,500.50" becomes 1250050. Blank means no fee. Returns NaN for text that is not a non-negative amount. */
-/** Billing amounts are whole pesos, so the fee is too; a blank field is no fee and anything else invalid is NaN. */
 export function wholePesos(value: string): number {
   const digits = value.replace(/[₱,\s]/g, "");
   if (digits === "") return 0;
@@ -14,7 +11,6 @@ export function wholePesos(value: string): number {
 
 export type AddendumConformeAction = "send" | "awaiting_client" | "none";
 
-/** What PMCM can do next on an addendum: sign and send it, then wait for the client's signature. */
 export function addendumConformeAction(addendum: Pick<PrismAddendum, "status" | "conforme">): AddendumConformeAction {
   if (addendum.status === "withdrawn") return "none";
   if (!addendum.conforme) return "send";
@@ -30,7 +26,6 @@ export function pendingFreezeExceptions(exceptions: readonly PrismEventFreezeExc
   return exceptions.filter((exception) => exception.status === "pending");
 }
 
-/** An approval can be spent once; only approved, unconsumed exceptions can back a scope-changing decision. */
 export function unusedApprovedExceptions(exceptions: readonly PrismEventFreezeException[]): PrismEventFreezeException[] {
   return exceptions.filter((exception) => exception.status === "approved" && !exception.consumedAt);
 }
@@ -58,7 +53,6 @@ export const supplierImpactOptions = [
   { value: "preserve_obligations", label: "Preserve supplier obligations" },
 ] as const;
 
-/** Mirrors the API: an event is cancelled or postponed only before event day, and never once cancelled or archived. */
 export function eventDecisionClosedReason(event: PrismLifecycleStageFacts): string | null {
   if (event.archived || event.status === "archived") return "This event is archived, so it can no longer be cancelled or postponed.";
   if (event.status === "cancelled") return "This event is cancelled. Close it out and archive it from Post-event.";
@@ -66,7 +60,6 @@ export function eventDecisionClosedReason(event: PrismLifecycleStageFacts): stri
   return null;
 }
 
-/** A cancellation or postponement can be sent only once it is fully specified and its impact review confirmed. */
 export function canRecordDecision(draft: {
   decision: "" | "cancelled" | "postponed" | "date_to_be_confirmed";
   reason: string;
@@ -82,21 +75,18 @@ export function canRecordDecision(draft: {
 }
 
 
-/** What PMCM fills in to issue an addendum. Amounts are typed pesos; contract terms are one per line. */
 export type IssueAddendumDraft = {
   title: string;
   summary: string;
   documentId: string;
   contractTerms: string;
   financialDeltaPesos: string;
-  /** Agreed supplier amounts by quote id, as typed; a quote left out keeps its current amount. */
   quoteAmounts: Record<string, string>;
   freezeExceptionId: string;
 };
 
 export const emptyIssueAddendumDraft: IssueAddendumDraft = { title: "", summary: "", documentId: "", contractTerms: "", financialDeltaPesos: "", quoteAmounts: {}, freezeExceptionId: "" };
 
-/** Like `wholePesos`, but an addendum may also take money off the contract: "-5,000" is -5000. */
 export function signedWholePesos(value: string): number {
   const trimmed = value.trim();
   const negative = trimmed.startsWith("-");
@@ -106,11 +96,6 @@ export function signedWholePesos(value: string): number {
 
 type AddendumQuote = Pick<PrismSupplierQuote, "id" | "supplierName" | "category" | "amount">;
 
-/**
- * The addendum body the API expects. Each snapshot is the full state after this addendum: every contract term, and
- * every booked supplier's amount. The server compares them with the last effective addendum to show what changed and
- * applies a changed supplier amount only once the client signs it.
- */
 export function issueAddendumBody(draft: IssueAddendumDraft, bookedQuotes: readonly AddendumQuote[]) {
   const terms = [...new Set(draft.contractTerms.split("\n").map((line) => line.trim()).filter(Boolean))];
   return {
@@ -129,7 +114,6 @@ export function issueAddendumBody(draft: IssueAddendumDraft, bookedQuotes: reado
   };
 }
 
-/** Which amounts in the draft cannot be sent, in words PMCM can act on; empty when the draft can be issued. */
 export function issueAddendumProblems(draft: IssueAddendumDraft, bookedQuotes: readonly AddendumQuote[], frozen: boolean): string[] {
   const body = issueAddendumBody(draft, bookedQuotes);
   return [

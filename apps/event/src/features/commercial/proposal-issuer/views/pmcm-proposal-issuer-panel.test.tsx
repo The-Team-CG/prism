@@ -37,7 +37,6 @@ describe("PmcmProposalIssuerPanel", () => {
     expect(within(preview).getByRole("heading", { name: "Executive Summary" })).toBeTruthy();
     expect(within(preview).getByText("× 20")).toBeTruthy();
     expect(within(preview).getByText("₱130,000")).toBeTruthy();
-    // The unit price PMCM typed (₱1,500 a centerpiece) is never shown to the client.
     expect(within(preview).queryByText(/1,500/)).toBeNull();
   });
 
@@ -69,7 +68,6 @@ describe("PmcmProposalIssuerPanel", () => {
     render(<PmcmProposalIssuerPanel eventId="evt_1" />);
     await screen.findByText("No proposal has been issued for this event yet.");
 
-    // Nothing is prefilled: the budget and title are blank, and the budget reads back as pesos.
     expect((screen.getByLabelText("Client budget (PHP)") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Proposal title") as HTMLInputElement).value).toBe("");
     fireEvent.change(screen.getByLabelText("Client budget (PHP)"), { target: { value: "500,000" } });
@@ -115,7 +113,6 @@ describe("PmcmProposalIssuerPanel", () => {
       lines: [{ category: "Venue", description: "Garden venue", quantity: 1, unitAmount: 300000 }],
       paymentSchedule: [{ label: "Downpayment", percentage: 50 }, { label: "Balance before the event", percentage: 50 }],
     });
-    // The summary is filled with the five sections under their catalog headings.
     expect((screen.getByLabelText(/What the client sees/) as HTMLTextAreaElement).value).toMatch(/^Executive Summary\nA garden gala\.\n\nEvent Concept\n/);
     expect(screen.getByText("Draft wording added. Review and edit it before you issue.")).toBeTruthy();
     expect(repo.createEstimate).not.toHaveBeenCalled();

@@ -70,7 +70,6 @@ import {
   groupInboxItemsByEvent,
 } from './event-read-models.inbox';
 
-/** Rows per Inbox source read for the Events cards: enough that every active event's urgent items are included. */
 const PMCM_EVENT_ATTENTION_SCAN = 100;
 import {
   buildPmcmSupplierReadinessItem,
@@ -179,10 +178,6 @@ function mapPmcmOcularVisit(request: OpsOcularVisitRequest): PrismPmcmOcularVisi
   };
 }
 
-/**
- * Every compliance run re-evaluates the same rules and keeps its own check rows, so the workspace shows
- * the newest result for each rule. Input order (newest first) is kept for the rows that survive.
- */
 function latestCheckPerRule<T extends { id: string; conditionKey: string; ruleId: string | null; createdAt: Date }>(checks: T[]): T[] {
   const newestByRule = new Map<string, T>();
   for (const check of checks) {
@@ -273,13 +268,10 @@ export class EventReadModelsService {
     return { ...event, floorPlanDrafts: (event.floorPlanDrafts ?? []).filter(isClientVisibleFloorPlanDraft) };
   }
 
-  /** The event's lifecycle stage, the steps that finish it and when each earlier gate passed. PMCM only. */
   async stageChecklist(actor: ResolvedEventOpsActor, eventId: string): Promise<PrismEventStageChecklist> {
     await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'stage checklist', eventId);
     if (!this.closureReadinessReader) throw new Error('Closure readiness reader is not configured');
 
-    // Two waves: the event, its counts and the close gates together, then the facts that need the event's inquiry.
-    // A missing event is reported after the first wave, before anything else is read.
     const [
       [event, counts],
       closeGatesResult,
@@ -387,13 +379,11 @@ export class EventReadModelsService {
       includeInternalCosts ? this.queries.billingAdjustmentsForEvents(eventIds) : Promise.resolve([[], [], []] as const),
     ]);
     const [billingCorrections, billingDisputes, additionalBillings] = adjustments;
-    // Payments recorded against a milestone the client cannot see yet stay hidden with it.
     const visibleMilestoneIds = new Set(paymentMilestones.map((payment) => payment.id));
     const paymentRecords = isClient ? allPaymentRecords.filter((record) => visibleMilestoneIds.has(record.milestoneId)) : allPaymentRecords;
 
     return {
       events: visibleEvents.map((event) => mappers.mapEvent(event)),
-      // PMCM-only: corrections, disputes (with reasons and resolver notes), and additional billing stay internal.
       billingCorrections: billingCorrections.map((row) => mappers.mapBillingCorrection(row)),
       billingDisputes: billingDisputes.map((row) => mappers.mapBillingDispute(row)),
       additionalBillings: additionalBillings.map((row) => mappers.mapAdditionalBilling(row)),
@@ -415,7 +405,6 @@ export class EventReadModelsService {
     const eventPage = await this.visibleEventPageForActor(actor, cursor);
     const visibleEvents = eventPage.items;
     const eventIds = visibleEvents.map((event) => event.id);
-    // Archived history is read-only and listed once, on the first page.
     const archivedEvents = cursor
       ? []
       : this.policy.filterEventsForActor(actor, await this.queries.archivedClientEvents(actor)).map((event) => mappers.mapEvent(event));
@@ -639,7 +628,6 @@ export class EventReadModelsService {
     const clock = this.readinessClock();
 
     const visibleRequests = requests.filter((request) => eventsById.has(request.eventId));
-    // Who the supplier meets onsite: only on bookings PMCM selected them for, and never while the bid stays confidential.
     const bookedEventIds = Array.from(new Set(visibleRequests.filter((request) => request.status === 'selected' && !isSupplierBidIdentityHidden(request)).map((request) => request.eventId)));
     const pmcmContacts = bookedEventIds.length > 0 ? await this.queries.pmcmContactsForEvents(bookedEventIds) : [];
     const items = sortSupplierReadinessItems(
@@ -656,7 +644,6 @@ export class EventReadModelsService {
     };
   }
 
-  /** FL-022: PMCM sees the supplier-identical readiness item per request plus private review notes. */
   async pmcmSupplierReadinessBoard(actor: ResolvedEventOpsActor, eventId: string): Promise<PrismPmcmSupplierReadinessBoard> {
     await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'PMCM supplier readiness board', eventId);
     const event = await this.queries.eventWithDrafts(eventId);
@@ -692,21 +679,15 @@ export class EventReadModelsService {
     };
   }
 
-  /**
-   * The Inbox's items grouped by event, for the PMCM Events cards. It reads a larger first page than the Inbox shows,
-   * so each event's most urgent items are there even when the Inbox pages them.
-   */
   async pmcmEventAttention(actor: ResolvedEventOpsActor, eventId?: string): Promise<PrismPmcmEventAttentionList> {
     await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'PMCM event attention', eventId);
     const { items } = await this.commandInboxItems(0, PMCM_EVENT_ATTENTION_SCAN);
-    // An event's own page lists everything waiting on it, not just the three a card has room for.
     const groups = eventId ? groupInboxItemsByEvent(items, Number.POSITIVE_INFINITY).filter((group) => group.eventId === eventId) : groupInboxItemsByEvent(items);
     return { generatedAt: new Date().toISOString(), items: groups };
   }
 
   private async commandInboxItems(page: number, pageSize: number) {
     const now = new Date();
-    // Client decisions are a short, bounded list rather than a paged source, so they lead the first page only.
     const [pageData, clientDecisions] = await Promise.all([
       this.queries.pmcmCommandInbox(page, pageSize, now),
       page === 0 ? this.queries.pmcmClientDecisionInbox(now) : Promise.resolve(undefined),
@@ -766,8 +747,6 @@ export class EventReadModelsService {
   async pmcmEventWorkspace(actor: ResolvedEventOpsActor, eventId: string, mappers: PmcmDashboardMappers) {
     await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'PMCM event workspace', eventId);
 
-    // One wave: the event row, the event-scoped batch and the context readers start together. The access check
-    // needs only the event row and makes no database call, so nothing is returned before it passes.
     const [
       eventRow,
       [
@@ -801,7 +780,6 @@ export class EventReadModelsService {
       ]),
     ]);
     if (!eventRow) throw new NotFoundException('Event not found');
-    // The batch already read this event's drafts (same order), so the event carries them without a second query.
     const event = { ...eventRow, floorPlanDrafts: floorPlanDrafts.slice(0, MAX_EVENT_FLOORPLAN_DRAFTS) };
     await this.policy.requireCanReadEvent(actor, event, 'PMCM event workspace');
 
@@ -852,7 +830,6 @@ export class EventReadModelsService {
     }));
   }
 
-  /** The event switcher, inquiries, directories and rules PMCM event pages use, in one parallel wave. */
   async pmcmReference(actor: ResolvedEventOpsActor, mappers: PmcmDashboardMappers) {
     await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'PMCM reference');
     const [[events, inquiries, users, complianceRules, supplierCategories, suppliers, balances], coordinators, coordinatorAssignments] = await Promise.all([

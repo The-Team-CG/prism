@@ -12,7 +12,6 @@ const POLL_INTERVAL_MS = 1_000;
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 export type CanvaTokens = { accessToken: string; refreshToken: string; expiresAt: Date };
 
-/** AES-256-GCM for tokens at rest: "iv.tag.ciphertext" in base64. */
 export function sealSecret(key: Buffer, plaintext: string) {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
@@ -28,7 +27,6 @@ export function openSecret(key: Buffer, value: string) {
   return Buffer.concat([decipher.update(sealed), decipher.final()]).toString('utf8');
 }
 
-/** Canva Connect REST client: OAuth token exchange and refresh, and brand-template autofill jobs. */
 export class CanvaApiClient {
   constructor(
     readonly config: CanvaConfig,

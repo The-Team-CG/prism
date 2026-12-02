@@ -5,7 +5,6 @@ export function loadPmcmReference(force = false): Promise<PrismPmcmReference> {
   return pmcmDashboardRepository.loadPmcmReference(force);
 }
 
-/** The events changed (a new cover, for one): the next read of them goes to the API. */
 export function forgetPmcmReference() {
   pmcmDashboardRepository.forgetPmcmReference();
 }

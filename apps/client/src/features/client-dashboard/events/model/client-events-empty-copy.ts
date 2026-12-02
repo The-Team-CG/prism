@@ -3,7 +3,6 @@ export type ClientEventsFilterId = "events-all" | "events-upcoming" | "events-in
 export type ClientEventsEmptyCopy = {
   title: string;
   description: string;
-  /** Only the filters that can still gain events offer a way to start one. */
   offersNewRequest: boolean;
 };
 
@@ -35,7 +34,6 @@ const EMPTY_COPY: Record<ClientEventsFilterId, ClientEventsEmptyCopy> = {
   },
 };
 
-/** Copy for an empty event list. A search that finds nothing is a different question from an empty filter. */
 export function clientEventsEmptyCopy(filterId: ClientEventsFilterId, searching: boolean): ClientEventsEmptyCopy {
   if (searching) {
     return { title: "No events match", description: "Try a different name, date or status.", offersNewRequest: false };

@@ -3,10 +3,6 @@
 import { useState } from "react";
 import { conformeClientSignatureSchema, type PrismSignatureMark } from "@prism/types";
 
-/**
- * The client's signature on a conforme or addendum: their name, designation, company address and the mark itself.
- * `signature` is the valid input to send, or null while something is missing.
- */
 export function useClientSignature(defaultName = "") {
   const [representativeName, setRepresentativeName] = useState(defaultName);
   const [designation, setDesignation] = useState("");

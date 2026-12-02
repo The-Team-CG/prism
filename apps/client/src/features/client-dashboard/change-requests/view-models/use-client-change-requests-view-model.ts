@@ -6,14 +6,12 @@ import { useInvalidate, useResource } from "@prism/portal-query";
 import { clientEventChangeRequestsResource } from "../data/client-change-request-repository";
 import { submitScopeChangeUseCase, withdrawScopeChangeUseCase } from "../use-cases/client-scope-change-use-cases";
 
-/** `onChanged` refreshes what else shows the request, such as the client's action list. */
 export function useClientChangeRequestsViewModel(eventId: string, onChanged?: () => unknown) {
   const list = useResource(clientEventChangeRequestsResource, eventId);
   const invalidate = useInvalidate();
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Actions surface their own error and then refresh the list, so the panel always shows the server's state.
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
     setActionError(null);

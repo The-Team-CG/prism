@@ -41,7 +41,6 @@ import {
 const MANAGEMENT_RESOURCE = 'file requirement management';
 const REMINDER_SWEEP_EVENT_PAGE_SIZE = 100;
 
-/** Outbox recipient labels used by role-addressed PMCM notifications elsewhere in the API. */
 const ROLE_RECIPIENT: Record<string, string> = {
   'pmcm-admin': 'PMCM Admin',
   client: 'Client',
@@ -61,25 +60,21 @@ function isUniqueViolation(error: unknown) {
   return typeof error === 'object' && error !== null && (error as { code?: string }).code === 'P2002';
 }
 
-/** Omitted keeps the current due date, null clears it, and a string sets it. */
 function nextDueAt(dueAt: string | null | undefined, currentDueDate: PrismFileRequirementItem['dueDate']): Date | null {
   if (dueAt === undefined) return currentDueDate ? new Date(currentDueDate) : null;
   return dueAt === null ? null : new Date(dueAt);
 }
 
-/** Omitted keeps the current text; an empty edit clears it. */
 function editedText(edit: string | null | undefined, current: string | null | undefined): string | null {
   if (edit === undefined) return current ?? null;
   return edit || null;
 }
 
-/** A date PMCM picks replaces "days before the event"; a number of days replaces a picked date. */
 function nextDueOffset(input: UpdateFileRequirementInput, existing: OpsFileRequirement | null): number | null {
   if (input.dueOffsetDays !== undefined) return input.dueOffsetDays;
   return input.dueAt !== undefined ? null : (existing?.dueOffsetDays ?? null);
 }
 
-/** Merges the PMCM edit onto the current item. Derived labels are fixed, and PMCM plus the owner must stay visible. */
 function overridePatch(input: UpdateFileRequirementInput, current: PrismFileRequirementItem, existing: OpsFileRequirement | null) {
   if (input.label !== undefined && current.origin !== 'custom') {
     throw new BadRequestException('Workflow-derived requirement labels follow their source workflow');
@@ -109,27 +104,20 @@ const REMINDER_MESSAGES: Record<FileRequirementReminderReason, (label: string, d
   expired: (label, date) => `Your file for "${label}" stopped being valid on ${date}. Send a current one from your Files page.`,
 };
 
-/** Names only the requirement and the date or upload: the message never names another supplier. Dated anchors start with the date. */
 function reminderMessage(reason: FileRequirementReminderReason, label: string, anchor: string) {
   const day = /^\d{4}-\d{2}-\d{2}/.test(anchor) ? fileRequestDay(anchor.slice(0, 10)) : '';
   return REMINDER_MESSAGES[reason](label, day);
 }
 
-/** A short, stable id for a set of requests, so a notice about them is written once. */
 function requestSetKey(ids: string[]) {
   return createHash('sha256').update([...ids].sort().join(',')).digest('hex').slice(0, 16);
 }
 
-/** A due date given as "days before the event" or as a date; the first moves with the event. */
 function dueFrom(input: { dueAt?: string | null; dueOffsetDays?: number }, eventDate: Date): { dueAt: Date | null; dueOffsetDays: number | null } {
   if (input.dueOffsetDays !== undefined) return { dueAt: dueAtBeforeEvent(eventDate, input.dueOffsetDays), dueOffsetDays: input.dueOffsetDays };
   return { dueAt: input.dueAt ? new Date(input.dueAt) : null, dueOffsetDays: null };
 }
 
-/**
- * A file that was sent and not rejected but stops being valid soon, or already has, judged by Philippine calendar day.
- * The anchor carries the date and the file, so each warning is sent once, and again only if the file or its date changes.
- */
 function expiryReason(objectId: string | undefined, status: string, expiries: ReadonlyMap<string, Date>, now: Date): [FileRequirementReminderReason, string] | null {
   const expiresAt = objectId && status !== 'missing' ? expiries.get(objectId) : undefined;
   if (!expiresAt) return null;
@@ -138,7 +126,6 @@ function expiryReason(objectId: string | undefined, status: string, expiries: Re
   return [state, `${storedFileExpiryDay(expiresAt)}:${objectId}`];
 }
 
-/** The files currently standing for each requirement: the single owner's latest, or each supplier's latest. */
 function currentFileIds(items: PrismFileRequirementItem[]) {
   return items
     .flatMap((item) => [item.uploadedObjectId, ...(item.supplierFulfilments ?? []).map((fulfilment) => fulfilment.uploadedObjectId)])
@@ -147,7 +134,6 @@ function currentFileIds(items: PrismFileRequirementItem[]) {
 
 type ReviewedFileOwner = { role: string; supplierId?: string };
 
-/** Who sent the file PMCM is reviewing. It must still be that owner's latest upload and still waiting for review. */
 function reviewedFileOwner(item: PrismFileRequirementItem, documentId: string): ReviewedFileOwner | undefined {
   if (item.origin !== 'custom') return undefined;
   if (item.ownerRole === OpsUserRole.Supplier) {
@@ -164,7 +150,6 @@ function reviewMessage(label: string, input: ReviewRequirementFileInput) {
     : `PMCM did not accept your file for "${label}" and needs a replacement. Reason: ${input.reason}`;
 }
 
-/** The upload a PMCM rejected reminder points at: the rejected supplier file for supplier-owned items, else the latest rejected file of the type. */
 function rejectedAnchor(item: PrismFileRequirementItem, rejectedByType: Map<string, string>) {
   if (item.supplierFulfilments) return item.supplierFulfilments.find((fulfilment) => fulfilment.validationStatus === 'rejected' || fulfilment.reviewReason)?.uploadedAssetId;
   return item.validationStatus === 'rejected' ? rejectedByType.get(item.key) : undefined;
@@ -254,10 +239,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return this.mapRequirementTemplate(row);
   }
 
-  /**
-   * Adds a file checklist's requests to an event: the checklist for the event's own type, or the one PMCM picks.
-   * Requests already on the event are kept as they are.
-   */
   async applyRequirementTemplate(eventId: string, actor: ResolvedEventOpsActor, input: ApplyFileRequirementTemplateInput = {}) {
     await this.accessPolicy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'apply file requirement template', eventId);
     return this.writeRequirement(async (tx) => {
@@ -274,7 +255,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     });
   }
 
-  /** Takes back a file PMCM asked for. Files already sent for it stay on the event. */
   async removeRequirement(eventId: string, key: string, actor: ResolvedEventOpsActor) {
     await this.accessPolicy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], MANAGEMENT_RESOURCE, eventId);
     return this.writeRequirement(async (tx) => {
@@ -287,10 +267,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     });
   }
 
-  /**
-   * PMCM chases a file: everyone who owes it and has not sent it hears about it, at most once a day each. Returns who
-   * was reminded; an empty list means everyone has sent theirs.
-   */
   async remindRequest(eventId: string, key: string, actor: ResolvedEventOpsActor, now = new Date()) {
     await this.accessPolicy.requireActorRole(actor, [OpsUserRole.PmcmAdmin], MANAGEMENT_RESOURCE, eventId);
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { eventName: true, archived: true } });
@@ -311,7 +287,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return { eventId, key, reminded };
   }
 
-  /** Who still owes a file: the owner when nothing usable has arrived, or each booked supplier that has not sent theirs. */
   private async waitingRecipients(eventId: string, item: PrismFileRequirementItem): Promise<FileRequestRecipient[]> {
     const persisted = await this.prisma.opsFileRequirement.findUnique({ where: { eventId_key: { eventId, key: item.key } }, select: { targetSupplierIds: true } });
     const recipients = fileRequestRecipients({ ownerRole: item.ownerRole, targetSupplierIds: persisted?.targetSupplierIds ?? [] }, await this.bookedSuppliers(eventId));
@@ -320,7 +295,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return recipients.filter((recipient) => owing.has(recipient.key));
   }
 
-  /** The event's booked suppliers, by name, with the contact email to reach each. */
   private async bookedSuppliers(eventId: string, db: Prisma.TransactionClient = this.prisma as unknown as Prisma.TransactionClient): Promise<FileRequestSupplier[]> {
     const [bookings, contacts] = await Promise.all([
       db.opsSupplierQuoteRequest.findMany({ where: { eventId, status: 'selected', supplierId: { not: null } }, select: { supplierId: true, supplierName: true }, orderBy: { id: 'asc' }, take: 200 }),
@@ -336,11 +310,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return [...suppliers.values()];
   }
 
-  /**
-   * Tells each sender about the files they have not heard about yet, one message per sender, and remembers who was
-   * told. A supplier booked later hears about the supplier requests already on the event. Nobody is told while the
-   * event is still closed to the client.
-   */
   private async announceRequests(tx: Prisma.TransactionClient, eventId: string) {
     const event = await tx.opsEvent.findUnique({ where: { id: eventId }, select: { eventName: true, archived: true, clientPortalStatus: true } });
     if (!event || event.archived || event.clientPortalStatus === 'locked') return 0;
@@ -401,27 +370,20 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
       return scopedActor;
     });
     const item = await this.itemFor(eventId, key, this.prisma as unknown as Prisma.TransactionClient, { role: responseActor.role, supplierId: responseActor.supplierId });
-    // The response is shaped for the event-scoped actor so a supplier sees its own fulfilment only.
     const [scopedItem] = scopeFileRequirementItemsForActor(visibleFileRequirementItems([item], responseActor.role), responseActor);
     if (!scopedItem) throw new NotFoundException('File requirement not found');
     return scopedItem;
   }
 
-  /**
-   * A new upload replaces the sender's earlier files that PMCM has not reviewed yet, so only the newest one waits for
-   * review. A supplier's files are matched to that supplier only.
-   */
   private async replaceEarlierSubmissions(tx: Prisma.TransactionClient, eventId: string, key: string, documentId: string, sender: ResolvedEventOpsActor) {
     const item = await this.itemFor(eventId, key, tx);
     const versions = sender.role === OpsUserRole.Supplier
       ? item.supplierFulfilments?.find((fulfilment) => fulfilment.supplierId === sender.supplierId)?.versions
       : item.versions;
-    // The history already reads earlier waiting uploads as replaced; the stored status is checked by the update itself.
     const earlier = (versions ?? []).filter((version) => version.documentId !== documentId).map((version) => version.documentId);
     if (earlier.length) await tx.opsDocument.updateMany({ where: { id: { in: earlier }, eventId, type: key, status: 'submitted' }, data: { status: 'replaced' } });
   }
 
-  /** Tells PMCM a client or supplier sent a file to review. */
   private notifyPmcmOfSubmission(tx: Prisma.TransactionClient, eventId: string, label: string, fileName: string, documentId: string, sender: ResolvedEventOpsActor) {
     const who = sender.role === OpsUserRole.Client ? 'The client' : sender.role === OpsUserRole.Supplier ? `Supplier ${sender.name}` : sender.name;
     const idempotencyKey = `file-requirement-submitted:${eventId}:${documentId}`;
@@ -452,19 +414,16 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     });
   }
 
-  /** Tells whoever sent the file what PMCM decided, with the reason on a rejection. */
   private async notifyReviewedFileOwner(tx: Prisma.TransactionClient, eventId: string, item: PrismFileRequirementItem, input: ReviewRequirementFileInput, owner: ReviewedFileOwner) {
     const recipient = await this.reviewedFileRecipient(eventId, owner);
     if (!recipient) return;
     const anchor = `${eventId}:${item.key}:r${item.revision ?? 0}:${input.documentId}:${recipient.key}`;
-    // A rejection uses the reminder sweep's key, so the sweep does not repeat a notice the decision already sent.
     const idempotencyKey = `file-requirement-${input.decision === 'approve' ? 'approved' : 'rejected'}:${anchor}`;
     await writeNotification(this.notificationOutboxWriter, eventId, recipient.address, reviewMessage(item.label, input), undefined,
       { idempotencyKey, correlationId: idempotencyKey, action: { kind: 'event_section', eventId, section: 'files' } },
       { prisma: tx, correlationId: idempotencyKey });
   }
 
-  /** A role owner is addressed by role; a supplier at its own contact, so no other supplier hears about it. */
   private async reviewedFileRecipient(eventId: string, owner: ReviewedFileOwner): Promise<{ address: string; key: string } | undefined> {
     if (!owner.supplierId) {
       const address = ROLE_RECIPIENT[owner.role];
@@ -483,8 +442,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
         || (object.usage === 'event_deliverable' && ['billing_statement', 'proposal_version'].includes(object.ownerRecordType));
   }
 
-  /** Suppliers may bind only when they hold a selected booking on the event; other roles pass through. */
-  /** The role must own the requirement (or be PMCM), be allowed to see it, and, for a supplier, be booked and assigned to it. */
   private async requireFulfilableRequirement(tx: Prisma.TransactionClient, eventId: string, requirement: OpsFileRequirement, scopedActor: ResolvedEventOpsActor) {
     await this.accessPolicy.requireActorRole(scopedActor, [requirement.ownerRole as OpsUserRoleValue, OpsUserRole.PmcmAdmin], 'fulfil file requirement', eventId);
     if (!requirement.visibleToRoles.includes(scopedActor.role) && scopedActor.role !== OpsUserRole.PmcmAdmin) {
@@ -494,7 +451,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     await this.requireAssignedSupplier(requirement, eventId, scopedActor);
   }
 
-  /** A requirement aimed at specific suppliers can be fulfilled only by one of them. */
   private async requireAssignedSupplier(requirement: OpsFileRequirement, eventId: string, scopedActor: ResolvedEventOpsActor) {
     if (scopedActor.role !== OpsUserRole.Supplier || requirement.targetSupplierIds.length === 0) return;
     if (scopedActor.supplierId && requirement.targetSupplierIds.includes(scopedActor.supplierId)) return;
@@ -504,7 +460,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
 
   private async requireSelectedSupplierBooking(tx: Prisma.TransactionClient, eventId: string, scopedActor: ResolvedEventOpsActor) {
     if (scopedActor.role !== OpsUserRole.Supplier) return;
-    // An unresolved supplierId must refuse outright: Prisma treats an undefined where-field as no filter.
     const selectedBooking = scopedActor.supplierId
       ? await tx.opsSupplierQuoteRequest.findFirst({ where: { eventId, supplierId: scopedActor.supplierId, status: 'selected' }, select: { id: true } })
       : null;
@@ -623,7 +578,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return { reminders, announced };
   }
 
-  /** Tells senders about requests they have not heard of, on every open event that has any. */
   private async announceAcrossEvents(): Promise<number> {
     let announced = 0;
     let afterId: string | undefined;
@@ -649,7 +603,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return announced;
   }
 
-  /** Queues one event's reminders as of `now`; the sweep and PMCM's manual send both come through here. */
   private async queueEventReminders(eventId: string, now: Date): Promise<FileRequirementReminder[]> {
     const [matrix, rejectedDocuments, supplierContacts] = await Promise.all([
       this.matrix.buildForEvent(eventId, this.prisma, now),
@@ -677,7 +630,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return reminders;
   }
 
-  /** Why a requirement owned by a single role needs a reminder: overdue, rejected, or its file expiring or expired. */
   private requirementReasons(item: PrismFileRequirementItem, rejectedByType: Map<string, string>, expiries: ReadonlyMap<string, Date>, now: Date) {
     const reasons: Array<[FileRequirementReminderReason, string]> = [];
     if (item.overdue && item.dueDate) reasons.push(['overdue', item.dueDate]);
@@ -697,7 +649,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return { reminders: await this.queueEventReminders(eventId, now) };
   }
 
-  /** Supplier-owned items remind each affected supplier at its own contact; a satisfied, unrejected supplier gets nothing. */
   private async queueFulfilmentReminders(eventId: string, item: PrismFileRequirementItem, emailBySupplier: Map<string, string | null>, expiries: ReadonlyMap<string, Date>, now: Date) {
     const reminders: FileRequirementReminder[] = [];
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one fulfilment per selected supplier, each with at most three reasons.
@@ -714,7 +665,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return reminders;
   }
 
-  /** Role-addressed reminder. Supplier-owned items reach PMCM only: the Supplier label would fan out to every selected supplier. */
   private async queueReminder(eventId: string, item: PrismFileRequirementItem, reason: FileRequirementReminderReason, anchor: string) {
     const roles = [...new Set([item.supplierFulfilments ? OpsUserRole.PmcmAdmin : item.ownerRole, OpsUserRole.PmcmAdmin])];
     const queued: FileRequirementReminder[] = [];
@@ -722,14 +672,12 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     for (const role of roles) {
       const recipient = ROLE_RECIPIENT[role];
       if (!recipient) continue;
-      // Stable per requirement revision and reason anchor, so repeated sweeps never duplicate outbox rows.
       const idempotencyKey = `file-requirement-${reason}:${eventId}:${item.key}:r${item.revision ?? 0}:${anchor}:${role}`;
       queued.push(...await this.writeReminder(eventId, item, reason, anchor, recipient, idempotencyKey));
     }
     return queued;
   }
 
-  /** One selected supplier's reminder, addressed to that supplier's own contact and keyed by supplier. */
   private async queueSupplierReminder(
     eventId: string,
     item: PrismFileRequirementItem,
@@ -815,7 +763,6 @@ export class FileRequirementCommandsService implements FileRequirementCommands {
     return item;
   }
 
-  /** Audit metadata stays structural: notes are PMCM-private and never copied into the audit chain. */
   private audit(
     tx: Prisma.TransactionClient,
     actor: ResolvedEventOpsActor,

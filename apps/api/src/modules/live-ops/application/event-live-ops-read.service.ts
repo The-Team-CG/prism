@@ -13,10 +13,6 @@ import {
 import { EventAccessPolicyService, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { OpsUserRole } from '@prism/kernel/event-core';
 
-/**
- * Route-facing adapter retained for the live-ops controllers.
- * Composition and persistence live in event-read-models.
- */
 @Injectable()
 export class EventLiveOpsReadService {
   constructor(
@@ -40,10 +36,6 @@ export class EventLiveOpsReadService {
     return this.readModel.getCoordinatorFocusRoleView(actor);
   }
 
-  /**
-   * Published schedule and event status for a coordinator. The read model enforces the event assignment;
-   * the role gate here keeps PMCM and other actors on their own surfaces.
-   */
   async getCoordinatorEventSchedule(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismCoordinatorEventSchedule> {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.Coordinator], 'coordinator event schedule', eventId);
     const liveOps = await this.readModel.getEventLiveOps(eventId, actor);

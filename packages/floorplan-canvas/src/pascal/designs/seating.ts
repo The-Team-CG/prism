@@ -3,14 +3,8 @@ import type { ChairStyle } from "../dressing";
 import { CHAIR_PARAMETERS, chairShapes } from "./chairs";
 import { box, count, designOf, div, INDEX, mul, param, part, sub, add, type EventDesign } from "./kit";
 
-/** A classroom desk sits in front of its row of chairs, a fraction of a row's pitch away. */
 const DESK_SETBACK = 0.28;
 
-/**
- * One chair on its own, in a style, with or without a sash. Tables and blocks repeat it with instancing: Pascal's designs
- * build at most 512 shapes and 8 materials, which a 300-seat block or a dressed table would pass, and one shared chair
- * draws all of a piece's chairs in a single call per material.
- */
 export function chairDesign(style: ChairStyle, sashed: boolean): EventDesign {
   const recipe = designOf({
     name: "Chair",
@@ -21,7 +15,6 @@ export function chairDesign(style: ChairStyle, sashed: boolean): EventDesign {
   return { recipe, values: { sash: sashed ? 1 : 0 } };
 }
 
-/** A ceremony block's aisle runner, from the front row to the back; other blocks and a block with no aisle have none. */
 export function runnerDesign(node: PrismSeatingBlockNode): EventDesign | null {
   if (node.style !== "ceremony" || node.aisle <= 0) return null;
   const across = (node.width - node.aisle) / node.columns;
@@ -35,7 +28,6 @@ export function runnerDesign(node: PrismSeatingBlockNode): EventDesign | null {
   return { recipe, values: { width: node.aisle, depth: node.depth } };
 }
 
-/** A classroom block's desks: one per row, in front of that row's chairs. A theater block has none. */
 export function deskDesign(node: PrismSeatingBlockNode): EventDesign | null {
   if (node.style !== "classroom") return null;
   const pitch = div("depth", "rows");

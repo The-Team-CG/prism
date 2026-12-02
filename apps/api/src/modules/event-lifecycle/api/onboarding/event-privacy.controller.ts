@@ -15,14 +15,12 @@ export class EventPrivacyController {
     private readonly storage: StorageObjectService,
   ) {}
 
-  /** A short-lived address for the event's cover image, for anyone who can read the event. 404 when it has none. */
   @Get(':eventId/cover')
   @UseGuards(EventSessionGuard)
   cover(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
     return this.storage.issueEventCoverDownloadAuthorization(eventId, this.eventAccessPolicyService.resolveEventScopedActor(verifiedActor));
   }
 
-  /** The cover's bytes when storage is the local file system; a hosted provider's address is fetched directly. */
   @Get(':eventId/cover/content')
   @UseGuards(EventSessionGuard)
   async coverContent(

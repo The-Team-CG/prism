@@ -48,7 +48,6 @@ import { guestAccessCode } from './guest-access-code';
 
 type EventWithDrafts = GuestEventProjection;
 
-/** Only confirmed attendee-facing arrival facts reach the pass; empty values are omitted, never sent as blanks. */
 function guestArrivalDetails(briefing?: { venue: string; confirmedStartTime: string | null }): Pick<PrismGuestEventPass, 'venue' | 'startTime'> {
   const venue = briefing?.venue.trim();
   const startTime = briefing?.confirmedStartTime?.trim();
@@ -74,7 +73,6 @@ const MAX_GUEST_CHECK_INS = 500;
 const MAX_GUEST_FEEDBACK = 500;
 const MAX_GUEST_ROSTER_SEARCH = 500;
 
-/** A re-imported row changes RSVP and dietary needs only when the file gives them, so a file without those columns keeps what PMCM recorded. */
 function rosterReplyUpdate(row: { rsvp?: string; dietary?: string }) {
   return { ...(row.rsvp === undefined ? {} : { rsvp: row.rsvp }), ...(row.dietary === undefined ? {} : { dietary: row.dietary }) };
 }
@@ -85,7 +83,6 @@ function guestFeedbackAvailability(actualEndedAt: Date | null): PrismGuestFeedba
   return Date.now() > actualEndedAt.getTime() + GUEST_FEEDBACK_WINDOW_MS ? 'closed' : 'open';
 }
 
-/** Statuses in which an event takes no guest check-ins: cancelled, or paused until a new date is set. */
 const GUEST_CHECK_IN_CLOSED_STATUSES: ReadonlySet<string> = new Set(['cancelled', 'date_to_be_confirmed', 'postponed']);
 
 @Injectable()
@@ -101,7 +98,6 @@ export class GuestWorkflowService implements GuestCommands {
     @Inject(GUEST_FEEDBACK_MEDIA_STORE) private readonly feedbackMedia: GuestFeedbackMediaStore,
   ) {}
 
-  /** New-SEC3: a guest's feedback photo or video, stored only after the code, window and file checks pass. */
   async uploadFeedbackMediaByAccessCode(accessCode: string, file: { fileName: string; contentType: string; bytes: Uint8Array }): Promise<PrismGuestFeedbackMediaUpload> {
     const event = await this.resolveGuestEventByAccessCode(accessCode, true);
     this.assertFeedbackWindow(event);
@@ -111,10 +107,6 @@ export class GuestWorkflowService implements GuestCommands {
     return { objectId: stored.id, kind };
   }
 
-  /**
-   * The guest's event dashboard. An archived event stays readable while its seven-day feedback window is open, so a
-   * guest can still find it and leave feedback; check-in and every other write stay refused on it.
-   */
   async getEventByAccessCode(accessCode: string) {
     const event = await this.resolveGuestEventByAccessCode(accessCode, true);
     if (event.archived && guestFeedbackAvailability(event.actualEndedAt) !== 'open') throw new NotFoundException('Guest event code was not found');
@@ -125,13 +117,11 @@ export class GuestWorkflowService implements GuestCommands {
     const normalizedCode = this.normalizeGuestAccessCode(accessCode);
     const events = await this.eventProjections.listGuestAccessCandidates(true);
     const event = events.find((item) => this.guestAccessCode(item) === normalizedCode);
-    // The same events the dashboard serves: archived ones only while their feedback window is open.
     if (!event || (event.archived && guestFeedbackAvailability(event.actualEndedAt) !== 'open')) throw new NotFoundException('Guest event code was not found');
 
     return { watermark: this.guestEventWatermark(event.updatedAt), feedbackAvailability: guestFeedbackAvailability(event.actualEndedAt) };
   }
 
-  /** The published programme for a guest pass: what is on and what follows, without staff roles. */
   async getProgrammeByAccessCode(accessCode: string, now = new Date()): Promise<PrismGuestProgramme> {
     const normalizedCode = this.normalizeGuestAccessCode(accessCode);
     const events = await this.eventProjections.listGuestAccessCandidates(false);
@@ -524,7 +514,6 @@ export class GuestWorkflowService implements GuestCommands {
             guestName,
             rating: input.rating,
             comment: input.comment?.trim() ?? '',
-            // Media lives in feedback_media rows that point at byte-checked stored objects.
             photoFileName: null,
             videoFileName: null,
             privacyConsentAccepted: input.privacyConsentAccepted === true,
@@ -551,10 +540,6 @@ export class GuestWorkflowService implements GuestCommands {
     return this.mapGuestFeedbackReceipt(feedback);
   }
 
-  /**
-   * The event a guest checks in to, open for check-in: found, not archived, not cancelled or waiting for a new date, and
-   * not ended. A late arrival after PMCM records the end is the registration desk's to record, not the guest's own.
-   */
   private async requireOpenCheckInEvent(eventId: string, context: PrismTransactionContext) {
     const currentEvent = await this.eventReferences.findOperationsEvent(eventId, context);
     if (!currentEvent || currentEvent.archived) throw new NotFoundException('Guest event was not found or archived');
@@ -565,10 +550,6 @@ export class GuestWorkflowService implements GuestCommands {
     return { currentEvent, checkInEvent };
   }
 
-  /**
-   * Whether this arrival is already recorded: the roster guest's check-in, or a walk-in who checks in again by the same
-   * name (a reload, a second tap), which is the same arrival, not another.
-   */
   private async alreadyArrived(db: Prisma.TransactionClient | PrismaService, eventId: string, rosterEntryId: string | null, walkInName: string | null) {
     if (rosterEntryId) {
       return Boolean(await db.opsGuestCheckIn.findFirst({ where: { eventId, rosterEntryId, status: 'checked_in' } }));
@@ -580,7 +561,6 @@ export class GuestWorkflowService implements GuestCommands {
   }
 
   async importRoster(eventId: string, input: ImportGuestRosterInput, actor: { id?: string; name: string; role: string }) {
-    // Sources the system stamps on its own rows are reserved: an import under one would replace (withdraw) those rows.
     if (GUEST_VERIFICATION_REQUIRED_ROSTER_SOURCES.includes(input.source.trim().toLowerCase())) {
       throw new BadRequestException(`${input.source.trim()} is a reserved roster source`);
     }
@@ -588,12 +568,10 @@ export class GuestWorkflowService implements GuestCommands {
       return this.prisma.$transaction(async (tx) => {
       const event = await this.eventReferences.findOperationsEvent(eventId, { prisma: tx, correlationId: batchId });
       if (!event) throw new NotFoundException('Event not found');
-      // The batch row must exist before roster entries reference it (same-event composite foreign key).
       await tx.opsGuestRosterImport.create({ data: { id: batchId, eventId, source: input.source, importedById: actor.id ?? null, importedBy: actor.name, rowCount: input.rows.length, rawFileUploadBlocked: true } });
       const keys = input.rows.map((row) => row.sourceKey);
       // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: input is capped at 1000 rows by the shared contract.
       const rows = [];
-      // Keep the transaction bounded both by input size and by concurrent database work.
       for (let offset = 0; offset < input.rows.length; offset += 100) {
         const batch = input.rows.slice(offset, offset + 100);
         rows.push(...await Promise.all(batch.map(
@@ -664,7 +642,6 @@ export class GuestWorkflowService implements GuestCommands {
       if (roster.checkedInAt && input.status !== roster.verificationStatus) {
         throw new BadRequestException('Guest verification cannot change after check-in');
       }
-      // A flagged walk-in waits for PMCM: the desk that flagged it cannot clear it and check the guest in itself.
       if (roster.verificationFlaggedAt && input.status === 'verified' && actor.role === OpsUserRole.Coordinator) {
         throw new ForbiddenException('PMCM verifies a flagged walk-in before check-in');
       }
@@ -689,7 +666,6 @@ export class GuestWorkflowService implements GuestCommands {
       if (roster.source !== GUEST_WALK_IN_ROSTER_SOURCE) throw new BadRequestException('Only unauthorized walk-ins can be flagged for verification');
       if (roster.checkedInAt) throw new BadRequestException('Guest is already checked in');
       if (roster.verificationFlaggedAt) return this.mapCoordinatorRegistrationEntry(roster);
-      // A flagged walk-in is pending again so the existing verification gate blocks check-in until it is verified.
       const updated = await tx.opsGuestRosterEntry.update({
         where: { id: rosterEntryId },
         data: { verificationStatus: 'pending', verificationFlaggedAt: new Date(), verificationFlaggedBy: actor.name },
@@ -703,7 +679,6 @@ export class GuestWorkflowService implements GuestCommands {
         affectedLabel: roster.guestName,
         metadata: { previousStatus: roster.verificationStatus, status: 'pending', flagged: true, actorId: actor.id },
       }, { prisma: tx, correlationId, actorId: actor.id });
-      // PMCM sees it in the app at once (and on the event-day dashboard) so the walk-in is reviewed while the guest is at the desk.
       await writeNotification(this.notificationOutboxWriter, eventId, 'PMCM Admin', `Walk-in flagged for verification at ${event.eventName}: ${roster.guestName}`, 'in_app', {
         idempotencyKey: `walk-in-flag:${rosterEntryId}:${updated.verificationFlaggedAt?.toISOString()}`,
       }, { prisma: tx, correlationId, actorId: actor.id });
@@ -1023,7 +998,6 @@ export class GuestWorkflowService implements GuestCommands {
     };
   }
 
-  /** Each referenced object must be stored guest media of this event, of the matching kind. */
   private async resolveFeedbackMedia(eventId: string, input: GuestFeedbackInput): Promise<Prisma.OpsGuestFeedbackMediaCreateWithoutFeedbackInput[]> {
     const requested = [['photo', input.photoObjectId], ['video', input.videoObjectId]] as const;
     const media: Prisma.OpsGuestFeedbackMediaCreateWithoutFeedbackInput[] = [];

@@ -99,8 +99,6 @@ export function useClientDashboardViewModel({
   const router = useRouter();
   const prefetch = usePrefetch();
 
-  // An event page's own reads only need the route's event id: start them with the workspace instead of after it,
-  // when their panels would otherwise mount. Each uses the same params as its reader.
   useEffect(() => {
     if (!eventId || readClientSession()?.role !== "client") return;
     prefetch(clientUnreadMessages, { eventId });
@@ -145,7 +143,6 @@ export function useClientDashboardViewModel({
       const openEvents = next.events.filter(
         (event) => !event.archived && isClientPortalOpen(event.clientPortalStatus),
       );
-      // The route event wins; otherwise keep the client's own choice. Only a single open event is chosen for them.
       setSelectedEventId((previous) => {
         if (eventId) return eventId;
         if (previous && next.events.some((event) => event.id === previous)) return previous;
@@ -215,7 +212,6 @@ export function useClientDashboardViewModel({
           setActionCenterLoadFailed(false);
         })
         .catch(() => {
-          // Keep the last successful payload on transient polling errors.
         });
     };
 

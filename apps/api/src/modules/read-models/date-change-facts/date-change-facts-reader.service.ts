@@ -6,7 +6,6 @@ const MAX_ROWS = 500;
 const LIVE_ASSIGNMENTS = ['pending_confirmation', 'confirmed'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The calendar day as a UTC range, which holds an event stored at UTC midnight and one stored at any hour of that day. */
 function dayRange(dateKey: string): { gte: Date; lt: Date } {
   const start = new Date(`${dateKey}T00:00:00.000Z`);
   return { gte: start, lt: new Date(start.getTime() + DAY_MS) };
@@ -56,7 +55,6 @@ export class DateChangeFactsReaderService implements DateChangeFactsReader {
     };
   }
 
-  /** Each selected booking, and, when a date is being considered, whether the supplier is blocked or already booked that day. */
   private async supplierFacts(
     eventId: string,
     bookings: Array<{ id: string; supplierId: string | null; supplierName: string; category: string; assignmentStatus: string }>,

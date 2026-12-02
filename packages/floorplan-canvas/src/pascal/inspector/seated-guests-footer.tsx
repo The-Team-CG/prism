@@ -12,7 +12,6 @@ function useSelectedTable(): PrismTableNode | null {
   return (node as { type?: string } | undefined)?.type === "prism-table" ? (node as unknown as PrismTableNode) : null;
 }
 
-/** A guest the API would refuse at this table is called out, so the planner can unseat them. */
 function detail(guest: PrismFloorplanSeatingGuest | undefined): { text: string; refused: boolean } {
   if (!guest) return { text: "Not on the guest list", refused: true };
   if (guest.rsvp === "declined") return { text: "Declined", refused: true };
@@ -23,14 +22,12 @@ function unseat(table: PrismTableNode, guestId: string) {
   useScene.getState().updateNode(table.id as AnyNode["id"], { guestIds: table.guestIds.filter((id) => id !== guestId) } as Partial<AnyNode>);
 }
 
-/** Below a selected table's card: who sits at each seat, the open seats, and a way to seat more. */
 export function SeatedGuestsFooter() {
   const table = useSelectedTable();
   const { guests, seating, readOnly } = usePrismFloorplan();
   if (!table) return null;
   const byId = new Map(guests.map((guest) => [guest.id, guest]));
   const open = Math.max(0, table.seats - table.guestIds.length);
-  // Unseating stays open even when seating has closed, so a refused seat can always be cleared.
   const editable = !readOnly;
   return (
     <section aria-label="Seated guests" className="space-y-2 border-t border-border px-3 py-3 text-[13px]">

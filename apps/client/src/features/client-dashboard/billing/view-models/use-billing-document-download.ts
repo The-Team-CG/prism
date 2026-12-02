@@ -12,7 +12,6 @@ function save(file: PrismFile) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Download one billing document at a time, saying which is preparing and why one failed. */
 export function useBillingDocumentDownload() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

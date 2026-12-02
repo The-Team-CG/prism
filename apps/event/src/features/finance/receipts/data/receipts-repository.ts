@@ -15,14 +15,12 @@ import type {
 } from "@prism/types";
 import { pmcmApi, storedEventAccessToken } from "@/lib/prism-api";
 
-/** Receipts for one filter. Short freshness: a receipt changes whenever finance applies, reverses or refunds it. */
 export const paymentReceipts = defineResource({
   name: "finance.payment-receipts",
   staleMs: 10_000,
   fetch: (query: ListPaymentReceiptsQuery, signal) => pmcmApi.paymentReceipts.list({ query }, { signal }),
 });
 
-/** The milestones of one event that are still owed, for choosing where to apply money. */
 export const paymentAllocationTargets = defineResource({
   name: "finance.payment-allocation-targets",
   staleMs: 5_000,
@@ -34,7 +32,6 @@ export const receiptsRepository = {
   allocate: (receiptId: string, input: AllocatePaymentReceiptInput) => pmcmApi.paymentReceipts.allocate({ params: { receiptId }, body: input }),
   reverseAllocation: (receiptId: string, recordId: string, input: ReversePaymentAllocationInput) =>
     pmcmApi.paymentReceipts.reverseAllocation({ params: { receiptId, recordId }, body: input }),
-  /** The proof is stored with the receipt's event, as its own kind of file only PMCM can read. */
   uploadEvidence: (file: File, eventId: string, receiptId: string) =>
     uploadStorageObject(file, {
       eventId,

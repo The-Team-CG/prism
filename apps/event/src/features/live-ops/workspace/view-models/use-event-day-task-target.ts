@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** A PMCM inbox link opens its exact event-day task once the task list has rendered. */
 export function useEventDayTaskTarget() {
   useEffect(() => {
     function reveal() {

@@ -42,7 +42,6 @@ describe('GuestEventProjectionService', () => {
         updatedAt: true,
         proposalClientStatus: true,
         proposalReviewedAt: true,
-        // Guests may see where and when to arrive, from the latest briefing only; no budget or notes.
         briefings: {
           orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
           take: 1,

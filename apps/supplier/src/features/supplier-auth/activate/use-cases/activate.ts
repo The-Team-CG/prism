@@ -8,7 +8,6 @@ export function previewSupplierInvitation(token: string) {
   return supplierAuthRepository.previewInvitation(token);
 }
 
-/** Uses the invitation and signs the supplier straight in; the privacy notice is the next step. */
 export async function confirmSupplierInvitation(token: string): Promise<{ redirectTo: string } | { twoStepToken: string }> {
   const response = await supplierAuthRepository.confirmInvitation(token);
   if (!("kind" in response)) return finishSignIn(response, "/dashboard");

@@ -139,10 +139,8 @@ function VerifyDialog({ vm }: { vm: FinanceDeskViewModel }) {
   );
 }
 
-/** Rows shown before "Show more"; filtering or searching shows every match. */
 const QUEUE_SHOWN = 5;
 
-/** The work waiting on PMCM, most urgent first, with the quick jobs done in place. */
 export function FinanceQueue({ total, vm }: { total: number; vm: FinanceDeskViewModel }) {
   const [expanded, setExpanded] = useState(false);
   const narrowed = vm.group !== "all" || vm.query.trim() !== "";

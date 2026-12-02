@@ -76,24 +76,17 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     return this.loadEventLiveOps(eventId, coordinatorAssignment);
   }
 
-  /**
-   * Live ops for an event whose access is already established; a coordinator's own assignment is passed in so
-   * callers that already looked it up (the role view) do not look it up again.
-   */
   private async loadEventLiveOps(
     eventId: string,
     coordinatorAssignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null,
   ): Promise<PrismLiveOps | PrismCoordinatorLiveOps> {
-    // Check-ins do not depend on the event-day context, so they load alongside it.
     const [{ data, scheduleDays, reassignmentRequests, designatedOperator }, guestCheckIns, guestAttendanceCount] = await Promise.all([
       this.loadW20Context(eventId, coordinatorAssignment),
       this.guestReader.listCheckInsForEvent(eventId),
       this.guestReader.countCheckInsForEvent(eventId),
     ]);
     if (!data.event) throw new NotFoundException('Event not found');
-    // UAT 9.7: the ingress and egress staff log the other coordinators' attendance, so they see the whole roster.
     const ingressStaff = Boolean(coordinatorAssignment) && this.isIngressRole(coordinatorAssignment?.role);
-    // PMCM, the designated operator and the ingress and egress staff work across the event: the whole roster, and clearance.
     const eventWide = !coordinatorAssignment || designatedOperator || ingressStaff;
     const pmcmView = !coordinatorAssignment || designatedOperator;
     const mappedAssignments = await this.eventDayRoster(eventId, coordinatorAssignment, eventWide);
@@ -125,7 +118,6 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     return this.mapCoordinatorLiveOps(base, coordinatorAssignment, designatedOperator);
   }
 
-  /** The event-day roster: a coordinator working only their own role sees just their own assignment. */
   private async eventDayRoster(
     eventId: string,
     coordinatorAssignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null,
@@ -153,12 +145,10 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     if (!assignment) throw new ForbiddenException('Coordinator is not assigned to this event');
     return {
       ...base,
-      // UAT 9.5: money stays out of the coordinator view. The client's budget range is PMCM's to see.
       briefing: base.briefing ? { ...base.briefing, budgetRange: '' } : base.briefing,
       role: assignment.role,
       isDesignatedOperator: designatedOperator,
       canMarkDelegatedAttendance: designatedOperator || this.isIngressRole(assignment.role),
-      // UAT 10.4: asset returns and venue clearance belong to the ingress and egress staff and the operator.
       clearanceLogs: designatedOperator || this.isIngressRole(assignment.role) ? base.clearanceLogs : [],
       supplierStatuses: designatedOperator || this.isIngressRole(assignment.role)
         ? base.supplierStatuses.map((status) => ({
@@ -207,10 +197,6 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     );
   }
 
-  /**
-   * UAT 10.2 and 10.3: every coordinator on the event sees all of its issues, so nothing is reported twice and anyone
-   * can see what is open. Acting on them follows the hierarchy in live-ops commands.
-   */
   private visibleUrgentIssues(issues: Awaited<ReturnType<EventReadModelQueries['liveOpsForEvent']>>['urgentIssues'], _assignment: Awaited<ReturnType<LiveOpsReadModelsService['requireCoordinatorAssignmentForEvent']>> | null, _designatedOperator: boolean) {
     return issues;
   }
@@ -283,10 +269,6 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
     return this.buildCoordinatorRoleView(eventId, assignment);
   }
 
-  /**
-   * Resolves the coordinator's focus event server-side (the rule the portal's selector uses), so the coordinator
-   * home loads its role view alongside the workspace instead of after it.
-   */
   async getCoordinatorFocusRoleView(actor: ResolvedEventOpsActor): Promise<PrismCoordinatorRoleView | null> {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.Coordinator], 'coordinator role view');
     const coordinator = await this.staffingReader.resolveCoordinatorForActor(actor);
@@ -368,7 +350,6 @@ export class LiveOpsReadModelsService implements LiveOpsReadModel {
   }
 }
 
-/** Clearance logs, oldest readers included: a read without them (an older query shape) gives an empty list. */
 function mapClearanceLogs(logs: Parameters<typeof mapClearanceLog>[0][] | undefined) {
   return (logs ?? []).map(mapClearanceLog);
 }

@@ -5,7 +5,6 @@ import { ConformeBillingService } from './conforme-billing.service';
 type Proposal = { versionNumber: number; title: string; approvedOption: string | null; alternativeCostEstimateId: string | null };
 type Contract = { contractSubtotal: number | null; contractVatAmount: number | null; contractTotal: number | null };
 
- /** A post-event addendum the client signed: one charge billed, one waived, with VAT. */
 const signedAddendum = {
   id: 'pea_1', eventId: 'evt_1', status: 'completed', statementId: null,
   document: {
@@ -69,10 +68,8 @@ describe('ConformeBillingService (UAT 5.3)', () => {
     expect(billing.approveBillingSource).toHaveBeenCalledWith('evt_1', 'src_evt_1', expect.anything(), expect.anything());
     expect(billing.generateBillingStatement).toHaveBeenCalledWith('evt_1', 'src_evt_1', expect.anything(), expect.objectContaining({ actorRole: 'system' }), 'conforme-billing-statement:evt_1');
 
-    // A conforme statement waits for PMCM to send it (UAT 5.3: commercial issues the billing statement).
     expect(billing.sendBillingStatement).not.toHaveBeenCalled();
 
-    // Tried once per event: the next sweep leaves it alone.
     await expect(service.issuePending()).resolves.toEqual([]);
     expect(billing.createBillingSource).toHaveBeenCalledOnce();
   });
@@ -85,7 +82,6 @@ describe('ConformeBillingService (UAT 5.3)', () => {
     const pmcmSource = fixture({ billed: { sources: [{ eventId: 'evt_1', idempotencyKey: null }] } });
     await expect(pmcmSource.service.issuePending()).resolves.toEqual([]);
 
-    // A source the sweep made whose statement failed is finished on the next run, without approving it twice.
     const retry = fixture({ billed: { sources: [{ eventId: 'evt_1', idempotencyKey: 'conforme-billing-source:evt_1' }] } });
     await expect(retry.service.issuePending()).resolves.toEqual([{ eventId: 'evt_1', status: 'issued', statementId: 'bill_evt_1' }]);
     expect(retry.billing.approveBillingSource).not.toHaveBeenCalled();

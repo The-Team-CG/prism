@@ -13,7 +13,6 @@ export type GeneratedDocumentLinks = {
   postEventAddendum: (addendumId: string) => string;
 };
 
-/** A PDF P.R.I.S.M. builds from the event's records, with where its signing stands. */
 export type GeneratedDocument = {
   id: string;
   name: string;
@@ -31,10 +30,6 @@ function signing(execution: Signing): Pick<GeneratedDocument, "status" | "addedA
     : { status: { label: "Waiting for the client's signature", tone: "attention" }, addedAt: execution.createdAt };
 }
 
-/**
- * The conforme and every change and post-event addendum PMCM has sent, newest first. A withdrawn addendum, or one
- * not yet sent for signing, has no PDF to list.
- */
 export function buildGeneratedDocuments(sources: GeneratedDocumentSources, links: GeneratedDocumentLinks): GeneratedDocument[] {
   const documents: GeneratedDocument[] = [];
   const { conforme } = sources;

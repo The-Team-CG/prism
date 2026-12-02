@@ -12,7 +12,6 @@ import { seatGuest, unseatedGuestGroups } from "./seating";
 
 type Table = PrismTableNode & { label?: unknown };
 
-/** The table guests are seated at: the one selected on the plan, else the one "Seat guests" opened the panel for. */
 function useTargetTable(scene: FloorplanSceneDocument): Table | null {
   const selectedIds = useViewer((state) => state.selection.selectedIds);
   const requested = useSeatingTarget();
@@ -28,7 +27,6 @@ function seatingLine(target: Table | null, readOnly: boolean): string {
 
 const tableName = (table: Table) => (typeof table.label === "string" && table.label) || (table.number ? `T${table.number}` : "this table");
 
-/** The event's guests still to seat, seated at the target table with a click when the event can seat guests. */
 export function GuestsPanel() {
   const { guests, seating, readOnly } = usePrismFloorplan();
   const scene = useLiveScene();

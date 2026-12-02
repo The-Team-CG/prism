@@ -26,7 +26,6 @@ export class OpsClientController {
       createClientWorkspaceMappers({
         mapEvent: mapBillingEvent,
         mapDocument,
-        // The client reads its whole briefing back: the confirmed date and times, program and styling budget.
         mapBriefing,
         mapBillingStatement,
         mapClientBillingDispute,

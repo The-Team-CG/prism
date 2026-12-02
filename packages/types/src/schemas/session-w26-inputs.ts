@@ -41,10 +41,6 @@ export const withdrawAddendumSchema = z.object({
 });
 export type WithdrawAddendumInput = z.infer<typeof withdrawAddendumSchema>;
 
-/**
- * Commercial effect of a pending addendum, stored at issue and applied only on countersignature. Each baseline is the
- * value read at issue; apply refuses to write when the current value differs, so a stale plan never lands silently.
- */
 export const addendumPlannedImpactsSchema = z.object({
   financialDelta: z.number().int(),
   billing: z.object({

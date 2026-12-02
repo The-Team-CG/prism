@@ -152,7 +152,6 @@ function fakeGateway(options: FakeGatewayOptions = {}) {
   const gateway: AiGateway = {
     run,
     async *stream<K extends AiUseCaseId>() {
-      // PARE currently uses run; the empty fake stream keeps the port complete.
       return;
     },
   };

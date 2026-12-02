@@ -25,11 +25,9 @@ function ratingsText(risk: { likelihood?: string | null; impact?: string | null 
   return parts.length > 0 ? ` · ${parts.join(", ")}` : "";
 }
 
-/** Run history as one summary line, plus PMCM-recorded risks for this event. */
 export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhaseOnly = false }: {
   eventId: string;
   phase?: CreateComplianceRiskInput["phase"];
-  /** Rules & compliance lists only the risks filed under the phase its toggles show. */
   risksForPhaseOnly?: boolean;
 }) {
   const vm = useComplianceReviewViewModel(eventId);
@@ -39,7 +37,6 @@ export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhas
   const [likelihood, setLikelihood] = useState<RiskRating>("medium");
   const [impact, setImpact] = useState<RiskRating>("medium");
   const saveRisk = async () => {
-    // Severity is left to the API, which derives it from the two ratings.
     const input: CreateComplianceRiskInput = { phase, title: riskTitle, mitigation: riskMitigation, likelihood, impact, owner: "PMCM", status: "open" };
     await vm.addRisk(input);
     setRiskTitle("");
@@ -133,7 +130,6 @@ export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhas
 
 type ReviewViewModel = ReturnType<typeof useComplianceReviewViewModel>;
 
-/** The event's recorded risks: every one, or with a phase label only those filed under that phase. */
 function RecordedRisks({ risks, phase, phaseLabel, busy, onSave }: {
   risks: ReviewViewModel["risks"];
   phase: string;

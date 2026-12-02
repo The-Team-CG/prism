@@ -25,7 +25,6 @@ const STATUS_HINT: Record<RiskStatus, string> = {
   closed: "It can no longer happen, or the event is past it.",
 };
 
-/** "Update" on a risk row, and the side panel where PMCM moves it along: where it stands, who owns it, how it is handled and why. */
 export function ComplianceRiskUpdate({ risk, busy, onSave }: { risk: PrismComplianceRisk; busy: boolean; onSave: (riskId: string, input: UpdateComplianceRiskInput) => Promise<boolean> }) {
   const current = STATUSES.find((option) => option.value === risk.status)?.value ?? "open";
   const [open, setOpen] = useState(false);

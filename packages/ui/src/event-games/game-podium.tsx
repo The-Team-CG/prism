@@ -5,7 +5,6 @@ import { cn } from "../utils";
 import { prefersReducedMotion } from "./motion";
 import type { GameStandingEntry } from "./game-standings";
 
-/** Third, then second, then first: each step rises after the one before, so the winner lands last. */
 const STEPS = [
   { place: 2, height: "h-40 md:h-48", tone: "bg-[#cfd4dc] text-[var(--prism-ink)]", delay: 2400 },
   { place: 1, height: "h-56 md:h-72", tone: "bg-[#f2b134] text-[var(--prism-ink)]", delay: 4000 },
@@ -23,13 +22,11 @@ function usePodiumClock(): number {
       if (now > 4500) window.clearInterval(timer);
     }, 100);
     return () => window.clearInterval(timer);
-    // The clock starts once, when the podium appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return elapsed;
 }
 
-/** The room screen's finale: the top three rise onto a podium, one at a time. Ties share a step. */
 export function GamePodium({ entries }: { entries: readonly GameStandingEntry[] }) {
   const elapsed = usePodiumClock();
   return (

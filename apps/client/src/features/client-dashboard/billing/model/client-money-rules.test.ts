@@ -100,7 +100,6 @@ describe("client money rules", () => {
       statement([milestone({ id: "a", dueDate: "2026-11-07" }), milestone({ id: "b", dueDate: "2026-11-10", amount: 50000, remaining: 50000 }), milestone({ id: "c", dueDate: "2026-12-30" })], { eventId: "late", eventName: "Late" }),
     ], TODAY);
     expect(rows.map((row) => row.eventId)).toEqual(["late", "soon", "paid"]);
-    // Every overdue payment counts together, dated from the first one missed.
     expect(rows[0].next).toEqual({ amount: 150000, dueDate: "2026-11-07", daysLate: 7 });
     expect(rows[1].next).toMatchObject({ amount: 100000, daysLate: 0 });
     expect(rows[2]).toMatchObject({ paid: 100000, total: 100000, next: null });

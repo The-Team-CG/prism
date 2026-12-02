@@ -1,4 +1,3 @@
-/** Pure floorplan workspace rules. */
 
 export type FloorPlanDraftLike = {
   id: string;
@@ -15,7 +14,6 @@ export function selectActiveDraft<T extends FloorPlanDraftLike>(
   return drafts.find((d) => d.isActive) ?? drafts[0];
 }
 
-/** The API refuses an official floor plan until the ocular visit is completed or waived. */
 export function isOcularVisitCleared(status: string | null | undefined): boolean {
   return status === "completed" || status === "waived";
 }
@@ -66,13 +64,9 @@ export type FloorPlanDraftForWorkspace = FloorPlanDraftLike & {
 };
 
 export type FloorplanWorkspaceGroups<T> = {
-  /** The authoritative approved official plan, if one exists. */
   official: T | undefined;
-  /** PMCM drafts that are not yet approved (draft, in review, revision requested). */
   inProgress: T[];
-  /** Client layout preferences; never official. */
   clientPreferences: T[];
-  /** Older approved official versions. */
   history: T[];
 };
 
@@ -84,10 +78,6 @@ function recency(draft: FloorPlanDraftForWorkspace): string {
   return draft.updatedAt ?? draft.createdAt ?? "";
 }
 
-/**
- * Splits drafts so the workspace can lead with the authoritative plan. The current
- * official plan is the active approved PMCM draft, else the most recently approved one.
- */
 export function groupFloorplanDrafts<T extends FloorPlanDraftForWorkspace>(drafts: T[]): FloorplanWorkspaceGroups<T> {
   const clientPreferences = drafts
     .filter((draft) => draft.sourceType === "client_preference")
@@ -107,7 +97,6 @@ export function groupFloorplanDrafts<T extends FloorPlanDraftForWorkspace>(draft
   };
 }
 
-/** PMCM actions offered for one draft; client preferences are view/reopen only. */
 export function floorplanDraftActions(
   draft: Pick<FloorPlanDraftLike, "status" | "sourceType" | "createdByRole">,
   eventFloorPlanStatus: string | null | undefined,

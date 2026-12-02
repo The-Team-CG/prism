@@ -15,7 +15,6 @@ beforeAll(() => {
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
   vi.stubGlobal("URL", { ...URL, createObjectURL: vi.fn(() => "blob:qr"), revokeObjectURL: vi.fn() });
 });
-// The client config restores spies after every test, so the download spy is set before each one.
 beforeEach(() => {
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { downloads.push({ name: this.download, href: this.href }); });
 });
@@ -46,7 +45,6 @@ describe("How to pay", () => {
 
     await waitFor(() => expect(clipboard.writeText.mock.calls.map(([text]) => text)).toEqual(["50000", "BS-2026-0003", "0123-4567-89", "PMCM Events Inc."]));
     expect(dialog.getByText("Use the statement number")).toBeTruthy();
-    // The first account is open; no QR is asked for until the account that has one is showing.
     expect(paymentQr).not.toHaveBeenCalled();
   });
 

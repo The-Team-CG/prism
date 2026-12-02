@@ -5,7 +5,6 @@ import { verifyResendWebhook, type ResendWebhookHeaders } from '../../infrastruc
 import { NotificationProviderOutcomeService } from './notification-provider-outcome.service';
 import { isEmailOutcome } from './email-outcome-order';
 
-/** Resend event types this service records; everything else is acknowledged and ignored. */
 const EVENT_PREFIX = 'email.';
 
 @Injectable()

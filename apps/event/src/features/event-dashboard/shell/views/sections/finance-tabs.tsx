@@ -13,7 +13,6 @@ const TABS: Array<{ id: FinanceTabId; label: string; href: string }> = [
   { id: "payment-details", label: "Payment details", href: "/dashboard/finance/payment-details" },
 ];
 
-/** Finance's one row of tabs, on the desk and on the Receipts and Payment details pages alike. */
 export function FinanceTabs({ active, counts }: { active: FinanceTabId; counts?: Partial<FinanceTabCounts> }) {
   return (
     <WorkspaceRouteTabs

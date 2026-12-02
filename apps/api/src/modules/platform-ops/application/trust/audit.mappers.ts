@@ -4,7 +4,6 @@ function timestamp(value: Date) {
   return value.toISOString();
 }
 
-/** Map the platform audit persistence row without requiring the audit service. */
 export function mapAuditLog(log: OpsAuditLog) {
   return {
     id: log.id,

@@ -11,17 +11,14 @@ export interface PrizeWheelSegment {
 
 export interface PrizeWheelProps {
   segments: readonly PrizeWheelSegment[];
-  /** The segment the wheel lands on. Changing from none to a segment plays the spin. */
   landedId?: string | null;
   className?: string;
-  /** Called once the spin animation has finished (or straight away when the wheel loads already landed). */
   onSettled?: () => void;
 }
 
 const SPIN_MS = 5200;
 const FULL_TURNS = 6;
 
-/** Clockwise rotation that puts the middle of segment `index` under the pointer at the top. */
 export function landingRotation(index: number, count: number, turns = FULL_TURNS): number {
   const segment = 360 / count;
   return turns * 360 - (index + 0.5) * segment;
@@ -39,10 +36,6 @@ function shortLabel(label: string): string {
   return label.length > 16 ? `${label.slice(0, 15)}…` : label;
 }
 
-/**
- * A drawn prize wheel. It only animates; the outcome always comes from the server, so the wheel turns to
- * whatever segment it is told it landed on.
- */
 export function PrizeWheel({ segments, landedId, className, onSettled }: PrizeWheelProps) {
   const count = Math.max(1, segments.length);
   const landedIndex = landedId ? segments.findIndex(({ id }) => id === landedId) : -1;
@@ -65,7 +58,6 @@ export function PrizeWheel({ segments, landedId, className, onSettled }: PrizeWh
       onSettled?.();
     }, SPIN_MS);
     return () => window.clearTimeout(timer);
-    // onSettled is a notification only; re-running the spin when its identity changes would restart the animation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [landedIndex, count]);
 

@@ -18,7 +18,6 @@ vi.mock("../data/client-floorplan-review-repository", () => ({
 const details = { planName: "Official layout" };
 const headTableScene = sceneWith([...roomWalls(20, 10), tablePiece("table-1", { x: 4, y: 3, width: 4, depth: 2, label: "Head table" })]);
 
-/** Where plan point (x, y) metres lands in a 420 × 297 px box showing the head table's plan sheet. */
 function screenPoint(x: number, y: number) {
   const { plan } = planSheet(headTableScene, details);
   return { clientX: plan.x + x * plan.scale, clientY: plan.y + y * plan.scale };

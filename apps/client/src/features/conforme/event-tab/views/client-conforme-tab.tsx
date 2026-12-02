@@ -10,10 +10,6 @@ import { ClientSignatureForm } from "../../signature/views/client-signature-form
 import { useClientEventConformeViewModel, type ClientEventConformeViewModel } from "../view-models/use-client-event-conforme-view-model";
 import { ConformeSidePanel } from "./conforme-side-panel";
 
-/**
- * The event's Conforme tab: the conforme PMCM signed, signed here by the client, and after it every addendum that
- * changed it. Before PMCM sends one the tab says when it comes.
- */
 export function ClientConformeTab({ eventId, messagesHref, onSigned }: { eventId: string; messagesHref: string; onSigned: () => Promise<void> }) {
   const vm = useClientEventConformeViewModel(eventId, onSigned);
   if (vm.status === "loading") return <LoadingState label="Loading the conforme…" />;
@@ -64,7 +60,6 @@ function ConformeRecord({ vm }: { vm: ClientEventConformeViewModel }) {
   );
 }
 
-/** An addendum PMCM signed and the client has not: the one thing on this tab that needs them, above the record. */
 function WaitingAddendum({ vm }: { vm: ClientEventConformeViewModel }) {
   const pathname = usePathname();
   const waiting = vm.waitingAddendum;

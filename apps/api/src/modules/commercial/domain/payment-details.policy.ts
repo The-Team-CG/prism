@@ -1,17 +1,14 @@
 import { PAYMENT_QR_MAX_BYTES, paymentMethodSchema, type PaymentMethod, type PaymentQrContentType } from '@prism/types';
 
-/** The last 50 changes are kept on the row; older ones are in the audit trail. */
 export const PAYMENT_DETAILS_HISTORY_LIMIT = 50;
 
 export interface PaymentDetailsHistoryEntry {
   revision: number;
   changedBy: string;
   changedAt: string;
-  /** What changed, in words. Never an account number. */
   changes: string[];
 }
 
-/** The type an image's own first bytes declare, so a renamed file cannot pass as a PNG or JPEG. */
 export function sniffQrImageType(bytes: Uint8Array): PaymentQrContentType | null {
   const isPng = bytes.length >= 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, index) => bytes[index] === value);
   if (isPng) return 'image/png';
@@ -19,7 +16,6 @@ export function sniffQrImageType(bytes: Uint8Array): PaymentQrContentType | null
   return isJpeg ? 'image/jpeg' : null;
 }
 
-/** Why an upload cannot be a payment QR, or null when it can. The declared type must agree with the bytes. */
 export function qrImageProblem(bytes: Uint8Array, declaredContentType: string | undefined): string | null {
   if (bytes.byteLength === 0) return 'The QR image is empty';
   if (bytes.byteLength > PAYMENT_QR_MAX_BYTES) return 'The QR image must be 1 MB or smaller';
@@ -29,7 +25,6 @@ export function qrImageProblem(bytes: Uint8Array, declaredContentType: string | 
   return null;
 }
 
-/** Methods stored on the row, read defensively: anything that no longer parses is dropped rather than shown. */
 export function parseStoredMethods(value: unknown): PaymentMethod[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -46,7 +41,6 @@ export function parseStoredHistory(value: unknown): PaymentDetailsHistoryEntry[]
 const numberOf = (method: PaymentMethod) => ('accountNumber' in method ? method.accountNumber : '');
 const qrOf = (method: PaymentMethod) => ('qrImageId' in method ? method.qrImageId : null);
 
-/** One row per thing that can change on a method: whether it did, and how to say so. */
 const FIELD_CHANGES: Array<[(before: PaymentMethod, after: PaymentMethod) => boolean, (before: PaymentMethod, after: PaymentMethod) => string]> = [
   [(b, a) => b.label !== a.label, (b, a) => `Renamed ${b.label} to ${a.label}`],
   [(b, a) => b.enabled !== a.enabled, (_b, a) => `${a.enabled ? 'Turned on' : 'Turned off'} ${a.label}`],
@@ -60,7 +54,6 @@ const FIELD_CHANGES: Array<[(before: PaymentMethod, after: PaymentMethod) => boo
 const changesTo = (before: PaymentMethod, after: PaymentMethod): string[] =>
   FIELD_CHANGES.filter(([differs]) => differs(before, after)).map(([, say]) => say(before, after));
 
-/** A readable list of what a save changes, empty when nothing does. Account numbers are never written into it. */
 export function describePaymentDetailsChange(before: PaymentMethod[], after: PaymentMethod[]): string[] {
   const previous = new Map(before.map((method) => [method.id, method]));
   const next = new Set(after.map((method) => method.id));
@@ -78,7 +71,6 @@ export function describePaymentDetailsChange(before: PaymentMethod[], after: Pay
   return changes;
 }
 
-/** QR images the saved methods point at, so a save can check each one was really uploaded. */
 export function referencedQrImageIds(methods: PaymentMethod[]): string[] {
   return [...new Set(methods.flatMap((method) => ('qrImageId' in method && method.qrImageId ? [method.qrImageId] : [])))];
 }

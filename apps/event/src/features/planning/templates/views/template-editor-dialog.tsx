@@ -92,7 +92,6 @@ function EditTemplate({ vm, templateId }: { vm: PlanningTemplatesViewModel; temp
   return <Frame vm={vm} context="Planning template" title="Edit template"><p className="text-sm text-muted-foreground">{message}</p></Frame>;
 }
 
-/** Renders whichever dialog the catalogue has open. Each remounts when opened, so its fields start fresh. */
 export function TemplateEditorDialog({ vm }: { vm: PlanningTemplatesViewModel }) {
   const { dialog } = vm;
   if (!dialog) return null;

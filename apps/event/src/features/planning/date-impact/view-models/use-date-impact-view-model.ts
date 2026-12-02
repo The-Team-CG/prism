@@ -9,7 +9,6 @@ import { submitSyncPlan } from "../use-cases/sync-plan";
 
 export type DateImpactViewModel = ReturnType<typeof useDateImpactViewModel>;
 
-/** The date change review: the date being considered (or none), what it touches, and the one step that moves the plan. */
 export function useDateImpactViewModel(eventId: string) {
   const [draftDate, setDraftDate] = useState("");
   const [checkedDate, setCheckedDate] = useState<string | null>(null);
@@ -30,7 +29,6 @@ export function useDateImpactViewModel(eventId: string) {
       return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not move the plan. Try again.");
-      // A refused preview is stale: read the impact again so the next attempt starts from what is true now.
       await invalidate(dateImpact);
       return false;
     } finally {

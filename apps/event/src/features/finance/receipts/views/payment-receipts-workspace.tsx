@@ -8,10 +8,6 @@ import { ReceiptDetailPanel } from "./receipt-detail-panel";
 import { ReceiptDialogs } from "./receipt-dialogs";
 import { ReceiptList } from "./receipt-list";
 
-/**
- * Money clients paid outside P.R.I.S.M. PMCM finance records it as it arrives, checks it against the statement, and
- * applies it to the milestones it settles. Nothing here moves money; it keeps the ledger true.
- */
 export function PaymentReceiptsWorkspace({ events }: { events: PrismEvent[] }) {
   const vm = usePaymentReceiptsViewModel();
   return (

@@ -17,7 +17,6 @@ import { designRuntime } from "./runtime";
 
 export { setDesignRuntime, type DesignRuntime } from "./runtime";
 
-/** The design a piece is built from. Seating blocks repeat one chair instead (see `seating.ts`). */
 export function designFor(piece: Exclude<PrismEventPiece, PrismSeatingBlockNode>): EventDesign {
   switch (piece.type) {
     case "prism-table":
@@ -37,11 +36,6 @@ export function designFor(piece: Exclude<PrismEventPiece, PrismSeatingBlockNode>
 
 type Built = Array<{ slot: string; geometry: BufferGeometry }>;
 
-/**
- * Builds are shared by every piece with the same design and values, so thirty identical tables build once. The geometry is
- * marked shared so Pascal's geometry system never disposes it when one piece rebuilds; the set of distinct designs in a
- * room is small, so the cache keeps them for the page's life.
- */
 const builds = new Map<string, Built>();
 
 export function buildDesign({ recipe, values }: EventDesign): Built {
@@ -67,10 +61,8 @@ function meshes(piece: PrismEventPiece, design: EventDesign, shading: string): M
 const UP = new Vector3(0, 1, 0);
 const UNIT = new Vector3(1, 1, 1);
 
-/** A chair standing at (x, z), turned about the vertical by `turn` from facing +z. */
 type ChairAt = { x: number; z: number; turn: number };
 
-/** Copies of one design at seat spots, as one instanced mesh per material: a piece's chairs, or its place settings. */
 function copiesAt(piece: PrismTableNode | PrismSeatingBlockNode, design: EventDesign, spots: ChairAt[], shading: string): Mesh[] {
   if (spots.length === 0) return [];
   return buildDesign(design).map(({ slot, geometry }) => {
@@ -83,14 +75,12 @@ function copiesAt(piece: PrismTableNode | PrismSeatingBlockNode, design: EventDe
   });
 }
 
-/** A block's chairs facing its front (−z), plus a classroom's desks and a ceremony's aisle runner. */
 function seatingBlock(block: PrismSeatingBlockNode, shading: string): Mesh[] {
   const spots = blockSeatSpots(block).map(({ x, z }) => ({ x, z, turn: Math.PI }));
   const extras = [deskDesign(block), runnerDesign(block)].filter((design) => design !== null);
   return [...copiesAt(block, chairDesign(chairStyleOf(block.chairStyle), false), spots, shading), ...extras.flatMap((design) => meshes(block, design, shading))];
 }
 
-/** A table's own design, and its chairs at its seat spots, each turned to face the table with a cover laid before it. */
 function table(node: PrismTableNode, shading: string): Mesh[] {
   const spots = seatSpots(node).map(({ x, z, away: [ax, az] }) => ({ x, z, turn: Math.atan2(-ax, -az) }));
   const design = chairDesign(chairStyleOf(node.chairStyle), accentOf(node.sash) !== null);
@@ -100,10 +90,6 @@ function table(node: PrismTableNode, shading: string): Mesh[] {
   return [...meshes(node, tableDesign(node), shading), ...copiesAt(node, design, spots, shading), ...covers, ...arrangements];
 }
 
-/**
- * A piece in 3D: Pascal builds its design, and each material slot gets Pascal's library material for the piece's card.
- * Pascal moves the group's children into the piece's own group, placed at its position and rotation.
- */
 export function buildEventPiece(piece: PrismEventPiece, shading = "rendered"): Group {
   const group = new Group();
   const parts =
@@ -112,7 +98,6 @@ export function buildEventPiece(piece: PrismEventPiece, shading = "rendered"): G
   return group;
 }
 
-/** The fields that change a piece's look; position, rotation and seated guests do not. */
 export function shapeKey(piece: PrismEventPiece): string {
   const { id: _id, parentId: _parent, position: _position, rotation: _rotation, guestIds: _guests, supplierIds: _suppliers, metadata: _metadata, ...shape } =
     piece as PrismEventPiece & { guestIds?: unknown; metadata?: unknown };

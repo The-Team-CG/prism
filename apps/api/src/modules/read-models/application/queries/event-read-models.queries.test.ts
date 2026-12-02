@@ -196,7 +196,6 @@ describe('EventReadModelQueries collection limits', () => {
       where: { eventId: { in: ['evt_a', 'evt_b'] }, label: { contains: 'balance', mode: 'insensitive' }, OR: [{ statementId: null }, { statement: { is: { sentAt: { not: null } } } }] },
       distinct: ['eventId'],
     }));
-    // Booked suppliers reach the client as a count of selected requests on its visible events, never as rows.
     expect(opsSupplierQuoteRequest.groupBy).toHaveBeenCalledWith({ by: ['eventId'], where: { eventId: { in: ['evt_a', 'evt_b'] }, status: 'selected', assignmentStatus: { not: 'withdrawn' } }, _count: { _all: true } });
     expect(timeline).toEqual([
       { id: 'evt_a', floorPlanDrafts: [{ isActive: true, approvedAt }], paymentMilestones: [], confirmedSupplierCount: 2 },
@@ -221,7 +220,6 @@ describe('EventReadModelQueries collection limits', () => {
       where: { archived: false },
       include: {
         inquiry: { select: { email: true } },
-        // Cards show the venue from the latest briefing; one briefing per event, never the whole history.
         briefings: { orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: 1, select: { venue: true } },
       },
       orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
@@ -287,7 +285,6 @@ describe('EventReadModelQueries collection limits', () => {
     );
     expect(opsEvent.count).toHaveBeenCalledWith({ where: scope });
 
-    // Archived history uses the same ownership scope, restricted to archived events.
     await queries.archivedClientEvents(actor);
     expect(opsEvent.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ where: { ...scope, archived: true }, take: MAX_CLIENT_ARCHIVED_EVENTS }),
@@ -462,7 +459,6 @@ describe('EventReadModelQueries collection limits', () => {
 
     const statementFilters = opsBillingStatement.findMany.mock.calls.map(whereOf);
     const milestoneFilters = opsPaymentMilestone.findMany.mock.calls.map(whereOf);
-    // Client workspace, action center and client billing hide unsent statements; PMCM billing is unfiltered.
     expect(statementFilters.filter((where) => JSON.stringify(where).includes('"sentAt":{"not":null}'))).toHaveLength(3);
     expect(statementFilters).toHaveLength(4);
     expect(milestoneFilters.filter((where) => JSON.stringify(where).includes('"sentAt":{"not":null}'))).toHaveLength(3);
@@ -492,7 +488,6 @@ describe('EventReadModelQueries collection limits', () => {
           { conformeExecution: { is: { status: 'completed', completedAt: { gte: since } } } },
         ],
       },
-      // PMCM's planned impacts and withdrawal details are never read for the client.
       select: {
         id: true,
         eventId: true,
@@ -528,7 +523,6 @@ describe('EventReadModelQueries collection limits', () => {
       take: MAX_VISIBLE_EVENTS,
     }));
     expect(opsFloorPlanDraft.findMany).not.toHaveBeenCalled();
-    // Balances are one grouped sum over current milestones, not a list of milestone rows.
     expect(opsPaymentMilestone.findMany).not.toHaveBeenCalled();
     expect(opsPaymentMilestone.groupBy).toHaveBeenCalledWith({ by: ['eventId'], where: { supersededAt: null }, _sum: { remainingBalance: true } });
     expect(MAX_PMCM_DASHBOARD_ROWS).toBe(500);
@@ -574,9 +568,7 @@ describe('EventReadModelQueries collection limits', () => {
 
     const page = { skip: 2 * MAX_PMCM_COMMAND_INBOX_PAGE_SIZE, take: MAX_PMCM_COMMAND_INBOX_PAGE_SIZE + 1 };
     expect(opsInquiry.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }));
-    // Client payments only once due within two weeks or overdue; later ones wait on the finance desk.
     expect(opsPaymentMilestone.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { status: { not: 'paid' }, supersededAt: null, dueDate: { lte: new Date('2026-11-02T10:00:00.000Z') } }, ...page }));
-    // Money to check, disputes and corrections waiting on PMCM, and supplier payouts past due.
     expect(opsPaymentReceipt.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { status: 'recorded' } }));
     expect(opsBillingDispute.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { status: 'open' } }));
     expect(opsBillingCorrection.findMany).toHaveBeenCalledWith(expect.objectContaining({ ...page, where: { status: 'pending' } }));
@@ -596,7 +588,6 @@ describe('EventReadModelQueries collection limits', () => {
       where: { status: { in: ['open', 'assigned'] }, resolvedAt: null },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     }));
-    // Only files a client, supplier or coordinator sent that are still waiting for PMCM, not PMCM's own or failed ones.
     expect(opsDocument.findMany).toHaveBeenCalledWith(expect.objectContaining({
       ...page,
       where: { status: 'submitted', validationStatus: { not: 'rejected' }, storageKey: { not: null }, uploadedByRole: { in: ['client', 'supplier', 'coordinator'] } },
@@ -730,7 +721,6 @@ describe('EventReadModelQueries client document rows', () => {
 
   it('keeps an issued proposal visible to the client even though its document stores the PDF provider key, not a loaded object id', async () => {
     const client = { name: 'Client', role: 'client', email: 'client@example.test', explicit: true, verified: true } as never;
-    // What PMCM issuing version 1 writes: an issued proposal row whose storageKey is the PDF's provider object key.
     const issuedProposal = {
       id: 'doc_proposal_v1', eventId: 'evt_1', type: 'proposal', status: 'issued', fileName: 'proposal-v1.pdf',
       uploadedAt: new Date('2026-10-02T00:00:00Z'), storageKey: 'events/evt_1/objects/event_deliverable/obj_pdf.pdf',

@@ -6,7 +6,6 @@ import { portalHref } from "@prism/ui/portal-path";
 import { EVENT_PORTAL_STATEMENT as STATEMENT } from "../../sign-in/model/event-portal-copy";
 import { confirmEventEmailChange, forgetEventSession } from "../data/confirm-email-repository";
 
-/** Where the link in a change-of-email message lands: it confirms once, then sends the person to sign in. */
 export function EventConfirmEmailView() {
   const state = useEmailConfirmation(confirmEventEmailChange, forgetEventSession);
   return (

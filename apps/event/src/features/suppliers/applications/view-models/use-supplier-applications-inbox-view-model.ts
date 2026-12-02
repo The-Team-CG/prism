@@ -8,7 +8,6 @@ export function useSupplierApplicationsInboxViewModel() {
   const [items, setItems] = useState<PrismSupplierApplication[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The reason belongs to one application at a time: it is only open on the card being declined.
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [declineReason, setDeclineReason] = useState("");
 

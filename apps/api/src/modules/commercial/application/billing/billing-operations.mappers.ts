@@ -16,7 +16,6 @@ export function mapBillingDispute(dispute: OpsBillingDispute) {
   return { id: dispute.id, eventId: dispute.eventId, statementId: dispute.statementId, milestoneId: dispute.milestoneId ?? null, amount: dispute.amount, reason: dispute.reason, severity: dispute.severity, status: dispute.status, raisedBy: dispute.raisedBy, resolvedBy: dispute.resolvedBy ?? null, resolutionNotes: dispute.resolutionNotes ?? null, createdAt: timestamp(dispute.createdAt), resolvedAt: dispute.resolvedAt ? timestamp(dispute.resolvedAt) : null };
 }
 
-/** Client-safe dispute projection: status and amount only, no PMCM reasons, resolver notes, or actor names. */
 export function mapClientBillingDispute(dispute: OpsBillingDispute) {
   return { id: dispute.id, eventId: dispute.eventId, statementId: dispute.statementId, milestoneId: dispute.milestoneId ?? null, amount: dispute.amount, severity: dispute.severity, status: dispute.status, createdAt: timestamp(dispute.createdAt), resolvedAt: dispute.resolvedAt ? timestamp(dispute.resolvedAt) : null };
 }
@@ -108,7 +107,6 @@ export function mapPaymentRecord(record: OpsPaymentRecord) {
     referenceNumber: record.referenceNumber,
     recordedAt: timestamp(record.recordedAt),
     receiptId: record.receiptId,
-    // The reason for a reversal is PMCM-internal and travels only on the receipt view, never in this shared projection.
     reversesRecordId: record.reversesRecordId ?? null,
   };
 }

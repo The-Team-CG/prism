@@ -9,7 +9,6 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("storage", onChange);
 }
 
-/** The client portal's data cache, owned by the signed-in client account and kept across dashboard navigation. */
 export function ClientPortalQueryProvider({ children }: { children: ReactNode }) {
   const actorKey = useSyncExternalStore(
     subscribe,

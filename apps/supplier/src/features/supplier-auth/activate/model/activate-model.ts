@@ -4,14 +4,11 @@ import { passwordsMatch } from "../../new-password/model/new-password-rules";
 export const ACTIVATION_INVALID_COPY =
   "This invitation link has expired or was already used. We can email you a sign-in code instead.";
 
-/** Opened without the link from the invitation email: nothing expired, the link just was not used. */
 export const ACTIVATION_MISSING_COPY =
   "It's in PMCM's invitation email. You can also sign in below.";
 
-/** "loading" is the state before the activation token has been read from the URL. */
 export type ActivateView = "loading" | "confirm" | "set" | "invalid" | "done";
 
-/** The API answers 400 for an invalid, expired or used token. The view shows the invalid state for it. */
 export class ActivationTokenRejectedError extends Error {
   constructor() {
     super(ACTIVATION_INVALID_COPY);

@@ -79,7 +79,6 @@ function FileRow({ file, vm }: { file: ClientLibraryFile; vm: ClientFileLibraryV
   );
 }
 
-/** Matches for an all-events search; opening one switches to its event and previews it. */
 function AccountResults({ vm }: { vm: ClientFileLibraryViewModel }) {
   if (vm.accountLoading) return <LoadingState label="Searching all your events…" className="px-4 py-4" />;
   if (vm.accountResults.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">No files in any of your events match your search.</p>;
@@ -131,7 +130,6 @@ function SearchScope({ vm }: { vm: ClientFileLibraryViewModel }) {
   );
 }
 
-/** Asks before zipping a very large set in the browser, naming the biggest files to download on their own. */
 function ArchiveWarning({ vm }: { vm: ClientFileLibraryViewModel }) {
   const warning = vm.archiveWarning;
   if (!warning) return null;
@@ -200,11 +198,6 @@ function UploadButton({ vm }: { vm: ClientFileLibraryViewModel }) {
   );
 }
 
-/**
- * One event's files for the client, in the Library panel every portal shares: what PMCM still needs from them, then
- * every file on fixed shelves in one table. Opening a file previews it with its review state and versions; files can
- * be dropped on a needed item or on the table. `openEvent` lets a search across every event open a match elsewhere.
- */
 export function ClientEventFileLibrary({ eventId, openEvent }: { eventId: string; openEvent?: (eventId: string) => void }) {
   const vm = useClientFileLibraryViewModel(eventId, openEvent);
   const drop = useFileDrop((files) => void vm.uploadFiles(files), vm.canUpload && !vm.busy);
@@ -246,10 +239,6 @@ export function ClientEventFileLibrary({ eventId, openEvent }: { eventId: string
   );
 }
 
-/**
- * The client's Files: what PMCM needs and what PMCM sent across every event, then the chosen event's library. A
- * client with one event goes straight to its library.
- */
 export function ClientFilesView() {
   const events = useClientFileEvents();
   const { eventId, choose } = useFileEventChoice();

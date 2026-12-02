@@ -2,7 +2,6 @@ import { defineResource } from "@prism/portal-query";
 import type { SavePaymentDetailsInput } from "@prism/types";
 import { eventApi } from "@/lib/prism-api";
 
-/** PMCM's one set of payment details. */
 export const financePaymentDetails = defineResource({
   name: "finance.payment-details",
   staleMs: 15_000,

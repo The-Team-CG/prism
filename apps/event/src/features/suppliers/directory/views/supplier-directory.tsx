@@ -16,7 +16,6 @@ import type { SupplierActionResult } from "../use-cases/save-supplier-action";
 import { SupplierDirectoryCards } from "./supplier-directory-table";
 import styles from "./supplier-workspace.module.css";
 
-/** Each supplier's next confirmed booking, by supplier id; undefined until it loads. */
 function useSupplierNextBookings() {
   const upcoming = useResource(pmcmSupplierNextBookings, "signed-in").data?.items;
   return useMemo(() => (upcoming ? new Map(upcoming.map((booking) => [booking.supplierId, booking] as const)) : undefined), [upcoming]);
@@ -78,7 +77,6 @@ export function SupplierDirectory({ session }: { session: EventSession | null })
   );
 }
 
-/** The page's one filled button (New supplier), and a banner when supplier applications wait for review. */
 function SupplierDirectoryToolbar({ applicationsOpen, createOpen, createDisabled, onToggleApplications, onToggleCreate }: {
   applicationsOpen: boolean;
   createOpen: boolean;

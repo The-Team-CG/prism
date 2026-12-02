@@ -24,7 +24,6 @@ function mapOption(row: OpsVenueScoutingOption): PrismVenueScoutingOption {
   };
 }
 
-/** FR-10: PMCM scouts venues for a client without one; the client sees the published shortlist and marks one preference. */
 @Injectable()
 export class VenueScoutingService {
   constructor(
@@ -51,7 +50,6 @@ export class VenueScoutingService {
     return mapOption(row);
   }
 
-  /** Publishes every draft once the shortlist has the minimum number of options. */
   async publish(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismVenueScouting> {
     await this.requirePmcm(eventId, actor);
     return this.prisma.$transaction(async (tx) => {
@@ -73,7 +71,6 @@ export class VenueScoutingService {
     return mapOption(row);
   }
 
-  /** The primary client contact marks one published option as preferred; any earlier preference is cleared. */
   async choosePreference(eventId: string, input: ChooseVenueScoutingPreferenceInput, actor: ResolvedEventOpsActor): Promise<PrismVenueScouting> {
     await this.access.requireActorRole(actor, [OpsUserRole.Client], 'venue preference', eventId);
     await this.requirePrimaryClient(eventId, actor);

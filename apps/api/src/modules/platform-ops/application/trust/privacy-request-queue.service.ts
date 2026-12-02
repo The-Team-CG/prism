@@ -15,14 +15,12 @@ import { AuditService } from './audit.service';
 import { mapPrivacyRequest, OPEN_PRIVACY_REQUEST_STATUSES, type OpsPrivacyRequestRecord } from './privacy-request.mapper';
 import { requireVerifiedTrustActor } from './verified-trust-actor';
 
-/** `open` means any non-terminal status; `all` applies no status filter. */
 function statusFilter(status: ListPrivacyRequestsQuery['status']): Prisma.OpsPrivacyRequestWhereInput | null {
   if (status === 'all') return null;
   if (status === 'open') return { status: { in: [...OPEN_PRIVACY_REQUEST_STATUSES] } };
   return { status };
 }
 
-/** Builds the Prisma filter for the queue; `overdue` and `open` are evaluated against one `now`. */
 export function privacyRequestQueueWhere(query: ListPrivacyRequestsQuery, now: Date): Prisma.OpsPrivacyRequestWhereInput {
   const open = { in: [...OPEN_PRIVACY_REQUEST_STATUSES] };
   const and: Prisma.OpsPrivacyRequestWhereInput[] = [];
@@ -39,10 +37,6 @@ export function privacyRequestQueueWhere(query: ListPrivacyRequestsQuery, now: D
   return and.length ? { AND: and } : {};
 }
 
-/**
- * PMCM privacy request queue: filtered, paged reads ordered by SLA deadline, and audited operator assignment.
- * Execution and review stay in PrivacyOperationsService.
- */
 @Injectable()
 export class PrivacyRequestQueueService {
   constructor(

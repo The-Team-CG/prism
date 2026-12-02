@@ -1,12 +1,7 @@
 import { z } from "zod";
 import { paymentReceiptStatusSchema } from "./payment-receipt-inputs.js";
 
-/**
- * What the payment receipt routes return. The API client parses every response with these, so a field the API stops
- * sending, or sends in another shape, fails loudly at the boundary instead of rendering as blank.
- */
 
-/** One slice of a receipt applied to a milestone. A reversed slice stays listed, with the reversal that undid it. */
 export const paymentReceiptAllocationSchema = z.object({
   id: z.string(),
   eventId: z.string(),
@@ -40,7 +35,6 @@ export const paymentReceiptEvidenceSchema = z.object({
 });
 export type PrismPaymentReceiptEvidence = z.infer<typeof paymentReceiptEvidenceSchema>;
 
-/** Money that arrived outside P.R.I.S.M. `unapplied` is what is left after allocations and refunds. */
 export const paymentReceiptSchema = z.object({
   id: z.string(),
   amount: z.number(),
@@ -51,22 +45,17 @@ export const paymentReceiptSchema = z.object({
   eventId: z.string().nullable(),
   notes: z.string(),
   status: paymentReceiptStatusSchema,
-  /** Who recorded it: PMCM finance, or the client telling PMCM they paid. */
   source: z.enum(["pmcm", "client"]),
-  /** The payment the client said this money was for. PMCM still decides where it goes. */
   intendedMilestoneId: z.string().nullable(),
   intendedMilestoneLabel: z.string().nullable(),
-  /** A receipt carried over from a payment recorded before receipts existed: no evidence, never checked. */
   legacy: z.boolean(),
   evidenceObjectId: z.string().nullable(),
-  /** The stored proof of payment (a bank statement line, a screenshot), when one was attached and is still held. */
   evidence: paymentReceiptEvidenceSchema.nullable(),
   verifiedAt: z.string().nullable(),
   verifiedBy: z.string().nullable(),
   verificationNotes: z.string().nullable(),
   rejectionReason: z.string().nullable(),
   reversalReason: z.string().nullable(),
-  /** Another live receipt with the same amount, method, date and payer: worth a look, not a block. */
   possibleDuplicateOfId: z.string().nullable(),
   applied: z.number(),
   refunded: z.number(),
@@ -78,7 +67,6 @@ export const paymentReceiptSchema = z.object({
 });
 export type PrismPaymentReceipt = z.infer<typeof paymentReceiptSchema>;
 
-/** A milestone a receipt can be applied to: still owed, not superseded. */
 export const paymentAllocationTargetSchema = z.object({
   milestoneId: z.string(),
   eventId: z.string(),

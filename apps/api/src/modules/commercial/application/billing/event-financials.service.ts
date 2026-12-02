@@ -4,15 +4,9 @@ import type { PrismEventFinancialSummary } from '@prism/types';
 import { computeEventFinancials } from '../../domain/event-financials.policy';
 import { LIVE_RECEIPT_STATUSES, receiptBalance } from '../../domain/payment-receipt.policy';
 
-/** Statuses of a supplier quote that commit PMCM to its cost. */
 const COMMITTED_QUOTE_STATUSES = ['selected', 'locked'];
-/** An event has a handful of each of these; the bounds only keep every read finite. */
 const MAX_ROWS = 2000;
 
-/**
- * Where one event stands financially: what was estimated and billed, what has been collected and how far to trust it,
- * what supplier cost is committed and paid, and the margin that follows. It only reads Commercial's own tables.
- */
 @Injectable()
 export class EventFinancialsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -24,7 +18,6 @@ export class EventFinancialsService {
       this.prisma.opsBillingStatement.findFirst({ where: { eventId }, orderBy: [{ generatedAt: 'desc' }, { id: 'asc' }], select: { number: true, totalAmount: true } }),
       this.prisma.opsCostEstimate.findFirst({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], include: { lines: true } }),
       this.prisma.opsPaymentMilestone.findMany({ where: { eventId, supersededAt: null }, select: { amount: true, creditApplied: true, remainingBalance: true, dueDate: true }, take: MAX_ROWS }),
-      // Only money applied to the current milestones: payments on a replaced milestone are carried forward as credit.
       this.prisma.opsPaymentRecord.findMany({ where: { eventId, milestone: { supersededAt: null } }, select: { receiptId: true, amountReceived: true }, take: MAX_ROWS }),
       this.prisma.opsPaymentReceipt.findMany({
         where: { eventId, status: { in: [...LIVE_RECEIPT_STATUSES] } },

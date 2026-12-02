@@ -7,10 +7,6 @@ const SUBJECT = 'Set up your P.R.I.S.M account';
 const EXPIRY_DAYS = ACCOUNT_INVITATION_TTL_MS / 86_400_000;
 const AUTHENTICATOR_NOTICE = 'When you first sign in, you will set up an authenticator app for two-factor sign-in.';
 
-/**
- * An accepted inquiry's invitation is also the client's acceptance email (no separate one is sent), so it says the
- * inquiry was accepted and what comes next: the event briefing, which PMCM turns into the proposal.
- */
 export function accountInvitationEmail({ name, role, source, activationUrl }: { name: string; role: InvitableAccountRole; source: AccountInvitationSource; activationUrl: string }): { subject: string; content: MailContent } {
   if (source === 'inquiry_acceptance') {
     return {
@@ -48,7 +44,6 @@ export function accountInvitationEmail({ name, role, source, activationUrl }: { 
   };
 }
 
-/** Sends the activation link through the kernel mail transport. Failures carry no URL, recipient or provider detail. */
 @Injectable()
 export class AccountInvitationMailAdapter implements AccountInvitationDeliveryPort {
   constructor(@Inject(MAIL_TRANSPORT) private readonly transport: MailTransport) {}

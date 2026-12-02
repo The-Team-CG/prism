@@ -27,7 +27,6 @@ function attributes(shape: Record<string, unknown>): string {
 const transformOf = (transform: { translate?: [number, number]; rotate?: number } | undefined) =>
   transform ? `${transform.translate ? `translate(${transform.translate.join(" ")})` : ""}${transform.rotate ? ` rotate(${(transform.rotate * 180) / Math.PI})` : ""}` : "";
 
-/** One of the plan geometries event symbols are drawn with, as SVG. */
 export function geometrySvg(geometry: FloorplanGeometry): string {
   const shape = geometry as FloorplanGeometry & Record<string, unknown>;
   switch (geometry.kind) {
@@ -46,10 +45,6 @@ export function geometrySvg(geometry: FloorplanGeometry): string {
   }
 }
 
-/**
- * How a plan is drawn: `presentation` as the editor draws it, in colour, for showing a client; `drafting` as black line
- * work on white, for the crew setting the room up and for photocopying.
- */
 export type PlanStyle = "presentation" | "drafting";
 
 export const INK = "#1f2937";
@@ -58,17 +53,14 @@ const HAIRLINE_M = 0.015;
 
 type Shape = FloorplanGeometry & Record<string, unknown>;
 
-/** A see-through fill with no edge: a shadow or a wash, which line work leaves out. */
 const isWash = (shape: Shape) => typeof shape.fillOpacity === "number" && shape.fillOpacity < 0.5 && (shape.stroke === undefined || shape.stroke === "none");
 
-/** A filled or outlined shape as line work: white inside an inked edge, or just the edge where it was see-through. */
 function inked(shape: Shape): FloorplanGeometry {
   const { fillOpacity, ...rest } = shape;
   const hollow = shape.fill === "none" || (typeof fillOpacity === "number" && fillOpacity < 0.5);
   return { ...rest, fill: hollow ? "none" : PAPER, stroke: INK, strokeWidth: shape.strokeWidth ?? HAIRLINE_M } as FloorplanGeometry;
 }
 
-/** A presentation symbol as line work: shadows and washes go, shapes are white with inked edges, lines and text are inked. */
 export function drafted(geometry: FloorplanGeometry): FloorplanGeometry | null {
   const shape = geometry as Shape;
   if (geometry.kind === "group") {
@@ -80,7 +72,6 @@ export function drafted(geometry: FloorplanGeometry): FloorplanGeometry | null {
   return isWash(shape) ? null : inked(shape);
 }
 
-/** A symbol without its words: the sheet sets every label itself, upright and at a size that reads on paper. */
 export function withoutText(geometry: FloorplanGeometry): FloorplanGeometry | null {
   if (geometry.kind === "text") return null;
   if (geometry.kind !== "group") return geometry;

@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConformeBillingService } from './conforme-billing.service';
 
-/** UAT 5.3 and CON-4: issues the billing statement within a minute of a signed conforme or post-event addendum. */
 @Injectable()
 export class ConformeBillingScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ConformeBillingScheduler.name);

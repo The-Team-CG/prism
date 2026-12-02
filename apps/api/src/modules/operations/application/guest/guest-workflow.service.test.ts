@@ -81,8 +81,6 @@ function createGuestWorkflowFixture() {
         eventName: 'Ayala Tech Summit',
         clientName: 'Ana Reyes',
         eventDate: new Date('2026-06-18T00:00:00.000Z'),
-        // Load-bearing: the seven-day window boundary test asserts against this
-        // exact instant. Tests that write feedback must pin the clock.
         actualEndedAt: new Date('2026-09-07T12:00:00.000Z'),
         actualEndedBy: 'user_pmcm',
         status: 'event_day',
@@ -295,8 +293,6 @@ afterEach(() => {
 });
 
 describe('GuestWorkflowService', () => {
-  // By default the clock sits during the fixture event, before its recorded end (2026-09-07T12:00Z), so guests can
-  // check in. Feedback tests pin their own later instant.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-09-07T10:00:00.000Z'));
@@ -318,7 +314,6 @@ describe('GuestWorkflowService', () => {
     const { service, state } = createGuestWorkflowFixture();
     (state.events[0] as any).archived = true;
 
-    // Archived the day after it ended (2026-09-07T12:00Z): guests can still open it to leave feedback.
     vi.setSystemTime(new Date('2026-09-08T12:00:00.000Z'));
     await expect(service.getEventByAccessCode('AYALA-TECH-MPLE')).resolves.toMatchObject({ id: 'evt_sample' });
     await expect(service.getEventWatermarkByAccessCode('AYALA-TECH-MPLE')).resolves.toMatchObject({ feedbackAvailability: 'open' });
@@ -705,7 +700,6 @@ describe('GuestWorkflowService', () => {
 
   it('records guest check-ins and moderated feedback through command methods', async () => {
     vi.useFakeTimers();
-    // The guest checks in during the event, and leaves feedback the day after it ended.
     vi.setSystemTime(new Date('2026-09-07T10:00:00.000Z'));
     const { service, auditWriter } = createGuestWorkflowFixture();
 
@@ -764,7 +758,6 @@ describe('GuestWorkflowService', () => {
     }))).resolves.toEqual({ accepted: true });
     expect(state.guestCheckIns.slice(-2).map((checkIn) => checkIn.guestName)).toEqual(['Open Walk In', 'Threshold Walk In']);
 
-    // The same walk-in checking in again (a reload, another key) is one arrival, not two.
     const before = state.guestCheckIns.length;
     await expect(service.checkInByAccessCode('AYALA-TECH-MPLE', withGuestCheckInKey({
       privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION,
@@ -949,7 +942,6 @@ describe('GuestWorkflowService', () => {
     const actor = { id: 'usr_registration', name: 'Registration Staff', role: 'coordinator' };
     const roster = await service.registerWalkIn('evt_sample', { guestName: 'Historical Guest', privacyConsentAccepted: true }, actor);
     vi.clearAllMocks();
-    // Archive wins when Lifecycle rechecks the event inside the command transaction.
     eventReferences.findOperationsEvent.mockImplementation(async (eventId: string, context?: { prisma: any }) => {
       if (context) state.events[0].archived = true;
       const current = state.events.find((candidate) => candidate.id === eventId);
@@ -985,9 +977,7 @@ describe('GuestWorkflowService', () => {
     expect(flagged).toMatchObject({ verificationStatus: 'pending', verificationFlaggedBy: 'Registration Staff', walkIn: true });
     expect(flagged.verificationFlaggedAt).toEqual(expect.any(String));
     await expect(service.flagWalkInForVerification('evt_sample', walkIn.id, coordinator)).resolves.toMatchObject({ verificationFlaggedAt: flagged.verificationFlaggedAt });
-    // registration, PMCM verification and the first flag write audit entries; the repeat flag is a no-op.
     expect(auditWriter.write).toHaveBeenCalledTimes(3);
-    // PMCM is alerted once, when the walk-in is first flagged.
     expect(notificationOutboxWriter.write).toHaveBeenCalledTimes(1);
     expect(notificationOutboxWriter.write).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: 'evt_sample', recipient: 'PMCM Admin', message: expect.stringContaining('Unlisted Guest') }),
@@ -998,7 +988,6 @@ describe('GuestWorkflowService', () => {
       expect.objectContaining({ id: walkIn.id, verificationFlaggedBy: 'Registration Staff' }),
     ]);
     await expect(service.countRosterVerificationForEvent('evt_sample')).resolves.toEqual({ verified: 0, pending: 1, flagged: 1 });
-    // The desk that flagged the walk-in cannot clear the flag itself.
     await expect(service.updateVerification('evt_sample', walkIn.id, { status: 'verified' }, coordinator)).rejects.toThrow('PMCM verifies a flagged walk-in');
 
     await service.updateVerification('evt_sample', walkIn.id, { status: 'verified' }, pmcm);
@@ -1122,7 +1111,6 @@ describe('GuestWorkflowService', () => {
       }),
     );
     expect(service.mapGuestEvent(state.events[0] as any)).not.toHaveProperty('attendanceCount');
-    // Confirmed arrival facts are trimmed onto the pass; blank values are omitted rather than sent empty.
     const guestEvent = state.events[0] as GuestEventProjection;
     expect(service.mapGuestEvent({ ...guestEvent, confirmedArrival: { venue: ' Grand Ballroom, Makati ', confirmedStartTime: '18:30' } }))
       .toMatchObject({ venue: 'Grand Ballroom, Makati', startTime: '18:30' });

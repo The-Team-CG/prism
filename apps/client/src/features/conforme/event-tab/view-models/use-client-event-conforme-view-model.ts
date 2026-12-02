@@ -7,11 +7,6 @@ import { useClientAddendaViewModel } from "../../../client-dashboard/addenda/vie
 import { clientEventConformeRepository, clientEventConformeResource } from "../data/client-event-conforme-repository";
 import { agreementHistory } from "../model/client-agreement-history";
 
-/**
- * One event's conforme in its own tab (UAT 5.2): the client reads the version PMCM signed and signs it there, which
- * opens the full workspace. Once signed, the tab keeps the conforme and every addendum after it. `onSigned` reloads
- * the workspace so the portal opens around the client.
- */
 export function useClientEventConformeViewModel(eventId: string, onSigned: () => Promise<void>) {
   const conforme = useResource(clientEventConformeResource, eventId);
   const addenda = useClientAddendaViewModel(eventId);

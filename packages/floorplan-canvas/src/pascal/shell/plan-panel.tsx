@@ -31,7 +31,6 @@ const Row = ({ label, value }: { label: string; value: string }) => (
   </p>
 );
 
-/** Every layout check, each one selecting the pieces it is about. */
 function Checks({ issues }: { issues: PrismLayoutIssue[] }) {
   if (issues.length === 0) {
     return (
@@ -55,10 +54,6 @@ function Checks({ issues }: { issues: PrismLayoutIssue[] }) {
   );
 }
 
-/**
- * What the inspector shows with nothing selected, as Figma shows the file's own properties: the room, how many it
- * holds, the seats against the guests, and every layout check.
- */
 export function PlanPanel() {
   const selected = useViewer((state) => state.selection.selectedIds.length);
   const { guests, guestCount, seating, presentation } = usePrismFloorplan();

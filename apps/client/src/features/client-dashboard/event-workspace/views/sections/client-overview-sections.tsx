@@ -5,7 +5,6 @@ import { formatPortalTime } from "@prism/ui/format-date";
 import { AgendaList } from "@prism/ui/event-cards";
 import { PrismPanel } from "@prism/ui/page-blocks";
 
-/** Said once, on the first visit after the event moves to a new stage. */
 export function OverviewStageBanner({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
   if (!message) return null;
   return (
@@ -19,10 +18,8 @@ export function OverviewStageBanner({ message, onDismiss }: { message: string | 
   );
 }
 
-/** `allDay` lines (the event day, a cutoff) are dates without a time. */
 export type ComingUpLine = { id: string; label: string; at: string | null; href?: string; allDay?: boolean; note?: string };
 
-/** The event's next dated steps on calendar leaves, soonest first: payments due, reviews, the venue visit. */
 export function OverviewComingUp({ lines }: { lines: ComingUpLine[] }) {
   const items = lines.map((line) => ({ id: line.id, title: line.label, date: line.at, detail: [line.at && !line.allDay && line.at.includes("T") ? formatPortalTime(line.at) : null, line.note].filter(Boolean).join(" · ") || undefined, href: line.href }));
   return (

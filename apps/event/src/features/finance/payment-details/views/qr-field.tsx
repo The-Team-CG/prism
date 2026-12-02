@@ -6,7 +6,6 @@ import { PAYMENT_QR_CONTENT_TYPES } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { useQrImage } from "../view-models/use-qr-image";
 
-/** A stored QR as an image, or a quiet placeholder while it loads or when it cannot be shown. */
 export function QrPicture({ imageId, size }: { imageId: string | null; size: number }) {
   const image = useQrImage(imageId);
   const [undrawable, setUndrawable] = useState<string | null>(null);
@@ -22,7 +21,6 @@ export function QrPicture({ imageId, size }: { imageId: string | null; size: num
   );
 }
 
-/** Upload, preview and remove the QR clients scan from their own banking app. */
 export function QrField({ imageId, uploading, onUpload, onRemove }: { imageId: string | null; uploading: boolean; onUpload: (file: File) => void; onRemove: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   return (

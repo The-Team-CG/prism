@@ -9,7 +9,6 @@ export function wrapUpProgress(record: PrismEventWrapUp | null) {
   return { completed: completed + (record.clientAcknowledgedAt ? 1 : 0), total, status: record.status };
 }
 
-/** Logistics is owned by the PMCM logistics completion record; the checklist only mirrors it. */
 export const WRAP_UP_LOGISTICS_KEY = "logistics";
 
 export function wrapUpLogisticsMirror(record: PrismEventWrapUp) {
@@ -22,7 +21,6 @@ export function wrapUpLogisticsMirror(record: PrismEventWrapUp) {
   };
 }
 
-/** Required items the PMCM checklist may write; logistics is excluded because it is derived. */
 export function wrapUpWritableRequiredItems(items: Record<string, boolean>) {
   return Object.fromEntries(Object.entries(items).filter(([key]) => key !== WRAP_UP_LOGISTICS_KEY));
 }

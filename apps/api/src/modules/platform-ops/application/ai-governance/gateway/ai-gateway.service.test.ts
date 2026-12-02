@@ -56,7 +56,6 @@ function fakePrisma(options: { allowBudget?: boolean } = {}) {
   return { prisma: prisma as unknown as PrismaService, tx, audits: auditRows };
 }
 
-/** Defaults to the real-data Anthropic route (ZDR confirmed), the one the fake provider stands in for. */
 function runtime(values: Record<string, string | undefined> = { ...FAKE_ZDR_ENV }): AiGatewayRuntimeConfig {
   return resolveAiGatewayRuntimeConfig(config(values));
 }
@@ -214,7 +213,6 @@ describe('AI gateway core', () => {
         endpointPolicyId: 'anthropic-direct',
       },
     });
-    // The audit row links to the exact validated output the caller received.
     expect(result.outcome === 'completed' && audit.sanitizedPayload)
       .toMatchObject({ _aiOutputDigest: digestJson(result.outcome === 'completed' ? result.output : null) });
   });
@@ -370,7 +368,6 @@ describe('AI gateway core', () => {
     const riskPayload = (adapter.requests[1].messages[0] as { content: string }).content;
     expect(riskPayload).not.toMatch(/Real Person|Jane Smith|jane@example\.org/);
     expect(riskPayload).toContain('[free text redacted]');
-    // clientPreferences is declared free text for PARE: its wording stays, its contact details do not.
     expect(riskPayload).toContain('Quiet venue, reach me at [email redacted]');
   });
 

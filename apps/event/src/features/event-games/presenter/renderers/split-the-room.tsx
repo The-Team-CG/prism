@@ -2,10 +2,6 @@ import type { PresenterRenderer } from "../presenter-types";
 import { PresenterNumberedResponses, PresenterVoteBars } from "../presenter-blocks";
 import { AudienceSlide } from "./audience-slide";
 
-/**
- * Split the Room slides. Live: the question and the two sides. Paused: how the room split, and the host-approved
- * answers. Pending text is never read.
- */
 const SplitTheRoomRenderer: PresenterRenderer = ({ state }) => {
   const results = state.aggregateResults ?? [];
   const approved = state.currentRound?.approvedResponses ?? [];

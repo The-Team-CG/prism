@@ -8,10 +8,6 @@ import {
   type AiGatewayRuntimeConfig,
 } from './application/ai-governance/gateway/ai-gateway.config';
 
-/**
- * Composition-root bridge for kernel consumers that need to record an audit
- * event without depending on the platform-ops implementation.
- */
 @Global()
 @Module({
   imports: [PlatformOpsModule],

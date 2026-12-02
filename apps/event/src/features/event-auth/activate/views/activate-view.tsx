@@ -21,7 +21,6 @@ const TITLES: Record<ActivateView, string> = {
 
 type ActivateVm = ReturnType<typeof useEventActivateViewModel>;
 
-/** A missing or expired link: say so, who to ask, and back to sign in. */
 function InvalidLink({ linkMissing }: { linkMissing: boolean }) {
   return (
     <div className="flex flex-col gap-5">

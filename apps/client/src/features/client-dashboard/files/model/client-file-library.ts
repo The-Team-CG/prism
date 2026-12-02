@@ -7,7 +7,6 @@ import type { ClientRowTone } from "../../shared/client-list-ui";
 export type ClientFileCategory = Exclude<Extract<ClientPortalView, `files-${string}`>, "files-all"> | "other";
 export type ClientFileFilter = ClientFileCategory | "all";
 
-/** The fixed shelves of an event's library. Document types are free text from the API, so each shelf matches the words its records use. */
 export const CLIENT_FILE_CATEGORIES: ReadonlyArray<{ id: Exclude<ClientFileCategory, "other">; label: string; pattern: RegExp }> = [
   { id: "files-contracts", label: "Contracts", pattern: /contract|conforme|moa|nda|agreement/i },
   { id: "files-quotations", label: "Proposals & quotes", pattern: /quot|proposal|estimate/i },
@@ -19,7 +18,6 @@ export function clientFileCategory(text: string): ClientFileCategory {
   return CLIENT_FILE_CATEGORIES.find((category) => category.pattern.test(text))?.id ?? "other";
 }
 
-/** A named file route (Contracts, Quotations, …) opens the library on that shelf. */
 export function clientFileFilterForView(view: ClientPortalView | undefined): ClientFileFilter {
   return CLIENT_FILE_CATEGORIES.some((category) => category.id === view) ? (view as ClientFileFilter) : "all";
 }
@@ -35,23 +33,15 @@ export type ClientLibraryFile = {
   addedAt: string | null;
   status: string;
   tone: ClientRowTone;
-  /** The stored file to download; a PMCM-issued record without one is only previewed. */
   objectId?: string;
-  /** The requirement this file was sent for, when it fulfils one. */
   requirementLabel?: string;
   requirementKey?: string;
-  /** The client can send a replacement for this file's requirement. */
   replaceable?: boolean;
-  /** PMCM's reason when it did not accept this file. */
   reviewReason?: string;
-  /** Every upload for the same requirement, newest first. */
   versions?: PrismSupplierRequirementVersion[];
-  /** Set on results that span events (account-wide search). */
   eventId?: string;
   eventName?: string;
-  /** Added by someone else since the client last opened this event's files. */
   isNew?: boolean;
-  /** The last day the document is valid, when it has one. */
   expiresAt?: string | null;
 };
 
@@ -76,10 +66,6 @@ function documentTone(status: string): ClientRowTone {
   return "neutral";
 }
 
-/**
- * Every file the client can see for one event, as one list: stored uploads (theirs and PMCM's) and PMCM-issued
- * records. A record that names the same file as an upload is shown once, as the downloadable upload.
- */
 function requirementFields(requirement: PrismFileRequirementItem | undefined): Partial<ClientLibraryFile> {
   if (!requirement) return {};
   return {
@@ -91,7 +77,6 @@ function requirementFields(requirement: PrismFileRequirementItem | undefined): P
   };
 }
 
-/** An earlier upload for a requirement that a newer file replaced: kept for reference, with PMCM's reason if it was rejected. */
 function replacedFields(replaced: { requirement: PrismFileRequirementItem; version: PrismSupplierRequirementVersion }): Partial<ClientLibraryFile> {
   return {
     status: "Replaced",
@@ -102,16 +87,11 @@ function replacedFields(replaced: { requirement: PrismFileRequirementItem; versi
   };
 }
 
-/**
- * Every file the client can see for one event, as one list: stored uploads (theirs and PMCM's) and PMCM-issued
- * records. A record that names the same file as an upload is shown once, as the downloadable upload.
- */
 export function buildClientFileLibrary(objects: PrismStoredObject[], documents: PrismDocument[], requirements: PrismFileRequirementItem[]): ClientLibraryFile[] {
   const requirementByObject = new Map(requirements.filter((item) => item.uploadedObjectId).map((item) => [item.uploadedObjectId!, item]));
   const replacedByObject = new Map(requirements.flatMap((requirement) => (requirement.versions ?? [])
     .filter((version) => version.objectId !== requirement.uploadedObjectId)
     .map((version) => [version.objectId, { requirement, version }] as const)));
-  // An issued record (a proposal, a statement) and its stored PDF are one file: the record's name, the PDF's download.
   const recordByStoredName = new Map(documents.filter((document) => document.generatedFileName).map((document) => [document.generatedFileName!.toLowerCase(), document]));
   const stored = objects
     .filter((object) => object.lifecycleState !== "deleted")
@@ -127,7 +107,6 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
         kind: fileKind(object.originalFileName, object.contentType),
         contentType: object.contentType,
         size: object.declaredByteSize || null,
-        // What the file belongs to (a billing statement, a proposal) decides its shelf as well as its name: "SHW-019.pdf" is a statement.
         category: clientFileCategory(`${object.originalFileName} ${label} ${kind} ${object.ownerRecordType.replaceAll("_", " ")}`),
         addedBy: uploaderLabel(object.uploaderActorRole),
         addedAt: object.storedAt ?? object.createdAt,
@@ -140,7 +119,6 @@ export function buildClientFileLibrary(objects: PrismStoredObject[], documents: 
     });
   const storedNames = new Set([...stored.map((file) => file.name), ...objects.map((object) => object.originalFileName)].map((name) => name.toLowerCase()));
   const records = documents
-    // An issued record whose PDF is already listed (by its own name or its stored file's) is that file, not a second one.
     .filter((document) => !storedNames.has(document.fileName.toLowerCase()) && !storedNames.has((document.generatedFileName ?? "").toLowerCase()))
     .map((document): ClientLibraryFile => ({
       id: document.id,
@@ -178,13 +156,11 @@ export function sortClientLibrary(files: ClientLibraryFile[], sort: ClientFileSo
       : sign * String(left.addedAt ?? "").localeCompare(String(right.addedAt ?? "")));
 }
 
-/** Someone else added this file after the client's previous visit; nothing is new on a first visit. */
 export function isNewClientFile(file: Pick<ClientLibraryFile, "addedBy" | "addedAt">, lastSeen: string | null) {
   if (!lastSeen || !file.addedAt || file.addedBy === "You") return false;
   return new Date(file.addedAt).getTime() > new Date(lastSeen).getTime();
 }
 
-/** Files from several of the client's events (an account-wide search), newest first, each naming its event. */
 export function clientAccountFiles(objects: PrismStoredObject[], eventNames: ReadonlyMap<string, string>): ClientLibraryFile[] {
   const eventOf = new Map(objects.map((object) => [object.id, object.eventId]));
   const files = buildClientFileLibrary(objects, [], []).map((file) => {
@@ -194,26 +170,17 @@ export function clientAccountFiles(objects: PrismStoredObject[], eventNames: Rea
   return sortClientLibrary(files, { key: "date", direction: "desc" });
 }
 
-/** The downloadable files of a list, filed in the archive under their shelf's name. */
 export function clientArchiveEntries(files: ClientLibraryFile[]) {
   const label = (category: ClientFileCategory) => CLIENT_FILE_CATEGORIES.find((entry) => entry.id === category)?.label ?? "Other";
   return files.flatMap((file) => (file.objectId ? [{ objectId: file.objectId, name: file.name, folder: label(file.category), size: file.size ?? 0 }] : []));
 }
 
-/**
- * The browser holds every file in memory while it builds a ZIP. Above this total (several of PMCM's videos, which
- * may be up to 250 MB each) the client is warned first and can download large files one at a time instead.
- */
 export const CLIENT_ARCHIVE_WARNING_BYTES = 300 * 1024 * 1024;
 
 export function clientArchiveTotalBytes(entries: ReadonlyArray<{ size: number }>) {
   return entries.reduce((total, entry) => total + entry.size, 0);
 }
 
-/**
- * What PMCM sent the client across their events (statements, conformes, photos), newest first, each with its event.
- * Built per event so a stored PDF and the record it was issued as count once.
- */
 export function clientFilesFromPmcm(objects: PrismStoredObject[], documents: PrismDocument[], eventNames: ReadonlyMap<string, string>): ClientLibraryFile[] {
   const files = [...eventNames.keys()].flatMap((eventId) =>
     buildClientFileLibrary(objects.filter((object) => object.eventId === eventId), documents.filter((document) => document.eventId === eventId), [])

@@ -1,7 +1,5 @@
 'use strict';
 
-// Content hash used to pin a client's review (decision, note, payload) to the exact snapshot they saw.
-// Shared by the review service and the floorplan conversion script: both must produce the same value.
 
 const { createHash } = require('node:crypto');
 

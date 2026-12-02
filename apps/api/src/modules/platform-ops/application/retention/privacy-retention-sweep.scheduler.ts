@@ -4,10 +4,6 @@ import { PrivacyRetentionSweepService } from './privacy-retention-sweep.service'
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 60 * 1000;
 
-/**
- * Hourly retention sweep. Set PRISM_DISABLE_PRIVACY_RETENTION_SWEEP=1 to stop scheduling. The sweep only queues
- * review items, so an enabled policy never changes records without an operator decision.
- */
 @Injectable()
 export class PrivacyRetentionSweepScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrivacyRetentionSweepScheduler.name);

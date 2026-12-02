@@ -14,21 +14,14 @@ import { useEventCoverUrl } from "../../../events/view-models/use-event-cover-ur
 import type { ClientDashboardAction } from "../../../workspace/shared";
 import { clientActionRowTone, dueState, eventCountdown, isPastClientEvent, orderClientActionsByUrgency, orderClientEvents } from "../../model/client-home-summary";
 
-/** To-dos shown before "N more". */
 const TODO_SHOWN = 5;
-/** Event cards on Home; the Events page has the rest. */
 const EVENTS_SHOWN = 4;
 
 const ROW_TONE: Record<ReturnType<typeof clientActionRowTone>, OverlayTone> = { urgent: "danger", attention: "warning", neutral: "info", done: "success" };
 const DUE_TEXT: Record<ReturnType<typeof clientActionRowTone>, string> = { urgent: "font-semibold text-danger", attention: "font-semibold text-attention", neutral: "text-muted-foreground", done: "text-success" };
 
-/**
- * Everything the client owes across their events, most urgent first, one line each with its event and the one
- * action that does it. News (a billing statement issued, a notice) belongs in Notifications, not here.
- */
 export function ClientHomeTodo({ actionCenter, actions, runClientAction, loadFailed = false, todayKey }: {
   actionCenter: PrismClientActionCenter | null;
-  /** The client's own actions across events. */
   actions: ClientDashboardAction[];
   runClientAction: (action: ClientDashboardAction) => void;
   loadFailed?: boolean;
@@ -81,7 +74,6 @@ export function ClientHomeTodo({ actionCenter, actions, runClientAction, loadFai
   );
 }
 
-/** One event as a card: its cover, date, name, when and stage, and its next step (or that it is on, or waiting on PMCM). */
 function HomeEventCard({ event, next, todayKey, href, onOpen }: { event: PrismEvent; next?: ClientDashboardAction; todayKey: string; href: string; onOpen: () => void }) {
   const coverUrl = useEventCoverUrl(event.id, event.coverObjectId);
   const tile = dateTileParts(event.eventDate);
@@ -106,14 +98,12 @@ function HomeEventCard({ event, next, todayKey, href, onOpen }: { event: PrismEv
   );
 }
 
-/** The client's upcoming events as cards, each with its own next step; past events are one link away. */
 export function ClientHomeEvents({ events, actions, viewAllHref, requestHref, eventHref, onOpen, todayKey }: {
   events: PrismEvent[];
   actions: ClientDashboardAction[];
   viewAllHref: string;
   requestHref: string;
   eventHref: (eventId: string) => string;
-  /** Records the chosen event before its link navigates. */
   onOpen: (eventId: string) => void;
   todayKey: string;
 }) {
@@ -131,7 +121,6 @@ export function ClientHomeEvents({ events, actions, viewAllHref, requestHref, ev
   const pastCount = ordered.length - upcoming.length;
   const owed = orderClientActionsByUrgency(actions.filter((action) => action.stage === "needs_client"));
   return (
-    // Pinned columns: a long event name truncates in its card instead of widening the page past a phone.
     <section aria-labelledby="client-home-events" className="grid min-w-0 grid-cols-1 gap-3">
       <div className="flex items-baseline gap-3">
         <h2 id="client-home-events" className="text-base font-semibold text-foreground">Your events</h2>
@@ -154,10 +143,6 @@ export function ClientHomeEvents({ events, actions, viewAllHref, requestHref, ev
   );
 }
 
-/**
- * Who the client is working with and how to reach them, as one line. The portal does not name individual staff to
- * clients, so this is the PMCM team: a message link always, email and phone when the deployment sets them.
- */
 export function ClientHomeEventTeam({ messagesHref, email, phone }: { messagesHref: string; email?: string; phone?: string }) {
   return (
     <section aria-label="Your event team" className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-5 py-3 max-sm:px-4">

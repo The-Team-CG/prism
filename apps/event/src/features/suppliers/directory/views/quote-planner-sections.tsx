@@ -81,7 +81,6 @@ export function QuoteComparisonSection({
   categoryName: string;
   rangeCopy: { summary: string; badge: string };
   quotes: SupplierQuoteRow[];
-  /** The requests the bids answer, for PMCM's open ask on each. */
   requests: SupplierQuoteRequestRow[];
   expandedQuoteId: string | null;
   busy: boolean;
@@ -107,7 +106,6 @@ export function QuoteComparisonSection({
           </p>
         </div>
       ) : (
-        // The bids side by side, so price, inclusions and terms compare across at a glance.
         <div className="mt-4 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {quotes.map((quote) => (
             <QuoteComparisonRow
@@ -211,7 +209,6 @@ export function SupplierTierColumns({
   tierTwo: PrismSupplier[];
   pending: PrismSupplier[];
 }) {
-  // Only the tiers that hold someone are shown; with nobody in the category, one line says so.
   if (tierOne.length + tierTwo.length + pending.length === 0) {
     return <p className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">No suppliers in this category yet. Add one from the Suppliers directory.</p>;
   }
@@ -254,10 +251,6 @@ export function SupplierTierColumns({
   );
 }
 
-/**
- * UAT PRO-4: files every supplier in the round downloads from their quote link: the event's own files, or one uploaded
- * here for suppliers only. A plain section of the dialog, not a box.
- */
 function QuoteRequestFiles({ eventId, fileIds, onFileIds, confidentialBid }: {
   eventId: string;
   fileIds: string[];

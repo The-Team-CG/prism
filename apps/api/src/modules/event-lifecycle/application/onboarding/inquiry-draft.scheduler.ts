@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InquiryDraftService } from './inquiry-draft.service';
 
-/** FR-50: sends draft reminders and purges old drafts every fifteen minutes. */
 @Injectable()
 export class InquiryDraftScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(InquiryDraftScheduler.name);

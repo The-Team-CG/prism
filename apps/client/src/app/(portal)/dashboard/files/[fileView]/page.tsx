@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { ClientDashboardWorkspaceView, type ClientPortalView } from "@/features/client-dashboard/workspace";
 
-/** Each file route names the records it shows; All is the files page itself. */
 const fileViews: Record<string, ClientPortalView> = {
   contracts: "files-contracts",
   quotations: "files-quotations",

@@ -14,7 +14,6 @@ export class ProposalLifecycleController {
     private readonly canva: ProposalCanvaExportService,
   ) {}
 
-  /** FR-59: the latest issued proposal, filled into PMCM's Canva proposal template. */
   @Post(':eventId/proposal/canva')
   @UseGuards(EventSessionGuard)
   sendToCanva(@Param('eventId') eventId: string, @VerifiedEventActor() verified: PrismVerifiedEventActor) {

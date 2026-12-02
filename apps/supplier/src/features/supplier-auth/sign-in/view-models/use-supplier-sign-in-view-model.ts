@@ -21,10 +21,8 @@ import {
   verifySupplierSignInCode,
 } from "../use-cases/supplier-sign-in";
 
-/** Seconds before another emailed code can be asked for, so a double tap does not burn the rate limit. */
 export const EMAIL_CODE_RESEND_SECONDS = 45;
 
-/** How the supplier proves it is them: an emailed code (the default) or their password. */
 export type SupplierSignInMethod = "code" | "password";
 import { signInCodeProblem } from "@prism/ui/sign-in-code-step";
 
@@ -39,11 +37,9 @@ export function useSupplierSignInViewModel() {
   const [approvalConsentAccepted, setApprovalConsentAccepted] = useState(false);
   const [status, setStatus] = useState<SupplierSignInStatus>("idle");
   const [existing, setExisting] = useState<PrismAuthenticatedSession | null>(null);
-  /** Set once the password was right and the account wants a code from its authenticator app. */
   const [twoStepToken, setTwoStepToken] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [method, setMethod] = useState<SupplierSignInMethod>("code");
-  /** The address an emailed code went to; set, the form shows the code boxes. */
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
   const [emailCode, setEmailCode] = useState("");
   const [resendIn, setResendIn] = useState(0);
@@ -54,7 +50,6 @@ export function useSupplierSignInViewModel() {
       setExisting(current);
       return;
     }
-    // Signed in on the shared sign-in page: the API's cookie already holds this portal's session, so continue with it.
     let active = true;
     void resumeSupplierCookieSession(nextFromLocation()).then((result) => {
       if (!active || !result) return;

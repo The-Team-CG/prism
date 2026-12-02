@@ -11,10 +11,6 @@ import { dashboardHref, useClientWorkspace } from "../../workspace/shared";
 import { clientHomeSummaryLine, timeOfDayGreeting } from "../model/client-home-summary";
 import { ClientHomeEvents, ClientHomeEventTeam, ClientHomeTodo } from "./sections/client-home-sections";
 
-/**
- * The client's Home: a greeting with how much needs them, one to-do list across their events, their events as cards
- * each with its next step, and how to reach PMCM. Notices and new statements are in Notifications.
- */
 export function ClientHomeView() {
   const { state, session, actionCenter, actionCenterLoadFailed, events, setSelectedEventId, runClientAction } = useClientWorkspace();
   if (!state) return null;

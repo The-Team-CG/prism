@@ -3,7 +3,6 @@ import { PRISM_SESSION_STORAGE_KEYS } from "@prism/types";
 type Seen = { stage: string; seenAt: string };
 
 const KEY = PRISM_SESSION_STORAGE_KEYS.clientEventStageSeen;
-/** Old visits stop mattering; keep the stored map small. */
 const MAX_ENTRIES = 200;
 
 function read(): Record<string, Seen> {
@@ -15,10 +14,6 @@ function read(): Record<string, Seen> {
   }
 }
 
-/**
- * The stage each event was at when this browser's signed-in client last opened it. A convenience only: when storage
- * is blocked or cleared, no stage change is announced.
- */
 export const clientEventStageSeenStore = {
   get(actorId: string, eventId: string): string | null {
     const value = read()[`${actorId}:${eventId}`];
@@ -32,7 +27,6 @@ export const clientEventStageSeenStore = {
         .slice(0, MAX_ENTRIES);
       globalThis.localStorage?.setItem(KEY, JSON.stringify(Object.fromEntries(entries)));
     } catch {
-      // Storage unavailable (private window, blocked site data): the announcement is optional.
     }
   },
 };

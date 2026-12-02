@@ -9,13 +9,8 @@ const PLEAT_PITCH_M = 0.15;
 const TRUSS_M = 0.3;
 const TRUSS_HEIGHT_M = 4;
 
-/** −1 for the first of a pair of repeats, +1 for the second. */
 const pairSide = sub(mul(2, "index"), 1);
 
-/**
- * A platform at its height over a pleated skirt; front steps with a handrail each side when asked for, and a truss
- * backdrop along its back edge: two towers, a header beam and a fabric drop between them.
- */
 function stageRecipe(rise: number) {
   const [width, depth, height] = ["width", "depth", "height"];
   const stepHeight = mul(height, div(sub(STEP_COUNT, INDEX), STEP_COUNT));

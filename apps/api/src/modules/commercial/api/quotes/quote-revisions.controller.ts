@@ -5,7 +5,6 @@ import { Endpoint, RouteBody, RouteParam } from '@prism/kernel/shared';
 import { quoteRevisionRoutes as routes, type AskQuoteRevisionInput, type PrismVerifiedEventActor } from '@prism/types';
 import { CommercialWorkflowService } from '../../application/quotes/commercial-workflow.service';
 
-/** PMCM asking a supplier for a revised quote, and a quote's versions. Routes come from `quoteRevisionRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class QuoteRevisionsController {

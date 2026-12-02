@@ -29,7 +29,6 @@ export class OpsSupplierWorkspaceCommandsController {
     return this.supplierNetworkWorkflowService.confirmSupplierAssignment(requestId, actor);
   }
 
-  /** UAT 8.9: the supplier withdraws from their own booking with a required reason, and may refer a replacement. */
   @Patch('quote-requests/:requestId/withdraw')
   @UseGuards(EventSessionGuard)
   async withdraw(

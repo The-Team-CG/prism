@@ -4,12 +4,10 @@ import { useSyncExternalStore } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
 import { floorplanZoom, useEditor, visibleScene } from "@pascal-app/editor";
 
-/** One click's zoom step: the plan grows or shrinks by a quarter. */
 const STEP = 1.25;
 
 const button = "inline-grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground";
 
-/** Zoom out, the zoom against the whole plan, zoom in and fit, floating bottom-right of the plan as in Figma. */
 export function ZoomControl() {
   const percent = useSyncExternalStore(floorplanZoom.subscribe, floorplanZoom.percent, floorplanZoom.percent);
   const attached = useSyncExternalStore(floorplanZoom.subscribe, floorplanZoom.attached, () => false);

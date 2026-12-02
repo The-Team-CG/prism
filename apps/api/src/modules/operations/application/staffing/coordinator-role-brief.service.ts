@@ -25,7 +25,6 @@ function mapBrief(row: OpsCoordinatorRoleBrief): PrismCoordinatorRoleBrief {
   };
 }
 
-/** New-CO2: PMCM writes one brief per event role; an assigned coordinator reads only the brief for their own role. */
 @Injectable()
 export class CoordinatorRoleBriefService {
   constructor(

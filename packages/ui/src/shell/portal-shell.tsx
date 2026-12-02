@@ -76,14 +76,11 @@ function SidebarBrand({ href, title, detail }: { href: string; title: string; de
 const NAV_ROW_ACTIVE_CLASS =
   "relative data-[active=true]:font-semibold data-[active=true]:before:absolute data-[active=true]:before:inset-y-2 data-[active=true]:before:left-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-full data-[active=true]:before:bg-[var(--prism-portal-current)]";
 
-/** A later stage's destination: still a link, drawn quietly until its stage starts. */
 const NAV_ROW_QUIET_CLASS = "text-muted-foreground/80 data-[active=true]:text-sidebar-accent-foreground";
-/** Room for the hint at the row's end, so a long name is cut short instead of running under it. */
 const NAV_ROW_HINT_CLASS = "pr-16 [&>span:last-child]:truncate";
 
 type NavRowProps = { item: PrismNavItem; activeId: string; onSelect: (id: string) => void };
 
-/** A plain destination: a real link so it opens in a new tab, with client-side navigation on a plain click. */
 function NavLinkRow({ item, activeId, onSelect }: NavRowProps) {
   const current = item.id === activeId;
   return (
@@ -96,28 +93,18 @@ function NavLinkRow({ item, activeId, onSelect }: NavRowProps) {
   );
 }
 
-/**
- * Class changes when a portal opts into the phone bar: the menu button gives way to the tabs and the phone top bar, search
- * becomes a top-bar icon, the page heading tightens, the content clears the tab bar, and desktop's top bar actions give
- * way to the phone's.
- */
 function phoneLayout(tabs: boolean, titledInTopBar: boolean) {
   return {
     trigger: tabs ? "hidden md:inline-flex" : undefined,
-    // When the top bar already says the page's name, a phone keeps the heading for screen readers only, so the name
-    // never shows twice. When the top bar names something else, such as the open event, the page keeps its name, a
-    // size smaller. The line under it is desktop's.
     title: titledInTopBar ? "max-md:sr-only md:mb-5" : tabs ? "mb-3 md:mb-5" : undefined,
     heading: tabs ? "text-xl md:text-2xl" : "text-2xl",
     description: tabs ? "hidden md:block" : undefined,
     content: tabs ? "pt-4 pb-28 md:pt-6 md:pb-6" : undefined,
-    // On a phone the search stays, as one more round icon before the top bar's own icons.
     searchButton: tabs ? "max-sm:size-11 max-sm:rounded-full max-sm:border-0 max-sm:bg-transparent max-sm:text-foreground max-sm:hover:bg-muted max-sm:[&>svg]:size-5" : undefined,
     headerActions: (alwaysShow: boolean) => (alwaysShow && !tabs ? "flex" : "hidden md:flex"),
   };
 }
 
-/** The phone top bar: the page (or the portal's own title control), then its icons and the account menu. */
 function PhoneTopBar({ bar, title, fallback, actions, activeId, onSelect, user, accountMenuItems, onSignOut }: {
   bar?: ResolvedMobileBar;
   title?: React.ReactNode;
@@ -139,7 +126,6 @@ function PhoneTopBar({ bar, title, fallback, actions, activeId, onSelect, user, 
   );
 }
 
-/** A group with sub-destinations, or a destination the portal resolves itself: a button. */
 function NavButtonRow({ item, activeId, onSelect, open, setOpen }: NavRowProps & { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
   const hasSub = Boolean(item.subItems?.length);
   return (
@@ -162,7 +148,6 @@ function NavButtonRow({ item, activeId, onSelect, open, setOpen }: NavRowProps &
   );
 }
 
-/** Beside an item without sub-items: its count, a check once it is done, or a short hint. */
 function NavItemBadge({ item }: { item: PrismNavItem }) {
   if (hasBadge(item.badge)) return <SidebarMenuBadge aria-label={item.badgeLabel}>{item.badge}</SidebarMenuBadge>;
   if (item.complete) return <SidebarMenuBadge aria-label="Done"><Check aria-hidden="true" className="size-3.5 text-success" /></SidebarMenuBadge>;
@@ -380,7 +365,6 @@ export interface PrismPortalShellProps extends PrismAppShellProps {
   portal: PrismPortal;
 }
 
-/** The signed-in frame for every portal: sidebar navigation, top bar, and the page header above the content. */
 export function PrismPortalShell({
   portal,
   productLabel = "P.R.I.S.M.",
@@ -461,7 +445,6 @@ export function PrismPortalShell({
             />
             <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:block">
               <BreadcrumbList className="flex-nowrap">
-                {/* On a tablet the sidebar already names the portal, so the page name gets the room. */}
                 <BreadcrumbItem className={cn("shrink-0 whitespace-nowrap text-muted-foreground", trail.length ? "hidden lg:inline-flex" : "inline-flex")}>{roleLabel}</BreadcrumbItem>
                 {trail.map((label, index) => (
                   <React.Fragment key={label}>
@@ -493,7 +476,6 @@ export function PrismPortalShell({
             </div>
           </header>
           <div className={cn("mx-auto min-w-0 w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8", phone.content, contentClassName)}>
-            {/* With phone tabs the top bar already names the page, so the heading shows from a tablet up. */}
             <div className={cn("mb-5 grid gap-1", phone.title, titleClassName)}>
               <h1 className={cn("min-w-0 font-heading font-semibold leading-tight text-foreground", phone.heading)}><TruncatedText>{title}</TruncatedText></h1>
               {description ? <p className={cn("max-w-3xl text-sm text-muted-foreground", phone.description)}>{description}</p> : null}

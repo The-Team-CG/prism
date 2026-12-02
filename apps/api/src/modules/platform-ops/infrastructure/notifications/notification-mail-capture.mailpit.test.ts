@@ -8,11 +8,6 @@ import { MailpitMailTransport } from '../../../../kernel/mail/mailpit-mail-trans
 import { BrandedMailTransport } from '../../../../kernel/mail/branded-mail-transport';
 import { MailNotificationDeliveryAdapter } from './mail-notification-delivery.adapter';
 
-/**
- * A local check, not a required CI suite: it needs the isolated PostgreSQL (127.0.0.1:55437/prism_p0) and a Mailpit
- * inbox (127.0.0.1:55439), neither of which the CI database runner provides, so it is named outside that runner's
- * patterns on purpose. Without both it is skipped. See docs/runbooks/operational-communications.md.
- */
 const url = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(url && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(url));
 if (url && !live) throw new Error('Notification tests require isolated 127.0.0.1:55437/prism_p0');

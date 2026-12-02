@@ -1,7 +1,6 @@
 import type { PrismAccountInvitationOutcome, PrismProjectLike, PrismUserRole } from "./core.js";
 import type { FloorplanSceneDocument } from "../schemas/floorplan-scene.js";
 
-/** A client portal invitation re-sent for an inquiry, with the inquiry as it now stands. */
 export interface PrismPortalInvitationResend {
   outcome: PrismAccountInvitationOutcome;
   inquiry: PrismInquiry;
@@ -45,7 +44,6 @@ export interface PrismInquiry {
   parallelInquiryIds?: string[];
   highFit?: boolean;
   message: string;
-  /** Derived for inquiries logged on behalf of a client; PMCM-only, never on public receipts. */
   pendingFullDetails?: boolean;
   seatingArrangement?: string | null;
   stagePosition?: string | null;
@@ -66,10 +64,8 @@ export interface PrismInquiry {
   portalInvitationSentAt?: string | null;
   portalInvitationOpenedAt?: string | null;
   portalInvitationExpiresAt?: string | null;
-  /** FR-50: on the public receipt only. The submitter's edit link token and when the edit window closes. */
   editToken?: string;
   editableUntil?: string;
-  /** FR-02: "standard" or "bidding". */
   intakePath?: "standard" | "bidding";
   bidStatus?: "preparing" | "submitted" | "won" | "lost" | null;
   bidDueAt?: string | null;
@@ -107,7 +103,6 @@ export interface PrismFloorPlanSnapshot {
   suppliers?: PrismProjectLike["suppliers"];
   seats?: unknown[];
   seatCategories?: unknown[];
-  /** The Pascal scene; absent or null for a plan that has none yet. */
   scene?: FloorplanSceneDocument | null;
   sceneFormat?: string;
   updatedAt?: string;
@@ -155,14 +150,11 @@ export interface PrismFloorPlanSnapshotVersion {
 export interface PrismEvent {
   id: string;
   inquiryId: string;
-  /** FR-24: modules PMCM switched off for this event. */
   disabledModules?: Array<"floorplans" | "games" | "venue_scouting" | "accreditation" | "logistics" | "client_owned_suppliers">;
   clientName: string;
   eventName: string;
   eventDate: string;
-  /** The inquiry's event type ("Wedding", "Corporate Event"…); it picks the event's generated cover. */
   eventType?: string;
-  /** A stored image PMCM chose as the event's cover; read it through the event's cover route. Null shows the generated cover. */
   coverObjectId?: string | null;
   venue?: string;
   walkInPolicy?: "closed" | "open" | "threshold";
@@ -173,7 +165,6 @@ export interface PrismEvent {
   clientPortalStatus: "locked" | "limited" | "unlocked";
   clientEventDayViewEnabled?: boolean;
   readiness: string;
-  /** PMCM-set; only private events under 200 guests can use table assignment and the seating list. */
   privacy?: "private" | "public";
   archived: boolean;
   floorPlanStatus: string;
@@ -241,7 +232,6 @@ export interface PrismArchivedEventSearchHit {
   archivedAt: string | null;
 }
 
-/** PMCM-only logistics completion record. `privateNotes` never leaves PMCM surfaces. */
 export interface PrismLogisticsCompletion {
   id: string;
   eventId: string;
@@ -254,7 +244,6 @@ export interface PrismLogisticsCompletion {
   recordedAt: string;
 }
 
-/** One column of the PMCM archive comparison. Excludes private notes and logistics notes. */
 export interface PrismArchiveComparisonRow extends PrismArchivedEventSearchHit {
   actualEndedAt: string | null;
   archiveOverridden: boolean;
@@ -263,7 +252,6 @@ export interface PrismArchiveComparisonRow extends PrismArchivedEventSearchHit {
   missingCloseGates: string[];
   logisticsRecorded: boolean;
   logisticsRecordedAt: string | null;
-  /** New-P1 metrics. Amounts are whole pesos; the rating is the average approved guest feedback (1-5). */
   plannedGuestCount: number | null;
   attendeeCount: number;
   totalCost: number;
@@ -277,7 +265,6 @@ export interface PrismDocument {
   eventId: string;
   type: string;
   fileName: string;
-  /** The stored file's own name when the record has one (an issued proposal's PDF is "proposal-v3.pdf"). */
   generatedFileName?: string | null;
   status: string;
   uploadedAt: string;
@@ -298,11 +285,9 @@ export interface PrismSupplierRequirementVersion {
   uploadedAt: string;
   status: string;
   reviewReason?: string;
-  /** The last day the stored file is valid, when it has one. */
   expiresAt?: string;
 }
 
-/** One selected supplier's fulfilment of a supplier-owned requirement. PMCM-only: suppliers receive their own entry, folded into the item. */
 export interface PrismSupplierFileRequirementFulfilment {
   supplierId: string;
   supplierName: string;
@@ -322,37 +307,21 @@ export interface PrismFileRequirementItem {
   visibleToRoles: string[];
   sourceWorkflow: string;
   status: PrismFileRequirementStatus;
-  /** Whether PMCM treats this file as required; derived items default to required. */
   required: boolean;
-  /** ISO timestamp of the PMCM due date, when one is set. */
   dueDate?: string;
-  /** True when a required item is still unsatisfied after its due date. */
   overdue: boolean;
-  /** `derived` rows come from workflow records; `custom` rows are PMCM-added. */
   origin?: "derived" | "custom";
-  /** Persisted PMCM override revision; 0 when PMCM has never edited the item. */
   revision?: number;
-  /** Latest linked document validation result, when a document exists. */
   validationStatus?: "accepted" | "rejected";
-  /** PMCM-only notes; stripped for every other role. */
   notes?: string;
-  /** What the sender should send; shown to them. */
   instructions?: string;
-  /** The event type whose file checklist added this request. */
   fromChecklist?: string;
-  /** Due this many days before the event; the due date follows the event when it moves. */
   dueOffsetDays?: number;
   uploadedAssetId?: string;
-  /** Stored file that currently fulfils a custom requirement, so portals can show the upload beside its requirement. */
   uploadedObjectId?: string;
   reviewReason?: string;
   versions?: PrismSupplierRequirementVersion[];
-  /**
-   * PMCM-only breakdown for a supplier-owned custom requirement: one entry per selected supplier.
-   * When present, the item's top-level status is the aggregate and its upload fields are absent.
-   */
   supplierFulfilments?: PrismSupplierFileRequirementFulfilment[];
-  /** PMCM-only supplier targets; an empty list means all selected suppliers. */
   targetSupplierIds?: string[];
   generatedDocumentId?: string;
   auditCategory: string;
@@ -380,7 +349,6 @@ export interface PrismFileRequirementReminder {
   idempotencyKey: string;
 }
 
-/** FR-97: confirm the venue for a postponed event's new date (or once the date is set). */
 export interface PrismVenueConfirmationTask {
   id: string;
   eventId: string;
@@ -393,7 +361,6 @@ export interface PrismVenueConfirmationTask {
   resolvedBy: string | null;
 }
 
-/** FR-96: the cancellation financial summary PMCM reviews before recording a cancellation. Whole pesos. */
 export interface PrismCancellationSummary {
   eventId: string;
   conformeSigned: boolean;

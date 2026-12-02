@@ -43,10 +43,8 @@ type SupplierWithProfile = Omit<SupplierProfileBase, 'reviews' | 'reliabilityNot
 };
 
 export const MAX_VISIBLE_EVENTS = 500;
-/** Per source: open proposals, revision requests and unsigned addenda the PMCM Inbox reads. */
 export const MAX_PMCM_CLIENT_DECISION_ROWS = 500;
 
-/** The client's note and areas from a proposal review audit. Older audits carry no areas. */
 function parseRevisionRequest(metadata: unknown): { note: string; areas: ProposalRevisionArea[] } {
   const record = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {};
   const areas = proposalRevisionAreaSchema.array().safeParse(record.revisionAreas ?? []);
@@ -63,7 +61,6 @@ export const MAX_TASK_REASSIGNMENT_REQUESTS = 100;
 export const MAX_EVENT_HANDOFFS = 200;
 export const DECISION_LOG_SOURCE_PAGE_SIZE = 200;
 export const DECISION_LOG_AUDIT_PAGE_SIZE = 500;
-/** Audit `affectedType`s that attribute (actor name and role) a decision-log source row. */
 export const DECISION_LOG_AUDIT_AFFECTED_TYPES = [
   'event',
   'event_decision',
@@ -80,12 +77,10 @@ export const DECISION_LOG_AUDIT_AFFECTED_TYPES = [
 export const MAX_RUN_SHEET_SUPPLIER_SCHEDULES = 500;
 export const MAX_BILLING_ROWS = 500;
 
-/** A billing statement, its milestones and payments reach the client only after PMCM sends the statement. */
 const CLIENT_VISIBLE_STATEMENT = { sentAt: { not: null } } satisfies Prisma.OpsBillingStatementWhereInput;
 const CLIENT_VISIBLE_MILESTONE = {
   OR: [{ statementId: null }, { statement: { is: { sentAt: { not: null } } } }],
 } satisfies Prisma.OpsPaymentMilestoneWhereInput;
-/** The venue the client gave in their latest briefing, which event cards and headers show. */
 const EVENT_VENUE = {
   briefings: { orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: 1, select: { venue: true } },
 } satisfies Prisma.OpsEventInclude;
@@ -141,7 +136,6 @@ function assignedEventsWhere(hasIdentity: boolean, assignedEventIds: string[]): 
   return hasIdentity ? { archived: false, id: { in: assignedEventIds } } : { id: { in: [] } };
 }
 
-/** Clients see their own open events (limited before the conforme, unlocked after); archived history is a separate read-only list. */
 function clientVisibleEventsWhere(actor: ResolvedEventOpsActor, archived = false): Prisma.OpsEventWhereInput {
   if (actor.email?.trim()) {
     return {
@@ -206,9 +200,7 @@ function sortByDate<T extends { id: string }>(rows: T[], dateOf: (row: T) => Dat
   });
 }
 
-/** Upload rows read to tell whether a waiting supplier file is still its supplier's newest. */
 const SUPERSEDED_SUPPLIER_FILE_SCAN = 1000;
-/** A client payment shows in the PMCM inbox once it is due within this many days, or overdue. */
 const CLIENT_PAYMENT_ATTENTION_DAYS = 14;
 
 @Injectable()
@@ -266,7 +258,6 @@ export class EventReadModelQueries {
     };
   }
 
-  /** The client's own archived events, newest first, for read-only history and testimonial consent withdrawal. */
   async archivedClientEvents(actor: ResolvedEventOpsActor) {
     if (actor.role !== OpsUserRole.Client) return [];
     const rows = await this.prisma.opsEvent.findMany({
@@ -393,7 +384,6 @@ export class EventReadModelQueries {
     });
   }
 
-  // Run sheet supplier windows (FL-026). Selects timing fields only; supplier schedule notes stay private.
   supplierSchedulesForEvent(eventId: string) {
     return this.prisma.opsSupplierSchedule.findMany({
       where: { eventId },
@@ -419,7 +409,6 @@ export class EventReadModelQueries {
   }
 
   // Query budget: one selected event query plus twelve keyset-paged decision-source queries (FL-019).
-  // Reasons come from source rows; the audit query returns attribution columns only, never metadata.
   async decisionLogSourcesForEvent(eventId: string) {
     const event = await this.prisma.opsEvent.findUnique({
       where: { id: eventId },
@@ -481,7 +470,6 @@ export class EventReadModelQueries {
           take: DECISION_LOG_SOURCE_PAGE_SIZE,
         }),
       ),
-      // Engine-raised history rows are automated evaluations, not management decisions.
       readAllRowsById(DECISION_LOG_SOURCE_PAGE_SIZE, (afterId) =>
         this.prisma.opsComplianceRiskHistory.findMany({
           where: { risk: { eventId }, action: { in: ['create', 'update'] }, ...(afterId ? { id: { gt: afterId } } : {}) },
@@ -577,7 +565,6 @@ export class EventReadModelQueries {
   }
 
   // Query budget: one parallel wave of nine event-scoped reads (counts, one row each for the visit, the latest
-  // conforme, the next unpaid milestone and the inquiry's invitation and reminder dates) for the overview's stage checklist.
   async stageChecklistFacts(eventId: string, inquiryId: string) {
     const [ocularVisit, issuedProposals, openQuoteRequests, quotesReceived, conforme, nextUnpaidMilestone, runSheetSegments, guestRoster, inquiry] = await Promise.all([
       this.prisma.opsOcularVisitRequest.findUnique({ where: { eventId }, select: { status: true, scheduledAt: true } }),
@@ -635,7 +622,6 @@ export class EventReadModelQueries {
   }
 
   // Query budget: three PMCM-only adjustment queries (corrections, disputes, additional billing) for visible event ids.
-  // Callers must gate on the internal-cost policy; clients never receive these rows.
   billingAdjustmentsForEvents(eventIds: string[]) {
     return Promise.all([
       this.prisma.opsBillingCorrection.findMany({ where: { eventId: { in: eventIds } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_BILLING_ROWS }),
@@ -645,9 +631,6 @@ export class EventReadModelQueries {
   }
 
   // Query budget: one bounded client milestone projection for visible event ids.
-  // Floorplan drafts and payment milestones hold only the event id, so each is read from its owner table
-  // (one row per event) and composed here instead of through a cross-domain Prisma relation.
-  /** The coordinator names on these events, for assignments still in force; nothing else about the staff. */
   async pmcmContactsForEvents(eventIds: string[]) {
     return this.prisma.opsCoordinatorAssignment.findMany({
       where: {
@@ -696,7 +679,6 @@ export class EventReadModelQueries {
         orderBy: [{ eventId: 'asc' }, { dueDate: 'asc' }, { id: 'asc' }],
         take: MAX_VISIBLE_EVENTS,
       }),
-      // A count only: which suppliers and what they quoted stay internal to PMCM.
       this.prisma.opsSupplierQuoteRequest.groupBy({
         by: ['eventId'],
         where: { eventId: { in: visibleIds }, status: 'selected', assignmentStatus: { not: 'withdrawn' } },
@@ -714,7 +696,6 @@ export class EventReadModelQueries {
     }));
   }
 
-  // Each client collection is loaded through bounded keyset pages after the actor-scoped event page.
   async clientWorkspaceForEvents(eventIds: string[]) {
     const [
       documents,
@@ -784,7 +765,6 @@ export class EventReadModelQueries {
     ] as const;
   }
 
-  /** Client feed is limited to client-addressed notifications for events already scoped by the caller. */
   clientNotificationsForEvents(eventIds: string[]) {
     if (eventIds.length === 0) return Promise.resolve([]);
     return this.prisma.opsNotificationLog.findMany({
@@ -793,11 +773,6 @@ export class EventReadModelQueries {
       take: MAX_NOTIFICATION_LOGS,
     });
   }
-  /**
-   * Document rows a client may see under the shared file policy. A row bound to a stored object follows
-   * that object's list rule, including requirement narrowing; a row without one follows its type. Every
-   * lookup is bounded by the batch's own rows, so nothing is truncated into a fail-open decision.
-   */
   async clientReadableDocuments(actor: ResolvedEventOpsActor, documents: OpsDocument[]): Promise<OpsDocument[]> {
     if (documents.length === 0) return documents;
     const boundTypes = new Map<string, string[]>();
@@ -813,7 +788,6 @@ export class EventReadModelQueries {
       take: objectIds.length,
     });
     const billingOwnerIds = objects.filter((object) => object.ownerRecordType === 'billing_statement').map((object) => object.ownerRecordId);
-    // Requirement narrowing matters only for rows bound to a stored object; billing sent state only for billing rows.
     const requirements = objectIds.length === 0 ? [] : await this.prisma.opsFileRequirement.findMany({
       where: { eventId: { in: eventIds }, key: { in: keys } },
       select: { eventId: true, key: true, visibleToRoles: true },
@@ -846,7 +820,6 @@ export class EventReadModelQueries {
     });
   }
 
-  // Every action source is fetched in bounded keyset pages for the visible event set.
   async clientActionCenterForEvents(eventIds: string[], changeDecisionsSince = new Date(0)) {
     const [
       briefings,
@@ -891,12 +864,10 @@ export class EventReadModelQueries {
         this.prisma.opsPostEventDocument.findMany({ where: { eventId: { in: eventIds }, ...(afterId ? { id: { gt: afterId } } : {}) },
           orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS }),
       ),
-      // Feedback presence only: the response content is not part of the action center.
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsClientCloseoutResponse.findMany({ where: { eventId: { in: eventIds }, ...(afterId ? { id: { gt: afterId } } : {}) },
           select: { id: true, eventId: true }, orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS }),
       ),
-      // Client-safe change request columns only; PMCM reasons and decision notes are never selected.
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsEventFreezeException.findMany({
           where: {
@@ -909,7 +880,6 @@ export class EventReadModelQueries {
       ),
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsAddendum.findMany({
-          // Open signatures, and those settled inside the same window as decided change requests.
           where: {
             eventId: { in: eventIds },
             OR: [
@@ -930,7 +900,6 @@ export class EventReadModelQueries {
           orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS,
         }),
       ),
-      // Issued versions only: drafts are PMCM's. Version numbers and the change note are client-visible on the proposal.
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsProposalVersion.findMany({
           where: { eventId: { in: eventIds }, status: 'issued', ...(afterId ? { id: { gt: afterId } } : {}) },
@@ -938,7 +907,6 @@ export class EventReadModelQueries {
           orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS,
         }),
       ),
-      // Client-safe scope change columns only: the client's title, the status and PMCM's client-facing answer.
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsScopeChangeRequest.findMany({
           where: {
@@ -950,7 +918,6 @@ export class EventReadModelQueries {
           orderBy: { id: 'asc' }, take: MAX_CLIENT_ACTION_CENTER_ROWS,
         }),
       ),
-      // UAT CON-4: post-event addenda waiting for the client, and those signed inside the same window.
       readAllRowsById(MAX_CLIENT_ACTION_CENTER_ROWS, (afterId) =>
         this.prisma.opsPostEventAddendum.findMany({
           where: {
@@ -963,7 +930,6 @@ export class EventReadModelQueries {
         }),
       ),
     ]);
-    // What signing commits the client to: the addendum's signed total, with VAT when the conforme carried it.
     const changeRefs = addenda.map(({ conformeExecution, ...row }) => {
       const document = conformeExecution ? addendumConformeDocumentSchema.parse(conformeExecution.document) : null;
       return {
@@ -972,7 +938,6 @@ export class EventReadModelQueries {
         conformeExecution: conformeExecution ? { status: conformeExecution.status, completedAt: conformeExecution.completedAt } : null,
       };
     });
-    // A post-event addendum reads like any addendum in the client's actions: its total is what signing commits them to.
     const postEventRefs = postEventAddenda.map((row) => ({
       id: row.id, eventId: row.eventId, versionNumber: row.versionNumber, title: 'Post-event charges',
       financialDelta: addendumDocumentSchema.parse(row.document).total, issuedAt: row.createdAt,
@@ -995,9 +960,6 @@ export class EventReadModelQueries {
       scopeChanges,
     ] as const;
   }
-  // Supplier and event eligibility is applied before each bounded keyset page.
-  // Quote requests and quotes carry only the event id, so archived events are excluded by resolving the
-  // supplier's active event ids from the owner tables instead of filtering through a cross-domain relation.
   private async activeEventIdsForSupplier(supplierId: string): Promise<string[]> {
     const [requestEvents, quoteEvents] = await Promise.all([
       this.prisma.opsSupplierQuoteRequest.findMany({
@@ -1079,7 +1041,6 @@ export class EventReadModelQueries {
     return sortByDate(requests, (row) => row.createdAt, 'desc');
   }
 
-  /** Event-scoped readiness sources; callers authorize event access before reading them. */
   supplierReadinessRequestsForEvent(eventId: string) {
     return readAllRowsById(MAX_SUPPLIER_WORKSPACE_ROWS, (afterId) =>
       this.prisma.opsSupplierQuoteRequest.findMany({
@@ -1091,7 +1052,6 @@ export class EventReadModelQueries {
     );
   }
 
-  // Each actionable source has its own deterministic page so combined queue rows are never silently dropped.
   async pmcmCommandInbox(page: number, pageSize = MAX_PMCM_COMMAND_INBOX_PAGE_SIZE, now = new Date()) {
     const skip = page * pageSize;
     const take = pageSize + 1;
@@ -1126,7 +1086,6 @@ export class EventReadModelQueries {
         // QUERY_AUDIT_ALLOW_OFFSET: shared inbox page schema caps page at 100 (maximum offset 1000).
         skip, take,
       }),
-      // Client payments that need PMCM now: overdue, or due within two weeks. Later ones stay on the finance desk.
       this.prisma.opsPaymentMilestone.findMany({
         where: { status: { not: 'paid' }, supersededAt: null, dueDate: { lte: new Date(now.getTime() + CLIENT_PAYMENT_ATTENTION_DAYS * 86_400_000) } },
         select: { id: true, eventId: true, label: true, status: true, dueDate: true, amount: true, remainingBalance: true },
@@ -1162,7 +1121,6 @@ export class EventReadModelQueries {
         // QUERY_AUDIT_ALLOW_OFFSET: shared inbox page schema caps page at 100 (maximum offset 1000).
         skip, take,
       }),
-      // Event-day work is actionable when it is blocked or past its SLA (falling back to the due time).
       this.prisma.opsEventDayTask.findMany({
         where: {
           status: { notIn: ['done', 'cancelled'] },
@@ -1186,8 +1144,6 @@ export class EventReadModelQueries {
         // QUERY_AUDIT_ALLOW_OFFSET: shared inbox page schema caps page at 100 (maximum offset 1000).
         skip, take,
       }),
-      // Files a client, supplier or coordinator sent for a requirement and PMCM has not reviewed. A newer upload marks
-      // the sender's earlier unreviewed files replaced, so each sender has at most one waiting per requirement.
       this.prisma.opsDocument.findMany({
         where: { status: 'submitted', validationStatus: { not: 'rejected' }, storageKey: { not: null }, uploadedByRole: { in: ['client', 'supplier', 'coordinator'] } },
         select: { id: true, eventId: true, type: true, fileName: true, uploadedByRole: true, uploadedAt: true, storageKey: true },
@@ -1223,7 +1179,6 @@ export class EventReadModelQueries {
         // QUERY_AUDIT_ALLOW_OFFSET: shared inbox page schema caps page at 100 (maximum offset 1000).
         skip, take,
       }),
-      // Statements issued but not sent: the client cannot see them or pay against them yet.
       this.prisma.opsBillingStatement.findMany({
         where: { sentAt: null, status: { not: 'superseded' } },
         select: { id: true, eventId: true, number: true, totalAmount: true, generatedAt: true },
@@ -1255,11 +1210,6 @@ export class EventReadModelQueries {
     };
   }
 
-  /**
-   * Of these waiting files, the supplier ones their own supplier has since replaced with a newer upload. Files sent
-   * before a new upload started marking earlier ones replaced are still stored as waiting; the supplier that sent each
-   * file is the owner of its stored object.
-   */
   async supersededSupplierFiles(files: ReadonlyArray<{ id: string; eventId: string; type: string; uploadedAt: Date; uploadedByRole: string | null; storageKey: string | null }>) {
     const waiting = files.filter((file) => file.uploadedByRole === 'supplier' && file.storageKey);
     if (waiting.length === 0) return new Set<string>();
@@ -1285,7 +1235,6 @@ export class EventReadModelQueries {
     }).map((file) => file.id));
   }
 
-  /** The labels of the requirements the waiting files were sent for. */
   async fileRequirementLabels(files: ReadonlyArray<{ eventId: string; type: string }>) {
     if (files.length === 0) return new Map<string, string>();
     const rows = await this.prisma.opsFileRequirement.findMany({
@@ -1297,10 +1246,6 @@ export class EventReadModelQueries {
     return new Map(rows.map((row) => [`${row.eventId}:${row.key}`, row.label]));
   }
 
-  /**
-   * Client decisions PMCM should act on: proposal changes the client asked for, and proposals or addenda the client
-   * has left unanswered past the follow-up threshold. Each source is bounded; the Inbox lists the oldest first.
-   */
   async pmcmClientDecisionInbox(now: Date) {
     const proposalCutoff = new Date(now.getTime() - CLIENT_MESSAGE_TRIGGER_POLICY.proposalUnansweredDays * 86_400_000);
     const addendumCutoff = new Date(now.getTime() - CLIENT_MESSAGE_TRIGGER_POLICY.addendumUnsignedDays * 86_400_000);
@@ -1401,8 +1346,6 @@ export class EventReadModelQueries {
   }
 
   // Query budget: seven bounded reference queries in one wave (events without drafts, inquiries, users, compliance
-  // rules, supplier categories, active suppliers, one grouped balance sum); coordinators and assignments are read
-  // alongside by the service.
   pmcmReference() {
     return Promise.all([
       this.prisma.opsEvent.findMany({ include: EVENT_VENUE, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_VISIBLE_EVENTS }),
@@ -1411,7 +1354,6 @@ export class EventReadModelQueries {
       this.prisma.opsComplianceRule.findMany({ take: MAX_PMCM_DASHBOARD_ROWS, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }),
       this.supplierCategories(),
       this.activeSuppliers(),
-      // Current (not superseded) milestones only, so a revised schedule is not counted twice.
       this.prisma.opsPaymentMilestone.groupBy({ by: ['eventId'], where: { supersededAt: null }, _sum: { remainingBalance: true } }),
     ]);
   }
@@ -1495,9 +1437,6 @@ export class EventReadModelQueries {
       .then(async (suppliers) => {
         if (suppliers.length === 0) return [];
         const profiles = await this.attachSupplierEvents(suppliers);
-        // Some Prisma test doubles may not expose groupBy; production
-        // Prisma does, and uses the exact aggregate to keep capped review rows
-        // from changing the displayed supplier rating.
         const reviewAggregates = typeof this.prisma.opsSupplierReview.groupBy === 'function'
           ? await this.prisma.opsSupplierReview.groupBy({
               by: ['supplierId'],

@@ -20,7 +20,6 @@ function MoodboardImage({ object }: { object: PrismStoredObject }) {
   );
 }
 
-/** FR-30: the client views the moodboard of a styling option before approving it or asking for changes. */
 export function StylingMoodboard({ eventId, itemId }: { eventId: string; itemId: string }) {
   const [images, setImages] = useState<PrismStoredObject[]>([]);
   useEffect(() => {

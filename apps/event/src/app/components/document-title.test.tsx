@@ -31,7 +31,6 @@ describe("DocumentTitleProvider", () => {
     rerender(<DocumentTitleProvider><Page title="My shift · P.R.I.S.M" /></DocumentTitleProvider>);
     expect(document.title).toBe("My shift · P.R.I.S.M");
 
-    // The root layout stays mounted across routes; only the page leaves.
     rerender(<DocumentTitleProvider><Page /></DocumentTitleProvider>);
     expect(document.title).toBe(DEFAULT_DOCUMENT_TITLE);
   });

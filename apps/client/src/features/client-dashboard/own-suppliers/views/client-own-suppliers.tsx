@@ -12,10 +12,6 @@ import { ownSuppliersRepository } from "../data/own-suppliers-repository";
 
 const empty = { category: "", supplierName: "", contact: "", operationalNotes: "" };
 
-/**
- * FR-65: suppliers the client books and coordinates directly, as rows under one heading. The client marks each
- * confirmed; PMCM sees the operational details. Adding one opens a short dialog.
- */
 export function ClientOwnSuppliers({ eventId }: { eventId: string }) {
   const [items, setItems] = useState<PrismClientOwnedSupplier[]>([]);
   const [form, setForm] = useState(empty);

@@ -11,9 +11,7 @@ import { ProviderAdapterError } from './provider-adapter.error';
 export const OPENROUTER_CHAT_COMPLETIONS_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 export type OpenRouterProviderAdapterOptions = {
-  /** Supplied by the platform-ops composition root; the adapter reads no environment variables. */
   apiKey: string;
-  /** Reviewed provider endpoint slug from the selected route, such as `fireworks`. */
   endpointPolicyId: string;
   fetch?: typeof fetch;
 };

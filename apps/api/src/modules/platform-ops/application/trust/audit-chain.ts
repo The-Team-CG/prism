@@ -81,8 +81,6 @@ export async function appendAuditLog(
   }
 
   const transaction = context.prisma;
-  // A real row update locks appenders and rejects stale serializable snapshots.
-  // An advisory lock alone would not refresh a caller's earlier snapshot.
   const chainLock = await transaction.opsAuditChainLock.update({
     where: { id: 'global' },
     data: { revision: { increment: 1 } },

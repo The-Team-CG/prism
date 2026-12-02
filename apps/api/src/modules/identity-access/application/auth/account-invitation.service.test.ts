@@ -12,7 +12,6 @@ const portalUrls = {
 };
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const sha256 = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
-/** The audit writer is called as write(entry, context); the entries are what the trail records. */
 const auditEntries = (writer: { write: { mock: { calls: unknown[][] } } }) => writer.write.mock.calls.map(([entry]) => entry);
 const pmcmAdmin: ResolvedEventOpsActor = { id: 'usr_pmcm', name: 'Maxine PMCM', role: 'pmcm-admin', explicit: true, verified: true };
 

@@ -169,7 +169,6 @@ describe("PMCM event-day live updates", () => {
 
     await waitFor(() => expect(loadEventCommandData).toHaveBeenCalledWith("evt_1", ["stage"], true));
     expect(eventWorkspaceRepository.loadWorkspace).toHaveBeenCalledWith("evt_1");
-    // Event pages render from the small PMCM reference plus their own workspace.
     expect(loadPmcmReferenceMock).toHaveBeenCalled();
     expect(loadTemplates).not.toHaveBeenCalled();
 

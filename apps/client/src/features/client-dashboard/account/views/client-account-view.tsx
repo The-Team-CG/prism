@@ -5,7 +5,6 @@ import { NotificationPreferencesPanel } from "@prism/ui/notification-preferences
 import { notificationPreferencesRepository } from "../../notifications/data/notification-preferences-repository";
 import { useClientAccountViewModel } from "../view-models/use-client-account-view-model";
 
-/** The client's account, on the account page every portal shares. */
 export function ClientAccountView() {
   const vm = useClientAccountViewModel();
   return (

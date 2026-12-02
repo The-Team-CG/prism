@@ -3,7 +3,6 @@ import type { RiskLevel, ScopeChangeCategory } from "../schemas/scope-change-ris
 
 export type PrismScopeChangeStatus = "submitted" | "under_review" | "approved" | "rejected" | "withdrawn";
 
-/** PMCM register view of a scope change request. Never sent to clients; see PrismClientChangeRequest. */
 export interface PrismScopeChangeRequest {
   id: string;
   eventId: string;
@@ -49,7 +48,6 @@ export interface PrismEventRiskAssessmentRevision {
   assessedAt: string;
 }
 
-/** PMCM-only. The suggested level is derived from open compliance risks; the recorded level is authoritative. */
 export interface PrismEventRiskView {
   eventId: string;
   suggestedLevel: RiskLevel;

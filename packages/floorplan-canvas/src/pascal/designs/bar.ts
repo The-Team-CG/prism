@@ -5,11 +5,6 @@ const COUNTER_M = 0.8;
 const SERVICE_GAP_M = 0.9;
 const STOOL_OUTSET_M = 0.4;
 
-/**
- * A straight bar, or an L whose arms are the bar's width and depth, each as deep as a counter, under a metal top over a
- * kick plate. Stools stand along the guest side (+z, in front of the back arm of an L); a back bar of shelves stands
- * behind the bartenders when asked for.
- */
 export function barDesign(node: PrismBarNode): EventDesign {
   const lShape = node.shape === "l";
   const counter = Math.min(COUNTER_M, node.width / 2, node.depth / 2);

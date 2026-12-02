@@ -18,17 +18,12 @@ const MASKED_IDENTITY_NOTE = [
   'Refer to suppliers only as Candidate N and never guess a real name.',
 ].join(' ');
 
-/**
- * PARE hands the model a masked view (see pare-model-view.ts). The gateway keeps a candidate name or id
- * only when it is one of those aliases, so a raw supplier name or id is still flattened.
- */
 const CANDIDATE_ALIAS_KEYS = {
   supplierName: /^Candidate \d+$/,
   supplierId: /^candidate-\d+$/,
   reason: new RegExp('^' + MASKED_CANDIDATE_REASON + '$'),
 } as const;
 
-/** Free text the model needs: client preferences, and the analysis the earlier stages wrote. */
 const PREFERENCE_TEXT_KEYS = ['clientPreferences'] as const;
 const ANALYSIS_TEXT_KEYS = ['summary', 'costDeltaLabel', 'factors', 'recommendation'] as const;
 

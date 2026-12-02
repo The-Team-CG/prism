@@ -19,10 +19,6 @@ import { PrivacyRequestQueueService } from './application/trust/privacy-request-
 import { PlatformOpsModule } from './platform-ops.module';
 import { AiTriageRecordEraser } from './application/ai-governance/ai-triage-record-eraser.service';
 
-/**
- * Platform privacy composition sits at the application edge so the owner
- * contexts can continue importing PlatformOps without a module cycle.
- */
 @Module({
   imports: [
     DatabaseModule,

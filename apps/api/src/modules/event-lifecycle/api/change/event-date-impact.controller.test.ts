@@ -10,7 +10,6 @@ const verified = (role: string, id: string | undefined = 'user_pmcm') =>
 function createController() {
   const service = { impact: vi.fn(async () => ({})), syncPlan: vi.fn(async () => ({})) };
   const policy = {
-    // The role the verified session carries is the only identity the controller may use.
     resolveActor: vi.fn((_input: unknown, session: { id?: string; actorRole: string; actorName: string; actorEmail?: string }) => ({
       id: session.id, role: session.actorRole, name: session.actorName, email: session.actorEmail,
     })),

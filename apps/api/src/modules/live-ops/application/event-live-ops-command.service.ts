@@ -97,7 +97,6 @@ export class EventLiveOpsCommandService {
   ) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'onsite task escalation');
     await this.requireTaskScope(eventId, taskId, actor, assignment, designatedOperator);
-    // Escalating raises a task; moving it to another role or person is a reassignment PMCM decides.
     if (actor.role === OpsUserRole.Coordinator && !designatedOperator && (input.ownerRole !== undefined || input.ownerName !== undefined)) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator task ownership update', eventId);
       throw new ForbiddenException('Coordinators cannot move a task to another owner by escalating it; request a reassignment instead');
@@ -121,7 +120,6 @@ export class EventLiveOpsCommandService {
   ) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'urgent issues');
     if (actor.role === OpsUserRole.Coordinator && !designatedOperator) {
-      // UAT 10.3 hierarchy: the one thing a coordinator does to an issue is take one in their own role.
       const taken = await this.takeIssueInOwnRole(eventId, issueId, input, actor, assignment);
       return mapUrgentIssue(taken);
     }
@@ -156,7 +154,6 @@ export class EventLiveOpsCommandService {
       actor,
       'coordinator attendance',
     );
-    // UAT 9.7: the ingress and egress staff log coordinators' attendance at the door, as the operator can.
     const delegated = designatedOperator || this.isIngressRole(actorAssignment?.role);
     if (actor.role === OpsUserRole.Coordinator && !delegated && actorAssignment?.id !== assignmentId) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator attendance', eventId);
@@ -172,7 +169,6 @@ export class EventLiveOpsCommandService {
     return mapCoordinatorAssignmentForEventDay(assignment);
   }
 
-  /** UAT 10.4: the ingress and egress staff, the operator or PMCM log an asset return or a cleared venue area. */
   async logClearance(eventId: string, input: LogEventClearanceInput, actor: ResolvedEventOpsActor) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'asset return and venue clearance');
     if (actor.role === OpsUserRole.Coordinator && !designatedOperator && !this.isIngressRole(assignment?.role)) {
@@ -438,21 +434,12 @@ export class EventLiveOpsCommandService {
     }
   }
 
-  /**
-   * UAT 10.3 issue hierarchy: a coordinator reports issues; the event day operator PMCM designated (or PMCM) resolves
-   * or escalates them.
-   */
   private async requireIssueOperator(eventId: string, actor: ResolvedEventOpsActor, designatedOperator: boolean, action: 'update' | 'escalate') {
     if (actor.role !== OpsUserRole.Coordinator || designatedOperator) return;
     await this.eventAccessPolicyService.recordForbiddenAccess(actor, `coordinator urgent issue ${action}`, eventId);
     throw new ForbiddenException('Coordinators report issues; the event day operator or PMCM resolves or escalates them');
   }
 
-  /**
-   * UAT 10.3: every coordinator sees all of the event's issues, and one whose role an open issue belongs to can take it
-   * ("I'm handling this": the issue becomes theirs, status assigned). Resolving, escalating and every other change
-   * stay with the event day operator and PMCM.
-   */
   private async takeIssueInOwnRole(
     eventId: string,
     issueId: string,
@@ -474,7 +461,6 @@ export class EventLiveOpsCommandService {
     return this.taskIssueCommandService.updateUrgentIssue(eventId, issueId, { status: 'assigned', ownerName: assignment.coordinatorName }, actor);
   }
 
-  /** Taking an issue sets only the owner to oneself, and the status (if sent) to assigned. */
   private isTakeRequest(input: UpdateUrgentIssueInput, coordinatorName: string) {
     const fields = Object.entries(input).filter(([, value]) => value !== undefined).map(([key]) => key);
     return fields.every((field) => field === 'status' || field === 'ownerName')

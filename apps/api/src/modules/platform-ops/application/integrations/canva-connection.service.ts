@@ -14,10 +14,6 @@ const STATE_MINUTES = 10;
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 const base64url = (bytes: Buffer) => bytes.toString('base64url');
 
-/**
- * FR-59 and New-P3: PMCM connects one Canva account for the organization (Canva Connect OAuth with PKCE), and other
- * contexts fill its brand templates through CANVA_DESIGNS. Tokens are stored sealed with CANVA_TOKEN_KEY.
- */
 @Injectable()
 export class CanvaConnectionService implements CanvaDesigns {
   constructor(
@@ -37,7 +33,6 @@ export class CanvaConnectionService implements CanvaDesigns {
     };
   }
 
-  /** The Canva authorization URL; the PKCE verifier is kept sealed, keyed by the state's hash. */
   async authorizationUrl(actor: ResolvedEventOpsActor, now = new Date()): Promise<{ url: string }> {
     await this.requirePmcm(actor);
     const canva = this.requireCanva();
@@ -54,7 +49,6 @@ export class CanvaConnectionService implements CanvaDesigns {
     return { url: `${CANVA_AUTHORIZE_URL}?${params.toString()}` };
   }
 
-  /** Canva's redirect back. The state is single use and expires; a wrong or old state connects nothing. */
   async completeAuthorization(code: string | undefined, state: string | undefined, now = new Date()) {
     const canva = this.requireCanva();
     if (!code || !state) throw new BadRequestException('Canva did not return an authorization code');

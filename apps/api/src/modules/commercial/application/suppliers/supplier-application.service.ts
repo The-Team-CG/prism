@@ -34,7 +34,6 @@ function supplierApplicationStatusInstructions(origin: string) {
   return `Check your application at ${origin}/status.`;
 }
 
-/** The applicant's decline notice carries PMCM's reason, so the email and the status page say the same thing. */
 export function supplierApplicationDeclinedText(applicationId: string, reason: string | null, origin: string) {
   const reasonLine = reason?.trim() ? ` Reason: ${reason.trim()}` : '';
   return `PMCM has reviewed supplier application ${applicationId} and declined it.${reasonLine} ${supplierApplicationStatusInstructions(origin)}`;
@@ -162,7 +161,6 @@ export class SupplierApplicationService {
     const replay = this.approvalReplay(existing, applicationId, input);
     if (replay) return mapSupplierApplication(replay);
     this.assertReviewTransition(existing.status, input.action);
-    // Checked before the approval commits, so an unnamed actor cannot leave an approval without its login attempt.
     const approver = input.action === 'approve' ? this.invitationActorFor(actor) : null;
 
     const nextStatus = applicationStatusForReviewAction(input.action);
@@ -170,7 +168,6 @@ export class SupplierApplicationService {
       throw new BadRequestException('A supplier category is required before approval');
     }
     const now = new Date();
-    // Set only by the call that converts the application, so a replayed approval never provisions a second login.
     const conversion: { approved?: SupplierApplicationWithCategory } = {};
     const row = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const changed = await tx.opsSupplierApplication.updateMany({
@@ -214,10 +211,6 @@ export class SupplierApplicationService {
     return mapSupplierApplication(row);
   }
 
-  /**
-   * PMCM admins and the system re-send an approved application's supplier login, for example after a login could not be created.
-   * Refused for any application that is not approved, so a login is never sent for a rejected or pending supplier.
-   */
   async resendAccountInvitation(applicationId: string, actor: ResolvedEventOpsActor) {
     await this.requirePmcm(actor, 'supplier account invitation');
     const invitedBy = this.invitationActorFor(actor);
@@ -227,7 +220,6 @@ export class SupplierApplicationService {
     return this.provisionSupplierLogin(application, invitedBy);
   }
 
-  /** Attributes the invitation to the person who acted, not a generic system actor. */
   private invitationActorFor(actor: ResolvedEventOpsActor): AccountInvitationActor {
     const id = actor.id?.trim();
     const name = actor.name?.trim();
@@ -235,10 +227,6 @@ export class SupplierApplicationService {
     return { id, name, role: actor.role };
   }
 
-  /**
-   * Approval runs this after it commits, so a failure is audited and logged rather than thrown: the approval stands and
-   * the audit trail shows the login is missing. The resend route calls the same method and lets failures surface.
-   */
   private async provisionSupplierLogin(application: SupplierApplicationWithCategory, invitedBy: AccountInvitationActor) {
     return this.accountProvisioning.provision({
       email: application.email,

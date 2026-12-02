@@ -23,7 +23,6 @@ const operator = {
   verified: true,
 };
 
-// Opt-in, local, disposable database only. Cleanup uses exact IDs created by this suite.
 describe.skipIf(!databaseUrl)('privacy execution against PostgreSQL', () => {
   let prisma: PrismaClient;
   let pool: Pool;
@@ -61,11 +60,9 @@ describe.skipIf(!databaseUrl)('privacy execution against PostgreSQL', () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     if (!prisma) return;
-    // Audit rows are hash-linked global history; retain them until the disposable suite database is discarded.
     await prisma.opsPrivacyLegalHold.deleteMany({ where: { id: { in: legalHoldIds } } });
     await prisma.opsPrivacyRequest.deleteMany({ where: { id: { in: requestIds } } });
     await prisma.opsSupplierApplication.deleteMany({ where: { id: { in: applicationIds } } });
-    // Keep event and inquiry parents because the current cross-schema event cascade also deletes audit evidence.
     requestIds.length = legalHoldIds.length = applicationIds.length = 0;
   });
 

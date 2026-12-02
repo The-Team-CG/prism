@@ -311,7 +311,6 @@ describe('PrivacyOperationsService', () => {
         }),
       },
     };
-    // The root client deliberately has no models: execution must use the transaction client.
     const prisma = { $transaction: vi.fn(async (callback: (value: typeof tx) => Promise<unknown>) => callback(tx)) };
     const auditService = { audit: vi.fn(async () => undefined) };
     const lifecyclePrivacy = new LifecyclePrivacyRedactorService();
@@ -768,7 +767,6 @@ describe('PrivacyOperationsService', () => {
     });
     expect(tx.opsGuestCheckIn.updateMany).toHaveBeenCalledWith({ where: subject, data: { guestName: 'Ana R. Reyes' } });
     expect(tx.opsGuestFeedback.updateMany).toHaveBeenCalledWith({ where: subject, data: { guestName: 'Ana R. Reyes' } });
-    // Guest identity never reaches client, supplier, or account owners.
     expect(tx.opsInquiry.updateMany).not.toHaveBeenCalled();
     expect(tx.opsApprovalRequest.updateMany).not.toHaveBeenCalled();
     expect(tx.opsUser.findFirst).not.toHaveBeenCalled();

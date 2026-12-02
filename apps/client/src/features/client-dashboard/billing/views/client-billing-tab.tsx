@@ -29,7 +29,6 @@ import { StatementHistory } from "./statement-history";
 
 type PaymentRecord = PrismPaymentMilestone["history"][number];
 
-/** Under each payment: the money received toward it, each with a receipt. Reporting a payment lives once, in the hero. */
 function StepDetail({ history, eventId, documents }: { history: PaymentRecord[]; eventId: string; documents: BillingDocumentDownload }) {
   const lines = clientPaymentLines(history);
   if (lines.length === 0) return null;
@@ -104,10 +103,6 @@ function EarlierPayments({ payments }: { payments: PrismPaymentMilestone[] }) {
   );
 }
 
-/**
- * One event's money: where it stands and what to do (the hero), every payment on a timeline, payments the client sent and
- * where PMCM is with them, the history, and a way to question a charge.
- */
 export function ClientBillingTab({
   eventId,
   eventName = "Event",

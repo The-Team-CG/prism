@@ -13,7 +13,6 @@ import WordCloudPresenter from "./renderers/word-cloud";
 import OpenQaPresenter from "./renderers/open-qa";
 import PresenterDeckPresenter from "./renderers/presenter-deck";
 
-/** Active (Multiplayer) kinds with a shared host-led session that can be shown on a big screen. */
 export type PresenterGameKind = Extract<
   PrismEventGameKind,
   | "live-trivia" | "bingo" | "guess-picture" | "spin-wheel" | "this-or-that" | "family-feud"

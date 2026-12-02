@@ -22,10 +22,6 @@ function Field({ label, value, missing, children }: { label: string; value: stri
   );
 }
 
-/**
- * The supplier's record as PMCM keeps it: who they are and their bookings, how PMCM reaches them,
- * and what they offer. PMCM owns the record, so every gap says so and the way to ask for a change is on the page.
- */
 export function ProfilePage({ supplier, session, quotes, bookings, readinessBoard }: {
   supplier: PrismSupplier;
   session: PrismAuthenticatedSession;

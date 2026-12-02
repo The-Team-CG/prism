@@ -24,9 +24,7 @@ import { useClientUnreadMessages } from "../../messages/view-models/use-client-u
 import { useClientUnreadNotices } from "../../notifications/view-models/use-client-unread-notices";
 import { OverviewComingUp, OverviewStageBanner, type ComingUpLine } from "./sections/client-overview-sections";
 
-/** How many dated steps the overview lists. */
 const COMING_UP_LIMIT = 4;
-/** What else needs the client, shown before "See all". */
 const TODO_SHOWN = 4;
 
 const SINCE_LOOK: Record<SinceLastVisitItem["id"], { icon: LucideIcon; href: (eventId: string) => string }> = {
@@ -35,7 +33,6 @@ const SINCE_LOOK: Record<SinceLastVisitItem["id"], { icon: LucideIcon; href: (ev
   notices: { icon: Bell, href: () => dashboardHref("notifications") },
 };
 
-/** The event: its cover, date, name and where, how far away it is, and what is new since the last visit. */
 function EventHeader({ event, briefing, coverUrl, since }: { event: PrismEvent; briefing?: PrismBriefing; coverUrl?: string; since: SinceLastVisitItem[] }) {
   const days = clientEventDaysToGo(event, manilaDateKey());
   const venue = briefing?.venue || event.venue || "Venue to be confirmed";
@@ -55,7 +52,6 @@ function EventHeader({ event, briefing, coverUrl, since }: { event: PrismEvent; 
   );
 }
 
-/** The one thing to do next, or that nothing is waiting on the client. */
 function NextStep({ action, onAction }: { action?: ClientDashboardAction; onAction: (action: ClientDashboardAction) => void }) {
   if (!action) {
     return (
@@ -82,10 +78,6 @@ function NextStep({ action, onAction }: { action?: ClientDashboardAction; onActi
 const MILESTONE_LOOK: Partial<Record<ProgressMilestone["kind"], LucideIcon>> = { floorplan: Map, suppliers: Truck, payment: Wallet };
 const MILESTONE_TONE: Record<ProgressMilestone["state"], OverlayTone> = { done: "success", late: "danger", next: "warning", upcoming: "neutral" };
 
-/**
- * What is left for this event: the rest of what needs the client, then the planning milestones (floor plan,
- * suppliers, balance) with where each stands, and the last day to ask for changes.
- */
 function BeforeTheEvent({ event, todos, milestones, onAction, after, inPlanning }: {
   event: PrismEvent;
   todos: ClientDashboardAction[];
@@ -96,7 +88,6 @@ function BeforeTheEvent({ event, todos, milestones, onAction, after, inPlanning 
 }) {
   const cutoff = clientChangeDeadline(event, manilaDateKey());
   const shown = todos.slice(0, TODO_SHOWN);
-  // Floor plan, suppliers and the balance belong to planning; before the conforme they are not the client's yet.
   const planning = inPlanning ? milestones.filter((milestone) => MILESTONE_LOOK[milestone.kind]) : [];
   if (shown.length === 0 && planning.length === 0 && cutoff?.kind !== "open") return null;
   return (
@@ -126,14 +117,12 @@ function BeforeTheEvent({ event, todos, milestones, onAction, after, inPlanning 
   );
 }
 
-/** What the client has paid on this event and what is due next. */
 function PaymentsCard({ event, payments }: { event: PrismEvent; payments: PrismPaymentMilestone[] }) {
   const { billed, paid } = paymentTotals(payments);
   const next = payments.filter((payment) => !payment.supersededAt && payment.remainingBalance > 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   return <PaymentProgressCard paid={paid} total={billed} nextLine={nextPaymentLine(next)} action={<Link href={dashboardHref("billing", event.id)} className="text-xs font-medium text-primary hover:underline">Billing</Link>} />;
 }
 
-/** What PMCM is handling for the client right now, so waiting does not feel like nothing is happening. */
 function WithPmcm({ actions }: { actions: ClientDashboardAction[] }) {
   if (actions.length === 0) return null;
   return (
@@ -145,11 +134,6 @@ function WithPmcm({ actions }: { actions: ClientDashboardAction[] }) {
   );
 }
 
-/**
- * One event for the client: the event and what is new, the seven steps of their journey, the one next step, what is
- * left before the event, then payments, what PMCM is working on and what is dated next. It replaces the dark banner,
- * the first-steps row, four fact cards and the separate Planning page.
- */
 export function ClientOverviewTab({
   selectedEvent,
   briefing,
@@ -158,7 +142,6 @@ export function ClientOverviewTab({
   ocularVisit = null,
   afterLead,
 }: {
-  /** Shown straight after the next step, such as the form to ask for a site visit. */
   afterLead?: React.ReactNode;
   selectedEvent: PrismEvent;
   briefing?: PrismBriefing;
@@ -167,7 +150,6 @@ export function ClientOverviewTab({
   documents: PrismDocument[];
   officialDraft?: PrismFloorPlanDraft;
   preferenceDraftCount: number;
-  /** A requested or scheduled venue visit is a Coming up line. */
   ocularVisit?: PrismClientOcularVisit | null;
   onOpenOfficialFloorplan?: () => void;
   setTab: (tab: DetailTab) => void;
@@ -207,7 +189,6 @@ export function ClientOverviewTab({
     ...comingUpForEvent(selectedEvent, actionCenter?.items ?? [], COMING_UP_LIMIT).map((item) => ({ id: item.id, label: item.label, at: item.dueAt ?? null, href: item.href })),
     ...(cutoff?.kind === "open" ? [{ id: "change-cutoff", label: "Change requests close", at: cutoff.deadlineAt, href: dashboardHref("changes", selectedEvent.id), allDay: true }] : []),
   ];
-  // The event day always closes the list, so it is never empty.
   const comingUp = dated
     .sort((a, b) => (a.at ?? "9999").localeCompare(b.at ?? "9999"))
     .slice(0, COMING_UP_LIMIT - 1)

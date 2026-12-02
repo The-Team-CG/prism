@@ -60,7 +60,6 @@ describe("signInSupplier", () => {
     await expect(signInSupplier({ draft: { email: "pmcm@example.test", password: "pmcm-password" } })).rejects.toThrow("event command portal");
     await expect(verifySupplierSignInCode({ token: "two-step-token", code: "246810" })).rejects.toThrow("event command portal");
     expect(saveSession).not.toHaveBeenCalled();
-    // The session the API opened for the turned-away account is ended, so it does not stay live on the server.
     expect(endRejectedSession).toHaveBeenCalledWith("verified-supplier-token");
   });
 });

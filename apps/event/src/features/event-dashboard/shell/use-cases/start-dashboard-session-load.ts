@@ -89,12 +89,7 @@ function loadPmcmDashboard(isCancelled: () => boolean, setters: DashboardSession
     });
 }
 
-/**
- * A coordinator on a PMCM URL is sent to the coordinator portal before any data loads. The decision uses only the URL
- * and the stored session, so no PMCM read is started for a page the coordinator cannot see.
- */
 function redirectCoordinatorOffPmcmPath(router: DashboardSessionLoadSetters["router"]) {
-  // The browser path carries the hosting prefix (/event in service mode); the coordinator routes are app paths.
   const pathname = portalAppPath(window.location.pathname);
   const { search } = window.location;
   if (isCoordinatorHomePath(pathname)) return;
@@ -119,7 +114,6 @@ export function startDashboardSessionLoad(setters: DashboardSessionLoadSetters) 
   setters.setError(null);
 
   if (current.role === "coordinator") {
-    // Coordinators have their own portal; none of the PMCM dashboard's data is read for them.
     redirectCoordinatorOffPmcmPath(setters.router);
     return () => {
       cancelled = true;

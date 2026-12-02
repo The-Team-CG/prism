@@ -70,7 +70,7 @@ describe('LiveOpsTaskIssueCommandService - Urgent Issues & Attribution Security'
       affectedArea: 'Main Stage',
       ownerRole: 'Audio Lead',
       ownerName: 'Dan Sounds',
-      openedBy: 'Spoofed Administrator', // Attempt to spoof reporter
+      openedBy: 'Spoofed Administrator',
     };
 
     const issue = await service.createUrgentIssue('evt_001', input, actor);
@@ -156,7 +156,6 @@ describe('LiveOpsTaskIssueCommandService - Urgent Issues & Attribution Security'
     expect(updated.affectedArea).toBe('Entire North Wing');
     expect(updated.status).toBe('assigned');
 
-    // UAT 10.3: resolving needs a note, given now or already on the issue.
     await expect(service.updateUrgentIssue('evt_001', 'urg_test_1', { status: 'resolved' }, actor))
       .rejects.toThrow('Add a resolution note before resolving the issue');
     await expect(service.updateUrgentIssue('evt_001', 'urg_test_1', { status: 'resolved', resolution: '  ' }, actor))

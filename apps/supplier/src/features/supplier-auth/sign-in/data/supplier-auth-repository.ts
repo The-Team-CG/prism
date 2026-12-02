@@ -57,7 +57,6 @@ async function runSupplierAuthRequest<T>(operation: () => Promise<T>, fallback: 
 }
 
 export const supplierAuthRepository = {
-  /** Ends a session the API opened for an account this portal turns away, so it does not stay live on the server. */
   endRejectedSession(accessToken: string): Promise<void> {
     return createEventOpsClient({ getAuthToken: () => accessToken }).auth.logout().catch(() => undefined);
   },
@@ -65,10 +64,6 @@ export const supplierAuthRepository = {
     return readPrismSession<PrismAuthenticatedSession>(SESSION_KEY);
   },
 
-  /**
-   * The session the API's HttpOnly cookie holds for this portal (set by the shared "Sign in to P.R.I.S.M." page),
-   * shaped like a sign-in, or null when there is none. The token itself stays in the cookie.
-   */
   async cookieSession(): Promise<PrismSignInSession | null> {
     try {
       const me = await signedInSupplierClient.auth.me();
@@ -108,17 +103,14 @@ export const supplierAuthRepository = {
     );
   },
 
-  /** Emails a six-digit sign-in code; the answer is the same whether or not the email has an account. */
   requestEmailCode(email: string): Promise<{ message: string }> {
     return runSupplierAuthRequest(() => supplierAuthClient.auth.requestEmailSignInCode(email), "Could not send a sign-in code");
   },
 
-  /** A session from an emailed code, or the authenticator step when the account has two-step sign-in on. */
   verifyEmailCode(email: string, code: string): Promise<PrismAuthResponse> {
     return runSupplierAuthRequest(() => supplierAuthClient.auth.verifyEmailSignInCode({ email, code }), "Supplier sign in failed");
   },
 
-  /** Finishes a two-step sign-in with the code from the authenticator app. */
   verifyTwoStep(token: string, code: string): Promise<PrismSignInSession> {
     return runSupplierAuthRequest(
       () => supplierAuthClient.auth.verifyTwoFactor({ token, code }),
@@ -149,7 +141,6 @@ export const supplierAuthRepository = {
     );
   },
 
-  /** Who an invitation link is for, or null when it has expired or was already used. */
   previewInvitation(token: string): Promise<PrismInvitationPreview | null> {
     return supplierAuthClient.auth.previewInvitation(token).catch((error: unknown) => {
       if (error instanceof PrismApiError && error.status === 400) return null;
@@ -157,7 +148,6 @@ export const supplierAuthRepository = {
     });
   },
 
-  /** Uses the invitation and signs the supplier in, without a password. */
   confirmInvitation(token: string): Promise<PrismAuthResponse> {
     return runSupplierAuthRequest(() => supplierAuthClient.auth.confirmInvitation(token), "Could not open your account");
   },

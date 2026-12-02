@@ -38,7 +38,6 @@ describe("EventFloorplansTab", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(headings[0]).toBe("Official floorplan");
     expect(headings.indexOf("Client layout ideas1")).toBeGreaterThan(0);
-    // With no PMCM drafts in progress, there is no empty "Drafts in progress" card.
     expect(headings.some((heading) => heading?.startsWith("Drafts in progress"))).toBe(false);
     expect(headings.indexOf("Start a PMCM draft")).toBe(headings.length - 1);
 

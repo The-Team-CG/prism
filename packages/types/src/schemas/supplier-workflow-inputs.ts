@@ -8,12 +8,10 @@ const dateTime = z.string().datetime({ offset: true });
 export const bindSupplierContractSchema = z.object({
   storedObjectId: id,
   checksumSha256: z.string().regex(/^[a-f0-9]{64}$/i),
-  /** FR-77: the total on the signed contract, compared with the selected quote. */
   contractTotal: positiveMoney,
 }).strict();
 export type BindSupplierContractInput = z.infer<typeof bindSupplierContractSchema>;
 
-/** FR-87: an outsourced creative designer managed by PMCM, with no supplier directory entry or portal account. */
 export const createExternalCreativeTicketSchema = z.object({
   designerName: z.string().trim().min(1).max(200),
   designerContact: z.string().trim().max(200).default(""),
@@ -29,7 +27,6 @@ export const updateExternalCreativeTicketSchema = z.object({
 }).strict();
 export type UpdateExternalCreativeTicketInput = z.infer<typeof updateExternalCreativeTicketSchema>;
 
-/** PMCM completes the ticket after uploading the finished output to the event file hub. */
 export const completeExternalCreativeTicketSchema = z.object({ outputDocumentId: id }).strict();
 export type CompleteExternalCreativeTicketInput = z.infer<typeof completeExternalCreativeTicketSchema>;
 
@@ -124,13 +121,11 @@ export const releaseSupplierPayoutSchema = z.object({
 }).strict();
 export type ReleaseSupplierPayoutInput = z.infer<typeof releaseSupplierPayoutSchema>;
 
-/** The supplier confirms a payout reached them, optionally with their official receipt (an uploaded supplier document). */
 export const confirmSupplierPayoutSchema = z.object({
   officialReceiptObjectId: id.optional(),
 }).strict();
 export type ConfirmSupplierPayoutInput = z.infer<typeof confirmSupplierPayoutSchema>;
 
-/** Where a supplier's official receipt for one payout is stored: `supplier-payout-receipt:<recordId>:<uuid>`. */
 export const supplierPayoutReceiptTargetPrefix = (recordId: string) => `supplier-payout-receipt:${recordId}:`;
 
 export const reverseSupplierPayoutSchema = z.object({

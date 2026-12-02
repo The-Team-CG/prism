@@ -23,10 +23,6 @@ export function conformeReminderWindowKey(inquiryId: string, baseAt: Date) {
   return `conforme-follow-up:${inquiryId}:${baseAt.getTime()}`;
 }
 
-/**
- * Claim the same reminder window used by the scheduled sweep and the PMCM
- * draft approval path. Call inside the transaction that persists its decision.
- */
 export async function claimConformeReminderWindow(
   tx: Prisma.TransactionClient,
   writer: NotificationOutboxWriter,

@@ -7,7 +7,6 @@ import { ACCOUNT_CONTACT_READ_MODEL, type AccountContactReadModel } from '@prism
 import { computeSlaStatus } from '../domain/live-ops-sla.policy';
 
 const SWEEP_PAGE_SIZE = 500;
-/** Tasks overdue for longer than this are left to the command inbox instead of producing new notifications. */
 export const OVERDUE_TASK_NOTIFICATION_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type OverdueTaskNotificationResult = {
@@ -16,15 +15,10 @@ export type OverdueTaskNotificationResult = {
   skipped: Array<{ taskId: string; reason: 'idempotency_conflict' }>;
 };
 
-/** Stable per task and due time: re-running the sweep never queues a second notice, while a rescheduled task can notify again. */
 export function overdueTaskNotificationKey(taskId: string, dueAt: Date) {
   return `live-ops-task-overdue:${taskId}:${dueAt.toISOString()}`;
 }
 
-/**
- * Queues one PMCM owner notification per overdue event-day task through the notification outbox.
- * Queue-only: delivery stays with the outbox worker and its configured provider.
- */
 @Injectable()
 export class LiveOpsOverdueTaskNotificationService {
   constructor(
@@ -73,7 +67,6 @@ export class LiveOpsOverdueTaskNotificationService {
           });
           result.queued.push({ taskId: task.id, idempotencyKey });
         } catch (error) {
-          // The task was renamed after its notice was queued; the existing notice stands.
           if (!(error instanceof ConflictException)) throw error;
           result.skipped.push({ taskId: task.id, reason: 'idempotency_conflict' });
         }

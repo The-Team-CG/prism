@@ -37,7 +37,6 @@ const postpone = (supplierImpact: 'release_obligations' | 'preserve_obligations'
 }) as const;
 
 function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: { email: string; conformeSignedAt?: Date } }; staffingImpact?: unknown; approvedExceptionIds?: string[]; contractAmount?: number; earlierDecisions?: Array<{ priorState: unknown }> } = {}) {
-  // Freeze exception store. Approvals are single-use: the conditional update matches only while the row is unconsumed.
   const exceptions = new Map((options.approvedExceptionIds ?? []).map((id) => [id, {
     id, eventId: 'evt-1', status: 'approved', consumedAt: null as Date | null, consumedByDecisionId: null as string | null,
   }]));
@@ -56,7 +55,6 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       update: vi.fn().mockResolvedValue({ ...event, status: 'postponed' }),
     },
     opsEventFreezeException: exceptionStore,
-    // One file asked for 7 days before the event; it follows the event when the date moves.
     opsFileRequirement: {
       findMany: vi.fn().mockResolvedValue([{ id: 'freq-permit', dueOffsetDays: 7 }]),
       update: vi.fn().mockResolvedValue({}),
@@ -72,8 +70,6 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
-  // Transactions run one at a time, like the event row lock Serializable takes in Postgres: a second decision
-  // starts only after the first commits or rolls back. A failed transaction restores the exception store.
   let lock: Promise<unknown> = Promise.resolve();
   const transaction = vi.fn((callback: (value: typeof tx) => Promise<unknown>) => {
     const run = lock.then(async () => {
@@ -191,7 +187,6 @@ describe('EventDecisionService', () => {
     expect(staffingCommands.applyEventDecisionAssignments).toHaveBeenCalledWith(
       'evt-1', input, event.eventDate.toISOString(), event.eventDate.toISOString(), actor, expect.anything(),
     );
-    // FR-97: a moved or unconfirmed date opens a venue-confirmation sub-ticket.
     expect(tx.opsVenueConfirmationTask.create).toHaveBeenCalledWith({ data: expect.objectContaining({ eventId: 'evt-1', decision: 'date_to_be_confirmed', newEventDate: null }) });
   });
 
@@ -199,7 +194,6 @@ describe('EventDecisionService', () => {
     const postponed = setup();
     await postponed.service.decide('evt-1', postpone('preserve_obligations'), actor);
     expect(postponed.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'planning', eventDate: NEXT_DATE } });
-    // A file due 7 days before the event is now due 7 days before the new date (end of 3 Dec in Manila).
     expect(postponed.tx.opsFileRequirement.update).toHaveBeenCalledWith({ where: { id: 'freq-permit' }, data: { dueAt: new Date('2026-12-03T15:59:59.000Z') } });
 
     const paused = setup({ eventOverrides: { status: 'briefing', proposalClientStatus: 'pending' } });
@@ -207,7 +201,6 @@ describe('EventDecisionService', () => {
     expect(paused.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'date_to_be_confirmed', eventDate: event.eventDate } });
     expect(paused.tx.opsEventDecision.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ priorState: { status: 'briefing', eventDate: event.eventDate.toISOString() } }) }));
 
-    // A second pause records "date_to_be_confirmed" as its prior status; resuming skips it to the status before the first pause.
     const resumed = setup({
       eventOverrides: { status: 'date_to_be_confirmed', proposalClientStatus: 'pending' },
       earlierDecisions: [{ priorState: { status: 'date_to_be_confirmed' } }, { priorState: { status: 'briefing' } }],
@@ -215,7 +208,6 @@ describe('EventDecisionService', () => {
     await resumed.service.decide('evt-1', postpone('preserve_obligations'), actor);
     expect(resumed.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'briefing', eventDate: NEXT_DATE } });
 
-    // Events left at "postponed" by the older rule resume the same way.
     const legacy = setup({ eventOverrides: { status: 'postponed' }, earlierDecisions: [{ priorState: { status: 'planning' } }] });
     await legacy.service.decide('evt-1', postpone('preserve_obligations'), actor);
     expect(legacy.tx.opsEvent.update).toHaveBeenCalledWith({ where: { id: 'evt-1' }, data: { status: 'planning', eventDate: NEXT_DATE } });

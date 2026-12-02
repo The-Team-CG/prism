@@ -37,7 +37,6 @@ import {
 import { supplierWorkflowRepository } from "../data/supplier-workflow-repository";
 import { supplierWorkspaceResource } from "../data/supplier-workspace-resource";
 
-/** Sign-in that brings the supplier back to this page, with the request or booking it had open. */
 function signInHereHref() {
   const here = `${portalAppPath(window.location.pathname)}${window.location.search}${window.location.hash}`;
   return `/sign-in?next=${encodeURIComponent(here)}`;
@@ -64,7 +63,6 @@ export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection)
     setSession(current);
   }, [router]);
 
-  // One shared read for every section: switching sections reuses it; commands refresh it.
   const bundle = useResource(supplierWorkspaceResource, session);
   const workspace = bundle.data?.workspace ?? null;
   const readinessBoard = bundle.data?.readinessBoard ?? null;

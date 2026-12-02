@@ -30,7 +30,6 @@ export type InquiryForm = {
 
 export type InquirySubmitStatus = "idle" | "loading" | "submitted" | "error";
 
-// Easy questions first: the event, then scale, then who to contact, then review.
 export const INQUIRY_WIZARD_STEPS = ["Your event", "Venue and budget", "Your details", "Review and send"] as const;
 
 export const INQUIRY_CLIENT_TYPES = INQUIRY_CLIENT_CATEGORIES;
@@ -41,7 +40,6 @@ export const INQUIRY_DATE_OPTIONS = [
   "Still deciding",
 ] as const;
 export const INQUIRY_OTHER_OPTION = "Other";
-// Suggestions only; clients can still type a venue name or any other city.
 export const INQUIRY_CITY_SUGGESTIONS = [
   "Makati",
   "Taguig (BGC)",

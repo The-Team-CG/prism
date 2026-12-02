@@ -9,7 +9,6 @@ import { portalHref } from "@prism/ui/portal-path";
 type BidStatus = (typeof INQUIRY_BID_STATUSES)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
-/** FR-02: PMCM marks an inquiry that came in as a bid or pitch and tracks the bid apart from the standard path. */
 export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
   const [bidding, setBidding] = useState(inquiry.intakePath === "bidding");
   const [status, setStatus] = useState<BidStatus>(inquiry.bidStatus ?? "preparing");

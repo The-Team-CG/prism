@@ -38,7 +38,6 @@ function createPrisma() {
   };
 }
 
-// Set per test: the PMCM logistics record feeding the logistics close gate.
 let logisticsRecord: { assetReturnsVerified: boolean; recordedAt: Date } | null = null;
 
 describe('logistics close gate', () => {
@@ -208,7 +207,6 @@ describe('FileRequirementsMatrixService', () => {
 });
 
 describe('FileRequirementsMatrixService audiences', () => {
-  /** A custom requirement bound to a client document, and a billing statement that may or may not be sent. */
   function matrixPrisma(billingSentAt: Date | null) {
     const base = createPrisma();
     const requirements = [{

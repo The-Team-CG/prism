@@ -15,7 +15,6 @@ const pmcm = actorOf(OpsUserRole.PmcmAdmin);
 const bpi: PaymentMethod = { kind: 'bank', id: '00000000-0000-4000-8000-000000000001', label: 'BPI', accountName: 'PMCM Events', accountNumber: '1234-5678', instructions: '', qrImageId: null, enabled: true };
 const gcash: PaymentMethod = { kind: 'ewallet', id: '00000000-0000-4000-8000-000000000002', label: 'GCash', accountName: 'PMCM Finance', accountNumber: '0917 123 4567', instructions: '', qrImageId: null, enabled: true };
 
-/** An in-memory stand-in for the two tables, with the same unique and revision rules the database enforces. */
 function createService() {
   let row: { id: string; methods: unknown; revision: number; updatedBy: string; history: unknown; updatedAt: Date } | null = null;
   const images = new Map<string, { id: string; sha256: string; contentType: string; byteSize: number; bytes: Uint8Array }>();

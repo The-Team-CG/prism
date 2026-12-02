@@ -13,7 +13,6 @@ export function riskLevelLabel(level: RiskLevel | null | undefined): string {
   return riskLevelOptions.find((option) => option.value === level)?.label ?? "Not yet recorded";
 }
 
-/** Mirrors the server rule so the form asks for the reason before a lowering is sent. The server still enforces it. */
 export function isLoweringRiskLevel(recorded: RiskLevel | null, next: RiskLevel): boolean {
   return recorded !== null && RANK[next] < RANK[recorded];
 }

@@ -186,7 +186,6 @@ export function DatePicker({
             aria-label={calendarButtonAriaLabel}
             onClick={(event) => {
               if (!open || !openedFromInput.current) return;
-              // Already open from typing: move into the calendar instead of toggling it closed.
               event.preventDefault();
               openedFromInput.current = false;
               contentRef.current?.querySelector<HTMLButtonElement>('[role="grid"] button[tabindex="0"]')?.focus();
@@ -202,7 +201,6 @@ export function DatePicker({
             align="start"
             sideOffset={4}
             onOpenAutoFocus={(event) => {
-              // Typing into the field must keep focus there; only the calendar button moves focus into the grid.
               if (openedFromInput.current) event.preventDefault();
             }}
             onInteractOutside={(event) => {

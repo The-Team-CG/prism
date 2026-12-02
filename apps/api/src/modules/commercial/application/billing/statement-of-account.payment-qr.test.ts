@@ -37,7 +37,6 @@ describe('the payment QR a client scans', () => {
     await expect(stale.service.paymentQr('evt_1', 'pqr_old', actor)).rejects.toBeInstanceOf(NotFoundException);
     expect(stale.findUnique).not.toHaveBeenCalled();
 
-    // A statement the client cannot see yet has no methods to show, so even a real image id is not found.
     const unsent = setup(statementWith({ available: false, payTo: [] }));
     await expect(unsent.service.paymentQr('evt_1', 'pqr_shown', actor)).rejects.toBeInstanceOf(NotFoundException);
     expect(unsent.findUnique).not.toHaveBeenCalled();

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { CONFORME_VAT_RATE, vatOn, type PrismAddendumDocument, type PrismConformeDocument, type PrismConformeQuotation } from '@prism/types';
 
-/** JSON with object keys sorted, so the same document always reads, and hashes, the same once stored as jsonb. */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
@@ -15,12 +14,10 @@ export function sha256(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-/** What the signed conforme fixes on the event, for billing to issue exactly. */
 export function contractAmounts(quotation: PrismConformeQuotation) {
   return { contractSubtotal: quotation.subtotal, contractVatAmount: quotation.vatAmount, contractTotal: quotation.total };
 }
 
-/** The VAT rate the event's conforme carried: 12% when its signed amounts include VAT. */
 export function eventVatRate(event: { contractVatAmount: number | null }) {
   return event.contractVatAmount ? CONFORME_VAT_RATE : 0;
 }
@@ -47,10 +44,6 @@ function changeLine(change: ContractChange): PrismAddendumDocument['lines'][numb
   return { label, detail, amount: null, waived: false };
 }
 
-/**
- * UAT CON-3: the change addendum in the conforme's format. Its scope changes read as lines; the price change is billed
- * with VAT when the conforme carried VAT, and moves the signed total from the previous total to the new one.
- */
 export function buildChangeAddendumDocument(input: {
   number: string;
   version: number;

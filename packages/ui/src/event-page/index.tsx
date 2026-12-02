@@ -8,22 +8,14 @@ import { OverlayIcon, type OverlayTone } from "../overlay/overlay-visuals";
 import { formatPeso } from "../payment-track";
 import { cn } from "../utils";
 
-/**
- * The parts every portal's event page is built from, so an event looks the same to PMCM, the client and a supplier:
- * the header (cover, date tile, name, a line of facts, the countdown), the journey track, a card, a checklist row
- * and what is paid. Each portal decides what goes in them.
- */
 
 export function EventPageHeader({ eventName, eventDate, eventType, coverUrl, facts, extra, figure }: {
   eventName: string;
   eventDate: string;
   eventType?: string | null;
   coverUrl?: string;
-  /** Under the name, such as the date, venue and guests. */
   facts: ReactNode;
-  /** A second, smaller line, such as what is new or the client portal's access. */
   extra?: ReactNode;
-  /** The big figure at the right, such as "9 days / to go". */
   figure?: { value: string; label: string };
 }) {
   const date = new Date(`${eventDate.slice(0, 10)}T00:00:00+08:00`);
@@ -60,25 +52,17 @@ export type JourneyTrackStep = {
   label: string;
   state: JourneyStepState;
   note?: string;
-  /** How far the current step is, from 0 to 1; its bar fills that far. Unknown shows a small start. */
   progress?: number;
 };
 
 const STEP_ICON = { done: CircleCheck, current: CircleDot, next: Circle } as const;
 
-/**
- * An event's steps as a row of bars: finished steps green with when, the current one in the brand colour filled as far
- * as it has got, later ones grey. Each step's name and note sit under its bar. Phones show the bars and the current
- * step. PMCM sees the six lifecycle stages; the client and supplier see their own steps in their words.
- */
 export function JourneyTrack({ steps, label = "Where this event is", bare = false }: {
   steps: JourneyTrackStep[];
   label?: string;
-  /** Inside a list row: the bars and names without their own card. */
   bare?: boolean;
 }) {
   const currentIndex = steps.findIndex((step) => step.state === "current");
-  // Every step done reads as the last one finished.
   const current = steps[currentIndex] ?? (steps.every((step) => step.state === "done") ? steps[steps.length - 1] : undefined);
   const next = currentIndex === -1 ? undefined : steps[currentIndex + 1];
   const fill = (step: JourneyTrackStep) => (step.state === "done" ? 100 : step.state === "current" ? Math.round(Math.min(1, Math.max(0.08, step.progress ?? 0)) * 100) : 0);
@@ -117,7 +101,6 @@ export function JourneyTrack({ steps, label = "Where this event is", bare = fals
   );
 }
 
-/** A titled card on an event page: an optional icon tile, the title, a count or note, and a link at the right. */
 export function EventPageCard({ id, title, icon, iconTone = "neutral", aside, action, footer, children, className }: {
   id: string;
   title: string;
@@ -143,13 +126,11 @@ export function EventPageCard({ id, title, icon, iconTone = "neutral", aside, ac
   );
 }
 
-/** One line of a checklist: its tile coloured by where it stands, what it is, a detail line, and an action or a tick. */
 export function ChecklistRow({ icon, tone, title, detail, detailTone, trailing, muted = false }: {
   icon: LucideIcon;
   tone: OverlayTone;
   title: string;
   detail?: ReactNode;
-  /** "danger" for something late. */
   detailTone?: "danger";
   trailing?: ReactNode;
   muted?: boolean;
@@ -166,7 +147,6 @@ export function ChecklistRow({ icon, tone, title, detail, detailTone, trailing, 
   );
 }
 
-/** What is paid against the event's payments, as a bar, and what is due next. */
 export function PaymentProgressCard({ paid, total, nextLine, action }: { paid: number; total: number; nextLine: ReactNode; action?: ReactNode }) {
   if (total <= 0) return null;
   return (
@@ -178,7 +158,6 @@ export function PaymentProgressCard({ paid, total, nextLine, action }: { paid: n
   );
 }
 
-/** "Balance ₱604,800 due Dec 4, 2026", or "Paid in full". */
 export function nextPaymentLine(next: { label: string; remainingBalance: number; dueDate: string } | undefined): string {
   return next ? `${next.label} ${formatPeso(next.remainingBalance)} due ${formatPortalDate(next.dueDate)}` : "Paid in full";
 }

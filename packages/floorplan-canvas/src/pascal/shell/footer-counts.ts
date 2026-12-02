@@ -9,10 +9,6 @@ type Node = FloorplanSceneDocument["nodes"][string] & Record<string, unknown>;
 const visibleNodes = (scene: FloorplanSceneDocument, type: string) =>
   Object.values(scene.nodes as Record<string, Node>).filter((node) => node.type === type && !isHiddenInScene(scene, node.id));
 
-/**
- * The footer's numbers: guests who have not declined (the event's guest count while the roster is empty), seats at
- * visible tables and seating blocks, and the distinct guests seated at visible tables.
- */
 export function footerCounts(scene: FloorplanSceneDocument, guests: readonly PrismFloorplanSeatingGuest[], guestCount: number): FooterCounts {
   const attending = guests.filter((guest) => guest.rsvp !== "declined").length;
   const seated = new Set(

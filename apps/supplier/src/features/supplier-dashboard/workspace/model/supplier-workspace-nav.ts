@@ -21,7 +21,6 @@ import {
 import { supplierSectionHref, type SupplierDashboardSection } from "../model/supplier-workspace-types";
 
 const WORK = "Workspace";
-/** Money and the records PMCM keeps on the supplier, apart from the day's work. */
 const RECORDS = "Money and records";
 
 export function supplierNavItems(input: {
@@ -30,7 +29,6 @@ export function supplierNavItems(input: {
   handoffPending: number;
   messagesUnread?: number;
   noticesUnread?: number;
-  /** Payouts PMCM sent since the supplier last opened Payments. */
   newPayouts?: number;
 }) {
   const items = [
@@ -47,7 +45,6 @@ export function supplierNavItems(input: {
   return items.map((item) => ({ ...item, href: supplierSectionHref(item.id) }));
 }
 
-/** Account, privacy and help live in the account menu, out of the way of daily work. */
 export function supplierAccountMenuItems(onNavigate: (section: SupplierDashboardSection) => void) {
   return [
     { id: "account", label: "Account", icon: UserRound, onSelect: () => onNavigate("account") },
@@ -93,10 +90,6 @@ export function supplierCommandActions(input: {
   ];
 }
 
-/**
- * The phone bar: the day's work and the calendar within thumb reach, messages and notifications in the top bar, and
- * payments, files and the profile under More.
- */
 export const SUPPLIER_MOBILE_BAR: PrismMobileBar = {
   tabs: ["dashboard", "requests", "bookings", "payments"],
   header: ["messages", "notifications"],

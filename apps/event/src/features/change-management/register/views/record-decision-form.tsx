@@ -9,10 +9,6 @@ import { canRecordDecision, depositTreatmentOptions, decisionOptions, supplierIm
 
 type DecisionValue = RecordEventDecisionInput["decision"];
 
-/**
- * Records a cancellation or postponement. The impact review is part of the submission: the coordinator,
- * supplier, and billing treatments must be chosen and the review confirmed before the decision can be sent.
- */
 function CancellationSummaryNote({ summary, error, onUseSuggested }: {
   summary: PrismCancellationSummary | null;
   error: string | null;
@@ -44,7 +40,6 @@ export function RecordDecisionForm({
   busy: boolean;
   onSubmit: (draft: RecordDecisionDraft) => Promise<boolean>;
 }) {
-  // No decision is preselected: a cancellation must be an explicit choice, never the default.
   const [decision, setDecision] = useState<DecisionValue | "">("");
   const [reason, setReason] = useState("");
   const [newEventDate, setNewEventDate] = useState("");
@@ -53,7 +48,6 @@ export function RecordDecisionForm({
   const [supplierImpact, setSupplierImpact] = useState<"release_obligations" | "preserve_obligations">("release_obligations");
   const [freezeExceptionId, setFreezeExceptionId] = useState("");
   const [impactReviewed, setImpactReviewed] = useState(false);
-  // One key per drafted decision so a retried submit replays instead of recording twice.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const needsDate = decision === "postponed";

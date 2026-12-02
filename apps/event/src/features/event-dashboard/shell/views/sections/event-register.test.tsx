@@ -13,7 +13,6 @@ vi.mock("next/navigation", () => ({
 
 import { EventRegister } from "./event-register";
 
-/** Cards read their cover through the portal cache; none of these events has a chosen cover, so nothing is fetched. */
 const render = (ui: ReactElement) => renderPlain(<PortalQueryProvider actorKey="mys@pmcm.test">{ui}</PortalQueryProvider>);
 
 const events = [
@@ -54,13 +53,11 @@ describe("PMCM events by lifecycle stage", () => {
     render(<EventRegister events={events} data={{ attention, money, activity, viewCounts: { "/dashboard/events": 4 } }} onOpenEvent={() => undefined} />);
     expect(screen.getByRole("tab", { name: /^All events\s*4$/ })).toBeTruthy();
 
-    // Pilar's date has passed but nobody recorded its end: it stays in its stage, first, asking for the close-out.
     const pilar = group(/Briefing & proposal/);
     expect(within(pilar).getByRole("link", { name: "Pilar Launch" })).toBeTruthy();
     expect(within(pilar).getByText("6 days ago")).toBeTruthy();
     expect(within(pilar).getAllByText("Date passed · start the close-out").length).toBeGreaterThan(0);
 
-    // Ayala needs PMCM: its most urgent item and how many more; Bonifacio is paid and has nothing waiting.
     const planning = group(/Pre-planning/);
     expect(within(planning).getByText("in 7 days")).toBeTruthy();
     expect(within(planning).getAllByText("Client payment overdue").length).toBeGreaterThan(0);
@@ -68,16 +65,13 @@ describe("PMCM events by lifecycle stage", () => {
     expect(within(planning).getByText("₱100,000 of ₱865,000")).toBeTruthy();
     expect(within(planning).getByText("Paid in full")).toBeTruthy();
     expect(within(planning).getAllByText("On track").length).toBeGreaterThan(0);
-    // Unread messages and open file requirements show as small counts, and nothing when both are clear.
     expect(within(planning).getAllByLabelText("2 unread messages").length).toBeGreaterThan(0);
     expect(within(planning).getAllByLabelText("3 open file requirements").length).toBeGreaterThan(0);
     expect(within(planning).queryByLabelText(/0 unread/)).toBeNull();
 
-    // The strip counts each stage and says what it needs.
     const strip = screen.getByRole("group", { name: "Events by stage" });
     expect(within(strip).getByRole("button", { name: /Pre-planning\s*2\s*1 urgent/ })).toBeTruthy();
 
-    // Archived and cancelled events sit folded at the end while open ones are listed.
     const finished = group(/Archived and cancelled/);
     expect(within(finished).queryByRole("link", { name: "Cruz Reunion" })).toBeNull();
     fireEvent.click(within(finished).getByRole("button", { name: "Show 1 event" }));

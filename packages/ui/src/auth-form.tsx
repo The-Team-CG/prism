@@ -11,10 +11,6 @@ import { Label } from "./components/ui/label";
 import { AuthenticatorCodeInput } from "./authenticator-code-input";
 import { PrismAccountHelp, type PrismSupportContact } from "./account-help";
 
-/**
- * The pieces every portal's sign-in is built from, so the client, supplier and PMCM portals look and read the same.
- * Portals keep their own view-models (which roles they accept, where they store the session); these only render.
- */
 
 const INPUT = `h-11 rounded-lg bg-card text-base sm:text-sm ${PRISM_AUTH_INPUT_CLASS_NAME}`;
 
@@ -22,7 +18,6 @@ export function PrismAuthEmailField({ value, onChange, placeholder = "name@compa
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  /** Set when an error is showing, so the field points at it. */
   errorId?: string;
   required?: boolean;
   autoFocus?: boolean;
@@ -53,7 +48,6 @@ export function PrismAuthPasswordField({ value, onChange, shown, onToggleShown, 
   onChange: (value: string) => void;
   shown: boolean;
   onToggleShown: () => void;
-  /** Where "Forgot password?" goes; left out, the link is not shown. */
   forgotHref?: string;
   errorId?: string;
   required?: boolean;
@@ -95,7 +89,6 @@ export function PrismAuthPasswordField({ value, onChange, shown, onToggleShown, 
   );
 }
 
-/** The sign-in error, announced to screen readers, with the id the fields point at. */
 export function PrismAuthError({ id, message }: { id: string; message: string | null | undefined }) {
   if (!message) return null;
   return (
@@ -119,7 +112,6 @@ export function PrismAuthSubmit({ portal, busy, disabled, label, busyLabel }: {
   );
 }
 
-/** A secondary way to sign in, shown under the main button with an "or" rule. */
 export function PrismAuthAlternative({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
@@ -133,7 +125,6 @@ export function PrismAuthAlternative({ children }: { children: ReactNode }) {
   );
 }
 
-/** The links under a sign-in form: the portal's way in for people without an account, and a way out. */
 export function PrismAuthLinks({ primary, secondary }: { primary?: { href: string; label: string }; secondary?: { href: string; label: string } }) {
   if (!primary && !secondary) return null;
   return (
@@ -144,10 +135,6 @@ export function PrismAuthLinks({ primary, secondary }: { primary?: { href: strin
   );
 }
 
-/**
- * The step after asking for an emailed sign-in code: the six boxes, how long the code works, a resend that waits out
- * its countdown, and a way back to a different email.
- */
 export function PrismEmailCodeStep({ email, code, onCodeChange, busy, invalid, errorId, resendIn, onResend, onChangeEmail, ttlMinutes }: {
   email: string;
   code: string;
@@ -155,7 +142,6 @@ export function PrismEmailCodeStep({ email, code, onCodeChange, busy, invalid, e
   busy: boolean;
   invalid: boolean;
   errorId: string;
-  /** Seconds until another code can be asked for; 0 shows the resend button. */
   resendIn: number;
   onResend: () => void;
   onChangeEmail: () => void;
@@ -187,16 +173,10 @@ export interface PrismAuthHelpLink {
   label: string;
 }
 
-/**
- * The one quiet way to get help on an access page: "Trouble signing in?" opens the other ways in (an event code, an
- * inquiry, a supplier application) and how to reach PMCM, instead of stacking them all under the form.
- */
 export function PrismAuthHelp({ links = [], contact, topic, summary = "Trouble signing in?", children }: {
   links?: readonly PrismAuthHelpLink[];
-  /** Anything else that helps here, such as a request for access. */
   children?: ReactNode;
   contact: PrismSupportContact;
-  /** What the email to PMCM is about, e.g. "signing in". */
   topic: string;
   summary?: string;
 }) {

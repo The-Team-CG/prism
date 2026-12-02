@@ -25,7 +25,6 @@ import type { PAREContext } from './pare.types';
 
 type StoredRow = { id: string; [key: string]: unknown };
 type Stage = 'pare.budget' | 'pare.risk' | 'pare.message-drafts';
-/** anthropic-synthetic is the fixtures-only lockdown; the other two accept real (UAT) data. */
 type Route = 'anthropic-synthetic' | 'anthropic-test-data' | 'anthropic-zdr';
 
 function deferred<T = void>() {
@@ -145,7 +144,6 @@ function createRuntime(route: Route, nodeEnv = 'test') {
 type SetupOptions<A extends AiProviderAdapter> = {
   context?: PAREContext;
   adapter?: A;
-  /** 'default' leaves PARE_MODE unset so the mode follows the gateway configuration. */
   pareMode?: 'live' | 'default';
   nodeEnv?: string;
 };
@@ -624,7 +622,6 @@ const REAL_CONTEXT: PAREContext = {
   ],
 };
 
-/** Asks each stage's read-only tools first, then answers like the Fake provider. */
 class ToolUsingProviderAdapter implements AiProviderAdapter {
   readonly provider = 'anthropic' as const;
   readonly endpointPolicyId = 'anthropic-direct';
@@ -680,7 +677,6 @@ function reviewPayload(run: RealRun) {
   return run.state.approvals[0].reviewPayload as Record<string, Record<string, unknown>>;
 }
 
-/** Re-seals the aggregate so a tampered review payload still matches its own audited text digest. */
 function resealReviewPayload(run: RealRun) {
   (aggregateAudit(run).sanitizedPayload as Record<string, unknown>).reviewPayloadDigest =
     digestSerializedText(JSON.stringify(run.state.approvals[0].reviewPayload));
@@ -705,10 +701,8 @@ describe('PARE on real event data through the gateway', () => {
     ]);
     expect(pending.pareResult.runEvidence.some((item) => item.syntheticProvenance || item.pareChain)).toBe(false);
 
-    // Nothing that identifies the client, supplier or event reaches the provider, including tool results.
     const providerText = JSON.stringify(run.adapter.requests);
     for (const identity of REAL_IDENTITIES) expect(providerText).not.toContain(identity);
-    // The model still gets the signal it needs: ranked masked candidates, numbers and preferences.
     const budgetInput = run.adapter.requests.find((request) => request.systemPrompt.includes('pare.budget'))!.messages[0];
     const budgetText = (budgetInput as { content: string }).content;
     for (const signal of ['"supplierName":"Candidate 1"', '"quotedAmount":125000', '"reliabilityScore":0.88', '"remainingBudget":200000', '"tier":"tier_1"']) {
@@ -717,7 +711,6 @@ describe('PARE on real event data through the gateway', () => {
     expect(providerText).toContain('halal: required');
     expect(providerText).toContain('[phone redacted]');
 
-    // The recommendation points at the real top candidate and is a pending review record only.
     expect(reviewPayload(run).budgetAnalysis.selectedCandidate).toMatchObject({ supplierId: 'sup_real_1', quotedAmount: 125_000 });
     expect(aggregateAudit(run)).toMatchObject({ modelVersion: 'ai-gateway', zdrConfirmed, status: 'pending_human_approval' });
     expect(aggregateAudit(run).sanitizedPayload).toMatchObject({ pareProvenanceVersion: 3 });

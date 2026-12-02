@@ -8,7 +8,6 @@ export function EventDashboardSuppliersSectionView() {
   return <SupplierDirectory session={viewModel.session} />;
 }
 
-/** One supplier's page; a new supplier starts a fresh page. */
 export function EventDashboardSupplierProfileSectionView({ supplierId }: { supplierId: string }) {
   const viewModel = useEventDashboardRouteViewModel();
   return <SupplierProfile

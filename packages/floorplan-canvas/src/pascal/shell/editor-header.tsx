@@ -14,28 +14,19 @@ import { downloadPlan } from "./plan-export";
 
 export type EditorHeaderProps = {
   onBack(): void;
-  /** Builds the scene to submit, including edits autosave has not written yet. */
   currentDocument(): FloorplanSceneDocument;
   onSubmit?(document: FloorplanSceneDocument): Promise<unknown>;
-  /** Saves the scene as a venue template under the given name; the menu item is hidden when the host has no library. */
   onSaveTemplate?(document: FloorplanSceneDocument, name: string): Promise<unknown>;
-  /** The review hand-off's label; a client's revision returns to PMCM rather than going for review. */
   submitLabel?: string;
-  /** Pascal's own autosave status; the host's `saveState` decides failures and conflicts. */
   pascalStatus: SaveStatus;
   eventName?: string;
   draftName?: string;
   draftStatus?: string;
-  /** What the plan sheet says about the event and the plan, beside the names above. */
   sheetDetails?: Pick<PrismPlanSheetDetails, "eventDate" | "venue" | "status" | "approvedAt">;
 };
 
 type SaveDisplay = "saving" | "saved" | "failed" | "conflict";
 
-/**
- * The host's saver decides failures and conflicts, so a successful Retry clears them even though Pascal's own status
- * stays at "error" until the next edit. Pascal knows about edits still waiting for autosave.
- */
 export function saveDisplay(host: SceneSaveState, pascal: SaveStatus): SaveDisplay {
   if (host === "conflict" || host === "failed") return host;
   return host === "saving" || pascal === "pending" || pascal === "saving" ? "saving" : "saved";
@@ -83,7 +74,6 @@ function HistoryButtons() {
 
 type TemplateSaver = { currentDocument(): FloorplanSceneDocument; onSaveTemplate(document: FloorplanSceneDocument, name: string): Promise<unknown> };
 
-/** Names the venue and saves the scene as its template; the form stays open with the reason when the save is refused. */
 function TemplateForm({ currentDocument, onSaveTemplate, onDone }: TemplateSaver & { onDone(): void }) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -149,7 +139,6 @@ function PlanName({ eventName, draftName, draftStatus }: Pick<PlanMenuProps, "ev
   );
 }
 
-/** The plan's name in the middle of the bar, as Figma names its file; its menu saves the plan as a venue template and goes back. */
 function PlanMenu({ onBack, saver, ...name }: PlanMenuProps) {
   const [naming, setNaming] = useState(false);
   return (
@@ -193,17 +182,12 @@ function PlanMenu({ onBack, saver, ...name }: PlanMenuProps) {
   );
 }
 
-/** UAT 6.4: the plan as a picture or a PDF, for sharing outside P.R.I.S.M. */
 const PLAN_DOWNLOADS = [
   { label: "Download PNG", format: "png" },
   { label: "Download JPEG", format: "jpg" },
   { label: "Download PDF", format: "pdf" },
 ] as const;
 
-/**
- * Prints the plan as it is now: the floor plan drawing in colour, the same plan as line work for the setup crew, the pull
- * sheet suppliers pack from, and, where guests can be seated, who sits where. The seating list is never offered to a client.
- */
 function PrintMenu({ currentDocument, details }: { currentDocument(): FloorplanSceneDocument; details: PrismPlanSheetDetails }) {
   const { guests, seating } = usePrismFloorplan();
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -296,7 +280,6 @@ function SubmitButton({ currentDocument, onSubmit, submitLabel }: Pick<EditorHea
   );
 }
 
-/** Submitting is blocked while the plan is in conflict: its latest edits were never saved. */
 function SubmitAction({ submitting, blocked, label, onClick }: { submitting: boolean; blocked: boolean; label: string; onClick(): void }) {
   return (
     <button
@@ -314,10 +297,6 @@ function SubmitAction({ submitting, blocked, label, onClick }: { submitting: boo
 
 const Divider = () => <span aria-hidden className="mx-1.5 h-5 w-px bg-border" />;
 
-/**
- * PRISM's top bar in Pascal's navbar, the editor's one toolbar: back, the tools and the view on the left; the plan's
- * name in the middle; its save state, history, printing, preview and the review hand-off on the right.
- */
 export function EditorHeader({ onBack, currentDocument, onSubmit, onSaveTemplate, submitLabel, pascalStatus, eventName, draftName, draftStatus, sheetDetails }: EditorHeaderProps) {
   const { readOnly } = usePrismFloorplan();
   const saver = onSaveTemplate && !readOnly ? { currentDocument, onSaveTemplate } : null;
@@ -334,8 +313,6 @@ export function EditorHeader({ onBack, currentDocument, onSubmit, onSaveTemplate
         </>
       )}
       <ViewSwitch />
-      {/* Centred from tablet width up; on a phone it would sit on top of the view switch and take its taps, so there it
-          follows the switch in the row and shortens to fit. */}
       <div className="min-w-0 flex-1 overflow-hidden px-1 md:absolute md:left-1/2 md:flex-none md:-translate-x-1/2 md:overflow-visible md:px-0">
         <PlanMenu eventName={eventName} draftName={draftName} draftStatus={draftStatus} onBack={onBack} saver={saver} />
       </div>

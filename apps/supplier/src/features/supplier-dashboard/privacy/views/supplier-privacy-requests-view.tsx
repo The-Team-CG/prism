@@ -4,7 +4,6 @@ import { manilaDateKey } from "@prism/ui/format-date";
 import { PrivacyRequestsScreen } from "@prism/ui/privacy-requests";
 import { useSupplierPrivacyRequestsViewModel } from "../view-models/use-supplier-privacy-requests-view-model";
 
-/** The supplier's privacy page, on the screen clients and suppliers share. */
 export function SupplierPrivacyRequestsView() {
   const vm = useSupplierPrivacyRequestsViewModel();
   return (

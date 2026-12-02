@@ -15,7 +15,6 @@ describe("client-dashboard navigation", () => {
   it("builds portal and event hrefs", () => {
     expect(dashboardHref("home")).toBe("/dashboard");
     expect(dashboardHref("shared-floorplans")).toBe("/dashboard/shared-floorplans");
-    // Shared layouts live under each event's floor plan, not as a second top-level floorplan entry.
     expect(findClientSidebarLink("shared-floorplans")).toBeUndefined();
     expect(dashboardHref("conforme", "evt_1")).toBe("/dashboard/events/evt_1/conforme");
     expect(dashboardHref("request")).toBe("/dashboard/request");
@@ -30,7 +29,6 @@ describe("client-dashboard navigation", () => {
     expect(activeNavItemId("home", false)).toBe("client-dashboard");
     expect(activeNavItemId("events", false)).toBe("my-events");
     expect(activeNavItemId("shared-floorplans", false)).toBe("my-events");
-    // A new event request and its drafts highlight Events, not Home.
     expect(activeNavItemId("request", false)).toBe("my-events");
     expect(activeNavItemId("floorplan", true)).toBe("event-floorplan");
     expect(sidebarActiveItemId("floorplan", true)).toBe("my-events");
@@ -54,7 +52,6 @@ describe("client-dashboard navigation", () => {
       event("b", "2027-02-01", "planning"),
       event("c", "2027-03-01", "planning"),
     ]);
-    // Capped at four: the Events page holds the full list.
     expect(items.map((item) => item.label)).toEqual(["Event soon", "Event late", "Event a", "Event b"]);
     expect(items[0]).toMatchObject({ href: "/dashboard/events/soon/overview", section: "Your events" });
     expect(openEventIdFromNavItem(items[0].id)).toBe("soon");

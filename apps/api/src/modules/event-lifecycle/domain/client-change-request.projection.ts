@@ -1,13 +1,11 @@
 import type { PrismClientChangeRequest } from '@prism/types';
 
-// Internal exception states map to neutral client wording; a pending request is still under review.
 const CLIENT_CHANGE_REQUEST_STATUS = {
   pending: 'under_review',
   approved: 'approved',
   rejected: 'not_approved',
 } as const;
 
-/** The only freeze-exception columns a client projection may read. Reason, decision note, and actors stay PMCM-internal. */
 export const CLIENT_CHANGE_REQUEST_SELECT = {
   id: true,
   requestedChange: true,

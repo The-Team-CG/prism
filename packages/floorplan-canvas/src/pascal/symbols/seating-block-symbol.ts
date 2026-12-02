@@ -4,7 +4,6 @@ import { blockSeatSpots } from "@prism/floorplan-scene";
 import { chairStyleOf } from "../dressing";
 import { CHAIR_STROKE, INK, centredRect, chair, facingAway, placed } from "./symbol-kit";
 
-/** A ceremony's aisle runner, down the middle of its aisle from the front row to the back. */
 function runner(node: PrismSeatingBlockNode): FloorplanGeometry[] {
   if (node.style !== "ceremony" || node.aisle <= 0) return [];
   const pitch = (node.width - node.aisle) / node.columns;
@@ -12,10 +11,6 @@ function runner(node: PrismSeatingBlockNode): FloorplanGeometry[] {
   return [{ kind: "group", transform: { translate: [centre, 0] }, children: [{ ...centredRect(node.aisle * 0.8, node.depth + 1), fill: INK.page, ...CHAIR_STROKE } as FloorplanGeometry] }];
 }
 
-/**
- * Theater or ceremony rows of chairs, or classroom rows of desks with chairs behind them, all facing the front (−y) with
- * their backs to the rear, in the block's chair style.
- */
 export function seatingBlockSymbol(node: PrismSeatingBlockNode): FloorplanGeometry {
   const pitch = node.depth / node.rows;
   const style = chairStyleOf(node.chairStyle);

@@ -14,7 +14,6 @@ import { useClientWorkspace } from "../../workspace/shared";
 
 type AddendaVm = ReturnType<typeof useClientAddendaViewModel>;
 
-/** The conforme page of the addendum: the client signs it here, which completes it. */
 function SignAddendum({ addendum, vm, onClose }: { addendum: ClientAddendum; vm: AddendaVm; onClose: () => void }) {
   const state = useClientSignature(addendum.document?.kind === "addendum" ? addendum.document.client.contactName : "");
   const signing = vm.signingAddendumId === addendum.id;
@@ -50,10 +49,6 @@ function AddendumDocument({ addendum }: { addendum: ClientAddendum }) {
 
 const addendumTitle = (addendum: ClientAddendum) => addendum.kind === "post_event" ? "Post-event addendum" : `Addendum ${addendum.versionNumber}: ${addendum.title}`;
 
-/**
- * One addendum, opened from its row (or a `?addendum=` link), full screen: the document as PMCM sent it and, while it
- * waits for the client, the signature beside it.
- */
 export function ClientAddendumDialog({ eventId, addendumId, onClose }: { eventId: string; addendumId: string; onClose: () => void }) {
   const { refresh } = useClientWorkspace();
   const vm = useClientAddendaViewModel(eventId, refresh);

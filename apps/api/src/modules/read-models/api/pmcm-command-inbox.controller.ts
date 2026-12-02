@@ -21,7 +21,6 @@ export class OpsPmcmCommandInboxController {
     return this.eventReadModelsService.pmcmCommandInbox(actor, parsedQuery.data.page, parsedQuery.data.pageSize);
   }
 
-  /** The Inbox's items grouped by event, for the Events cards. */
   @Get('event-attention')
   @UseGuards(EventSessionGuard)
   eventAttention(@Query(zodQuery(pmcmEventAttentionQuerySchema)) query: PmcmEventAttentionQuery, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {

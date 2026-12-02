@@ -32,7 +32,6 @@ import {
 } from "../model/pare-panel-rules";
 import { Card } from "@prism/ui/components/card";
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
 
 function riskIcon(level: PARERisk["level"]) {
   if (level === "HIGH") return <ShieldAlert className="size-4 shrink-0" />;
@@ -54,7 +53,6 @@ function StatusPill({ status }: { status: PAREApprovalRecord["status"] }) {
   );
 }
 
-// ─── Draft message expander ───────────────────────────────────────────────────
 
 function DraftMessage({ label, text }: { label: string; text: string }) {
   const [open, setOpen] = useState(false);
@@ -80,7 +78,6 @@ function DraftMessage({ label, text }: { label: string; text: string }) {
   );
 }
 
-// ─── Single PARE approval card ────────────────────────────────────────────────
 
 function PAREApprovalCard({
   record,
@@ -276,14 +273,9 @@ function PareReviewFooter({
   );
 }
 
-// ─── Main PARE panel ──────────────────────────────────────────────────────────
 
 const inputClass = "mt-1 block w-full rounded-md border border-border bg-card px-2 py-1.5 text-xs text-foreground";
 
-/**
- * UAT 8.9 and 7.8: PMCM records why the supplier withdrew, and the equivalent replacement they referred at the same
- * rate when they gave one. Without a referral, the supplier is emailed asking for one.
- */
 function WithdrawConfirm({ supplierName, busy, onCancel, onConfirm }: {
   supplierName: string;
   busy: boolean;
@@ -371,7 +363,6 @@ export function PAREPanel({
 
   return (
     <div className="space-y-6">
-      {/* Section header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-lg bg-primary text-white">
@@ -399,7 +390,6 @@ export function PAREPanel({
         </div>
       )}
 
-      {/* Assigned suppliers — withdraw triggers PARE */}
       {assignedRequests.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-medium text-muted-foreground">Assigned Suppliers</p>
@@ -457,7 +447,6 @@ export function PAREPanel({
         </div>
       )}
 
-      {/* PARE approval cards */}
       {eventApprovals.length > 0 && (
         <div className="space-y-4">
           <p className="text-xs font-medium text-muted-foreground">

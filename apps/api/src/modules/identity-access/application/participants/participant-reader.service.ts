@@ -69,7 +69,6 @@ export class ParticipantReaderService implements ParticipantReader {
     return new Map(users.map((user) => [user.id, user.name]));
   }
 
-  /** The rule `resolveForEvent` enforces, as a yes or no. */
   private canReadEvent(user: { id: string; name: string; email: string; role: string }, facts: ParticipantEventFacts, eventId: string) {
     const event = toPolicyEvent(facts);
     if (!this.canResolveRole(user, facts, event)) return false;

@@ -7,7 +7,6 @@ import { identityCommands } from "./commands/identity-commands";
 import { lifecycleCommands } from "./commands/lifecycle-commands";
 import { operationsCommands } from "./commands/operations-commands";
 
-/** Screen-level composition for the PMCM shell; endpoint work stays with each domain. */
 export const eventDashboardCommands = {
   ...identityCommands,
   ...lifecycleCommands,

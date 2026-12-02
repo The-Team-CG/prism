@@ -8,9 +8,7 @@ import { formatPeso } from "@prism/ui/payment-track";
 import { cn } from "@/app/components/ui/utils";
 import type { AgingBucket, OutlookWeek } from "../model/finance-desk-analysis";
 
-/** One hue, light to dark, as lateness grows. Validated against the card surface. */
 const AGING_FILL: Record<AgingBucket["id"], string> = { "not-due": "#f3b8d2", "1-30": "#e06aa0", "31-60": "#c01867", "61+": "#8b0f48" };
-/** Two series: money coming in from clients, money going out to suppliers. */
 const MONEY_IN = "#1d7fb0";
 const MONEY_OUT = "#c01867";
 
@@ -62,7 +60,6 @@ function AgingBar({ bucket, max }: { bucket: AgingBucket; max: number }) {
   );
 }
 
-/** What clients owe, by how late it is. Each band names its amount, so the chart reads without hovering. */
 export function AgingChart({ buckets }: { buckets: AgingBucket[] }) {
   const [table, setTable] = useState(false);
   const max = Math.max(...buckets.map((bucket) => bucket.amount));
@@ -83,7 +80,6 @@ const H = 220;
 const PAD = { left: 52, right: 8, top: 10, bottom: 30 };
 const PLOT_H = H - PAD.top - PAD.bottom;
 
-/** A bar with 4px rounded ends at the top, anchored square on the baseline. */
 function barPath(x: number, y: number, width: number, height: number): string {
   const r = Math.min(4, height, width / 2);
   const bottom = y + height;
@@ -97,7 +93,6 @@ function niceMax(value: number): number {
   return nice;
 }
 
-/** Beside the hovered week, never over its bars: to the right of it, or to the left for the later weeks. */
 function OutlookTooltip({ week, edge, flip }: { week: OutlookWeek; edge: number; flip: boolean }) {
   const net = week.moneyIn - week.moneyOut;
   return (
@@ -159,7 +154,6 @@ function Legend() {
   );
 }
 
-/** The next eight weeks of money due in and out, plus whatever is already late, so PMCM can see a tight week coming. */
 export function CashOutlookChart({ weeks }: { weeks: OutlookWeek[] }) {
   const [table, setTable] = useState(false);
   return (

@@ -5,14 +5,9 @@ import {
   type PrismDateChangePaymentState,
 } from '@prism/types';
 
-/**
- * What moving an event's date touches, as plain rules. Nothing here changes anything: money received, supplier bookings and
- * client-approved work are reported, never rewritten, and every decision about them stays with their owners.
- */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Whole days from one calendar date to another; negative when the new date is earlier. */
 export function shiftBetween(currentKey: string, newKey: string): number {
   return Math.round((Date.parse(`${newKey}T00:00:00Z`) - Date.parse(`${currentKey}T00:00:00Z`)) / DAY_MS);
 }
@@ -31,10 +26,6 @@ export function paymentState(milestone: Pick<MilestoneFacts, 'amountPaid' | 'rem
   return milestone.amountPaid > 0 ? 'partial' : 'open';
 }
 
-/**
- * Each milestone with what is paid, what is owed, and, only for a balance still owed and only when the date is being
- * considered, the due date moved by the same number of days. A paid milestone is never given a suggestion.
- */
 export function paymentImpacts(milestones: readonly MilestoneFacts[], shiftDays: number | null): PrismDateChangePayment[] {
   return milestones.map((milestone) => {
     const state = paymentState(milestone);
@@ -52,7 +43,6 @@ export function paymentImpacts(milestones: readonly MilestoneFacts[], shiftDays:
   });
 }
 
-/** Why a supplier may not serve the new date, from what P.R.I.S.M already knows. */
 export function supplierConflicts(input: { blockedOnNewDate: boolean; otherEventsOnNewDate: readonly string[] }): string[] {
   return [
     input.blockedOnNewDate ? 'Marked unavailable on that date' : '',
@@ -94,7 +84,6 @@ const APPROVED_WORK: ReadonlyArray<PrismDateChangeApprovedWork & { fact: keyof A
   },
 ];
 
-/** What the client already signed or approved, in the order a date change usually matters. Never changed by propagation. */
 export function approvedWorkFrom(facts: ApprovedWorkFacts): PrismDateChangeApprovedWork[] {
   return APPROVED_WORK.filter((entry) => facts[entry.fact]).map(({ fact: _fact, ...item }) => item);
 }

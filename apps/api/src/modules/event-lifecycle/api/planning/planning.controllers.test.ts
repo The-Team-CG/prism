@@ -9,7 +9,6 @@ const verified = (role: string, id: string | undefined = 'user_pmcm') =>
   ({ id, actorId: id, actorRole: role, actorName: 'PMCM Planner', actorEmail: 'planner@pmcm.test', expiresAt: '2099-01-01' }) as never;
 
 const policy = () => ({
-  // The role the verified session carries is the only identity a controller may use.
   resolveActor: vi.fn((_input: unknown, session: { id?: string; actorRole: string; actorName: string; actorEmail?: string }) => ({
     id: session.id, role: session.actorRole, name: session.actorName, email: session.actorEmail,
   })),

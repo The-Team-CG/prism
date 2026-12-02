@@ -41,7 +41,6 @@ import { AiTriageRecordEraser } from '../ai-governance/ai-triage-record-eraser.s
 import { NOTIFICATION_OUTBOX_WRITER } from '../../contracts/notifications/notification-ops.tokens';
 import { writeNotification, type NotificationOutboxWriter } from '../../contracts/notifications/notification-outbox-writer.port';
 
-/** How a requester's own request is named in the notices they get about it. */
 const OWN_REQUEST_NAMES: Record<string, string> = {
   access: 'request for a copy of your data',
   correction: 'correction request',
@@ -49,7 +48,6 @@ const OWN_REQUEST_NAMES: Record<string, string> = {
   export: 'data export request',
 };
 
-/** What the requester is told when PMCM moves their request on; PMCM's own reasons and notes stay internal. */
 function requesterNotice(requestType: string, status: string): string | null {
   const name = OWN_REQUEST_NAMES[requestType] ?? 'privacy request';
   if (status === PrivacyRequestStatus.Approved) return `PMCM accepted your ${name} and is working on it.`;
@@ -74,7 +72,6 @@ type ReviewPrivacyRequestInput = {
 
 type ExecutePrivacyRequestInput = {
   executionNotes?: string;
-  // Correction patch; the service re-validates it with privacyCorrectionPatchSchema before any write.
   correction?: unknown;
 };
 
@@ -130,10 +127,6 @@ export class PrivacyOperationsService {
     private readonly notifications?: NotificationOutboxWriter,
   ) {}
 
-  /**
-   * Tells the person who filed a request themselves that PMCM moved it on, linking to their Privacy page. Requests
-   * PMCM logged on someone's behalf send nothing: that person may not know a request exists.
-   */
   private async notifyRequester(request: OpsPrivacyRequestRecord, status: string, prisma: Prisma.TransactionClient) {
     const message = requesterNotice(request.requestType, status);
     if (!this.notifications || !message || request.source !== 'self_service' || !request.subjectEmail) return;
@@ -154,7 +147,6 @@ export class PrivacyOperationsService {
         this.privacySurface('guest_roster_entry', event.guestRosterEntryCount, ['guest_name', 'email', 'phone'], []),
         this.privacySurface('guest_feedback', event.guestFeedback.length, ['guest_name', 'rating', 'comment', 'media_metadata', 'consent'], event.guestFeedback),
         this.privacySurface('guest_feedback_media_metadata', event.guestFeedbackMedia.length, ['file_name_metadata', 'consent'], event.guestFeedbackMedia),
-        // New-SEC2: finance records hold client contact details and amounts; they are kept for accounting, not consent.
         this.financeSurface('billing_statement', event.billingStatementCount, ['client_contact', 'billing_amounts']),
         this.financeSurface('payment_record', event.paymentRecordCount, ['payment_reference', 'billing_amounts']),
       ];
@@ -384,7 +376,6 @@ export class PrivacyOperationsService {
         throw new BadRequestException('Privacy request must be approved before execution');
       }
       const result = await this.executeApprovedRequest(request, input, verifiedActor, tx);
-      // Uses the row read before execution, so a deletion still reaches the address it was filed from.
       await this.notifyRequester(request, PrivacyRequestStatus.Executed, tx);
       return result;
     });
@@ -464,10 +455,6 @@ export class PrivacyOperationsService {
     return { ...this.mapRequest(saved), export: null };
   }
 
-  /**
-   * Builds the subject's export inside the execution transaction, audits per-owner counts (never record contents),
-   * and marks the request executed. The bundle is returned once to the PMCM operator who executed the request.
-   */
   private async executeExport(
     request: OpsPrivacyRequestRecord,
     input: ExecutePrivacyRequestInput,
@@ -482,10 +469,6 @@ export class PrivacyOperationsService {
     return { ...this.mapRequest(saved), export: bundle };
   }
 
-  /**
-   * Builds a request's export and writes the per-owner receipts and the summary to the audit trail. Used when PMCM
-   * carries out an export and when a client or supplier downloads their own data.
-   */
   async exportAndAudit(
     request: OpsPrivacyRequestRecord,
     verifiedActor: { id: string; name: string; email?: string; role: string },
@@ -567,11 +550,6 @@ export class PrivacyOperationsService {
     };
   }
 
-  /**
-   * Applies an explicit, validated name/email patch to the subject's own identity and contact records in one
-   * transaction. Only client, supplier, non-staff account, and event-scoped guest subjects are corrected; the audit records changed
-   * field names and per-owner counts, never the values.
-   */
   private async executeCorrection(
     request: OpsPrivacyRequestRecord,
     input: ExecutePrivacyRequestInput,
@@ -624,10 +602,6 @@ export class PrivacyOperationsService {
     return this.applyCorrection({ email, eventId: request.eventId, patch, role, account }, prisma);
   }
 
-  /**
-   * A guest is identified by name inside one event, so the correction only touches that event's roster, check-in,
-   * and feedback rows for the subject name. Email exists only on roster rows. Matching legal holds block the write.
-   */
   private async applyGuestCorrection(request: OpsPrivacyRequestRecord, patch: PrivacyCorrectionPatch, prisma: Prisma.TransactionClient) {
     if (!request.eventId || !request.subjectName.trim()) {
       throw new BadRequestException('Guest correction requires a name and event scope');
@@ -637,7 +611,6 @@ export class PrivacyOperationsService {
     return [{ owner: 'operations' as const, result }];
   }
 
-  /** Resolves who is being corrected and refuses subject types, identities, or roles a correction may not touch. */
   private async resolveCorrectionSubject(request: OpsPrivacyRequestRecord, prisma: Prisma.TransactionClient) {
     if (!['client', 'supplier', 'account'].includes(request.subjectType)) {
       throw new BadRequestException('Correction for this subject type is not supported');
@@ -722,13 +695,11 @@ export class PrivacyOperationsService {
     };
   }
 
-  /** Serializes the subject's record writes behind the subject lock and refuses while a matching legal hold is active. */
   private async lockAndAssertNoLegalHold(
     request: OpsPrivacyRequestRecord,
     account: { id: string; role: string } | null,
     prisma: Prisma.TransactionClient,
   ) {
-    // A native account's legal holds are recorded against its role (client/supplier), so resolve that scope first.
     const subjectScope = privacyRequestLegalHoldScope(
       request.subjectType === 'account' && account ? { ...request, subjectType: account.role } : request,
     );
@@ -772,7 +743,6 @@ export class PrivacyOperationsService {
     };
   }
 
-  /** Finance records are held under the client contract, so they are never counted as missing consent. */
   private financeSurface(surface: string, recordCount: number, dataCategories: string[]) {
     return { ...this.privacySurface(surface, recordCount, ['finance', ...dataCategories], []), missingConsentCount: 0 };
   }
@@ -799,7 +769,6 @@ export class PrivacyOperationsService {
     }
     const byEmail = request.subjectEmail.trim().toLowerCase();
     if (request.subjectType === 'account') {
-      // Native-account erasure redacts the role's owner surfaces and then the account row itself, in one transaction.
       if (!account) throw new BadRequestException('No native account matches this privacy request; execution remains pending');
       if (account.role !== OpsUserRole.Client && account.role !== OpsUserRole.Supplier) {
         throw new ForbiddenException('Staff and non-subject accounts cannot be erased through a privacy request');
@@ -854,7 +823,6 @@ export class PrivacyOperationsService {
     prisma: Prisma.TransactionClient,
     accountId?: string,
   ) {
-    // The inquiry owner captures matching IDs before replacing either email column.
     const lifecycle = await this.lifecyclePrivacy.redactClient(
       { email: byEmail, redactedEmail, eventId: request.eventId },
       prisma,
@@ -895,7 +863,6 @@ export class PrivacyOperationsService {
     };
   }
 
-  /** Approval identity first (matched by the original email), then the native account row when erasing it. */
   private async redactIdentitySurfaces(
     byEmail: string,
     redactedEmail: string,

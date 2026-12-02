@@ -31,7 +31,6 @@ export interface ExistingIndependentGameStartRecord {
   title: string;
   kind: PrismEventGameKind;
   status: string;
-  /** Null means no active event-scoped credential grant remains. */
   tokenDigest: string | null;
 }
 

@@ -97,7 +97,6 @@ function unfinishedState(upload: PrismStoredObject) {
   return upload.failureReason ? `Failed: ${upload.failureReason}` : "Failed";
 }
 
-/** Uploads that never finished stay out of the library; PMCM can still see them and why they failed. */
 function UnfinishedUploads({ uploads }: { uploads: PrismStoredObject[] }) {
   if (!uploads.length) return null;
   return (
@@ -120,12 +119,10 @@ function Messages({ vm }: { vm: PmcmFileLibraryViewModel }) {
   );
 }
 
-/** One event's files for PMCM: what to review first, then every file from the client, suppliers and PMCM. */
 export function PmcmFileLibraryView({ eventId, coverObjectId = null, onCoverChange, openFileId = null, onFileOpened }: {
   eventId: string;
   coverObjectId?: string | null;
   onCoverChange?: () => void;
-  /** A file to open in the preview on arrival, such as one Requirements sent here for review. */
   openFileId?: string | null;
   onFileOpened?: () => void;
 }) {

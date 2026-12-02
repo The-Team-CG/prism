@@ -15,7 +15,6 @@ const OPTIONS: Array<{ value: WalkInPolicy; label: string; help: string }> = [
   { value: "closed", label: "No walk-ins", help: "Only guests on your list are checked in." },
 ];
 
-/** New-CL1: the client chooses how walk-in guests are handled; PMCM owns the setting from event day. */
 export function ClientWalkInPolicyCard({ eventId }: { eventId: string }) {
   const [policy, setPolicy] = useState<WalkInPolicy>("closed");
   const [threshold, setThreshold] = useState("10");

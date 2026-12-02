@@ -1,6 +1,5 @@
 import type { PrismEvent } from "@prism/types";
 
-/** FR-05: proposal rounds the client may request before PMCM must record a scope change instead. */
 export const PROPOSAL_REVISION_LIMIT = 3;
 
 const PROPOSAL_STAGE: Record<string, string> = {

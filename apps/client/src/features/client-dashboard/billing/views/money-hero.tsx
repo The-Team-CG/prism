@@ -28,10 +28,6 @@ function Figure({ label, value, muted }: { label: string; value: string; muted?:
   );
 }
 
-/**
- * The top of an event's billing: how much is paid (the ring), the one thing to know now (overdue, next due, or paid in
- * full), and what the client can do about it: pay, say they paid, or download the statement.
- */
 export function MoneyHero({
   statement,
   headline,

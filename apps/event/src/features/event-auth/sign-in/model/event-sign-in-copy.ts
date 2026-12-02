@@ -6,7 +6,6 @@ export function signInSubmitLabel(busy: boolean, phase: string) {
   return "Verify code";
 }
 
-/** The page heading and line under it for each step after the password. */
 export function twoFactorCopy(phase: string) {
   if (phase === "setup") {
     return {

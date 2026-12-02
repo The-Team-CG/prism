@@ -9,7 +9,6 @@ import type { AddendumPlannedImpacts, PrepareAddendumInput } from '@prism/types'
 import { AddendumConformeService } from './addendum-conforme.service';
 import { sha256 } from './addendum-conforme-document';
 
-// Fixtures are dated 2026-10-19 (the addendum is issued the day before).
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-10-19T09:00:00.000Z'));
@@ -41,7 +40,6 @@ type HarnessOptions = {
 };
 
 function harness({ billingSourceId = 'billing_source_1', addendumStatus = 'pending', plannedImpacts = storedPlan, applyError }: HarnessOptions = {}) {
-  // The signed conforme carried 12% VAT: 100,000 + 12,000.
   const event = {
     id: 'evt_1', inquiryId: 'inq_ABC123', clientName: 'Client Person', eventName: 'Launch', eventDate: new Date('2026-12-10T00:00:00Z'),
     archived: false, status: 'planning', clientPortalStatus: 'unlocked', contractSubtotal: 100000, contractVatAmount: 12000, contractTotal: 112000,
@@ -55,7 +53,6 @@ function harness({ billingSourceId = 'billing_source_1', addendumStatus = 'pendi
     },
     event,
   };
-  // The addendum row is stateful: the pending -> effective transition and the withdrawal both go through updateMany.
   const addendumState: { status: string; plannedImpacts: unknown; effectiveAt: Date | null } = { status: addendumStatus, plannedImpacts, effectiveAt: null };
   const executions: Array<Record<string, any>> = [];
   const signatures: Array<Record<string, any>> = [];
@@ -136,7 +133,6 @@ describe('AddendumConformeService request', () => {
       previousTotal: 112000, subtotal: 15000, vatAmount: 1800, total: 16800, newTotal: 128800,
     });
     expect(first.signatures).toEqual([expect.objectContaining({ actorRole: 'pmcm', title: 'CEO & Founder', phone: '0917 8344978', mark: approval.approver.mark })]);
-    // Supplier quote lines are PMCM cost data and never reach the signed document.
     expect(JSON.stringify(first.document)).not.toMatch(/quote|supplier/i);
     expect(first.documentSha256).toBe(sha256(executions[0]!.documentContent));
     expect(replay).toEqual(first);
@@ -182,11 +178,9 @@ describe('AddendumConformeService signing', () => {
     expect(commercial.apply).toHaveBeenCalledWith({ eventId: 'evt_1', addendumId: 'addendum_1', versionNumber: 2, plan: storedPlan }, expect.objectContaining({ correlationId: 'addendum_1' }));
     expect(commercial.recordConformeExecution).toHaveBeenCalledWith(expect.objectContaining({ billingSourceId: 'billing_source_1', executionId: executions[0]!.id }), expect.anything());
     expect(event).toMatchObject({ contractSubtotal: 115000, contractVatAmount: 13800, contractTotal: 128800 });
-    // Identity and request evidence come from the verified actor; the printed name, designation and address from the signer.
     expect(signatures[1]).toMatchObject({ actorId: 'client-primary', actorRole: 'client', actorName: 'JL Botor', title: 'President', actorEmail: 'client@example.test' });
     expect(signatures[1]!.ipHash).toMatch(/^[a-f0-9]{64}$/);
 
-    // A repeat changes nothing; another account cannot sign over it.
     await expect(service.signAsClient('evt_1', 'addendum_1', signInput(), primaryClient, metadata)).resolves.toMatchObject({ status: 'completed' });
     expect(commercial.apply).toHaveBeenCalledTimes(1);
     expect(signatures).toHaveLength(2);

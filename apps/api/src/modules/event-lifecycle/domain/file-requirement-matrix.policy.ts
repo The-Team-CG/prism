@@ -1,7 +1,6 @@
 import type { PrismFileRequirementItem, PrismFileRequirementStatus, PrismSupplierFileRequirementFulfilment, PrismSupplierRequirementVersion } from '@prism/types';
 
 import { countNoun } from '@prism/kernel/shared';
-/** A matrix item as derived from workflow records, before PMCM overrides are applied. */
 export type DerivedFileRequirementItem = Omit<PrismFileRequirementItem, 'required' | 'overdue' | 'origin' | 'revision' | 'validationStatus' | 'notes'>;
 
 export type PersistedFileRequirement = {
@@ -21,7 +20,6 @@ export type PersistedFileRequirement = {
   revision: number;
 };
 
-/** What a request says beyond its status: what to send, which checklist added it, and its due rule. */
 function requestFields(row: PersistedFileRequirement | undefined) {
   return {
     ...(row?.instructions ? { instructions: row.instructions } : {}),
@@ -38,13 +36,9 @@ export type FileRequirementDocumentFact = {
   rejectionReason?: string | null;
   uploadedAt: Date;
   fileName?: string;
-  /** Stored object behind a bound upload, when the document came from storage. */
   storageKey?: string | null;
-  /** Stored bytes may be removed independently of the document metadata. */
   available?: boolean;
-  /** Supplier that owns the stored object behind this document; absent for event-owned or unbound files. */
   ownerSupplierId?: string | null;
-  /** The last day the stored file is valid, when it has one. */
   expiresAt?: Date | null;
 };
 
@@ -56,7 +50,6 @@ export function isFileRequirementSatisfied(status: PrismFileRequirementStatus) {
   return SATISFIED_STATUSES.has(status);
 }
 
-/** Required, unsatisfied, and past its due date. Optional items are never overdue. */
 export function isFileRequirementOverdue(item: Pick<PrismFileRequirementItem, 'required' | 'status' | 'dueDate'>, now: Date) {
   if (!item.required || !item.dueDate || isFileRequirementSatisfied(item.status)) return false;
   return new Date(item.dueDate).getTime() < now.getTime();
@@ -70,7 +63,6 @@ function latestDocument(documents: FileRequirementDocumentFact[], key: string) {
 
 function validationOf(document: FileRequirementDocumentFact | undefined): PrismFileRequirementItem['validationStatus'] {
   if (!document) return undefined;
-  // A file fails either the upload check or PMCM's review; both leave the requirement needing a replacement.
   return document.validationStatus === 'rejected' || document.status === 'rejected' ? 'rejected' : 'accepted';
 }
 
@@ -78,7 +70,6 @@ function versionStatus(document: FileRequirementDocumentFact, position: number) 
   return position > 0 && document.status === 'submitted' ? 'replaced' : document.status;
 }
 
-/** Every available upload for one requirement, newest first, with PMCM's reason on each rejected one. */
 function requirementVersions(documents: FileRequirementDocumentFact[], key: string): PrismSupplierRequirementVersion[] {
   return documents.filter((document) => document.type === key && document.available !== false && document.storageKey)
     .sort((left, right) => right.uploadedAt.getTime() - left.uploadedAt.getTime() || left.id.localeCompare(right.id))
@@ -116,14 +107,12 @@ function customItem(row: PersistedFileRequirement, documents: FileRequirementDoc
   };
 }
 
-/** PMCM's reason on a rejected latest upload, and every upload so far, for the party that owns the requirement. */
 function customItemHistory(documents: FileRequirementDocumentFact[], key: string, rejectedLatest: FileRequirementDocumentFact | undefined) {
   const reviewReason = rejectionReasonOf(rejectedLatest);
   const versions = requirementVersions(documents, key);
   return { ...(reviewReason ? { reviewReason } : {}), ...(versions.length ? { versions } : {}) };
 }
 
-/** One selected supplier's fulfilment, computed only from documents whose stored object that supplier owns. */
 function supplierFulfilment(
   row: PersistedFileRequirement,
   supplier: FileRequirementSupplier,
@@ -149,7 +138,6 @@ function supplierFulfilment(
   return { ...fulfilment, overdue: isFileRequirementOverdue({ required: row.required, status, dueDate: row.dueAt?.toISOString() }, now) };
 }
 
-/** The top-level status of a supplier-owned requirement: approved only when every selected supplier is approved. */
 function aggregateSupplierStatus(fulfilments: PrismSupplierFileRequirementFulfilment[]): PrismFileRequirementStatus {
   if (fulfilments.length === 0) return 'missing';
   if (fulfilments.every((fulfilment) => fulfilment.status === 'approved')) return 'approved';
@@ -157,7 +145,6 @@ function aggregateSupplierStatus(fulfilments: PrismSupplierFileRequirementFulfil
   return 'missing';
 }
 
-/** A supplier-owned custom requirement: one definition per event, fulfilled separately by each selected supplier. */
 function supplierOwnedItem(
   row: PersistedFileRequirement,
   suppliers: FileRequirementSupplier[],
@@ -192,12 +179,6 @@ function supplierOwnedItem(
   return { ...item, overdue: isFileRequirementOverdue(item, now) };
 }
 
-/**
- * Applies PMCM overrides (owner, visibility, required state, due date, notes)
- * onto derived items, appends custom requirements, and computes overdue state.
- * Derived status and labels always follow their source workflow. Supplier-owned
- * custom requirements are fulfilled per entry in `suppliers`.
- */
 export function mergeFileRequirementOverrides(
   derived: DerivedFileRequirementItem[],
   persisted: PersistedFileRequirement[],
@@ -236,7 +217,6 @@ export function mergeFileRequirementOverrides(
   ];
 }
 
-/** Read-path projection: strip PMCM-only fields and items outside the actor role's visibility. */
 export function visibleFileRequirementItems(items: PrismFileRequirementItem[], role: string): PrismFileRequirementItem[] {
   const privileged = role === 'pmcm-admin' || role === 'system';
   return items
@@ -254,11 +234,6 @@ function ownFulfilmentDetail(fulfilment: PrismSupplierFileRequirementFulfilment)
   return isFileRequirementSatisfied(fulfilment.status) ? 'Your file has been submitted.' : 'No file submitted yet.';
 }
 
-/**
- * Narrows items to what one actor may see of per-supplier fulfilment; apply after `visibleFileRequirementItems`.
- * A supplier sees only its own entry, folded into the item with no other supplier's status, ids or names,
- * and loses the item entirely when it has no entry. Every other non-PMCM role keeps the aggregate, without breakdown.
- */
 export function scopeFileRequirementItemsForActor(
   items: PrismFileRequirementItem[],
   actor: { role: string; supplierId?: string | null },

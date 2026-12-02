@@ -33,12 +33,10 @@ const COMPETITIVE_GAME_KINDS = new Set([
   'live-trivia', 'bingo', 'guess-picture', 'spin-wheel', 'family-feud',
 ]);
 
-/** Kinds whose text answers go through PMCM moderation and show to the room once approved. */
 const MODERATED_RESPONSE_KINDS = new Set(['split-the-room', 'word-cloud', 'open-qa', 'presenter-deck']);
 
 type HostRound = NonNullable<ReturnType<typeof currentRoundFor>>;
 
-/** Word clouds show approved responses as they arrive. Other moderated answers wait until the round is paused. */
 function approvedResponsesVisible(kind: string, status: string, round: HostRound | null): boolean {
   if (!round || !MODERATED_RESPONSE_KINDS.has(kind)) return false;
   return kind === 'presenter-deck' || kind === 'word-cloud'
@@ -46,12 +44,9 @@ function approvedResponsesVisible(kind: string, status: string, round: HostRound
     : status === 'paused';
 }
 
-/** Puzzles a guest plays alone, and verified Bingo claims: their own result can show as soon as they answer. */
 const IMMEDIATE_OUTCOME_KINDS = new Set(['bingo', 'word-scramble', 'guess-picture-solo', 'spot-the-difference']);
-/** Shared rounds: a guest's result shows only once answers are closed, so it cannot leak the answer to others. */
 const REVEALED_OUTCOME_KINDS = new Set(['live-trivia', 'guess-picture', 'family-feud']);
 
-/** Answers are closed for the room: a results window is open, or the host has paused or ended the game. */
 function answersClosed(status: string, round: HostRound | null): boolean {
   return status === 'paused' || status === 'completed' || (status === 'live' && round?.resultsOpen === true);
 }
@@ -61,7 +56,6 @@ function roundOutcomeVisible(kind: string, status: string, round: HostRound | nu
   return REVEALED_OUTCOME_KINDS.has(kind) && answersClosed(status, round);
 }
 
-/** The correct answer of a shared round, once the room can no longer answer it. */
 function publicRevealedAnswer(
   kind: string,
   status: string,
@@ -78,7 +72,6 @@ function publicRevealedAnswer(
   return undefined;
 }
 
-/** Only rounds that report a results window (Live Trivia, Presenter Deck) carry the flag to the client. */
 function resultsOpenField(round: HostRound): { resultsOpen?: boolean } {
   return round.resultsOpen === undefined ? {} : { resultsOpen: round.resultsOpen };
 }
@@ -173,7 +166,6 @@ function familyFeudBoard(configSnapshot: Readonly<Record<string, unknown>>, roun
     .map(({ answer, alternatives, points }) => ({ answer, alternatives, points }));
 }
 
-/** The host sees what guests see once answers close, plus the Family Feud board it needs to score live answers. */
 function hostRoundReveal(
   context: GameHostReadContext,
   status: PrismGameHostState['status'],
@@ -187,7 +179,6 @@ function hostRoundReveal(
   return revealedAnswer ? { revealedAnswer } : {};
 }
 
-/** What the room screen needs to mirror the guests' phones: their choices, Bingo calls, or the picture. */
 function hostRoundMedia(
   context: GameHostReadContext,
   round: HostRound,
@@ -199,13 +190,11 @@ function hostRoundMedia(
   }
   if (context.kind === 'bingo') {
     const parsed = eventGameTemplateConfigurationSchema.safeParse(context.configSnapshot.configuration);
-    // Bingo's round number is how many numbers have been called.
     if (parsed.success && parsed.data.kind === 'bingo') return { calledNumbers: parsed.data.callSequence.slice(0, round.number) };
   }
   return {};
 }
 
-/** Spin the Wheel's drawable segments, from the same rule that serves guests. */
 function hostWheelOutcomes(round: HostRound | null): Pick<PrismGameHostState, 'wheelOutcomes'> {
   const data = round?.participantData;
   return data?.kind === 'spin-wheel' ? { wheelOutcomes: data.outcomes } : {};
@@ -257,7 +246,6 @@ function approvedHostResponses(
   }, transaction);
 }
 
-/** How many guests have answered the round, while it is being played. */
 function roundAnsweredCount(
   store: GameActionStorePort,
   transaction: PrismTransactionContext,
@@ -455,7 +443,6 @@ export class GameReadModelService {
     );
   }
 
-  /** A signed read for one of this session's configured pictures, so the room screen can show Guess the Picture. */
   async getHostMediaAuthorization(
     eventId: string,
     sessionId: string,

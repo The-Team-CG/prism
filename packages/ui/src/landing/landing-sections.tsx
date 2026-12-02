@@ -10,7 +10,6 @@ const WRAP = "mx-auto w-full max-w-[1240px] px-[18px] md:px-8";
 const SERIF_H2 = "font-serif text-[clamp(44px,5vw,76px)] font-normal leading-[0.96] tracking-[-0.015em]";
 const ENTER = "animate-in fade-in slide-in-from-bottom-4 duration-700 [animation-fill-mode:both] motion-reduce:animate-none";
 
-/** True once the element has been on screen; true at once for people who prefer reduced motion. */
 function useSeen<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
@@ -25,7 +24,6 @@ function useSeen<T extends HTMLElement>() {
   return [ref, seen] as const;
 }
 
-/** Soft page-tone glow behind text laid on the dither, so it stays readable. */
 export function LandingHalo({ className }: { className?: string }) {
   return <span aria-hidden className={cn("absolute -z-10 bg-[radial-gradient(closest-side,rgba(246,245,243,.96),rgba(246,245,243,.75)_60%,rgba(246,245,243,0))]", className)} />;
 }
@@ -36,11 +34,6 @@ const DEVICE = {
   phone: "-bottom-[340px] w-[300px]",
 } as const;
 
-/**
- * The first screen: the brand dither as the sky, the serif headline with its last line in the portal's colour, the main
- * actions, three event photographs drifting, and the portal itself rising from the bottom. On a phone the portal sits
- * below the actions as `phoneDevice`.
- */
 export function LandingHero({ title, sub, primary, secondary, photos, device, deviceKind, phoneDevice, phoneCrop = "-mb-28" }: {
   title: string[];
   sub: string;
@@ -77,10 +70,6 @@ export function LandingHero({ title, sub, primary, secondary, photos, device, de
   );
 }
 
-/**
- * One sentence for the portal, with event photographs set into the line. The words light in reading order as the
- * section passes through the screen. Each `|` in a part marks where a photograph sits.
- */
 export function LandingStatement({ text, photos }: { text: string; photos: LandingPhoto[] }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [lit, setLit] = useState(0);
@@ -140,7 +129,6 @@ function SectionHead({ title, body, onInk = false }: { title: string; body: stri
   );
 }
 
-/** Stages joined by a line in the portal's colour, which draws through them once the section is on screen. */
 export function LandingTrack({ id, title, body, steps }: { id: string; title: string; body: string; steps: [string, string][] }) {
   const [ref, seen] = useSeen<HTMLElement>();
   return (
@@ -165,7 +153,6 @@ export function LandingTrack({ id, title, body, steps }: { id: string; title: st
   );
 }
 
-/** The portal's main screen, large on the ink dither, with two photographs drifting beside it. */
 export function LandingShowcase({ id, title, body, points, photos, children, wide = false }: {
   id: string;
   title: string;
@@ -194,7 +181,6 @@ export function LandingShowcase({ id, title, body, points, photos, children, wid
   );
 }
 
-/** The rest of the portal as a grid of tiles under one heading. */
 export function LandingBento({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
     <section className={cn(WRAP, "py-[90px] md:pb-[120px] md:pt-[130px]")}>
@@ -204,10 +190,6 @@ export function LandingBento({ title, body, children }: { title: string; body: s
   );
 }
 
-/**
- * One part of the portal: its heading, a line, and a picture of the screen rising from the tile's bottom edge.
- * `tall` spans two rows on a photograph (for a phone screen); `dark` lays the text on a photograph with no screen.
- */
 export function LandingTile({ id, title, body, variant = "light", photo, footer, children }: {
   id: string;
   title: string;
@@ -244,7 +226,6 @@ export function LandingPhotoTile({ photo, tall = false }: { photo: LandingPhoto;
   );
 }
 
-/** The closing call on the paper dither. */
 export function LandingClose({ title, body, action }: { title: string; body: string; action: LandingLink }) {
   return (
     <section className="relative grid min-h-[560px] place-items-center overflow-hidden text-center md:min-h-[720px]">

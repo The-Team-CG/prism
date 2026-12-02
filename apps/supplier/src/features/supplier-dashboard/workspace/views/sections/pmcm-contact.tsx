@@ -5,10 +5,6 @@ import { Mail, MessageSquareText, Phone } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import type { PrismSupportContact } from "@prism/ui/account-help";
 
-/**
- * Every way this supplier can reach PMCM right now, as buttons: Messages once they have a booking (threads belong to
- * an event), and PMCM's email and phone when the deployment sets them. `subject` pre-fills the email.
- */
 export function PmcmContactButtons({ contact, canMessage, subject, size = "default" }: {
   contact: PrismSupportContact;
   canMessage: boolean;

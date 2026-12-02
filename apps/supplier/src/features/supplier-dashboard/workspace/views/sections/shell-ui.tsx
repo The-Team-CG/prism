@@ -6,7 +6,6 @@ import { Button } from "@prism/ui/components/button";
 import { Card as SharedCard } from "@prism/ui/components/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@prism/ui/components/collapsible";
 
-/** A section that folds: the trigger is a ghost button with a chevron, the body is the collapsible content. */
 export function Disclosure({
   trigger, defaultOpen = false, className, id, children,
 }: { trigger: ReactNode; defaultOpen?: boolean; className?: string; id?: string; children: ReactNode }) {
@@ -24,7 +23,6 @@ export function Disclosure({
   );
 }
 
-/** The shared card surface; `gap-0` keeps the header/body stacking these pages were laid out with. */
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <SharedCard className={`min-w-0 gap-0 ${className}`}>{children}</SharedCard>;
 }
@@ -34,7 +32,6 @@ export function CardHeader({ children, className = "" }: { children: React.React
 export function CardBody({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`px-4 py-5 sm:px-6 ${className}`}>{children}</div>;
 }
-/** Small context label above a record title: sentence case, muted, never a tracked uppercase eyebrow. */
 export function SectionAccent({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }

@@ -134,8 +134,6 @@ export function useEventDashboardWorkspaceViewModel({
     });
   }, [router]);
 
-  // Every PMCM section except the scoped ones reads the PMCM reference (event switcher, inquiries, people, directories,
-  // rules, balances); there is no whole-system dashboard state.
   useEffect(() => {
     if (!session || session.role !== "pmcm-admin" || !sectionNeedsPmcmReference(section)) return;
     const cached = getCachedPmcmReference();
@@ -155,8 +153,6 @@ export function useEventDashboardWorkspaceViewModel({
   }, [session, section]);
 
 
-  // Ctrl K searches events and clients, which need the PMCM reference. Pages that do not load it (the Inbox) fetch it
-  // the first time the palette opens; the repository's cache makes later opens free.
   const loadCommandReference = useCallback(() => {
     if (reference || !session || !isPmcmAdmin(session.role)) return;
     setCommandReferenceLoading(true);
@@ -166,8 +162,6 @@ export function useEventDashboardWorkspaceViewModel({
       .finally(() => setCommandReferenceLoading(false));
   }, [reference, session]);
 
-  // Only the event Floorplans tab offers templates; every other page skipped rendering them but still paid the request.
-  // PMCM-only reads wait for a PMCM session, so a coordinator who opens a PMCM URL sends none of them before the redirect.
   const isPmcmSession = Boolean(session && isPmcmAdmin(session.role));
   const needsFloorPlanTemplates = isPmcmSession && section === "events" && tab === "floorplans";
   useEffect(() => {
@@ -221,7 +215,6 @@ export function useEventDashboardWorkspaceViewModel({
     }
   }
 
-  // Only the parts this screen renders are fetched; the key keeps effect dependencies stable across renders.
   const commandPartsKey = eventCommandPartsFor(section, tab).join(",");
   const commandParts = useMemo(() => commandPartsKey.split(",") as EventCommandPart[], [commandPartsKey]);
 
@@ -262,7 +255,6 @@ export function useEventDashboardWorkspaceViewModel({
 
   useEffect(() => {
     let cancelled = false;
-    // Event command data is PMCM-only. A coordinator on a PMCM URL must not request it; the portal redirects them home.
     if (!isPmcmSession) return;
     if (section === "suppliers") {
       eventCommandDataRequestIdRef.current += 1;

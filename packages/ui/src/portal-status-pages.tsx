@@ -14,7 +14,6 @@ function CenteredPage({ children }: { children: ReactNode }) {
   );
 }
 
-/** The fallback for an unexpected runtime error in a portal route. Wire it from a route's `error.tsx`. */
 export function PortalErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
@@ -32,7 +31,6 @@ export function PortalErrorPage({ error, retry }: { error: unknown; retry: () =>
   );
 }
 
-/** The page for a URL no route matches. Wire it from a route's `not-found.tsx`. */
 export function PortalNotFoundPage({ homeHref, homeLabel }: { homeHref: string; homeLabel: string }) {
   return (
     <CenteredPage>

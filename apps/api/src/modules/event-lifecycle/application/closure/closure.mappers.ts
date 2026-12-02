@@ -27,7 +27,6 @@ export function mapArchivedEventSearchHit(event: OpsEvent & {
   };
 }
 
-/** PMCM-only: `privateNotes` is returned here and must never reach portal payloads. */
 export function mapLogisticsCompletion(record: OpsLogisticsCompletion) {
   return {
     id: record.id,

@@ -3,13 +3,8 @@
 import { proposalTextSections, type PrismProposalPackage } from "@prism/types";
 import { cn } from "./utils";
 
-/**
- * UAT 4.7: the proposal as the client reads it, the same in the client portal and in PMCM's "Preview as client".
- * Packages list what is included by category with subtotals; item prices are never part of this view.
- */
 export interface ProposalDocumentContent {
   title: string;
-  /** Null for a draft PMCM has not issued yet. */
   versionNumber: number | null;
   issuedAt?: string | null;
   revisionNote?: string;
@@ -35,7 +30,6 @@ function quantityLabel(quantity: number) {
 
 function PackageCard({ pkg, label }: { pkg: PrismProposalPackage; label: string }) {
   return (
-    // Not boxed: the proposal is already on a surface, so a package is a heading, rows and a total line.
     <section aria-label={label}>
       <h3 className="pb-2 text-base font-semibold text-foreground">{label}</h3>
       <ul className="divide-y divide-border border-t border-border">
@@ -94,7 +88,6 @@ export function ProposalDocument({ content, className }: { content: ProposalDocu
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 
-/** The proposal as a standalone page, for printing or saving as a PDF from the browser. */
 export function proposalPrintHtml(content: ProposalDocumentContent, eventName: string) {
   const sections = proposalTextSections(content.summary).map((section) => [
     section.heading ? `<h3>${escapeHtml(section.heading)}</h3>` : "",
@@ -125,7 +118,6 @@ export function proposalPrintHtml(content: ProposalDocumentContent, eventName: s
   </body></html>`;
 }
 
-/** Opens the browser's print dialog for the proposal, where the reader can also save it as a PDF. */
 export function printProposal(content: ProposalDocumentContent, eventName: string) {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");

@@ -5,7 +5,6 @@ import type { PrismCoordinatorReplacementRecommendation } from "@prism/types";
 import { coordinatorRoleLabel } from "@prism/types";
 import { useCoordinatorReplacements } from "../view-models/use-coordinator-replacements";
 
-/** FR-AI-04 PARE coordinator mode: an emergency withdrawal raises a package here; nothing is assigned until PMCM approves. */
 export function CoordinatorReplacementPanel({ eventId }: { eventId: string }) {
   const vm = useCoordinatorReplacements(eventId);
   return (

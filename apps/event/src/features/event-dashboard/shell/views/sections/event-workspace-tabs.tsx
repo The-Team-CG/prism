@@ -76,12 +76,10 @@ type LoadedRouteViewModel = ReturnType<typeof useEventDashboardLoadedRouteViewMo
 type InvitationResend = ReturnType<typeof usePortalInvitationResendViewModel>;
 type TrackedInquiry = NonNullable<ReturnType<InvitationResend["trackedInquiry"]>>;
 
-/** The loaded workspace when it belongs to the selected event. */
 function selectedWorkspace(vm: LoadedRouteViewModel) {
   return vm.selectedEventWorkspace?.event.id === vm.selectedEvent?.id ? vm.selectedEventWorkspace : null;
 }
 
-/** Re-send the client's portal invitation while they have not opened it. */
 function invitationAction(inquiry: TrackedInquiry | undefined, invitations: InvitationResend) {
   if (!inquiry || !invitations.canResend(inquiry)) return undefined;
   return {
@@ -91,7 +89,6 @@ function invitationAction(inquiry: TrackedInquiry | undefined, invitations: Invi
   };
 }
 
-/** Open the event's conforme, and remind the client to sign it. */
 function conformeHandlers(inquiry: TrackedInquiry | undefined, vm: LoadedRouteViewModel) {
   if (!inquiry) return {};
   return { onOpenConforme: () => void vm.openConformeUpload(inquiry), onRemindConforme: () => void vm.sendConformeReminder(inquiry) };
@@ -105,7 +102,6 @@ export function EventWorkspaceOverviewTab() {
   if (!vm.selectedEvent) return null;
   const visit = selectedOcularVisit(vm);
   const workspace = selectedWorkspace(vm);
-  // The official floorplan waits on the ocular visit, so its controls stay on the overview until it is completed or waived.
   const visitOpen = !isOcularVisitCleared(visit?.status);
   const found = vm.inquiries.find((candidate) => candidate.id === vm.selectedEvent?.inquiryId);
   const inquiry = found ? invitations.trackedInquiry(found) : undefined;
@@ -145,7 +141,6 @@ export function EventWorkspaceFloorplansTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const { selectedEvent, run } = vm;
   if (!selectedEvent) return null;
-  // The workspace leads with the approved official plan; creation controls come last (UX-13).
   return (
     <EventFloorplansTab
       event={selectedEvent}
@@ -213,7 +208,6 @@ function BriefingNotes({ entries }: { entries: Array<{ label: string; text?: str
   );
 }
 
-/** The client owns the briefing; PMCM reads it here and plans against it. */
 function BriefingSummary({ briefing }: { briefing?: PrismBriefing | null }) {
   if (!briefing) {
     return (
@@ -250,13 +244,8 @@ function BriefingSummary({ briefing }: { briefing?: PrismBriefing | null }) {
   );
 }
 
-/** A planning section; `adminOnly` sections are PMCM admin's, and `hidden` ones are switched off for this event. */
 type BriefingSubTab = WorkspaceSubTab & { adminOnly?: boolean; hidden?: boolean };
 
-/**
- * Old planning tabs, each now a section of a broader one. Links the API and other pages still build (an Inbox
- * follow-up opens `?part=follow-ups`) land on the tab that holds that section, scrolled to it.
- */
 export const PLANNING_PART_ALIASES: Record<string, string> = {
   reviews: "venue",
   "follow-ups": "proposal",
@@ -266,7 +255,6 @@ export const PLANNING_PART_ALIASES: Record<string, string> = {
   accreditation: "briefing",
 };
 
-/** One part of a broader planning tab, with an anchor an old link can scroll to. */
 function PlanningPart({ id, title, children }: { id: string; title?: string; children: ReactNode }) {
   return (
     <section id={`planning-${id}`} className="scroll-mt-24 space-y-3">
@@ -276,11 +264,6 @@ function PlanningPart({ id, title, children }: { id: string; title?: string; chi
   );
 }
 
-/**
- * Planning and decisions in the order the work happens, five tabs instead of eleven: the client's briefing (with the
- * context from before the conforme folded under it), the proposal and everything the client says about it, the
- * changes asked for after it, PMCM's plan, and the decision log. The assistant opens beside any tab.
- */
 export function EventWorkspaceBriefingTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const { briefing, selectedEvent } = vm;
@@ -289,7 +272,6 @@ export function EventWorkspaceBriefingTab() {
   const alias = PLANNING_PART_ALIASES[part];
   useEffect(() => {
     if (!alias) return;
-    // An old link names a section inside a broader tab: open that tab, then bring the section into view.
     window.setTimeout(() => document.getElementById(`planning-${part}`)?.scrollIntoView({ block: "start" }), 0);
   }, [alias, part]);
   if (!selectedEvent) return null;
@@ -327,8 +309,6 @@ export function EventWorkspaceBriefingTab() {
       ),
     },
     {
-      // Venue scouting, theme ideas and the client's venue and styling decisions: their own tab, so the proposal page
-      // is the estimate and what the client reads.
       id: "venue",
       label: "Venue & styling",
       render: () => (
@@ -367,14 +347,8 @@ export function EventWorkspaceBriefingTab() {
   return <WorkspaceSubTabs label="Planning sections" tabs={tabs} intro={assistant} selectedId={alias ?? part} onSelect={setPart} />;
 }
 
-/** Old supplier tabs, now sections of Services: links to them still land on it. */
 export const SUPPLIER_PART_ALIASES: Record<string, string> = { quotes: "services", bookings: "services", emergency: "services" };
 
-/**
- * An event's suppliers in three tabs: Services, from request and quotes to bookings and contracts (with replacing a
- * supplier folded under the bookings), Readiness (accreditation included when the event uses it), and outsourced
- * creative work.
- */
 export function EventWorkspaceSuppliersTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const [part, setPart] = useListFilter("part", "services");
@@ -474,7 +448,6 @@ export function EventWorkspaceCoordinatorsTab() {
     },
     { id: "role-briefs", label: "Role briefs", render: () => <PmcmRoleBriefEditor eventId={event.id} /> },
   ];
-  // Replacing a coordinator and planning for a moved date are occasional jobs: they fold under the assignments.
   const occasional = (
     <div className="mt-5 space-y-3">
       {isPmcmAdmin(vm.session.role) ? (
@@ -532,10 +505,6 @@ export function EventWorkspaceLiveOpsTab() {
   return <WorkspaceSubTabs label="Live operations sections" tabs={tabs} />;
 }
 
-/**
- * Billing on one page, built around the statements the client gets: the money at the top, each statement with what it
- * bills and whether it was sent, anything still to bill, the payments, then charges after the event and disputes.
- */
 export function EventWorkspaceBillingTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;
@@ -570,7 +539,6 @@ export function EventWorkspaceBillingTab() {
   );
 }
 
-/** What the post-event workspace reads and does, shared by Post-event and Planning › Rules & compliance. */
 function phase4WorkspaceData(vm: ReturnType<typeof useEventDashboardLoadedRouteViewModel>, event: NonNullable<ReturnType<typeof useEventDashboardLoadedRouteViewModel>["selectedEvent"]>) {
   return {
     event,
@@ -602,7 +570,6 @@ export function EventWorkspaceComplianceTab() {
   if (!isPmcmAdmin(vm.session.role)) {
     return <Empty><EmptyHeader><EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia><EmptyTitle>Rules and compliance are PMCM-only</EmptyTitle><EmptyDescription>PMCM administrators run and resolve the event's compliance checks.</EmptyDescription></EmptyHeader></Empty>;
   }
-  // The compliance step carries its own History and risks panel, filed under the phase on show.
   return <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />;
 }
 
@@ -611,7 +578,6 @@ export function EventWorkspaceClosureTab() {
   const [closurePart, setClosurePart] = useListFilter("part", "wrap-up");
   if (!vm.selectedEvent) return null;
   const event = vm.selectedEvent;
-  // Before the event there is nothing to close: one line says when closure opens, with any deliverables already due.
   if (!event.archived && !event.actualEndedAt && event.status !== "event_day" && event.eventDate.slice(0, 10) > prismCalendarDateKey()) {
     return (
       <div className="space-y-5">
@@ -626,7 +592,6 @@ export function EventWorkspaceClosureTab() {
       </div>
     );
   }
-  // A gate on the board opens its own step in place; that copy draws without the board.
   const gateStep = (tabId: ClosureTabId) => (tabId === "deliverables"
     ? <PostEventDeliverablesPanel eventId={event.id} documents={vm.postEventDocuments} archived={event.archived} actualEndedAt={event.actualEndedAt ?? null} />
     : closureStep(tabId, true));
@@ -642,7 +607,6 @@ export function EventWorkspaceClosureTab() {
       {...phase4WorkspaceData(vm, event)}
     />
   );
-  // Closure in the order it happens; each step is one screen. Deliverables gate Archive, so it sits before it.
   const panels: Record<ClosureTabId, Omit<WorkspaceSubTab, "id" | "label">> = {
     "wrap-up": { render: () => closureStep("wrap-up") },
     feedback: {
@@ -663,7 +627,6 @@ export function EventWorkspaceClosureTab() {
   return <WorkspaceSubTabs label="Post-event steps" tabs={tabs} selectedId={closurePart} onSelect={setClosurePart} />;
 }
 
-/** PMCM-only (FL-019). Other roles get no panel here, and the API refuses them independently. */
 export function EventWorkspaceDecisionsTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;

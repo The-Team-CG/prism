@@ -6,10 +6,6 @@ import { INQUIRY_DRAFT_REMINDER_HOURS, INQUIRY_DRAFT_RETENTION_DAYS, type PrismI
 
 const SWEEP_BATCH = 100;
 
-/**
- * FR-50: a public inquiry in progress. The browser keeps it until the visitor accepts the privacy notice; after that it
- * is saved here so the visitor can resume it from another device, with one reminder email. Drafts are purged after 30 days.
- */
 @Injectable()
 export class InquiryDraftService {
   constructor(
@@ -33,12 +29,10 @@ export class InquiryDraftService {
     return { payload: (row.payload ?? {}) as PrismInquiryDraft['payload'], updatedAt: row.updatedAt.toISOString() };
   }
 
-  /** Called after the inquiry is submitted, so nothing is kept twice. */
   async discard(token: string) {
     await this.prisma.opsInquiryDraft.deleteMany({ where: { id: token } });
   }
 
-  /** One reminder per draft left idle for a day, then purge of drafts older than the retention period. */
   async sweep(now = new Date()) {
     const idleBefore = new Date(now.getTime() - INQUIRY_DRAFT_REMINDER_HOURS * 3_600_000);
     const due = await this.prisma.opsInquiryDraft.findMany({ where: { email: { not: null }, remindedAt: null, updatedAt: { lte: idleBefore } }, take: SWEEP_BATCH, orderBy: { updatedAt: 'asc' } });

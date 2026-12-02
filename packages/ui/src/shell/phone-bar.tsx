@@ -15,7 +15,6 @@ type Select = (id: string) => void;
 const COUNT_CLASS = "absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white";
 const TAB_CLASS = "group flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium outline-none";
 
-/** The current tab is a soft pill around its icon, never an underline; focus rings the same pill. */
 function TabIcon({ current, children }: { current: boolean; children: React.ReactNode }) {
   return (
     <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring", current && "bg-primary/10")}>
@@ -24,7 +23,6 @@ function TabIcon({ current, children }: { current: boolean; children: React.Reac
   );
 }
 
-/** A link when the destination has a route, so it can open in a new tab; otherwise a button the portal resolves. */
 function Destination({ item, current, onSelect, className, children, ...rest }: {
   item: Pick<PrismNavItem, "id" | "href" | "disabled">;
   current: boolean;
@@ -49,10 +47,8 @@ function Destination({ item, current, onSelect, className, children, ...rest }: 
 }
 
 function MobileTab({ item, activeId, onSelect }: { item: PrismNavItem; activeId: string; onSelect: Select }) {
-  // A tab can stand for several pages; it lights up on any of them, listed as its subItems.
   const current = isItemActive(item, activeId);
   const label = item.shortLabel ?? item.label;
-  // The count is part of the tab's name, so a screen reader says "Requests, 2 quotes to submit", not just "Requests".
   const count = hasBadge(item.badge) ? item.badgeLabel ?? String(item.badge) : undefined;
   return (
     <li className="min-w-0">
@@ -67,7 +63,6 @@ function MobileTab({ item, activeId, onSelect }: { item: PrismNavItem; activeId:
   );
 }
 
-/** The raised centre button: the portal's one urgent action, never covering the page. */
 function MobileCenterAction({ action }: { action: PrismMobileTabAction }) {
   return (
     <li className="min-w-0">
@@ -104,7 +99,6 @@ function MoreRow({ item, depth, activeId, onSelect }: { item: PrismNavItem | Pri
   );
 }
 
-/** Every page that is not a tab, grouped as the sidebar groups them, in a sheet from the bottom. */
 function MoreSheet({ items, activeId, open, onOpenChange, onSelect }: { items: PrismNavItem[]; activeId: string; open: boolean; onOpenChange: (open: boolean) => void; onSelect: Select }) {
   const choose = (id: string) => {
     onOpenChange(false);
@@ -121,7 +115,6 @@ function MoreSheet({ items, activeId, open, onOpenChange, onSelect }: { items: P
         <div className="grid gap-4 px-2 pb-4">
           {groups.map((group) => (
             <section key={group.label} aria-label={group.label} className="grid gap-1">
-              {/* One group needs no heading: "More" already says what the list is. */}
               {groups.length > 1 ? <h3 className="px-3 text-xs font-medium text-muted-foreground">{group.label}</h3> : null}
               <ul className="grid gap-0.5">
                 {group.items.map((item) => (
@@ -164,7 +157,6 @@ function MoreTab({ items, activeId, onSelect }: { items: PrismNavItem[]; activeI
   );
 }
 
-/** The phone tab bar: the portal's tabs within thumb reach, its urgent action raised in the middle, and More last. */
 export function PhoneTabBar({ bar, activeId, onSelect }: { bar: ResolvedMobileBar; activeId: string; onSelect: Select }) {
   const hasMore = bar.more.length > 0;
   const slots = bar.tabs.length + (bar.action ? 1 : 0) + (hasMore ? 1 : 0);
@@ -181,7 +173,6 @@ export function PhoneTabBar({ bar, activeId, onSelect }: { bar: ResolvedMobileBa
   );
 }
 
-/** Icons in the phone top bar, such as messages and notifications, with their counts read out in the name. */
 export function PhoneHeaderIcons({ items, activeId, onSelect }: { items: PrismNavItem[]; activeId: string; onSelect: Select }) {
   return (
     <>
@@ -208,7 +199,6 @@ export function PhoneHeaderIcons({ items, activeId, onSelect }: { items: PrismNa
   );
 }
 
-/** The account menu behind the avatar at the end of the phone top bar. */
 export function PhoneAccountMenu({ user, items, onSignOut }: { user: PrismUserSummary; items?: PrismAppShellProps["accountMenuItems"]; onSignOut?: () => void }) {
   return (
     <DropdownMenu>

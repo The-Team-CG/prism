@@ -44,7 +44,6 @@ describe("PMCM file library", () => {
 
     const queue = screen.getByRole("region", { name: "Waiting for review" });
     expect(queue.textContent).toContain("For Venue permit · from Client");
-    // A document past its date says so in the table.
     expect(screen.getByText("Expired 2026-01-31")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0]!);
     expect(vm.review).toHaveBeenCalledWith(entry, "approve");
@@ -88,7 +87,6 @@ describe("PMCM file library", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use as event cover" }));
     expect(vm.makeCover).toHaveBeenCalledWith(photo);
 
-    // Once it is the cover, the same place takes it off again.
     const covered = viewModel({ files: [photo], queue: [], preview: photo, coverObjectId: "obj_venue" });
     useViewModel.mockReturnValue(covered);
     view.rerender(<PmcmFileLibraryView eventId="evt_1" />);
@@ -117,7 +115,6 @@ describe("PMCM file library", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete file" }));
     expect(vm.remove).toHaveBeenCalledWith(runSheet);
 
-    // The current cover is taken off first, and a client's file is rejected rather than deleted.
     useViewModel.mockReturnValue(viewModel({ files: [runSheet], queue: [], preview: runSheet, coverObjectId: "obj_runsheet" }));
     view.rerender(<PmcmFileLibraryView eventId="evt_1" />);
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();

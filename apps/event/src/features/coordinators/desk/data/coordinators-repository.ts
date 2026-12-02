@@ -24,7 +24,6 @@ import type {
   WithdrawCoordinatorAssignmentInput,
 } from "@prism/types";
 
-/** The signed-in coordinator's focus role view; the API resolves the focus event so it loads with the workspace. */
 export const coordinatorFocusRoleView = defineResource({
   name: "coordinator.focus-role-view",
   fetch: (_actor: "signed-in", signal) => eventApi.coordinator.focusRoleView({ signal }),
@@ -67,7 +66,6 @@ export const coordinatorsRepository = {
   updateDelegatedAttendance(eventId: string, assignmentId: string, input: UpdateCoordinatorAttendanceInput) {
     return eventApi.liveOps.updateCoordinatorAttendance(eventId, assignmentId, input);
   },
-  /** The designated event day operator resolves or escalates issues (UAT 10.3); other coordinators only report. */
   updateUrgentIssue(eventId: string, issueId: string, input: UpdateUrgentIssueInput) {
     return eventApi.liveOps.updateUrgentIssue(eventId, issueId, input);
   },

@@ -1,6 +1,5 @@
 import type { Prisma } from '@prisma/client';
 
-/** Focused public scope seam for event reads; it carries only trusted ownership facts. */
 export async function readEventAccessScope(prisma: Prisma.TransactionClient, eventId: string) {
   const event = await prisma.opsEvent.findUnique({
     where: { id: eventId },
@@ -30,8 +29,6 @@ export async function readEventAccessScope(prisma: Prisma.TransactionClient, eve
   };
 }
 
-/** Public game lobby scope. Only event display name and archive state cross into event-games. */
-/** An event's games close once it is archived, has ended, or is closed. */
 export function isEventGameLobbyClosed(event: { archived: boolean; actualEndedAt: Date | null; status: string }): boolean {
   return event.archived || Boolean(event.actualEndedAt) || ['closed', 'archived'].includes(event.status.toLowerCase());
 }
@@ -46,7 +43,6 @@ export async function readEventGameLobbyScope(prisma: Prisma.TransactionClient, 
 
 export { readEventGameWriteState } from './application/queries/event-game-lifecycle.queries';
 
-/** Event lifecycle facts required to enforce post-event game-response retention. */
 export async function readEventGameResponseRetentionScope(prisma: Prisma.TransactionClient, eventId: string) {
   const event = await prisma.opsEvent.findUnique({
     where: { id: eventId },

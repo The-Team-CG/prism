@@ -17,7 +17,6 @@ export function useClientBillingDisputeViewModel(input: {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<PrismClientBillingDispute[]>([]);
 
-  /** Resolves true once PMCM has the question, so the caller can close the form. */
   async function submit(): Promise<boolean> {
     if (!input.eventId || !input.billing) return false;
     setSubmitting(true);

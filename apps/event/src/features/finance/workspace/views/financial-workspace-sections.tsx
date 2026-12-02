@@ -76,7 +76,6 @@ export function NotificationEvidence({ logs }: { logs: PrismNotificationLog[] })
   );
 }
 
-/** The statement as issued, folded away: who it is for and its line items. */
 export function BillingStatementDetails({ event, inquiry, statement }: { event: PrismEvent; inquiry?: PrismInquiry; statement: PrismBillingStatement }) {
   const details = [
     { label: "Client", value: statement.clientName || event.clientName },

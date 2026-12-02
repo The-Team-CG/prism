@@ -5,15 +5,8 @@ import { OPTION_B_LINES, SHOWCASE_CATEGORIES, SHOWCASE_COORDINATORS, SHOWCASE_EV
 import { officialLayout, planSnapshot, preferenceLayout, snapshotHash } from './showcase-floorplans.mjs';
 import { documentRenderers } from './showcase-documents.mjs';
 
-/**
- * Turns the showcase catalog into rows. Each event gets the records its stage and step would have, in the order the
- * app would write them, so parents come before children. Ids are deterministic (`shw_…`), so a rerun replaces exactly
- * the showcase's own records. Account, supplier, category and coordinator ids come from the target database, because
- * an environment may already have those records (`ids`).
- */
 
 export const SHOWCASE_ID_PREFIX = 'shw_';
-/** How each client heard about PMCM, one of the inquiry form's answers: by channel, or in turn for website inquiries. */
 const SOURCE_BY_CHANNEL = { referral: 'BNI Referral', phone: 'Colleague or Friend', email: 'Attended a PMCM Event' };
 const WEBSITE_SOURCES = ['P.R.I.S.M Website', 'PMCM Facebook', 'Attended a PMCM Event', 'Colleague or Friend'];
 const NOTICE = 'SHOWCASE-2026';
@@ -25,18 +18,12 @@ const PAY_TO = [
 const STAGE_RANK = { inquiry: 0, briefing_proposal: 1, conforme: 2, planning: 3, event_day: 4, closure_archive: 5 };
 const PLANNING_STEPS = ['deposit_due', 'payment_reported', 'suppliers_confirmed', 'guests_invited', 'final_week'];
 
-// ---------------------------------------------------------------------------------------------------------------
-// SQL values. `$1` is the scenario anchor: midnight Asia/Manila on the scenario date.
 
 const sql = (text) => ({ sql: text });
 const interval = (days, hours = 0, minutes = 0) => `interval '${days} days ${hours} hours ${minutes} minutes'`;
-/** A moment relative to the scenario date, in Manila time of day. */
 const at = (days, hours = 0, minutes = 0) => sql(`($1::timestamptz + ${interval(days, hours, minutes)})`);
-/** A calendar date, stored at UTC midnight like the dates the app writes. */
 const day = (days) => at(days, 8);
-/** A `date` column. */
 const dateOnly = (days) => sql(`((($1::timestamptz AT TIME ZONE 'Asia/Manila')::date) + ${days})`);
-/** Minutes before the seed runs: onsite activity is always "just now", whenever the seed runs on the scenario date. */
 const ago = (minutes) => sql(`(now() - interval '${minutes} minutes')`);
 const json = (value) => ({ json: value });
 
@@ -48,19 +35,15 @@ function literal(value) {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-/** Null and undefined values are left out, so the column default applies. */
 function row(table, data, key = 'id') {
   const present = Object.entries(data).filter(([, value]) => value !== null && value !== undefined);
   return { table, key, id: data[key], columns: present.map(([column]) => column), values: present.map(([, value]) => literal(value)) };
 }
 
-/** The INSERT for one row; `$1` is the scenario anchor. */
 export function insertStatement(item) {
   return `INSERT INTO ${item.table} (${item.columns.map((column) => `"${column}"`).join(', ')}) VALUES (${item.values.join(', ')})`;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Dates and money in JavaScript, for the documents that carry them as text (conforme, billing schedule).
 
 function isoDay(scenarioDate, days) {
   const date = new Date(`${scenarioDate}T00:00:00Z`);
@@ -72,16 +55,11 @@ const hash = (value) => createHash('sha256').update(value).digest('hex');
 const slug = (key) => key.replaceAll('-', '_');
 const hour = (time) => Number(time.slice(0, 2));
 
-/** A fixed UUID for a seeded record, where the app expects one (an upload's attempt id). */
 function uuidFrom(seed) {
   const value = hash(seed);
   return `${value.slice(0, 8)}-${value.slice(8, 12)}-5${value.slice(13, 16)}-8${value.slice(17, 20)}-${value.slice(20, 32)}`;
 }
 
-/**
- * A stored file: the object row the storage service would have confirmed, keyed as the service keys objects, and the
- * bytes the seed writes to that key. Returns what the records that point at the file need.
- */
 function storedFile(ctx, { key, usage, owner, ownerId, target, fileName, bytes, contentType = 'application/pdf', uploader, uploaderRole, on, hours = 10 }) {
   const id = `${ctx.prefix}_obj_${key}`;
   const providerKey = `events/${ctx.eventId}/objects/${usage}/${id}.${fileName.split('.').pop().toLowerCase()}`;
@@ -98,7 +76,6 @@ function storedFile(ctx, { key, usage, owner, ownerId, target, fileName, bytes, 
   };
 }
 
-/** A plain document: a title and paragraphs, as the app's text PDFs are laid out. */
 function textDocument(ctx, title, paragraphs) {
   return ctx.pdf.text([title, '', ...paragraphs.flatMap((paragraph) => [...ctx.pdf.wrap(paragraph), ''])]);
 }
@@ -106,13 +83,11 @@ function textDocument(ctx, title, paragraphs) {
 const CATEGORY = Object.fromEntries(SHOWCASE_CATEGORIES.map((category) => [category.key, category]));
 const SUPPLIER = Object.fromEntries(SHOWCASE_SUPPLIERS.map((supplier) => [supplier.key, supplier]));
 
-/** Option B's version of a line: the leaner item PMCM offers in its place, or the same line. */
 function optionBDescription(description) {
   const original = Object.keys(OPTION_B_LINES).find((text) => description.startsWith(text));
   return original ? description.replace(original, OPTION_B_LINES[original]) : description;
 }
 
-/** The cost lines of a package; Option B (a `factor` below 1) is the leaner package at the lower price. */
 function packageLines(event, factor = 1) {
   return event.packages.flatMap((entry) => entry.items.map((line) => {
     const unit = factor === 1 ? line.amount : roundTo(line.amount * factor, 500);
@@ -121,16 +96,12 @@ function packageLines(event, factor = 1) {
   }));
 }
 
-/** Which supplier delivers a category: the supplier account wins lights and sound on two events in three. */
 function supplierFor(event, categoryKey) {
   if (categoryKey !== 'lights') return SHOWCASE_SUPPLIERS.find((supplier) => supplier.category === categoryKey);
   return event.index % 3 === 2 ? SUPPLIER.luzon : SUPPLIER.torres;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// The event plan: when each milestone happened and what state the event is in, derived from stage and step.
 
-/** Days (from the scenario date) on which each milestone happened. Later stages had every earlier milestone. */
 function timeline(event) {
   const d = event.days;
   if (event.stage === 'inquiry') return { created: -2 - (event.index % 5) * 2 };
@@ -148,7 +119,6 @@ function timeline(event) {
   return {
     created: accepted - 4, accepted, briefing: accepted + 4, quotes: accepted + 6, proposal: accepted + 14, review: accepted + 22,
     conformeSent: signed - 6, firstConformeSent: signed - 6, signed, statement: signed + 1, balanceDue: d - 7,
-    // The client reported paying the downpayment on its due date (today), so PMCM checks it before it is overdue.
     depositDue: event.step === 'payment_reported' ? 0 : signed + 8,
   };
 }
@@ -169,15 +139,12 @@ function eventState(event) {
     briefingSubmitted: rank >= 2 || (rank === 1 && step !== 'briefing_not_started'),
     quotesRequested: rank >= 2 || (rank === 1 && !['briefing_not_started'].includes(step)),
     quotesSelected: rank >= 2 || proposalIssued,
-    /** How far into pre-planning: -1 before it, 0–4 the planning steps, 5 for onsite and later. */
     planning: rank > 3 ? PLANNING_STEPS.length : rank === 3 ? planningIndex : -1,
     onsite: rank >= 4,
     ended: rank === 5,
   };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Row builders. Each takes the event context and returns rows.
 
 function inquiryRow(ctx) {
   const { event, t, state, ids, client } = ctx;
@@ -238,7 +205,6 @@ function eventRow(ctx) {
 
 function postEventDocumentRows(ctx) {
   const done = ['closeout_complete', 'archived'].includes(ctx.event.step);
-  // `submitted` is what PMCM's "complete deliverable" writes and what the closeout gate counts as done.
   return ['Completion report', 'Photo and video turnover'].map((title, index) => row('event_lifecycle.post_event_documents', {
     id: `${ctx.prefix}_ped_${index + 1}`, event_id: ctx.eventId, title, status: done ? 'submitted' : 'pending',
     client_acknowledged_at: done ? at(ctx.event.days + 6, 11) : null, acknowledgement_recorded_by: done ? ctx.pmcm.name : null,
@@ -259,7 +225,6 @@ function briefingRow(ctx) {
   });
 }
 
-/** The meal the program serves: lunch for a daytime event, dinner for an evening one. */
 const meal = (ctx) => (hour(ctx.start) < 12 ? 'Lunch' : 'Dinner');
 
 function programFor(ctx) {
@@ -293,10 +258,6 @@ function ocularRow(ctx) {
   })];
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Supplier contracts and the client's own files. A confirmed supplier uploads its signed contract and PMCM accepts it;
-// while PMCM is still checking the downpayment the contracts wait for review. Once the conforme is signed the client
-// shares its program flow and brand guide with PMCM.
 
 function contractRows(ctx) {
   const { event, state, t, ids } = ctx;
@@ -344,11 +305,7 @@ function clientDocumentRows(ctx) {
   }).row);
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Floor plans. The client sends layout ideas once the briefing is in; PMCM's official plan needs the signed conforme,
-// then goes draft → client review → approved. Each step moves the event's floor plan status as the workflow does.
 
-/** Days on which each floor plan step happened, and the event status and projection version they leave. */
 function floorplanPlan(ctx) {
   const { event, state, t } = ctx;
   if (event.stage === 'inquiry') return { status: 'not_started', version: 0 };
@@ -361,7 +318,6 @@ function floorplanPlan(ctx) {
   return { preference, official, submitted, approved, status, version };
 }
 
-/** An instant relative to the scenario date, as the ISO text a snapshot stores. */
 function isoAt(scenarioDate, days, hours = 0) {
   return new Date(Date.parse(`${scenarioDate}T00:00:00+08:00`) + (days * 24 + hours) * 3_600_000).toISOString();
 }
@@ -431,7 +387,6 @@ function reviewItemRows(ctx) {
     { id: `${ctx.prefix}_review_styling`, kind: 'styling', title: event.mood ?? 'Event styling', summary: 'Mood board with stage backdrop, entrance arch, centerpieces and lighting colors.' },
   ];
   const rows = items.map((item) => row('commercial.client_review_items', { ...item, event_id: ctx.eventId, version: 1, status: 'published', created_by: ctx.ids.users.pmcm, published_at: at(t.proposal, 11), updated_at: at(t.proposal, 11) }));
-  // The client approved the venue and styling with the proposal; the decision is recorded as the review service records it.
   if (state.approved) {
     const actorId = ctx.ids.users.client;
     rows.push(...items.map((item) => {
@@ -446,7 +401,6 @@ function reviewItemRows(ctx) {
   return rows;
 }
 
-/** Quote requests and quotes per supplier category; lights and sound goes to two suppliers who compete. */
 function supplierRows(ctx) {
   const { event, t, state, ids } = ctx;
   if (!state.quotesRequested) return { rows: [], booked: [] };
@@ -459,12 +413,9 @@ function supplierRows(ctx) {
     for (const supplier of candidates) {
       const requestId = `${ctx.prefix}_rq_${supplier.key}`;
       const quoteId = `${ctx.prefix}_quote_${supplier.key}`;
-      // Suppliers price each job on its own: their share of PMCM's line varies from event to event.
       const share = supplier.key === 'luzon' ? 0.8 + (event.index % 4) * 0.02 : supplier.key === 'torres' ? 0.74 + (event.index % 5) * 0.02 : 0.76 + (event.index % 3) * 0.03;
       const amount = roundTo(subtotal * share, 500);
-      // The supplier account still has to quote while PMCM drafts the proposal; everyone else has quoted.
       const quoted = state.quotesSelected || !(supplier.key === 'torres' && ['briefing_submitted', 'proposal_draft'].includes(event.step));
-      // PMCM selects the quotes it prices the proposal from; the supplier confirms the booking once the client signs.
       const selected = state.quotesSelected && supplier.key === winner.key;
       const lost = state.quotesSelected && supplier.key !== winner.key;
       const booking = selected && state.signed;
@@ -475,7 +426,6 @@ function supplierRows(ctx) {
       rows.push(row('commercial.quote_requests', {
         id: requestId, event_id: ctx.eventId, supplier_id: ids.suppliers[supplier.key], category_id: ids.categories[entry.category],
         supplier_name: supplier.name, category: CATEGORY[entry.category].name,
-        // A confidential bid keeps the client and venue from the supplier until it is selected.
         message: confidential
           ? `Please quote ${CATEGORY[entry.category].name.toLowerCase()} for a ${event.guests}-guest ${event.type.toLowerCase()}. Program runs ${ctx.start}–${ctx.end}. PMCM shares the client and venue with the selected supplier.`
           : `Please quote ${CATEGORY[entry.category].name.toLowerCase()} for ${event.name}, ${event.guests} guests at ${event.venue}. Program runs ${ctx.start}–${ctx.end}.`,
@@ -537,7 +487,6 @@ function proposalRows(ctx) {
     alternative_cost_estimate_id: linesB ? `${ctx.prefix}_estimate_b` : null, alternative_total_amount: linesB ? linesB.reduce((sum, line) => sum + line.total, 0) : null,
     revision_note: revisionNote, approved_option: state.approved ? state.option ?? 'A' : null,
   }));
-  // The client copy the app stores when it issues the version, and the proposal document the client reviews.
   const packages = [linesA, linesB].filter(Boolean).map((lines) => proposalPackage(lines.map((line) => ({ category: line.category, description: line.description, quantity: line.quantity, totalAmount: line.total }))));
   const pdf = ctx.pdf.proposal({ eventName: event.name, versionNumber: 1, title, summary, revisionNote: revisionNote ?? '', packages, issuedAt: new Date(isoAt(ctx.scenarioDate, t.proposal, 11)) });
   const file = storedFile(ctx, { key: 'proposal_v1', usage: 'event_deliverable', owner: 'proposal_version', ownerId: versionId, target: `proposal-version:${versionId}`, fileName: 'proposal-v1.pdf', bytes: pdf, uploader: ctx.ids.users.pmcm, uploaderRole: 'pmcm-admin', on: t.proposal, hours: 11 });
@@ -551,7 +500,6 @@ function proposalRows(ctx) {
 
 const budgetTop = (event) => Number((event.budgetRange.split('–')[1] ?? event.budgetRange).replace(/[^0-9]/g, '')) || 1_000_000;
 
-/** The conforme in PMCM's format, built and hashed exactly as the app does. */
 function conformeDocument(ctx, version, issuedDays) {
   const { event, state } = ctx;
   const categories = [];
@@ -603,7 +551,6 @@ function conformeRows(ctx) {
   });
 }
 
-/** How much of each client milestone is paid, by step. */
 function paidShares(ctx) {
   const step = ctx.event.step;
   const deposit = ['deposit_due', 'payment_reported'].includes(step) ? 0 : 1;
@@ -630,7 +577,6 @@ function billingRows(ctx) {
   const sourceId = `${ctx.prefix}_billing_source`;
   const statementId = `${ctx.prefix}_statement`;
   const paymentSchedule = schedule.map((item) => ({ label: item.label, percentage: 50, amount: item.amount, dueDate: isoDay(ctx.scenarioDate, item.due) }));
-  // The statement PDF the app renders and stores when it generates the statement, and its document-vault record.
   const number = `SHW-${String(ctx.event.index + 1).padStart(3, '0')}`;
   const pdf = ctx.pdf.statement({
     number, issuedOn: isoAt(ctx.scenarioDate, t.signed, 16), clientName: ctx.client.name, clientContact: ctx.client.email, eventName: event.name,
@@ -685,7 +631,6 @@ function billingRows(ctx) {
   });
   if (event.step === 'payment_reported') {
     const receiptId = `${ctx.prefix}_receipt_reported`;
-    // The client's proof: the bank's confirmation, which only PMCM can open.
     const proof = storedFile(ctx, {
       key: 'payment_proof', usage: 'payment_receipt_evidence', owner: 'payment_receipt', ownerId: receiptId, target: paymentReceiptEvidenceTarget(receiptId, uuidFrom(`${receiptId}:proof`)),
       fileName: 'BDO online banking confirmation.pdf', uploader: ids.users.client, uploaderRole: 'client', on: -1, hours: 14,
@@ -709,7 +654,6 @@ function billingRows(ctx) {
   return rows;
 }
 
-/** Supplier payables: half on confirmation, half after the event; released as the event moves on. */
 function payableRows(ctx, booked) {
   const { event, t, state, ids } = ctx;
   if (state.planning < 2) return [];
@@ -781,7 +725,6 @@ function coordinatorRows(ctx) {
       acknowledgement_reason: pending ? null : 'Confirmed availability for the event date.', created_at: at(t.signed + 1, 10),
     });
   });
-  // The coverage PMCM asks for is the team the event has: smaller events run without an ingress assistant.
   const coverage = { 'General Coordinator': ['event-day', 'vendor-coordination'], 'Registration Staff': ['guest-check-in'], 'Ingress and Egress Assistant': ['logistics'] };
   rows.push(...ctx.crew.map(({ role }, index) => row('operations.event_coverage_requirements', {
     id: `${ctx.prefix}_coverage_${index + 1}`, event_id: ctx.eventId, role, required: 1, required_skills: coverage[role], created_by: ids.users.pmcm, updated_by: ids.users.pmcm, updated_at: at(t.signed + 1, 10),
@@ -790,14 +733,12 @@ function coordinatorRows(ctx) {
   return rows;
 }
 
-/** Each onsite event has its own team; HIMAP has the coordinator account's team; the rest take teams A to C in turn. */
 const ONSITE_TEAMS = { 'ons-issue': 'A', 'ons-late': 'B', 'ons-program': 'C', 'ons-registration': 'D', 'ons-wrapping': 'E' };
 function crewFor(event) {
   const team = ONSITE_TEAMS[event.key] ?? (event.featured ? 'A' : ['A', 'B', 'C'][event.index % 3]);
   return SHOWCASE_TEAMS[team].map(([key, role]) => ({ key, role, name: SHOWCASE_COORDINATORS.find((item) => item.key === key).name }));
 }
 
-/** The imported guest list, from the invitations step on: four guests per table, tables numbered from the stage. */
 function roster(ctx) {
   if (ctx.state.planning < 3) return [];
   const count = 12 + (ctx.event.index % 4) * 2;
@@ -923,7 +864,6 @@ function gameRows(ctx) {
   ];
 }
 
-/** What clients ask to change once planning is under way; each event takes one in turn. */
 const CHANGE_REQUESTS = [
   { title: 'Add a photo booth near the registration area', description: 'Our team would like a branded photo booth with instant prints for the cocktail hour.', category: 'supplier', decision: 'Approved; Lenshouse adds the booth to their package.' },
   { title: 'Ten more guests', description: 'Ten more guests confirmed from our regional offices; one more table, please.', category: 'guest_count', decision: 'Approved; Casa Mesa adds a table and ten covers.' },
@@ -943,8 +883,6 @@ function changeRows(ctx) {
     submitted_at: at(t.signed + 7, 14), decided_at: event.step === 'suppliers_confirmed' ? null : at(t.signed + 9, 11), decided_by: event.step === 'suppliers_confirmed' ? null : ctx.pmcm.name,
     decision_reason: event.step === 'suppliers_confirmed' ? null : change.decision, created_at: at(t.signed + 7, 14), updated_at: at(t.signed + 9, 11),
   }));
-  // Files PMCM asked for while pre-planning, as its "Ask for files" writes them: the client and every booked supplier are
-  // told, and each sees what to send. Once the event is onsite the requests are settled, so they are left out.
   if (state.signed && !state.onsite) {
     const suppliers = ctx.booked.map((booking) => `supplier:${ids.suppliers[booking.supplier.key]}`);
     rows.push(...[
@@ -961,7 +899,6 @@ function changeRows(ctx) {
   return rows;
 }
 
-/** What clients ask PMCM about, and PMCM's answer; each event takes one in turn. */
 const CLIENT_THREADS = [
   () => ['Can we move the registration desk closer to the elevators? Most guests arrive from the parking levels.', 'Yes, we will move it next to the elevator lobby and add directional signage from the parking levels.'],
   (event) => [`Our CEO will give a short speech. Can the stage have a lectern with a mic for ${event.company}?`, 'Of course. We will set a lectern stage left with a wired and a wireless mic, and add the speech to the run of show.'],
@@ -971,7 +908,6 @@ const CLIENT_THREADS = [
   () => ['We would like the photos within a week of the event. Is that possible?', 'The photographer delivers edited photos in five working days, and a highlight set on the night itself.'],
 ];
 
-/** PMCM, the supplier and the event lead settling production details; each event takes one in turn. */
 const SUPPLIER_THREADS = [
   (ctx) => ['Please confirm your ingress time and send the truck plate numbers for the venue gate pass.', `Ingress at ${String(hour(ctx.start) - 3).padStart(2, '0')}:00 with two trucks. Plates to follow by Friday.`, 'Noted. I will meet the crew at the service entrance.'],
   () => ['The venue needs your power requirements for the stage and LED wall.', 'Two 60-amp three-phase lines at stage left. Load list attached in Files.', 'Sent to the venue engineer; they confirmed both lines.'],
@@ -988,7 +924,6 @@ function threadRows(ctx) {
     { key: 'client', subject: `${event.name}: questions and updates`, people: [['pmcm', ids.users.pmcm, 'pmcm-admin', ctx.pmcm.email], ['client', ids.users.client, 'client', ctx.client.email]],
       messages: [['client', clientTalk[0]], ['pmcm', clientTalk[1]]] },
   ];
-  // The coordinator account joins the production thread on the events its team runs.
   const coordinatorInThread = ctx.lead.key === 'anthony';
   const supplierTalk = SUPPLIER_THREADS[event.index % SUPPLIER_THREADS.length](ctx);
   if (state.signed) threads.push({ key: 'supplier', subject: `${event.name}: production coordination`,
@@ -1048,8 +983,6 @@ function closureRows(ctx) {
   return rows;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Notifications: each account's inbox, across several events and read states.
 
 function notificationRows(contexts, people) {
   const byKey = Object.fromEntries(contexts.map((ctx) => [ctx.event.key, ctx]));
@@ -1086,10 +1019,7 @@ function notificationRows(contexts, people) {
   });
 }
 
-// ---------------------------------------------------------------------------------------------------------------
 
-/** The catalog's events with their index, start and end times. */
-/** The permits and certificates PMCM keeps on file for each supplier: a business permit, and insurance for the crew. */
 function certificationRows(ids) {
   return SHOWCASE_SUPPLIERS.flatMap((supplier, index) => [
     ['permit', `${supplier.name} - Mayor's permit 2026.pdf`, "Mayor's permit", `City of ${['Makati', 'Pasig', 'Quezon City', 'Taguig', 'Manila', 'Mandaluyong'][index % 6]}`, 30],
@@ -1104,7 +1034,6 @@ export function showcaseEvents() {
   return SHOWCASE_EVENTS.map((event, index) => ({ ...event, index, start: event.start ?? '17:00', end: event.end ?? '22:00' }));
 }
 
-/** The lifecycle stage each event will show, from the same facts the portals derive it from. */
 export function showcaseEventStages() {
   return showcaseEvents().map((event) => {
     if (event.stage === 'inquiry') return { key: event.key, stage: 'inquiry', workspace: false };
@@ -1118,12 +1047,6 @@ export function showcaseEventStages() {
   });
 }
 
-/**
- * Every showcase row, parents first. `ids` maps catalog keys to the ids on the target database:
- * `{ users: { pmcm, coordinator, supplier, client }, categories: { key: id }, suppliers: { key: id }, coordinators: { key: id } }`;
- * `people` holds each account's name and email as stored there; `providerName` is the storage the files go to.
- * Returns the rows, and the files (storage key, bytes, content type) their stored-object rows point at.
- */
 export async function buildShowcaseRows({ scenarioDate, ids, people, providerName }) {
   const pdf = await documentRenderers();
   const files = [];
@@ -1159,7 +1082,6 @@ export async function buildShowcaseRows({ scenarioDate, ids, people, providerNam
   return { rows, files };
 }
 
-/** Each event's guest access code, as the API derives it from the event id and name. Archived events take no guests. */
 export function showcaseGuestCodes() {
   return showcaseEvents().filter((event) => STAGE_RANK[event.stage] >= 3 && event.step !== 'archived').map((event) => {
     const id = `${SHOWCASE_ID_PREFIX}evt_${slug(event.key)}`;

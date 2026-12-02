@@ -46,11 +46,6 @@ export type RetentionSweepSummary = RetentionSweepCounts & {
 
 type SweepPolicy = { category: string; periodDays: number };
 
-/**
- * Queues records past their retention period for PMCM review. The sweep never deletes or anonymizes:
- * it creates pending review items, marks items held while a matching legal hold is active, and returns
- * held items to pending once the hold is released. Re-running it is idempotent.
- */
 @Injectable()
 export class PrivacyRetentionSweepService {
   private readonly logger = new Logger(PrivacyRetentionSweepService.name);
@@ -124,7 +119,6 @@ export class PrivacyRetentionSweepService {
     return { counts: { ...counts }, complete };
   }
 
-  /** Returns the transition this candidate caused, or null when the item was already in the right state. */
   private async reconcileCandidate(
     policy: SweepPolicy,
     candidate: PlatformRetentionCandidate,

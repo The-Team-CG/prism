@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InquiryTriageService } from './inquiry-triage.service';
 
-/** UAT 12.4: a new inquiry's AI score shows within 30 seconds, so new inquiries are checked every 10 seconds. */
 const SWEEP_INTERVAL_MS = 10_000;
 
 @Injectable()

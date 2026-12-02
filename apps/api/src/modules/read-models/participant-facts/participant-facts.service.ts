@@ -11,7 +11,6 @@ export class ParticipantFactsService implements ParticipantFactsReader {
     return (await this.findForEvents([eventId], db)).get(eventId) ?? null;
   }
 
-  /** One fixed set of queries for any number of events, so access checks over a list do not scale with its length. */
   async findForEvents(eventIds: string[], db: Prisma.TransactionClient = this.prisma): Promise<Map<string, ParticipantEventFacts>> {
     const ids = [...new Set(eventIds)];
     if (!ids.length) return new Map();

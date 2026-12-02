@@ -20,7 +20,6 @@ function ConformePdfButton({ vm, latest }: { vm: ConformeDialogViewModel; latest
   return <Button type="button" variant="outline" onClick={() => void vm.downloadPdf()} className="gap-2"><Download className="size-4" /> {vm.signed ? "Download PDF" : `PDF of version ${latest.templateVersion}`}</Button>;
 }
 
-/** The signed conforme as the client signed it, with who signed and when. */
 function SignedConforme({ latest }: { latest: Latest }) {
   const client = latest.signatures.find((signature) => signature.actorRole === "client");
   return (
@@ -33,7 +32,6 @@ function SignedConforme({ latest }: { latest: Latest }) {
   );
 }
 
-/** Loading, signed, or not ready to prepare: the conforme as it stands, with no form. */
 function ConformeStatusPage({ vm, frame, pdf }: { vm: ConformeDialogViewModel; frame: Frame; pdf: ReactNode }) {
   return (
     <FocusPage icon={FileSignature} open onClose={frame.onClose} title="Conforme" context={frame.context} primaryAction={vm.signed ? pdf : undefined}>
@@ -50,7 +48,6 @@ function prepareLabel(vm: ConformeDialogViewModel): string {
   return vm.waiting ? `Sign and send version ${vm.nextVersion}` : "Sign and send to the client";
 }
 
-/** The next version: VAT and notes beside what the client will sign, PMCM's signature, and a paper scan upload. */
 function ConformeDraftPage({ vm, preview, frame, pdf }: { vm: ConformeDialogViewModel; preview: NonNullable<ConformeDialogViewModel["preview"]>; frame: Frame; pdf: ReactNode }) {
   return (
     <FocusPage icon={FileSignature}
@@ -76,13 +73,8 @@ function ConformeDraftPage({ vm, preview, frame, pdf }: { vm: ConformeDialogView
   );
 }
 
-/**
- * UAT 5.1–5.2: PMCM's conforme. The next version is built from the approved proposal as PMCM sets VAT and notes; PMCM
- * signs it as approver and it goes to the client to sign. A client who signs on paper is recorded by uploading the scan.
- */
 export function ConformeDialog({ inquiry, onChanged, onClose }: {
   inquiry: PrismInquiry;
-  /** Refreshes the inquiry list after a version is sent or a signed scan completes the conforme. */
   onChanged: () => Promise<void> | void;
   onClose: () => void;
 }) {
@@ -138,7 +130,6 @@ function ApproverSignature({ vm }: { vm: ConformeDialogViewModel }) {
   );
 }
 
-/** A client who signed the printed PDF: PMCM uploads the scan, which completes the conforme. */
 function SignedScanUpload({ onUpload }: { onUpload: (file: File) => Promise<void> }) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);

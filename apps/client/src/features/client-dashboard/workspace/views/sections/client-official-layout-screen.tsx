@@ -15,10 +15,6 @@ const OfficialLayoutViewer = dynamic(
   },
 );
 
-/**
- * The official floor plan, full screen and read-only, in the Pascal editor PMCM drew it in, so the client sees it as
- * built. A layout record with no scene has nothing for the editor to open, so it falls back to a short note.
- */
 export function ClientOfficialLayoutScreen({ event, draft, layout, onBack }: {
   event: PrismEvent;
   draft: PrismFloorPlanDraft;

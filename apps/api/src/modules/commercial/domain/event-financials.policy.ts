@@ -3,18 +3,12 @@ import type { PrismEventFinancialSummary, PrismFinancialCategoryLine } from '@pr
 export interface FinancialInputs {
   statement: { number: string; totalAmount: number } | null;
   estimate: { status: string; totalAmount: number; lines: Array<{ category: string; totalAmount: number }> } | null;
-  /** Active (not superseded) payment milestones. */
   milestones: Array<{ amount: number; creditApplied: number; remainingBalance: number; dueDate: Date }>;
   appliedByReceipt: Array<{ receiptId: string; amount: number }>;
-  /** Status of each receipt named above. A receipt missing here is treated as not verified. */
   receiptStatus: Map<string, string>;
-  /** Live money received for this event and not applied to any milestone. */
   unapplied: number;
-  /** Selected and locked supplier quotes. */
   quotes: Array<{ id: string; category: string; amount: number }>;
-  /** Payment schedules created for suppliers. */
   payables: Array<{ amount: number }>;
-  /** Supplier payouts: a release pays money out, a reversal takes it back. */
   payouts: Array<{ quoteId: string; kind: string; amount: number }>;
   now: Date;
 }
@@ -25,7 +19,6 @@ const OTHER_CATEGORY = 'Other';
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const pesos = (amount: number) => `PHP ${amount.toLocaleString('en-PH')}`;
 
-/** What a payout does to money paid out: a release adds to it, a reversal takes it back. */
 const payoutEffect = (payout: { kind: string; amount: number }) => (payout.kind === 'release' ? payout.amount : -payout.amount);
 
 function collectionFigures(input: FinancialInputs): FinancialFigures['collections'] {
@@ -46,7 +39,6 @@ function collectionFigures(input: FinancialInputs): FinancialFigures['collection
   };
 }
 
-/** One row per category that appears in the estimate or the committed quotes, largest committed cost first. */
 function categoryLines(input: FinancialInputs): PrismFinancialCategoryLine[] {
   const categoryOfQuote = new Map(input.quotes.map((quote) => [quote.id, quote.category || OTHER_CATEGORY]));
   const rows = new Map<string, { estimatedPrice: number; committedCost: number; actualCost: number }>();
@@ -63,7 +55,6 @@ function categoryLines(input: FinancialInputs): PrismFinancialCategoryLine[] {
     .sort((a, b) => b.committedCost - a.committedCost || a.category.localeCompare(b.category));
 }
 
-/** The price a margin is measured against: the billed statement if there is one, otherwise the proposal estimate. */
 function priceBasis(input: FinancialInputs) {
   if (input.statement) return { basis: 'statement' as const, price: input.statement.totalAmount };
   if (input.estimate) return { basis: 'estimate' as const, price: input.estimate.totalAmount };
@@ -77,7 +68,6 @@ interface NoteContext {
   margin: FinancialFigures['margin'];
 }
 
-/** Each rule says one thing about where the figures cannot be taken at face value, or nothing. */
 const NOTE_RULES: Array<(context: NoteContext) => string | null> = [
   ({ input }) => {
     if (input.statement) return null;
@@ -101,11 +91,6 @@ function notesFor(context: NoteContext): string[] {
   return NOTE_RULES.map((rule) => rule(context)).filter((note): note is string => note !== null);
 }
 
-/**
- * Where one event stands, from the facts alone. Nothing is guessed: a figure with no source is zero or null, and `notes`
- * says so. Estimated is the proposal's client-facing price; committed is what selected supplier quotes cost; actual is
- * what has been released to suppliers, reversals netted out.
- */
 export function computeEventFinancials(input: FinancialInputs): FinancialFigures {
   const collections = collectionFigures(input);
   const committed = sum(input.quotes.map((quote) => quote.amount));

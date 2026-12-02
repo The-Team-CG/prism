@@ -84,10 +84,6 @@ export function isAccountLocked(user: Pick<PrismUser, "lockedUntil" | "permanent
   return Boolean(user.permanentLockout) || Boolean(user.lockedUntil && new Date(user.lockedUntil) > now);
 }
 
-/**
- * A two-step reset is offered for PMCM admins (they always have it) and for anyone else who turned it on, so PMCM
- * can help with a lost phone; a resend only for accounts not yet activated.
- */
 export function adminAccountActionsFor(
   user: Pick<PrismUser, "role" | "approvalStatus" | "lockedUntil" | "permanentLockout" | "twoFactorEnabled">,
   viewerRole: PrismUserRole,
@@ -113,10 +109,8 @@ export function auditIntegrityCopy(integrity: { valid: boolean; checkedCount: nu
   };
 }
 
-/** A run of back-to-back audit rows with the same actor, action and affected record, shown as one row. */
 export type AuditLogGroup = { log: PrismAuditLog; count: number; oldestAt: string };
 
-/** Collapses consecutive repeats (e.g. scheduled compliance runs) so the log reads as distinct activity. */
 export function groupRepeatedAuditLogs(logs: PrismAuditLog[]): AuditLogGroup[] {
   const groups: AuditLogGroup[] = [];
   for (const log of logs) {

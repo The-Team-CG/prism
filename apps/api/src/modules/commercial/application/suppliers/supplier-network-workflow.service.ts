@@ -72,11 +72,6 @@ const SUPPLIER_EVENT_STATUS_LABELS: Record<string, string> = {
   done_leaving: 'done leaving',
 };
 
-/**
- * Supplier-reported onsite status moves forward one step at a time. Any
- * unreported state (not_started, planned, or the automatic late flag) counts
- * as "before arrived". A repeat of the current status is handled by the caller.
- */
 function assertSupplierEventStatusStep(current: string, next: string): void {
   const currentIndex = SUPPLIER_EVENT_STATUS_ORDER.findIndex((status) => status === current);
   const nextIndex = SUPPLIER_EVENT_STATUS_ORDER.findIndex((status) => status === next);
@@ -91,7 +86,6 @@ function assertSupplierEventStatusStep(current: string, next: string): void {
   throw new BadRequestException(`Onsite status ${direction} "${nextLabel}". Report "${expectedLabel}" next, in order: arrived, set-up ready, done leaving.`);
 }
 
-/** True when a schedule already holds exactly these times, location and notes, so posting them again changes nothing. */
 function holdsSchedule(
   current: OpsSupplierSchedule | null,
   next: { ingressAt: Date; egressAt: Date; location: string; notes: string },
@@ -210,7 +204,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
         if (request.status !== 'selected' || request.assignmentStatus !== 'pending_confirmation' || !request.supplierId) {
           throw new BadRequestException('Only a selected supplier assignment can be confirmed');
         }
-        // PMCM prices the proposal with selected quotes; the supplier is booked once the client signs the conforme.
         const event = await this.prisma.opsEvent.findUnique({ where: { id: request.eventId }, select: { clientPortalStatus: true } });
         if (supplierFacingAssignmentStatus(request, event?.clientPortalStatus) === SUPPLIER_AWAITING_CONFORME) {
           throw new BadRequestException('You can confirm this booking once the client signs the conforme');
@@ -262,10 +255,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     return mapSupplierQuoteRequestForSupplier(updated);
   }
 
-  /**
-   * UAT 8.9: PMCM records a withdrawal for a booked supplier, or the supplier withdraws from their own account. Either
-   * way a reason is required, PMCM is alerted, and the supplier is asked to refer an equivalent replacement.
-   */
   async withdrawSupplier(requestId: string, reason: string, actor: ResolvedEventOpsActor, eventId?: string, referral?: SupplierReplacementReferral) {
     let request: OpsSupplierQuoteRequest | null = null;
     let expectedAssignmentStatus = '';
@@ -281,7 +270,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
       sideEffectMode: 'same_tx',
       context: { actorId: actor.id ?? actor.name, actorRole: actor.role, correlationId: `supplier-withdraw:${requestId}` },
       validatePermission: async () => {
-        // A supplier may withdraw only from their own booking; anyone else must be PMCM.
         if (bySupplier) await this.requireSupplierQuoteRequestForActor(requestId, actor);
         else await this.requireSupplierAdmin(actor, 'withdraw supplier');
       },
@@ -341,7 +329,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
           affectedLabel: request.supplierName,
           metadata: { withdrawnBy: bySupplier ? 'supplier' : 'pmcm' },
         }, transactionContext);
-        // Walking away from a booked event is a reliability fact PMCM should not have to remember to record.
         const db = transactionContext?.prisma ?? this.prisma;
         const event = await db.opsEvent.findUnique({ where: { id: request.eventId }, select: { eventName: true } });
         const noteKey = `supplier-withdraw-note:${request.id}`;
@@ -369,10 +356,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     return mapSupplierQuoteRequest(result.request);
   }
 
-  /**
-   * UAT 7.8 and 8.9: PMCM is alerted to every withdrawal, and the withdrawing supplier is asked to refer an equivalent
-   * replacement at the same rate, or thanked for the one they referred.
-   */
   private async notifyWithdrawal(
     request: OpsSupplierQuoteRequest & { supplier?: { email?: string | null } | null },
     eventName: string,
@@ -386,7 +369,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     await writeNotification(this.notificationOutboxWriter, request.eventId, 'PMCM Admin',
       `${request.supplierName} withdrew from ${eventName} (${request.category})${source}. Reason: ${reason}. ${referralText}. PARE is drafting a replacement for your approval.`,
       'email', { idempotencyKey: `supplier-withdrawn:${request.id}:pmcm` }, transactionContext);
-    // UAT 7.8: the event's coordinators and the other booked suppliers are told too, so the day is re-planned around it.
     await writeNotification(this.notificationOutboxWriter, request.eventId, 'Coordinator',
       `${request.supplierName} (${request.category}) withdrew from ${eventName}. PMCM is arranging a replacement; watch the run sheet for changes.`,
       'email', { idempotencyKey: `supplier-withdrawn:${request.id}:coordinators` }, transactionContext);
@@ -497,11 +479,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     return mapSupplierQuoteRequestForSupplier(updated);
   }
 
-  /**
-   * On-site report of a supplier's onsite status by the ingress coordinator, a designated operator or PMCM.
-   * It follows the supplier's forward-only order, so a coordinator cannot rewind a status; PMCM corrections
-   * stay on the reasoned correction path. The caller has already checked the coordinator's role for the event.
-   */
   async reportSupplierEventStatusOnSite(
     eventId: string,
     requestId: string,
@@ -559,8 +536,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
         const allowed = ['arrived', 'set_up_ready', 'done_leaving'];
         if (!allowed.includes(input.status)) throw new BadRequestException('Unsupported supplier onsite status');
         if (!request) throw new NotFoundException('Supplier quote request not found');
-        // The day's status belongs to an event that is on: not archived or cancelled, and no arrival or setup once it
-        // has ended (packing up and leaving after the end is expected).
         const event = await this.eventReferences.findOperationsEvent(request.eventId);
         if (!event || event.archived || event.status === 'cancelled') throw new BadRequestException('This event is closed, so its onsite status cannot change');
         if (event.actualEndedAt && input.status !== 'done_leaving') throw new BadRequestException('This event has ended; only leaving can be reported now');
@@ -607,10 +582,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     });
   }
 
-  /**
-   * PMCM-only correction path for a supplier's onsite status. Unlike the supplier's own forward-only updates it
-   * may move the status in any direction, but needs a reason; the supplier then continues from the corrected status.
-   */
   async correctSupplierEventStatus(
     eventId: string,
     requestId: string,
@@ -836,7 +807,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
     );
   }
 
-  /** A request of the signed-in supplier; another supplier's request is refused and recorded. */
   async requireOwnQuoteRequest(requestId: string, actor: ResolvedEventOpsActor) {
     return this.requireSupplierQuoteRequestForActor(requestId, actor);
   }
@@ -888,7 +858,6 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
         },
       );
     } catch {
-      // PARE approval state is authoritative even if audit logging is unavailable.
     }
   }
 

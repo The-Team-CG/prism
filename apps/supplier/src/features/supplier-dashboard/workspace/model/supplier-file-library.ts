@@ -12,40 +12,29 @@ export type SupplierLibraryFile = {
   kind: FileKind;
   contentType?: string;
   group: SupplierFileGroup;
-  /** The event a booking document or contract belongs to; certifications belong to the supplier record. */
   eventId?: string;
-  /** The booking and what the file was for, or who issued a certification. */
   context: string;
-  /** What the file was for, without the booking: shown inside one event's files. */
   purpose?: string;
   addedAt: string;
   status: string;
   tone: FileTone;
-  /** Bytes, when the stored file reports them (contracts do). */
   size?: number | null;
-  /** The stored file to preview and download; certifications PMCM keeps on the supplier record have none. */
   objectId?: string;
   reviewReason?: string;
-  /** The last day a booking document is valid, when the supplier or PMCM set one; the supplier can change it. */
   expiresAt?: string;
-  /** The supplier sent this file and may date it. */
   datable?: boolean;
-  /** The requirement this file currently stands for, while PMCM has not approved it: a newer file replaces it. */
   replaces?: { eventId: string; key: string; label: string };
 };
 
-/** A file PMCM asked this supplier for that is not sent yet, or that PMCM sent back. */
 export type SupplierNeededFile = {
   eventId: string;
   eventName: string;
   key: string;
   label: string;
   reviewReason?: string;
-  /** What PMCM asked to be sent. */
   instructions?: string;
   dueDate?: string | null;
   overdue: boolean;
-  /** Contracts are sent from the booking; other requirements take a file here. */
   bookingRequestId?: string;
   replacing: boolean;
 };
@@ -67,7 +56,6 @@ function isContractRow(row: SupplierFileRequirementRow) {
   return row.item.key.startsWith("supplier-contract:");
 }
 
-/** A file PMCM asks this supplier for: the booking's contract, or a requirement PMCM set for the supplier. */
 function isSupplierRow(row: SupplierFileRequirementRow) {
   return isContractRow(row) || (row.item.origin === "custom" && row.item.ownerRole === "supplier");
 }
@@ -76,7 +64,6 @@ function isOpenRow({ item }: SupplierFileRequirementRow) {
   return item.status === "missing" || item.status === "pending" || item.validationStatus === "rejected";
 }
 
-/** What PMCM still needs from this supplier: missing files and ones PMCM sent back, overdue first. */
 export function buildSupplierNeededFiles(rows: SupplierFileRequirementRow[], eventNames: ReadonlyMap<string, string>): SupplierNeededFile[] {
   return rows
     .filter((row) => isOpenRow(row) && isSupplierRow(row))
@@ -150,7 +137,6 @@ function certificationFiles(certifications: PrismSupplierCertification[], now: D
   }));
 }
 
-/** Every file this supplier has with PMCM, newest first: booking documents, contracts and certifications. */
 export function buildSupplierFileLibrary(input: {
   rows: SupplierFileRequirementRow[];
   contracts: PrismSupplierContractVersion[];
@@ -179,17 +165,14 @@ export function filterSupplierFiles(files: SupplierLibraryFile[], filter: Suppli
   return files.filter((file) => (filter === "all" || file.group === filter) && (!needle || `${file.name} ${file.context}`.toLowerCase().includes(needle)));
 }
 
-/** One event the supplier is booked for, as its Files card shows it. */
 export type SupplierFileEvent = {
   eventId: string;
   eventName: string;
   eventDate: string | null;
   eventType: string | null;
   coverObjectId: string | null;
-  /** What the supplier provides there: "Catering", or "Catering, Lights" for two bookings at one event. */
   categories: string;
   tally: FileTally;
-  /** The event day has passed. */
   past: boolean;
 };
 
@@ -199,10 +182,6 @@ function eventTally(rows: SupplierFileRequirementRow[]): FileTally {
   return { total: asked.length, open: open.length, overdue: open.filter((row) => row.item.overdue).length };
 }
 
-/**
- * Every event the supplier is booked for, once each, with how many of the files PMCM asked for are in: upcoming
- * soonest first, then past ones most recent first.
- */
 export function buildSupplierFileEvents(rows: SupplierFileRequirementRow[], readiness: PrismSupplierReadinessItem[], todayKey: string): SupplierFileEvent[] {
   const booked = readiness.filter((item) => item.quoteStatus === "selected");
   const eventIds = [...new Set([...booked.map((item) => item.eventId), ...rows.filter(isSupplierRow).map((row) => row.eventId)])];

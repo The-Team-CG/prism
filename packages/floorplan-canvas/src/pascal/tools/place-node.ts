@@ -1,6 +1,5 @@
 import { placeableEventPieceSchemaFor, type PrismEventPiece, type PrismEventPieceType } from "@prism/types";
 
-/** One past the highest table number among the scene's nodes, so a new table never repeats one. */
 export function nextTableNumberAmong(nodes: Iterable<unknown>): number {
   let highest = 0;
   for (const node of nodes) {
@@ -10,10 +9,6 @@ export function nextTableNumberAmong(nodes: Iterable<unknown>): number {
   return highest + 1;
 }
 
-/**
- * The piece a click places: the tile's values at the snapped cursor, on the active level, with a new id. A table is
- * the next table in the room and nobody is seated at it yet.
- */
 export function placeNode(
   kind: PrismEventPieceType,
   defaults: Record<string, unknown>,

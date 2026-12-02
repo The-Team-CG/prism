@@ -47,7 +47,6 @@ describe('payment history', () => {
       ['verified', '₱66,000 verified'],
     ]);
     expect(history.entries.find((entry) => entry.kind === 'not_accepted')).toMatchObject({ detail: 'No matching credit', receiptId: 'r1', by: 'Ms. Mys' });
-    // Paid in full when the money that still counts was applied, not when the undone application was.
     expect(history.entries.find((entry) => entry.kind === 'paid_in_full')?.at).toBe('2026-11-12T04:00:00.000Z');
     expect(history.entries[0].detail).toBe('Due Oct 19, 2026.');
     expect(history).toMatchObject({ dueDate: '2026-10-19', remaining: 0 });

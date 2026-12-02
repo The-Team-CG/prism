@@ -3,7 +3,6 @@
 import type { PrismEventGameDefinition, PrismEventGameTemplateConfiguration } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 
-/** FR-40: editor drafts for Live Poll, Word Cloud and Open Q and A. Fields stay strings until the shared schema parses them. */
 export type AudienceKind = "live-poll" | "word-cloud" | "open-qa";
 type AudienceRoundDraft = { key: string; prompt: string; options: string; maxResponseLength: string; durationSeconds: string };
 export type AudienceDraft = { kind: AudienceKind; rounds: AudienceRoundDraft[] };

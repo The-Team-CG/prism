@@ -26,10 +26,6 @@ function HistoryLines({ statement }: { statement: PrismStatementOfAccount }) {
   );
 }
 
-/**
- * Every payment, credit and refund on record, oldest first, with the printable statement of account. Before anything
- * is received there is nothing to list, so the section stays away.
- */
 export function StatementHistory({ statement, documents }: { statement: PrismStatementOfAccount; documents: BillingDocumentDownload }) {
   if (statement.lines.length === 0) return null;
   const held = [

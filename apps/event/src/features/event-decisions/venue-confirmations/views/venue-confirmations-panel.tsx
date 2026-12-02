@@ -4,7 +4,6 @@ import { useVenueConfirmations } from "../view-models/use-venue-confirmations";
 
 const STATUS: Record<string, string> = { open: "Waiting for PMCM", confirmed: "Venue confirmed", unavailable: "Venue unavailable" };
 
-/** FR-97: every postponement opens a venue-confirmation sub-ticket for the new (or still unconfirmed) date. */
 export function VenueConfirmationsPanel({ eventId }: { eventId: string }) {
   const vm = useVenueConfirmations(eventId);
   if (vm.tasks.length === 0 && !vm.error) return null;

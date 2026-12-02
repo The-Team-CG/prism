@@ -38,7 +38,6 @@ describe("PMCM event billing", () => {
     expect(screen.getByRole("heading", { name: "₱66,000 overdue" })).toBeTruthy();
     expect(screen.getByText("₱60,000 to verify")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Send again/ })).toBeTruthy();
-    // No stored PDF, no download button.
     expect(screen.queryByRole("button", { name: /Statement PDF/ })).toBeNull();
   });
 

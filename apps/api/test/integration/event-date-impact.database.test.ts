@@ -59,7 +59,6 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
       } });
       await prisma.opsEvent.create({ data: { id: id(`event_${key}`), inquiryId: id(`inquiry_${key}`), clientName: `Impact Client ${key}`, eventName: name, eventDate: at(date) } });
     }
-    // The event has a signed conforme, an approved proposal and floor plan, and a billing statement the client was sent.
     await prisma.opsConformeExecution.create({ data: {
       id: id('conforme'), inquiryId: id('inquiry_a'), eventId: id('event_a'), templateVersion: 1, templateContent: 't', templateSha256: 'a'.repeat(64),
       document: { kind: 'text', text: 'd' }, documentContent: 'd', documentSha256: 'b'.repeat(64), status: 'completed', completedAt: new Date(),
@@ -72,7 +71,6 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
       { id: id('old'), eventId: id('event_a'), statementId: id('statement'), label: 'Replaced', amount: 20000, remainingBalance: 20000, dueDate: at('2031-04-01'), supersededAt: new Date() },
     ] });
 
-    // Three selected bookings for the event, and one quote that is only received. Another event on the new date holds supplier one.
     await prisma.opsSupplierCategory.create({ data: { id: id('category'), slug: `${id('category')}-slug`, name: 'Impact Category' } });
     for (const key of ['s1', 's2', 's3']) {
       await prisma.opsSupplier.create({ data: { id: id(key), categoryId: id('category'), name: `Impact Supplier ${key}`, email: `${id(key)}@example.test` } });
@@ -88,7 +86,6 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     await request('reqb', 'event_b', 's1', 'selected', 'confirmed', 'Catering');
     await prisma.opsSupplierAvailability.create({ data: { id: id('blocked'), supplierId: id('s2'), availableOn: at(MOVED), blocked: true } });
 
-    // Two templates applied to the event: one with a finished task, an edited task and an open one; one with a single open task.
     templateOne = (await templates.create({ name: `Impact One ${suffix}`, description: '', items: [item('a', -30), item('b', -10), item('c', -3)] }, actor)).id;
     templateTwo = (await templates.create({ name: `Impact Two ${suffix}`, description: '', items: [item('x', -20)] }, actor)).id;
     for (const templateId of [templateOne, templateTwo]) {
@@ -126,20 +123,16 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     const result = await impact.impact(id('event_a'), { newDate: MOVED });
 
     expect(result).toMatchObject({ currentDate: CURRENT, newDate: MOVED, shiftDays: 14, planApplicable: false, eventName: 'Impact Event A' });
-    // Suppliers: only selected bookings, each with why it may not serve that day.
     expect(result.suppliers.map((supplier) => [supplier.category, supplier.conflicts])).toEqual([
       ['Catering', ['Already booked for Impact Gala B on that date']],
       ['Lights', []],
       ['Sound', ['Marked unavailable on that date']],
     ]);
-    // Payments: the paid deposit is left alone; the balance owed is offered the same shift; the replaced milestone is not listed.
     expect(result.payments.map((payment) => [payment.label, payment.state, payment.amountPaid, payment.suggestedDueDate])).toEqual([
       ['Deposit', 'paid', 100000, null],
       ['Balance', 'open', 0, '2031-04-25'],
     ]);
-    // What the client signed or approved is listed and never touched.
     expect(result.approvedWork.map((entry) => entry.kind)).toEqual(['conforme', 'proposal', 'floorplan', 'billing']);
-    // The plan: the open untouched tasks would move, finished and edited ones would stay.
     expect(result.plan).toMatchObject({ movable: 2, kept: 2 });
     expect(result.plan.templates.every((template) => template.eventDate === MOVED)).toBe(true);
 
@@ -152,7 +145,6 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     expect(result).toMatchObject({ newDate: null, shiftDays: null, planApplicable: true });
     expect(result.suppliers.every((supplier) => supplier.conflicts.length === 0)).toBe(true);
     expect(result.payments.every((payment) => payment.suggestedDueDate === null)).toBe(true);
-    // Only the task someone moved by hand differs from the template, and it is kept.
     expect(result.plan).toMatchObject({ movable: 0, kept: 1 });
     await expect(impact.impact(`missing_${suffix}`, {})).rejects.toBeInstanceOf(NotFoundException);
   });
@@ -166,15 +158,12 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     const applied = await impact.syncPlan(id('event_a'), { templates: tokensOf(result) }, actor);
     expect(applied).toMatchObject({ added: 0, updated: 2, kept: 2 });
     const rows = await planOf();
-    // The open untouched tasks follow the event; the finished and the edited task stay exactly where they were.
     expect(rows['t1:c']!.dueDate).toEqual(at('2031-04-29'));
     expect(rows['t2:x']!.dueDate).toEqual(at('2031-04-12'));
     expect(rows['t1:a']).toMatchObject({ status: 'done', dueDate: at('2031-03-19') });
     expect(rows['t1:b']).toMatchObject({ customized: true, dueDate: at('2031-04-09') });
-    // Money, bookings and approvals are exactly as they were.
     expect(await moneyAndBookings()).toBe(before);
 
-    // Nothing is left to move, and the same previews cannot be applied again.
     expect((await impact.impact(id('event_a'), {})).plan).toMatchObject({ movable: 0 });
     await expect(impact.syncPlan(id('event_a'), { templates: tokensOf(result) }, actor)).rejects.toBeInstanceOf(ConflictException);
   });
@@ -183,7 +172,6 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     await moveEvent(CURRENT);
     const result = await impact.impact(id('event_a'), {});
     expect(result.plan.movable).toBe(2);
-    // Someone finishes the only open task of template two after the preview.
     const rows = await planOf();
     await plans.updateItem(id('event_a'), rows['t2:x']!.id, { status: 'done' }, actor);
     const before = JSON.stringify(Object.values(await planOf()).map((row) => [row.id, row.dueDate]).sort());
@@ -197,7 +185,6 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     const result = await impact.impact(id('event_a'), {});
     expect(result.plan.templates.map((template) => template.templateId)).toContain(templateOne);
 
-    // A token from a date that is only being considered can never be applied: the event does not have that date.
     const hypothetical = await impact.impact(id('event_a'), { newDate: '2031-06-01' });
     await expect(impact.syncPlan(id('event_a'), { templates: tokensOf(hypothetical) }, actor)).rejects.toBeInstanceOf(ConflictException);
 

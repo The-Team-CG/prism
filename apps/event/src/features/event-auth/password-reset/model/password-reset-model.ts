@@ -7,7 +7,6 @@ export const PASSWORD_RESET_STEPS = [
 export const PASSWORD_RESET_DONE_LABEL = "Password updated";
 
 export type PasswordResetStepId = (typeof PASSWORD_RESET_STEPS)[number]["id"];
-/** "loading" is the state before the reset token has been read from the URL. */
 export type PasswordResetView = "loading" | PasswordResetStepId | "done";
 
 export function passwordResetProgress(view: Exclude<PasswordResetView, "loading">) {
@@ -17,7 +16,6 @@ export function passwordResetProgress(view: Exclude<PasswordResetView, "loading"
   return { current: index + 1, total, label: PASSWORD_RESET_STEPS[index].label };
 }
 
-/** Same copy whether or not the account exists, so the page never reveals account membership. */
 export function passwordResetSentCopy(email: string) {
   return `If an account exists for ${email}, we sent a reset link. It expires in 15 minutes.`;
 }

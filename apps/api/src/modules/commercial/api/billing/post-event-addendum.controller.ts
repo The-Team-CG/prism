@@ -6,7 +6,6 @@ import { Endpoint, RouteBody, RouteParam } from '@prism/kernel/shared';
 import { postEventAddendumRoutes as routes, type PrepareAddendumInput, type PrismVerifiedEventActor, type SignAddendumInput } from '@prism/types';
 import { PostEventAddendumService } from '../../application/billing/post-event-addendum.service';
 
-/** UAT CON-4: the post-event addendum. Routes come from `postEventAddendumRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class PostEventAddendumController {

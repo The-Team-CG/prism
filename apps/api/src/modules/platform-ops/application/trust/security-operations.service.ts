@@ -25,7 +25,6 @@ export type IntegrityIncidentInput = {
 
 export type AuthAuditIntegrityPosture = 'fail_closed' | 'degraded';
 
-/** Whether an unverifiable audit chain blocks authentication. */
 export function resolveAuthAuditIntegrityPosture(): AuthAuditIntegrityPosture {
   return process.env.AUTH_AUDIT_INTEGRITY_POSTURE === 'degraded' ? 'degraded' : 'fail_closed';
 }
@@ -76,7 +75,6 @@ function authenticationIntegrityMetadata(input: AuditLogInput, error: AuditInteg
   return metadata;
 }
 
-/** Owns authentication telemetry, account lockouts, and security alert workflows. */
 @Injectable()
 export class SecurityOperationsService {
   private readonly logger = new Logger(SecurityOperationsService.name);
@@ -302,7 +300,6 @@ export class SecurityOperationsService {
     return this.notificationOutbox.queue(eventId, recipient, message, channel, { idempotencyKey });
   }
 
-  /** Persist chain-failure evidence without relying on another hash-chain append. */
   async recordIntegrityIncident(input: IntegrityIncidentInput) {
     return this.prisma.opsSecurityAlert.create({
       data: {

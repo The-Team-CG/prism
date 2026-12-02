@@ -85,7 +85,6 @@ export async function decideTaskReassignmentAndRefreshRoleView(input: {
   return loadCoordinatorRoleView(input.session, input.eventId);
 }
 
-// EP-11-S03: mirrors createTaskAndRefreshRoleView, plus assignmentId.
 export async function markAttendanceAndRefreshRoleView(input: {
   session: EventSession;
   eventId: string;

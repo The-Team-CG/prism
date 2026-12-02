@@ -3,7 +3,6 @@ import { PRISM_SESSION_STORAGE_KEYS } from "@prism/types";
 type LastSeen = Record<string, string>;
 
 const KEY = PRISM_SESSION_STORAGE_KEYS.clientFilesLastSeen;
-/** Old visits stop mattering; keep the stored map small. */
 const MAX_ENTRIES = 200;
 
 function read(): LastSeen {
@@ -15,10 +14,6 @@ function read(): LastSeen {
   }
 }
 
-/**
- * When this browser's signed-in client last opened an event's files. A convenience only: when storage is blocked
- * or cleared, nothing is marked new.
- */
 export const clientFilesLastSeenStore = {
   get(actorId: string, eventId: string): string | null {
     const value = read()[`${actorId}:${eventId}`];
@@ -32,7 +27,6 @@ export const clientFilesLastSeenStore = {
         .slice(0, MAX_ENTRIES);
       globalThis.localStorage?.setItem(KEY, JSON.stringify(Object.fromEntries(entries)));
     } catch {
-      // Storage unavailable (private window, blocked site data): the marker is optional.
     }
   },
 };

@@ -15,7 +15,6 @@ export type SupplierQuoteRow = {
   acceptableMax?: number | null;
   outsideAcceptableRange: boolean;
   status: string;
-  /** The current version of the quote, and the amount of the one before it. */
   revisionNumber?: number;
   previousAmount?: number | null;
   selectedAt?: string | null;
@@ -29,9 +28,7 @@ export type SupplierRequestHandler = (input: {
   supplierIds: string[];
   confidentialBid: boolean;
   deadline?: string;
-  /** UAT PRO-4: event files every supplier in the round can download from their quote link. */
   fileObjectIds?: string[];
-  /** What PMCM wants the suppliers to know; optional. */
   note?: string;
 }) => Promise<void>;
 

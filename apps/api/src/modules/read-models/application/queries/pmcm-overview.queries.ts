@@ -7,19 +7,15 @@ const MAX_MESSAGE_ROWS = 5000;
 const DAY_MS = 86_400_000;
 const MANILA_OFFSET = '+08:00';
 
-/** The instant a Manila calendar date starts, and the instant just before the next one starts. */
 const startOfManilaDay = (dateKey: string) => new Date(`${dateKey}T00:00:00.000${MANILA_OFFSET}`);
 const endOfManilaDay = (dateKey: string) => new Date(`${dateKey}T23:59:59.999${MANILA_OFFSET}`);
-/** Date-only columns are stored as UTC midnight of the calendar date. */
 const startOfUtcDay = (dateKey: string) => new Date(`${dateKey}T00:00:00.000Z`);
 const endOfUtcDay = (dateKey: string) => new Date(startOfUtcDay(dateKey).getTime() + DAY_MS - 1);
 
-/** Read-only reads behind the PMCM event pickers and the PMCM calendar. Every list is bounded. */
 @Injectable()
 export class PmcmOverviewQueries {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Milestones that may still be owed: not superseded and not fully paid or cancelled. */
   openMilestones() {
     return this.prisma.opsPaymentMilestone.findMany({
       where: { supersededAt: null, status: { notIn: ['paid', 'cancelled'] } },
@@ -29,7 +25,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Billed and paid per event across its current payment milestones (not superseded or cancelled). */
   milestoneTotals() {
     return this.prisma.opsPaymentMilestone.groupBy({
       by: ['eventId'],
@@ -40,7 +35,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Each event's client closeout rating, once the client sent one. */
   closeoutRatings() {
     return this.prisma.opsClientCloseoutResponse.findMany({
       select: { eventId: true, rating: true },
@@ -50,7 +44,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Every event with its inquiry email, newest first, for matching clients to their portal accounts. */
   eventClients() {
     return this.prisma.opsEvent.findMany({
       select: { id: true, inquiry: { select: { email: true } } },
@@ -60,7 +53,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Client portal accounts' last sign-in, by email. */
   clientLogins() {
     return this.prisma.opsUser.findMany({
       where: { role: 'client', lastLoginAt: { not: null } },
@@ -69,7 +61,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Confirmed supplier assignments, for each supplier's next booking. */
   confirmedSupplierAssignments() {
     return this.prisma.opsSupplierQuoteRequest.findMany({
       where: { assignmentStatus: 'confirmed', supplierId: { not: null } },
@@ -78,7 +69,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Events on or after a Manila calendar date, among the given ids. */
   upcomingEventsAmong(eventIds: string[], fromDateKey: string) {
     if (eventIds.length === 0) return Promise.resolve([]);
     return this.prisma.opsEvent.findMany({
@@ -89,7 +79,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** The event's client: their inquiry email and, when they have a portal account, its last sign-in. */
   async clientOfEvent(eventId: string) {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, inquiry: { select: { email: true } } } });
     if (!event) return null;
@@ -100,7 +89,6 @@ export class PmcmOverviewQueries {
     return { email, lastLoginAt: account?.lastLoginAt ?? null };
   }
 
-  /** Notices about this event the recipient has not opened, counting each notice once by its email copy. */
   unreadEventNotices(eventId: string, email: string) {
     return this.prisma.opsNotificationDelivery.count({
       where: { recipient: email.toLowerCase(), readAt: null, status: { not: 'skipped' }, notification: { eventId, channel: 'email' } },
@@ -135,7 +123,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Authored event-day schedule days; each has a run sheet. */
   scheduleDays(from: string, to: string) {
     return this.prisma.opsEventScheduleDay.findMany({
       where: { dayDate: { gte: startOfUtcDay(from), lte: endOfUtcDay(to) } },
@@ -145,7 +132,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Deadlines still being waited on; once a request is selected, closed or expired its deadline is history. */
   quoteDeadlines(from: string, to: string) {
     return this.prisma.opsSupplierQuoteRequest.findMany({
       where: {
@@ -186,7 +172,6 @@ export class PmcmOverviewQueries {
     });
   }
 
-  /** Events still in play, most recent first. File requirements are costly per event, so this list is short. */
   activeEventIds(limit: number) {
     return this.prisma.opsEvent.findMany({
       where: { archived: false },

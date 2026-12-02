@@ -24,7 +24,6 @@ export const billingAdjustmentRepository = {
   postEventAddendumPdfUrl: (eventId: string, addendumId: string) =>
     `${resolvePrismApiBaseUrl()}/events/${encodeURIComponent(eventId)}/post-event-addenda/${encodeURIComponent(addendumId)}/pdf`,
   postEventAddenda: async (eventId: string) => (await pmcmApi.postEventAddenda.list({ params: { eventId } })).addenda,
-  /** UAT CON-4: PMCM signs the open charges and waivers as one post-event addendum and sends it to the client. */
   sendPostEventAddendum: (eventId: string, approver: ConformeApproverInput) => pmcmApi.postEventAddenda.prepare({ params: { eventId }, body: { approver } }),
 };
 

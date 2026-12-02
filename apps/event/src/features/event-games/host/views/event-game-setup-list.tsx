@@ -22,7 +22,6 @@ function editableBeforeStart(game: PrismEventGameDefinition): boolean {
   return game.status === "draft" || (game.status === "published" && !game.hasStartedSession);
 }
 
-/** One game in the Set up list: title, kind and status, with its row actions. Editing happens in a side sheet. */
 export function GameDefinitionRow({
   game,
   busy,
@@ -35,7 +34,6 @@ export function GameDefinitionRow({
 }: {
   game: PrismEventGameDefinition;
   busy: boolean;
-  /** The last error from an action on this game, shown beside it. */
   error: string | null;
   onUpdate: (gameId: string, input: PrismUpdateEventGameInput) => Promise<unknown>;
   onArchive: (gameId: string) => Promise<unknown>;
@@ -127,7 +125,6 @@ function GameScheduleAction({
   </>;
 }
 
-/** The one place to edit a game: its title and its template configuration. */
 function GameEditSheet({
   game,
   open,
