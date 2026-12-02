@@ -333,7 +333,7 @@ test('coordinator phone route coverage', async ({ browser }, info) => {
   test.skip(info.project.name !== 'mobile', 'Coordinator phone checks run only in the mobile project.');
   test.setTimeout(5 * 60_000);
   const actor = await persona(browser, 'coordinator', projectDevice('mobile'));
-  const views = ['shift', 'tasks', 'issues', 'run-sheet', 'calendar', 'assignments', 'notifications', 'messages', 'account'];
+  const views = ['shift', 'tasks', 'run-sheet', 'script', 'calendar', 'assignments', 'notifications', 'messages', 'account'];
   const checks = [];
   const overflowPages = [];
   const page = actor.page;

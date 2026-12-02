@@ -31,7 +31,7 @@ const ROUTES = {
     '/dashboard/audit', '/dashboard/privacy', '/dashboard/account', '/dashboard/settings',
   ],
   coordinator: [
-    '/coordinator', '/coordinator?view=tasks', '/coordinator?view=issues', '/coordinator?view=run-sheet', '/coordinator?view=calendar', '/coordinator?view=assignments',
+    '/coordinator', '/coordinator?view=tasks', '/coordinator?view=script', '/coordinator?view=run-sheet', '/coordinator?view=calendar', '/coordinator?view=assignments',
     '/coordinator?view=registration', '/coordinator?view=notifications', '/coordinator?view=messages', '/coordinator?view=account',
   ],
 };

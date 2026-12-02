@@ -18,7 +18,7 @@ test('a coordinator reports an issue on event day, PMCM resolves it in live ops 
   const contexts = [coordinator.context, pmcm.context];
   const note = `Projector at stage left has no signal (${info.project.name})`;
   try {
-    await coordinator.page.goto(`${origins.event}/coordinator?event=${event.eventId}&view=issues`);
+    await coordinator.page.goto(`${origins.event}/coordinator?event=${event.eventId}&view=tasks`);
     await coordinator.page.getByRole('button', { name: 'Report an issue' }).first().click();
     const sheet = coordinator.page.getByRole('dialog', { name: 'Report an issue' });
     await sheet.getByRole('group', { name: 'Kind of problem' }).getByText('Equipment', { exact: true }).click();
@@ -37,8 +37,9 @@ test('a coordinator reports an issue on event day, PMCM resolves it in live ops 
     await issues.getByRole('button', { name: 'Resolve issue', exact: true }).click();
     await expect(issues.getByRole('button', { name: 'Mark resolved', exact: true })).toHaveCount(0);
 
+    // Tasks & issues keeps resolved issues under Done, with how each was resolved.
     await coordinator.page.reload();
-    await expect(coordinator.page.getByRole('heading', { name: /^Resolved · 1/ })).toBeVisible();
-    await expect(coordinator.page.getByText('Reseated the HDMI cable at the stage-left input')).toBeVisible();
+    await coordinator.page.getByRole('tab', { name: /^Done/ }).click();
+    await expect(coordinator.page.getByRole('region', { name: /^Resolved issues/ })).toContainText('Reseated the HDMI cable at the stage-left input');
   } finally { await closeAll(contexts); }
 });
