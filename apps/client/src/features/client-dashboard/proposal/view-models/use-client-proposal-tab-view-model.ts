@@ -15,6 +15,39 @@ import {
 
 export type ProposalDecisionDialog = "approve" | "revise" | null;
 
+type Decision = ReturnType<typeof retainProposalDecisionKey>;
+type DecisionContext = { packageReady: boolean; isDecider: boolean; hasOptions: boolean; option: "A" | "B" | null };
+
+/** The decider can approve (naming a package when there are two) or ask for changes while revisions remain. */
+function decisionAllowed(action: ReviewEventProposalInput["action"], event: Parameters<typeof canApproveProposal>[0], context: DecisionContext): boolean {
+  if (action === "request_revision") return canRequestProposalRevision(event, context.packageReady, context.isDecider);
+  if (!canApproveProposal(event, context.packageReady, context.isDecider)) return false;
+  return !context.hasOptions || context.option !== null;
+}
+
+/** A two-package approval carries the package the client chose. */
+function chosenOption(action: ReviewEventProposalInput["action"], hasOptions: boolean, option: "A" | "B" | null) {
+  return action === "approve" && hasOptions && option ? { option } : {};
+}
+
+function decisionInput(action: ReviewEventProposalInput["action"], decision: Decision): ReviewEventProposalInput {
+  return {
+    action,
+    idempotencyKey: decision.key,
+    ...(action === "request_revision" ? { revisionNote: decision.revisionNote, revisionAreas: decision.revisionAreas } : {}),
+    ...(decision.option ? { option: decision.option } : {}),
+  };
+}
+
+function decisionNotice(action: ReviewEventProposalInput["action"], option: Decision["option"]): string {
+  if (action !== "approve") return "Your change request is with PMCM. They'll send a new version for you to review.";
+  return `You approved the proposal${option ? ` with Option ${option}` : ""}. PMCM will send you the conforme to sign.`;
+}
+
+function decisionError(caught: unknown): string {
+  return caught instanceof Error ? caught.message : "Could not record your decision. Try again.";
+}
+
 export function useClientProposalTabViewModel() {
   const { selectedEvent, briefing, documents, refresh, setNotice, setError, setBusy, busy } = useClientWorkspace();
   const [revisionNote, setRevisionNote] = useState("");
@@ -51,33 +84,24 @@ export function useClientProposalTabViewModel() {
 
   async function submit(action: ReviewEventProposalInput["action"]) {
     if (!event || !currentProposal || busy) return;
-    if (action === "approve" ? !canApproveProposal(event, packageReady, isDecider) : !canRequestProposalRevision(event, packageReady, isDecider)) return;
-    if (action === "approve" && hasOptions && !option) return;
+    if (!decisionAllowed(action, event, { packageReady, isDecider, hasOptions, option })) return;
     setBusy("proposal-review");
     setError(null);
     try {
       const decision = retainProposalDecisionKey(pendingDecision.current, {
         eventId: event.id, proposalId: currentProposal.id, action, revisionNote, revisionAreas,
-        ...(action === "approve" && hasOptions && option ? { option } : {}),
+        ...chosenOption(action, hasOptions, option),
       }, () => crypto.randomUUID());
       pendingDecision.current = decision;
-      const input: ReviewEventProposalInput = {
-        action,
-        idempotencyKey: decision.key,
-        ...(action === "request_revision" ? { revisionNote: decision.revisionNote, revisionAreas: decision.revisionAreas } : {}),
-        ...(decision.option ? { option: decision.option } : {}),
-      };
-      await proposalReviewRepository.review(event.id, input);
+      await proposalReviewRepository.review(event.id, decisionInput(action, decision));
       pendingDecision.current = null;
       setRevisionNote("");
       setRevisionAreas([]);
       setDialog(null);
-      setNotice(action === "approve"
-        ? `You approved the proposal${decision.option ? ` with Option ${decision.option}` : ""}. PMCM will send you the conforme to sign.`
-        : "Your change request is with PMCM. They'll send a new version for you to review.");
+      setNotice(decisionNotice(action, decision.option));
       await refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not record your decision. Try again.");
+      setError(decisionError(caught));
     } finally {
       setBusy(null);
     }

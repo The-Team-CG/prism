@@ -32,6 +32,26 @@ function PayFirst({ statement }: { statement: PrismStatementOfAccount }) {
   );
 }
 
+type AccountGroup = ReturnType<typeof accountGroups>[number];
+
+function overdueDetail(rows: AccountRow[]): string {
+  const late = rows.filter((row) => row.next && row.next.daysLate > 0);
+  const balances = late.length === 1 ? "1 balance" : `${late.length} balances`;
+  return `${balances} overdue · up to ${days(Math.max(...late.map((row) => row.next!.daysLate)))}`;
+}
+
+function dueSoonDetail(soon: AccountGroup): string {
+  const payments = soon.payments.length === 1 ? "1 payment" : `${soon.payments.length} payments`;
+  return `${payments}, the first on ${formatPortalDate(soon.payments[0].dueDate)}`;
+}
+
+/** The headline figure: what is overdue, else what is due within two weeks, else the next payment or a thank-you. */
+function dueNowFigure(overdue: AccountGroup, soon: AccountGroup, rows: AccountRow[], first: AccountRow | null): [string, number, string] {
+  if (overdue.total > 0) return ["Due now", overdue.total, overdueDetail(rows)];
+  if (soon.total > 0) return ["Due in the next two weeks", soon.total, dueSoonDetail(soon)];
+  return ["Nothing due now", 0, first?.next ? `Next: ${formatPeso(first.next.amount)} on ${formatPortalDate(first.next.dueDate)}` : "Every payment is made. Thank you."];
+}
+
 /** What needs paying now across every event, and how to pay the first of it. */
 function DueNow({ statements, rows, todayKey }: { statements: PrismStatementOfAccount[]; rows: AccountRow[]; todayKey: string }) {
   const groups = accountGroups(statements, todayKey);
@@ -39,12 +59,7 @@ function DueNow({ statements, rows, todayKey }: { statements: PrismStatementOfAc
   const soon = groups.find((group) => group.id === "due-soon")!;
   const first = rows[0]?.next ? rows[0] : null;
   const firstStatement = first ? statements.find((statement) => statement.eventId === first.eventId) : undefined;
-  const lateEvents = rows.filter((row) => row.next && row.next.daysLate > 0);
-  const [label, amount, detail] = overdue.total > 0
-    ? ["Due now", overdue.total, `${lateEvents.length === 1 ? "1 balance" : `${lateEvents.length} balances`} overdue · up to ${days(Math.max(...lateEvents.map((row) => row.next!.daysLate)))}`]
-    : soon.total > 0
-      ? ["Due in the next two weeks", soon.total, `${soon.payments.length === 1 ? "1 payment" : `${soon.payments.length} payments`}, the first on ${formatPortalDate(soon.payments[0].dueDate)}`]
-      : ["Nothing due now", 0, first?.next ? `Next: ${formatPeso(first.next.amount)} on ${formatPortalDate(first.next.dueDate)}` : "Every payment is made. Thank you."];
+  const [label, amount, detail] = dueNowFigure(overdue, soon, rows, first);
   return (
     <section aria-labelledby="payments-due-now" className="grid content-start gap-2 rounded-2xl bg-ink p-5 text-ink-foreground">
       <h2 id="payments-due-now" className="text-sm text-ink-foreground/70">{label}</h2>

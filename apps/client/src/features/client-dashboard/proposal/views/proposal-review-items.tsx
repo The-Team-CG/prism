@@ -72,6 +72,38 @@ export function ProposalReviewItems({ eventId }: { eventId: string }) {
   );
 }
 
+/** Approving needs nothing more; asking for changes says what should change, and for styling how to handle the budget. */
+function canSubmitReview(answer: Answer | null, comment: string, styling: boolean, budget: BudgetExpectation | ""): boolean {
+  if (answer === "approve") return true;
+  if (answer !== "request_revision" || !comment.trim()) return false;
+  return !styling || Boolean(budget);
+}
+
+function BudgetExpectationField({ budget, onChange }: { budget: BudgetExpectation | ""; onChange: (budget: BudgetExpectation) => void }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold text-foreground">How should PMCM handle the budget?</legend>
+      <RadioGroup value={budget} onValueChange={(next) => onChange(next as BudgetExpectation)}>
+        {(Object.keys(BUDGET_EXPECTATION_LABELS) as BudgetExpectation[]).map((key) => (
+          <div key={key} className="flex items-center gap-2">
+            <RadioGroupItem id={`budget-expectation-${key}`} value={key} />
+            <FieldLabel htmlFor={`budget-expectation-${key}`} className="font-normal">{BUDGET_EXPECTATION_LABELS[key]}</FieldLabel>
+          </div>
+        ))}
+      </RadioGroup>
+    </fieldset>
+  );
+}
+
+function ReviewNoteField({ itemId, asking, comment, onChange }: { itemId: string; asking: boolean; comment: string; onChange: (comment: string) => void }) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={`review-note-${itemId}`}>{asking ? "What should change?" : "Note for PMCM (optional)"}</FieldLabel>
+      <Textarea id={`review-note-${itemId}`} value={comment} onChange={(event) => onChange(event.target.value)} maxLength={4000} rows={3} />
+    </Field>
+  );
+}
+
 function ReviewItemDialog({ item, busy, error, onClose, onDecide }: {
   item: PrismClientReviewItem;
   busy: boolean;
@@ -84,7 +116,7 @@ function ReviewItemDialog({ item, busy, error, onClose, onDecide }: {
   const [budget, setBudget] = useState<BudgetExpectation | "">("");
   const styling = item.kind === "styling";
   const asking = answer === "request_revision";
-  const canSubmit = answer === "approve" || (asking && Boolean(comment.trim()) && (!styling || Boolean(budget)));
+  const canSubmit = canSubmitReview(answer, comment, styling, budget);
   return (
     <FormDialog
       open
@@ -113,25 +145,8 @@ function ReviewItemDialog({ item, busy, error, onClose, onDecide }: {
           { value: "request_revision", label: "Ask for changes", icon: MessageSquare, description: "PMCM sends a new version." },
         ]}
       />
-      {asking && styling ? (
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold text-foreground">How should PMCM handle the budget?</legend>
-          <RadioGroup value={budget} onValueChange={(next) => setBudget(next as BudgetExpectation)}>
-            {(Object.keys(BUDGET_EXPECTATION_LABELS) as BudgetExpectation[]).map((key) => (
-              <div key={key} className="flex items-center gap-2">
-                <RadioGroupItem id={`budget-expectation-${key}`} value={key} />
-                <FieldLabel htmlFor={`budget-expectation-${key}`} className="font-normal">{BUDGET_EXPECTATION_LABELS[key]}</FieldLabel>
-              </div>
-            ))}
-          </RadioGroup>
-        </fieldset>
-      ) : null}
-      {answer ? (
-        <Field>
-          <FieldLabel htmlFor={`review-note-${item.id}`}>{asking ? "What should change?" : "Note for PMCM (optional)"}</FieldLabel>
-          <Textarea id={`review-note-${item.id}`} value={comment} onChange={(event) => setComment(event.target.value)} maxLength={4000} rows={3} />
-        </Field>
-      ) : null}
+      {asking && styling ? <BudgetExpectationField budget={budget} onChange={setBudget} /> : null}
+      {answer ? <ReviewNoteField itemId={item.id} asking={asking} comment={comment} onChange={setComment} /> : null}
     </FormDialog>
   );
 }

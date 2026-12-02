@@ -26,6 +26,27 @@ export function journeyPosition(stage: PrismLifecycleStage, hasBriefing: boolean
 
 const shortDay = (value: string) => new Date(value.length === 10 ? `${value}T00:00:00+08:00` : value).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
 
+type JourneyState = JourneyStep["state"];
+
+function journeyState(index: number, current: number): JourneyState {
+  if (index < current) return "done";
+  return index === current ? "current" : "next";
+}
+
+/** When a finished step happened, what is left for the client now, and the event day and feedback ahead. */
+function journeyNote(id: JourneyStepId, state: JourneyState, facts: { done: Partial<Record<JourneyStepId, string | undefined>>; leftForYou: number; eventDate: string }): string | undefined {
+  if (state === "done") return facts.done[id];
+  if (state === "current") return facts.leftForYou ? `${facts.leftForYou} left for you` : "Nothing waiting on you";
+  if (id === "event") return shortDay(facts.eventDate);
+  return id === "after" ? "Feedback" : undefined;
+}
+
+/** How full the current bar is: planning items done, or half once the proposal waits only on the client. */
+function currentProgress(id: JourneyStepId, planning: { done: number; total: number } | undefined, proposalWaiting: boolean): number | undefined {
+  if (id === "planning" && planning?.total) return planning.done / planning.total;
+  return id === "proposal" && proposalWaiting ? 0.5 : undefined;
+}
+
 /**
  * The seven steps with what is done, the current one, and a short note under each: when a finished step happened,
  * how much is left in the current one, and when the event day is.
@@ -51,15 +72,9 @@ export function clientJourney({ event, hasBriefing, briefingAt, proposalAt, conf
     conforme: conformeAt ? `Signed ${shortDay(conformeAt)}` : undefined,
   };
   return JOURNEY.map((step, index) => {
-    const state = index < current ? "done" : index === current ? "current" : "next";
-    let note: string | undefined;
-    if (state === "done") note = done[step.id];
-    else if (state === "current") note = leftForYou ? `${leftForYou} left for you` : "Nothing waiting on you";
-    if (step.id === "event" && state === "next") note = shortDay(event.eventDate);
-    if (step.id === "after" && state === "next") note = "Feedback";
-    const progress = state !== "current" ? undefined
-      : step.id === "planning" && planning?.total ? planning.done / planning.total
-        : step.id === "proposal" && proposalWaiting ? 0.5 : undefined;
+    const state = journeyState(index, current);
+    const note = journeyNote(step.id, state, { done, leftForYou, eventDate: event.eventDate });
+    const progress = state === "current" ? currentProgress(step.id, planning, proposalWaiting) : undefined;
     return { ...step, state, note, ...(progress !== undefined ? { progress } : {}) };
   });
 }
