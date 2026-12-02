@@ -31,7 +31,7 @@ describe('branded mail layout', () => {
 
   it('escapes every piece of sender text', () => {
     const { html } = renderMail({ heading: '<script>x</script>', body: ['<b>hi</b>', { list: ['<i>one</i>'] }], code: '<1>' }, brand);
-    expect(html).not.toMatch(/<script>|<b>|<i>|<1>/);
+    expect(html).not.toMatch(/<script>|<b>|<i>|<1>/i);
     expect(html).toContain('&lt;b&gt;hi&lt;/b&gt;');
   });
 
