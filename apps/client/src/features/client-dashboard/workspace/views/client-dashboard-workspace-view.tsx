@@ -47,6 +47,7 @@ import { overduePaymentCount } from "../../billing/model/client-billing-rules";
 import {
   clientPortalSidebarItems,
   DETAIL_TAB_TO_ROUTE,
+  AGREED_LABEL,
   clientEventActiveNavItem,
   ROUTE_TO_DETAIL_TAB,
   dashboardHref,
@@ -144,19 +145,27 @@ function billingBadgeCounts(payments: Parameters<typeof overduePaymentCount>[0] 
 }
 
 /** What the client owes, for the Home and Planning badges: across events, and for the open event. */
-function needsYouCounts(actionCenter: { items: Array<{ stage: string; eventId: string }> } | null, eventId: string | undefined) {
+function needsYouCounts(actionCenter: { items: Array<{ stage: string; eventId: string; kind: string }> } | null, eventId: string | undefined) {
   const own = (actionCenter?.items ?? []).filter((item) => item.stage === "needs_client");
-  return { needsYou: own.length, eventNeedsYou: eventId ? own.filter((item) => item.eventId === eventId).length : undefined };
+  const ownEvent = eventId ? own.filter((item) => item.eventId === eventId) : undefined;
+  return {
+    needsYou: own.length,
+    eventNeedsYou: ownEvent?.length,
+    // A conforme or addendum waiting for the client's signature, for the Conforme (or Proposal & conforme) badge.
+    eventSignaturesWaiting: ownEvent?.filter((item) => item.kind === "conforme" || item.kind === "addendum").length,
+  };
 }
 
-function eventNavItemBadge<T extends { id: string }>(item: T, unreadMessages?: number, overduePayments?: number, needsYou?: number): T {
+function eventNavItemBadge<T extends { id: string; label: string }>(item: T, unreadMessages?: number, overduePayments?: number, needsYou?: number, signaturesWaiting?: number): T {
   if (item.id === "event-overview") return { ...item, ...countNavBadge(needsYou, "thing needs you", "things need you") };
+  // Before the conforme it has its own entry; after, Proposal & conforme holds it and its addenda.
+  if (item.id === "event-conforme" || (item.id === "event-proposal" && item.label === AGREED_LABEL)) return { ...item, ...countNavBadge(signaturesWaiting, "signature waits for you", "signatures wait for you") };
   if (item.id === "event-messages") return { ...item, ...unreadNavBadge(unreadMessages) };
   if (item.id === "event-billing") return { ...item, ...countNavBadge(overduePayments, "overdue payment") };
   return item;
 }
 
-function clientWorkspaceShellNavigation({ route, portalView, isEventScopedView, selectedEvent, events, unreadMessages, unreadNotices, eventUnreadMessages, overduePayments, eventOverduePayments, needsYou, eventNeedsYou }: {
+function clientWorkspaceShellNavigation({ route, portalView, isEventScopedView, selectedEvent, events, unreadMessages, unreadNotices, eventUnreadMessages, overduePayments, eventOverduePayments, needsYou, eventNeedsYou, eventSignaturesWaiting }: {
   route: ClientDashboardRoute;
   portalView?: ClientPortalView;
   isEventScopedView: boolean;
@@ -169,6 +178,7 @@ function clientWorkspaceShellNavigation({ route, portalView, isEventScopedView, 
   eventOverduePayments?: number;
   needsYou?: number;
   eventNeedsYou?: number;
+  eventSignaturesWaiting?: number;
 }) {
   const shellNavItems = clientPortalSidebarItems(events.length).map((item) => ({
     ...item,
@@ -191,7 +201,7 @@ function clientWorkspaceShellNavigation({ route, portalView, isEventScopedView, 
       ? clientEventActiveNavItem(route, selectedEvent)
       : sidebarActiveItemId(route, isEventScopedView, portalView),
     sidebarNavItems: inEventWorkspace && selectedEvent
-      ? clientEventSidebarItems(selectedEvent.id, selectedEvent).map((item) => eventNavItemBadge(item, eventUnreadMessages, eventOverduePayments, eventNeedsYou))
+      ? clientEventSidebarItems(selectedEvent.id, selectedEvent).map((item) => eventNavItemBadge(item, eventUnreadMessages, eventOverduePayments, eventNeedsYou, eventSignaturesWaiting))
       : [...shellNavItems, ...clientOpenEventSidebarItems(events)],
   };
 }

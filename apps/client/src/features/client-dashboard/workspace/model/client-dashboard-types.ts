@@ -25,6 +25,7 @@ export type ClientDashboardRoute =
   | "guests"
   | "briefing"
   | "proposal"
+  | "conforme"
   | "floorplan"
   | "documents"
   | "billing"

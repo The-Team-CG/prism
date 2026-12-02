@@ -200,7 +200,7 @@ export class PostEventAddendumService {
         affectedType: 'post_event_addendum', affectedId: addendum.id,
         metadata: { versionNumber: version, total, items: items.length, replaced: waiting?.id ?? null },
       }, { prisma: tx, correlationId: `post-event-addendum:${addendum.id}`, actorId: actor.id });
-      await writeNotification(this.notifications, eventId, event.inquiry.email, 'A post-event addendum is ready to sign. Sign in to the client portal and open your event overview.', 'email', {}, { prisma: tx, correlationId: `post-event-addendum-ready:${addendum.id}` });
+      await writeNotification(this.notifications, eventId, event.inquiry.email, 'A post-event addendum is ready to sign. Sign in to the client portal and open the Conforme page of your event.', 'email', {}, { prisma: tx, correlationId: `post-event-addendum-ready:${addendum.id}` });
       return mapPostEventAddendum(addendum);
     }, { isolationLevel: 'Serializable' });
   }

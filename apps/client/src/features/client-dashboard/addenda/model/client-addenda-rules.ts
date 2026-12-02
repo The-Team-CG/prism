@@ -19,6 +19,8 @@ export interface ClientAddendum {
   signatures: PrismConformeSignature[];
   awaitsClient: boolean;
   status: string;
+  /** What it changes in pesos: a change addendum's effect on the contract, or the post-event charges; null when nothing is billed. */
+  amount: number | null;
 }
 
 /** Where a change addendum stands for the client: PMCM signs and sends it, the client's signature makes it effective. */
@@ -42,12 +44,12 @@ export function clientAddenda(change: readonly PrismAddendum[], postEvent: reado
       id: addendum.id, kind: "change", versionNumber: addendum.versionNumber, title: addendum.title, issuedAt: addendum.issuedAt,
       document: addendum.conforme?.document ?? null, documentSha256: addendum.conforme?.documentSha256 ?? null,
       signatures: addendum.conforme?.signatures ?? [], awaitsClient: addendum.status !== "withdrawn" && addendum.conforme?.status === "awaiting_client",
-      status: changeAddendumStatus(addendum),
+      status: changeAddendumStatus(addendum), amount: addendum.financialDelta || null,
     })),
     ...postEvent.map((addendum): ClientAddendum => ({
       id: addendum.id, kind: "post_event", versionNumber: addendum.versionNumber, title: "Post-event charges", issuedAt: addendum.createdAt,
       document: addendum.document, documentSha256: addendum.documentSha256, signatures: addendum.signatures,
-      awaitsClient: addendum.status === "awaiting_client", status: postEventAddendumStatus(addendum),
+      awaitsClient: addendum.status === "awaiting_client", status: postEventAddendumStatus(addendum), amount: addendum.document.total || null,
     })),
   ].sort((left, right) => right.issuedAt.localeCompare(left.issuedAt));
 }

@@ -45,6 +45,8 @@ function createFixture() {
     },
     opsEvent: {
       findFirst: vi.fn(async () => event),
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === event.id ? { ...event, inquiry } : null)),
+      findMany: vi.fn(async ({ where }: { where: { inquiryId: { in: string[] } } }) => (where.inquiryId.in.includes(event.inquiryId as string) ? [event] : [])),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(event, data)),
     },
   };
@@ -117,6 +119,25 @@ describe('ConformeSigningService', () => {
     await expect(f.service.signForClient(sign, clientActor as never, {})).resolves.toMatchObject({ status: 'completed' });
     expect(f.signatures).toHaveLength(2);
     expect(f.inquiriesService.activateAfterConforme).toHaveBeenCalledOnce();
+  });
+
+  it("shows the client one event's conforme, waiting or signed, and refuses another client's or another session's event", async () => {
+    const f = createFixture();
+    await expect(f.service.forClientEvent('evt_1', clientActor as never)).resolves.toEqual({ execution: null });
+    await expect(f.service.pdfForClientEvent('evt_1', clientActor as never)).rejects.toThrow(/not sent the conforme/);
+    const prepared = await f.service.prepare('inq_1', prepareInput, pmcmActor as never);
+
+    await expect(f.service.forClientEvent('evt_1', clientActor as never)).resolves.toMatchObject({ execution: { id: prepared.id, status: 'awaiting_client' } });
+    // A version stored before its event was linked still names the event, so /conforme can open it.
+    await expect(f.service.currentForClient(clientActor as never)).resolves.toMatchObject({ executions: [{ id: prepared.id, eventId: 'evt_1' }] });
+    await f.service.signForClient({ ...clientSignature, executionId: prepared.id, templateVersion: prepared.templateVersion, documentSha256: prepared.documentSha256 }, clientActor as never, {});
+    await expect(f.service.forClientEvent('evt_1', clientActor as never)).resolves.toMatchObject({ execution: { id: prepared.id, status: 'completed' } });
+    await expect(f.service.pdfForClientEvent('evt_1', clientActor as never)).resolves.toMatchObject({ fileName: expect.stringMatching(/-v1.pdf$/) });
+
+    await expect(f.service.forClientEvent('evt_1', { ...clientActor, actorEmail: 'someone@else.test' } as never)).rejects.toThrow(/Event not found/);
+    await expect(f.service.forClientEvent('evt_2', clientActor as never)).rejects.toThrow(/Event not found/);
+    await expect(f.service.forClientEvent('evt_1', { ...clientActor, eventId: 'evt_9' } as never)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(f.service.forClientEvent('evt_1', pmcmActor as never)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('keeps a superseded version from being signed', async () => {

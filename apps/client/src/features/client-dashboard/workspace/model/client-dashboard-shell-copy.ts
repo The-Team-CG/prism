@@ -49,6 +49,7 @@ const EVENT_SECTION_LABELS: Partial<Record<ClientDashboardRoute, string>> = {
   guests: "Guest access",
   briefing: "Briefing",
   proposal: "Proposal",
+  conforme: "Conforme",
   floorplan: "Floor plan",
   documents: "Files",
   files: "Files",

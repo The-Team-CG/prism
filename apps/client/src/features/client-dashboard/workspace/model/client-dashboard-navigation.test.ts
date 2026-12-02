@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   activeNavItemId,
-  CLIENT_CONFORME_REVIEW_HREF,
   dashboardHref,
   dashboardLoadingVariant,
   findClientSidebarLink,
@@ -18,7 +17,7 @@ describe("client-dashboard navigation", () => {
     expect(dashboardHref("shared-floorplans")).toBe("/dashboard/shared-floorplans");
     // Shared layouts live under each event's floor plan, not as a second top-level floorplan entry.
     expect(findClientSidebarLink("shared-floorplans")).toBeUndefined();
-    expect(CLIENT_CONFORME_REVIEW_HREF).toBe("/conforme");
+    expect(dashboardHref("conforme", "evt_1")).toBe("/dashboard/events/evt_1/conforme");
     expect(dashboardHref("request")).toBe("/dashboard/request");
     expect(dashboardHref("events")).toBe("/dashboard/events");
     expect(dashboardHref("billing")).toBe("/dashboard/billing");
