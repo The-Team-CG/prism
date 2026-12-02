@@ -1,6 +1,6 @@
 -- prism-owner: event-lifecycle
 -- prism-kind: schema
--- prism-risk: medium
+-- prism-risk: high
 
 -- FR-55 removed: every automated client message is in English, so an inquiry no longer stores a message language.
 -- AlterTable

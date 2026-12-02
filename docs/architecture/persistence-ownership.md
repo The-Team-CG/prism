@@ -284,7 +284,7 @@ services; milestone balances and adjustments stay signed so refunds remain legal
 
 Suppliers answer quote requests only in the supplier portal, signed in: each
 request route checks the request belongs to the caller's supplier record.
-Quote requests carry no link token; `20261203096000_commercial_drop_quote_request_links`
+Quote requests carry no link token; `20261203095500_commercial_drop_quote_request_links`
 dropped `access_token` and its expiry and revocation columns. A supplier PMCM
 adds without an account is invited along with its first quote request.
 

@@ -1,6 +1,6 @@
 -- prism-owner: event-lifecycle
 -- prism-kind: mixed
--- prism-risk: medium
+-- prism-risk: high
 
 -- UAT CON-3: an addendum's conforme is in the conforme's format and signed like it: PMCM signs when sending it, the
 -- client's signature completes it.

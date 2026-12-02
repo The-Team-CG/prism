@@ -61,6 +61,11 @@ describe.skipIf(!enabled)('proposal client review PostgreSQL integrity', () => {
       fileName: 'p0.pdf',
       status: 'issued',
     } });
+    // The issued proposal version the client approves: one package, so approving names Option A.
+    await prisma.opsCostEstimate.create({ data: { id: `${prefix}_estimate`, eventId: ids.event, budgetAmount: 100000, totalAmount: 100000 } });
+    await prisma.opsProposalVersion.create({ data: {
+      id: `${prefix}_version`, eventId: ids.event, costEstimateId: `${prefix}_estimate`, versionNumber: 1, title: 'P0 proposal', totalAmount: 100000, status: 'issued', issuedAt: new Date('2029-12-01'),
+    } });
   };
 
   beforeAll(async () => {
@@ -95,6 +100,7 @@ describe.skipIf(!enabled)('proposal client review PostgreSQL integrity', () => {
     await prisma.opsDocument.create({ data: { id: ids.secondDocument, eventId: ids.event, type: 'proposal', fileName: 'p0-v2.pdf', status: 'issued' } });
     await expect(service.review(ids.event, { action: 'approve', idempotencyKey: 'p0-version-3' }, actor)).resolves.toMatchObject({ proposalClientStatus: 'approved' });
     await expect(service.review(ids.event, { action: 'approve', idempotencyKey: 'p0-version-3' }, actor)).resolves.toMatchObject({ proposalClientStatus: 'approved' });
+    await expect(prisma.opsProposalVersion.findFirstOrThrow({ where: { eventId: ids.event } })).resolves.toMatchObject({ approvedOption: 'A' });
     await prisma.opsDocument.delete({ where: { id: ids.secondDocument } });
   });
 

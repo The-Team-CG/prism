@@ -79,8 +79,7 @@ describe.skipIf(!live)('event date impact against PostgreSQL', () => {
     }
     const request = (key: string, eventKey: string, supplierKey: string, status: string, assignmentStatus: string, category: string) =>
       prisma.opsSupplierQuoteRequest.create({ data: {
-        id: id(key), eventId: id(eventKey), supplierId: id(supplierKey), categoryId: id('category'), supplierName: `Impact Supplier ${supplierKey}`, category,
-        accessToken: `${id(key)}-token`, status, assignmentStatus,
+        id: id(key), eventId: id(eventKey), supplierId: id(supplierKey), categoryId: id('category'), supplierName: `Impact Supplier ${supplierKey}`, category, status, assignmentStatus,
       } });
     await request('req1', 'event_a', 's1', 'selected', 'confirmed', 'Catering');
     await request('req2', 'event_a', 's2', 'selected', 'pending_confirmation', 'Sound');

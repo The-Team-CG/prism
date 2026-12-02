@@ -88,6 +88,8 @@ async function createFixture(prisma: PrismaService): Promise<Fixture> {
       clientName: `${prefix} Client`,
       eventName: `${prefix} Event`,
       eventDate,
+      // The client signed the conforme, so the selected supplier can confirm the booking.
+      clientPortalStatus: 'unlocked',
     },
   });
   await prisma.opsSupplierQuoteRequest.create({
@@ -98,7 +100,6 @@ async function createFixture(prisma: PrismaService): Promise<Fixture> {
       categoryId: fixture.categoryId,
       supplierName: `${prefix} Supplier`,
       category: `${prefix} Category`,
-      accessToken: `${prefix}-token`,
       status: 'selected',
       assignmentStatus: 'pending_confirmation',
     },

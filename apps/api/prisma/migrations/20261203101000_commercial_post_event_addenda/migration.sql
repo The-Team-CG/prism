@@ -1,6 +1,6 @@
 -- prism-owner: commercial
 -- prism-kind: mixed
--- prism-risk: low
+-- prism-risk: medium
 
 -- UAT CON-4: extra charges and waivers after the event go on a post-event addendum that PMCM and the client sign; the
 -- client's signature issues the supplementary billing statement. A charge need not come from an urgent issue.

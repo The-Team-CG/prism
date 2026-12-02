@@ -1,9 +1,12 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { EventAccessPolicyService, type AuditWriter, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import type { PrepareAddendumInput } from '@prism/types';
 import { PostEventAddendumService } from './post-event-addendum.service';
+
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-12T02:00:00Z')); });
+afterEach(() => { vi.useRealTimers(); });
 
 const pmcm: ResolvedEventOpsActor = { id: 'pmcm-1', role: OpsUserRole.PmcmAdmin, email: 'pmcm@example.test', name: 'Mys Sandico', explicit: true, verified: true };
 const client: ResolvedEventOpsActor = { id: 'client-1', role: OpsUserRole.Client, email: 'client@example.test', name: 'JL Botor', explicit: true, verified: true };

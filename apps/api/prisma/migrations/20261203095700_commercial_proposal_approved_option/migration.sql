@@ -8,10 +8,9 @@ ALTER TABLE "commercial"."proposal_versions" ADD COLUMN     "approved_option" TE
 
 -- A proposal already approved with one package was approved as Option A. A two-package proposal approved before the
 -- client could choose stays unset: PMCM settles the option with the client.
-UPDATE "commercial"."proposal_versions" AS v
+-- The client's decision lives on the event (event-lifecycle); the migration policy lists this read as coordinated.
+UPDATE "commercial"."proposal_versions"
 SET "approved_option" = 'A'
-FROM "event_lifecycle"."events" AS e
-WHERE e."id" = v."event_id"
-  AND e."proposal_client_status" = 'approved'
-  AND v."status" = 'issued'
-  AND v."alternative_cost_estimate_id" IS NULL;
+WHERE "status" = 'issued'
+  AND "alternative_cost_estimate_id" IS NULL
+  AND "event_id" IN (SELECT "id" FROM "event_lifecycle"."events" WHERE "proposal_client_status" = 'approved');

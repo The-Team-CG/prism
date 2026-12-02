@@ -1,6 +1,6 @@
 -- prism-owner: commercial
 -- prism-kind: schema
--- prism-risk: medium
+-- prism-risk: high
 
 -- UAT 7.6: presentation meetings keep only the platform and the link PMCM pastes; P.R.I.S.M no longer creates Zoom
 -- meetings. A meeting still waiting for a time keeps its pasted link; one that asked for a Zoom meeting and has no link

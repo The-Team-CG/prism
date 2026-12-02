@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GuestEventProjectionService } from './guest-event-projection.service';
 
 describe('GuestEventProjectionService', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-02T05:30:00Z')); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it('selects only access-code candidate fields and scopes ordinary lookup to active events', async () => {
     const findMany = vi.fn(async () => []);
     const service = new GuestEventProjectionService({ opsEvent: { findMany } } as never);

@@ -1,6 +1,6 @@
 -- prism-owner: commercial
 -- prism-kind: schema
--- prism-risk: low
+-- prism-risk: medium
 
 -- A supplier updates their quote freely until the deadline; after it, only when PMCM asks for a revised quote, as many
 -- times as PMCM asks. The request carries PMCM's open ask, each version records the ask it answered, and the quote keeps
