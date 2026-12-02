@@ -1,6 +1,7 @@
 import type { PrismCoordinatorAssignment, PrismEvent } from "@prism/types";
 import { isActiveCoordinatorAssignmentStatus } from "@prism/types";
-import { formatPortalDate } from "@prism/ui/format-date";
+import { daysUntil, formatPortalDate } from "@prism/ui/format-date";
+import type { JourneyTrackStep } from "@prism/ui/event-page";
 import type { ShiftTone } from "./coordinator-shift";
 
 export type AssignmentHistoryRow = {
@@ -78,4 +79,26 @@ export function coordinatorAssignmentHistory(assignments: PrismCoordinatorAssign
       upcoming: upcoming.length,
     },
   };
+}
+
+function shortDate(value: string | null | undefined): string | undefined {
+  return value ? formatPortalDate(value.slice(0, 10)).replace(/, \d{4}$/, "") : undefined;
+}
+
+/**
+ * One assignment's steps as the coordinator lives them: assigned, confirmed, the event day, and being marked on site.
+ * The step waiting on them is current: confirming, then the countdown to the day, then arriving.
+ */
+export function coordinatorAssignmentJourney(assignment: PrismCoordinatorAssignment, dateKey: string | null, todayKey: string): JourneyTrackStep[] {
+  const confirmed = assignment.status === "acknowledged";
+  const days = dateKey ? daysUntil(dateKey, todayKey) : null;
+  const reached = days !== null && days <= 0;
+  const attended = ATTENDED[assignment.attendanceStatus ?? ""];
+  const dayNote = days === null ? "Date to be set" : days === 0 ? "Today" : days > 0 ? `In ${days} ${days === 1 ? "day" : "days"}` : shortDate(dateKey);
+  return [
+    { id: "assigned", label: "Assigned", state: "done", note: shortDate(assignment.createdAt) },
+    { id: "confirmed", label: "Confirmed", state: confirmed ? "done" : "current", note: confirmed ? shortDate(assignment.acknowledgedAt) : "Needs you" },
+    { id: "day", label: "Event day", state: !confirmed ? "next" : reached ? "done" : "current", note: dayNote },
+    { id: "on-site", label: "On site", state: attended ? "done" : confirmed && reached ? "current" : "next", note: attended?.outcome },
+  ];
 }

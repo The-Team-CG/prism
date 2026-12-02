@@ -10,6 +10,7 @@ import { EVENT_DAY_LIVE_UPDATE_INTERVAL_MS } from "@/features/live-ops/workspace
 vi.mock("../use-cases/coordinator-desk-actions", () => ({
   loadCoordinatorRoleView: vi.fn(async () => null),
   acknowledgeAndRefreshRoleView: vi.fn(async () => null),
+  acknowledgeCoordinatorAssignment: vi.fn(async () => undefined),
   withdrawAndRefreshWorkspace: vi.fn(async () => undefined),
   createTaskAndRefreshRoleView: vi.fn(async () => null),
   createUrgentIssueAndRefreshRoleView: vi.fn(async () => null),
@@ -29,6 +30,7 @@ const renderHook: typeof renderTestHook = (callback, options) => renderTestHook(
 
 import {
   acknowledgeAndRefreshRoleView,
+  acknowledgeCoordinatorAssignment,
   withdrawAndRefreshWorkspace,
   createTaskAndRefreshRoleView,
   loadCoordinatorRoleView,
@@ -278,7 +280,7 @@ describe("archived coordinator event selection", () => {
     await act(async () => {
       await result.current.taskForm.submit();
       await result.current.acknowledge();
-      await result.current.withdraw();
+      await result.current.withdraw("Sick");
       result.current.attendanceForm.mark("present");
     });
     expect(createTaskAndRefreshRoleView).not.toHaveBeenCalled();
@@ -293,5 +295,27 @@ describe("archived coordinator event selection", () => {
     });
     await act(async () => result.current.taskForm.submit());
     expect(createTaskAndRefreshRoleView).toHaveBeenCalledWith(expect.objectContaining({ eventId: EVENT.id }));
+  });
+});
+
+describe("answering assignments from the Assignments page", () => {
+  it("confirms another event's assignment without reloading the open event, and withdraws with the reason", async () => {
+    const other = { id: "evt_2", eventName: "HIMAP Year End Party", clientName: "HIMAP", eventDate: "2026-12-11" };
+    const otherAssignment = { ...LIVE, id: "asg_2", eventId: "evt_2", status: "assigned" };
+    const onRefresh = vi.fn(async () => {});
+    const { result } = renderHook(() => useCoordinatorViewModel({ session: SESSION as never, state: { events: [EVENT, other], assignments: [LIVE, otherAssignment] } as never, onRefresh }));
+    act(() => result.current.selectEvent("evt_1"));
+    await waitFor(() => expect(result.current.event?.id).toBe("evt_1"));
+    vi.mocked(acknowledgeAndRefreshRoleView).mockClear();
+
+    await act(async () => {
+      await result.current.answerAssignment({ eventId: "evt_2", assignmentId: "asg_2" }, "acknowledged");
+      await result.current.withdrawAssignment({ eventId: "evt_2", assignmentId: "asg_2" }, "Family emergency");
+    });
+
+    expect(acknowledgeCoordinatorAssignment).toHaveBeenCalledWith("evt_2", "asg_2", { decision: "acknowledged" });
+    expect(acknowledgeAndRefreshRoleView).not.toHaveBeenCalled();
+    expect(withdrawAndRefreshWorkspace).toHaveBeenCalledWith(expect.objectContaining({ eventId: "evt_2", assignmentId: "asg_2", input: { reason: "Family emergency" } }));
+    expect(onRefresh).toHaveBeenCalledTimes(2);
   });
 });

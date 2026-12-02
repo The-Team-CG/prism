@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, CalendarX, UserMinus } from "lucide-react";
+import { FormDialog } from "@prism/ui/overlay";
+import { FIELD_AREA, FIELD_LABEL } from "./coordinator-view-primitives";
 import { Button } from "@prism/ui/components/button";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { CoordinatorEmpty } from "./coordinator-blocks";
@@ -17,25 +19,72 @@ export type {
   CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
 
-/** Confirm, decline or withdraw from an assignment. A confirmed one keeps only Withdraw. */
-export function CoordinatorAssignmentActions({ status, busy, onAcknowledge, onDecline, onWithdraw }: {
+/** Why the coordinator declines or withdraws: a required reason, with what withdrawing late means for PMCM. */
+export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, eventDate, busy, onSubmit }: {
+  kind: "decline" | "withdraw";
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  eventName: string;
+  eventDate?: string | null;
+  busy: boolean;
+  onSubmit: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const decline = kind === "decline";
+  const hoursLeft = eventDate ? (Date.parse(`${eventDate.slice(0, 10)}T00:00:00+08:00`) - Date.now()) / 3_600_000 : null;
+  const late = !decline && hoursLeft !== null && hoursLeft < 48;
+  return (
+    <FormDialog
+      icon={decline ? CalendarX : UserMinus}
+      tone="danger"
+      open={open}
+      onOpenChange={(next) => { if (!next) setReason(""); onOpenChange(next); }}
+      title={decline ? "Decline this assignment?" : "Withdraw from this event?"}
+      description={eventName}
+      submitLabel={decline ? "Decline" : "Withdraw"}
+      busy={busy}
+      canSubmit={Boolean(reason.trim())}
+      dirty={Boolean(reason.trim())}
+      onSubmit={(event) => { event.preventDefault(); onSubmit(reason.trim()); setReason(""); onOpenChange(false); }}
+    >
+      <div className="grid gap-3">
+        {late ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">This is within 48 hours of the event: PMCM has to find a replacement fast, so call them as well.</p> : null}
+        <label className="grid gap-1.5">
+          <span className={FIELD_LABEL}>Why</span>
+          <textarea aria-label={decline ? "Why you are declining" : "Why you are withdrawing"} required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className={FIELD_AREA} />
+        </label>
+      </div>
+    </FormDialog>
+  );
+}
+
+/** Confirm or decline an assignment PMCM is waiting on, or withdraw from a confirmed one. Reasons are asked for in a dialog. */
+export function CoordinatorAssignmentActions({ status, eventName, eventDate, busy, onAcknowledge, onDecline, onWithdraw }: {
   status?: string;
+  eventName: string;
+  eventDate?: string | null;
   busy: boolean;
   onAcknowledge: () => void;
-  onDecline: (reason?: string) => void;
-  onWithdraw: () => void;
+  onDecline: (reason: string) => void;
+  onWithdraw: (reason: string) => void;
 }) {
+  const [asking, setAsking] = useState<"decline" | "withdraw" | null>(null);
   if (!status) return null;
   const open = status !== "acknowledged" && status !== "declined";
   return (
     <div className="flex flex-wrap gap-2">
       {open ? <Button className="min-h-11 font-semibold" onClick={() => onAcknowledge()} disabled={busy}>Confirm assignment</Button> : null}
-      {open ? (
-        <Button variant="outline" className="min-h-11" onClick={() => onDecline(window.prompt("Why are you declining this assignment?")?.trim())} disabled={busy}>
-          Decline
-        </Button>
-      ) : null}
-      <Button variant="ghost" className="min-h-11" onClick={onWithdraw} disabled={busy}>Withdraw</Button>
+      {open ? <Button variant="outline" className="min-h-11" onClick={() => setAsking("decline")} disabled={busy}>Decline</Button> : null}
+      <Button variant="ghost" className="min-h-11" onClick={() => setAsking("withdraw")} disabled={busy}>Withdraw</Button>
+      <AssignmentReasonDialog
+        kind={asking ?? "decline"}
+        open={asking !== null}
+        onOpenChange={(next) => { if (!next) setAsking(null); }}
+        eventName={eventName}
+        eventDate={eventDate}
+        busy={busy}
+        onSubmit={(reason) => (asking === "withdraw" ? onWithdraw(reason) : onDecline(reason))}
+      />
     </div>
   );
 }

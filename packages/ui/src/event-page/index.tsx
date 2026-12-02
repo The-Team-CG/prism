@@ -71,13 +71,19 @@ const STEP_ICON = { done: CircleCheck, current: CircleDot, next: Circle } as con
  * as it has got, later ones grey. Each step's name and note sit under its bar. Phones show the bars and the current
  * step. PMCM sees the six lifecycle stages; the client and supplier see their own steps in their words.
  */
-export function JourneyTrack({ steps, label = "Where this event is" }: { steps: JourneyTrackStep[]; label?: string }) {
+export function JourneyTrack({ steps, label = "Where this event is", bare = false }: {
+  steps: JourneyTrackStep[];
+  label?: string;
+  /** Inside a list row: the bars and names without their own card. */
+  bare?: boolean;
+}) {
   const currentIndex = steps.findIndex((step) => step.state === "current");
-  const current = steps[currentIndex];
-  const next = steps[currentIndex + 1];
+  // Every step done reads as the last one finished.
+  const current = steps[currentIndex] ?? (steps.every((step) => step.state === "done") ? steps[steps.length - 1] : undefined);
+  const next = currentIndex === -1 ? undefined : steps[currentIndex + 1];
   const fill = (step: JourneyTrackStep) => (step.state === "done" ? 100 : step.state === "current" ? Math.round(Math.min(1, Math.max(0.08, step.progress ?? 0)) * 100) : 0);
   return (
-    <section aria-label={label} className="rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4">
+    <section aria-label={label} className={bare ? undefined : "rounded-2xl border border-border bg-card px-5 py-4 max-sm:px-4"}>
       <ol className="grid gap-3 max-sm:hidden" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((step) => {
           const Icon = STEP_ICON[step.state];
@@ -105,7 +111,7 @@ export function JourneyTrack({ steps, label = "Where this event is" }: { steps: 
             </span>
           ))}
         </div>
-        <p className="mt-2 flex justify-between gap-3 text-xs"><span className="font-semibold text-primary">{current?.label}{current?.note ? ` · ${current.note}` : ""}</span>{next ? <span className="truncate text-muted-foreground">Next: {next.label}{next.note ? ` · ${next.note}` : ""}</span> : null}</p>
+        <p className="mt-2 flex justify-between gap-3 text-xs"><span className={cn("font-semibold", current?.state === "done" ? "text-success" : "text-primary")}>{current?.label}{current?.note ? ` · ${current.note}` : ""}</span>{next ? <span className="truncate text-muted-foreground">Next: {next.label}{next.note ? ` · ${next.note}` : ""}</span> : null}</p>
       </div>
     </section>
   );

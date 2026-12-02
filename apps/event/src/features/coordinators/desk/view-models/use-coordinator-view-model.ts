@@ -25,6 +25,7 @@ import {
 } from "@prism/types";
 import {
   acknowledgeAndRefreshRoleView,
+  acknowledgeCoordinatorAssignment,
   withdrawAndRefreshWorkspace,
   createTaskAndRefreshRoleView,
   createUrgentIssueAndRefreshRoleView,
@@ -67,6 +68,8 @@ import {
 import { coordinatorTaskLoggingBlockedCopy } from "../model/coordinator-view-copy";
 
 export type CoordinatorViewStatus = "idle" | "loading" | "success" | "error";
+
+export type AssignmentTarget = { eventId: string; assignmentId: string };
 
 export function useCoordinatorViewModel({
   session,
@@ -218,50 +221,51 @@ export function useCoordinatorViewModel({
     if (!attendanceAssignmentUsable) setPendingAttendanceChoice(null);
   }, [attendanceAssignmentUsable]);
 
-  async function acknowledge(decision: "acknowledged" | "declined" = "acknowledged", reason?: string) {
-    if (!isWritableCoordinatorEvent(event) || !assignment) return;
+  const [assignmentError, setAssignmentError] = useState<string | null>(null);
+  const selectedTarget: AssignmentTarget | null = event && assignment ? { eventId: event.id, assignmentId: assignment.id } : null;
+  const writableTarget = (target: AssignmentTarget | null): target is AssignmentTarget =>
+    Boolean(target && isWritableCoordinatorEvent(state.events.find((item) => item.id === target.eventId)));
+
+  /** Confirms or declines any of the coordinator's assignments; the open event's data reloads when it is that one. */
+  async function answer(target: AssignmentTarget | null, decision: "acknowledged" | "declined", reason?: string) {
+    if (!writableTarget(target)) return;
+    const input = parseContract(coordinatorAssignmentAcknowledgementSchema, { decision, reason }, "Coordinator assignment acknowledgement");
     setBusy(true);
+    setAssignmentError(null);
     try {
-      setRoleViewStatus("loading");
-      setRoleViewError(null);
-      const input = parseContract(
-        coordinatorAssignmentAcknowledgementSchema,
-        { decision, reason },
-        "Coordinator assignment acknowledgement",
-      );
-      try {
-        setRoleView(
-          await acknowledgeAndRefreshRoleView({
-            session,
-            eventId: event.id,
-            assignmentId: assignment.id,
-            input,
-          }),
-        );
-        setRoleViewStatus("success");
-      } catch (err) {
-        if (!shouldPreserveRoleViewOnAcknowledgeFailure()) {
-          setRoleView(null);
+      if (target.eventId !== event?.id) {
+        await acknowledgeCoordinatorAssignment(target.eventId, target.assignmentId, input);
+      } else {
+        setRoleViewStatus("loading");
+        setRoleViewError(null);
+        try {
+          setRoleView(await acknowledgeAndRefreshRoleView({ session, eventId: target.eventId, assignmentId: target.assignmentId, input }));
+          setRoleViewStatus("success");
+        } catch (err) {
+          if (!shouldPreserveRoleViewOnAcknowledgeFailure()) setRoleView(null);
+          setRoleViewStatus("error");
+          setRoleViewError(err instanceof Error ? err.message : "Unable to refresh role-safe event data.");
         }
-        setRoleViewStatus("error");
-        setRoleViewError(err instanceof Error ? err.message : "Unable to refresh role-safe event data.");
       }
       await onRefresh();
+    } catch (err) {
+      setAssignmentError(err instanceof Error ? err.message : "Unable to answer this assignment.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function withdraw() {
-    if (!isWritableCoordinatorEvent(event) || !assignment) return;
-    const reason = window.prompt("Why are you withdrawing this assignment?")?.trim() ?? "";
+  /** Withdraws from any of the coordinator's assignments, with the reason PMCM needs to find a replacement. */
+  async function withdraw(target: AssignmentTarget | null, reason: string) {
+    if (!writableTarget(target)) return;
+    const input = parseContract(withdrawCoordinatorAssignmentSchema, { reason }, "Coordinator assignment withdrawal");
+    setBusy(true);
+    setAssignmentError(null);
     try {
-      const input = parseContract(withdrawCoordinatorAssignmentSchema, { reason }, "Coordinator assignment withdrawal");
-      setBusy(true);
-      await withdrawAndRefreshWorkspace({ session, eventId: event.id, assignmentId: assignment.id, input });
+      await withdrawAndRefreshWorkspace({ session, eventId: target.eventId, assignmentId: target.assignmentId, input });
       await onRefresh();
     } catch (err) {
-      setRoleViewError(err instanceof Error ? err.message : "Unable to withdraw this assignment.");
+      setAssignmentError(err instanceof Error ? err.message : "Unable to withdraw this assignment.");
     } finally {
       setBusy(false);
     }
@@ -542,9 +546,12 @@ export function useCoordinatorViewModel({
     selectedEventId,
     registrationRole: isCoordinatorAssignmentActive(assignment ?? {}) && isRegistrationCoordinatorRole(assignment?.role),
     // Bound so views can pass it straight to onClick without the click event becoming the decision.
-    acknowledge: () => acknowledge("acknowledged"),
-    decline: (reason?: string) => acknowledge("declined", reason),
-    withdraw,
+    acknowledge: () => answer(selectedTarget, "acknowledged"),
+    decline: (reason: string) => answer(selectedTarget, "declined", reason),
+    withdraw: (reason: string) => withdraw(selectedTarget, reason),
+    answerAssignment: answer,
+    withdrawAssignment: withdraw,
+    assignmentError,
     selectEvent,
     taskForm: {
       title: taskTitle,

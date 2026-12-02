@@ -422,8 +422,8 @@ type NowPageProps = {
   taskActions: CoordinatorTaskActionsModel;
   operatorActions: CoordinatorOperatorActionsModel;
   onAcknowledge: () => void;
-  onDecline: (reason?: string) => void;
-  onWithdraw: () => void;
+  onDecline: (reason: string) => void;
+  onWithdraw: (reason: string) => void;
   onNavigate: (view: CoordinatorNowView) => void;
 };
 
@@ -478,7 +478,7 @@ function AnswerPrompt({ props }: { props: NowPageProps }) {
   if (assignment.status === "acknowledged" || assignment.status === "declined") return null;
   return (
     <PrismSection id="coordinator-answer" title="PMCM is waiting for your answer" description={`${assignment.role} · ${formatPortalDate(event.eventDate)}`}>
-      <CoordinatorAssignmentActions status={assignment.status} busy={props.busy} onAcknowledge={props.onAcknowledge} onDecline={props.onDecline} onWithdraw={props.onWithdraw} />
+      <CoordinatorAssignmentActions status={assignment.status} eventName={event.eventName} eventDate={event.eventDate} busy={props.busy} onAcknowledge={props.onAcknowledge} onDecline={props.onDecline} onWithdraw={props.onWithdraw} />
     </PrismSection>
   );
 }

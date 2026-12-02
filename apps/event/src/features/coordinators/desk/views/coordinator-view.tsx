@@ -151,14 +151,12 @@ function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }:
     case "run-sheet": return <CoordinatorTimelineCard roleView={vm.roleView} readOnly={vm.readOnly} onCheckAgain={() => void vm.refreshRoleView()} />;
     case "assignments": return (
       <CoordinatorAssignmentsPage
-        event={vm.event}
-        assignment={vm.assignment}
         assignments={vm.assignments}
         events={events}
         busy={vm.busy}
-        onAcknowledge={vm.acknowledge}
-        onDecline={vm.decline}
-        onWithdraw={vm.withdraw}
+        error={vm.assignmentError}
+        onAnswer={(target, decision, reason) => void vm.answerAssignment(target, decision, reason)}
+        onWithdraw={(target, reason) => void vm.withdrawAssignment(target, reason)}
         onOpenEvent={(eventId) => onOpenItem("shift", eventId)}
       />
     );
