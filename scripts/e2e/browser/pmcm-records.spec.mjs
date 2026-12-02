@@ -147,7 +147,11 @@ test('PMCM edits a workspace compliance rule, turns it off, and turns it back on
     await pmcm.page.getByRole('button', { name: `Edit ${title} (backup)` }).click();
     await pmcm.page.getByRole('dialog', { name: 'Edit rule' }).getByRole('button', { name: 'Turn off rule', exact: true }).click();
     await expect.poll(async () => (await saved())?.active).toBe(false);
-    await pmcm.page.getByRole('region', { name: 'Turned-off rules' }).getByRole('button', { name: `Turn on ${title} (backup)` }).click();
+    // Move the pointer away so the previous success toast can clear on the narrow viewport.
+    await pmcm.page.mouse.move(0, 0);
+    const turnOn = pmcm.page.getByRole('region', { name: 'Turned-off rules' }).getByRole('button', { name: `Turn on ${title} (backup)` });
+    if (info.project.name === 'mobile') await turnOn.tap();
+    else await turnOn.click();
     await expect.poll(async () => (await saved())?.active).toBe(true);
   } finally { await closeAll(contexts); }
 });

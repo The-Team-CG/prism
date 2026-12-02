@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { projectDevice } from './browser-devices.mjs';
-import { api, origins, password, inbox, mailLink, persona, privacyIfNeeded, fillStable, usePasswordSignIn, usePasswordActivation } from './helpers.mjs';
+import { api, origins, password, inbox, mailLink, persona, privacyIfNeeded, fillStable, fitsViewport, usePasswordSignIn, usePasswordActivation } from './helpers.mjs';
 import { submitPublicInquiry } from './inquiry-actions.mjs';
 import { oneTableScene } from '../floorplan-fixture.mjs';
 import { ensurePaymentDetails, openBooking } from './journey-fixtures.mjs';
@@ -107,7 +107,11 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
 
     await test.step('PMCM signs the conforme from the approved proposal; the client signs to open the full portal', async () => {
       await pmcm.page.goto(path('overview'));
-      await pmcm.page.getByRole('button', { name: 'Prepare conforme', exact: true }).click();
+      const prepare = pmcm.page.getByRole('button', { name: 'Prepare conforme', exact: true });
+      await expect(prepare).toBeVisible();
+      await expect.poll(() => fitsViewport(pmcm.page)).toBe(true);
+      if (info.project.name === 'mobile') await prepare.tap();
+      else await prepare.click();
       const modal = pmcm.page.getByRole('dialog', { name: 'Conforme', exact: true });
       await modal.getByLabel('Your title').fill('Operations Director');
       await modal.getByRole('button', { name: 'Type', exact: true }).click();
@@ -222,9 +226,12 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await supplierActor.page.goto(`${origins.supplier}/dashboard/bookings`);
       const booking = await openBooking(supplierActor.page, inquiry.eventName);
       await booking.getByRole('button', { name: 'Confirm assignment', exact: true }).click();
+      const readiness = booking.getByRole('button', { name: /^Confirm readiness Tell PMCM/ });
+      await expect(readiness).toBeVisible();
+      if (await readiness.getAttribute('aria-expanded') === 'false') await readiness.click();
       await booking.getByRole('button', { name: 'Confirm readiness', exact: true }).click();
       // Confirming readiness folds that step and unlocks event-day reporting.
-      await expect(booking.getByRole('button', { name: /^Arrived/ })).toBeVisible();
+      await expect(booking.getByRole('button', { name: /^Onsite status Report each stage/ })).toBeVisible();
       await expect(booking.getByRole('button', { name: 'Confirm readiness', exact: true })).toHaveCount(0);
       await pmcm.page.goto(path('coordinators'));
       await pmcm.page.getByRole('checkbox', { name: 'Available only', exact: true }).uncheck();

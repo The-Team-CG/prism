@@ -216,8 +216,10 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The event overview and supplier booking checklist fit narrow phone viewports, keeping their action buttons accessible.
+- Choosing Type (or Draw) again on a signature that already uses it keeps the signature. It used to clear it while the typed name stayed on screen, so PMCM's "Sign and send to the client" on a conforme with a saved approval stayed disabled.
 - Browser acceptance follows current role workflows and registered links, and attaches a sanitized route report when a page check fails. CI reuses the Prisma client from a verified dependency cache hit.
-
+- Pull-request browser acceptance runs each viewport in four shards, reuses the Turbopack build cache, and leaves type errors to `Node quality` and `Node build` instead of checking them again in every acceptance build.
 - Client Files list an issued proposal once, under its record's name ("Proposal v1 - …") with its PDF to download, instead of the record without a download in some events and a bare "proposal-v1.pdf" in others. What PMCM sent is read from every event's full file list rather than a capped name search.
 - Event cards and headers in the client portal, and PMCM's event overview, show the venue from the client's briefing instead of "Venue to be confirmed" (`PrismEvent.venue` is now filled by the event, client workspace and billing reads).
 - The client's briefing page and PMCM's Planning & decisions show the confirmed date, program time and styling budget instead of "Not confirmed yet" and "Not set"; the client workspace and PMCM's event reads returned only a summary of the briefing.

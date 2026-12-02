@@ -108,6 +108,7 @@ test('a supplier revises a quote past two versions, reads the deadline disclaime
       await quote.getByRole('button', { name: 'Send version 3' }).click();
       await expect.poll(async () => (await api('GET', `/pmcm/events/${quoted.eventId}/workspace`)).supplierQuotes.find(item => item.requestId === request.id)?.amount).toBe(55000);
       await supplier.page.goto(`${origins.supplier}/dashboard/requests#supplier-work-${request.id}`);
+      if (info.project.name === 'mobile') await quote.getByRole('tab', { name: 'The request', exact: true }).tap();
       await quote.getByText('All 3 versions', { exact: true }).click();
       for (const [version, amount] of [[1, '60,000'], [2, '58,000'], [3, '55,000']]) {
         await expect(quote.getByRole('listitem').filter({ hasText: `Version ${version}` })).toContainText(amount);

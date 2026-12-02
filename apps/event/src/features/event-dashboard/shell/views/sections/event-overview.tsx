@@ -384,8 +384,8 @@ export function EventWorkspaceOverview({
       <OverviewHeader event={event} stage={stage} stageChecklist={stageChecklist} briefing={briefing} glance={glance} coverUrl={coverUrl} todayKey={todayKey} invitation={invitation} />
       <JourneyTrack steps={lifecycleSteps(stage, stageNotes(stage, stageChecklist, event.eventDate), stageProgress(stageChecklist))} />
       {isPrismCloseOutOwed(event, todayKey) ? <CloseOutPrompt eventId={event.id} onOpenTab={onOpenTab} /> : null}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
         <StageChecklist
           event={event}
           stage={stage}
@@ -400,7 +400,7 @@ export function EventWorkspaceOverview({
         />
         <AlsoWaiting glance={glance} />
         </div>
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           {milestones ? <MoneyCard eventId={event.id} milestones={milestones} onOpenTab={onOpenTab} /> : null}
           <OverviewComingUp eventId={event.id} items={glance?.comingUp} todayKey={todayKey} />
         </div>
