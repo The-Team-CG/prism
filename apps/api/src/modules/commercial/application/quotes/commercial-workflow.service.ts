@@ -31,7 +31,7 @@ import {
 import type { CommercialWorkflowCommands } from '../../contracts/commercial-workflow-commands.port';
 import { QUOTE_SUPPLIER_RESOLVER } from '../../contracts/commercial-ops.tokens';
 import type { QuoteSupplierResolver } from '../../contracts/quote-supplier-resolver.port';
-import { mapSupplierQuote, mapSupplierQuoteForSupplier, mapSupplierQuoteRequest } from './supplier-quote.mappers';
+import { mapQuoteVersion, mapQuoteVersionForSupplier, mapSupplierQuote, mapSupplierQuoteForSupplier, mapSupplierQuoteRequest } from './supplier-quote.mappers';
 
 type SelectSupplierQuoteResult = {
   quote: OpsSupplierQuote;
@@ -770,31 +770,26 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
 
   /** Keeps a version of the quote as it now stands; `askedNote` is PMCM's ask that this version answered. */
   private recordQuoteVersion(tx: Prisma.TransactionClient, quote: OpsSupplierQuote, askedNote: string | null) {
-    return tx.opsSupplierQuoteVersion.create({
-      data: {
-        id: `qv_${randomUUID()}`,
+    // The id is stable, like the migration's backfill, so a replayed save never stores the same version twice.
+    return tx.opsSupplierQuoteVersion.createMany({
+      data: [{
+        id: `qv_${quote.id}_${quote.revisionNumber}`,
         quoteId: quote.id,
         versionNumber: quote.revisionNumber,
         amount: quote.amount,
         inclusions: toPrismaJson(normalizedInclusions(quote.inclusions)),
         paymentTerms: quote.paymentTerms,
         notes: quote.notes,
+        outsideAcceptableRange: quote.outsideAcceptableRange,
         askedNote,
-      },
+      }],
+      skipDuplicates: true,
     });
   }
 
-  private async versionsOf(quoteId: string): Promise<PrismSupplierQuoteVersion[]> {
+  private async versionsOf(quoteId: string, audience: 'pmcm' | 'supplier'): Promise<PrismSupplierQuoteVersion[]> {
     const rows = await this.prisma.opsSupplierQuoteVersion.findMany({ where: { quoteId }, orderBy: { versionNumber: 'asc' } });
-    return rows.map((row) => ({
-      versionNumber: row.versionNumber,
-      amount: row.amount,
-      inclusions: normalizedInclusions(row.inclusions),
-      paymentTerms: row.paymentTerms,
-      notes: row.notes,
-      askedNote: row.askedNote,
-      createdAt: row.createdAt.toISOString(),
-    }));
+    return rows.map(audience === 'pmcm' ? mapQuoteVersion : mapQuoteVersionForSupplier);
   }
 
   /** PMCM: every version of a quote on the event, oldest first. */
@@ -802,13 +797,13 @@ export class CommercialWorkflowService implements CommercialWorkflowCommands {
     requireVerifiedCommercialActor(actor);
     const quote = await this.prisma.opsSupplierQuote.findFirst({ where: { id: quoteId, eventId }, select: { id: true } });
     if (!quote) throw new NotFoundException('Supplier quote not found');
-    return { versions: await this.versionsOf(quote.id) };
+    return { versions: await this.versionsOf(quote.id, 'pmcm') };
   }
 
   /** A supplier's own quote on their request, every version, oldest first; none before they quote. */
   async supplierQuoteVersions(request: OpsSupplierQuoteRequest) {
     const quote = await this.prisma.opsSupplierQuote.findFirst({ where: { requestId: request.id }, select: { id: true } });
-    return { versions: quote ? await this.versionsOf(quote.id) : [] };
+    return { versions: quote ? await this.versionsOf(quote.id, 'supplier') : [] };
   }
 
   /**

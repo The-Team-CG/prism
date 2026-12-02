@@ -55,7 +55,7 @@ const NEW_SUPPLIERS = [
 ];
 /** Category key to the suppliers that serve it; registration and florals reuse the accounts profile's suppliers. */
 const SUPPLIERS_BY_CATEGORY = {
-  registration: [{ id: 'sup_xperto', category_id: 'supcat_digital_registration', name: 'XPERTO Registration', category: 'Digital Registration' }],
+  registration: [{ id: 'sup_xperto', category_id: 'supcat_digital_registration', name: 'XPERTO Registration', category: 'Registration & Kiosks' }],
   florals: [{ id: 'sup_bloom', category_id: 'supcat_production', name: 'Bloom Florals', category: 'Production' }],
   catering: [
     { id: 'sup_hist_feast', category_id: 'supcat_hist_catering', name: 'Feast Catering Co.', category: 'Catering' },

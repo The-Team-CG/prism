@@ -84,3 +84,4 @@ describe("quotes PMCM logs by hand", () => {
     expect(loggedQuoteInput(requests[0], { amount: "about 40k", inclusions: "", paymentTerms: "", notes: "" }).amount).toBeNaN();
   });
 });
+

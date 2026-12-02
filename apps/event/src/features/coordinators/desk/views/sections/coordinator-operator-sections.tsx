@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { UserMinus, UsersRound } from "lucide-react";
 import type { CreateEventTaskReassignmentInput, PrismCoordinatorAssignment, PrismCoordinatorRoleView } from "@prism/types";
-import { canonicalCoordinatorRole, coordinatorRoleLabel } from "@prism/types";
+import { canonicalCoordinatorRole, CLEARANCE_LOG_STATUSES, coordinatorRoleLabel, type LogEventClearanceInput, type PrismEventClearanceLog } from "@prism/types";
+import { formatPortalTime } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { ConfirmDialog, FormDialog } from "@prism/ui/overlay";
@@ -18,7 +19,7 @@ import {
   taskAssignedRoleOptions,
   type CoordinatorAttendanceChoice,
 } from "../../model/coordinators-desk-rules";
-import { FIELD_AREA, FIELD_LABEL } from "./coordinator-view-primitives";
+import { FIELD_AREA, FIELD_LABEL, FORM_ALERT } from "./coordinator-view-primitives";
 
 export type CoordinatorReassignmentModel = {
   busy: boolean;
@@ -42,6 +43,11 @@ export type CoordinatorOperatorActionsModel = {
   updateAttendance: (assignmentId: string, status: string) => void;
   verifySupplier: (requestId: string, verificationStatus: "verified" | "disputed", note?: string) => void;
   reportSupplierStatus: (requestId: string, status: "arrived" | "set_up_ready" | "done_leaving", note?: string) => void;
+  resolveIssue: (issueId: string, resolution: string) => Promise<void>;
+  logClearance: (input: LogEventClearanceInput) => Promise<boolean>;
+  /** UAT 10.3: a coordinator takes an open issue in their own role. */
+  takeIssue: (issueId: string) => Promise<void>;
+  escalateIssue: (issueId: string, severity: string, title: string) => Promise<void>;
 };
 
 type RoleViewTask = PrismCoordinatorRoleView["tasks"][number];
@@ -202,7 +208,9 @@ export function TeamAttendance({ roleView, operatorActions }: { roleView: PrismC
                 <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-muted-foreground">{initials(item.coordinatorName)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{item.coordinatorName}</p>
-                  <p className="truncate text-xs text-muted-foreground">{coordinatorRoleLabel(item.role)}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {coordinatorRoleLabel(item.role)}{item.attendanceMarkedBy && current !== "pending" ? ` · marked by ${item.attendanceMarkedBy}` : ""}
+                  </p>
                 </div>
                 <div role="group" aria-label={`${item.coordinatorName}'s attendance`} className="inline-flex overflow-hidden rounded-md border border-border">
                   {COORDINATOR_ATTENDANCE_CHOICES.map((choice) => (
@@ -245,4 +253,99 @@ export function TeamAttendance({ roleView, operatorActions }: { roleView: PrismC
 /** The operator and the ingress and egress coordinators check suppliers in and out on site. */
 export function canCheckSuppliers(roleView: Pick<PrismCoordinatorRoleView, "isDesignatedOperator" | "role">): boolean {
   return Boolean(roleView.isDesignatedOperator) || isIngressOrEgressRole(roleView.role);
+}
+
+const CLEARANCE_STATUS_LABELS: Record<PrismEventClearanceLog["status"], string> = {
+  returned: "Returned",
+  missing: "Missing",
+  damaged: "Damaged",
+  cleared: "Cleared",
+  needs_follow_up: "Needs follow-up",
+};
+
+const CLEARANCE_FIELD = "h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground";
+
+/**
+ * UAT 10.4: at egress, the ingress and egress staff (or the operator) log each asset returned (raffle items, client
+ * property, PMCM gear) and each venue area cleared. Every entry keeps who handled it and when.
+ */
+export function CoordinatorClearanceLog({ roleView, actions }: { roleView: PrismCoordinatorRoleView; actions: CoordinatorOperatorActionsModel }) {
+  const [kind, setKind] = useState<LogEventClearanceInput["kind"]>("asset_return");
+  const [item, setItem] = useState("");
+  const [belongsTo, setBelongsTo] = useState("");
+  const [status, setStatus] = useState<LogEventClearanceInput["status"]>("returned");
+  const [notes, setNotes] = useState("");
+  const logs = roleView.clearanceLogs ?? [];
+  const statuses = CLEARANCE_LOG_STATUSES[kind];
+
+  function chooseKind(next: LogEventClearanceInput["kind"]) {
+    setKind(next);
+    setStatus(CLEARANCE_LOG_STATUSES[next][0]);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const saved = await actions.logClearance({ kind, item: item.trim(), status, ...(kind === "asset_return" && belongsTo.trim() ? { belongsTo: belongsTo.trim() } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}) });
+    if (saved) { setItem(""); setBelongsTo(""); setNotes(""); }
+  }
+
+  return (
+    <section aria-labelledby="coordinator-clearance">
+      <div className="flex items-baseline gap-2 px-4 pb-2 pt-4 sm:px-5">
+        <h2 id="coordinator-clearance" className="text-sm font-semibold text-foreground">Asset returns and venue clearance</h2>
+        <span className="text-xs text-muted-foreground">{logs.length ? `${logs.length} logged` : "Log each item returned and each area cleared"}</span>
+      </div>
+      <form aria-label="Log an asset return or venue clearance" onSubmit={(event) => void submit(event)} className="grid gap-3 px-4 pb-4 sm:px-5">
+        <div role="group" aria-label="What are you logging" className="flex flex-wrap gap-2">
+          {([["asset_return", "Asset return"], ["venue_clearance", "Venue area"]] as const).map(([value, text]) => (
+            <Button key={value} type="button" size="sm" variant={kind === value ? "secondary" : "outline"} aria-pressed={kind === value} onClick={() => chooseKind(value)}>{text}</Button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            {kind === "asset_return" ? "Item" : "Area"}
+            <input required value={item} onChange={(event) => setItem(event.target.value)} maxLength={160} placeholder={kind === "asset_return" ? "Raffle prizes, client banner, LED wall" : "Main hall, holding room, loading bay"} className={CLEARANCE_FIELD} />
+          </label>
+          {kind === "asset_return" ? (
+            <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+              Belongs to
+              <input value={belongsTo} onChange={(event) => setBelongsTo(event.target.value)} maxLength={120} placeholder="Client, PMCM, venue or a supplier" className={CLEARANCE_FIELD} />
+            </label>
+          ) : null}
+        </div>
+        <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+          {statuses.map((value) => (
+            <Button key={value} type="button" size="sm" variant={status === value ? "secondary" : "outline"} aria-pressed={status === value} onClick={() => setStatus(value)}>{CLEARANCE_STATUS_LABELS[value]}</Button>
+          ))}
+        </div>
+        <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+          Note (optional)
+          <input value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} placeholder="Who received it, what is missing" className={CLEARANCE_FIELD} />
+        </label>
+        <Button type="submit" variant="outline" className="min-h-11 w-fit" disabled={actions.busy || !item.trim()}>Log it</Button>
+        {actions.error ? <p role="alert" className={FORM_ALERT}>{actions.error}</p> : null}
+      </form>
+      {logs.length ? (
+        <ul aria-label="Logged returns and clearance" className="divide-y divide-border border-t border-border">
+          {logs.map((log) => <ClearanceLogRow key={log.id} log={log} />)}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+export function ClearanceLogRow({ log }: { log: PrismEventClearanceLog }) {
+  const problem = log.status === "missing" || log.status === "damaged" || log.status === "needs_follow_up";
+  return (
+    <li className="grid gap-0.5 px-4 py-2.5 text-sm sm:px-5">
+      <p className="font-medium text-foreground">
+        {log.item}{log.belongsTo ? <span className="font-normal text-muted-foreground"> · {log.belongsTo}</span> : null}
+        <span className={problem ? "text-danger" : "text-success"}> · {CLEARANCE_STATUS_LABELS[log.status]}</span>
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {log.kind === "asset_return" ? "Asset return" : "Venue clearance"} · {log.handledBy}{log.handledByRole ? ` (${log.handledByRole})` : ""} · {formatPortalTime(log.createdAt, "")}
+      </p>
+      {log.notes ? <p className="text-xs text-muted-foreground">{log.notes}</p> : null}
+    </li>
+  );
 }

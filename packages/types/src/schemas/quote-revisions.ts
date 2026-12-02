@@ -15,6 +15,8 @@ export const supplierQuoteVersionSchema = z.object({
   paymentTerms: z.string(),
   notes: z.string(),
   askedNote: z.string().nullable(),
+  /** PMCM only: whether this version fell outside the category's acceptable range. Suppliers never receive it. */
+  outsideAcceptableRange: z.boolean().optional(),
   createdAt: z.string(),
 });
 export type PrismSupplierQuoteVersion = z.infer<typeof supplierQuoteVersionSchema>;

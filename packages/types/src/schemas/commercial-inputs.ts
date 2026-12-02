@@ -101,6 +101,7 @@ export const createSupplierApplicationSchema = z.object({
   serviceInclusions: optionalTrimmedStringSchema,
   certifications: optionalTrimmedStringSchema,
   priceRange: optionalTrimmedStringSchema,
+  // No BNI flag (UAT 8.2): applicants don't declare it; PMCM sets it on the supplier's directory profile.
   portfolioUrl: optionalTrimmedStringSchema,
   additionalNotes: optionalTrimmedStringSchema,
 }).extend(privacyConsentSchema.shape);

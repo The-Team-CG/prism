@@ -24,6 +24,7 @@ import type {
   CreateSupplierApplicationInput,
   SupplierApplicationStatusQuery,
   SubmitSupplierQuoteInput,
+  SupplierWithdrawalInput,
 } from "@prism/types";
 
 // The session token lives in the API's HttpOnly cookie for this portal; every API call sends it.
@@ -103,6 +104,8 @@ export const prismApi = {
     eventOpsClient.supplierWorkspace.readinessBoard(),
   confirmAssignment: (_session: PrismAuthenticatedSession, requestId: string) =>
     eventOpsClient.supplierWorkspace.confirmAssignment(requestId),
+  withdrawFromBooking: (_session: PrismAuthenticatedSession, requestId: string, input: SupplierWithdrawalInput) =>
+    eventOpsClient.supplierWorkspace.withdraw(requestId, input),
   confirmReadiness: (_session: PrismAuthenticatedSession, requestId: string, notes: string) =>
     eventOpsClient.supplierWorkspace.confirmReadiness(requestId, { notes }),
   createSupplierApplication: (input: CreateSupplierApplicationInput): Promise<PrismSupplierApplication> =>

@@ -103,7 +103,6 @@ function SupplierDirectoryFilters({ categories, query, searchDraft, onSearch, on
     ["unrated", "Not reviewed"],
   ];
   const sortId = SORTS.find((entry) => entry.sort === query.sort && entry.direction === query.direction)?.id ?? SORTS[0].id;
-  const chip = (on: boolean) => cx("rounded-full border px-3 py-1 text-sm transition-colors", on ? "border-ink bg-ink text-ink-foreground" : "border-border bg-card text-foreground hover:bg-surface-raised");
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
@@ -112,6 +111,7 @@ function SupplierDirectoryFilters({ categories, query, searchDraft, onSearch, on
           <span className="sr-only">Search suppliers</span>
           <input value={searchDraft} onChange={(event) => onSearch(event.target.value)} placeholder="Search suppliers" className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/35" />
         </label>
+        {categories.length ? <CategoryFilter categories={categories} categoryId={query.categoryId} onQueryChange={onQueryChange} /> : null}
         <Select value={query.tier ?? ALL} onValueChange={(value) => onQueryChange({ tier: value === ALL ? undefined : tierOptions.find(([option]) => option === value)?.[0], page: 0 })}>
           <SelectTrigger id="supplier-tier-filter" aria-label="Standing" className="h-9 w-full min-w-0 text-sm sm:w-48">
             <SelectValue />
@@ -138,17 +138,22 @@ function SupplierDirectoryFilters({ categories, query, searchDraft, onSearch, on
           </SelectContent>
         </Select>
       </div>
-      {categories.length ? (
-        <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={!query.categoryId} onClick={() => onQueryChange({ categoryId: undefined, page: 0 })} className={chip(!query.categoryId)}>All categories</button>
-          {categories.map((category) => (
-            <button key={category.id} type="button" aria-pressed={query.categoryId === category.id} onClick={() => onQueryChange({ categoryId: category.id, page: 0 })} className={chip(query.categoryId === category.id)}>
-              {category.name}
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
+  );
+}
+
+/** PMCM's service categories as one dropdown: the list is too long for a row of chips (UAT 8.1). */
+function CategoryFilter({ categories, categoryId, onQueryChange }: Pick<SupplierDirectoryTableProps, "categories" | "onQueryChange"> & { categoryId?: string }) {
+  return (
+    <Select value={categoryId ?? ALL} onValueChange={(value) => onQueryChange({ categoryId: value === ALL ? undefined : value, page: 0 })}>
+      <SelectTrigger id="supplier-category-filter" aria-label="Category" className="col-span-2 h-9 w-full min-w-0 text-sm sm:w-56">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>All categories</SelectItem>
+        {categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}
+      </SelectContent>
+    </Select>
   );
 }
 

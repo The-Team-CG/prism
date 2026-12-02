@@ -19,8 +19,10 @@ import type {
   SupplierWorkspaceStatus,
 } from "../model/supplier-workspace-types";
 import { supplierSectionHref } from "../model/supplier-workspace-types";
+import type { SupplierWithdrawalForm } from "../model/supplier-workspace-rules";
 import {
   confirmSupplierAssignment,
+  withdrawSupplierBooking,
   confirmSupplierReadiness,
   acknowledgeSupplierSchedule,
   loadSupplierDashboardSession,
@@ -171,6 +173,8 @@ export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection)
       runAction(req, "assignment", () =>
         confirmSupplierAssignment(session!, req),
       ),
+    withdraw: (req: PrismSupplierQuoteRequest, form: SupplierWithdrawalForm) =>
+      runAction(req, "withdraw", () => withdrawSupplierBooking(session!, req, form)),
     confirmReadiness: (req: PrismSupplierQuoteRequest) =>
       runAction(req, "readiness", () =>
         confirmSupplierReadiness(

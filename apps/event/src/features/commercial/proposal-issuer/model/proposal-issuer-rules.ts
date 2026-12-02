@@ -2,7 +2,8 @@ import { createCostEstimateSchema, issueProposalVersionSchema, parseContract, pr
 
 export type EstimateLineDraft = { key: string; category: string; description: string; quantity: string; unitAmount: string };
 
-export const ESTIMATE_CATEGORY_SUGGESTIONS = ["Venue", "Catering", "Styling", "Production", "Documentation", "Staffing", "Logistics", "Management fee"] as const;
+/** PMCM's service categories (UAT 8.1) most estimates use, plus PMCM's own fee. */
+export const ESTIMATE_CATEGORY_SUGGESTIONS = ["Venues", "Catering", "Venue Styling", "Production", "Talents", "Logistics & Delivery", "Management fee"] as const;
 
 /** FR-19: adds source lines to the estimate, dropping a still-empty starter line. */
 export function appendEstimateLines(current: EstimateLineDraft[], incoming: Array<{ category: string; description: string; quantity: number; unitAmount: number }>, nextKey: () => string): EstimateLineDraft[] {

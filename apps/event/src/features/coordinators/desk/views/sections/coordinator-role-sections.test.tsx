@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoordinatorAttendanceControl, CoordinatorRoleData, CoordinatorTaskSheet, type CoordinatorAttendanceFormModel, type CoordinatorTaskFormModel } from "./coordinator-role-sections";
-import { canCheckSuppliers, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
+import { canCheckSuppliers, CoordinatorClearanceLog, type CoordinatorOperatorActionsModel } from "./coordinator-operator-sections";
 import { CoordinatorSuppliersOnSite } from "./coordinator-now-page";
 import { COORDINATOR_ATTENDANCE_CHOICES } from "../../model/coordinators-desk-rules";
 import { chooseSelectOption, openSelect } from "../../../../../test-utils/radix-select";
@@ -287,13 +287,74 @@ describe("coordinator self-attendance window", () => {
 const issue = (overrides: Record<string, unknown>) => ({ id: "iss", eventId: "evt_1", title: "Issue", description: "", severity: "high", status: "open", affectedArea: "", ownerRole: "", ownerName: "", resolution: "", openedBy: "", createdAt: "", updatedAt: "", ...overrides });
 
 describe("coordinator queues", () => {
+  it("keeps the coordinator's own issues on Mine and the rest of the event's on Team, where one in their role can be taken (UAT 10.3)", async () => {
+    const takeIssue = vi.fn(async () => undefined);
+    renderRoleData(roleView({
+      urgentIssues: [
+        issue({ id: "mine", title: "Aisle blocked", ownerRole: "Floor Director" }),
+        issue({ id: "stage", title: "Mic feedback", ownerRole: "Stage Director", ownerName: "Sam Cruz" }),
+      ],
+    }), { operator: { takeIssue } });
+    expect(screen.getByText("Aisle blocked")).toBeTruthy();
+    expect(screen.queryByText("Mic feedback")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "I'm handling this" }));
+    await waitFor(() => expect(takeIssue).toHaveBeenCalledWith("mine"));
+
+    openTab("Team");
+    const team = within(screen.getByRole("region", { name: /Other issues on the event/ }));
+    expect(team.getByText("Mic feedback")).toBeTruthy();
+    expect(team.queryByRole("button", { name: "I'm handling this" })).toBeNull();
+  });
+
+  it("lets only the event day operator resolve an issue, and only with a note, or escalate it to PMCM (UAT 10.3)", async () => {
+    const resolveIssue = vi.fn(async () => undefined);
+    const escalateIssue = vi.fn(async () => undefined);
+    renderRoleData(roleView({ isDesignatedOperator: true, urgentIssues: [issue({ id: "crit", title: "Generator down", severity: "critical" })] }), { operator: { resolveIssue, escalateIssue } });
+    fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+    const resolve = screen.getByRole("button", { name: "Resolve issue" }) as HTMLButtonElement;
+    expect(resolve.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Resolution note"), { target: { value: "Backup generator running" } });
+    fireEvent.click(resolve);
+    await waitFor(() => expect(resolveIssue).toHaveBeenCalledWith("crit", "Backup generator running"));
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "More for Generator down" }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Escalate to PMCM" }));
+    expect(escalateIssue).toHaveBeenCalledWith("crit", "critical", "Generator down");
+  });
+
+  it("gives the ingress and egress staff the door roster and the clearance log on Team", () => {
+    renderRoleData(roleView({ role: "Ingress and Egress Assistant", canMarkDelegatedAttendance: true, clearanceLogs: [], coordinatorAssignments: [me, { ...sam, attendanceMarkedBy: "Ina Dizon" }] }));
+    openTab("Team");
+    expect(screen.getByText("Sam Cruz")).toBeTruthy();
+    expect(screen.getByText(/marked by Ina Dizon/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log it" })).toBeTruthy();
+  });
+
+  it("logs an asset return with who it belongs to, and lists what was logged (UAT 10.4)", async () => {
+    const logClearance = vi.fn(async () => true);
+    const actions = { busy: false, error: null, logClearance };
+    const logs = [{ id: "c1", eventId: "evt_1", kind: "venue_clearance", item: "Main Hall", belongsTo: "", status: "cleared", notes: "", handledBy: "Ina Dizon", handledByRole: "Ingress and Egress Assistant", createdAt: "2026-10-01T14:00:00.000Z" }];
+    render(<CoordinatorClearanceLog roleView={roleView({ role: "Ingress and Egress Assistant", clearanceLogs: logs }) as never} actions={actions as unknown as CoordinatorOperatorActionsModel} />);
+    expect(screen.getByText(/Ina Dizon/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Item"), { target: { value: "Raffle prizes" } });
+    fireEvent.change(screen.getByLabelText("Belongs to"), { target: { value: "Client" } });
+    fireEvent.click(screen.getByRole("button", { name: "Damaged" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log it" }));
+    await waitFor(() => expect(logClearance).toHaveBeenCalledWith({ kind: "asset_return", item: "Raffle prizes", status: "damaged", belongsTo: "Client" }));
+    // A venue area has its own statuses and no owner.
+    fireEvent.click(screen.getByRole("button", { name: "Venue area" }));
+    expect(screen.queryByLabelText("Belongs to")).toBeNull();
+    expect(screen.getByRole("button", { name: "Needs follow-up" })).toBeTruthy();
+  });
+
   it("lists open issues most serious first above the tasks, and keeps resolved ones under Done", () => {
     renderRoleData(roleView({
       tasks: [task({ id: "todo", title: "Aisle sweep" })],
       urgentIssues: [
-        issue({ id: "low", title: "Spare chairs", severity: "low" }),
-        issue({ id: "fixed", title: "Mic feedback", status: "resolved", resolution: "Swapped the receiver" }),
-        issue({ id: "crit", title: "Generator down", severity: "critical", affectedArea: "Main Hall" }),
+        issue({ id: "low", title: "Spare chairs", severity: "low", ownerRole: "Floor Director" }),
+        issue({ id: "fixed", title: "Mic feedback", status: "resolved", resolution: "Swapped the receiver", ownerRole: "Floor Director" }),
+        issue({ id: "crit", title: "Generator down", severity: "critical", affectedArea: "Main Hall", openedBy: "Marco Santos" }),
       ],
     }));
 

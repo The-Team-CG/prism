@@ -1,6 +1,7 @@
 import {
   pmcmSupplierDirectoryQuerySchema,
   type PmcmSupplierDirectoryQuery,
+  type PrismSupplierCategory,
 } from "@prism/types";
 
 /** Pure supplier directory rules. */
@@ -190,3 +191,4 @@ export function loggedQuoteInput(request: { id: string; supplierId?: string; cat
     status: "received" as const,
   };
 }
+

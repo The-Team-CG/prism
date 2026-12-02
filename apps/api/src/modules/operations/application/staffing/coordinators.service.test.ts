@@ -1156,7 +1156,7 @@ describe('Coordinator staffing workflows', () => {
       }
     });
 
-    it('allows the owning Coordinator to withdraw with a required reason', async () => {
+    it('allows the owning Coordinator to withdraw with a required reason, and alerts PMCM with replacements (UAT 9.8)', async () => {
       const fake = createPrisma();
       const service = createService(fake.prisma as any);
       const created = await service.assignCoordinator(
@@ -1168,6 +1168,12 @@ describe('Coordinator staffing workflows', () => {
       await expect(
         service.withdrawCoordinator(event.id, created.id, { reason: 'No longer available' }, coordinatorActor),
       ).resolves.toMatchObject({ status: 'cancelled', withdrawalReason: 'No longer available' });
+      const pmcmAlerts = fake.notifications.filter((entry: any) => /withdrew from Floor Director: No longer available/.test(entry.message));
+      expect(pmcmAlerts.map((entry: any) => entry.recipient).sort()).toEqual(['admin@pmcm.test', 'ops@pmcm.test']);
+      expect(pmcmAlerts[0].message).toMatch(/Suggested Floor Director replacements by skills: |No free Floor Director coordinator is available/);
+      expect(pmcmAlerts[0].message).not.toMatch(/replacements by skills: .*Marco Santos/);
+      expect(fake.replacementPackages).toHaveLength(1);
+      expect(fake.replacementPackages[0]).toMatchObject({ withdrawnAssignmentId: created.id, role: 'Floor Director' });
     });
 
     it('rejects withdrawing an assignment that is already cancelled or replaced', async () => {

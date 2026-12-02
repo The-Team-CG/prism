@@ -1,6 +1,6 @@
-import type { OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierSchedule } from '@prisma/client';
+import type { OpsSupplierQuote, OpsSupplierQuoteRequest, OpsSupplierQuoteVersion, OpsSupplierSchedule } from '@prisma/client';
 import { CONFIDENTIAL_EVENT_NAME, SupplierVerificationStatus, isSupplierBidIdentityHidden } from '@prism/kernel/event-core';
-import type { PrismSupplierQuoteRequest, PrismSupplierSchedule } from '@prism/types';
+import type { PrismSupplierQuoteRequest, PrismSupplierQuoteVersion, PrismSupplierSchedule } from '@prism/types';
 import { manilaCalendarDate } from '../../domain/supplier-quote-request.policy';
 
 function isoDate(value: Date) {
@@ -37,6 +37,7 @@ export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { con
     readinessNotes: request.readinessNotes ?? '',
     eventDayStatus: request.eventDayStatus ?? 'not_started',
     eventDayStatusAt: request.eventDayStatusAt ? timestamp(request.eventDayStatusAt) : null,
+    eventDayStatusBy: request.eventDayStatusBy ?? '',
     eventDayNotes: request.eventDayNotes ?? '',
     eventDayVerificationStatus: request.eventDayVerificationStatus ?? SupplierVerificationStatus.SelfReported,
     eventDayVerifiedAt: request.eventDayVerifiedAt ? timestamp(request.eventDayVerifiedAt) : null,
@@ -66,10 +67,34 @@ export function mapSupplierQuoteRequestForSupplier(request: Parameters<typeof ma
   return omitPmcmReviewFields(mapSupplierQuoteRequest(request));
 }
 
-export function mapSupplierQuote(quote: OpsSupplierQuote) {
-  const inclusions = Array.isArray(quote.inclusions)
-    ? quote.inclusions.filter((value): value is string => typeof value === 'string')
-    : [];
+/** A quote row, optionally read with its stored versions. */
+export type SupplierQuoteRow = OpsSupplierQuote & { versions?: OpsSupplierQuoteVersion[] };
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** One stored version, as PMCM sees it. `mapQuoteVersionForSupplier` drops the PMCM-only range flag. */
+export function mapQuoteVersion(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
+  return {
+    versionNumber: version.versionNumber,
+    amount: version.amount,
+    inclusions: stringList(version.inclusions),
+    paymentTerms: version.paymentTerms,
+    notes: version.notes,
+    askedNote: version.askedNote,
+    outsideAcceptableRange: version.outsideAcceptableRange,
+    createdAt: timestamp(version.createdAt),
+  };
+}
+
+export function mapQuoteVersionForSupplier(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
+  const { outsideAcceptableRange: _pmcmOnly, ...safe } = mapQuoteVersion(version);
+  return safe;
+}
+
+export function mapSupplierQuote(quote: SupplierQuoteRow) {
+  const inclusions = stringList(quote.inclusions);
   return {
     id: quote.id,
     eventId: quote.eventId,
@@ -93,6 +118,9 @@ export function mapSupplierQuote(quote: OpsSupplierQuote) {
     lockedAt: quote.lockedAt ? timestamp(quote.lockedAt) : null,
     createdAt: timestamp(quote.createdAt),
     updatedAt: timestamp(quote.updatedAt),
+    ...(quote.versions
+      ? { versions: [...quote.versions].sort((left, right) => left.versionNumber - right.versionNumber).map(mapQuoteVersion) }
+      : {}),
   };
 }
 
@@ -112,7 +140,10 @@ export function mapSupplierSchedule(schedule: OpsSupplierSchedule, supplierName:
   };
 }
 
-export function mapSupplierQuoteForSupplier(quote: OpsSupplierQuote) {
-  const { acceptableMin, acceptableMax, outsideAcceptableRange, ...safeQuote } = mapSupplierQuote(quote);
-  return safeQuote;
+export function mapSupplierQuoteForSupplier(quote: SupplierQuoteRow) {
+  const { acceptableMin, acceptableMax, outsideAcceptableRange, versions, ...safeQuote } = mapSupplierQuote(quote);
+  return {
+    ...safeQuote,
+    ...(versions ? { versions: versions.map(({ outsideAcceptableRange: _pmcmOnly, ...version }) => version) } : {}),
+  };
 }

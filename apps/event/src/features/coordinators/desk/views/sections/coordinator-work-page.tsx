@@ -4,16 +4,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleCheck, Clock, Loader, MoreHorizontal, Radio } from "lucide-react";
 import type { PrismCoordinatorRoleView } from "@prism/types";
 import { coordinatorRoleLabel } from "@prism/types";
-import { PrismListRow } from "@prism/ui/action-list";
 import { Button } from "@prism/ui/components/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@prism/ui/components/dropdown-menu";
 import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 import { cn } from "@/app/components/ui/utils";
 import { label } from "@/features/pmcm-kit";
 import { EventDayCopilotPanel } from "@/features/ai-advisory/views/live-assist-panels";
-import { coordinatorWork, isOpenIssue, issueTone, lateLabel, minutesLate, taskDue, taskTone, type ShiftTone } from "../../model/coordinator-shift";
+import { canTakeIssue, coordinatorWork, isMyIssue, isOpenIssue, issueTone, lateLabel, minutesLate, taskDue, taskTone, type ShiftTone } from "../../model/coordinator-shift";
 import { canCoordinatorUpdateTask, isCoordinatorsOwnTask } from "../../model/coordinators-desk-rules";
-import { CoordinatorBlockForm, ReassignTaskDialog, TeamAttendance, type CoordinatorOperatorActionsModel, type CoordinatorReassignmentModel, type CoordinatorTaskActionsModel } from "./coordinator-operator-sections";
+import { canCheckSuppliers, CoordinatorBlockForm, CoordinatorClearanceLog, ReassignTaskDialog, TeamAttendance, type CoordinatorOperatorActionsModel, type CoordinatorReassignmentModel, type CoordinatorTaskActionsModel } from "./coordinator-operator-sections";
 import { FORM_ALERT } from "./coordinator-view-primitives";
 
 type Task = PrismCoordinatorRoleView["tasks"][number];
@@ -121,25 +120,84 @@ function issueStatus(issue: Issue): { status: string; detail?: string } {
   return { status: `Due ${formatPortalTime(issue.slaDueAt, "")}`.trim(), detail: formatPortalDateTime(issue.slaDueAt) };
 }
 
-function IssueRow({ issue }: { issue: Issue }) {
-  const tone = issueTone(issue);
-  const status = issueStatus(issue);
-  const meta = [`${capitalize(label(issue.severity))} issue`, issue.affectedArea, issue.ownerName || issue.ownerRole || "Unassigned"].filter(Boolean).join(" · ");
+type IssueHandling = {
+  roleView: PrismCoordinatorRoleView;
+  actions: CoordinatorOperatorActionsModel;
+};
+
+/** UAT 10.3: the operator resolves an issue only with a note saying what was done. */
+function ResolveIssueForm({ issue, actions, onClose }: { issue: Issue; actions: CoordinatorOperatorActionsModel; onClose: () => void }) {
+  const [note, setNote] = useState("");
+  const resolution = note.trim();
   return (
-    <PrismListRow
-      icon={tone === "done" ? CircleCheck : Radio}
-      tone={tone}
-      title={issue.title}
-      meta={meta}
-      metaTitle={meta}
-      detail={isOpenIssue(issue) ? issue.description || undefined : issue.resolution || undefined}
-      status={status.status}
-      statusDetail={status.detail}
-    />
+    <form
+      className="mt-2 grid gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (resolution) void actions.resolveIssue(issue.id, resolution).then(onClose);
+      }}
+    >
+      <label className="grid gap-1 text-xs font-semibold text-foreground">
+        Resolution note
+        <textarea required autoFocus rows={2} maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was done, and by whom" className="rounded-md border border-border bg-card px-3 py-2 text-sm font-normal" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={actions.busy || !resolution}>Resolve issue</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onClose}>Cancel</Button>
+      </div>
+    </form>
   );
 }
 
-/** A titled group of rows inside the tab's one card, divided from the group above. */
+/**
+ * One issue: how serious, where and who has it, and its deadline. The event day operator resolves it with a note or
+ * escalates it to PMCM from the menu; a coordinator can take an open issue in their own role (UAT 10.3).
+ */
+function IssueRow({ issue, handling }: { issue: Issue; handling?: IssueHandling }) {
+  const [resolving, setResolving] = useState(false);
+  const tone = issueTone(issue);
+  const status = issueStatus(issue);
+  const open = isOpenIssue(issue);
+  const meta = [`${capitalize(label(issue.severity))} issue`, issue.affectedArea, issue.ownerName || issue.ownerRole || "Unassigned"].filter(Boolean).join(" · ");
+  const actions = handling?.actions;
+  const operator = Boolean(handling?.roleView.isDesignatedOperator);
+  const primary = !handling || !actions || !open
+    ? null
+    : operator
+      ? { label: "Resolve", run: () => setResolving(true) }
+      : canTakeIssue(issue, handling.roleView)
+        ? { label: "I'm handling this", run: () => void actions.takeIssue(issue.id) }
+        : null;
+  const Icon = tone === "done" ? CircleCheck : Radio;
+  return (
+    <li className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
+      <span aria-hidden className={cn("mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg", TILE[tone])}><Icon className="size-4" /></span>
+      <div className="min-w-0 flex-1 basis-48">
+        <p className={cn("text-sm font-semibold", open ? "text-foreground" : "text-muted-foreground")}>{issue.title}</p>
+        <p className="truncate text-xs text-muted-foreground" title={meta}>{meta}</p>
+        {open ? (issue.description ? <p className="mt-1 text-sm text-foreground">{issue.description}</p> : null) : issue.resolution ? <p className="mt-1 text-sm text-foreground">{issue.resolution}</p> : null}
+        {resolving && actions ? <ResolveIssueForm issue={issue} actions={actions} onClose={() => setResolving(false)} /> : null}
+      </div>
+      <span className={cn("mt-2.5 shrink-0 text-xs font-semibold max-sm:hidden", tone === "urgent" ? "text-danger" : "text-muted-foreground")} title={status.detail}>{status.status}</span>
+      {primary || (operator && open) ? (
+        <div className="flex shrink-0 items-center gap-1 max-sm:basis-full max-sm:pl-12">
+          {primary && !resolving ? <Button type="button" size="sm" variant="outline" className="min-h-10" disabled={actions?.busy} onClick={primary.run}>{primary.label}</Button> : null}
+          {operator && open && actions ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="size-10" aria-label={`More for ${issue.title}`}><MoreHorizontal className="size-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem className="min-h-10" onSelect={() => void actions.escalateIssue(issue.id, issue.severity, issue.title)}>Escalate to PMCM</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
 function Group({ id, title, count, children }: { id: string; title: string; count: number; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="border-t border-border first:border-t-0">
@@ -163,9 +221,9 @@ type WorkPageProps = {
 };
 
 /**
- * Tasks & issues: one list of what the coordinator handles today. Mine has open issues first, then tasks, with only
- * the first step filled. Team holds other people's tasks and, for the onsite operator, who's here and reassigning.
- * Done keeps finished tasks and resolved issues.
+ * Tasks & issues: one list of what the coordinator handles today. Mine has their open issues first, then tasks, with
+ * only the first step filled. Team holds the rest of the event's issues and other people's tasks, who's here for the
+ * operator and the door staff, and returns and clearance for the ingress and egress staff. Done keeps what finished.
  */
 export function CoordinatorWorkPage({ roleView, taskActions, reassignment, operatorActions, taskBlockedReason }: WorkPageProps) {
   const nowMs = useNow();
@@ -173,12 +231,16 @@ export function CoordinatorWorkPage({ roleView, taskActions, reassignment, opera
   const [reassigning, setReassigning] = useState<Task | null>(null);
   const operator = Boolean(roleView.isDesignatedOperator);
   const canUpdate = (task: Task) => canCoordinatorUpdateTask(task, roleView);
-  const work = coordinatorWork(roleView, (task) => isCoordinatorsOwnTask(task, roleView));
-  const showTeam = operator || work.team.length > 0;
+  const work = coordinatorWork(roleView, (task) => isCoordinatorsOwnTask(task, roleView), (issue) => isMyIssue(issue, roleView));
+  const handling = { roleView, actions: operatorActions };
+  // Ingress and egress staff sign coordinators in at the door (UAT 9.7) and log returns and clearance (UAT 10.4).
+  const doorStaff = !operator && Boolean(roleView.canMarkDelegatedAttendance);
+  const clearance = canCheckSuppliers(roleView);
+  const showTeam = operator || doorStaff || clearance || work.team.length > 0 || work.teamIssues.length > 0;
   const pending = (roleView.taskReassignmentRequests ?? []).filter((request) => request.status === "pending").length;
   const tabs: Array<{ id: Tab; label: string; count: number }> = [
     { id: "mine", label: "Mine", count: work.issues.length + work.mine.length },
-    ...(showTeam ? [{ id: "team" as const, label: "Team", count: work.team.length }] : []),
+    ...(showTeam ? [{ id: "team" as const, label: "Team", count: work.team.length + work.teamIssues.length }] : []),
     { id: "done", label: "Done", count: work.doneTasks.length + work.resolvedIssues.length },
   ];
   const row = (task: Task, filled: boolean, team = false) => (
@@ -200,18 +262,24 @@ export function CoordinatorWorkPage({ roleView, taskActions, reassignment, opera
         {tab === "mine" ? (
           work.issues.length || work.mine.length ? (
             <>
-              {work.issues.length ? <Group id="work-issues" title="Issues" count={work.issues.length}>{work.issues.map((issue) => <IssueRow key={issue.id} issue={issue} />)}</Group> : null}
+              {work.issues.length ? <Group id="work-issues" title="Issues" count={work.issues.length}>{work.issues.map((issue) => <IssueRow key={issue.id} issue={issue} handling={handling} />)}</Group> : null}
               {work.mine.length ? <Group id="work-tasks" title="Tasks" count={work.mine.length}>{work.mine.map((task, index) => row(task, index === 0 && task.status !== "blocked"))}</Group> : null}
             </>
           ) : <Empty>Nothing open for you. Report an issue whenever something goes wrong; PMCM sees it straight away.</Empty>
         ) : null}
         {tab === "team" ? (
           <>
-            {operator ? <TeamAttendance roleView={roleView} operatorActions={operatorActions} /> : null}
+            {operator || doorStaff ? <TeamAttendance roleView={roleView} operatorActions={operatorActions} /> : null}
+            {work.teamIssues.length ? (
+              <Group id="work-team-issues" title="Other issues on the event" count={work.teamIssues.length}>
+                {work.teamIssues.map((issue) => <IssueRow key={issue.id} issue={issue} handling={handling} />)}
+              </Group>
+            ) : null}
             <Group id="work-team" title="Team tasks" count={work.team.length}>
               {work.team.length ? work.team.map((task) => row(task, false, true)) : <li className="px-4 py-4 text-sm text-muted-foreground sm:px-5">No open tasks with the rest of the team.</li>}
             </Group>
             {operator && pending ? <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-5">{pending} reassignment {pending === 1 ? "request waits" : "requests wait"} on PMCM.</p> : null}
+            {clearance ? <div className="border-t border-border"><CoordinatorClearanceLog roleView={roleView} actions={operatorActions} /></div> : null}
           </>
         ) : null}
         {tab === "done" ? (

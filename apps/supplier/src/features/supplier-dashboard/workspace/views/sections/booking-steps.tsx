@@ -9,7 +9,7 @@ import { Button } from "@prism/ui/components/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@prism/ui/components/collapsible";
 import { Input } from "@prism/ui/components/input";
 import { StatusBadge } from "@prism/ui/components/status-badge";
-import { EVENT_STATUS_ACTIONS, buildBookingSteps, canReportSupplierEventDayStatus, isEventStatusStepAllowed, statusLabel } from "../../model/supplier-workspace-rules";
+import { EVENT_STATUS_ACTIONS, buildBookingSteps, canReportSupplierEventDayStatus, isEventStatusStepAllowed, statusLabel, type SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
 import type { PrismSupplierQuoteRequest } from "../../model/supplier-workspace-types";
 
 type PanelState = "current" | "done" | "locked";
@@ -21,6 +21,7 @@ export type BookingHandlers = {
   onReadinessNoteChange: (id: string, v: string) => void;
   onStatusNoteChange: (id: string, v: string) => void;
   onConfirmAssignment: (req: PrismSupplierQuoteRequest) => void;
+  onWithdraw: (req: PrismSupplierQuoteRequest, form: SupplierWithdrawalForm) => void;
   onConfirmReadiness: (req: PrismSupplierQuoteRequest) => void;
   onSaveContract: (req: PrismSupplierQuoteRequest, file: File, contractTotal: number) => void;
   onUpdateStatus: (req: PrismSupplierQuoteRequest, status: string, photo?: File) => void;

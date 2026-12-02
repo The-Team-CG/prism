@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { formatPortalDate } from "@prism/ui/format-date";
-import { Bell, CalendarDays, ClipboardCheck, Clock, Gamepad2, MessageSquare, Plus, Radio, UserRound, UsersRound } from "lucide-react";
+import { Bell, CalendarDays, ClipboardCheck, Clock, Gamepad2, MessageSquare, Plus, Radio, ScrollText, UserRound, UsersRound } from "lucide-react";
+import { CoordinatorScriptPage } from "@/features/coordinators/role-briefs/views/coordinator-role-brief-card";
 import { EventMessagesWorkspace } from '@/features/event-dashboard/messages/views/event-messages-workspace';
 import { EventAccountView } from '@/features/account';
 import { useEventUnreadMessages } from '@/features/event-dashboard/messages/view-models/use-event-unread-messages';
@@ -127,7 +128,7 @@ function coordinatorDescription(view: CoordinatorViewId, event: CoordinatorVm['e
   if (view === 'account') return 'Who you are, how you sign in, and how PMCM reaches you.';
   if (!event) return 'Choose an assigned event to get started.';
   // Now is titled with the event itself, so its line says when, where and as what.
-  if (view === 'shift') return [eventPhase(event.eventDate, prismCalendarDateKey()) === 'day' ? 'Today' : formatPortalDate(event.eventDate), event.venue, roleName].filter(Boolean).join(' · ');
+  if (view === 'shift') return [eventPhase(event.eventDate, prismCalendarDateKey(), event) === 'day' ? 'Today' : formatPortalDate(event.eventDate), event.venue, roleName].filter(Boolean).join(' · ');
   return `${event.eventName} · ${formatPortalDate(event.eventDate)} · ${roleName}`;
 }
 
@@ -149,6 +150,7 @@ function EventViewContent({ vm, view, session, events, onNavigate, onOpenItem }:
   switch (view) {
     case "tasks": return <CoordinatorWorkSection vm={vm} />;
     case "run-sheet": return <CoordinatorTimelineCard roleView={vm.roleView} readOnly={vm.readOnly} onCheckAgain={() => void vm.refreshRoleView()} />;
+    case "script": return <CoordinatorScriptPage eventId={vm.event.id} role={vm.assignment?.role} />;
     case "assignments": return (
       <CoordinatorAssignmentsPage
         assignments={vm.assignments}
@@ -224,6 +226,7 @@ function coordinatorSidebarItems(vm: CoordinatorVm, unreadMessages: number | und
     { id: "shift", icon: Clock, label: COORDINATOR_VIEW_LABELS.shift, section: "Coordinator", href: viewHref("shift", eventId) },
     { id: "tasks", icon: PRISM_NAV_ICONS.Tasks, label: COORDINATOR_VIEW_LABELS.tasks, section: "Coordinator", badge: optionalNavBadge(openWork), href: viewHref("tasks", eventId) },
     { id: "run-sheet", icon: PRISM_NAV_ICONS["Run sheet"], label: COORDINATOR_VIEW_LABELS["run-sheet"], section: "Coordinator", href: viewHref("run-sheet", eventId) },
+    { id: "script", icon: ScrollText, label: COORDINATOR_VIEW_LABELS.script, section: "Coordinator", href: viewHref("script", eventId) },
     { id: "calendar", icon: CalendarDays, label: COORDINATOR_VIEW_LABELS.calendar, section: "Coordinator", href: viewHref("calendar", eventId) },
     { id: "messages", icon: PRISM_NAV_ICONS.Messages, label: COORDINATOR_VIEW_LABELS.messages, section: "Coordinator", href: viewHref("messages"), ...unreadNavBadge(unreadMessages) },
     { id: "notifications", icon: Bell, label: COORDINATOR_VIEW_LABELS.notifications, section: "Coordinator", href: viewHref("notifications"), ...unreadNoticeBadge(unreadNotices) },
@@ -251,6 +254,10 @@ function useCoordinatorPanels(vm: CoordinatorVm, navigateTo: NavigateTo) {
       onLogTask: () => (writable ? setLogging(true) : navigateTo("tasks")),
     } satisfies Panels,
     issueReported: () => {
+      setReporting(false);
+      navigateTo("tasks");
+    },
+    viewIssues: () => {
       setReporting(false);
       navigateTo("tasks");
     },
@@ -285,7 +292,7 @@ function PageNotices({ vm, view, panels, outsideNotice, onDismiss, live }: { vm:
 function CoordinatorPanels({ vm, panelState }: { vm: CoordinatorVm; panelState: ReturnType<typeof useCoordinatorPanels> }) {
   return (
     <>
-      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} />
+      <ReportIssueSheet issueForm={vm.issueForm} roleView={vm.roleView} venue={vm.event?.venue} eventName={vm.event?.eventName} open={panelState.reporting} onOpenChange={panelState.setReporting} onReported={panelState.issueReported} onViewIssues={panelState.viewIssues} />
       <CoordinatorTaskSheet taskForm={vm.taskForm} open={panelState.logging} onOpenChange={panelState.setLogging} />
     </>
   );

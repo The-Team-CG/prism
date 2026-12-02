@@ -364,13 +364,15 @@ export class EventReadModelQueries {
       this.prisma.opsSupplierQuoteRequest.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_LIVE_OPS_SUPPLIER_REQUESTS }),
       this.prisma.opsEventDayLog.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_LIVE_OPS_LOGS }),
       this.prisma.opsBriefing.findFirst({ where: { eventId }, orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }] }),
-    ]).then(([event, tasks, urgentIssues, supplierRequests, eventDayLogs, briefing]) => ({
+      this.prisma.opsEventClearanceLog.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_LIVE_OPS_LOGS }),
+    ]).then(([event, tasks, urgentIssues, supplierRequests, eventDayLogs, briefing, clearanceLogs]) => ({
       event,
       tasks,
       urgentIssues,
       supplierRequests,
       eventDayLogs,
       briefing,
+      clearanceLogs,
     }));
   }
 
@@ -1045,6 +1047,7 @@ export class EventReadModelQueries {
             ...activeQuoteWhere,
             ...(afterId ? { id: { gt: afterId } } : {}),
           },
+          include: { versions: { orderBy: { versionNumber: 'asc' } } },
           orderBy: { id: 'asc' }, take: MAX_SUPPLIER_WORKSPACE_ROWS }),
       ),
     ]);
@@ -1382,7 +1385,7 @@ export class EventReadModelQueries {
       this.prisma.opsDocument.findMany({ where: { eventId }, orderBy: [{ uploadedAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
       this.prisma.opsBriefing.findMany({ where: { eventId }, orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
       this.prisma.opsSupplierQuoteRequest.findMany({ where: { eventId }, include: { round: { select: { roundNumber: true } } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
-      this.prisma.opsSupplierQuote.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
+      this.prisma.opsSupplierQuote.findMany({ where: { eventId }, include: { versions: { orderBy: { versionNumber: 'asc' } } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
       this.prisma.opsComplianceCheck.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
       this.prisma.opsBillingSource.findMany({ where: { eventId }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),
       this.prisma.opsBillingStatement.findMany({ where: { eventId }, orderBy: [{ generatedAt: 'desc' }, { id: 'desc' }], take: MAX_PMCM_EVENT_WORKSPACE_ROWS }),

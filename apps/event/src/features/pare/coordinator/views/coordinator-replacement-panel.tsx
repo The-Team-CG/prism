@@ -10,10 +10,10 @@ export function CoordinatorReplacementPanel({ eventId }: { eventId: string }) {
   const vm = useCoordinatorReplacements(eventId);
   return (
     <section className="rounded-lg border border-border bg-card p-5">
-      <h2 className="font-semibold text-foreground">Emergency coordinator replacements</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">When a coordinator withdraws within 48 hours of the event, PARE prepares a replacement package. Approve a coordinator to assign them, or reject the package.</p>
+      <h2 className="font-semibold text-foreground">Coordinator replacements</h2>
+      <p className="mt-0.5 text-sm text-muted-foreground">When a coordinator withdraws, PARE suggests free coordinators for the same role, best skills match first. Approve one to assign them, or reject the package. Withdrawals within 48 hours of the event are marked critical.</p>
       {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
-      {vm.items.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No emergency withdrawals for this event.</p> : null}
+      {vm.items.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No coordinator has withdrawn from this event.</p> : null}
       <div className="mt-4 space-y-3">
         {vm.items.map((item) => <RecommendationCard key={item.id} item={item} busy={vm.busyId === item.id} onDecide={(input) => void vm.decide(item.id, input)} />)}
       </div>
@@ -38,7 +38,9 @@ function RecommendationCard({ item, busy, onDecide }: {
           {item.candidates.map((candidate) => (
             <label key={candidate.coordinatorId} className="flex items-center gap-2">
               <input type="radio" name={`pare-${item.id}`} checked={choice === candidate.coordinatorId} onChange={() => setChoice(candidate.coordinatorId)} />
-              {candidate.name}{candidate.missingSkills.length ? ` · missing ${candidate.missingSkills.join(", ")}` : " · all skills"}
+              {candidate.name}
+              {candidate.matchedSkills.length ? ` · has ${candidate.matchedSkills.join(", ")}` : ""}
+              {candidate.missingSkills.length ? ` · missing ${candidate.missingSkills.join(", ")}` : " · all skills"}
             </label>
           ))}
         </fieldset>

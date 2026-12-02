@@ -134,6 +134,11 @@ export const updateUrgentIssueSchema = z.object({
   ownerName: optionalTrimmedStringSchema,
   resolution: optionalTrimmedStringSchema,
   slaDueAt: optionalTrimmedStringSchema,
+}).superRefine((value, ctx) => {
+  // UAT 10.3: every issue is resolved with a note saying what was done.
+  if (value.status === "resolved" && !value.resolution?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Add a resolution note before resolving the issue", path: ["resolution"] });
+  }
 });
 export type UpdateUrgentIssueInput = z.infer<typeof updateUrgentIssueSchema>;
 
@@ -163,3 +168,21 @@ export const reportSupplierSiteStatusSchema = z.object({
   notes: optionalTrimmedStringSchema,
 });
 export type ReportSupplierSiteStatusInput = z.infer<typeof reportSupplierSiteStatusSchema>;
+
+/** UAT 10.4: an asset returned or a venue area cleared at egress. */
+export const CLEARANCE_LOG_STATUSES = {
+  asset_return: ["returned", "missing", "damaged"],
+  venue_clearance: ["cleared", "needs_follow_up"],
+} as const;
+export const logEventClearanceSchema = z.object({
+  kind: z.enum(["asset_return", "venue_clearance"]),
+  item: z.string().trim().min(1, "Name the item or area").max(160),
+  belongsTo: z.string().trim().max(120).optional(),
+  status: z.enum(["returned", "missing", "damaged", "cleared", "needs_follow_up"]),
+  notes: z.string().trim().max(500).optional(),
+}).superRefine((value, ctx) => {
+  if (!(CLEARANCE_LOG_STATUSES[value.kind] as readonly string[]).includes(value.status)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "That status does not apply to this kind of entry", path: ["status"] });
+  }
+});
+export type LogEventClearanceInput = z.infer<typeof logEventClearanceSchema>;

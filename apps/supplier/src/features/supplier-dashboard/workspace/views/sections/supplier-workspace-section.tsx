@@ -13,6 +13,7 @@ import type {
   SupplierDashboardSection,
   SupplierWorkspace,
 } from "../../model/supplier-workspace-types";
+import type { SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
 import { BookingsPage } from "./bookings-page";
 import { BookingPage } from "./booking-page";
 import { CalendarPage } from "./calendar-page";
@@ -58,6 +59,7 @@ export type SupplierWorkspaceSectionProps = {
   onReadinessNoteChange: (id: string, v: string) => void;
   onStatusNoteChange: (id: string, v: string) => void;
   onConfirmAssignment: (req: PrismSupplierQuoteRequest) => void;
+  onWithdraw: (req: PrismSupplierQuoteRequest, form: SupplierWithdrawalForm) => void;
   onConfirmReadiness: (req: PrismSupplierQuoteRequest) => void;
   onSaveContract: (req: PrismSupplierQuoteRequest, file: File, contractTotal: number) => void;
   onUpdateStatus: (req: PrismSupplierQuoteRequest, status: string, photo?: File) => void;
@@ -106,6 +108,7 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
       onReadinessNoteChange={p.onReadinessNoteChange}
       onStatusNoteChange={p.onStatusNoteChange}
       onConfirmAssignment={p.onConfirmAssignment}
+      onWithdraw={p.onWithdraw}
       onConfirmReadiness={p.onConfirmReadiness}
       onSaveContract={p.onSaveContract}
       onUpdateStatus={p.onUpdateStatus}
@@ -127,6 +130,7 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
       onReadinessNoteChange={p.onReadinessNoteChange}
       onStatusNoteChange={p.onStatusNoteChange}
       onConfirmAssignment={p.onConfirmAssignment}
+      onWithdraw={p.onWithdraw}
       onConfirmReadiness={p.onConfirmReadiness}
       onSaveContract={p.onSaveContract}
       onUpdateStatus={p.onUpdateStatus}

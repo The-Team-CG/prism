@@ -1,6 +1,7 @@
 import type {
   PrismSupplierQuote,
   SubmitSupplierQuoteInput,
+  SupplierWithdrawalInput,
   ConfirmSupplierReadinessInput,
   CreateRegistrationPlatformInput,
   PrismBillingWorkspace,
@@ -94,6 +95,11 @@ export interface EventOpsWorkspacesContract {
     readinessBoard(): Promise<PrismSupplierReadinessBoard>;
     confirmAssignment(
       requestId: string,
+    ): Promise<PrismSupplierQuoteRequest>;
+    /** UAT 8.9: the supplier withdraws from their own booking; a reason is required. */
+    withdraw(
+      requestId: string,
+      input: SupplierWithdrawalInput,
     ): Promise<PrismSupplierQuoteRequest>;
     confirmReadiness(
       requestId: string,

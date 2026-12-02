@@ -1,4 +1,5 @@
 import type { PrismCoordinatorRoleView } from "@prism/types";
+import { canonicalCoordinatorRole } from "@prism/types";
 
 type Task = PrismCoordinatorRoleView["tasks"][number];
 type Issue = PrismCoordinatorRoleView["urgentIssues"][number];
@@ -50,9 +51,30 @@ export function openIssues(issues: Issue[]): Issue[] {
 
 export type ShiftItem = { kind: "task"; task: Task } | { kind: "issue"; issue: Issue };
 
-/** What is waiting on the coordinator, for Now: open issues first, most serious first, then open tasks by deadline. */
-export function shiftNextUp(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">): ShiftItem[] {
-  const issues = openIssues(roleView.urgentIssues).map((issue): ShiftItem => ({ kind: "issue", issue }));
+type Me = Pick<PrismCoordinatorRoleView, "role" | "isDesignatedOperator"> & { assignment: { coordinatorName: string } };
+
+const sameRole = (left: string, right: string) => (canonicalCoordinatorRole(left) ?? left).trim().toLowerCase() === (canonicalCoordinatorRole(right) ?? right).trim().toLowerCase();
+const sameName = (left: string | null | undefined, right: string) => Boolean(left?.trim()) && left!.trim().toLowerCase() === right.trim().toLowerCase();
+
+/**
+ * Every coordinator sees all of the event's issues (UAT 10.3), but their own list holds the ones that are theirs: in
+ * their role, taken by them, or reported by them. The event day operator handles every issue, so all are theirs.
+ */
+export function isMyIssue(issue: Pick<Issue, "ownerRole" | "ownerName" | "openedBy">, me: Me): boolean {
+  if (me.isDesignatedOperator) return true;
+  return (Boolean(issue.ownerRole?.trim()) && sameRole(issue.ownerRole, me.role)) || sameName(issue.ownerName, me.assignment.coordinatorName) || sameName(issue.openedBy, me.assignment.coordinatorName);
+}
+
+/** UAT 10.3: an open issue in the coordinator's own role that is not already theirs can be taken. The operator resolves. */
+export function canTakeIssue(issue: Pick<Issue, "status" | "ownerRole" | "ownerName">, me: Me): boolean {
+  if (me.isDesignatedOperator || !isOpenIssue(issue) || !issue.ownerRole?.trim()) return false;
+  return sameRole(issue.ownerRole, me.role) && !sameName(issue.ownerName, me.assignment.coordinatorName);
+}
+
+/** What is waiting on the coordinator, for Now: their open issues first, most serious first, then open tasks by deadline. */
+export function shiftNextUp(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues"> & Partial<Me>): ShiftItem[] {
+  const me = roleView.assignment && roleView.role !== undefined ? (roleView as Me) : null;
+  const issues = openIssues(roleView.urgentIssues).filter((issue) => !me || isMyIssue(issue, me)).map((issue): ShiftItem => ({ kind: "issue", issue }));
   const tasks = roleView.tasks.filter(isOpenTask).sort(byDue(taskDue)).map((task): ShiftItem => ({ kind: "task", task }));
   return [...issues, ...tasks];
 }
@@ -85,7 +107,13 @@ export function eventCountdown(eventDate: string | undefined, todayKey: string):
 /** Where the coordinator is relative to the event: preparing, on the day, or after it. */
 export type EventPhase = "before" | "day" | "after";
 
-export function eventPhase(eventDate: string | undefined, todayKey: string): EventPhase {
+/**
+ * The calendar decides, unless PMCM has already moved the event on: once PMCM starts the event day (ingress often
+ * begins the night before) the coordinator is on the day, and once the end is recorded they are after it.
+ */
+export function eventPhase(eventDate: string | undefined, todayKey: string, live: { status?: string; actualEndedAt?: string | null } = {}): EventPhase {
+  if (live.actualEndedAt) return "after";
+  if (live.status === "event_day") return "day";
   if (!eventDate) return "before";
   const days = dayNumber(eventDate) - dayNumber(todayKey);
   if (days > 0) return "before";
@@ -168,7 +196,10 @@ export function quickAttendanceMode(form: { hasAssignment: boolean; windowOpen: 
 const TASK_RANK: Record<string, number> = { blocked: 0, in_progress: 1 };
 
 export type CoordinatorWork = {
+  /** The coordinator's own open issues. */
   issues: Issue[];
+  /** The rest of the event's open issues, which every coordinator can see. */
+  teamIssues: Issue[];
   /** The coordinator's own open tasks: blocked first, then in progress, then by deadline. */
   mine: Task[];
   /** Open tasks other people own, in the same order. */
@@ -178,11 +209,12 @@ export type CoordinatorWork = {
 };
 
 /** Tasks & issues, split the way the page shows them. Cancelled and closed tasks are left out. */
-export function coordinatorWork(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">, isOwn: (task: Task) => boolean): CoordinatorWork {
+export function coordinatorWork(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">, isOwn: (task: Task) => boolean, isOwnIssue: (issue: Issue) => boolean = () => true): CoordinatorWork {
   const live = roleView.tasks.filter((task) => task.status !== "cancelled" && task.status !== "closed");
   const open = live.filter(isOpenTask).sort((left, right) => (TASK_RANK[left.status] ?? 2) - (TASK_RANK[right.status] ?? 2) || byDue(taskDue)(left, right));
   return {
-    issues: openIssues(roleView.urgentIssues),
+    issues: openIssues(roleView.urgentIssues).filter(isOwnIssue),
+    teamIssues: openIssues(roleView.urgentIssues).filter((issue) => !isOwnIssue(issue)),
     mine: open.filter(isOwn),
     team: open.filter((task) => !isOwn(task)),
     doneTasks: live.filter((task) => task.status === "done"),

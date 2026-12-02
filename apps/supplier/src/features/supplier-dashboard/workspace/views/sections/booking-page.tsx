@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ClipboardList, MapPin, MessageSquare, UserRound } from "lucide-react";
 import type { PrismSupplierQuote, PrismSupplierReadinessBoard, PrismSupplierWorkflowWorkspace } from "@prism/types";
@@ -12,7 +13,9 @@ import { useEventCoverUrl } from "../../view-models/use-event-cover-url";
 import { bookingCardFacts, type BookingCardFacts } from "../../model/booking-cards";
 import { supplierBookingJourney } from "../../model/booking-journey";
 import { supplierSectionHref, type PrismSupplierQuoteRequest } from "../../model/supplier-workspace-types";
+import { canWithdrawFromBooking } from "../../model/supplier-workspace-rules";
 import { BookingSteps, type BookingHandlers } from "./booking-steps";
+import { WithdrawBookingDialog } from "./withdraw-booking-dialog";
 
 const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const OPEN_TASK = new Set(["open", "in_progress", "changes_requested"]);
@@ -80,6 +83,7 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
   statusNotes: Record<string, string>;
   busy: string | null;
 } & BookingHandlers) {
+  const [withdrawing, setWithdrawing] = useState(false);
   const request = selectedRequests.find((candidate) => candidate.id === bookingId);
   const readiness = readinessBoard?.items.find((item) => item.requestId === bookingId);
   const coverUrl = useEventCoverUrl(request?.eventId ?? "", readiness?.coverObjectId ?? null);
@@ -141,8 +145,14 @@ export function BookingPage({ bookingId, selectedRequests, quoteByRequest, readi
               <p className="text-sm text-muted-foreground">PMCM adds your payment schedule once the booking is confirmed.</p>
             </EventPageCard>
           )}
+          {canWithdrawFromBooking(request) ? (
+            <button type="button" onClick={() => setWithdrawing(true)} className="min-h-10 justify-self-start text-sm font-semibold text-danger hover:underline">
+              Withdraw from this event
+            </button>
+          ) : null}
         </div>
       </div>
+      <WithdrawBookingDialog req={request} eventName={card.eventName} open={withdrawing} onOpenChange={setWithdrawing} busy={busy} onWithdraw={handlers.onWithdraw} />
     </div>
   );
 }

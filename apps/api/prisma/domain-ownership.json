@@ -1,10 +1,10 @@
 {
   "summary": {
-    "totalTables": 162,
+    "totalTables": 164,
     "targetSchemas": 8,
     "tableMoves": 83,
     "currentCrossSchemaFks": 51,
-    "targetSameDomainFks": 135,
+    "targetSameDomainFks": 136,
     "crossDomainFksToDrop": 45,
     "crossDomainPairsToDrop": {
       "platform-ops → event-lifecycle": 8,
@@ -26,14 +26,14 @@
       {
         "domain": "commercial",
         "schema": "commercial",
-        "tables": 44,
-        "columns": 529
+        "tables": 45,
+        "columns": 539
       },
       {
         "domain": "operations",
         "schema": "operations",
         "tables": 14,
-        "columns": 175
+        "columns": 176
       },
       {
         "domain": "floorplan",
@@ -44,8 +44,8 @@
       {
         "domain": "live-ops",
         "schema": "live_ops",
-        "tables": 10,
-        "columns": 122
+        "tables": 11,
+        "columns": 132
       },
       {
         "domain": "identity-access",
@@ -382,7 +382,7 @@
       "table": "quote_requests",
       "domain": "commercial",
       "targetSchema": "commercial",
-      "columnCount": 29
+      "columnCount": 30
     },
     {
       "model": "OpsSupplierSchedule",
@@ -407,6 +407,15 @@
       "domain": "commercial",
       "targetSchema": "commercial",
       "columnCount": 21
+    },
+    {
+      "model": "OpsSupplierQuoteVersion",
+      "currentSchema": "commercial",
+      "table": "quote_versions",
+      "domain": "commercial",
+      "targetSchema": "commercial",
+      "introducedAfterCutover": true,
+      "columnCount": 9
     },
     {
       "model": "OpsSupplierCategory",
@@ -527,7 +536,7 @@
       "table": "coordinator_assignments",
       "domain": "operations",
       "targetSchema": "operations",
-      "columnCount": 24
+      "columnCount": 25
     },
     {
       "model": "OpsCoordinatorAssignmentAcknowledgment",
@@ -608,6 +617,15 @@
       "domain": "live-ops",
       "targetSchema": "live_ops",
       "columnCount": 20
+    },
+    {
+      "model": "OpsEventClearanceLog",
+      "currentSchema": "live_ops",
+      "table": "clearance_logs",
+      "domain": "live-ops",
+      "targetSchema": "live_ops",
+      "introducedAfterCutover": true,
+      "columnCount": 10
     },
     {
       "model": "OpsFloorPlanSnapshotVersion",
@@ -2993,6 +3011,21 @@
       "targetDomain": "commercial",
       "targetCurrentSchema": "supplier_ops",
       "targetTable": "suppliers",
+      "sameDomain": true
+    },
+    {
+      "schema": "commercial",
+      "table": "quote_versions",
+      "name": "quote_versions_quote_id_fkey",
+      "kind": "f",
+      "definition": "FOREIGN KEY (quote_id) REFERENCES commercial.quotes(id) ON UPDATE CASCADE ON DELETE CASCADE",
+      "columns": [
+        "quote_id"
+      ],
+      "sourceDomain": "commercial",
+      "targetDomain": "commercial",
+      "targetCurrentSchema": "commercial",
+      "targetTable": "quotes",
       "sameDomain": true
     },
     {

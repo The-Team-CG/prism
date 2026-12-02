@@ -34,7 +34,7 @@ const roleView = {
     { id: "t1", title: "Walk the garden", status: "open", priority: "normal", assignedRole: "General Coordinator", ownerName: "", notes: "", dueAt: "2026-11-20T12:45:00Z" },
     { id: "t2", title: "Cue the band", status: "in_progress", priority: "high", assignedRole: "General Coordinator", ownerName: "", notes: "", dueAt: "2026-11-20T12:15:00Z" },
   ],
-  urgentIssues: [{ id: "i1", title: "Generator noise", status: "open", severity: "critical", affectedArea: "Garden", ownerRole: "", ownerName: "" }],
+  urgentIssues: [{ id: "i1", title: "Generator noise", status: "open", severity: "critical", affectedArea: "Garden", ownerRole: "General Coordinator", ownerName: "" }, { id: "i2", title: "Stage mic hum", status: "open", severity: "high", affectedArea: "Stage", ownerRole: "Stage Director", ownerName: "Sam Cruz" }],
   supplierStatuses: [],
   coordinatorAssignments: [],
   guestAttendanceCount: 0,
@@ -98,7 +98,7 @@ describe("Now, on the event day", () => {
     expect(screen.getByText("Marked Present at 5:42 PM")).toBeTruthy();
   });
 
-  it("lists open issues before tasks, fills only the first task's step, and opens Tasks & issues from an issue", () => {
+  it("lists their own open issues before tasks, leaves other roles' issues off, fills only the first task's step, and opens Tasks & issues from an issue", () => {
     const { taskActions, onNavigate } = renderNow();
 
     const next = screen.getByRole("region", { name: /Your next/ });

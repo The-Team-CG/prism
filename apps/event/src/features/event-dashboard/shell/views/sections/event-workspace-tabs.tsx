@@ -457,7 +457,7 @@ export function EventWorkspaceCoordinatorsTab() {
     <div className="mt-5 space-y-3">
       {isPmcmAdmin(vm.session.role) ? (
         <details id="team-emergency-replacements" className="rounded-lg border border-border bg-card px-5 py-3" open={part === "emergency-replacements"}>
-          <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">Replace a coordinator <span className="font-normal text-muted-foreground">· if someone drops out</span></summary>
+          <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">Replace a coordinator <span className="font-normal text-muted-foreground">· suggestions by role and skills after a withdrawal</span></summary>
           <div className="pt-3"><CoordinatorReplacementPanel eventId={event.id} /></div>
         </details>
       ) : null}

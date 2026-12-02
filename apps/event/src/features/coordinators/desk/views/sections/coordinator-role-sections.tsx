@@ -13,7 +13,7 @@ import {
 } from "../../model/coordinator-view-copy";
 import { recordedAttendanceLabel, type CoordinatorAttendanceChoice } from "../../model/coordinators-desk-rules";
 import type { CoordinatorRole, PrismCoordinatorRoleView } from "@prism/types";
-import { coordinatorRoleLabel } from "@prism/types";
+import { canonicalCoordinatorRole, coordinatorRoleLabel } from "@prism/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { FIELD_AREA, FIELD_INPUT, FIELD_LABEL, FORM_ALERT, FORM_SUBMIT } from "./coordinator-view-primitives";
 import { LoadingState } from "@prism/ui/components/loading-state";

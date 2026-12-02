@@ -19,7 +19,7 @@ const readiness = (id: string, eventDate: string, over: Record<string, unknown> 
   assignmentStatus: "pending", contractStatus: "missing", readinessStatus: "pending", schedule: null, ingressLate: false, ...over,
 });
 const handlers = {
-  onReadinessNoteChange: vi.fn(), onStatusNoteChange: vi.fn(), onConfirmAssignment: vi.fn(), onConfirmReadiness: vi.fn(), onSaveContract: vi.fn(),
+  onReadinessNoteChange: vi.fn(), onStatusNoteChange: vi.fn(), onConfirmAssignment: vi.fn(), onWithdraw: vi.fn(), onConfirmReadiness: vi.fn(), onSaveContract: vi.fn(),
   onUpdateStatus: vi.fn(), onAcknowledgeSchedule: vi.fn(), onRequestScheduleChange: vi.fn(), onUpdateProgress: vi.fn(), onSubmitCreativeTask: vi.fn(), onDownloadObject: vi.fn(),
 };
 const workflow = { schedules: [], creativeTasks: [], contracts: [], payables: [
@@ -116,6 +116,26 @@ describe("supplier bookings", () => {
     expect(within(callTime).getByText(/Gate 3/)).toBeTruthy();
     expect(within(callTime).getByText("Marco Santos")).toBeTruthy();
     expect(within(callTime).queryByText("Not on this event")).toBeNull();
+  });
+
+  it("lets the supplier withdraw from a booking only with a reason, and a referral needs both name and contact (UAT 8.9)", () => {
+    const requests = [request("later", { assignmentStatus: "confirmed" })];
+    render(<BookingPage bookingId="later" selectedRequests={requests as never} quoteByRequest={new Map()} readinessBoard={{ items: [readiness("later", "2026-12-12")] } as never} readinessNotes={{}} statusNotes={{}} workflowWorkspace={workflow} busy={null} {...handlers} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw from this event" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Withdraw from this event" }));
+    fireEvent.change(dialog.getByLabelText("Replacement supplier (optional)"), { target: { value: "Lumina Lights" } });
+    fireEvent.change(dialog.getByLabelText("Reason for withdrawing"), { target: { value: "Crew illness" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Withdraw and alert PMCM" }));
+    expect(dialog.getByRole("alert").textContent).toMatch(/both the name and the contact/);
+    expect(handlers.onWithdraw).not.toHaveBeenCalled();
+
+    fireEvent.change(dialog.getByLabelText("Their contact number or email"), { target: { value: "0917 555 0101" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Withdraw and alert PMCM" }));
+    expect(handlers.onWithdraw).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "later" }),
+      { reason: "Crew illness", referralName: "Lumina Lights", referralContact: "0917 555 0101", sameRate: true },
+    );
   });
 
   it("says plainly when a booking link is not one of the supplier's", () => {

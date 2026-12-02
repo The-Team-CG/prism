@@ -575,8 +575,15 @@ function createQuoteScenario(options: {
           updatedAt: new Date('2026-06-20T08:00:00.000Z'),
         };
   const created: Record<string, unknown>[] = [];
-  const versions: Array<Record<string, unknown> & { versionNumber: number }> = [];
+  const versions: Array<Record<string, unknown> & { id: string; versionNumber: number; amount: number }> = [];
   const prisma = {
+    opsSupplierQuoteVersion: {
+      createMany: vi.fn(async ({ data }: { data: Array<Record<string, unknown> & { id: string; versionNumber: number; amount: number }>; skipDuplicates?: boolean }) => {
+        const fresh = data.filter((row) => !versions.some((existing) => existing.id === row.id));
+        versions.push(...fresh.map((row) => ({ ...row })));
+        return { count: fresh.length };
+      }),
+    },
     opsSupplierQuoteRequest: {
       // Each read is a snapshot, as Prisma returns: a later write to the row does not change what a caller already read.
       findUnique: vi.fn(async () => ({ ...request })),
@@ -612,12 +619,6 @@ function createQuoteScenario(options: {
         return row;
       }),
     },
-    opsSupplierQuoteVersion: {
-      create: vi.fn(async ({ data }: { data: Record<string, unknown> & { versionNumber: number } }) => {
-        versions.push(data);
-        return data;
-      }),
-    },
     opsSupplier: { findUnique: vi.fn(async () => ({ email: 'ops@sonic.test' })) },
     $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(prisma)),
   };
@@ -644,6 +645,7 @@ describe('CommercialWorkflowService quote versions and revisions', () => {
     expect(result.revisionNumber).toBe(1);
     expect(versions.map((version) => [version.versionNumber, version.amount, version.askedNote])).toEqual([[1, 50000, null]]);
     expect(request.status).toBe('submitted');
+    expect(versions.map((version) => [version.versionNumber, version.amount])).toEqual([[1, 50000]]);
   });
 
   it('lets the supplier update their quote as often as they need until the deadline, keeping every version', async () => {

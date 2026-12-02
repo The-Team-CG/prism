@@ -103,7 +103,7 @@ export const updateRegistrationPlatformSchema = z.object({
 });
 export type UpdateRegistrationPlatformInput = z.infer<typeof updateRegistrationPlatformSchema>;
 
-/** PMCM setup confirmation sub-ticket: request setup from the Digital Registration supplier, then confirm it. */
+/** PMCM setup confirmation sub-ticket: request setup from the Registration & Kiosks supplier, then confirm it. */
 export const updateRegistrationPlatformSetupSchema = z.object({
   action: z.enum(["request", "confirm"]),
 });

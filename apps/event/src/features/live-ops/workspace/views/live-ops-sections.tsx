@@ -6,9 +6,11 @@ import { PrismHero } from "@prism/ui/page-blocks";
 import { useState, type ReactNode } from "react";
 import { formatPortalDate, formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 import { liveNowNext } from "../model/live-now-next";
+import { ResolveIssueControl } from "./resolve-issue-control";
 import { COORDINATOR_ROLES, decideEventTaskReassignmentSchema, parseContract, coordinatorRoleLabel } from "@prism/types";
 
 import type {
+  PrismEventClearanceLog,
   CoordinatorRole,
   EscalateLiveOpsInput,
   EscalateEventDayTaskInput,
@@ -379,7 +381,7 @@ function LiveOpsSetupDisclosure({
   onLoadCoordinatorSuggestions: (role: CoordinatorRole, skills: string[]) => Promise<PrismCoordinatorSuggestion[]>;
 }) {
   return (
-    <Disclosure title="Attendance and supplier setup" summary={`${liveOps.coordinatorAssignments.length} coordinators · ${liveOps.supplierStatuses.length} suppliers`}>
+    <Disclosure title="Attendance, supplier setup and clearance" summary={`${liveOps.coordinatorAssignments.length} coordinators · ${liveOps.supplierStatuses.length} suppliers · ${(liveOps.clearanceLogs ?? []).length} returns and clearance`}>
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <h3 className="text-base font-semibold">Supplier setup</h3>
@@ -418,7 +420,37 @@ function LiveOpsSetupDisclosure({
           </div>
         </div>
       </section>
+      <ClearanceLogList logs={liveOps.clearanceLogs ?? []} />
     </Disclosure>
+  );
+}
+
+const CLEARANCE_STATUS_TEXT: Record<PrismEventClearanceLog["status"], string> = {
+  returned: "Returned", missing: "Missing", damaged: "Damaged", cleared: "Cleared", needs_follow_up: "Needs follow-up",
+};
+
+/** UAT 10.4: asset returns and venue clearance the ingress and egress staff logged, with who handled each and when. */
+function ClearanceLogList({ logs }: { logs: PrismEventClearanceLog[] }) {
+  return (
+    <section className="mt-5">
+      <h3 className="text-base font-semibold">Asset returns and venue clearance</h3>
+      <p className="text-xs text-muted-foreground">Logged at egress by the ingress and egress staff or the operator.</p>
+      <div className="mt-3 space-y-2">
+        {logs.length === 0 ? <LiveOpsEmpty label="Nothing logged yet." /> : null}
+        {logs.map((log) => (
+          <div key={log.id} className="rounded-md border border-border bg-background p-3 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="font-semibold">{log.item}{log.belongsTo ? <span className="font-normal text-muted-foreground"> · {log.belongsTo}</span> : null}</p>
+              <Pill value={CLEARANCE_STATUS_TEXT[log.status] ?? log.status} />
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {log.kind === "asset_return" ? "Asset return" : "Venue clearance"} · handled by {log.handledBy}{log.handledByRole ? ` (${log.handledByRole})` : ""} · {formatPortalDateTime(log.createdAt)}
+            </p>
+            {log.notes ? <p className="mt-1 text-xs text-muted-foreground">{log.notes}</p> : null}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -503,7 +535,7 @@ function LiveOpsIssuesPanel({
             issue={issue}
             busy={busy}
             readOnly={readOnly}
-            onResolve={() => onUpdateIssue(issue.id, { status: "resolved", resolution: "Resolved from live desk." })}
+            onResolve={(resolution) => onUpdateIssue(issue.id, { status: "resolved", resolution })}
             onEscalate={() =>
               onEscalateIssue(issue.id, {
                 escalationLevel: issue.severity === "critical" ? "critical" : "pmcm",
@@ -665,6 +697,10 @@ function SupplierRow({ request, busy, readOnly, onVerify, onDispute }: { request
         <div>
           <p className="font-semibold">{request.supplierName}</p>
           <p className="mt-1 text-sm text-muted-foreground">{request.category} - {label(request.eventDayStatus ?? "not_started")}</p>
+          {request.eventDayStatusBy && request.eventDayStatus && request.eventDayStatus !== "not_started" ? (
+            <p className="mt-1 text-xs text-muted-foreground">Logged by {request.eventDayStatusBy}{request.eventDayStatusAt ? ` · ${formatPortalTime(request.eventDayStatusAt)}` : ""}</p>
+          ) : null}
+          {request.eventDayVerifiedBy ? <p className="mt-1 text-xs text-muted-foreground">Verified by {request.eventDayVerifiedBy}</p> : null}
         </div>
         <Pill value={verification} />
       </div>
@@ -783,6 +819,9 @@ function CoordinatorRow({
           <p className="font-semibold">{assignment.coordinatorName}</p>
           <p className="mt-1 text-sm text-muted-foreground">{coordinatorRoleLabel(assignment.role)} - {label(assignment.status)}</p>
           {assignment.replacementReason ? <p className="mt-1 text-xs text-muted-foreground">Replacement: {assignment.replacementReason}</p> : null}
+          {assignment.attendanceMarkedBy && assignment.attendanceMarkedAt ? (
+            <p className="mt-1 text-xs text-muted-foreground">Attendance marked by {assignment.attendanceMarkedBy} · {formatPortalTime(assignment.attendanceMarkedAt)}</p>
+          ) : null}
         </div>
         <Pill value={vm.attendanceStatus} />
       </div>
@@ -802,7 +841,7 @@ function IssueRow({
   issue: PrismUrgentIssue;
   busy: boolean;
   readOnly: boolean;
-  onResolve: () => Promise<void>;
+  onResolve: (resolution: string) => Promise<void>;
   onEscalate: () => Promise<void>;
 }) {
   return (
@@ -821,9 +860,7 @@ function IssueRow({
       </div>
       {issue.status !== "resolved" && !readOnly ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button disabled={busy} onClick={onResolve} className="h-10 rounded-md bg-success-soft px-3 text-xs font-semibold text-success disabled:opacity-60">
-            Mark resolved
-          </button>
+          <ResolveIssueControl busy={busy} onResolve={onResolve} />
           <button disabled={busy} onClick={onEscalate} className="inline-flex h-10 items-center gap-1 rounded-md bg-danger-soft px-3 text-xs font-semibold text-danger disabled:opacity-60">
             <BellRing className="size-3.5" /> Escalate to PMCM
           </button>

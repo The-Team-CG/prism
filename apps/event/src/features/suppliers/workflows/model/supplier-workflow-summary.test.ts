@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismPmcmSupplierWorkflowWorkspace } from "@prism/types";
-import { summarizeSupplierWorkflow } from "./supplier-workflow-summary";
+import { checkScheduleDraft, summarizeSupplierWorkflow, toDateTimeInputValue } from "./supplier-workflow-summary";
 
 const row = (overrides: Partial<PrismPmcmSupplierWorkflowWorkspace> = {}) => ({
   requestId: "req_1", eventId: "evt_1", supplierId: "sup_1", supplierName: "Frame and Co.", assignmentStatus: "confirmed",
@@ -33,5 +33,30 @@ describe("summarizeSupplierWorkflow", () => {
   it("calls out a contract whose total differs from the selected quote", () => {
     expect(summarizeSupplierWorkflow(row({ contracts: [{ version: 3, reviewStatus: "accepted", quoteMismatch: true }] as never })).contract)
       .toEqual({ text: "v3 differs from quote", tone: "attention" });
+  });
+});
+
+describe("checkScheduleDraft (UAT 8.7)", () => {
+  const booked = (supplierName: string, ingressAt: string, egressAt: string) => ({ supplierName, schedule: { ingressAt, egressAt } });
+
+  it("accepts exact times such as 12 midnight and 2 AM, and says how long the crew is on site", () => {
+    expect(checkScheduleDraft({ ingressAt: "2026-12-02T00:00", egressAt: "2026-12-02T02:00" }, [])).toMatchObject({ ready: true, window: "2 h on site", problem: null, overlaps: [] });
+    expect(checkScheduleDraft({ ingressAt: "2026-12-01T22:30", egressAt: "2026-12-02T02:00" }, []).window).toBe("3 h 30 min on site");
+  });
+
+  it("refuses a window that ends before it starts, and waits for both times", () => {
+    expect(checkScheduleDraft({ ingressAt: "2026-12-02T02:00", egressAt: "2026-12-02T00:00" }, [])).toMatchObject({ ready: false, problem: "Egress must be after ingress." });
+    expect(checkScheduleDraft({ ingressAt: "2026-12-02T02:00", egressAt: "" }, [])).toMatchObject({ ready: false, problem: null });
+  });
+
+  it("flags an overlap with another booked supplier without blocking it, and lets a back-to-back handover pass", () => {
+    const start = toDateTimeInputValue("2026-12-01T16:00:00.000Z");
+    const end = toDateTimeInputValue("2026-12-01T18:00:00.000Z");
+    const overlapping = booked("Sonic Line", "2026-12-01T17:00:00.000Z", "2026-12-01T19:00:00.000Z");
+    const handover = booked("Frame and Co.", "2026-12-01T18:00:00.000Z", "2026-12-01T20:00:00.000Z");
+    const result = checkScheduleDraft({ ingressAt: start, egressAt: end }, [overlapping, handover, { supplierName: "Unscheduled", schedule: null }]);
+    expect(result.ready).toBe(true);
+    expect(result.overlaps).toHaveLength(1);
+    expect(result.overlaps[0]).toMatch(/^Sonic Line \(/);
   });
 });

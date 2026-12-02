@@ -1,4 +1,5 @@
 import type {
+  PrismEventClearanceLog,
   PrismCoordinatorRoleBrief,
   PrismCoordinatorRoleView,
   PrismSupplierQuoteRequest,
@@ -170,6 +171,11 @@ export function createLiveOpsClient(
       escalateUrgentIssue: (eventId, issueId, input) =>
         prismRequest<PrismUrgentIssue>(
           `/events/${eventId}/urgent-issues/${issueId}/escalate`,
+          withBase(options, { method: "POST", body: input }),
+        ),
+      logClearance: (eventId, input) =>
+        prismRequest<PrismEventClearanceLog>(
+          `/events/${eventId}/clearance-logs`,
           withBase(options, { method: "POST", body: input }),
         ),
       requestTaskReassignment: (eventId, taskId, input) =>

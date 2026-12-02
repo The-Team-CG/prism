@@ -460,7 +460,7 @@ function AroundTheDay({ phase, event, roleView, props }: { phase: Exclude<EventP
  */
 export function CoordinatorNowPage(props: NowPageProps) {
   const { event } = props;
-  const phase = eventPhase(event.eventDate, prismCalendarDateKey());
+  const phase = eventPhase(event.eventDate, prismCalendarDateKey(), event);
   return (
     <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-4">
       <QuickAttendance form={props.attendanceForm} />

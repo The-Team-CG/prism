@@ -11,6 +11,9 @@ import type {
   CreateEventDayTaskInput,
   CreateEventTaskReassignmentInput,
   CreateUrgentIssueInput,
+  EscalateLiveOpsInput,
+  LogEventClearanceInput,
+  UpdateUrgentIssueInput,
   CoordinatorAssignmentAcknowledgementInput,
   DecideEventTaskReassignmentInput,
   UpdateCoordinatorAttendanceInput,
@@ -63,6 +66,16 @@ export const coordinatorsRepository = {
   },
   updateDelegatedAttendance(eventId: string, assignmentId: string, input: UpdateCoordinatorAttendanceInput) {
     return eventApi.liveOps.updateCoordinatorAttendance(eventId, assignmentId, input);
+  },
+  /** The designated event day operator resolves or escalates issues (UAT 10.3); other coordinators only report. */
+  updateUrgentIssue(eventId: string, issueId: string, input: UpdateUrgentIssueInput) {
+    return eventApi.liveOps.updateUrgentIssue(eventId, issueId, input);
+  },
+  escalateUrgentIssue(eventId: string, issueId: string, input: EscalateLiveOpsInput) {
+    return eventApi.liveOps.escalateUrgentIssue(eventId, issueId, input);
+  },
+  logClearance(eventId: string, input: LogEventClearanceInput) {
+    return eventApi.liveOps.logClearance(eventId, input);
   },
   reportSupplierStatus(eventId: string, requestId: string, input: ReportSupplierSiteStatusInput) {
     return eventApi.coordinator.reportSupplierStatus(eventId, requestId, input);

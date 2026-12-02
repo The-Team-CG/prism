@@ -96,6 +96,8 @@ export interface PrismSupplierQuoteRequest {
   readinessNotes?: string;
   eventDayStatus?: string;
   eventDayStatusAt?: string | null;
+  /** Who reported the day's status: the supplier, the ingress and egress staff, the operator or PMCM (UAT 9.7). */
+  eventDayStatusBy?: string;
   eventDayNotes?: string;
   eventDayVerificationStatus?: string;
   eventDayVerifiedAt?: string | null;
@@ -257,4 +259,6 @@ export interface PrismSupplierApplicationStatusResult {
   status: PrismSupplierApplicationStatus;
   submittedAt: string;
   reviewedAt: string | null;
+  /** PMCM's reason, shared with the applicant once the application is declined; null otherwise. */
+  declineReason: string | null;
 }

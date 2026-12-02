@@ -49,13 +49,17 @@ function ChipGroup<T extends string>({ label, options, value, onChange, classNam
  * Reporting an issue in a few taps, as one Form: what kind, where, an optional note, send. Severity starts at High
  * because that is what most on-site reports are. "More details" swaps in the full fields with what was chosen so far.
  */
-export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOpenChange, onDone }: {
+export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOpenChange, onDone, logged, onViewIssues }: {
   issueForm: CoordinatorIssueFormModel;
   areas: string[];
   eventName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
+  /** How many issues are open on the event already. */
+  logged: number;
+  /** UAT 10.2: opens the issues already logged, so a coordinator checks before reporting the same thing twice. */
+  onViewIssues: () => void;
 }) {
   const [type, setType] = useState<QuickIssueType | null>(null);
   const [area, setArea] = useState("");
@@ -106,6 +110,12 @@ export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOp
     >
       {detailed ? <CoordinatorIssueFormFields issueForm={issueForm} /> : (
         <>
+          {logged ? (
+            <button type="button" onClick={onViewIssues} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-muted px-3 text-left text-sm focus-visible:ring-2 focus-visible:ring-primary">
+              <span className="font-medium text-foreground">Already logged? Check the open issues</span>
+              <span className="text-muted-foreground">{logged} open ›</span>
+            </button>
+          ) : null}
           <div className="grid gap-2">
             <p className="text-sm font-medium text-foreground">What kind of problem?</p>
             <ChipGroup

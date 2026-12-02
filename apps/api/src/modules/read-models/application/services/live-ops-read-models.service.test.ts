@@ -144,6 +144,7 @@ function supplierRequestFixture(): OpsSupplierQuoteRequest {
     readinessNotes: 'Ready to load in.',
     eventDayStatus: 'set_up_ready',
     eventDayStatusAt: CREATED_AT,
+    eventDayStatusBy: 'Sonic Line Events',
     eventDayNotes: 'Setup complete.',
     eventDayVerificationStatus: 'verified',
     eventDayVerifiedAt: CREATED_AT,
@@ -182,6 +183,7 @@ function assignmentFixture(role: string): OpsCoordinatorAssignment {
     attendanceStatus: 'present',
     attendanceMarkedAt: CREATED_AT,
     attendanceNotes: 'On site.',
+    attendanceMarkedBy: 'Francis Coordinator',
     replacedByAssignmentId: null,
     replacementReason: '',
     replacedAt: null,
@@ -232,6 +234,7 @@ function createService(input: {
   eventDayLogs?: OpsEventDayLog[];
   assignment?: OpsCoordinatorAssignment;
   guestCheckIns?: PrismGuestCheckIn[];
+  briefing?: { eventId: string; venue: string; guestCount: number; budgetRange: string; serviceRequirements: unknown; notes: string; submittedAt: Date };
 }) {
   const assignment = input.assignment;
   const guestCheckIns = input.guestCheckIns ?? [];
@@ -251,6 +254,7 @@ function createService(input: {
       urgentIssues: input.urgentIssues ?? [],
       supplierRequests: input.supplierRequests ?? [],
       eventDayLogs: input.eventDayLogs ?? [],
+      briefing: input.briefing ?? null,
     })),
     taskReassignmentRequests: vi.fn(async () => [{
       id: 'reassignment_1',
@@ -328,7 +332,7 @@ describe('LiveOpsReadModelsService', () => {
     expect(result.taskReassignmentRequests).toHaveLength(1);
   });
 
-  it('scopes coordinator data and hides supplier and unassigned issue details outside their role', async () => {
+  it('scopes coordinator data, hides supplier details outside their role, and shows every issue on the event (UAT 10.2)', async () => {
     const assignment = assignmentFixture('Logistics Coordinator');
     const { service } = createService({
       tasks: [taskFixture('task_visible', 'Logistics Coordinator'), taskFixture('task_hidden', 'Registration Staff')],
@@ -342,11 +346,19 @@ describe('LiveOpsReadModelsService', () => {
 
     expect(result.role).toBe('Logistics Coordinator');
     expect(result.tasks.map((task) => task.id)).toEqual(['task_visible']);
-    expect(result.urgentIssues.map((issue) => issue.id)).toEqual(['issue_visible']);
+    expect(result.urgentIssues.map((issue) => issue.id)).toEqual(['issue_visible', 'issue_unassigned']);
     expect(result.guestAttendanceCount).toBe(1);
     expect(result.guestCheckIns).toEqual([]);
     expect(result.supplierStatuses).toEqual([]);
     expect(result.taskReassignmentRequests).toEqual([]);
+  });
+
+  it('keeps the client budget out of the coordinator view and shows it to PMCM (UAT 9.5)', async () => {
+    const briefing = { eventId: EVENT_ID, venue: 'Grand Ballroom', guestCount: 300, budgetRange: 'PHP 1.5M to 2M', serviceRequirements: ['Catering'], notes: 'Program at 6 PM', submittedAt: new Date(CREATED_AT) };
+    const coordinatorView = await createService({ assignment: assignmentFixture('Logistics Coordinator'), briefing }).service.getEventLiveOps(EVENT_ID, actor(OpsUserRole.Coordinator));
+    expect(coordinatorView.briefing).toMatchObject({ venue: 'Grand Ballroom', guestCount: 300, budgetRange: '' });
+    const pmcmView = await createService({ briefing }).service.getEventLiveOps(EVENT_ID, actor(OpsUserRole.PmcmAdmin));
+    expect(pmcmView.briefing?.budgetRange).toBe('PHP 1.5M to 2M');
   });
 
   it.each(['Registration Staff', 'PMCM Admin'])(

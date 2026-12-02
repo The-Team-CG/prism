@@ -52,3 +52,36 @@ export function summarizeSupplierWorkflow(row: PrismPmcmSupplierWorkflowWorkspac
   const cells = { schedule: scheduleCell(row), contract: contractCell(row), deliverables: deliverablesCell(row), payables: payablesCell(row) };
   return { ...cells, needsPmcm: Object.values(cells).some((cell) => cell.tone === "attention") };
 }
+
+type ScheduleWindowDraft = { ingressAt: string; egressAt: string };
+type OtherBooking = { supplierName: string; schedule: { ingressAt: string; egressAt: string } | null };
+
+/** A `<input type="datetime-local">` value (local time, minutes) for a stored ISO time. */
+export function toDateTimeInputValue(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function durationLabel(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/**
+ * UAT 8.7: what the ingress form shows while PMCM sets a window. Any exact time saves, midnight and 2 AM included; the
+ * window must end after it starts; and a window that overlaps another booked supplier's is flagged, not refused.
+ */
+export function checkScheduleDraft(draft: ScheduleWindowDraft, others: OtherBooking[]) {
+  const start = draft.ingressAt ? Date.parse(draft.ingressAt) : Number.NaN;
+  const end = draft.egressAt ? Date.parse(draft.egressAt) : Number.NaN;
+  if (Number.isNaN(start) || Number.isNaN(end)) return { ready: false, window: null, problem: null, overlaps: [] as string[] };
+  if (end <= start) return { ready: false, window: null, problem: "Egress must be after ingress.", overlaps: [] as string[] };
+  const overlaps = others
+    .filter((other) => other.schedule && Date.parse(other.schedule.ingressAt) < end && start < Date.parse(other.schedule.egressAt))
+    .map((other) => `${other.supplierName} (${formatPortalDateTime(other.schedule!.ingressAt)} – ${formatPortalDateTime(other.schedule!.egressAt)})`);
+  return { ready: true, window: `${durationLabel(Math.round((end - start) / 60_000))} on site`, problem: null, overlaps };
+}

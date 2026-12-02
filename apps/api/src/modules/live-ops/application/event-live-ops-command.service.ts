@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import { canonicalCoordinatorRole } from '@prism/types';
 import {
@@ -20,7 +20,9 @@ import type {
   UpdateUrgentIssueInput,
   ReportSupplierSiteStatusInput,
   VerifySupplierStatusInput,
+  LogEventClearanceInput,
 } from '@prism/types';
+import { randomUUID } from 'node:crypto';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { STAFFING_READER, type StaffingReader } from '@prism/contexts/operations';
 import { OPERATIONS_EVENT_REFERENCE_READER, type OperationsEventReferenceReader } from '@prism/contexts/event-lifecycle/operations-reference';
@@ -29,6 +31,7 @@ import {
   type SupplierCommands,
 } from '@prism/contexts/commercial';
 import {
+  mapClearanceLog,
   mapCoordinatorAssignmentForEventDay,
   mapEventDayTask,
   mapUrgentIssue,
@@ -117,6 +120,11 @@ export class EventLiveOpsCommandService {
     actor: ResolvedEventOpsActor,
   ) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'urgent issues');
+    if (actor.role === OpsUserRole.Coordinator && !designatedOperator) {
+      // UAT 10.3 hierarchy: the one thing a coordinator does to an issue is take one in their own role.
+      const taken = await this.takeIssueInOwnRole(eventId, issueId, input, actor, assignment);
+      return mapUrgentIssue(taken);
+    }
     await this.requireUrgentIssueScope(eventId, issueId, actor, assignment, designatedOperator);
     await this.rejectCoordinatorIssueOwnershipChange(eventId, actor, designatedOperator, input.ownerRole, input.ownerName);
     const issue = await this.taskIssueCommandService.updateUrgentIssue(eventId, issueId, input, actor);
@@ -130,6 +138,7 @@ export class EventLiveOpsCommandService {
     actor: ResolvedEventOpsActor,
   ) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'urgent issue escalation');
+    await this.requireIssueOperator(eventId, actor, designatedOperator, 'escalate');
     await this.requireUrgentIssueScope(eventId, issueId, actor, assignment, designatedOperator);
     await this.rejectCoordinatorIssueOwnershipChange(eventId, actor, designatedOperator, input.ownerRole, input.ownerName);
     const issue = await this.taskIssueCommandService.escalateUrgentIssue(eventId, issueId, input, actor);
@@ -150,7 +159,9 @@ export class EventLiveOpsCommandService {
       actor,
       'coordinator attendance',
     );
-    if (actor.role === OpsUserRole.Coordinator && !designatedOperator && actorAssignment?.id !== assignmentId) {
+    // UAT 9.7: the ingress and egress staff log coordinators' attendance at the door, as the operator can.
+    const delegated = designatedOperator || this.isIngressRole(actorAssignment?.role);
+    if (actor.role === OpsUserRole.Coordinator && !delegated && actorAssignment?.id !== assignmentId) {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator attendance', eventId);
       throw new ForbiddenException("Coordinator cannot mark another coordinator's attendance");
     }
@@ -159,9 +170,36 @@ export class EventLiveOpsCommandService {
       assignmentId,
       input,
       actor,
-      { allowAnotherAssignment: designatedOperator },
+      { allowAnotherAssignment: delegated },
     );
     return mapCoordinatorAssignmentForEventDay(assignment);
+  }
+
+  /** UAT 10.4: the ingress and egress staff, the operator or PMCM log an asset return or a cleared venue area. */
+  async logClearance(eventId: string, input: LogEventClearanceInput, actor: ResolvedEventOpsActor) {
+    const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'asset return and venue clearance');
+    if (actor.role === OpsUserRole.Coordinator && !designatedOperator && !this.isIngressRole(assignment?.role)) {
+      await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'asset return and venue clearance', eventId);
+      throw new ForbiddenException('Only the ingress and egress staff, the event day operator or PMCM log asset returns and venue clearance');
+    }
+    const handledByRole = actor.role === OpsUserRole.Coordinator ? assignment?.role ?? 'Coordinator' : 'PMCM';
+    const log = await this.prisma.opsEventClearanceLog.create({
+      data: {
+        id: `clearance_${randomUUID()}`,
+        eventId,
+        kind: input.kind,
+        item: input.item,
+        belongsTo: input.belongsTo ?? '',
+        status: input.status,
+        notes: input.notes ?? '',
+        handledBy: actor.name,
+        handledByRole,
+      },
+    });
+    await recordEventDayLog(this.prisma, eventId, 'clearance_logged', actor,
+      `${input.kind === 'asset_return' ? 'Asset return' : 'Venue clearance'}: ${input.item} (${input.status.replace(/_/g, ' ')})`,
+      'clearance_log', log.id, { kind: input.kind, status: input.status, handledBy: actor.name });
+    return mapClearanceLog(log);
   }
 
   async requestTaskReassignment(eventId: string, taskId: string, input: CreateEventTaskReassignmentInput, actor: ResolvedEventOpsActor) {
@@ -401,6 +439,55 @@ export class EventLiveOpsCommandService {
       await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator urgent issue scope', eventId);
       throw new ForbiddenException('Coordinator may only update issues in their own role or queue');
     }
+  }
+
+  /**
+   * UAT 10.3 issue hierarchy: a coordinator reports issues; the event day operator PMCM designated (or PMCM) resolves
+   * or escalates them.
+   */
+  private async requireIssueOperator(eventId: string, actor: ResolvedEventOpsActor, designatedOperator: boolean, action: 'update' | 'escalate') {
+    if (actor.role !== OpsUserRole.Coordinator || designatedOperator) return;
+    await this.eventAccessPolicyService.recordForbiddenAccess(actor, `coordinator urgent issue ${action}`, eventId);
+    throw new ForbiddenException('Coordinators report issues; the event day operator or PMCM resolves or escalates them');
+  }
+
+  /**
+   * UAT 10.3: every coordinator sees all of the event's issues, and one whose role an open issue belongs to can take it
+   * ("I'm handling this": the issue becomes theirs, status assigned). Resolving, escalating and every other change
+   * stay with the event day operator and PMCM.
+   */
+  private async takeIssueInOwnRole(
+    eventId: string,
+    issueId: string,
+    input: UpdateUrgentIssueInput,
+    actor: ResolvedEventOpsActor,
+    assignment: Awaited<ReturnType<EventLiveOpsCommandService['requireCoordinatorAssignmentForEvent']>> | null,
+  ) {
+    if (!assignment || !this.isTakeRequest(input, assignment.coordinatorName)) {
+      await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator urgent issue update', eventId);
+      throw new ForbiddenException('Coordinators report issues and can take one in their own role; the event day operator or PMCM resolves or escalates them');
+    }
+    const issue = await this.prisma.opsUrgentIssue.findFirst({ where: { id: issueId, eventId }, select: { ownerRole: true, status: true } });
+    if (!issue) throw new NotFoundException('Urgent issue not found');
+    if (!this.isSameCoordinatorRole(issue.ownerRole, assignment.role)) {
+      await this.eventAccessPolicyService.recordForbiddenAccess(actor, 'coordinator urgent issue take', eventId);
+      throw new ForbiddenException('You can take only issues in your own role; the event day operator assigns the rest');
+    }
+    if (issue.status === 'resolved' || issue.status === 'cancelled') throw new BadRequestException('This issue is already closed');
+    return this.taskIssueCommandService.updateUrgentIssue(eventId, issueId, { status: 'assigned', ownerName: assignment.coordinatorName }, actor);
+  }
+
+  /** Taking an issue sets only the owner to oneself, and the status (if sent) to assigned. */
+  private isTakeRequest(input: UpdateUrgentIssueInput, coordinatorName: string) {
+    const fields = Object.entries(input).filter(([, value]) => value !== undefined).map(([key]) => key);
+    return fields.every((field) => field === 'status' || field === 'ownerName')
+      && (input.status === undefined || input.status === 'assigned')
+      && this.eventAccessPolicyService.sameText(input.ownerName, coordinatorName);
+  }
+
+  private isSameCoordinatorRole(issueRole: string | null | undefined, assignmentRole: string) {
+    if (!issueRole?.trim()) return false;
+    return this.eventAccessPolicyService.sameText(canonicalCoordinatorRole(issueRole) ?? issueRole, canonicalCoordinatorRole(assignmentRole) ?? assignmentRole);
   }
 
   private async rejectCoordinatorIssueOwnershipChange(

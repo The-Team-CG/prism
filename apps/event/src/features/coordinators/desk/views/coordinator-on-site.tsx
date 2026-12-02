@@ -15,7 +15,7 @@ import type { CoordinatorIssueFormModel } from "./sections/coordinator-role-sect
 import { CoordinatorQuickReport } from "./sections/coordinator-quick-report";
 
 /** Pages that belong to the open event, or are used all day; the phone top bar shows the event switch on these. */
-const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "registration", "games", "messages"];
+const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "script", "registration", "games", "messages"];
 
 /**
  * The phone bar: Now, Tasks (Check-in for the registration coordinator) and Run sheet, with Report raised between
@@ -134,7 +134,7 @@ export function PageStatusLine({ roleView, loading, onRefresh, summary, action }
 }
 
 /** The quick report, as a Form: a bottom sheet on a phone, centered on a larger screen. */
-export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, onOpenChange, onReported }: {
+export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, onOpenChange, onReported, onViewIssues }: {
   issueForm: CoordinatorIssueFormModel;
   roleView: PrismCoordinatorRoleView | null;
   venue?: string;
@@ -142,7 +142,10 @@ export function ReportIssueSheet({ issueForm, roleView, venue, eventName, open, 
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onReported: () => void;
+  /** UAT 10.2: opens the issues already logged, so a coordinator checks before reporting the same thing twice. */
+  onViewIssues: () => void;
 }) {
   const areas = roleView ? issueAreaOptions(roleView, venue) : [];
-  return <CoordinatorQuickReport issueForm={issueForm} areas={areas} eventName={eventName} open={open} onOpenChange={onOpenChange} onDone={onReported} />;
+  const logged = roleView ? openIssues(roleView.urgentIssues).length : 0;
+  return <CoordinatorQuickReport issueForm={issueForm} areas={areas} eventName={eventName} open={open} onOpenChange={onOpenChange} onDone={onReported} logged={logged} onViewIssues={onViewIssues} />;
 }

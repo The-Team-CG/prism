@@ -40,6 +40,9 @@ export function QuoteReadOnly({ quote }: { quote: PrismSupplierQuoteForSupplier 
   );
 }
 
+/** UAT 8.5: the deadline rule, said before the supplier sends or updates a quote. */
+export const QUOTE_DEADLINE_RULE = "You can update your quote until the deadline. After it, your latest version stands unless PMCM asks you to revise it.";
+
 /** "₱420,000" under the amount box, so a missing or extra zero shows before the quote goes out. */
 function amountEcho(amount: string) {
   const value = Number(amount);
@@ -119,6 +122,7 @@ export function RequestQuoteCard({
                   ? `Version ${quote?.revisionNumber ?? 1} is with PMCM. Update it until the deadline; PMCM compares your latest version.`
                   : "PMCM reviews your offer against the request. Sending a quote does not confirm a booking."}
             </p>
+            {asked ? null : <p role="note" className="mt-1 text-xs font-medium leading-5 text-foreground">{QUOTE_DEADLINE_RULE}</p>}
           </div>
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
             Quote amount

@@ -56,11 +56,12 @@ describe("SupplierDirectoryCards", () => {
     expect(onQueryChange).toHaveBeenCalledWith({ page: 1 });
   });
 
-  it("filters by category from a chip and by standing from the select", () => {
+  it("filters by category and by standing from their selects", () => {
     const onQueryChange = vi.fn();
     render(cards({ onQueryChange }));
 
-    fireEvent.click(within(screen.getByRole("group", { name: "Category" })).getByRole("button", { name: "Catering" }));
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Category" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("option", { name: "Catering" }));
     expect(onQueryChange).toHaveBeenLastCalledWith({ categoryId: "category-2", page: 0 });
 
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Standing" }), { key: "Enter" });

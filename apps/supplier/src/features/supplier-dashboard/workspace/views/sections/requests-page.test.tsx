@@ -71,6 +71,8 @@ describe("supplier requests and quotes", () => {
     const panel = screen.getByRole("dialog", { name: /quote$/ });
     expect(within(panel).getByText(/Harbor Bank Product Launch/)).toBeTruthy();
     expect(within(panel).getByText("Brief for open")).toBeTruthy();
+    // The deadline rule is said before anything is sent: free until the deadline, then only when PMCM asks.
+    expect(within(panel).getByRole("note").textContent).toBe("You can update your quote until the deadline. After it, your latest version stands unless PMCM asks you to revise it.");
     expect(window.location.hash).toBe("#supplier-work-open");
     fireEvent.click(within(panel).getByRole("button", { name: "Full payment after the event" }));
     expect(onUpdateForm).toHaveBeenCalledWith("open", { paymentTerms: "Full payment after the event" });
