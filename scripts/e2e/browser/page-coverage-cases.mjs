@@ -45,7 +45,8 @@ export function pageCoverageCases(app, fixture) {
       continue;
     }
     let path = template.replace('[clientId]', fixture.clientId).replace('[eventId]', fixture.eventId).replace('[eventSlug]', app === 'guest' ? fixture.guestLobbySlug ?? fixture.eventId : fixture.eventId);
-    if (path.includes('[token]')) path = path.replace('[token]', fixture.quoteToken);
+    // A supplier's booking page and PMCM's page for one supplier.
+    path = path.replace('[requestId]', fixture.requestId).replace('[supplierId]', fixture.supplierId);
     if (path.includes('[draftId]')) {
       for (const snapshot of ['submitted', 'approved']) add(template, path.replace('[draftId]', fixture.draftId).replace('[snapshotType]', snapshot));
       continue;

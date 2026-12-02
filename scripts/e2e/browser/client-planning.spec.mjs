@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { projectDevice } from './browser-devices.mjs';
-import { api, freshEvent, origins, persona } from './helpers.mjs';
+import { api, closeSuccess, freshEvent, origins, persona } from './helpers.mjs';
 import { billedEvent, closeAll, signedInClient, offsetDate } from './journey-fixtures.mjs';
 
 test('PMCM shares venue options, the client prefers one, and PMCM sees the choice', async ({ browser }, info) => {
@@ -13,7 +13,7 @@ test('PMCM shares venue options, the client prefers one, and PMCM sees the choic
   const preferred = async () => (await api('GET', `/events/${event.eventId}/venue-scouting`)).options.find(option => option.name === venue)?.clientPreferredAt ?? null;
   try {
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/briefing`);
-    await pmcm.page.getByRole('tab', { name: 'Proposal', exact: true }).click();
+    await pmcm.page.getByRole('tab', { name: 'Venue & styling', exact: true }).click();
     const scouting = pmcm.page.locator('section').filter({ has: pmcm.page.getByRole('heading', { name: 'Venue scouting', exact: true }) });
     // PMCM shares a shortlist: the client is offered at least three venues at once.
     for (const [name, location] of [[venue, 'Pasay City'], [`Garden Pavilion ${info.project.name}`, 'Taguig'], [`Skyline Loft ${info.project.name}`, 'Makati']]) {
@@ -34,7 +34,7 @@ test('PMCM shares venue options, the client prefers one, and PMCM sees the choic
 
     await expect.poll(preferred).not.toBeNull();
     await pmcm.page.reload();
-    await pmcm.page.getByRole('tab', { name: 'Proposal', exact: true }).click();
+    await pmcm.page.getByRole('tab', { name: 'Venue & styling', exact: true }).click();
     await expect(scouting.locator('li', { hasText: venue })).toHaveClass(/border-primary/);
   } finally { await closeAll(contexts); }
 });
@@ -54,6 +54,7 @@ test('the client adds and confirms its own supplier; PMCM raises a risk the clie
     await dialog.getByLabel('Supplier', { exact: true }).fill(supplier);
     await dialog.getByLabel('Arrival and set-up notes').fill('Arrives 2 hours before doors');
     await dialog.getByRole('button', { name: 'Add supplier', exact: true }).click();
+    await closeSuccess(client.page, 'Supplier added');
     await expect(client.page.getByText(new RegExp(`^${supplier} · Photography`))).toBeVisible();
     await client.page.getByRole('button', { name: 'Mark confirmed' }).click();
     await expect(client.page.getByText(/^Confirmed/)).toBeVisible();

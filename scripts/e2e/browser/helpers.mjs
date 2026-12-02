@@ -101,6 +101,12 @@ export async function freshEvent(label, options) {
   const signed = await api('POST', '/client/conforme-execution/sign', sign, client.accessToken);
   return { ...inquiry, eventId: signed.eventId, clientToken: client.accessToken };
 }
+/** A form that sent closes on a short confirmation (a check, what happened, Done); close it to carry on. */
+export async function closeSuccess(page, title) {
+  const confirmation = page.getByRole('dialog', { name: title });
+  await confirmation.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+}
 export async function usePasswordActivation(page) {
   const toggle = page.getByRole('button', { name: 'set a password instead', exact: true });
   await toggle.click();
