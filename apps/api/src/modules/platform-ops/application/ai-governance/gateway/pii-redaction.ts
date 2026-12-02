@@ -7,7 +7,6 @@ const SSN_REDACT_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
 const PAYMENT_CARD_TEST_RE = /\b(?:\d[ -]*?){13,19}\b/;
 const PAYMENT_CARD_REDACT_RE = /\b(?:\d[ -]*?){13,19}\b/g;
 
-/** True when any string inside the value matches a high-risk personal-data pattern. */
 export function containsPii(value: unknown): boolean {
   if (typeof value === 'string') return EMAIL_TEST_RE.test(value) || PHONE_TEST_RE.test(value) || SSN_TEST_RE.test(value) || PAYMENT_CARD_TEST_RE.test(value);
   if (Array.isArray(value)) return value.some(containsPii);
@@ -15,7 +14,6 @@ export function containsPii(value: unknown): boolean {
   return false;
 }
 
-/** Replaces high-risk personal-data patterns inside one string. */
 export function redactString(value: string): string {
   return value
     .replace(EMAIL_REDACT_RE, '[email redacted]')

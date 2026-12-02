@@ -6,10 +6,6 @@ import { NOTIFICATION_OUTBOX_WRITER, type NotificationOutboxWriter, writeNotific
 import type { PrismAddendum, WithdrawAddendumInput } from '@prism/types';
 import { mapAddendum } from './addendum.mappers';
 
-/**
- * PMCM closes a pending addendum with a reason. A withdrawn addendum never applies its commercial effect, and no billing
- * or quote row is written here. Withdrawal is refused once the addendum is effective.
- */
 @Injectable()
 export class AddendumWithdrawalService {
   constructor(

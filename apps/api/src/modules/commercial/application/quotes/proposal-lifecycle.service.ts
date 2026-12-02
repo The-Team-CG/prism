@@ -40,7 +40,6 @@ export class ProposalLifecycleService {
       if (!event) throw new NotFoundException('Event not found');
       await this.access.requireCanReadEvent(actor, event, 'cost estimate');
       if (event.archived) throw new BadRequestException('Cost estimates require an unlocked event');
-      // FR-43: an open bid prices its cost estimate in the locked pre-conforme record before the client signs.
       if (event.clientPortalStatus === 'locked' && !(await this.eventReferences.isOpenBidWorkspace(eventId, { prisma: tx, correlationId: `cost-estimate:${eventId}` }))) {
         throw new BadRequestException('Cost estimates require an unlocked event or an open bid workspace');
       }
@@ -54,10 +53,6 @@ export class ProposalLifecycleService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /**
-   * FR-19: the event's selected supplier quotes as estimate lines, one per supplier. The line is named for the category,
-   * not the supplier, because the client reads estimate lines in the proposal; PMCM adjusts the price and wording.
-   */
   async selectedQuoteLines(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEstimateLineSource[]> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'cost estimate sources', eventId);
     // QUERY_AUDIT_ALLOW_UNBOUNDED: one event's selected quotes, at most one per requested category and supplier.
@@ -65,7 +60,6 @@ export class ProposalLifecycleService {
     return quotes.map((quote) => ({ category: quote.category, description: `${quote.category} package`, quantity: 1, unitAmount: quote.amount }));
   }
 
-  /** FR-19: up to three latest estimates from the same client's other events, by contact email. */
   async previousCostEstimates(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismPreviousCostEstimate[]> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'previous cost estimates', eventId);
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { inquiry: { select: { email: true } } } });
@@ -96,7 +90,6 @@ export class ProposalLifecycleService {
     return results;
   }
 
-  /** UAT 4.7: what each package of a version includes, grouped by category; Option A, then Option B when offered. */
   private async proposalPackages(costEstimateId: string, alternativeCostEstimateId: string | null, db: Pick<Prisma.TransactionClient, 'opsCostEstimateLine'> = this.prisma): Promise<PrismProposalPackage[]> {
     const ids = [costEstimateId, ...(alternativeCostEstimateId ? [alternativeCostEstimateId] : [])];
     // QUERY_AUDIT_ALLOW_UNBOUNDED: the lines of at most two estimates of one proposal version.
@@ -104,7 +97,6 @@ export class ProposalLifecycleService {
     return ids.map((id) => proposalPackage(lines.filter((line) => line.estimateId === id).map((line) => ({ ...line, quantity: Number(line.quantity) }))));
   }
 
-  /** UAT 4.6: the latest issued version's estimate and wording, so PMCM's next version starts from it. */
   async proposalDraftSource(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismProposalDraftSource | null> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'proposal draft', eventId);
     const version = await this.prisma.opsProposalVersion.findFirst({ where: { eventId, status: 'issued' }, orderBy: { versionNumber: 'desc' }, include: { costEstimate: { include: { lines: { orderBy: [{ position: 'asc' }, { id: 'asc' }] } } } } });
@@ -128,7 +120,6 @@ export class ProposalLifecycleService {
 
   async getLatestIssuedProposal(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventProposalResponse> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System, OpsUserRole.Client], 'proposal', eventId);
-    // A client owns an event through its inquiry's primary contact email, so the inquiry must be loaded.
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, include: { inquiry: { select: { email: true } } } });
     if (!event) throw new NotFoundException('Event not found');
     await this.access.requireCanReadEvent(actor, event, 'proposal');
@@ -149,7 +140,6 @@ export class ProposalLifecycleService {
       const replayed = await this.findIssuedByKey(tx, eventId, input);
       if (replayed) return { version: replayed };
       if (event.archived || event.clientPortalStatus === 'locked' || event.eventDate <= new Date()) throw new BadRequestException('Proposals can only be issued before event day while the event is unlocked');
-      // An approval is tied to one issued version; a silent replacement would leave "approved" on a proposal the client never saw.
       if (event.proposalClientStatus === 'approved') throw new BadRequestException('The client has approved this proposal. Record a scope change instead of issuing a new version.');
       const estimate = await tx.opsCostEstimate.findFirst({ where: { id: input.costEstimateId, eventId }, include: { lines: true } });
       if (!estimate) throw new BadRequestException('Cost estimate is not available for this event');
@@ -168,7 +158,6 @@ export class ProposalLifecycleService {
         reviewedBy: null,
       }, { prisma: tx, correlationId: `proposal:${eventId}`, actorId: actor.id });
       if (reviewStateUpdated !== 1) throw new BadRequestException('Proposal review state changed while issuing this version');
-      // The client reviews an issued proposal document, so the version and its document are issued together or not at all.
       const document = await this.documentVault.registerDocument({
         eventId,
         documentKind: 'proposal',
@@ -184,7 +173,6 @@ export class ProposalLifecycleService {
     return this.mapProposalVersion(issued.version);
   }
 
-  /** FR-62: Option B must be another estimate of this event; a fixed single budget needs PMCM's reason for two packages. */
   private async resolvePackageOption(tx: Prisma.TransactionClient, eventId: string, input: IssueProposalVersionInput) {
     if (!input.alternativeCostEstimateId) return { alternativeCostEstimateId: null, alternativeTotalAmount: null, packageOverrideReason: null };
     if (input.alternativeCostEstimateId === input.costEstimateId) throw new BadRequestException('Option B must be a different cost estimate');
@@ -197,7 +185,6 @@ export class ProposalLifecycleService {
     return { alternativeCostEstimateId: alternative.id, alternativeTotalAmount: alternative.totalAmount, packageOverrideReason: input.packageOverrideReason ?? null };
   }
 
-  /** The version an earlier request with this key issued, or null. The same key with other content is refused. */
   private async findIssuedByKey(tx: Prisma.TransactionClient, eventId: string, input: IssueProposalVersionInput) {
     const key = input.idempotencyKey;
     if (!key) return null;
@@ -230,7 +217,6 @@ export class ProposalLifecycleService {
     await this.documentVault.attachStoredFile({ eventId, documentId, storageBucket: 'document-vault', storageKey: file.storageKey, mimeType: 'application/pdf', sizeBytes: file.sizeBytes, generatedFileName: file.fileName }, context);
   }
 
-  /** Store the client copy before the issuing transaction commits. */
   private async storeProposalPdf(actor: ResolvedEventOpsActor, eventId: string, versionId: string, pdf: Uint8Array, versionNumber: number, context: PrismTransactionContext) {
     const fileName = `proposal-v${versionNumber}.pdf`;
     const file = { fileName, sizeBytes: pdf.byteLength, storageKey: '' };
@@ -283,7 +269,6 @@ function parseClientProposalStatus(status: string | null | undefined): 'pending'
   return status === 'approved' || status === 'revision_requested' ? status : 'pending';
 }
 
-/** Titles can contain path separators, which the document vault would read as a folder prefix. */
 function proposalDocumentName(versionNumber: number, title: string) {
   return `Proposal v${versionNumber} - ${title.replace(/[\\/]+/g, '-').trim().slice(0, 80)}`;
 }

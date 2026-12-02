@@ -7,10 +7,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_EVENTS_PER_RUN = 200;
 const MAX_REQUESTS_PER_EVENT = 500;
 
-/**
- * New-SUP2: queues one readiness-confirmation request per selected booking once its event is within the
- * request window. The outbox idempotency key makes repeated sweeps converge on a single notification.
- */
 @Injectable()
 export class SupplierReadinessRequestService {
   constructor(
@@ -19,7 +15,6 @@ export class SupplierReadinessRequestService {
   ) {}
 
   async queueDueReadinessRequests(now = new Date()) {
-    // Candidate events are bounded by the window; the policy re-checks each exact boundary.
     const events = await this.prisma.opsEvent.findMany({
       where: {
         archived: false,

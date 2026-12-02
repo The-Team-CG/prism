@@ -15,11 +15,9 @@ type AggregateInput = {
   configSnapshot: Readonly<Record<string, unknown>>;
   roundKey: string | null;
   status: string;
-  /** The current round's results window is open (Live Trivia and Presenter Deck). */
   resultsOpen?: boolean | undefined;
 };
 
-/** Presenter Deck results and Live Trivia answer counts show while the host pauses or during each round's results window. */
 export function presenterDeckResultsVisible(status: string, resultsOpen: boolean | undefined): boolean {
   return status === 'paused' || (status === 'live' && resultsOpen === true);
 }
@@ -57,7 +55,6 @@ function wouldYouRatherOptions(configuration: TemplateConfigurationOf<'would-you
 }
 
 function presenterDeckOptions(configuration: TemplateConfigurationOf<'presenter-deck'>, roundKey: string): readonly string[] | null {
-  // Word-cloud prompts have no vote buckets; their approved answers come from moderation.
   const round = configuration.rounds.find(({ key }) => key === roundKey);
   if (round?.type === 'choice') return round.options;
   if (round?.type === 'scale') return Array.from({ length: round.scaleMax }, (_, index) => String(index + 1));
@@ -68,7 +65,6 @@ function liveTriviaOptions(configuration: TemplateConfigurationOf<'live-trivia'>
   return configuration.rounds.find(({ key }) => key === roundKey)?.options ?? null;
 }
 
-/** Kinds whose rounds carry configured vote buckets (or, for Live Trivia, answer choices); every other kind has none. */
 const VOTE_OPTION_READERS: Partial<{
   [K in PrismEventGameTemplateConfiguration['kind']]: VoteOptionReader<TemplateConfigurationOf<K>>;
 }> = {
@@ -83,7 +79,6 @@ const VOTE_OPTION_READERS: Partial<{
 function configuredVoteOptions(input: AggregateInput): readonly string[] | null {
   const parsed = eventGameTemplateConfigurationSchema.safeParse(input.configSnapshot.configuration);
   if (!parsed.success || !input.roundKey || parsed.data.kind !== input.kind) return null;
-  // The lookup is keyed by kind, so each reader always receives its own configuration shape.
   const read = VOTE_OPTION_READERS[parsed.data.kind] as VoteOptionReader<PrismEventGameTemplateConfiguration> | undefined;
   return read ? read(parsed.data, input.roundKey) : null;
 }

@@ -48,7 +48,6 @@ describe('PrivacyRetentionExecutorService', () => {
 
     const result = await executor.redactCandidate(candidate, 'retention_2', {} as never);
 
-    // Targets only the referenced record by id; a name-based call would also redact a different guest with the same name.
     expect(operations.redactGuestRecord).toHaveBeenCalledWith({ eventId: 'evt_gala', recordType: 'guest_feedback', recordId: 'fb_1' }, expect.anything());
     expect(operations.redactGuest).not.toHaveBeenCalled();
     expect(lifecycle.redactClient).not.toHaveBeenCalled();

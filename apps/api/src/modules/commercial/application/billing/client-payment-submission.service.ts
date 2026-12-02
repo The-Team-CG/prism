@@ -16,10 +16,6 @@ import { CLIENT_VISIBLE_MILESTONE } from './client-visible-milestone';
 
 type ClientActor = { id: string; name: string; email?: string; role: string };
 
-/**
- * A client telling PMCM they paid, with proof. The money is held to be checked and is never applied here: PMCM verifies
- * it against the bank or wallet statement and applies it. The client sees it on their statement as being checked.
- */
 @Injectable()
 export class ClientPaymentSubmissionService {
   constructor(
@@ -93,7 +89,6 @@ export class ClientPaymentSubmissionService {
     return this.submissionFor(eventId, eventName, receiptId);
   }
 
-  /** Bind the proof the client uploaded for a payment they reported and PMCM has not checked yet. */
   async attachProof(eventId: string, receiptId: string, input: AttachPaymentReceiptEvidenceInput, verifiedActor: PrismVerifiedEventActor): Promise<PrismPaymentSubmission> {
     const { actor, eventName } = await this.requireClient(eventId, verifiedActor);
     const reader = this.evidenceReader;
@@ -119,7 +114,6 @@ export class ClientPaymentSubmissionService {
     return this.submissionFor(eventId, eventName, receiptId);
   }
 
-  /** PMCM hears about a reported payment, with a link straight to it on the receipts desk. */
   private async tellPmcm(receipt: { id: string; eventId: string | null; amount: number; method: string; referenceNumber: string }, actor: ClientActor, eventName: string, context: PrismTransactionContext) {
     if (!this.notifications || !receipt.eventId) return;
     await writeNotification(this.notifications, receipt.eventId, 'PMCM Admin', `${actor.name} reported a ₱${receipt.amount.toLocaleString('en-PH')} ${receipt.method} payment for ${eventName} (ref ${receipt.referenceNumber}). Check it against the bank or wallet statement.`, undefined, {

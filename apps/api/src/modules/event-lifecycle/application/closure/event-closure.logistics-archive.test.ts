@@ -4,7 +4,6 @@ import { OpsUserRole } from '@prism/kernel/event-core';
 import { archiveComparisonQuerySchema, recordLogisticsCompletionSchema, updateEventWrapUpSchema } from '@prism/types';
 import { EventClosureService } from './event-closure.service';
 
-// Fixtures are dated 2026-09 to 2026-10-17; the event ended 2026-10-17T18:00Z and the wrap-up deadline is 2026-10-18T18:00Z.
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-10-17T21:00:00.000Z'));
@@ -85,7 +84,6 @@ describe('logistics completion record', () => {
     const { service, audit } = harness();
     const saved = await service.recordLogisticsCompletion('event_1', recordLogisticsCompletionSchema.parse(completion), pmcm);
     expect(saved).toMatchObject({ assetReturnsVerified: true, revision: 1, recordedBy: 'pmcm_1', privateNotes: PRIVATE_NOTE });
-    // Only the audit payload is checked; the second argument is the transaction context, which holds the stored record.
     const auditPayload = JSON.stringify(audit.write.mock.calls.map(([payload]) => payload));
     expect(auditPayload).toContain('Recorded logistics completion');
     expect(auditPayload).not.toContain(PRIVATE_NOTE);
@@ -133,7 +131,6 @@ describe('archive comparison', () => {
     expect(rows.map((row) => row.id)).toEqual(['a', 'b']);
     expect(rows[0]).toMatchObject({ venue: 'Shangri-La', eventType: 'Gala', closeGatesReady: false, missingCloseGates: ['billing'], logisticsRecorded: false });
     expect(rows[1]).toMatchObject({ archiveOverridden: true, archiveOverrideReason: 'Venue closed early', logisticsRecorded: true });
-    // New-P1 metrics: only approved guest feedback counts toward satisfaction.
     expect(rows[0]).toMatchObject({ attendeeCount: 180, totalCost: 250_000, averageGuestRating: 4, urgentIssueCount: 2, topSuppliers: [{ category: 'Catering', supplierName: 'Feast Co', rating: 5 }] });
     expect(rows[1]).toMatchObject({ attendeeCount: 0, totalCost: 0, averageGuestRating: null, urgentIssueCount: 0, topSuppliers: [] });
     expect(JSON.stringify(rows)).not.toContain(PRIVATE_NOTE);
@@ -258,7 +255,6 @@ describe('wrap-up logistics mirror', () => {
     const after = await service.getWrapUp('event_1', pmcm);
     expect(after?.sections.logistics).toMatchObject({ status: 'complete', evidence: 'Recorded in the PMCM logistics completion panel' });
     expect(after?.requiredItems.logistics).toBe(true);
-    // The stored checklist is refreshed too, so the sweep and status reads agree with the record.
     expect((wrapUpState.row?.sections as Record<string, { status: string }>).logistics.status).toBe('complete');
   });
 
@@ -266,7 +262,6 @@ describe('wrap-up logistics mirror', () => {
     expect(updateEventWrapUpSchema.safeParse({ sections: { logistics: { status: 'complete', evidence: 'typed by hand', completedAt: null } } }).success).toBe(false);
 
     const { service, wrapUpState, logisticsState, logistics } = wrapUpHarness({ wrapUp: legacyWrapUpRow({ status: 'pending', evidence: '', completedAt: null }) });
-    // Bypass the schema to prove the service ignores the value as well.
     const updated = await service.updateWrapUp('event_1', {
       requiredItems: { logistics: true },
       sections: { logistics: { status: 'complete', evidence: 'typed by hand', completedAt: null } },

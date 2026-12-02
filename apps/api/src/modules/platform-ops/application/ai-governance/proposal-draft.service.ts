@@ -20,7 +20,6 @@ import { aiRunFailureToHttpException } from './ai-run-failure';
 
 const MS_PER_DAY = 86_400_000;
 
-/** The model sees the event and the estimate being built, never the client's identity. */
 export function buildProposalDraftInput(
   event: AiProposalEventSource,
   request: ProposalDraftRequest,
@@ -34,7 +33,6 @@ export function buildProposalDraftInput(
   }));
   const totalAmount = lines.reduce((sum, line) => sum + line.totalAmount, 0);
   const schedule = proposalDraftRequestSchema.shape.paymentSchedule.parse(request.paymentSchedule);
-  // Every milestone but the last rounds down; the last takes the remainder so the amounts sum to the total.
   let allocated = 0;
   const paymentSchedule = schedule.map((item, index) => {
     const amount = index === schedule.length - 1 ? totalAmount - allocated : Math.floor((totalAmount * item.percentage) / 100);
@@ -56,10 +54,6 @@ export function buildProposalDraftInput(
   });
 }
 
-/**
- * PMCM-only draft wording for a proposal (FR-AI-03). The draft is returned to the proposal form and
- * persisted nowhere. Issuing the proposal stays the human approval step.
- */
 @Injectable()
 export class ProposalDraftService {
   constructor(

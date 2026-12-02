@@ -15,7 +15,6 @@ export type LiveOpsAssignmentReference = {
   status: string;
 };
 
-/** Operations-owned current coordinator and assignment facts required by LiveOps commands. */
 export interface OperationsLiveOpsReferenceReader {
   findCoordinatorProfile(coordinatorId: string): Promise<LiveOpsCoordinatorReference | null>;
   findEligibleOperatorAssignment(

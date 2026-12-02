@@ -36,13 +36,11 @@ export class StorageController {
     return this.storage.requestUpload({ ...input, actor: this.accessPolicy.resolveEventScopedActor(actor) });
   }
 
-  /** The signed-in client's files across all of their events, by file name. */
   @Get('client-files')
   searchClientFiles(@Query(zodQuery(searchClientStoredFilesQuerySchema)) query: SearchClientStoredFilesQuery, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
     return this.storage.searchClientObjects(this.accessPolicy.resolveEventScopedActor(actor), query.query);
   }
 
-  /** Copies a readable stored file into another event as a new client document; the server moves the bytes. */
   @Post(':objectId/copies')
   copyObject(
     @Param('objectId') objectId: string,
@@ -52,7 +50,6 @@ export class StorageController {
     return this.storage.copyToClientEvent({ sourceObjectId: objectId, ...input, actor: this.accessPolicy.resolveEventScopedActor(actor) });
   }
 
-  /** Attaches a file of the same event that the actor can download to a conversation, as a conversation-owned copy. */
   @Post(':objectId/thread-copies')
   copyObjectToThread(
     @Param('objectId') objectId: string,
@@ -62,7 +59,6 @@ export class StorageController {
     return this.storage.copyToThread({ sourceObjectId: objectId, threadId: input.threadId, actor: this.accessPolicy.resolveEventScopedActor(actor) });
   }
 
-  /** Sets or clears the last day a stored document is valid: PMCM for any file, others for their own uploads. */
   @Put(':objectId/expiry')
   setExpiry(
     @Param('objectId') objectId: string,

@@ -15,7 +15,6 @@ import { supplierIngressLateGraceMinutes } from './supplier-ingress-late-policy'
 const MAX_INGRESS_SCHEDULES_PER_PAGE = 500;
 const MAX_INGRESS_PAGES_PER_RUN = 2;
 const UNREPORTED_EVENT_DAY_STATUSES = ['not_started', 'planned'];
-/** Hours after the late flag with no arrival before the booking counts as a no-show. */
 export const SUPPLIER_NO_SHOW_HOURS = 12;
 
 async function lockSupplierSchedule(prisma: Prisma.TransactionClient, scheduleId: string) {
@@ -120,8 +119,6 @@ export class SupplierIngressLateMonitorService {
               { prisma: tx, actorId: actor.id, correlationId: `supplier-ingress-late:${current.requestId}:${current.ingressAt.toISOString()}` },
             );
 
-            // A missed ingress is a reliability fact for future supplier selection (FR-79). The request moves to
-            // late only once, so the idempotency key keeps the note to one per booking.
             if (current.request.supplierId) {
               const event = await tx.opsEvent.findUnique({ where: { id: current.eventId }, select: { eventName: true } });
               const noteKey = `supplier-ingress-late-note:${current.requestId}`;
@@ -155,10 +152,6 @@ export class SupplierIngressLateMonitorService {
     return { graceMinutes, marked };
   }
 
-  /**
-   * FR-79: a supplier still flagged late SUPPLIER_NO_SHOW_HOURS after the late flag never reported arriving, so the
-   * booking is recorded once as a no-show on the supplier profile. The event-day status itself is left as late.
-   */
   async noteSupplierNoShows(actor: ResolvedEventOpsActor, now = new Date()) {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.System], 'supplier no-show monitor');
     const cutoff = new Date(now.getTime() - SUPPLIER_NO_SHOW_HOURS * 3_600_000);

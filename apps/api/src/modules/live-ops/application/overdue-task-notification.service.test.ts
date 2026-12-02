@@ -43,7 +43,6 @@ function task(overrides: Partial<TaskRow> & Pick<TaskRow, 'id'>): TaskRow {
   };
 }
 
-/** Mirrors the outbox contract: one row per idempotency key, and a key stays bound to its original content. */
 function createInMemoryOutbox() {
   const rows = new Map<string, NotificationOutboxWriteInput>();
   const writer: NotificationOutboxWriter = {

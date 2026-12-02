@@ -83,13 +83,11 @@ describe('CommercialWorkflowService', () => {
       describeEventLibraryFiles: vi.fn(async (_eventId: string, ids: string[]) => new Map(ids.filter((id) => id === brief.id).map((id) => [id, brief]))),
       readEventLibraryFile: vi.fn(async () => ({ file: brief, bytes: new Uint8Array([1, 2, 3]) })),
     };
-    // A second id on the round that PMCM has since removed from the event's files is left out.
     const { service, request } = createService(quoteFiles, ['file_brief', 'file_removed']);
 
     expect(await service.quoteRequestFiles(request as never)).toEqual([brief]);
     await expect(service.readQuoteRequestFile(request as never, 'file_brief')).resolves.toMatchObject({ file: brief });
     expect(quoteFiles.readEventLibraryFile).toHaveBeenCalledWith('evt_sample', 'file_brief');
-    // Any other file of the event stays out of reach, even on the supplier's own request.
     await expect(service.readQuoteRequestFile(request as never, 'file_contract')).rejects.toThrow('File not found');
     expect(quoteFiles.readEventLibraryFile).toHaveBeenCalledOnce();
   });
@@ -127,7 +125,6 @@ describe('CommercialWorkflowService', () => {
       notificationOutboxWriter as never,
       new WorkflowCommandService(),
       {} as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, libraryFiles as never,
-      // Alpha signs in to the supplier portal; Bravo has no account.
       { findApprovedRoleByEmail: async (email: string) => (email === 'alpha@example.test' ? 'supplier' : null) } as never, invitations as never,
     );
 
@@ -140,14 +137,11 @@ describe('CommercialWorkflowService', () => {
       data: expect.objectContaining({ eventId: 'evt_1', categoryId: 'cat_tech', roundNumber: 1 }),
     });
     expect(created.map(({ supplierId }) => supplierId)).toEqual(['sup_a', 'sup_b']);
-    // No note from PMCM, so the supplier sees none (the event and category already head their page).
     expect(created[0].message).toBe('');
     expect(notificationOutboxWriter.write).toHaveBeenCalledTimes(4);
     const notice = (recipient: string) => (notificationOutboxWriter.write.mock.calls as unknown as Array<[{ recipient: string; message: string; idempotencyKey: string }]>)
       .map(([input]) => input)
       .find((input) => input.recipient === recipient && input.idempotencyKey.endsWith(':email'))!;
-    // Every supplier quotes in the portal. One without an account is invited along with the request; one with an
-    // account is not invited again.
     const portalLink = /https:\/\/supplier\.example\.test\/dashboard\/requests#supplier-work-qr_[^ ]+$/;
     expect(notice('alpha@example.test').message).toMatch(/^PMCM requested a Technicals quote from you\. Open it in your supplier portal: /);
     expect(notice('alpha@example.test').message).toMatch(portalLink);
@@ -163,11 +157,9 @@ describe('CommercialWorkflowService', () => {
       metadata: expect.objectContaining({ actorId: actor.id }),
     }), undefined);
 
-    // PMCM's note is the request's message, for every supplier in the round.
     const noted = await service.requestSupplierQuotes('evt_1', { categoryId: 'cat_tech', note: 'Two stage options, please.' }, actor);
     expect(noted.map((request) => request.message)).toEqual(['Two stage options, please.', 'Two stage options, please.']);
 
-    // UAT PRO-4: attached files go on the round every supplier in it shares; a file not in the event's files is refused.
     notificationOutboxWriter.write.mockClear();
     await service.requestSupplierQuotes('evt_1', { categoryId: 'cat_tech', fileObjectIds: ['file_brief'] }, actor);
     expect(tx.opsSupplierQuoteRound.create).toHaveBeenLastCalledWith({ data: expect.objectContaining({ fileObjectIds: ['file_brief'] }) });
@@ -216,7 +208,6 @@ describe('CommercialWorkflowService', () => {
 
     await service.addSupplierQuote('evt_1', { supplierId: 'sup_1', amount: 1200 }, actor);
 
-    // A quote request id from another event is refused before anything is written.
     (prisma as Record<string, unknown>).opsSupplierQuoteRequest = { findFirst: vi.fn(async () => null) };
     await expect(service.addSupplierQuote('evt_1', { supplierId: 'sup_1', amount: 1200, requestId: 'qr_other_event' }, actor)).rejects.toThrow('Quote request not found for this event');
     expect(prisma.opsSupplierQuote.create).toHaveBeenCalledTimes(1);
@@ -266,7 +257,6 @@ describe('CommercialWorkflowService', () => {
     const quoteRequests = [
       { id: 'qr_selected', eventId: 'evt_sample', categoryId: 'cat_tech', category: 'Technicals', status: 'submitted' },
       { id: 'qr_other', eventId: 'evt_sample', categoryId: 'cat_tech', category: 'Technicals', status: 'submitted' },
-      // Another category's booking, and this category's request that already expired, stay as they are.
       { id: 'qr_florals', eventId: 'evt_sample', categoryId: 'cat_florals', category: 'Florals', status: 'selected' },
       { id: 'qr_late', eventId: 'evt_sample', categoryId: 'cat_tech', category: 'Technicals', status: 'expired' },
     ];
@@ -526,10 +516,6 @@ const DAY = 24 * 60 * 60 * 1000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY);
 const manilaDay = (date: Date) => new Date(date.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-/**
- * A supplier's quote request in the supplier portal. `quoteVersion: null` is a request with no quote yet; a number is
- * an existing quote at that version. `deadline` is days from now (negative: passed).
- */
 function createQuoteScenario(options: {
   quoteVersion: number | null;
   deadline?: number;
@@ -585,10 +571,8 @@ function createQuoteScenario(options: {
       }),
     },
     opsSupplierQuoteRequest: {
-      // Each read is a snapshot, as Prisma returns: a later write to the row does not change what a caller already read.
       findUnique: vi.fn(async () => ({ ...request })),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(request, data)),
-      // Like Postgres under a row lock: the status predicate is checked against the committed row at write time.
       updateMany: vi.fn(async ({ where, data }: { where: { status?: string }; data: Record<string, unknown> }) => {
         if (where.status !== undefined && where.status !== request.status) return { count: 0 };
         Object.assign(request, data);
@@ -596,9 +580,7 @@ function createQuoteScenario(options: {
       }),
     },
     opsSupplierQuote: {
-      // A read is a snapshot, as Prisma returns: a caller holding it does not see a later write.
       findFirst: vi.fn(async () => (quote ? { ...quote } : (created[0] as unknown as ScenarioQuote | undefined) ?? null)),
-      // Like Prisma updateMany: the version the caller read must still be the current one at write time.
       updateMany: vi.fn(async ({ where, data }: {
         where: { revisionNumber?: number; status?: { notIn: string[] } };
         data: Record<string, unknown> & { revisionNumber?: { increment: number } };
@@ -655,7 +637,6 @@ describe('CommercialWorkflowService quote versions and revisions', () => {
     const latest = await service.reviseSupplierQuote('qr_sample', { amount: 55000 });
 
     expect(latest.revisionNumber).toBe(3);
-    // PMCM sees what changed: the amount of the version before the latest one.
     expect(latest.previousAmount).toBe(60000);
     expect(quote?.amount).toBe(55000);
     expect(versions.map((version) => [version.versionNumber, version.amount])).toEqual([[2, 60000], [3, 55000]]);
@@ -689,7 +670,6 @@ describe('CommercialWorkflowService quote versions and revisions', () => {
     const asked = await service.askForQuoteRevision('evt_sample', 'quote_sample', { note: 'Drop the LED wall to bring the price down.', dueDate: due }, actor);
     expect(asked.requestId).toBe('qr_sample');
     expect(request).toMatchObject({ status: 'revision_requested', revisionNote: 'Drop the LED wall to bring the price down.' });
-    // The supplier is told what to change, by when, and where to answer.
     expect(notificationOutboxWriter.write).toHaveBeenCalledWith(expect.objectContaining({
       recipient: 'ops@sonic.test',
       channel: 'email',
@@ -697,15 +677,12 @@ describe('CommercialWorkflowService quote versions and revisions', () => {
     }), undefined);
     expect(auditWriter.write).toHaveBeenCalledWith(expect.objectContaining({ action: 'Asked Sonic Line Events for a revised Technicals quote' }), undefined);
 
-    // A second ask waits for the first to be answered.
     await expect(service.askForQuoteRevision('evt_sample', 'quote_sample', { note: 'Also cut the stage.', dueDate: due }, actor)).rejects.toThrow('already asked');
 
-    // The supplier answers once, past the quote deadline; the ask closes.
     await service.reviseSupplierQuote('qr_sample', { amount: 42000 });
     expect(request).toMatchObject({ status: 'revised', revisionNote: null, revisionDueAt: null });
     await expect(service.reviseSupplierQuote('qr_sample', { amount: 41000 })).rejects.toThrow('can only change when PMCM asks');
 
-    // PMCM can ask again.
     await service.askForQuoteRevision('evt_sample', 'quote_sample', { note: 'One more look at payment terms.', dueDate: due }, actor);
     await service.reviseSupplierQuote('qr_sample', { amount: 42000, paymentTerms: '30% down' });
 
@@ -753,7 +730,6 @@ describe('CommercialWorkflowService quote versions and revisions', () => {
     ]);
 
     expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
-    // Both read version 1 before either wrote, so both reached the write: the compare-and-swap refused the loser.
     expect(prisma.opsSupplierQuote.updateMany).toHaveBeenCalledTimes(2);
     expect((outcomes.find((outcome) => outcome.status === 'rejected') as PromiseRejectedResult).reason.message).toMatch(/changed while this update was being sent/);
     expect(quote?.revisionNumber).toBe(2);
@@ -784,7 +760,6 @@ describe('CommercialWorkflowService quote versions and revisions', () => {
     ]);
     expect(same.created).toHaveLength(1);
     expect(second.id).toBe(first.id);
-    // Both passed the no-quote-yet check; the claim on the request, not that read, kept the second from creating one.
     expect(same.prisma.opsSupplierQuoteRequest.updateMany).toHaveBeenCalledTimes(2);
 
     const different = createQuoteScenario({ quoteVersion: null });

@@ -25,7 +25,6 @@ function createController() {
     recordRefund: vi.fn(async () => receipt),
   };
   const policy = {
-    // The role the verified session carries is the only identity the controller may use.
     resolveActor: vi.fn((_input: unknown, session: { id?: string; actorRole: string; actorName: string; actorEmail?: string }) => ({
       id: session.id, role: session.actorRole, name: session.actorName, email: session.actorEmail,
     })),
@@ -54,7 +53,6 @@ const calls: Array<[string, (controller: Controller, actor: never) => Promise<un
 
 describe('PaymentReceiptsController', () => {
   it('mounts every handler at its shared route contract, apart from any one event', () => {
-    // The controller has no prefix: each contract path is the whole path, and every contract has exactly one handler.
     expect(Reflect.getMetadata('path', PaymentReceiptsController)).toBe('/');
     const mounted = Object.getOwnPropertyNames(PaymentReceiptsController.prototype).filter((name) => name !== 'constructor')
       .map((name) => Reflect.getMetadata('path', (PaymentReceiptsController.prototype as unknown as Record<string, object>)[name]))

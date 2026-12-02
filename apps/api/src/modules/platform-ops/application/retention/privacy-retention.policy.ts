@@ -31,7 +31,6 @@ const CATEGORY_DESCRIPTORS: Record<PrivacyRetentionCategory, CategoryDescriptor>
   legal_hold: { sweepable: false },
 };
 
-/** Fixed per category: the anchor is a code decision, not an operator setting. */
 const CATEGORY_ANCHORS: Record<PrivacyRetentionCategory, PrivacyRetentionAnchor> = {
   inquiry: 'event_archived_at',
   approval_request: 'record_created_at',
@@ -58,7 +57,6 @@ export function isSourceCategory(category: PrivacyRetentionCategory): category i
   return (PLATFORM_RETENTION_SOURCE_CATEGORIES as readonly string[]).includes(category);
 }
 
-/** Stored actions come from the seeded migration and the policy service only; anything unknown degrades to the review-only default. */
 export function asRetentionAction(value: string): PrivacyRetentionAction {
   return value === 'review_delete' ? 'review_delete' : 'review_anonymize';
 }
@@ -71,7 +69,6 @@ export function retentionDueSince(anchorAt: Date, periodDays: number): Date {
   return new Date(anchorAt.getTime() + periodDays * DAY_MS);
 }
 
-/** Legal holds are matched on the same identity scope that privacy requests use, so placement and execution agree. */
 export function candidateHoldScope(candidate: PlatformRetentionCandidate): PrivacyLegalHoldScope {
   if (candidate.category === 'inquiry') {
     return privacyRequestLegalHoldScope({ subjectType: 'client', subjectEmail: candidate.subjectEmail, subjectName: '', eventId: candidate.eventId });
@@ -119,7 +116,6 @@ export function sortRetentionPolicies<T extends { category: string }>(rows: T[])
   return [...rows].sort((a, b) => (order.get(a.category as PrivacyRetentionCategory) ?? 0) - (order.get(b.category as PrivacyRetentionCategory) ?? 0));
 }
 
-/** History is written only by the policy service; malformed legacy entries are dropped rather than trusted. */
 export function parseRetentionHistory(value: unknown): PrismRetentionPolicyHistoryEntry[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry): PrismRetentionPolicyHistoryEntry[] => {

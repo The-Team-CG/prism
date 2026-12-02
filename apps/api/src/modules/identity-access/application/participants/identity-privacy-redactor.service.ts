@@ -38,7 +38,6 @@ export class IdentityPrivacyRedactorService implements IdentityPrivacyRedactor {
     });
   }
 
-  /** Corrects the native account row itself; the caller has already checked the corrected email is unused. */
   async correctAccount(
     input: { accountId: string; email: string; patch: PrivacyCorrectionPatch },
     transaction: Prisma.TransactionClient,
@@ -47,7 +46,6 @@ export class IdentityPrivacyRedactorService implements IdentityPrivacyRedactor {
     if (input.patch.name !== undefined) data.name = input.patch.name;
     if (input.patch.email !== undefined) {
       data.email = canonicalAccountEmail(input.patch.email);
-      // A changed login identity must not keep sessions issued under the previous email.
       data.sessionVersion = { increment: 1 };
     }
     if (!Object.keys(data).length) return { count: 0 };
@@ -57,11 +55,6 @@ export class IdentityPrivacyRedactorService implements IdentityPrivacyRedactor {
     });
   }
 
-  /**
-   * Erases a native account in place so audit actor references stay valid. The password becomes an unguessable
-   * value, 2FA, reset and email-change state are cleared, the account is locked, and existing sessions are revoked and their
-   * device rows (browser names and times) deleted.
-   */
   async eraseAccount(input: { accountId: string; email: string; redactedEmail: string }, transaction: Prisma.TransactionClient) {
     const erased = await transaction.opsUser.updateMany({
       where: { id: input.accountId, email: { equals: input.email, mode: 'insensitive' } },
@@ -83,7 +76,6 @@ export class IdentityPrivacyRedactorService implements IdentityPrivacyRedactor {
     });
     if (erased.count === 1) {
       await transaction.opsPasswordResetToken.deleteMany({ where: { userId: input.accountId } });
-      // An open email-change link would otherwise move the erased account onto a live address.
       await transaction.opsEmailChangeRequest.deleteMany({ where: { userId: input.accountId } });
       await transaction.opsUserSession.deleteMany({ where: { userId: input.accountId } });
     }

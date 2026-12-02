@@ -52,7 +52,6 @@ describe.skipIf(!live)('durable notification delivery', () => {
     const row = await new NotificationOutboxService(prisma, { deliver: vi.fn() }).queue(undefined, 'resend@example.test', 'Test');
     const delivery = () => prisma.opsNotificationDelivery.findFirstOrThrow({ where: { notificationId: row.id } });
     try {
-      // The provider can report before the send response is recorded; the report waits for acceptance.
       await outcomes.recordEmailOutcome(receipt, 'delivered');
       await new NotificationRecipientDeliveryService(prisma, outcomes).deliver(row.id, async () => ({ status: 'resolved', addresses: ['resend@example.test'] }), async () => ({ status: 'accepted', receipt }));
       expect(await delivery()).toMatchObject({ providerReceipt: receipt, providerOutcome: 'delivered', acknowledgedAt: null });
@@ -83,7 +82,6 @@ describe.skipIf(!live)('durable notification delivery', () => {
       const [notice] = first.items;
       expect(first.unread).toBe(1);
       const other = await prisma.opsNotificationDelivery.findFirstOrThrow({ where: { notificationId: row.id, recipient: 'b@example.test' } });
-      // Marking everything read touches only the signed-in recipient's own deliveries.
       await expect(inbox.markAllRead(actor)).resolves.toEqual({ marked: 1 });
       expect((await prisma.opsNotificationDelivery.findUniqueOrThrow({ where: { id: other.id } })).readAt).toBeNull();
       expect(await inbox.unread(actor)).toBe(0);
@@ -109,7 +107,6 @@ describe.skipIf(!live)('durable notification delivery', () => {
       expect((await prisma.opsNotificationDelivery.findUniqueOrThrow({ where: { id: other.id } })).escalatedAt).toBeInstanceOf(Date);
       expect(await escalation.escalateDue(now)).toEqual({ escalated: 0, secondEscalated: 0 });
 
-      // Second level: nothing inside the window, then exactly one chase however many sweeps race for it.
       expect((await escalation.escalateDue(new Date(now.getTime() + 23 * 3_600_000))).secondEscalated).toBe(0);
       const later = new Date(now.getTime() + 25 * 3_600_000);
       const chased = await Promise.all([escalation.escalateDue(later), escalation.escalateDue(later)]);
@@ -118,7 +115,6 @@ describe.skipIf(!live)('durable notification delivery', () => {
       expect((await prisma.opsNotificationDelivery.findUniqueOrThrow({ where: { id: other.id } })).secondEscalatedAt).toBeInstanceOf(Date);
       expect(await escalation.escalateDue(later)).toEqual({ escalated: 0, secondEscalated: 0 });
 
-      // A new deadline earns a fresh chase at both levels.
       const nextDue = new Date(later.getTime() + 60_000);
       await inbox.requireAcknowledgment(other.id, { dueAt: nextDue.toISOString(), reason: 'Still needed' }, { id: 'admin', role: 'pmcm-admin', email: 'admin@example.test', name: 'PMCM' } as never);
       expect(await prisma.opsNotificationDelivery.findUniqueOrThrow({ where: { id: other.id } })).toMatchObject({ escalatedAt: null, secondEscalatedAt: null });
@@ -157,7 +153,6 @@ describe.skipIf(!live)('durable notification delivery', () => {
   it('claims once, binds content and retries with provider idempotency', async () => {
     const prisma = new PrismaService();
     const prefix = `p1_delivery_${randomUUID()}`;
-    // Scope queue enumeration to this fixture; all persistence/claim operations use real PostgreSQL.
     const fixturePrisma = new Proxy(prisma, { get(target, property) {
       if (property !== 'opsNotificationLog') return Reflect.get(target, property);
       return new Proxy(target.opsNotificationLog, { get(delegate, method) {

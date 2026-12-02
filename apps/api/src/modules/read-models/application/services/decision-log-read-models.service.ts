@@ -7,12 +7,6 @@ import { compareDecisionLogEntries, countDecisionLogKinds, mapDecisionLogEntries
 
 const DECISION_LOG_RESOURCE = 'PMCM decision log';
 
-/**
- * Read-only PMCM Decision Log (FL-019). Composes the dedicated decision, override, waiver, and
- * approval records of one event, newest first, with an optional kind filter and offset paging.
- * PMCM-only: coordinators, clients, suppliers, guests, and unverified actors are refused and the
- * refusal is audited by the access policy.
- */
 @Injectable()
 export class DecisionLogReadModelsService {
   constructor(

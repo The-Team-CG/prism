@@ -440,7 +440,6 @@ describe('LiveOpsReadModelsService', () => {
       const result = await service.getCoordinatorFocusRoleView(actor(OpsUserRole.Coordinator));
 
       expect(result?.event.id).toBe(EVENT_ID);
-      // Cancelled assignments are never candidates, and the focus assignment is reused, not looked up again.
       expect(queries.coordinatorFocusCandidates).toHaveBeenCalledWith(['evt_past', EVENT_ID]);
       expect(staffingReader.findAssignmentForEventActor).not.toHaveBeenCalled();
     } finally {

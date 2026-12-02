@@ -8,7 +8,6 @@ import { GuestWorkflowService } from './guest-workflow.service';
 
 const PASS_LIMIT = 2000;
 
-/** FR-39 / FR-95 Mode 1: QR passes for roster guests with an email. The token is random and maps to one roster entry. */
 @Injectable()
 export class GuestQrPassService {
   constructor(
@@ -23,7 +22,6 @@ export class GuestQrPassService {
     return this.passes(eventId);
   }
 
-  /** Gives every eligible guest with an email a token; guests that already have one keep it. */
   async issuePasses(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismGuestQrPass[]> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'guest QR passes', eventId);
     const missing = await this.prisma.opsGuestRosterEntry.findMany({
@@ -44,7 +42,6 @@ export class GuestQrPassService {
     return this.passes(eventId);
   }
 
-  /** Registration desk scan. The desk access rule of the roster check-in applies. */
   async checkInByToken(eventId: string, token: string, actor: ResolvedEventOpsActor) {
     const entry = await this.prisma.opsGuestRosterEntry.findFirst({ where: { eventId, checkInToken: token }, select: { id: true } });
     if (!entry) throw new NotFoundException('This pass is not for this event');

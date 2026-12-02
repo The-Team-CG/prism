@@ -8,10 +8,6 @@ import {
   EVENT_CLIENT_FLOORPLAN_ACCESS_READER,
 } from './contracts/client-floorplan-access.port';
 
-/**
- * Narrow Lifecycle-owned grant capability shared by Floorplan and ReadModels.
- * AUDIT_WRITER comes from the root's global PlatformOpsAuditWriterModule.
- */
 @Module({
   imports: [
     DatabaseModule,

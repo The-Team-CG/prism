@@ -21,11 +21,6 @@ const HOST_COMMAND_ACTIONS = {
   'enable-joins': 'enable_joins',
 } as const;
 
-/**
- * Where "next round" goes: a question followed by a results window advances to that window first, so the room
- * always sees the answer; from the results window (or a round without one) it goes to the start of the next round.
- * Null when there is nowhere to go (an untimed round, or the last round's end).
- */
 function advanceTarget(round: GameRuleCurrentRound): Date | null {
   if (!round.deadlineAt) return null;
   if (round.endsAt !== undefined && round.resultsOpen === false) return round.deadlineAt;

@@ -9,7 +9,6 @@ export class FloorplanSeatingFactsService implements FloorplanSeatingFactsReader
 
   async listSeatingGuests(eventId: string, db: Prisma.TransactionClient = this.prisma): Promise<FloorplanSeatingGuest[]> {
     // QUERY_AUDIT_ALLOW_UNBOUNDED: one event's roster; seating is only open for events under 200 guests, and the
-    // check must see every guest a scene can name.
     const rows = await db.opsGuestRosterEntry.findMany({
       where: { eventId, withdrawnAt: null, eligibility: 'eligible' },
       select: { id: true, rsvp: true, guestName: true },

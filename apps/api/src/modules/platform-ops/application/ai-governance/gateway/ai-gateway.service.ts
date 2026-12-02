@@ -73,7 +73,6 @@ type GatewayRunState = {
   provenance: AiSyntheticProvenance | null;
   pareChainVerification?: AiSyntheticPareChainVerification;
   pareChainEvidence?: AiPareProvenanceChainEvidence;
-  /** Digest of the validated output of a completed run; callers compare it with the output they store. */
   outputDigest?: string;
   toolResultDigests: string[];
   dataClasses: AiDataClass[];
@@ -246,7 +245,6 @@ function minimizeValue(
 
 const NAME_PLACEHOLDERS: ReadonlyArray<readonly [string, string]> = [['supplier', 'Supplier X'], ['guest', 'Guest'], ['contact', 'Contact']];
 
-/** A stand-in for a person or organisation name, chosen by where the name sits in the payload. */
 function namePlaceholder(nameContext: string): string {
   const context = nameContext.toLowerCase();
   return NAME_PLACEHOLDERS.find(([marker]) => context.includes(marker))?.[1] ?? 'Client A';
@@ -931,7 +929,6 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
     state.pareChainEvidence = undefined;
     state.outputDigest = undefined;
     if (!state.auditCreated) {
-      // If audit persistence itself failed, stop before any provider call.
       if (!(error instanceof AiGatewayFault)) throw error;
       await this.createAudit(state);
     }

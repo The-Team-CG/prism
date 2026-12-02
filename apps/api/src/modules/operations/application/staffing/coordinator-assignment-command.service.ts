@@ -73,7 +73,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     @Inject(COORDINATOR_ACCOUNT_ELIGIBILITY_READER) private readonly coordinatorAccountEligibility: CoordinatorAccountEligibilityReader,
   ) {}
 
-  /** The coordinator's email on file, or null when the assignment has no linked coordinator. */
   private async coordinatorEmail(coordinatorId: string | null) {
     if (!coordinatorId) return null;
     const coordinator = await this.prisma.opsCoordinator.findUnique({ where: { id: coordinatorId }, select: { email: true } });
@@ -220,8 +219,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
       },
       sideEffects: async (assignment, transactionContext) => {
         if (!plan || replayed) return;
-        // Each notice is keyed by the assignment it announces. Keyed by coordinator and event alone, a second role on the
-        // same event collided with the first notice, and a re-assignment after a withdrawal was never announced.
         const noticeKey = `${commandContext.idempotencyKey}:${assignment.id}`;
         await Promise.all([
           this.auditWriter.write({
@@ -266,10 +263,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     actor: ResolvedEventOpsActor,
     input: CoordinatorAssignmentAcknowledgementInput = { decision: 'acknowledged' },
   ) {
-    // FLAGGED SCOPING DECISION (EP-02-S05 / AC8): acknowledge allows PmcmAdmin AND Coordinator,
-    // not PmcmAdmin-only, because the real coordinator self-service flow (coordinator-view.tsx)
-    // calls this endpoint for a coordinator to confirm their own assignment. Revisit only if
-    // that flow changes.
     const actorId = actor.id ?? actor.name;
     const reason = input.reason ?? '';
     const targetStatus = input.decision === 'acknowledged'
@@ -524,7 +517,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     };
   }
 
-  /** UAT 7.7 and 7.8: every coordinator on the event hears about a cancellation or a moved date, and what it does to them. */
   private async notifyCoordinatorsOfEventDecision(
     eventId: string,
     eventName: string,
@@ -674,9 +666,7 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
       sideEffects: async (assignment, transactionContext) => {
         const reason = input.reason?.trim();
         const emergencyChange = isEmergencyCoordinatorWithdrawal(assignment);
-        // FR-89 and UAT 9.8: every withdrawal surfaces free same-role replacements at once, ranked by the role's skills.
         const replacements = await this.replacementShortlist(eventId, assignment, transactionContext);
-        // UAT 9.8: PMCM hears about every withdrawal a coordinator makes, not only the emergencies.
         const selfWithdrawal = actor.role === OpsUserRole.Coordinator;
         await Promise.all([
           this.reliabilityWriter.record({
@@ -716,12 +706,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     });
   }
 
-  /**
-   * PMCM moves an assignment to another catalog role. Its acknowledgement and attendance stay as they are; the
-   * coordinator is told, and their tasks and role brief follow the new role. The coordinator must be tagged for the role
-   * and not already hold it on this event. This is also how an assignment saved with a role from before the catalog
-   * gets one that the live-ops task rules accept.
-   */
   async changeCoordinatorRole(
     eventId: string,
     assignmentId: string,
@@ -730,7 +714,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
   ) {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'coordinator role change', eventId);
     const reason = input.reason?.trim() ?? '';
-    // Each change is its own command: an assignment can move between the same two roles more than once.
     const commandContext: PrismCommandContext = {
       actorId: actor.id ?? actor.name,
       actorRole: actor.role,
@@ -780,7 +763,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     });
   }
 
-  /** The assignment a role change applies to, once the change is allowed. */
   private async requireRoleChange(
     eventId: string,
     assignmentId: string,
@@ -799,7 +781,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     return assignment;
   }
 
-  /** The coordinator must be tagged for the new role and not already hold it on this event. */
   private async requireRoleTaggedAndFree(
     prisma: Prisma.TransactionClient | PrismaService,
     assignment: OpsCoordinatorAssignment,
@@ -818,7 +799,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     if (holding) throw new BadRequestException(`${coordinator.name} already holds the ${role} role on this event`);
   }
 
-  /** FR-AI-04: one PARE coordinator package per withdrawn assignment, waiting for PMCM approval. */
   private async raiseReplacementPackage(eventId: string, assignment: OpsCoordinatorAssignment, suggestions: PrismCoordinatorSuggestion[], transactionContext?: PrismTransactionContext) {
     const db = transactionContext?.prisma ?? this.prisma;
     const event = await this.eventReferences.findOperationsEvent(eventId, transactionContext);
@@ -848,7 +828,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     return suggestions.slice(0, 3);
   }
 
-  /** One email per approved PMCM admin, so a withdrawal inside the 48-hour window is acted on, not just recorded. */
   private async notifyPmcmOfEmergency(
     eventId: string,
     assignment: OpsCoordinatorAssignment,
@@ -872,7 +851,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     );
   }
 
-  /** UAT 9.8: a coordinator's own withdrawal alerts every PMCM admin with replacements ranked by role and skills. */
   private async notifyPmcmOfWithdrawal(
     eventId: string,
     assignment: OpsCoordinatorAssignment,
@@ -902,8 +880,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
     input: ReplaceCoordinatorAssignmentInput,
     actor: ResolvedEventOpsActor,
   ) {
-    // FLAGGED SCOPING DECISION (EP-02-S05 / AC8): replacement is PMCM/System-only by design,
-    // there is no coordinator-facing replace UI today. Revisit if that changes.
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'coordinator replacement', eventId);
 
     let oldAssignment: OpsCoordinatorAssignment | null = null;
@@ -1001,7 +977,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
       },
       sideEffects: async ({ newAssignment, oldAssignment: updatedOld }, transactionContext) => {
         if (!plan) return;
-        // Audit rows extend one hash chain, so a command's audit entries are written one after another.
         await this.auditWriter.write({
           eventId,
           actor: actor.name,
@@ -1134,7 +1109,6 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
   ) {
     const event = await this.requireEvent(eventId, prisma);
     if (event.archived) throw new BadRequestException('Archived coordinator events are read-only');
-    // Coordinators record attendance only around the event day; PMCM corrects records outside that window.
     if (actor.role === OpsUserRole.Coordinator && !isWithinCoordinatorAttendanceWindow(event.eventDate.toISOString(), prismCalendarDateKey())) {
       throw new BadRequestException('Attendance can only be marked from the day before through the day after the event. Contact PMCM to correct it.');
     }

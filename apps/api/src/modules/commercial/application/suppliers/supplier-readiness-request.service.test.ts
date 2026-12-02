@@ -5,7 +5,6 @@ import { SupplierReadinessRequestService } from './supplier-readiness-request.se
 
 type Notification = { eventId?: string; recipient: string; message: string; idempotencyKey?: string };
 
-// Events are stored as the Philippine day at UTC midnight; 20 Nov 2026 begins at 19 Nov 16:00 UTC.
 const dueEvent = { id: 'evt_due', eventName: 'Ayala Tech Summit', eventDate: new Date('2026-11-20T00:00:00.000Z') };
 const notYetEvent = { id: 'evt_later', eventName: 'Far Away Gala', eventDate: new Date('2026-12-01T00:00:00.000Z') };
 const now = new Date('2026-11-13T02:00:00.000Z');
@@ -14,7 +13,6 @@ function createService(requests: Array<Record<string, unknown>>) {
   const outbox = new Map<string, Notification>();
   const writer = {
     write: vi.fn(async (input: Notification) => {
-      // Mirrors the outbox: a repeated idempotency key keeps the first notification.
       if (input.idempotencyKey && !outbox.has(input.idempotencyKey)) outbox.set(input.idempotencyKey, input);
       return undefined;
     }),

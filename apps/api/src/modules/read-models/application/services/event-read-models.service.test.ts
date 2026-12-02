@@ -237,7 +237,6 @@ function createPmcmReadModelService() {
     opsScopeChangeRequest: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsEventFreezeException: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsApprovalRequest: { count: vi.fn(async () => 2) },
-    // The event's own document, which is not a file waiting for review.
     opsDocument: { findMany: vi.fn(async (query?: { where?: { status?: string } }): Promise<Array<Record<string, unknown>>> => (query?.where?.status === 'submitted' ? [] : [{ id: 'doc_1', eventId: 'evt_visible' }])) },
     opsFileRequirement: { findMany: vi.fn(async () => [{ eventId: 'evt_visible', key: 'venue_permit', label: 'Venue permit' }]) },
     opsBriefing: { findMany: vi.fn(async () => []) },
@@ -439,7 +438,6 @@ describe('EventReadModelsService', () => {
     const workspace = await service.clientWorkspace(actor, mappers as never);
 
     expect(workspace.events).toEqual([event]);
-    // Clients learn only who coordinates each event; staff records stay internal.
     expect(workspace.pmcmContacts).toEqual([{ eventId: event.id, coordinatorName: 'Marco Santos' }]);
     expect(workspace.coordinatorAssignments).toEqual([]);
     expect(queries.visibleEvents).toHaveBeenCalledWith(
@@ -503,7 +501,6 @@ describe('EventReadModelsService', () => {
       layer: 'Must-Fix', severity: 'must_fix', phase: 'planning', status, note: '', evaluationStatus: 'not_satisfied',
       evidence: [], definitionStatus: 'DERIVED', remediation: '', createdAt: new Date(createdAt),
     });
-    // Three runs re-evaluated the same two rules. The query returns the newest rows first.
     prisma.opsComplianceCheck.findMany.mockResolvedValue([
       check('chk_r3_permit', 'permit', 'open', '2026-10-30T10:00:00.000Z'),
       check('chk_r3_insurance', 'insurance', 'resolved', '2026-10-30T10:00:00.000Z'),
@@ -607,7 +604,6 @@ describe('EventReadModelsService', () => {
     assignments.findMany.mockImplementation(async () => [{ eventId: 'evt_visible', coordinatorName: 'Marco Santos' }] as never);
     const actor = policy.resolveActor({ actorRole: OpsUserRole.Supplier, supplierId: 'sup_sonicline', actorEmail: 'supplier@example.com' });
 
-    // Still quoting: the supplier learns nothing about PMCM's staff.
     expect((await service.supplierReadinessBoard(actor)).pmcmContacts).toEqual([]);
     expect(assignments.findMany).not.toHaveBeenCalled();
 
@@ -774,7 +770,6 @@ describe('EventReadModelsService', () => {
 
     expect(readiness.lifecycleStage).toBe('planning');
     expect(queries.stageChecklistEvent).toHaveBeenCalledWith('evt_sample');
-    // In pre-planning the overview lists what is left before onsite: a late balance first, then each area by state.
     expect(readiness.checklist.map((item: any) => [item.key, item.status])).toEqual([
       ['billing', 'late'],
       ['suppliers', 'done'],
@@ -791,7 +786,6 @@ describe('EventReadModelsService', () => {
       endedAt: null,
     });
     expect(queries.stageChecklistFacts).toHaveBeenCalledWith('evt_sample', 'inq_sample');
-    // The checklist reads counts only; it never lists assignments, check-ins or feedback.
     expect(staffingReader.listAssignmentsForEvent).not.toHaveBeenCalled();
     expect(guestReader.listCheckInsForEvent).not.toHaveBeenCalled();
     expect(guestReader.listFeedbackForEvent).not.toHaveBeenCalled();
@@ -836,7 +830,6 @@ describe('EventReadModelsService', () => {
       eventId: 'evt_visible',
     });
     expect(inbox.items.some((item) => item.id === 'inquiry:inq_new')).toBe(true);
-    // A file a client sent for a requirement waits in the inbox, named by its requirement, until PMCM reviews it.
     expect(inbox.items).toContainEqual(expect.objectContaining({
       id: 'file-review:doc_1', kind: 'document', label: 'Review client file',
       description: 'permit.pdf for Venue permit on Ayala Summit.', href: '/dashboard/events/evt_visible/files',
@@ -878,7 +871,6 @@ describe('EventReadModelsService', () => {
       expect.objectContaining({ id: 'supplier-payout:pay_1', severity: 'critical', label: 'Supplier payment overdue', description: 'Bloom Florals: Floral deposit, ₱90,000, due Nov 9.' }),
     ]));
 
-    // The Events cards show the same items, grouped by event and in the Inbox's order, the three most urgent first.
     const attention = await service.pmcmEventAttention(actor);
     const forEvent = inbox.items.filter((item) => item.eventId === 'evt_visible');
     const visible = attention.items.find((entry) => entry.eventId === 'evt_visible');
@@ -887,7 +879,6 @@ describe('EventReadModelsService', () => {
     expect(visible).toEqual({ eventId: 'evt_visible', counts, total: forEvent.length, top: forEvent.slice(0, 3) });
     expect(attention.items.every((entry) => entry.eventId)).toBe(true);
 
-    // An event's own page asks for that event and gets every item, not just the three a card shows.
     const own = await service.pmcmEventAttention(actor, 'evt_visible');
     expect(own.items).toEqual([{ ...visible, top: forEvent }]);
   });
@@ -899,7 +890,6 @@ describe('EventReadModelsService', () => {
     const actionCenter = await service.clientActionCenter(actor);
 
     expect(actionCenter.counts.critical).toBe(1);
-    // Payments come as one row per event, with what is overdue said in pesos.
     expect(actionCenter.items[0]).toMatchObject({
       id: 'billing:evt_visible',
       kind: 'billing',
@@ -935,7 +925,6 @@ describe('EventReadModelsService', () => {
     const liveOps = inbox.items.filter((item) => item.kind === 'live_ops');
     expect(liveOps.map((item) => [item.id, item.severity, item.status])).toEqual([
       ['live-ops:task:edt_overdue', 'critical', 'overdue'],
-      // Same severity and due time: ties break on the stable item id.
       ['live-ops:issue:iss_high', 'warning', 'open'],
       ['live-ops:task:edt_blocked', 'warning', 'blocked'],
       ['live-ops:issue:iss_low', 'attention', 'assigned'],
@@ -977,7 +966,6 @@ describe('EventReadModelsService', () => {
     const { service, policy, prisma } = createPmcmReadModelService();
     const recent = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
     const internal = { reason: 'Internal margin concern', decisionNote: 'PMCM-only decision note', requestedBy: 'Ms. Mys', decidedBy: 'Francis', consumedAt: null };
-    // The mock returns internal columns too, proving the projection strips them even if a query ever over-selects.
     prisma.opsEventFreezeException.findMany.mockImplementation(async () => [
       { id: 'fx_pending', eventId: 'evt_visible', requestedChange: 'Add 20 guests', status: 'pending', requestedAt: recent, decidedAt: null, ...internal },
       { id: 'fx_rejected', eventId: 'evt_visible', requestedChange: 'Move to ballroom B', status: 'rejected', requestedAt: recent, decidedAt: recent, ...internal },
@@ -1008,7 +996,6 @@ describe('EventReadModelsService', () => {
     const { service, policy, prisma } = createPmcmReadModelService();
     prisma.opsBillingSource.findMany.mockImplementation(async () => [{ id: 'ce_hidden', eventId: 'evt_visible' }]);
     prisma.opsBillingStatement.findMany.mockImplementation(async () => [{ id: 'bill_visible', eventId: 'evt_visible', generatedAt: new Date(), storageKey: 'internal-key' }]);
-    // The query only returns milestones of sent statements; a payment recorded on any other milestone stays hidden.
     prisma.opsPaymentMilestone.findMany.mockImplementation(async () => [{ id: 'pay_sent', eventId: 'evt_visible', createdAt: new Date() }] as never);
     prisma.opsPaymentRecord.findMany.mockImplementation(async () => [
       { id: 'rec_sent', eventId: 'evt_visible', milestoneId: 'pay_sent', recordedAt: new Date() },

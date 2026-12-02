@@ -30,7 +30,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
   const ref = () => `LT-${suffix}-${(sequence += 1)}`;
   const today = '2026-11-10';
 
-  // Every case builds the milestones it needs, so no case depends on what another left owed or paid.
   const newMilestone = async (eventId: string, label: string, amount: number) => {
     const id = `ledger_ms_${suffix}_${(milestoneSequence += 1)}`;
     await prisma.opsPaymentMilestone.create({ data: { id, eventId, label, amount, remainingBalance: amount, dueDate: new Date('2031-03-01T00:00:00.000Z') } });
@@ -63,7 +62,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
   afterAll(async () => {
     if (!live) return;
     const eventIds = [ids.eventA, ids.eventB];
-    // Reversals point at the payments they undo, so they go first; receipts go once nothing references them.
     await prisma.opsPaymentRecord.deleteMany({ where: { eventId: { in: eventIds }, reversesRecordId: { not: null } } });
     await prisma.opsPaymentRecord.deleteMany({ where: { eventId: { in: eventIds } } });
     await prisma.opsPaymentRefund.deleteMany({ where: { recordedBy: actor.name } });
@@ -88,7 +86,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     expect(afterFirst).toMatchObject({ applied: 100000, unapplied: 20000 });
     expect(await milestone(deposit)).toMatchObject({ amountPaid: 100000, remainingBalance: 0, status: 'paid' });
 
-    // The client paid the wrong event: the rest of the money goes to the other event's milestone.
     const afterSecond = await receipts.allocate(receipt.id, { milestoneId: other, amount: 20000 }, actor);
     expect(afterSecond).toMatchObject({ applied: 120000, unapplied: 0 });
     expect(afterSecond.allocations.map((slice) => [slice.eventId, slice.milestoneLabel, slice.amount])).toEqual([
@@ -133,7 +130,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     const after = await receipts.getReceipt(receipt.id);
     expect(after).toMatchObject({ applied: 40000, unapplied: 20000 });
     expect(after.allocations.filter((slice) => !slice.reversed)).toHaveLength(1);
-    // Exactly the milestone that won holds the money; the other was left untouched.
     const paid = [(await milestone(first)).amountPaid, (await milestone(second)).amountPaid].sort((a, b) => a - b);
     expect(paid).toEqual([0, 40000]);
   });
@@ -143,7 +139,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     const first = await receipts.recordReceipt({ amount: 5000, receivedDate: today, method: 'GCash', referenceNumber: reference } as never, actor);
     await expect(receipts.recordReceipt({ amount: 5000, receivedDate: today, method: 'GCash', referenceNumber: ` ${reference.toLowerCase().replace('-', ' ')} ` } as never, actor))
       .rejects.toThrow(/already recorded/);
-    // Another channel's reference is a different transfer.
     await expect(receipts.recordReceipt({ amount: 5000, receivedDate: today, method: 'Bank Transfer', referenceNumber: reference } as never, actor)).resolves.toBeTruthy();
 
     const racing = `Race-${suffix}`;
@@ -152,7 +147,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect((settled.find((result) => result.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
 
-    // The database refuses a receipt that stops counting while still holding its reference.
     await expect(prisma.opsPaymentReceipt.update({ where: { id: first.id }, data: { status: 'reversed' } })).rejects.toThrow();
 
     await receipts.reverseReceipt(first.id, { reason: 'Bounced; never arrived' }, actor);
@@ -176,7 +170,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
 
     await expect(receipts.reverseAllocation(receipt.id, slice.id, { reason: 'Again' }, actor)).rejects.toThrow(/already reversed/);
     await expect(receipts.reverseAllocation(receipt.id, reversalRecord.id, { reason: 'Undo the undo' }, actor)).rejects.toThrow(/not a reversal/);
-    // The database itself refuses a second reversal of the same payment and a payment with a negative amount.
     await expect(prisma.opsPaymentRecord.create({ data: {
       id: `payrec_dup_${suffix}`, eventId: ids.eventA, milestoneId: balance, amountReceived: -30000, paymentDate: new Date(), paymentMethod: 'Bank Transfer',
       receiptId: receipt.id, reversesRecordId: slice.id,
@@ -219,8 +212,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
   });
 
   it('takes back the credit a corrected statement carried when the payment behind it is undone, so it is never counted twice', async () => {
-    // A correction supersedes the invoice and its milestones and carries what was paid on them to the replacement as
-    // credit, earliest due first (BillingAdjustmentService.issueCorrectedStatement). This builds that end state.
     const original = `ledger_stmt_original_${suffix}`;
     const replacement = `ledger_stmt_replacement_${suffix}`;
     await prisma.opsBillingStatement.create({ data: { id: original, eventId: ids.eventA, number: `LT-ORIG-${suffix}`, totalAmount: 100000, status: 'sent' } });
@@ -236,7 +227,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     await prisma.opsPaymentMilestone.update({ where: { id: deposit }, data: { statementId: replacement, dueDate: new Date('2031-02-01T00:00:00.000Z'), creditApplied: 25000, amountPaid: 25000, remainingBalance: 0, status: 'paid' } });
     await prisma.opsPaymentMilestone.update({ where: { id: balance }, data: { statementId: replacement, creditApplied: 5000, amountPaid: 5000, remainingBalance: 60000, status: 'partially_paid' } });
 
-    // PMCM moves the payment: undone on the superseded milestone, then applied to the replacement.
     const applied = await receipts.getReceipt(cheque.id);
     await receipts.reverseAllocation(cheque.id, applied.allocations[0].id, { reason: 'Apply it to the corrected statement' }, actor);
     expect(await milestone(superseded)).toMatchObject({ status: 'superseded' });
@@ -246,7 +236,6 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     await receipts.allocate(cheque.id, { milestoneId: balance, amount: 5000 }, actor);
     expect((await milestone(deposit)).amountPaid + (await milestone(balance)).amountPaid).toBe(30000);
 
-    // A second cheque carried the same way bounces: the client keeps no credit for it.
     const bounced = await record(20000);
     const extra = await newMilestone(ids.eventA, 'Deposit top-up', 20000);
     await prisma.opsPaymentMilestone.update({ where: { id: extra }, data: { statementId: original } });

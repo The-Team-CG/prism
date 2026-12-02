@@ -15,10 +15,8 @@ const NO_CODE = 'That code has expired or was already used. Ask for a new one.';
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
 
-/** Only clients and suppliers sign in by email code; PMCM staff keep a password and authenticator. */
 const CODE_SIGN_IN_PORTALS: Partial<Record<string, string>> = { [OpsUserRole.Client]: 'client portal', [OpsUserRole.Supplier]: 'supplier portal' };
 
-/** The hash binds the code to its account, so the same six digits issued to two people never match each other. */
 export function emailSignInCodeHash(userId: string, code: string) {
   return createHash('sha256').update(`${userId}\n${code}`, 'utf8').digest('hex');
 }
@@ -29,11 +27,6 @@ function sameHash(left: string, right: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/**
- * Sign-in redesign, step 2: clients and suppliers sign in with a six-digit code emailed to them instead of a password.
- * An invited account that has never set a password is activated by its first code, since the code proves the email
- * PMCM invited. Requests answer the same whether or not the email exists, and are rate limited per email and address.
- */
 @Injectable()
 export class EmailSignInService {
   private readonly logger = new Logger(EmailSignInService.name);
@@ -67,14 +60,12 @@ export class EmailSignInService {
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.prisma.$transaction(async (tx) => {
-      // A newer code replaces the open one, so only the latest email works.
       await tx.opsEmailSignInCode.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: now } });
       await tx.opsEmailSignInCode.create({ data: {
         id: `esc_${randomUUID()}`, userId: user.id, codeHash: emailSignInCodeHash(user.id, code),
         expiresAt: new Date(now.getTime() + EMAIL_SIGN_IN_CODE_TTL_MINUTES * 60_000), createdAt: now,
       } });
     });
-    // Not awaited: a provider round-trip would make known accounts answer more slowly than unknown ones.
     void this.deliverCode(user.id, user.email, code, portalName);
     return { message: GENERIC_MESSAGE };
   }
@@ -119,7 +110,6 @@ export class EmailSignInService {
     throw new BadRequestException(`${WRONG_CODE} ${left} ${left === 1 ? 'try' : 'tries'} left.`);
   }
 
-  /** The code proves the invited email, so the invitation is used up and the account is approved, without a password. */
   private async activateInvitedAccount(userId: string, now: Date) {
     await this.prisma.$transaction(async (tx) => {
       await tx.opsAccountInvitation.updateMany({ where: { userId, consumedAt: null, revokedAt: null }, data: { consumedAt: now } });
@@ -138,7 +128,6 @@ export class EmailSignInService {
     try {
       await this.delivery.deliver({ recipient, code, portalName });
     } catch {
-      // The reason is not logged: it can carry provider detail, and the code must never reach a log.
       this.logger.warn('Sign-in code email was not delivered; the code expires unused');
       await this.recordAudit('System', 'Sign-in code delivery failed', {
         actorRole: OpsUserRole.System, actionType: 'email_sign_in_code_delivery_failed', category: AuditCategory.Access,
@@ -147,10 +136,6 @@ export class EmailSignInService {
     }
   }
 
-  /**
-   * Shares the password-reset limiter table. Its rows are unique per email and address, so code requests are kept
-   * under a `code:` email key and the two limits never consume each other.
-   */
   private async consumeRateLimit(normalizedEmail: string, clientIp: string, now: Date) {
     const limitKey = `code:${normalizedEmail}`;
     const id = createHash('sha256').update(`${limitKey}\n${clientIp}`).digest('hex');

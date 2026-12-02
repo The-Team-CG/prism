@@ -42,7 +42,6 @@ export class WalkInPolicyController {
     return this.policy.update(eventId, input, actor);
   }
 
-  /** New-CL1: the client sets the walk-in policy for their own event during planning; on event day PMCM owns it. */
   private async requireClientCanSetPolicy(eventId: string, actor: ReturnType<EventAccessPolicyService['resolveActor']>) {
     const access = await this.eventReferences.findEventReadAccess(eventId);
     if (!access) throw new NotFoundException('Event not found');

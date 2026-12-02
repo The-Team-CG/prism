@@ -44,7 +44,6 @@ function createController() {
       email: verified?.actorEmail ?? input.actorEmail,
       eventId: verified?.eventId,
     })),
-    // The real policy: a role check says nothing about which event the actor may touch; event ownership is its own check.
     requireActorRole: vi.fn((...args: Parameters<EventAccessPolicyService['requireActorRole']>) => realPolicy.requireActorRole(...args)),
     requireCanReadEvent: vi.fn((...args: Parameters<EventAccessPolicyService['requireCanReadEvent']>) => realPolicy.requireCanReadEvent(...args)),
   };

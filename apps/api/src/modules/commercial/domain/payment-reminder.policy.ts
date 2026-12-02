@@ -1,4 +1,3 @@
-/** FR-92: advance payment reminders, in days before the due date. Operators set PAYMENT_REMINDER_DAYS_BEFORE, e.g. "7,3,1". */
 export const DEFAULT_PAYMENT_REMINDER_DAYS_BEFORE = [7, 3, 1] as const;
 const DAY_MS = 86_400_000;
 
@@ -11,11 +10,6 @@ export function parsePaymentReminderDays(raw: string | undefined): number[] {
   return [...new Set(days)].sort((a, b) => b - a);
 }
 
-/**
- * The reminder threshold a milestone has reached: the smallest configured day count that is at least the
- * days left. A sweep that missed earlier thresholds sends only the nearest one. Past-due milestones get none
- * here; the overdue reminder covers them.
- */
 export function reachedReminderThreshold(dueDate: Date, now: Date, daysBefore: readonly number[]): number | null {
   const msLeft = dueDate.getTime() - now.getTime();
   if (msLeft < 0) return null;

@@ -71,10 +71,6 @@ export function rankCoordinatorSuggestions(input: {
     .slice(0, 5);
 }
 
-/**
- * Pool-wide counts for one event date. Both "already assigned" and "marked unavailable" are counted per coordinator,
- * and a coordinator who is both counts as already assigned, so the three groups always add up to the active pool.
- */
 export function summarizePoolAvailability(input: {
   eventDate: string;
   coordinators: CoordinatorSuggestionCandidate[];

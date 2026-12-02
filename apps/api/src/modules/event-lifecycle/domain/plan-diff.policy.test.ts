@@ -9,7 +9,6 @@ const templateItem = (key: string, overrides: Partial<PlanningTemplateItemInput>
   key, title: `Task ${key}`, ownerRole: 'Account manager', offsetDays: -30, dependsOn: null, notes: '', ...overrides,
 });
 
-/** The item as an earlier apply of the same version left it. */
 const placed = (key: string, overrides: Partial<ExistingPlanItem> = {}): ExistingPlanItem => ({
   id: `item_${key}`, key, title: `Task ${key}`, ownerRole: 'Account manager', dueDate: '2026-11-20', notes: '', dependsOn: null,
   status: 'open', customized: false, templateVersion: 1, ...overrides,
@@ -116,11 +115,8 @@ describe('plan preview token', () => {
     expect(tokenOf(base)).toBe(tokenOf(run(items, [placed('a')], 2)));
     expect(tokenOf(base)).toMatch(/^[0-9a-f]{32}$/);
 
-    // Someone finished the task between the preview and the apply: it is now kept, so the preview no longer holds.
     expect(tokenOf(base)).not.toBe(tokenOf(run(items, [placed('a', { status: 'done' })], 2)));
-    // Someone added a task by another route.
     expect(tokenOf(base)).not.toBe(tokenOf(run([...items, templateItem('b')], [placed('a')], 2)));
-    // Another version of the same template.
     expect(tokenOf(base, 2)).not.toBe(tokenOf(base, 3));
   });
 

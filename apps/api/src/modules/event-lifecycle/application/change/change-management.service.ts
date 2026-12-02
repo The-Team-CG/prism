@@ -37,7 +37,6 @@ export function compareSnapshots(previous: SnapshotEntry[], next: SnapshotEntry[
 }
 
 function mapException(value: { id: string; eventId: string; requestedChange: string; reason: string; status: string; requestedBy: string; decidedBy: string | null; decisionNote: string | null; requestedAt: Date; decidedAt: Date | null; consumedAt: Date | null }): PrismEventFreezeException {
-  // Explicit fields: the Prisma row also carries internal columns that must not reach the response.
   return {
     id: value.id,
     eventId: value.eventId,
@@ -53,7 +52,6 @@ function mapException(value: { id: string; eventId: string; requestedChange: str
   };
 }
 
-/** Quote amounts that the comparison says changed. Quotes whose amount did not change are not planned. */
 function quotePriceChangesOf(quoteChanges: ReturnType<typeof compareSnapshots>) {
   return quoteChanges.flatMap((change) => {
     const before = change.before as SnapshotEntry | null;
@@ -90,10 +88,6 @@ export class ChangeManagementService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /**
-   * Freezes every open, live event that has reached five days before its event day. Each event is frozen in its own
-   * transaction and only if it is still open, so a manual freeze that lands first, or a repeat sweep, changes nothing.
-   */
   async freezeEventsDue(now = new Date()) {
     const dayMs = 24 * 60 * 60 * 1000;
     const candidates = await this.prisma.opsEvent.findMany({
@@ -122,7 +116,7 @@ export class ChangeManagementService {
           return true;
         });
         if (changed) frozen += 1;
-      } catch { /* one event's failure leaves it open for the next sweep and does not stop the others */ }
+      } catch { }
     }
     return { frozen };
   }
@@ -152,7 +146,6 @@ export class ChangeManagementService {
   }
 
   async listFreezeExceptions(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventFreezeException[]> {
-    // Exception reasons and decision notes are PMCM-internal; clients see addenda, not the exception register.
     await this.requireOperator(actor, eventId, 'freeze exception register');
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true } });
     if (!event) throw new NotFoundException('Event not found');
@@ -160,11 +153,6 @@ export class ChangeManagementService {
     return values.map(mapException);
   }
 
-  /**
-   * Client-safe change request status. Only the requested change and its status leave the server; the internal
-   * reason, decision note, and actor identities stay in the PMCM register.
-   */
-  /** The event with its inquiry email, which client ownership falls back to when the event has no client email. */
   private readableEvent(eventId: string) {
     return this.prisma.opsEvent.findUniqueOrThrow({ where: { id: eventId }, include: { inquiry: { select: { email: true } } } });
   }
@@ -197,29 +185,21 @@ export class ChangeManagementService {
     return { event, document, exception };
   }
 
-  // Addenda consume the approval the same way decisions do: one conditional write, rejected if already used.
   private async consumeApprovedException(tx: Prisma.TransactionClient, eventId: string, exceptionId?: string) {
     if (!exceptionId) throw new BadRequestException('Frozen events reject scope changes without an approved exception');
     return consumeApprovedFreezeException(tx, eventId, exceptionId);
   }
 
-  /**
-   * Issuing stores the addendum as pending together with its planned commercial effect. Billing lines, quote amounts,
-   * and impact rows change only when the client's signature on its conforme makes the addendum effective.
-   */
   async issueAddendum(eventId: string, input: IssueAddendumInput, actor: ResolvedEventOpsActor): Promise<PrismAddendum> {
     await this.requireOperator(actor, eventId, 'issue addendum');
     return this.prisma.$transaction(async (tx) => {
-      // One pending addendum per event: a second one would be planned against billing the first has not changed yet.
       const pending = await tx.opsAddendum.findFirst({ where: { eventId, status: 'pending' }, select: { versionNumber: true } });
       if (pending) throw new ConflictException(`Addendum v${pending.versionNumber} is still waiting for the client's signature. Wait for it, or withdraw it, before issuing another.`);
       const { document, exception } = await this.resolveAddendumContext(tx, eventId, input);
       const latest = await tx.opsAddendum.findFirst({ where: { eventId }, orderBy: { versionNumber: 'desc' }, select: { versionNumber: true } });
-      // Comparisons run against the latest effective version; a withdrawn addendum never changed the contract or the quotes.
       const baseline = await tx.opsAddendum.findFirst({ where: { eventId, status: 'effective' }, orderBy: { versionNumber: 'desc' } });
       const comparison = { contract: compareSnapshots((baseline?.contractSnapshot ?? []) as SnapshotEntry[], input.contractSnapshot), quotes: compareSnapshots((baseline?.quoteSnapshot ?? []) as SnapshotEntry[], input.quoteSnapshot) };
       const versionNumber = (latest?.versionNumber ?? 0) + 1;
-      // The billing line carries the change with VAT when the signed conforme carried VAT (UAT CON-3).
       const vat = await tx.opsEvent.findUnique({ where: { id: eventId }, select: { contractVatAmount: true } });
       const plannedImpacts = await this.commercialAddendumImpactWriter.preview({
         eventId,

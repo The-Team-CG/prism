@@ -105,7 +105,6 @@ export class ClientReviewItemsService {
     ]);
     if (!event) throw new NotFoundException('Event not found');
     if (!access || event.archived) throw new BadRequestException('Client review items require an unlocked, active event');
-    // FR-43: PMCM prepares options in an open bid's workspace; the client sees them once the conforme unlocks the portal.
     if (!isClientPortalOpen(access.clientPortalStatus) && !(await this.lifecycleEventReferences.isOpenBidWorkspace(eventId, context))) {
       throw new BadRequestException('Client review items require an unlocked, active event');
     }
@@ -144,7 +143,6 @@ export class ClientReviewItemsService {
       const prior = await tx.opsClientReviewDecision.findUnique({ where: { idempotencyKey: key } });
       if (prior) return this.mapDecision(this.requireDecisionReplay(prior, eventId, actorId, payloadHash));
       const item = await this.requireCurrentPublishedItem(tx, eventId, itemId, input.itemVersion, actorId);
-      // FR-09: turning a styling option down triggers the Budget vs Expectation Check.
       if (item.kind === 'styling' && input.action === 'request_revision' && !input.budgetExpectation) {
         throw new BadRequestException('Tell PMCM how to handle the budget when asking for a styling revision');
       }

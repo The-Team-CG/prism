@@ -13,7 +13,6 @@ import { StorageValidationService } from './storage-validation.service';
 const actorSnapshot = { id: 'user_pmcm', role: 'pmcm-admin', name: 'PMCM Admin', explicit: true, verified: true };
 const actor = actorSnapshot as never;
 const client = { id: 'user_client', role: 'client', email: 'client@example.test', name: 'Client', eventId: 'evt_1', explicit: true, verified: true } as never;
-/** The same client signed in to the portal rather than to one event: reads every event they own. */
 const clientAccount = { id: 'user_client', role: 'client', email: 'client@example.test', name: 'Client', explicit: true, verified: true } as never;
 
 function createStore() {
@@ -21,7 +20,6 @@ function createStore() {
   const statements: Array<{ id: string; sentAt: Date | null }> = [];
   const bookings = [{ id: 'req_1', eventId: 'evt_1', supplierId: 'sup_1', status: 'selected', assignmentStatus: 'confirmed' }];
   const now = () => new Date('2026-09-08T00:00:00.000Z');
-  // The Prisma filters the service uses: equality (including null and dates), `in`, `not`, `lt`, `gt` and `OR`.
   const same = (left: unknown, right: unknown) => left instanceof Date && right instanceof Date ? left.getTime() === right.getTime() : (left ?? null) === right;
   const matches = (object: Record<string, any>, where: Record<string, any>): boolean => Object.entries(where).every(([key, condition]) => {
     if (key === 'OR') return (condition as Array<Record<string, any>>).some((branch) => matches(object, branch));
@@ -67,7 +65,6 @@ function createStore() {
         if (!object) throw new Error('object missing');
         return object;
       }),
-      // Honours orderBy and take as Prisma does, so paging past rows the caller filters out is exercised.
       findMany: vi.fn(async ({ where, orderBy, take }: { where: Record<string, any>; orderBy?: Record<string, 'asc' | 'desc'> | Array<Record<string, 'asc' | 'desc'>>; take?: number }) => {
         const keys = (Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []).flatMap((entry) => Object.entries(entry));
         const value = (object: Record<string, any>, key: string) => object[key] instanceof Date ? object[key].getTime() : object[key];
@@ -92,7 +89,6 @@ function createStore() {
       findFirst: vi.fn(async ({ where }: { where: Record<string, string> }) => bookings.find((booking) => Object.entries(where).every(([key, value]) => booking[key as keyof typeof booking] === value)) ?? null),
     },
     opsSupplierCreativeTask: { findFirst: vi.fn(async () => ({ id: 'task_1' })) },
-    // One release PMCM sent sup_1 on evt_1.
     opsSupplierPayoutRecord: {
       findFirst: vi.fn(async ({ where }: { where: Record<string, string> }) => {
         const payouts = [{ id: 'spr_1', eventId: 'evt_1', supplierId: 'sup_1', kind: 'release' }];
@@ -100,7 +96,6 @@ function createStore() {
       }),
     },
     opsClientReviewItem: { findFirst: vi.fn(async ({ where }: { where: Record<string, string> }) => (where.id === 'client_review_1' && where.eventId === 'evt_1' && where.kind === 'styling' ? { id: 'client_review_1' } : null)) },
-    // One live receipt held for evt_1; a rejected one and one held for another event prove the owner check reads both.
     opsPaymentReceipt: {
       findFirst: vi.fn(async ({ where }: { where: { id: string; eventId: string; status: { in: string[] }; source?: string } }) => {
         const receipts = [
@@ -119,11 +114,9 @@ function createStore() {
   const requirementVisibility: Record<string, string[]> = {};
   const coordinatorAssignments: Array<{ coordinatorId: string | null; coordinator: { userId: string | null; email: string | null } | null }> = [];
   const auditWriter = { write: vi.fn(async (_input: Record<string, any>) => undefined) };
-  // The real policy: assignment, booking, and portal gates are what these tests exercise.
   const accessPolicy = new EventAccessPolicyService(auditWriter as never);
   const platformReferences = {
     findStorageEventScope: vi.fn(async (eventId: string) => {
-      // evt_1 and evt_2 belong to the same client; evt_3 belongs to someone else.
       const owners: Record<string, string> = { evt_1: 'client@example.test', evt_2: 'client@example.test', evt_3: 'other@example.test' };
       if (!owners[eventId]) return null;
       return {
@@ -158,7 +151,6 @@ const request = {
   fileName: 'signed.pdf', contentType: 'application/pdf', declaredByteSize: bytes.byteLength, checksumSha256,
 };
 
-/** A file PMCM shared from the event's Files library: the kind of file PMCM can delete. */
 const sharedFile = {
   ...request, ownerRecordType: 'event', ownerRecordId: 'evt_1',
   logicalTarget: eventFileLogicalTarget('evt_1', 'other', '123e4567-e89b-42d3-a456-426614174000'),
@@ -267,7 +259,6 @@ describe('StorageObjectService', () => {
     await expect(service.issueEventCoverDownloadAuthorization('evt_1', otherClient)).rejects.toThrow(/cannot access/);
     await expect(service.issueEventCoverDownloadAuthorization('evt_2', clientAccount)).rejects.toThrow(/no cover/);
 
-    // From the local file system the cover's bytes come through the API, to the same readers, whoever uploaded the file.
     await expect(service.readEventCoverContent('evt_1', 'localfs://download/token', bookedSupplier)).resolves.toEqual({ bytes: Buffer.from('jpg'), contentType: 'image/jpeg' });
     await expect(service.readEventCoverContent('evt_1', 'https://elsewhere.example.test/x', bookedSupplier)).rejects.toThrow(/authorization is invalid/);
     await expect(service.readEventCoverContent('evt_1', 'localfs://download/token', otherSupplier)).rejects.toThrow(/cannot access/);
@@ -355,7 +346,6 @@ describe('StorageObjectService', () => {
       ...request, ownerRecordType: 'event', ownerRecordId: 'evt_1', usage: 'event_deliverable' as const, contentType: 'image/png', fileName: 'venue.png',
       logicalTarget: eventFileLogicalTarget('evt_1', 'other', '123e4567-e89b-42d3-a456-426614174000'),
     };
-    // Past every owner and role check: only the missing test provider stops it.
     await expect(service.requestUpload({ ...shared, actor })).resolves.toMatchObject({ status: 'failed', reason: 'Storage provider is not configured' });
     await expect(service.requestUpload({ ...shared, actor: clientAccount })).rejects.toThrow(/cannot|not allowed|forbidden/i);
   });
@@ -373,13 +363,10 @@ describe('StorageObjectService', () => {
     const target = (receiptId: string) => `payment-receipt-evidence:${receiptId}:123e4567-e89b-42d3-a456-426614174000`;
     const evidence = { ...request, ownerRecordType: 'payment_receipt', ownerRecordId: 'prcp_1', logicalTarget: target('prcp_1'), usage: 'payment_receipt_evidence' as const };
     await expect(service.requestUpload({ ...evidence, actor })).resolves.toMatchObject({ status: 'failed', reason: 'Storage provider is not configured' });
-    // A receipt that is rejected, or held for another event, takes no proof from this one.
     await expect(service.requestUpload({ ...evidence, ownerRecordId: 'prcp_rejected', logicalTarget: target('prcp_rejected'), actor })).rejects.toThrow('live receipt held for this event');
     await expect(service.requestUpload({ ...evidence, ownerRecordId: 'prcp_other', logicalTarget: target('prcp_other'), actor })).rejects.toThrow('live receipt held for this event');
-    // The target must name the receipt it is uploaded for, and the owner must be a receipt at all.
     await expect(service.requestUpload({ ...evidence, logicalTarget: target('prcp_other'), actor })).rejects.toThrow('target its own receipt');
     await expect(service.requestUpload({ ...evidence, ownerRecordType: 'billing_statement', actor })).rejects.toThrow();
-    // The client may add proof only to a payment they reported that PMCM has not checked yet, never to PMCM's own receipts.
     await expect(service.requestUpload({ ...evidence, actor: client })).rejects.toThrow(ForbiddenException);
     await expect(service.requestUpload({ ...evidence, ownerRecordId: 'prcp_client_checked', logicalTarget: target('prcp_client_checked'), actor: client })).rejects.toThrow(ForbiddenException);
     await expect(service.requestUpload({ ...evidence, ownerRecordId: 'prcp_client', logicalTarget: target('prcp_client'), actor: client })).resolves.toMatchObject({ status: 'failed', reason: 'Storage provider is not configured' });
@@ -444,7 +431,6 @@ describe('StorageObjectService', () => {
     expect(stored).toMatchObject({ originalFileName: 'table.png', contentType: 'image/png', byteSize: png.byteLength });
     expect(await service.findStoredGuestFeedbackMedia({ eventId: 'evt_1', objectId: stored.id })).toMatchObject({ id: stored.id });
     expect(await service.findStoredGuestFeedbackMedia({ eventId: 'evt_other', objectId: stored.id })).toBeNull();
-    // The generic session routes cannot reach guest media, and a client cannot download it.
     await expect(service.requestUpload({ ...request, ownerRecordType: 'event', ownerRecordId: 'evt_1', usage: 'guest_feedback_media', actor })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.issueDownloadAuthorization({ objectId: stored.id, actor: client })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.issueDownloadAuthorization({ objectId: stored.id, actor })).resolves.toMatchObject({ fileName: 'table.png' });
@@ -872,7 +858,6 @@ describe('file access: lists and downloads follow one policy', () => {
   const at = new Date('2026-10-19T00:00:00.000Z');
   const shared = { eventId: 'evt_1', lifecycleState: 'stored', providerName: 'test', providerObjectKey: 'events/evt_1/file.pdf', contentType: 'application/pdf', declaredByteSize: 1, checksumSha256: 'a'.repeat(64), uploaderActorId: 'uploader', uploaderActorRole: 'pmcm-admin', requestedAt: at, storedAt: at, failedAt: null, failureReason: null, deletedAt: null, createdAt: at, updatedAt: at, logicalTarget: 'file' };
 
-  /** One stored file of every supported kind on evt_1, with a billing statement that PMCM has sent. */
   function storedFiles() {
     const store = createStore();
     store.objects.push(
@@ -896,7 +881,6 @@ describe('file access: lists and downloads follow one policy', () => {
   const coordinatorToken = { id: 'user_coord', role: 'coordinator', email: 'coord@example.test', name: 'Coordinator', explicit: true, verified: true, eventId: 'evt_1', coordinatorId: 'coord_1' } as never;
   const supplierToken = { id: 'supplier-user', role: 'supplier', supplierId: 'sup_1', eventId: 'evt_1', name: 'Supplier', explicit: true, verified: true } as never;
 
-  // The expected visible set for each actor; `forbidden` means the list itself is refused.
   it.each([
     ['PMCM', 'pmcm', () => {}, actor, ALL_OBJECTS],
     ['client, unlocked event', 'client', () => {}, client, ['obj_conforme', 'obj_client_doc', 'obj_billing', 'obj_proposal']],
@@ -1020,7 +1004,6 @@ describe('file access: lists and downloads follow one policy', () => {
     });
 
     it('removes uploads left unfinished for three days and conversation files never sent after a day, keeps sent and recent ones, and still lets a retry resume', async () => {
-      // Attachment links are the communication context's facts; storage asks for them only through the gate.
       const attachedIds = new Set(['obj_sent']);
       const attachmentGate = { unattachedObjectIds: vi.fn(async (ids: string[]) => new Set(ids.filter((id) => !attachedIds.has(id)))) };
       const { service, store } = await localService(attachmentGate);
@@ -1045,7 +1028,6 @@ describe('file access: lists and downloads follow one policy', () => {
       expect(removed).toHaveLength(2);
       await expect(service.cleanUpAbandonedUploads(new Date('2026-09-12T00:00:00.000Z'))).resolves.toBe(0);
 
-      // The client tries the same upload again later: it starts over instead of being refused.
       const retried = await service.requestUpload({ eventId: 'evt_1', ownerRecordType: 'event', ownerRecordId: 'evt_1', logicalTarget: abandonedTarget, usage: 'client_document', fileName: 'never-sent.pdf', contentType: 'application/pdf', declaredByteSize: bytes.byteLength, checksumSha256, actor: clientAccount });
       expect(retried).toMatchObject({ status: 'ready', object: { id: abandoned.object.id, lifecycleState: 'requested' } });
     });
@@ -1059,7 +1041,6 @@ describe('file access: lists and downloads follow one policy', () => {
         originalFileName: `${id}.pdf`, contentType: 'application/pdf', declaredByteSize: bytes.byteLength, checksumSha256, uploaderActorId: 'user_client', uploaderActorRole: 'client',
         lifecycleState: 'stored', providerName: 'local', providerObjectKey: null, deletedAt: null, storedAt,
       });
-      // 205 sent files, all older than the one file that was uploaded but never sent.
       for (const id of attachedIds) store.objects.push(attachment(id, new Date('2026-08-01T00:00:00.000Z')));
       store.objects.push(attachment('obj_unsent', new Date('2026-09-10T00:00:00.000Z')));
 

@@ -1,12 +1,7 @@
 type LinkedAudit = { id: string; immutableHash: string; previousHash: string | null };
 
-/**
- * Why a chain walk stopped. An extra root is not a broken link, and reporting
- * both as "broken" sent a real incident investigation down the wrong path.
- */
 export type AuditChainBreakReason = 'multiple_roots' | 'fork' | 'duplicate_hash' | 'disconnected';
 
-/** Hash links, not UUID order, preserve valid historical same-millisecond appends. */
 export function orderLinkedAuditLogs<T extends LinkedAudit>(
   logs: T[],
 ): { ordered: T[]; firstBrokenLogId: string | null; breakReason: AuditChainBreakReason | null } {
@@ -15,7 +10,6 @@ export function orderLinkedAuditLogs<T extends LinkedAudit>(
   for (const log of logs) {
     if (hashes.has(log.immutableHash)) return { ordered: [], firstBrokenLogId: log.id, breakReason: 'duplicate_hash' };
     if (children.has(log.previousHash)) {
-      // A null previousHash collision means a second chain root, not a severed link.
       return { ordered: [], firstBrokenLogId: log.id, breakReason: log.previousHash === null ? 'multiple_roots' : 'fork' };
     }
     children.set(log.previousHash, log);
@@ -38,7 +32,6 @@ export function orderLinkedAuditLogs<T extends LinkedAudit>(
   return { ordered, firstBrokenLogId: null, breakReason: null };
 }
 
-/** Return every leaf in the complete hash graph. A valid chain has one leaf. */
 export function auditTailCandidates<T extends LinkedAudit>(logs: T[]): T[] {
   const parentHashes = new Set(logs.map((row) => row.previousHash).filter((hash): hash is string => Boolean(hash)));
   const seenHashes = new Set<string>();
@@ -84,10 +77,6 @@ function visitAuditChain<T extends LinkedAudit>(root: T, children: Map<string, T
   return true;
 }
 
-/**
- * Distinguish the approved two-chain historical state from a fork or broken graph.
- * Hash validation is supplied by the owner of the persisted payload format.
- */
 export function isIndependentAuditChainSet<T extends LinkedAudit>(logs: T[], isHashValid: (log: T) => boolean) {
   if (logs.length < 2) return false;
   const roots = logs.filter((row) => row.previousHash === null);

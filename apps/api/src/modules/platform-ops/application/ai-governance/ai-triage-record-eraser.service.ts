@@ -5,11 +5,6 @@ import { INQUIRY_TRIAGE_FEATURE, INQUIRY_TRIAGE_KEY_PREFIX } from './inquiry-tri
 
 const ERASED_MARKER = 'erased-for-privacy';
 
-/**
- * Removes AI triage advice for inquiries whose subject was erased or reached retention. The advice
- * text is deleted, and the gateway audit row keeps only its route evidence: its stored input
- * carries the applicant's free-text message, which must not outlive the inquiry.
- */
 @Injectable()
 export class AiTriageRecordEraser {
   async eraseForInquiries(

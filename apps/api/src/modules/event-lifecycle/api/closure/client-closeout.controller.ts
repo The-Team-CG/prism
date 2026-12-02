@@ -22,7 +22,6 @@ export class ClientCloseoutController {
     private readonly testimonialCanva: TestimonialCanvaService,
   ) {}
 
-  /** New-P3: the approved testimonial, filled into PMCM's Canva testimonial template. */
   @Post('testimonial/canva')
   @UseGuards(EventSessionGuard)
   testimonialToCanva(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {

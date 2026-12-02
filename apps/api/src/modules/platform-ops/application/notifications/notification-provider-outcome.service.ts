@@ -15,7 +15,6 @@ export function viberOutcomeWhere(receipt: string, outcome: string): Prisma.OpsN
 export class NotificationProviderOutcomeService {
   constructor(private readonly prisma: PrismaService, @Inject(EMAIL_OUTCOME_READER) private readonly emailOutcomes: EmailOutcomeReader) {}
 
-  /** Apply any outcome reported before the send was recorded, whichever channel the receipt belongs to. */
   async reconcile(receipt: string) {
     await this.reconcileViber(receipt);
     await this.reconcileEmail(receipt);
@@ -33,10 +32,6 @@ export class NotificationProviderOutcomeService {
     if (stored && isEmailOutcome(stored.outcome)) await this.prisma.opsNotificationDelivery.updateMany({ where: emailOutcomeAdvanceWhere(receipt, stored.outcome), data: { providerOutcome: stored.outcome } });
   }
 
-  /**
-   * Record what the provider reported for an email, pushed (webhook) or pulled (PMCM refresh). The report is kept
-   * even when the send is not recorded yet, and only ever moves forward, whatever order reports arrive in.
-   */
   async recordEmailOutcome(receipt: string, outcome: EmailOutcome) {
     await this.prisma.opsNotificationProviderOutcome.createMany({ data: [{ receipt, outcome }], skipDuplicates: true });
     await this.prisma.opsNotificationProviderOutcome.updateMany({ where: { receipt, outcome: { in: emailOutcomesBefore(outcome) } }, data: { outcome } });

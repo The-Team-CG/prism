@@ -140,7 +140,6 @@ describe('statement of account', () => {
       ],
     }));
 
-    // Only a payment the client reported carries its id, so they can add proof to it; PMCM's own receipts stay opaque.
     expect(result.submissions.map(({ id, state, reason, fromClient, hasProof }) => ({ id, state, reason, fromClient, hasProof }))).toEqual([
       { id: 'payment-1', state: 'not_accepted', reason: 'No matching credit on our bank statement.', fromClient: false, hasProof: false },
       { id: 'theirs', state: 'accepted', reason: null, fromClient: true, hasProof: true },
@@ -158,10 +157,8 @@ describe('statement of account', () => {
     expect(current.payToChangedSinceIssued).toBe(false);
 
     expect(buildStatementOfAccount(inputs({ statement: issuedWith(1), paymentDetails: { revision: 2, methods: [bpi] } })).payToChangedSinceIssued).toBe(true);
-    // A statement issued before payment details existed has no revision, so any saved details are newer than it.
     expect(buildStatementOfAccount(inputs({ statement: issuedWith(null), paymentDetails: { revision: 1, methods: [bpi] } })).payToChangedSinceIssued).toBe(true);
 
-    // Nothing turned on, or nothing given: the client is shown no account at all, not a placeholder.
     const none = buildStatementOfAccount(inputs({ statement: issuedWith(2), paymentDetails: { revision: 3, methods: [] } }));
     expect(none).toMatchObject({ payTo: [], payToChangedSinceIssued: true });
     expect(buildStatementOfAccount(inputs({ statement: issuedWith(2) }))).toMatchObject({ payTo: [], payToChangedSinceIssued: false });

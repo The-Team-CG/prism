@@ -34,7 +34,6 @@ describe('FR-61 presentation meetings', () => {
     const offered = await service.propose('evt_1', { title: 'Walkthrough', slots, meetingLink: 'https://us02web.zoom.us/j/1' }, pmcm);
     const booked = await service.choose('evt_1', offered.id, { startsAt: slots[0]!.startsAt }, client);
     expect(booked).toMatchObject({ status: 'scheduled', meetingLink: 'https://us02web.zoom.us/j/1' });
-    // UAT 7.6: the client and PMCM are both emailed the booked time and the join link.
     const bookedNotices = service.notices.filter((notice) => notice.message.includes('is booked') || notice.message.includes('booked "'));
     expect(bookedNotices.map((notice) => notice.recipient).sort()).toEqual(['PMCM Admin', 'ana@test']);
     expect(bookedNotices.every((notice) => notice.message.includes('Join: https://us02web.zoom.us/j/1') && notice.message.includes('Jan 10, 2027, 10:00 AM (Philippine time)'))).toBe(true);

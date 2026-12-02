@@ -426,7 +426,6 @@ describe('AnthropicProviderAdapter', () => {
         { ...AI_PROVIDER_CONFORMANCE_REQUEST, tools: [], toolChoice: 'auto' },
         controller.signal,
       )) {
-        // Consume until the pending request is aborted.
       }
     };
     const pending = consume();

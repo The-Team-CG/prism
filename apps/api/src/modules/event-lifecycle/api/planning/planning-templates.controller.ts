@@ -12,7 +12,6 @@ import {
 } from '@prism/types';
 import { PlanningTemplatesService } from '../../application/planning/planning-templates.service';
 
-/** Planning templates belong to PMCM. Every route is PMCM admin or system; no event scope applies. */
 @Controller('planning-templates')
 @UseGuards(EventSessionGuard)
 export class PlanningTemplatesController {

@@ -7,7 +7,6 @@ import type { AccountContactReadModel } from '../../contracts/ports/account-cont
 
 const accountSelect = { id: true, name: true, email: true } as const;
 const NON_OCCUPYING_ASSIGNMENT_STATUSES = [...INACTIVE_COORDINATOR_ASSIGNMENT_STATUSES, CoordinatorAssignmentStatus.Declined];
-/** Selected quote requests per event; a bound event has a handful, so the cap only guards against runaway rows. */
 const MAX_SELECTED_SUPPLIER_CONTACTS = 200;
 
 @Injectable()

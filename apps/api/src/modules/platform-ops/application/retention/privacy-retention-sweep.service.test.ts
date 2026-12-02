@@ -8,7 +8,6 @@ const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY_MS);
 
 type Where = Record<string, unknown>;
 
-/** Minimal matcher for the Prisma `where` shapes the sweep uses: scalar equality, null, `in`, and `OR`. */
 function matches(record: Record<string, unknown>, where: Where): boolean {
   return Object.entries(where).every(([key, expected]) => {
     if (key === 'OR') return (expected as Where[]).some((clause) => matches(record, clause));

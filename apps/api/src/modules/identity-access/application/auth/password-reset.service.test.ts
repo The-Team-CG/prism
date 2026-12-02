@@ -42,7 +42,6 @@ function fixture(role: string = OpsUserRole.Client, found = true) {
   return { prisma, user, token, userUpdate, tokenUpdateMany, emailChangeUpdateMany, authAudit, delivery };
 }
 
-/** Delivery runs after the response is decided, so tests wait for it through its observable effect. */
 async function delivered(delivery: { deliver: { mock: { calls: unknown[][] } } }) {
   await vi.waitFor(() => expect(delivery.deliver.mock.calls.length).toBeGreaterThan(0));
   return delivery.deliver.mock.calls[0][0] as { recipient: string; resetUrl: string };
@@ -65,7 +64,6 @@ describe('PasswordResetService', () => {
     expect(unknown.delivery.deliver).not.toHaveBeenCalled();
   });
 
-  // A null link means the role has no portal reset page, so the request issues no token and sends nothing.
   it.each([
     [OpsUserRole.Client, 'https://client.example.test/password-reset'],
     [OpsUserRole.Supplier, 'https://supplier.example.test/password-reset'],

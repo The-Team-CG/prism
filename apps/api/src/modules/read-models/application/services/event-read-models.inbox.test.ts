@@ -93,7 +93,6 @@ describe('client action center', () => {
     });
   });
 
-  // The closeout rule depends on the event having ended; pin "now" after the fixture's end time.
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-22T00:00:00Z'));
@@ -119,7 +118,6 @@ describe('client action center', () => {
       ] as unknown as Input['postEventDocuments'],
     });
 
-    // Only delivered, unacknowledged records need the client; each is named so two can be told apart.
     const closeout = items.filter((item) => item.kind === 'closure');
     expect(closeout.map((item) => item.label).sort()).toEqual(['Acknowledge deliverable: Photo gallery', 'Acknowledge deliverable: Post-event report']);
   });

@@ -80,7 +80,6 @@ describe('Viber notification channel (FR-25)', () => {
     await service.handleViberCallback(codeMessage.raw, codeMessage.signature, now);
     await expect(service.get(actor('ana@client.test'))).resolves.toMatchObject({ viberConfigured: true, viberLinked: true, viberEnabled: true });
 
-    // The code is single use and an expired code links nothing.
     const reuse = signed({ event: 'conversation_started', context: link.code, user: { id: 'viber_other' } });
     await expect(service.handleViberCallback(reuse.raw, reuse.signature, now)).resolves.toMatchObject({ text: expect.stringContaining('send the link code') });
     const reusedCode = signed({ event: 'message', message: { text: link.code }, sender: { id: 'viber_other' } });
@@ -125,7 +124,6 @@ describe('Viber notification channel (FR-25)', () => {
     await expect(adapter.deliver(row('ben@client.test'))).resolves.toMatchObject({ status: 'skipped' });
     await expect(adapter.deliver({ ...row('ana@client.test'), channel: 'email' })).resolves.toEqual({ status: 'accepted', receipt: 'mail' });
 
-    // A user who left the bot is unlinked so later rows stop trying.
     const gone = new ChannelNotificationDeliveryAdapter(mail as never, preferences, {} as never, recipientDelivery, new ViberBotClient({ authToken: AUTH_TOKEN, botUri: 'prismpmcm', senderName: 'P.R.I.S.M' }, fetchOk(6)));
     await expect(gone.deliver({ ...row('ana@client.test'), idempotencyKey: 'n2' })).resolves.toMatchObject({ status: 'permanent_failure' });
     expect(rows[0]).toMatchObject({ viberUserId: null, viberEnabled: false });

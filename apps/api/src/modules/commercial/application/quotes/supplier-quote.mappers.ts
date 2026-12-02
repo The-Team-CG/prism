@@ -11,12 +11,10 @@ function timestamp(value: Date) {
   return value.toISOString();
 }
 
-/** An optional moment as ISO, or null. */
 function timestampOrNull(value: Date | null | undefined): string | null {
   return value ? timestamp(value) : null;
 }
 
-/** The latest contract version's review state, as the supplier reads it. */
 function contractReviewStatusOf(reviewStatus: string | undefined): NonNullable<PrismSupplierQuoteRequest['contractReviewStatus']> {
   return reviewStatus === 'submitted' || reviewStatus === 'accepted' || reviewStatus === 'changes_requested' ? reviewStatus : 'missing';
 }
@@ -57,31 +55,21 @@ export function mapSupplierQuoteRequest(request: OpsSupplierQuoteRequest & { con
   };
 }
 
-/**
- * Final supplier-boundary sanitization for an already-projected request. Use it on any value that may come
- * from a stored idempotency receipt, which replays the projected result verbatim.
- */
 export function omitPmcmReviewFields<T extends { eventDayVerifiedBy?: string | null; eventDayVerificationNotes?: string }>(request: T) {
   const { eventDayVerificationNotes: _notes, eventDayVerifiedBy: _verifiedBy, ...safeRequest } = request;
   return safeRequest;
 }
 
-/**
- * Supplier-visible request projection. PMCM verification notes and verifier identity are private
- * review data (FL-022): every supplier-reachable response uses this instead of mapSupplierQuoteRequest.
- */
 export function mapSupplierQuoteRequestForSupplier(request: Parameters<typeof mapSupplierQuoteRequest>[0]) {
   return omitPmcmReviewFields(mapSupplierQuoteRequest(request));
 }
 
-/** A quote row, optionally read with its stored versions. */
 export type SupplierQuoteRow = OpsSupplierQuote & { versions?: OpsSupplierQuoteVersion[] };
 
 function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
-/** One stored version, as PMCM sees it. `mapQuoteVersionForSupplier` drops the PMCM-only range flag. */
 export function mapQuoteVersion(version: OpsSupplierQuoteVersion): PrismSupplierQuoteVersion {
   return {
     versionNumber: version.versionNumber,

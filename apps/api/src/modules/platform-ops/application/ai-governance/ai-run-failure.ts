@@ -1,7 +1,6 @@
 import { BadGatewayException, HttpException, ServiceUnavailableException } from '@nestjs/common';
 import type { AiGatewayRunFailure } from '@prism/types';
 
-/** Maps a gateway failure to a user-safe HTTP error. Provider and route details stay in the audit log. */
 export function aiRunFailureToHttpException(failure: AiGatewayRunFailure): HttpException {
   switch (failure.error.code) {
     case 'use_case_disabled':

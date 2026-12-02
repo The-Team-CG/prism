@@ -2,11 +2,9 @@ import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 
 export const PLATFORM_REFERENCE_READ_MODEL = Symbol('PLATFORM_REFERENCE_READ_MODEL');
 
-/** Persisted event facts the file-access scope resolves against (assignments and quote requests with status). */
 export type PlatformStorageEventScope = {
   id: string;
   archived: boolean;
-  /** The stored image PMCM chose as the event's cover, if any. */
   coverObjectId: string | null;
   clientName: string;
   clientPortalStatus: string;
@@ -53,7 +51,6 @@ export type PareSupplierCandidateSource = {
   eventQuoteAmount: number | null;
 };
 
-/** Inquiry facts the AI triage use case may read. Contact identity is deliberately absent. */
 export type AiInquiryTriageSource = {
   id: string;
   status: string;
@@ -68,7 +65,6 @@ export type AiInquiryTriageSource = {
   previouslyDeclined: boolean;
 };
 
-/** Event facts the AI proposal drafting use case may read. Client identity is deliberately absent. */
 export type AiProposalEventSource = {
   id: string;
   eventName: string;
@@ -78,16 +74,13 @@ export type AiProposalEventSource = {
   clientPortalStatus: string;
 };
 
-/** Facts behind the FR-AI-09 client message triggers. The client email is for delivery only, never for the model. */
 export type ClientMessageTriggerFacts = {
   event: AiProposalEventSource & { proposalClientStatus: string; floorPlanStatus: string; floorPlanSubmittedAt: Date | null; clientEmail: string };
   latestIssuedProposal: { versionNumber: number; issuedAt: Date } | null;
-  /** The longest-waiting addendum PMCM has sent the client to sign. */
   oldestUnsignedAddendum: { versionNumber: number; sentAt: Date } | null;
   nextUnpaidMilestone: { label: string; remainingBalance: number; dueDate: Date } | null;
 };
 
-/** Facts for the event-scoped AI advisories (FR-10+, FR-11, FR-AI-08). No client identity. */
 export type AiAdvisoryFacts = {
   event: { eventType: string; eventDate: Date; status: string };
   briefing: { guestCount: number; venueType: string | null; moodAndStyling: string; budgetRange: string; stylingBudget: number | null } | null;
@@ -97,7 +90,6 @@ export type AiAdvisoryFacts = {
   clientRating: number | null;
 };
 
-/** FR-AI-07: one event's live state, as raw facts; the AI service reduces them before any model call. */
 export type EventDayCopilotFacts = {
   eventType: string;
   operatorCoordinatorIds: string[];
@@ -110,7 +102,6 @@ export type EventDayCopilotFacts = {
   openIssues: Array<{ title: string; severity: string; createdAt: Date; slaDueAt: Date | null }>;
 };
 
-/** FR-AI-05: counts and statuses for one event; no names, contacts or amounts per party. */
 export type OperationsAssistantFacts = {
   eventType: string;
   eventDate: Date;
@@ -145,7 +136,6 @@ export type PlatformPrivacyEventInventory = {
   guestFeedback: PlatformPrivacyConsentFact[];
   guestRosterEntryCount: number;
   guestFeedbackMedia: PlatformPrivacyConsentFact[];
-  /** New-SEC2 finance category: client billing copies and recorded payments. */
   billingStatementCount: number;
   paymentRecordCount: number;
 };
@@ -155,22 +145,17 @@ export type PlatformPrivacyInventory = {
   approvalRequests: PlatformPrivacyConsentFact[];
 };
 
-/** Narrow, read-only owner composition used by Platform event, privacy, AI, and identity-evidence flows. */
 export interface PlatformReferenceReadModel {
   findStorageEventScope(eventId: string, transaction?: PrismTransactionContext): Promise<PlatformStorageEventScope | null>;
-  /** The client portal events (unlocked) whose inquiry belongs to this email, newest first and capped; access is still checked per event. */
   findClientEventIds(clientEmail: string): Promise<string[]>;
-  /** PMCM visibility overrides keyed by file requirement key; keys without an override are absent. */
   findFileRequirementVisibility(eventId: string): Promise<Record<string, string[]>>;
   supplierMayUploadRequirement(eventId: string, key: string, supplierId: string): Promise<boolean>;
-  /** Document types that bind the given stored objects to a file requirement; a binding names the requirement key. */
   findStoredObjectRequirementBindings(eventId: string, objectIds: readonly string[]): Promise<Array<{ objectId: string; documentType: string }>>;
   findEventReference(eventId: string): Promise<{ id: string } | null>;
   findPrivacyInventory(input?: { eventId?: string }): Promise<PlatformPrivacyInventory>;
   findPareEventSource(requestId: string): Promise<PareEventSource | null>;
   findPareSupplierCandidates(input: { category: string; withdrawnSupplierId: string; withdrawnSupplierName: string; eventId: string }): Promise<PareSupplierCandidateSource[]>;
   findInquiryTriageSource(inquiryId: string): Promise<AiInquiryTriageSource | null>;
-  /** New (undecided) inquiries received since the given time, oldest first. */
   findNewInquiryIdsSince(since: Date, limit: number): Promise<string[]>;
   findProposalDraftEventSource(eventId: string): Promise<AiProposalEventSource | null>;
   findClientMessageTriggerFacts(eventId: string): Promise<ClientMessageTriggerFacts | null>;
@@ -178,6 +163,5 @@ export interface PlatformReferenceReadModel {
   findEventDayCopilotFacts(eventId: string, now: Date): Promise<EventDayCopilotFacts | null>;
   findOperationsAssistantFacts(eventId: string, now: Date): Promise<OperationsAssistantFacts | null>;
   findApprovedTrustRecipientEmail(): Promise<string | null>;
-  /** Approved, non-locked PMCM administrator by user id; used to validate privacy request assignees. */
   findApprovedPmcmOperator(userId: string): Promise<{ id: string; name: string } | null>;
 }

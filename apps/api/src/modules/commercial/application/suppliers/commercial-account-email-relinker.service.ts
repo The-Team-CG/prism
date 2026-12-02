@@ -3,10 +3,6 @@ import type { Prisma } from '@prisma/client';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import type { AccountEmailRelink, AccountEmailRelinker } from '@prism/kernel/shared-kernel';
 
-/**
- * A supplier account finds its supplier record by email, and message threads deliver to each member's email, so both
- * follow the account. Threads match by account id, never by the old address.
- */
 @Injectable()
 export class CommercialAccountEmailRelinkerService implements AccountEmailRelinker {
   async relinkAccountEmail(input: AccountEmailRelink, tx: Prisma.TransactionClient) {

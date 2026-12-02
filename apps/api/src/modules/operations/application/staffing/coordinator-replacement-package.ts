@@ -1,11 +1,6 @@
 import type { PrismCoordinatorReplacementCandidate, PrismCoordinatorSuggestion } from '@prism/types';
 
 import { countNoun } from '@prism/kernel/shared';
-/**
- * FR-AI-04 PARE coordinator mode. The package follows the PARE stages: event context (role, event, time left),
- * replacement search (free same-role coordinators ranked by skills), risk, and a drafted message to the first pick.
- * There is no budget stage, because coordinators are PMCM staff. PMCM approves before anyone is assigned or contacted.
- */
 export function buildCoordinatorReplacementPackage(input: {
   role: string;
   withdrawnCoordinatorName: string;

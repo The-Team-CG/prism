@@ -16,12 +16,10 @@ import type {
 import { consumeApprovedFreezeException } from './freeze-exception-consumption';
 import { planningWriteRefusal } from '../../domain/planning-write.policy';
 
-// A scope change is open until PMCM approves or rejects it; only an open request can be reviewed.
 type ScopeEvent = Prisma.OpsEventGetPayload<{ include: { inquiry: { select: { email: true } } } }>;
 
 const OPEN_STATUSES: PrismScopeChangeStatus[] = ['submitted', 'under_review'];
 
-// Client-facing wording: a submitted request is still under review, and a rejection is "not approved".
 const CLIENT_SCOPE_CHANGE_STATUS: Record<PrismScopeChangeStatus, PrismClientChangeRequest['status']> = {
   submitted: 'under_review',
   under_review: 'under_review',
@@ -34,7 +32,6 @@ function iso(value: Date | null): string | null {
   return value?.toISOString() ?? null;
 }
 
-// Explicit mapping: the Prisma row also carries requestedById and internal references that stay server-side.
 export function mapScopeChangeRequest(value: OpsScopeChangeRequest): PrismScopeChangeRequest {
   return {
     id: value.id,
@@ -59,10 +56,6 @@ export function mapScopeChangeRequest(value: OpsScopeChangeRequest): PrismScopeC
   };
 }
 
-/**
- * Client-safe projection. Only the title, category, neutral status, PMCM's client response, and update time leave
- * the server; decision reasons, impact flags, freeze exception and addendum links, and PMCM identities do not.
- */
 export function toClientScopeChangeRequest(value: OpsScopeChangeRequest): PrismClientChangeRequest {
   return {
     id: value.id,
@@ -72,7 +65,6 @@ export function toClientScopeChangeRequest(value: OpsScopeChangeRequest): PrismC
     status: CLIENT_SCOPE_CHANGE_STATUS[value.status as PrismScopeChangeStatus] ?? 'under_review',
     clientResponse: value.clientResponse,
     updatedAt: value.updatedAt.toISOString(),
-    // Matches withdraw(): only a request PMCM has not picked up can be withdrawn.
     withdrawable: value.status === 'submitted',
   };
 }
@@ -92,10 +84,6 @@ export class ScopeChangeRequestService {
     return event;
   }
 
-  /**
-   * Clients act only as the verified primary client of this event: ownership is the same email check used for
-   * event reads, and the event must be unlocked for the client portal.
-   */
   private async requirePrimaryClient(actor: ResolvedEventOpsActor, event: ScopeEvent, resource: string) {
     await this.access.requireActorRole(actor, [OpsUserRole.Client], resource, event.id);
     if (!actor.verified) throw new ForbiddenException('Scope changes require a verified client session');
@@ -106,7 +94,6 @@ export class ScopeChangeRequestService {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], resource, eventId);
   }
 
-  /** Client submissions are scoped to the client's own event; PMCM may log one on the client's behalf. */
   async submit(eventId: string, input: SubmitScopeChangeRequestInput, actor: ResolvedEventOpsActor): Promise<PrismScopeChangeRequest> {
     const event = await this.requireEvent(eventId);
     if (actor.role === OpsUserRole.Client) {
@@ -133,14 +120,12 @@ export class ScopeChangeRequestService {
       });
       await writeAudit(this.audit, eventId, actor.name, 'Submitted scope change request', { actorRole: actor.role, actionType: 'create', category: 'events', affectedType: 'scope_change_request', affectedId: value.id, metadata: { requestedByRole, category: value.category } }, { prisma: tx, correlationId: value.id, actorId: actor.id });
       if (requestedByRole === 'client') {
-        // PMCM is alerted to every client-originated request; the message names the request, not its details.
         await writeNotification(this.notifications, eventId, 'PMCM Admin', `Scope change requested for ${event.eventName}: ${value.title}`, undefined, { idempotencyKey: `scope-change-submitted:${value.id}`, action: eventSectionAction(eventId, 'changes') }, { prisma: tx, correlationId: value.id });
       }
       return mapScopeChangeRequest(value);
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** The primary client may withdraw a request only while PMCM has not yet picked it up. */
   async withdraw(eventId: string, requestId: string, actor: ResolvedEventOpsActor): Promise<PrismScopeChangeRequest> {
     const event = await this.requireEvent(eventId);
     await this.requirePrimaryClient(actor, event, 'scope change withdrawal');
@@ -158,7 +143,6 @@ export class ScopeChangeRequestService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** PMCM register: every request for the event with its internal decision and impact state. */
   async listForPmcm(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismScopeChangeRequest[]> {
     await this.requireOperator(actor, eventId, 'scope change register');
     await this.requireEvent(eventId);
@@ -166,7 +150,6 @@ export class ScopeChangeRequestService {
     return values.map(mapScopeChangeRequest);
   }
 
-  /** Client projection of this event's scope changes, read under the same event access rule as other client reads. */
   async listClientRequests(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismClientChangeRequest[]> {
     const event = await this.requireEvent(eventId);
     await this.access.requireCanReadEvent(actor, event, 'scope change requests');
@@ -174,11 +157,6 @@ export class ScopeChangeRequestService {
     return values.map(toClientScopeChangeRequest);
   }
 
-  /**
-   * PMCM decision. Each transition is a conditional write on the open status, so a request is decided once.
-   * Approval on a frozen event consumes an approved freeze exception in the same transaction, so a failed approval
-   * leaves the exception unused.
-   */
   async review(eventId: string, requestId: string, input: ReviewScopeChangeRequestInput, actor: ResolvedEventOpsActor): Promise<PrismScopeChangeRequest> {
     await this.requireOperator(actor, eventId, 'scope change review');
     for (let attempt = 0; ; attempt += 1) {
@@ -224,7 +202,6 @@ export class ScopeChangeRequestService {
     await this.notifyClientDecision(tx, eventId, requestId, existing.title, 'not approved', input.clientResponse);
   }
 
-  /** Read-only checks run before the single-use consumption so a refused approval leaves the exception unused. */
   private async approve(tx: Prisma.TransactionClient, event: ScopeEvent, actor: ResolvedEventOpsActor, requestId: string, existing: OpsScopeChangeRequest, input: Extract<ReviewScopeChangeRequestInput, { decision: 'approve' }>, now: Date) {
     const eventId = event.id;
     const addendumId = input.addendumId ? await this.requireEventAddendum(tx, eventId, input.addendumId) : null;

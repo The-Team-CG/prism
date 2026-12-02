@@ -42,7 +42,6 @@ import { EventGamesHostCommandService } from './event-games-host-command.service
 
 export const GAME_LOBBY_CLOCK = Symbol('GAME_LOBBY_CLOCK');
 
-/** Public event lobby and Independent (Singleplayer) entry workflow. */
 @Injectable()
 export class EventGamesLobbyService {
   constructor(
@@ -151,7 +150,6 @@ export class EventGamesLobbyService {
     actor: PrismVerifiedEventActor,
     input: UpdateEventGameLobbyBrandingInput,
   ): Promise<PrismEventGameHostLobbyBranding> {
-    // Branding is event-wide client-facing styling: PMCM admins only, even though coordinators may read the lobby.
     await this.eventAccess.assertAdminAccess(eventId, actor);
     await this.ensureLobbySlug(eventId, actor);
     const current = await this.transactions.run(

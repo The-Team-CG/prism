@@ -28,7 +28,6 @@ export class BudgetAgent {
   constructor(
     private readonly mode: 'mock' | 'live' = 'mock',
     private readonly gateway?: AiGateway,
-    /** Mask identities before the model sees them (live PARE on a route that allows real data). */
     private readonly maskIdentity = false,
   ) {}
 

@@ -6,7 +6,6 @@ import { updateNotificationPreferencesSchema, type PrismVerifiedEventActor, type
 import { NotificationPreferenceService } from '../../application/notifications/notification-preference.service';
 import { ResendWebhookService } from '../../application/notifications/resend-webhook.service';
 
-/** FR-25: the signed-in account's own notification channels. */
 @Controller('notification-preferences')
 @UseGuards(EventSessionGuard)
 export class NotificationPreferencesController {
@@ -34,7 +33,6 @@ export class NotificationPreferencesController {
   }
 }
 
-/** Resend's delivery events. Public, but every request must carry Resend's signature and a fresh timestamp. */
 @Controller('integrations/resend')
 export class ResendWebhookController {
   constructor(private readonly webhook: ResendWebhookService) {}
@@ -51,7 +49,6 @@ export class ResendWebhookController {
   }
 }
 
-/** Viber's callback for the P.R.I.S.M bot. Public, but every request must carry Viber's HMAC signature. */
 @Controller('integrations/viber')
 export class ViberWebhookController {
   constructor(private readonly preferences: NotificationPreferenceService) {}

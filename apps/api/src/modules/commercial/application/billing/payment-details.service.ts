@@ -15,7 +15,6 @@ import {
   sniffQrImageType,
 } from '../../domain/payment-details.policy';
 
-/** The one row that holds PMCM's payment details. */
 const ROW_ID = 'pmcm';
 
 type DetailsRow = { methods: Prisma.JsonValue; revision: number; updatedBy: string; updatedAt: Date };
@@ -24,7 +23,6 @@ const mapDetails = (row: DetailsRow | null): PrismPaymentDetails => row
   ? { revision: row.revision, methods: parseStoredMethods(row.methods), updatedBy: row.updatedBy || null, updatedAt: row.updatedAt.toISOString() }
   : { revision: 0, methods: [], updatedBy: null, updatedAt: null };
 
-/** PMCM's one set of payment details and the QR images that go with them. Only PMCM finance reads or changes them here. */
 @Injectable()
 export class PaymentDetailsService {
   constructor(
@@ -38,10 +36,6 @@ export class PaymentDetailsService {
     return mapDetails(await this.prisma.opsPmcmPaymentDetails.findUnique({ where: { id: ROW_ID } }));
   }
 
-  /**
-   * Replaces the whole list. The revision the editor loaded must still be current; otherwise nothing is saved and the
-   * editor reloads. A save that changes nothing is not a new revision.
-   */
   async save(input: SavePaymentDetailsInput, verified: PrismVerifiedEventActor, now = new Date()): Promise<PrismPaymentDetails> {
     const actor = await this.requireFinance(verified, 'payment details');
     return this.prisma.$transaction(async (tx) => {
@@ -80,7 +74,6 @@ export class PaymentDetailsService {
     });
   }
 
-  /** Stores a QR image. The same bytes always return the same id, so a retried upload is safe. */
   async uploadQr(bytes: Buffer, contentType: string | undefined, verified: PrismVerifiedEventActor): Promise<PrismPaymentQrImage> {
     const actor = await this.requireFinance(verified, 'payment QR upload');
     const problem = qrImageProblem(bytes, contentType);
@@ -94,7 +87,6 @@ export class PaymentDetailsService {
     });
   }
 
-  /** A QR image for PMCM's own screen. */
   async readQr(imageId: string, verified: PrismVerifiedEventActor): Promise<{ bytes: Buffer; contentType: string }> {
     await this.requireFinance(verified, 'payment QR');
     const image = await this.prisma.opsPmcmPaymentQrImage.findUnique({ where: { id: imageId }, select: { bytes: true, contentType: true } });

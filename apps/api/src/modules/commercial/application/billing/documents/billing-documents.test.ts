@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { PaymentMethod, PrismStatementOfAccount } from '@prism/types';
 import { renderBillingStatementPdf, renderPaymentReceiptPdf, renderStatementOfAccountPdf } from './billing-documents';
 
-/** A well-formed PDF: header, an xref table whose offsets point at each object, and a trailer pointing at the xref. */
 function expectWellFormed(pdf: Buffer) {
   const text = pdf.toString('latin1');
   expect(text.startsWith('%PDF-1.4\n')).toBe(true);
@@ -38,7 +37,6 @@ describe('billing documents', () => {
     }));
 
     for (const piece of ['BILLING STATEMENT', 'BS-2026-0004', 'Registration and badging', 'PHP 485,000', 'PHP 865,000', 'Nov 18, 2026', 'How to pay', 'Write BS-2026-0004 as the payment reference']) expect(text).toContain(piece);
-    // Parentheses are escaped inside PDF strings, and the peso sign never reaches a font that cannot draw it.
     expect(text).toContain(String.raw`Operations \(Booking\)`);
     expect(text).not.toContain('₱');
   });
@@ -50,10 +48,9 @@ describe('billing documents', () => {
     expect(text).not.toContain('PAID IN FULL');
     expect(text).not.toContain('Scan the QR');
 
-    // A PDF cannot carry the QR image, so a method with one says where to find it instead.
     const withQr = expectWellFormed(renderStatementOfAccountPdf({ statement: statement({ payTo: [{ ...bpi, qrImageId: 'pqr_1' }] }), clientName: 'Ana Reyes', eventDate: '2026-10-26', today: '2026-11-14' }));
     expect(withQr).toContain('Scan the QR under Billing');
-    expect(text).toContain(String.raw`\267`); // the middle dot, as its WinAnsi code
+    expect(text).toContain(String.raw`\267`);
   });
 
   it('stamps a statement paid in full and drops the payment instructions', () => {
@@ -64,7 +61,6 @@ describe('billing documents', () => {
     const text = expectWellFormed(renderStatementOfAccountPdf({ statement: settled, clientName: 'Ana Reyes', eventDate: null, today: '2026-11-14' }));
 
     expect(text).toContain('PAID IN FULL');
-    // Money settled but not yet checked by PMCM says so.
     expect(text).toContain('BEING CHECKED');
     expect(text).not.toContain('How to pay');
   });

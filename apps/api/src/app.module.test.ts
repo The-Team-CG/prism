@@ -28,12 +28,6 @@ class RateLimitProbeController {
   read() { return { ready: true }; }
 }
 
-/**
- * Guards the boot path itself. Nest DI metadata is invisible to `tsc`, so a
- * module that exports a token nothing provides typechecks cleanly and then
- * dies during module scanning with `UnknownExportException`. Scan without
- * initializing database and mail integrations.
- */
 describe('AppModule', () => {
   it('boots the rate-limit guard and enforces its request budget', async () => {
     const module = await Test.createTestingModule({

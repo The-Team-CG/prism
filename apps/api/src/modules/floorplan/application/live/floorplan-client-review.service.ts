@@ -59,11 +59,6 @@ export class FloorPlanClientReviewService {
     };
   }
 
-  /**
-   * One command per client decision. A revision request records the decision, returns the draft to PMCM
-   * (`revision_requested`) and projects the event state in the same transaction. An approval is recorded
-   * against the exact snapshot; the official approval stays with PMCM.
-   */
   async decide(eventId: string, draftId: string, input: DecideClientFloorPlanInput, actor: ResolvedEventOpsActor) {
     await this.eventAccessPolicyService.requireActorRole(actor, [OpsUserRole.Client], 'client floorplan decision', eventId);
     this.requireActorId(actor);
@@ -71,7 +66,6 @@ export class FloorPlanClientReviewService {
     const payloadHash = canonicalHash({ eventId, draftId, snapshotHash: input.snapshotHash, action: input.action, comment: input.comment });
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // A retry of a revision request arrives after the draft left review, so the replay is answered before the snapshot is required.
         const recorded = await tx.opsFloorPlanClientDecision.findUnique({ where: { idempotencyKey: key } });
         if (recorded) {
           if (recorded.eventId !== eventId || recorded.actorId !== actor.id || recorded.payloadHash !== payloadHash) throw new BadRequestException('Idempotency key was reused for another floorplan decision');
@@ -140,7 +134,6 @@ export class FloorPlanClientReviewService {
       const { event, draft, snapshot, snapshotHash } = await this.loadSnapshot(tx, eventId, draftId, { prisma: tx, correlationId: `floorplan-client-annotation:${draftId}` });
       await this.eventAccessPolicyService.requireCanReadEvent(actor, event, 'client floorplan annotation');
       this.requireMutableReview(event);
-      // Only the primary contact's annotations are actionable; other contacts' notes are kept as non-binding and never count as the client response.
       const nonBinding = !isPrimaryClientContact(actor.email ?? '', event.inquiry.email);
       if (input.snapshotHash !== snapshotHash) throw new BadRequestException('The floorplan changed after this review was opened; reload the latest snapshot');
       if (Boolean(input.anchorX !== undefined) !== Boolean(input.anchorY !== undefined)) throw new BadRequestException('Both annotation anchor coordinates are required together');
@@ -210,7 +203,6 @@ export class FloorPlanClientReviewService {
     if (event.archived || event.clientPortalStatus !== 'unlocked') throw new BadRequestException('Client floorplan review is locked for this event');
   }
 
-  /** The scene nodes an annotation may point at: every node of the submitted scene. */
   private snapshotObjectIds(snapshot: unknown) {
     const scene = floorplanSceneDocumentSchema.safeParse((snapshot as { scene?: unknown } | null)?.scene);
     return new Set(scene.success ? Object.keys(scene.data.nodes) : []);

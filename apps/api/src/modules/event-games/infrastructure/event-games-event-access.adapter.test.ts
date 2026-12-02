@@ -14,7 +14,6 @@ function assignment(status: string): FakeAssignment {
   return { coordinatorId: 'coord_1', status, coordinator: { userId: 'user_coord', email: 'coord@example.com' } };
 }
 
-/** Fake prisma for readEventAccessScope; the assignment rows stand in for what the scope query returns. */
 function createAdapter({ event = { id: eventId, clientName: 'Ana Reyes' } as object | null, assignments = [] as FakeAssignment[] } = {}) {
   const prisma = {
     opsEvent: { findUnique: vi.fn(async () => event) },

@@ -44,9 +44,7 @@ export type ClientAddendumActionRef = {
   issuedAt: Date;
   conformeExecution: { status: string; completedAt: Date | null } | null;
 };
-/** A scope change the client asked for, with only the client-safe columns: no PMCM reasons, impacts or actors. */
 export type ClientScopeChangeRef = { id: string; eventId: string; title: string; status: string; clientResponse: string | null; decidedAt: Date | null };
-/** An issued proposal version: what the client is asked to decide on. */
 export type ClientProposalVersionRef = { eventId: string; versionNumber: number; revisionNote: string; issuedAt: Date | null };
 
 const DOCUMENT_ACTION_STATUSES = ['needs_update', 'pending', 'rejected'];
@@ -54,7 +52,6 @@ const FLOORPLAN_DRAFT_ACTION_STATUSES = ['submitted', 'in_review'];
 const CLOSED_QUOTE_REQUEST_STATUSES = ['selected', 'closed', 'cancelled'];
 const SETTLED_COORDINATOR_STATUSES = ['acknowledged', 'confirmed', 'checked_in', 'completed'];
 const CLOSED_LIVE_OPS_STATUSES = ['done', 'resolved', 'cancelled', 'closed'];
-/** A decided change request stays in the client action center long enough for the client to review the outcome. */
 export const CLIENT_CHANGE_DECISION_REVIEW_DAYS = 14;
 
 export function toIso(value?: Date | string | null) {
@@ -129,9 +126,7 @@ export function collectClientActionItems(input: {
   scopeChanges?: ClientScopeChangeRef[];
   addenda?: ClientAddendumActionRef[];
   proposalVersions?: ClientProposalVersionRef[];
-  /** Conformes PMCM sent that wait for the client's signature, by the event's inquiry. */
   conformesAwaitingSignature?: Array<{ inquiryId: string; createdAt: Date }>;
-  /** The signed-in client's email: only the event's primary contact can decide on its proposal. */
   actorEmail?: string | null;
   now?: Date;
 }): PrismClientActionItem[] {
@@ -165,10 +160,6 @@ export function collectClientActionItems(input: {
   return items;
 }
 
-/**
- * PMCM signs an addendum when sending it; it is then the client's to sign, which settles it. A settled addendum stays
- * as recent history for the same window as a decided change request.
- */
 function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], events: ClientEventRef[], now: Date) {
   const items: PrismClientActionItem[] = [];
   const settledSince = now.getTime() - CLIENT_CHANGE_DECISION_REVIEW_DAYS * DAY_MS;
@@ -189,7 +180,6 @@ function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], ev
         stage: 'needs_client',
         priority: 'attention',
         label: `Sign addendum ${addendum.versionNumber}: ${addendum.title}`,
-        // The amount travels in `decision`, so the portal states it once beside the decision.
         description: 'PMCM has signed it. Your signature completes it.',
         status: 'awaiting_client',
         decision: { kind: 'addendum', addendumId: addendum.id, versionNumber: addendum.versionNumber, financialDelta: addendum.financialDelta },
@@ -209,7 +199,6 @@ function collectClientAddendumActionItems(addenda: ClientAddendumActionRef[], ev
   return items;
 }
 
-/** A conforme PMCM sent is the client's to sign; signing opens the full event workspace. */
 function collectClientConformeActionItems(conformes: Array<{ inquiryId: string; createdAt: Date }>, events: ClientEventRef[]) {
   const sentByInquiry = new Map(conformes.map((conforme) => [conforme.inquiryId, conforme.createdAt]));
   return events.flatMap((event): PrismClientActionItem[] => {
@@ -281,7 +270,6 @@ function clientEventActionItems(event: ClientEventRef, briefingEventIds: Set<str
   return items;
 }
 
-/** A client is asked about a payment only once it is overdue or due within this many days. */
 const CLIENT_PAYMENT_DUE_SOON_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const peso = (amount: number) => `₱${Math.max(0, Math.round(amount)).toLocaleString('en-PH')}`;
@@ -299,10 +287,6 @@ function openClientPayment(payment: OpsPaymentMilestone, paymentRecords: OpsPaym
   return { label: payment.label, remaining, dueDate: payment.dueDate, overdue: isPast(payment.dueDate) };
 }
 
-/**
- * One payment row per event, not per milestone: what is overdue, then what is due in the next two weeks. Payments due
- * later are not "needs you" yet, so they stay on the billing page only.
- */
 function collectClientBillingActionItems(
   payments: OpsPaymentMilestone[],
   events: EventRef[],
@@ -358,7 +342,6 @@ function clientDocumentActionItem(document: OpsDocument, events: EventRef[]): Pr
   if (!event) return null;
   return {
     id: `document:${document.id}`,
-    // A pending document is new to read; a rejected one or one marked for update is the client's to fix.
     stage: document.status === 'pending' ? 'to_review' : 'needs_client',
     kind: 'document',
     priority: document.status === 'rejected' ? 'warning' : 'attention',
@@ -453,7 +436,6 @@ function latestIssuedProposalVersions(versions: ClientProposalVersionRef[]) {
 
 type ClientProposalItemBase = Pick<PrismClientActionItem, 'kind' | 'eventId' | 'eventName' | 'href'>;
 
-/** An approval already given, or changes the client asked for that PMCM is now preparing; null while still open. */
 function settledProposalItem(event: ClientEventRef, base: ClientProposalItemBase): PrismClientActionItem | null {
   const status = event.proposalClientStatus ?? 'pending';
   if (status === 'approved') {
@@ -471,7 +453,6 @@ function settledProposalItem(event: ClientEventRef, base: ClientProposalItemBase
   };
 }
 
-/** An issued version waiting for a decision: the primary contact's to decide, anyone else's to read. */
 function issuedProposalItem(
   event: ClientEventRef,
   base: ClientProposalItemBase,
@@ -502,10 +483,6 @@ function issuedProposalItem(
 
 const proposalClosed = (event: ClientEventRef) => event.archived || Boolean(event.actualEndedAt) || ['completed', 'closed', 'cancelled'].includes(event.status);
 
-/**
- * The proposal as the client sees it: an issued version to decide on, a requested revision PMCM is working on,
- * or an approval already given. Only the primary contact decides; anyone else on the account sees whose turn it is.
- */
 function collectClientProposalActionItems(input: {
   documents: OpsDocument[];
   versions: ClientProposalVersionRef[];
@@ -552,7 +529,6 @@ function clientClosureActionItem(document: OpsPostEventDocument, events: ClientE
   };
 }
 
-// The feedback window matches the closeout command: open once the event has ended, closed when it is archived.
 function collectClientFeedbackActionItems(events: ClientEventRef[], respondedEventIds: Set<string>) {
   const items: PrismClientActionItem[] = [];
   for (const event of events) {
@@ -580,7 +556,6 @@ function collectClientChangeRequestItems(requests: ClientChangeRequestRef[], eve
     const event = eventById(events, request.eventId);
     if (!event) continue;
     if (request.decidedAt && request.decidedAt.getTime() < reviewSince) continue;
-    // Only the client-safe projection is read so internal reasons and decision notes can never reach the item.
     const projection = toClientChangeRequest(request);
     const copy: Record<typeof projection.status, Pick<PrismClientActionItem, 'stage' | 'priority' | 'label' | 'description'>> = {
       under_review: { stage: 'with_pmcm', priority: 'info', label: 'Change request under review', description: `PMCM is reviewing: ${projection.requestedChange}` },
@@ -601,7 +576,6 @@ function collectClientChangeRequestItems(requests: ClientChangeRequestRef[], eve
   return items;
 }
 
-/** How each scope change status reads to the client: whose turn it is, how loud, and what it is called. */
 const SCOPE_CHANGE_VIEW: Record<'approved' | 'rejected' | 'pending', { stage: PrismClientActionItem['stage']; priority: PrismClientActionItem['priority']; status: string; label: (title: string) => string }> = {
   approved: { stage: 'to_review', priority: 'info', status: 'approved', label: (title) => `Change approved: ${title}` },
   rejected: { stage: 'to_review', priority: 'attention', status: 'not_approved', label: (title) => `Change not approved: ${title}` },
@@ -628,10 +602,6 @@ function scopeChangeItem(request: ClientScopeChangeRef, event: ClientEventRef): 
   };
 }
 
-/**
- * A scope change the client asked for: with PMCM while it is reviewed, then news for the client once PMCM answers.
- * The query already leaves out withdrawn requests and answers older than the review window.
- */
 function collectClientScopeChangeItems(requests: ClientScopeChangeRef[], events: ClientEventRef[]) {
   return requests.flatMap((request) => {
     const event = eventById(events, request.eventId);
@@ -639,10 +609,8 @@ function collectClientScopeChangeItems(requests: ClientScopeChangeRef[], events:
   });
 }
 
-/** The most urgent items each event card shows; the rest are counted. */
 export const EVENT_ATTENTION_TOP = 3;
 
-/** Inbox items grouped by event, keeping the Inbox's order (most urgent first). Items with no event are left out. */
 export function groupInboxItemsByEvent(items: PrismCommandInboxItem[], top = EVENT_ATTENTION_TOP): PrismPmcmEventAttention[] {
   const byEvent = new Map<string, PrismCommandInboxItem[]>();
   for (const item of items) {
@@ -743,7 +711,6 @@ function addendumWaitingItem(addendum: PmcmInboxClientDecisions['unsignedAddenda
   };
 }
 
-/** One inbox item per record whose event is known; records for an event outside the list are left out. */
 function itemsForKnownEvents<T extends { eventId: string }>(records: T[], eventsById: Map<string, EventRef>, build: (record: T, event: EventRef) => PrismCommandInboxItem) {
   return records.flatMap((record) => {
     const event = eventsById.get(record.eventId);
@@ -751,10 +718,6 @@ function itemsForKnownEvents<T extends { eventId: string }>(records: T[], events
   });
 }
 
-/**
- * The client's side of the proposal and addenda, as PMCM work: a revision to prepare, or a decision the client has
- * left waiting past the follow-up threshold. A waiting decision opens the event's follow-ups to draft a reminder.
- */
 function collectClientDecisionInboxItems(decisions: PmcmInboxClientDecisions | undefined, eventsById: Map<string, EventRef>, now: Date) {
   if (!decisions) return [];
   return [
@@ -863,8 +826,6 @@ function billingInboxItem(
   };
 }
 
-/** Money waiting on PMCM: payments to check, disputes to answer, corrections to review, and suppliers paid late. */
-/** A statement issued but not sent to the client yet. */
 export type PmcmInboxUnsentStatement = { id: string; eventId: string; number: string; totalAmount: number; generatedAt: Date };
 
 export type PmcmInboxFinance = {
@@ -872,7 +833,6 @@ export type PmcmInboxFinance = {
   disputes: PmcmInboxBillingDispute[];
   corrections: PmcmInboxBillingCorrection[];
   supplierPayouts: PmcmInboxSupplierPayout[];
-  /** Absent for callers that do not read them. */
   unsentStatements?: PmcmInboxUnsentStatement[];
 };
 
@@ -1027,8 +987,6 @@ function closureInboxItem(
   eventsById: Map<string, EventRef>,
 ): PrismCommandInboxItem | null {
   const event = eventsById.get(document.eventId);
-  // Closeout documents exist from the start, but they are work only once the event is over, and done once submitted
-  // (what "complete deliverable" writes and the closeout gate counts).
   if (!event || event.status !== 'completed' || ['submitted', 'complete'].includes(document.status)) return null;
   return {
     id: `closure:${document.id}`,
@@ -1053,7 +1011,6 @@ function collectFileReviewInboxItems(files: PmcmInboxFileReview[], eventsById: M
 
 const FILE_SENDER: Record<string, string> = { client: 'client', supplier: 'supplier', coordinator: 'coordinator' };
 
-/** One file waiting for PMCM's review; it opens the event's file library, where the review queue comes first. */
 function fileReviewInboxItem(file: PmcmInboxFileReview, eventsById: Map<string, EventRef>): PrismCommandInboxItem | null {
   const event = eventsById.get(file.eventId);
   if (!event) return null;

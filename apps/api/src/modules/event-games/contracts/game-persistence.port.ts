@@ -48,7 +48,6 @@ export type GameHostMutationOutcome =
   | 'moderated'
   | 'revoked';
 
-/** Non-sensitive state labels allowed in the event-game audit summary. */
 export type GameAuditSafeStatus =
   | 'draft'
   | 'published'
@@ -74,7 +73,6 @@ export type GameAuditSafeStatus =
   | 'visible'
   | 'assigned';
 
-/** Persisted, allowlisted before/after state summary; never caller-provided snapshots. */
 export interface GamePersistedTransition {
   beforeStatus: GameAuditSafeStatus | null;
   afterStatus: GameAuditSafeStatus | null;
@@ -92,7 +90,6 @@ export interface GameHostCommandInput {
   requestReceiptId: string;
 }
 
-/** Identifiers and outcome returned from the persisted command, never caller snapshots. */
 export interface PersistedGameHostCommand {
   eventId: string;
   resourceType: GameResourceType;
@@ -102,13 +99,11 @@ export interface PersistedGameHostCommand {
   resultId: string;
   requestReceiptId: string;
   transition: GamePersistedTransition;
-  /** Internal generation slot only; never contains a raw PIN. */
   generationAttempt?: number;
   pinExpiresAt?: Date;
 }
 
 export interface GamePersistencePort {
-  /** Implementations must resolve and mutate the resource with a compound eventId/resourceId scope. */
   executeHostCommand(
     input: GameHostCommandInput,
     transaction: PrismTransactionContext,

@@ -16,7 +16,6 @@ function mapSupplier(row: OpsClientOwnedSupplier): PrismClientOwnedSupplier {
   };
 }
 
-/** FR-65: the client coordinates its own supplier and confirms it; PMCM sees the operational details and can raise a risk warning. */
 @Injectable()
 export class ClientOwnedSupplierService {
   constructor(

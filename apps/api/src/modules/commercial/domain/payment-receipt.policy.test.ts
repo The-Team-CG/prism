@@ -26,7 +26,6 @@ describe('payment receipt ledger rules', () => {
   });
 
   it('computes what is applied, refunded and left, with reversals netting out', () => {
-    // 100,000 arrived; 60,000 applied, then 20,000 of that reversed, and 10,000 paid back.
     const records = [{ amountReceived: 60000 }, { amountReceived: -20000 }];
     expect(receiptBalance(100000, records, [{ amount: 10000 }])).toEqual({ applied: 40000, refunded: 10000, unapplied: 50000 });
     expect(receiptBalance(100000, [], [])).toEqual({ applied: 0, refunded: 0, unapplied: 100000 });
@@ -123,7 +122,6 @@ describe('payment receipt ledger rules', () => {
       { milestone: replacement[0], creditApplied: 40000 },
     ]);
     expect(withdrawCarriedCredit(replacement, 60000)?.map((change) => change.creditApplied)).toEqual([0, 0]);
-    // Credit the corrected statement never received cannot be taken back from it.
     expect(withdrawCarriedCredit(replacement, 60001)).toBeNull();
   });
 
@@ -133,7 +131,6 @@ describe('payment receipt ledger rules', () => {
     expect(findPossibleDuplicate([existing], probe)?.id).toBe('r1');
     expect(findPossibleDuplicate([existing], { ...probe, amount: 20001 })).toBeUndefined();
     expect(findPossibleDuplicate([existing], { ...probe, receivedDate: '2026-11-11' })).toBeUndefined();
-    // Without a payer there is nothing to compare, so no flag rather than a guess.
     expect(findPossibleDuplicate([existing], { ...probe, payerName: '' })).toBeUndefined();
   });
 });

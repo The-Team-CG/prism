@@ -20,7 +20,6 @@ import { activeClientMessageTriggers, isTriggerActive } from './client-message-t
 
 const DAY_MS = 86_400_000;
 
-/** The model sees only the facts for one trigger; no client name, email or venue. */
 export function buildClientMessageDraftInput(facts: ClientMessageTriggerFacts, trigger: ClientMessageTrigger, now: Date): ClientMessageDraftInput {
   const base = {
     trigger,
@@ -42,10 +41,6 @@ export function buildClientMessageDraftInput(facts: ClientMessageTriggerFacts, t
   throw new BadRequestException('This follow-up does not apply to the event right now');
 }
 
-/**
- * FR-AI-09 for proposal, balance and floor plan follow-ups. Drafts are returned to PMCM, who edits and
- * sends them; nothing is sent automatically and the trigger must still apply when PMCM sends.
- */
 @Injectable()
 export class ClientMessageDraftService {
   constructor(

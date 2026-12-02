@@ -17,16 +17,10 @@ const emailOf = (actor: PrismVerifiedEventActor) => {
   return email;
 };
 
-/** A Viber callback, reduced to the fields this service reads. */
 export type { ViberCallback } from '@prism/types';
 
-/** Viber answers a conversation_started callback with this body as the welcome message. */
 export type ViberWelcome = { sender: { name: string }; type: 'text'; text: string } | Record<string, never>;
 
-/**
- * FR-25: an account links Viber by opening a one-time code in the P.R.I.S.M bot, then turns Viber updates on or off.
- * Email stays on. The link is keyed by the account's email, which is what outbox recipients resolve to.
- */
 @Injectable()
 export class NotificationPreferenceService {
   constructor(
@@ -78,7 +72,6 @@ export class NotificationPreferenceService {
     return this.get(actor);
   }
 
-  /** Verified Viber callbacks: link on a code, unlink on unsubscribe. Anything else is acknowledged and ignored. */
   async handleViberCallback(rawBody: Buffer | undefined, signature: string | undefined, now = new Date()): Promise<ViberWelcome> {
     const viber = this.requireViber();
     if (!rawBody || !viber.verifySignature(rawBody, signature)) throw new UnauthorizedException('Invalid Viber signature');
@@ -93,9 +86,7 @@ export class NotificationPreferenceService {
     return this.handleViberUserEvent(viber, parsed, now);
   }
 
-  /** A delivery report for a sent message. It is kept even when early, only moves forward, then settles matching deliveries. */
   private async recordViberDeliveryReport(token: string, event: string) {
-    // Keep early callbacks so acceptance settlement can reconcile them after the send response.
     await this.prisma.opsNotificationProviderOutcome.upsert({ where: { receipt: token }, create: { receipt: token, outcome: event }, update: {} });
     if (event === 'seen') await this.prisma.opsNotificationProviderOutcome.updateMany({ where: { receipt: token, outcome: 'delivered' }, data: { outcome: 'seen' } });
     if (event === 'failed') await this.prisma.opsNotificationProviderOutcome.updateMany({ where: { receipt: token }, data: { outcome: 'failed' } });
@@ -103,7 +94,6 @@ export class NotificationPreferenceService {
     await this.prisma.opsNotificationDelivery.updateMany({ where: viberOutcomeWhere(token, outcome.outcome), data: { providerOutcome: outcome.outcome } });
   }
 
-  /** Account events from the bot: unsubscribe, a conversation opening, or a message that may carry a link code. */
   private async handleViberUserEvent(viber: ViberBot, parsed: unknown, now: Date): Promise<ViberWelcome> {
     const validated = viberCallbackSchema.safeParse(parsed);
     if (!validated.success || ['delivered', 'seen', 'failed'].includes(validated.data.event ?? '')) throw new BadRequestException('Invalid Viber callback');
@@ -117,14 +107,11 @@ export class NotificationPreferenceService {
     return {};
   }
 
-  /** The user must send the code so that linking also proves subscription to the bot. */
   private async welcome(viber: ViberBot): Promise<ViberWelcome> {
-    // Opening a conversation does not subscribe the account. A message containing the code does.
     const text = 'To turn on P.R.I.S.M updates, send the link code shown in your portal Notifications screen to this chat.';
     return { sender: { name: viber.senderName }, type: 'text', text };
   }
 
-  /** A user who already has the chat open can send the code as a message instead. */
   private async linkFromMessage(viber: ViberBot, callback: ViberCallback, now: Date) {
     const senderId = callback.sender?.id;
     const text = callback.message?.text;
@@ -132,7 +119,6 @@ export class NotificationPreferenceService {
     if (await this.link(text, senderId, now)) await viber.sendText(senderId, 'Viber updates from P.R.I.S.M are on.');
   }
 
-  /** Viber delivery: the linked, opted-in Viber users among these account emails. */
   async findViberRecipients(emails: string[]): Promise<Array<{ email: string; viberUserId: string }>> {
     if (emails.length === 0) return [];
     const rows = await this.prisma.opsNotificationChannelPreference.findMany({
@@ -142,7 +128,6 @@ export class NotificationPreferenceService {
     return rows.flatMap((row) => (row.viberUserId ? [{ email: row.email, viberUserId: row.viberUserId }] : []));
   }
 
-  /** The user left the bot: stop sending until they link again. */
   async clearViberUser(viberUserId: string) {
     await this.prisma.opsNotificationChannelPreference.updateMany({ where: { viberUserId }, data: { viberUserId: null, viberEnabled: false, viberLinkedAt: null } });
   }
@@ -152,7 +137,6 @@ export class NotificationPreferenceService {
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.opsNotificationChannelPreference.findUnique({ where: { linkCodeHash: codeHash } });
       if (!row || !row.linkCodeExpiresAt || row.linkCodeExpiresAt <= now) return false;
-      // One Viber user receives one account's updates; linking moves it from any earlier account.
       await tx.opsNotificationChannelPreference.updateMany({ where: { viberUserId, email: { not: row.email } }, data: { viberUserId: null, viberEnabled: false, viberLinkedAt: null } });
       await tx.opsNotificationChannelPreference.update({ where: { email: row.email }, data: { viberUserId, viberEnabled: true, viberLinkedAt: now, linkCodeHash: null, linkCodeExpiresAt: null } });
       return true;

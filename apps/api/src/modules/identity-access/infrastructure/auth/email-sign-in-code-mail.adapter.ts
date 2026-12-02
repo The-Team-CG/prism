@@ -4,7 +4,6 @@ import { MAIL_TRANSPORT, type MailContent, type MailTransport } from '@prism/ker
 import { EMAIL_SIGN_IN_CODE_TTL_MINUTES } from '@prism/types';
 import type { EmailSignInCodeDeliveryPort } from '../../contracts/email-sign-in-code-delivery.port';
 
-/** The subject leads with the code so it shows in the inbox list and phone notifications. */
 export function emailSignInCodeEmail(code: string, portalName: string): { subject: string; content: MailContent } {
   return {
     subject: `${code} is your P.R.I.S.M sign-in code`,

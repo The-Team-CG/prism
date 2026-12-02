@@ -11,17 +11,11 @@ import { readLivePaymentDetails } from './live-payment-details';
 import { paymentStatus } from './payment-ledger.store';
 import { CLIENT_VISIBLE_MILESTONE } from './client-visible-milestone';
 
-/** An event has a handful of each of these; the bounds only keep every read finite. */
 const MAX_ROWS = 2000;
 
-/** A billing statement, its milestones and payments reach the client only after PMCM sends the statement. */
 const CLIENT_VISIBLE_STATEMENT = { sentAt: { not: null } } satisfies Prisma.OpsBillingStatementWhereInput;
 const PMCM_VISIBLE_MILESTONE = { supersededAt: null } satisfies Prisma.OpsPaymentMilestoneWhereInput;
 
-/**
- * The statement of account for one event: what a client sees of its money, and the same view for PMCM. A client reads
- * only their own event, and only once the billing statement has been sent.
- */
 @Injectable()
 export class StatementOfAccountService {
   constructor(
@@ -29,7 +23,6 @@ export class StatementOfAccountService {
     private readonly policy: EventAccessPolicyService,
   ) {}
 
-  /** The statement for the signed-in actor: clients (their own event), PMCM and the system. Everyone else is refused. */
   async statementFor(eventId: string, verifiedActor: PrismVerifiedEventActor): Promise<PrismStatementOfAccount> {
     const actor = this.policy.resolveEventScopedActor(verifiedActor);
     const scope = await readEventAccessScope(this.prisma, eventId);
@@ -40,10 +33,6 @@ export class StatementOfAccountService {
     return this.buildStatement(eventId, scope.eventName, scoped.actor.role === OpsUserRole.Client ? 'client' : 'pmcm');
   }
 
-  /**
-   * A payment QR image the viewer's statement tells them to scan. Seen through the statement itself, so a client only gets
-   * it for their own event once the statement is sent, and only while a method that is turned on still shows it.
-   */
   async paymentQr(eventId: string, imageId: string, verifiedActor: PrismVerifiedEventActor): Promise<{ bytes: Buffer; contentType: string }> {
     const statement = await this.statementFor(eventId, verifiedActor);
     const shown = statement.payTo.some((method) => 'qrImageId' in method && method.qrImageId === imageId);
@@ -68,7 +57,6 @@ export class StatementOfAccountService {
         // QUERY_AUDIT_ALLOW_BOUNDED_TAKE: an event has a handful of these; MAX_ROWS only keeps the read finite.
         take: MAX_ROWS,
       }),
-      // Only payments on the milestones the viewer may see: payments on a replaced milestone are carried forward as credit.
       this.prisma.opsPaymentRecord.findMany({
         where: { eventId, milestone: milestoneVisibility },
         orderBy: [{ paymentDate: 'asc' }, { id: 'asc' }],
@@ -76,7 +64,6 @@ export class StatementOfAccountService {
         // QUERY_AUDIT_ALLOW_BOUNDED_TAKE: an event has a handful of these; MAX_ROWS only keeps the read finite.
         take: MAX_ROWS,
       }),
-      // Live receipts carry credit and refunds; rejected ones are listed so the client learns a payment did not count.
       this.prisma.opsPaymentReceipt.findMany({
         where: { eventId, status: { in: [...LIVE_RECEIPT_STATUSES, 'rejected'] } },
         include: {
@@ -92,14 +79,12 @@ export class StatementOfAccountService {
         // QUERY_AUDIT_ALLOW_BOUNDED_TAKE: an event has a handful of these; MAX_ROWS only keeps the read finite.
         take: MAX_ROWS,
       }),
-      // Clients are told to pay to PMCM's details as they are now, never the copy printed on an older statement.
       readLivePaymentDetails(this.prisma),
     ]);
     const live = receipts.filter((receipt) => (LIVE_RECEIPT_STATUSES as readonly string[]).includes(receipt.status));
     const figures = buildStatementOfAccount({
       viewer,
       statement,
-      // A milestone the client still reads while its correction is unsent shows where its payments left it.
       milestones: milestones.map((milestone) => milestone.status === 'superseded' ? { ...milestone, status: paymentStatus(milestone.amountPaid, milestone.amount) } : milestone),
       records,
       refunds: live.flatMap((receipt) => receipt.refunds),

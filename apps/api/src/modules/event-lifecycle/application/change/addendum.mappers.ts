@@ -42,10 +42,6 @@ export function mapAddendum(value: AddendumRow): PrismAddendum {
   };
 }
 
-/**
- * Supplier quote lines and the planned commercial effect are PMCM cost data. Every other reader gets the contract-level
- * comparison only. The withdrawal reason is client-visible by decision and stays in the response for everyone.
- */
 export function presentAddendumFor(addendum: PrismAddendum, includeInternalCosts: boolean): PrismAddendum {
   if (includeInternalCosts) return addendum;
   return { ...addendum, comparison: { contract: addendum.comparison.contract, quotes: [] }, plannedImpacts: null };

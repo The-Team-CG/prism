@@ -32,11 +32,6 @@ const PMCM_CONSENT_TEXT = 'I approve this conforme for PMCM Events Management an
 const CLIENT_CONSENT_VERSION = 'conforme-client-signature-v2';
 const CLIENT_CONSENT_TEXT = 'I confirm the event arrangements, amounts and payment terms in this conforme and sign it for the company named.';
 
-/**
- * UAT 5.1–5.2: the conforme. PMCM prepares each version from the approved proposal package and signs it as approver;
- * the client signs the conforme page, which completes it, fixes the contract amounts on the event and opens the full
- * workspace. A version the client has not signed is replaced by the next one.
- */
 type SignableExecution = {
   status: string;
   templateVersion: number;
@@ -46,10 +41,6 @@ type SignableExecution = {
   inquiry: { status: string; conformeSignedAt: Date | null };
 };
 
-/**
- * The quotation the client is about to sign, once it is the live version they were shown, unaltered, and its
- * inquiry can still be signed.
- */
 function signableDocument(execution: SignableExecution, input: SignConformeExecutionInput) {
   if (execution.status === 'superseded') throw new ConflictException('PMCM replaced this conforme with a newer version; refresh to sign it');
   if (execution.status !== 'awaiting_client') throw new ConflictException('This conforme has already been completed');
@@ -63,7 +54,6 @@ function signableDocument(execution: SignableExecution, input: SignConformeExecu
   return document;
 }
 
-/** The client's signature with their consent, representative and mark; the IP and browser are kept only as hashes. */
 function recordClientSignature(tx: Db, executionId: string, actor: PrismVerifiedEventActor, input: SignConformeExecutionInput, requestMetadata: { ip?: string; userAgent?: string }, now: Date) {
   return tx.opsConformeSignature.create({
     data: {
@@ -88,7 +78,6 @@ export class ConformeSigningService {
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notificationOutboxWriter: NotificationOutboxWriter,
   ) {}
 
-  /** What the next version would be built from, the notes it starts with and PMCM's last approver details. */
   async draft(inquiryId: string, actor: PrismVerifiedEventActor): Promise<PrismConformeDraft> {
     this.requirePmcm(actor);
     const inquiry = await this.prisma.opsInquiry.findUnique({ where: { id: inquiryId } });
@@ -103,7 +92,6 @@ export class ConformeSigningService {
     };
   }
 
-  /** The title, phone and signature this PMCM user last approved a conforme or addendum with. */
   async myApproval(actor: PrismVerifiedEventActor) {
     this.requirePmcm(actor);
     return { approval: await this.lastApproval(actor.actorId) };
@@ -120,7 +108,6 @@ export class ConformeSigningService {
     return latest?.title ? { title: latest.title, phone: latest.phone, mark: latest.mark ? signatureMarkSchema.parse(latest.mark) : null } : null;
   }
 
-  /** Builds the next version from the approved proposal, signs it for PMCM and asks the client to sign. */
   async prepare(inquiryId: string, input: PrepareConformeInput, actor: PrismVerifiedEventActor): Promise<PrismConformeExecution> {
     this.requirePmcm(actor);
     return this.prisma.$transaction(async (tx) => {
@@ -153,7 +140,6 @@ export class ConformeSigningService {
           mark: input.approver.mark as unknown as Prisma.InputJsonValue, title: input.approver.title, phone: input.approver.phone || null,
         },
       });
-      // The conforme reminder clock starts when the conforme is first sent, after the proposal (UAT 5.x).
       if (!inquiry.conformeSentAt) await tx.opsInquiry.update({ where: { id: inquiryId }, data: { conformeSentAt: new Date() } });
       await writeAudit(this.auditWriter, undefined, actor.actorName, `Prepared and signed conforme version ${source.version} for the client`, {
         actorRole: actor.actorRole, actorEmail: actor.actorEmail, actionType: AuditActionType.Create,
@@ -172,15 +158,10 @@ export class ConformeSigningService {
     return this.toPublicExecution(execution);
   }
 
-  /** The latest version as a PDF in PMCM's format, signed or ready to print and sign by hand. */
   async pdfForPmcm(inquiryId: string, actor: PrismVerifiedEventActor) {
     return this.pdf(await this.latestForPmcm(inquiryId, actor));
   }
 
-  /**
-   * One event's conforme for its client: the newest version PMCM sent, waiting for the signature or signed. Null until
-   * PMCM sends one. The event must come from an inquiry under the verified client's email, as for signing.
-   */
   async forClientEvent(eventId: string, actor: PrismVerifiedEventActor): Promise<{ execution: PrismConformeExecution | null }> {
     const execution = await this.clientEventExecution(eventId, actor);
     return { execution: execution ? this.toPublicExecution(execution) : null };
@@ -203,7 +184,6 @@ export class ConformeSigningService {
       orderBy: { completedAt: 'desc' }, take: 1, include: { signatures: true },
     });
     if (!executions.length) throw new NotFoundException('No conforme is ready for this account');
-    // A version prepared before its event was linked names the event through its inquiry, so the portal can open it.
     const unlinked = executions.filter((execution) => !execution.eventId).map((execution) => execution.inquiryId);
     const events = unlinked.length ? await this.prisma.opsEvent.findMany({ where: { inquiryId: { in: unlinked } }, select: { id: true, inquiryId: true } }) : [];
     return {
@@ -211,7 +191,6 @@ export class ConformeSigningService {
     };
   }
 
-  /** The client signs the version shown; that completes the conforme and opens the full event workspace. */
   async signForClient(input: SignConformeExecutionInput, actor: PrismVerifiedEventActor, requestMetadata: { ip?: string; userAgent?: string }): Promise<PrismConformeExecution> {
     const email = this.requireClient(actor);
     const snapshot = await this.prisma.opsConformeExecution.findUnique({ where: { id: input.executionId }, select: { inquiryId: true } });
@@ -245,7 +224,6 @@ export class ConformeSigningService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** Only the client the conforme was sent to signs it, and within their event session when it is scoped. */
   private async assertSignerScope(tx: Db, execution: { inquiryId: string; eventId: string | null; inquiry: { normalizedEmail: string } }, email: string, actor: PrismVerifiedEventActor) {
     if (execution.inquiry.normalizedEmail !== email) throw new ForbiddenException('This conforme is not linked to the verified client account');
     if (!actor.eventId) return;
@@ -253,7 +231,6 @@ export class ConformeSigningService {
     if (linkedEvent !== actor.eventId) throw new ForbiddenException('This conforme is outside the scoped event session');
   }
 
-  /** The approved package, client, event and payment details the next version is built from. */
   private async quotationSource(db: Db, inquiry: OpsInquiry): Promise<PrismConformeQuotationSource> {
     const { eventId, briefing } = await this.inquiriesService.requireConformeReady(db, inquiry.id);
     const approved = await this.commercial.approvedPackage(eventId, { prisma: db, correlationId: `conforme-source:${inquiry.id}` });

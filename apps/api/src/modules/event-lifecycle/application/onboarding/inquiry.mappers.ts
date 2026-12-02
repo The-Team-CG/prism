@@ -85,7 +85,6 @@ export type InquiryCueRow = OpsInquiry & {
   mergesAsPrimary?: InquiryMergeRow[];
 };
 
-/** Same-organization inquiries that are still open; computed by the list query, not stored. */
 export interface InquiryListCues {
   parallelInquiryIds: string[];
 }
@@ -116,10 +115,6 @@ export function mapInquiry(inquiry: InquiryCueRow, cues?: InquiryListCues) {
   };
 }
 
-/**
- * Public inquiry response. Strips every PMCM triage field (duplicate and previous-decline flags,
- * logged-by, organization, merge and high-fit cues) so the public path never echoes PMCM state.
- */
 export function mapPublicInquiryReceipt(inquiry: OpsInquiry) {
   const mapped = mapInquiry(inquiry);
   const {

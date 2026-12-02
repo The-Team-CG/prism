@@ -904,8 +904,6 @@ describe('Coordinator staffing workflows', () => {
     const fake = createPrisma();
     const coordinatorB = { ...coordinator, id: 'coord_taylor', name: 'Taylor Cruz', email: 'taylor@pmcm.test' };
 
-    // Local override: this test needs two resolvable coordinators; other tests in this
-    // file rely on createPrisma()'s single-coordinator fixture and must stay unaffected.
     (fake.prisma.opsCoordinator as any).findMany = async () => [coordinator, coordinatorB];
     (fake.prisma.opsCoordinator as any).findUnique = async ({ where }: { where: { id: string } }) =>
       [coordinator, coordinatorB].find((item) => item.id === where.id) ?? null;
@@ -1139,10 +1137,8 @@ describe('Coordinator staffing workflows', () => {
         const pmcmAlerts = fake.notifications.filter((entry: any) => /Emergency change/.test(entry.message));
         expect(pmcmAlerts.map((entry: any) => entry.recipient).sort()).toEqual(["admin@pmcm.test", "ops@pmcm.test"]);
         expect(pmcmAlerts[0].message).toContain("Marco Santos withdrew from Floor Director within 48 hours of the event: Family emergency");
-        // The withdrawn coordinator is never suggested as their own replacement.
         expect(pmcmAlerts[0].message).toMatch(/Free Floor Director coordinators: |No free Floor Director coordinator is available/);
         expect(pmcmAlerts[0].message).not.toMatch(/coordinators: .*Marco Santos/);
-        // FR-AI-04: the withdrawal also raises one PARE coordinator package for PMCM approval.
         expect(fake.replacementPackages).toHaveLength(1);
         expect(fake.replacementPackages[0]).toMatchObject({ withdrawnAssignmentId: created.id, role: 'Floor Director', withdrawnCoordinatorName: 'Marco Santos' });
         expect(['high', 'critical']).toContain(fake.replacementPackages[0].riskLevel);
@@ -1290,7 +1286,6 @@ describe('Coordinator staffing workflows', () => {
   });
 
   describe('Operations assignment ownership commands', () => {
-    // The attendance tests run on the event day in Manila (2026-06-18 18:00), inside the coordinator window.
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-06-18T10:00:00.000Z'));
@@ -1382,7 +1377,6 @@ describe('Coordinator staffing workflows', () => {
       const row = activeAssignment();
       fake.assignments.push(row);
       const service = createService(fake.prisma as any);
-      // Event 2026-06-18. Manila reaches 2026-06-17 and 2026-06-19 a few hours before UTC does.
       const inWindow = ['2026-06-17T09:00:00.000Z', '2026-06-18T10:00:00.000Z', '2026-06-16T16:30:00.000Z'];
       for (const at of inWindow) {
         vi.setSystemTime(new Date(at));
@@ -1390,7 +1384,6 @@ describe('Coordinator staffing workflows', () => {
           assignment: { id: row.id, attendanceStatus: 'present' },
         });
       }
-      // 2026-06-19 16:30 UTC is already 2026-06-20 in Manila, so the day-after window has closed.
       vi.setSystemTime(new Date('2026-06-19T16:30:00.000Z'));
       await expect(service.updateCoordinatorAttendance(event.id, row.id, { status: 'late' }, coordinatorActor)).rejects.toThrow(
         'Attendance can only be marked from the day before through the day after the event',
@@ -1402,7 +1395,6 @@ describe('Coordinator staffing workflows', () => {
       const row = activeAssignment();
       fake.assignments.push(row);
       const service = createService(fake.prisma as any);
-      // Months after the event, as in the audit: an Absent mark would otherwise write a permanent reliability note.
       vi.setSystemTime(new Date('2026-11-02T10:00:00.000Z'));
 
       await expect(service.updateCoordinatorAttendance(

@@ -25,7 +25,6 @@ function parseRetentionCategory(value: string): PrivacyRetentionCategory {
   return parsed.data;
 }
 
-/** Privacy retention policies and the review queue. The sweep itself is scheduled, not exposed as a route. */
 @Controller('privacy')
 export class OpsPrivacyRetentionController {
   private readonly policy: TrustRoutePolicy;

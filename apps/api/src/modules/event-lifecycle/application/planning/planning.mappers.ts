@@ -17,14 +17,12 @@ export function planItemStatus(value: string): PlanItemStatus {
   return STATUSES.find((status) => status === value) ?? 'open';
 }
 
-/** The tasks of a stored version. Written only through the contract, so an unreadable row is a fault, not user input. */
 export function templateItemsOf(version: Pick<OpsPlanningTemplateVersion, 'items' | 'version'>): PlanningTemplateItemInput[] {
   const parsed = planningTemplateItemSchema.array().safeParse(version.items);
   if (!parsed.success) throw new InternalServerErrorException(`Planning template version ${version.version} is unreadable`);
   return parsed.data;
 }
 
-/** Date columns come back as UTC midnight; the calendar day is what was stored. */
 export function dateKeyOf(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -76,7 +74,6 @@ export function toExistingPlanItem(item: OpsEventPlanItem): ExistingPlanItem {
 
 export const planItemRef = (item: Pick<OpsEventPlanItem, 'templateId' | 'itemKey'>) => `${item.templateId}:${item.itemKey}`;
 
-/** A task as the plan shows it. `todayKey` decides overdue; `byRef` (this event's tasks by template and key) decides what it waits for. */
 export function mapPlanItem(
   item: OpsEventPlanItem,
   context: { templateName: string; todayKey: string; byRef: Map<string, OpsEventPlanItem> },

@@ -97,7 +97,6 @@ describe('AI gateway route configuration', () => {
     expect(route('anthropic-test-data').allowedDataClasses).toEqual(expect.arrayContaining(['internal', 'personal']));
     expect(route('anthropic-synthetic').zdrBasis).toBe('none');
     expect(route('anthropic-synthetic').allowedDataClasses).toEqual(['synthetic']);
-    // Fixtures-only is never chosen by provider selection.
     expect(runtime({ AI_PROVIDER: 'anthropic' }).profileId).not.toBe('anthropic-synthetic');
   });
 

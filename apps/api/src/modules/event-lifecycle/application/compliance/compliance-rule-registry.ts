@@ -41,7 +41,6 @@ export type ComplianceRuleDefinition = {
   phases: string[];
   severity: 'must_fix' | 'should_fix' | 'advisory';
   layer: 'Must-Fix' | 'Should-Fix' | 'Advisory';
-  /** FR-06: Layer 1 universal Must-Fix items, Layer 2 event-type rules, or operational checks. Layer 3 is PMCM custom rules. */
   scope: 'universal' | 'event_type' | 'operational';
   definitionStatus: 'DERIVED' | 'PROVISIONAL';
   remediation: string;

@@ -33,7 +33,6 @@ function mapTicket(row: OpsExternalCreativeTicket): PrismExternalCreativeTicket 
   };
 }
 
-/** FR-87: PMCM tracks an outsourced designer's deliverable; the designer never touches Prism. */
 @Injectable()
 export class ExternalCreativeTicketService {
   constructor(
@@ -100,7 +99,6 @@ export class ExternalCreativeTicketService {
   async complete(eventId: string, ticketId: string, input: CompleteExternalCreativeTicketInput, actor: ResolvedEventOpsActor) {
     await this.requireActiveEvent(eventId);
     await this.requireOpenTicket(eventId, ticketId);
-    // The finished output must already be in this event's file hub.
     const document = await this.prisma.opsDocument.findFirst({ where: { id: input.outputDocumentId, eventId }, select: { id: true, fileName: true } });
     if (!document) throw new BadRequestException('Upload the finished creative output to this event\'s files first');
     const row = await this.prisma.opsExternalCreativeTicket.update({ where: { id: ticketId }, data: {

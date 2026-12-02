@@ -68,7 +68,6 @@ interface GameResponseRow {
 interface SessionExistsRow { exists: boolean }
 interface RedactedCountRow { redacted_count: number }
 
-/** Actor recorded on the approval written with a submission that needs no host moderation. */
 const AUTO_VISIBLE_ACTOR_ID = 'system:presenter-deck-auto';
 
 const PROFILE_RESPONSE_KEYS = new Set([
@@ -115,10 +114,6 @@ function participantChoiceResult(value: unknown): GameParticipantStateSummary['r
   return parsed.success && parsed.data.kind === 'singleplayer-choice' ? parsed.data : undefined;
 }
 
-/**
- * Correct answers in a row, ending with the newest checked round. Rounds are counted by number, so a skipped round
- * breaks the streak as a wrong answer does. Rows arrive newest first.
- */
 export function correctStreak(rows: readonly CheckedRoundRow[]): number {
   let streak = 0;
   let expected = rows[0]?.round_number;
@@ -400,7 +395,6 @@ export class EventGamesActionPrismaStoreAdapter implements GameActionStorePort {
     input: { eventId: string; sessionId: string; roundKey: string; tally?: 'votes' | 'answers' },
     transaction: PrismTransactionContext,
   ): Promise<Array<{ label: string; count: number }>> {
-    // Votes are counted by their option; Live Trivia answers by the chosen answer.
     const [actionKind, field] = input.tally === 'answers' ? ['answer', 'answer'] : ['vote', 'option'];
     // QUERY_AUDIT_RAW_SQL: Vote or answer counts grouped by a payload JSON field, filtered by a correlated latest-moderation subquery; Prisma groupBy cannot group on a JSON path.
     const rows = await transaction.prisma.$queryRaw<VoteCountRow[]>`

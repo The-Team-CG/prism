@@ -39,7 +39,6 @@ export class OpsPmcmDashboardController {
     return this.eventReadModelsService.pmcmEventWorkspace(actor, eventId, this.mappers());
   }
 
-  /** FL-022: PMCM-only supplier readiness for one event; suppliers, clients, and coordinators are forbidden. */
   @Get('events/:eventId/supplier-readiness')
   @UseGuards(EventSessionGuard)
   supplierReadiness(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {

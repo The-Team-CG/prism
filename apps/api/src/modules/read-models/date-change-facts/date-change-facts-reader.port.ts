@@ -8,9 +8,7 @@ export interface DateChangeSupplierFacts {
   supplierName: string;
   category: string;
   assignmentStatus: string;
-  /** Marked unavailable on the date being considered. Always false when no date is being considered. */
   blockedOnNewDate: boolean;
-  /** Other events this supplier is already booked for on the date being considered. */
   otherEventsOnNewDate: string[];
 }
 
@@ -24,12 +22,7 @@ export interface DateChangeFacts {
   approved: ApprovedWorkFactsShape;
 }
 
-/**
- * Read-only facts about what an event's date touches in other contexts: supplier bookings and their conflicts, payment
- * milestones, and what the client already approved. It never writes, so no context's records can change through it.
- */
 export interface DateChangeFactsReader {
-  /** `newDateKey` is the Philippine calendar date being considered, or null to read the event as it stands. */
   getFacts(eventId: string, newDateKey: string | null): Promise<DateChangeFacts | null>;
 }
 

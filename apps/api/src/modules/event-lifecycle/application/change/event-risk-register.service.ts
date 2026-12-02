@@ -15,7 +15,6 @@ function mapRisk(row: OpsEventRisk): PrismEventRisk {
   };
 }
 
-/** FR-07: PMCM's phase-organized risk register; the overall risk assessment stays separate. */
 @Injectable()
 export class EventRiskRegisterService {
   constructor(
@@ -38,7 +37,6 @@ export class EventRiskRegisterService {
     return rows.map(mapRisk).sort((left, right) => EVENT_RISK_PHASES.indexOf(left.phase) - EVENT_RISK_PHASES.indexOf(right.phase) || right.score - left.score);
   }
 
-  /** Adds any standard risk the event does not have yet; repeated loads change nothing. */
   async loadStandardRisks(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventRisk[]> {
     const event = await this.requirePmcm(eventId, actor, 'risk register');
     if (event.archived) throw new BadRequestException('Archived events cannot change the risk register');

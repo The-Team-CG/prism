@@ -7,7 +7,6 @@ export type EventDecisionSupplierImpact = {
   assignmentStatus: string;
 };
 
-/** Commercial-owned supplier-request facts and release transition used by Lifecycle decisions. */
 export interface EventDecisionSupplierOwner {
   findEventDecisionSupplierImpact(eventId: string, transaction: PrismTransactionContext): Promise<EventDecisionSupplierImpact[]>;
   releaseEventSupplierObligations(eventId: string, transaction: PrismTransactionContext): Promise<number>;

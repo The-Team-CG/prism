@@ -18,7 +18,6 @@ export class FloorplanEventReferenceService implements FloorplanEventReferenceRe
       );
       if (lockedEvents.length === 0) return null;
 
-      // Keep lock order stable: Lifecycle event first, then its unique ocular request.
       // QUERY_AUDIT_RAW_SQL: serialize official-floorplan eligibility with ocular-state changes.
       await transaction.prisma.$queryRawUnsafe(
         'SELECT "id" FROM "event_lifecycle"."ocular_visit_requests" WHERE "event_id" = $1 FOR UPDATE',

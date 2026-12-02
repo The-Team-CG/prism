@@ -9,7 +9,6 @@ import type { AuditIntegrityConflictKind, AuditLogInput } from './audit-chain.ty
 export { AuditIntegrityConflictException };
 export type { AuditIntegrityConflictKind, AuditLogInput };
 
-/** Owns append-only audit records and full-chain integrity verification. */
 @Injectable()
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}

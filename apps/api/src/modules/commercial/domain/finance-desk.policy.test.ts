@@ -48,7 +48,6 @@ describe('finance desk', () => {
       ['approve_source', 'info', 'Approve something to bill'],
     ]);
     expect(desk.queue[2]).toMatchObject({ detail: 'Reported by the client · Ref GC-1 · for Balance · proof attached', href: '/dashboard/finance/receipts?receipt=r1', receiptId: 'r1', arrivedAt: '2026-11-10T03:00:00.000Z' });
-    // An overdue client payment carries the payment to remind about, and arrived when it fell due.
     expect(desk.queue[0]).toMatchObject({ milestoneId: 'late', arrivedAt: '2026-10-15' });
     expect(desk.queue[1].detail).toBe('Deposit · due Nov 9 · 5 days late');
   });
@@ -68,7 +67,6 @@ describe('finance desk', () => {
 
     expect(desk.totals).toMatchObject({ clientOverdue: 70000, clientDueSoon: 84000, toVerify: 60000, toVerifyCount: 1, unapplied: 100000, supplierOverdue: 0, supplierDueSoon: 95500 });
     expect(desk.queue.find((item) => item.kind === 'apply_money')).toMatchObject({ title: 'Apply ₱100,000 received', eventName: 'Event b' });
-    // The event with money overdue comes first.
     expect(desk.events.map((event) => [event.eventId, event.overdue])).toEqual([['a', 70000], ['b', 0]]);
   });
 

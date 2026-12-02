@@ -40,7 +40,6 @@ const facts: AiAdvisoryFacts = {
   clientRating: 5,
 };
 
-/** Every string field of a use case input must be declared free text, or the gateway replaces it with "[free text redacted]". */
 function stringKeys(value: unknown, key = ''): string[] {
   if (typeof value === 'string') return [key];
   if (Array.isArray(value)) return value.flatMap((item) => stringKeys(item, key));

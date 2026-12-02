@@ -21,7 +21,6 @@ async function deliver(row: OpsNotificationLog, adapter: NotificationDeliveryPor
     if (result.status === 'accepted' && !result.receipt.trim()) return { status: 'retryable_failure' };
     return result;
   } catch {
-    // Provider responses may contain credentials or recipient data; retain a safe reason.
     return { status: 'retryable_failure' };
   }
 }

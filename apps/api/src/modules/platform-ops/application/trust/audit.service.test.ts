@@ -595,7 +595,6 @@ describe('AuditService', () => {
       actor: 'Ana Reyes',
       action: 'Signed in to client portal',
     })).rejects.toThrow('Audit history is not a single hash-linked chain');
-    // The severe classification must never also be the silent one.
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ type: 'audit_integrity_incident', severity: 'critical' });
   });
@@ -645,10 +644,6 @@ describe('AuditService', () => {
   });
 
   it('records the incident and fails closed when an unhashed row forms a second chain root', async () => {
-    // Reproduces the staging outage: a seeder wrote an audit row directly, so it
-    // carried the column default of an empty immutable_hash and a null
-    // previous_hash. Two roots, no duplicate hashes, no orphans - and every
-    // login returned 409 with no incident recorded anywhere.
     const alerts: Array<Record<string, unknown>> = [];
     const prisma = {
       $transaction: async (callback: (tx: unknown) => unknown): Promise<unknown> => callback({
@@ -699,7 +694,6 @@ describe('AuditService', () => {
       if (previousPosture === undefined) delete process.env.AUTH_AUDIT_INTEGRITY_POSTURE;
       else process.env.AUTH_AUDIT_INTEGRITY_POSTURE = previousPosture;
     }
-    // Degraded mode still records the critical incident; it never hides it.
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ type: 'audit_integrity_incident', severity: 'critical' });
   });

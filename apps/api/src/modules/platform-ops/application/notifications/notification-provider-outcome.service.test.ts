@@ -30,7 +30,6 @@ describe('email provider outcomes', () => {
     await expect(service.refreshEmail('notification', 'delivery', { role: 'client' } as never)).rejects.toThrow('Only PMCM');
     expect(fetcher).not.toHaveBeenCalled();
     await expect(service.refreshEmail('notification', 'delivery', { role: 'pmcm-admin' } as never)).resolves.toEqual({ id: 'delivery', providerOutcome: 'bounced' });
-    // The report is stored for the receipt and may only replace an earlier outcome on the delivery.
     expect(outcomeCreate).toHaveBeenCalledWith({ data: [{ receipt: 'provider-id', outcome: 'bounced' }], skipDuplicates: true });
     expect(outcomeAdvance).toHaveBeenCalledWith({ where: { receipt: 'provider-id', outcome: { in: expect.arrayContaining(['delivered', 'opened']) } }, data: { outcome: 'bounced' } });
     expect(deliveryUpdate).toHaveBeenCalledWith({ where: expect.objectContaining({ providerReceipt: 'provider-id', notification: { channel: 'email' } }), data: { providerOutcome: 'bounced' } });

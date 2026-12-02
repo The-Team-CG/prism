@@ -7,7 +7,6 @@ import {
 } from './contracts/operations-event-reference.port';
 import { OperationsEventReferenceService } from './application/onboarding/operations-event-reference.service';
 
-/** Focused Lifecycle owner capabilities for Operations event checks and guest policy. */
 @Module({
   imports: [DatabaseModule],
   providers: [

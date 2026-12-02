@@ -35,7 +35,6 @@ describe.skipIf(!databaseUrl)("compliance engine against PostgreSQL", () => {
   });
 
   afterEach(() => {
-    // Keep event and inquiry parents because the current cross-schema event cascade also deletes audit evidence.
     inquiryId = ""; eventId = "";
   });
 

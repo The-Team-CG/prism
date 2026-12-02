@@ -1,6 +1,5 @@
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 
-/** Lifecycle-owned facts Floorplan needs to authorize and project event work. */
 export type FloorplanEventReference = {
   eventId: string;
   eventName: string;
@@ -16,7 +15,6 @@ export type FloorplanEventReference = {
   eventPrivacy: 'private' | 'public';
 };
 
-/** Reads Lifecycle state and locks it when called from an event-scoped Floorplan write. */
 export interface FloorplanEventReferenceReader {
   findFloorplanEvent(eventId: string, transaction?: PrismTransactionContext): Promise<FloorplanEventReference | null>;
 }

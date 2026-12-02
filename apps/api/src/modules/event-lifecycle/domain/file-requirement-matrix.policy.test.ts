@@ -129,7 +129,6 @@ describe('file requirement overdue and merge rules', () => {
       now,
     );
     expect(items[0]).toMatchObject({ status: 'submitted', uploadedAssetId: 'doc_new', uploadedObjectId: 'obj_new' });
-    // An earlier upload still stored as waiting reads as replaced: only the newest waits for review. Each carries its file's expiry.
     expect(items[0].versions?.map((version) => [version.objectId, version.status, version.expiresAt])).toEqual([
       ['obj_new', 'submitted', '2027-01-31T00:00:00.000Z'],
       ['obj_old', 'replaced', undefined],
@@ -167,7 +166,6 @@ describe('supplier-owned custom requirements', () => {
     key: 'insurance_certificate', label: 'Insurance certificate', ownerRole: 'supplier', visibleToRoles: ['pmcm-admin', 'supplier', 'client'],
     isCustom: true, sourceWorkflow: 'custom', dueAt: new Date('2026-10-01T00:00:00.000Z'),
   });
-  // Atlas Sound's file: the stored object is owned by supplier A, so the document is attributed to A alone.
   const atlasDocument: FileRequirementDocumentFact = {
     id: 'doc_a', type: 'insurance_certificate', status: 'submitted', validationStatus: 'accepted',
     uploadedAt: new Date('2026-10-10T00:00:00.000Z'), storageKey: 'obj_a', ownerSupplierId: 'supplier_a',

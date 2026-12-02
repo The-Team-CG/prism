@@ -17,7 +17,6 @@ function mapRecommendation(row: OpsCoordinatorReplacementRecommendation): PrismC
   };
 }
 
-/** FR-AI-04 PARE coordinator mode: PMCM reviews the package; approving assigns the chosen coordinator through the normal replacement command. */
 @Injectable()
 export class CoordinatorReplacementRecommendationService {
   constructor(
@@ -61,7 +60,6 @@ export class CoordinatorReplacementRecommendationService {
     return row;
   }
 
-  /** Approval must name one of the recommended coordinators; a rejection names none. */
   private chosenCandidate(row: OpsCoordinatorReplacementRecommendation, input: DecideCoordinatorReplacementInput) {
     if (input.action !== 'approve') return undefined;
     const candidate = mapRecommendation(row).candidates.find((item) => item.coordinatorId === input.coordinatorId);

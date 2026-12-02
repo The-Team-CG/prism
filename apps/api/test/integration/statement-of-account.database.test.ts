@@ -56,7 +56,6 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
       } });
     }
 
-    // Event A: a sent statement, a deposit paid in full, a balance owed, a payment that was undone, and some held money.
     await prisma.opsBillingStatement.create({ data: { id: id('statement_a'), eventId: id('event_a'), number: `SOA-${suffix}`, totalAmount: 150000, status: 'sent', sentAt: new Date('2026-10-01T00:00:00.000Z') } });
     await prisma.opsPaymentMilestone.createMany({ data: [
       { id: id('deposit'), eventId: id('event_a'), statementId: id('statement_a'), label: 'Deposit', amount: 100000, remainingBalance: 100000, dueDate: new Date('2026-10-15T00:00:00.000Z') },
@@ -71,15 +70,12 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
     await receipts.recordRefund(held.id, { amount: 5000, refundedDate: '2026-10-20', method: 'GCash', referenceNumber: `RF-${suffix}`, reason: 'INTERNAL: overpaid by mistake' }, finance);
     await receipts.verify(held.id, { notes: 'INTERNAL: matched wallet line' }, finance);
 
-    // Event B: the billing statement exists but PMCM has not sent it.
     await prisma.opsBillingStatement.create({ data: { id: id('statement_b'), eventId: id('event_b'), number: `SOB-${suffix}`, totalAmount: 90000 } });
     await prisma.opsPaymentMilestone.create({ data: { id: id('milestone_b'), eventId: id('event_b'), statementId: id('statement_b'), label: 'Deposit', amount: 90000, remainingBalance: 90000, dueDate: new Date('2026-12-01T00:00:00.000Z') } });
 
-    // Event C: a sent statement the client reports payments against.
     await prisma.opsBillingStatement.create({ data: { id: id('statement_c'), eventId: id('event_c'), number: `SOC-${suffix}`, totalAmount: 80000, status: 'sent', sentAt: new Date('2026-10-01T00:00:00.000Z') } });
     await prisma.opsPaymentMilestone.create({ data: { id: id('milestone_c'), eventId: id('event_c'), statementId: id('statement_c'), label: 'Downpayment', amount: 80000, remainingBalance: 80000, dueDate: new Date('2026-12-01T00:00:00.000Z') } });
 
-    // Event D: a sent statement PMCM corrected; the replacement is approved but not sent yet.
     await prisma.opsBillingStatement.create({ data: { id: id('statement_d'), eventId: id('event_d'), number: `SOD-${suffix}`, totalAmount: 60000, status: 'superseded', sentAt: new Date('2026-10-01T00:00:00.000Z') } });
     await prisma.opsPaymentMilestone.create({ data: { id: id('milestone_d'), eventId: id('event_d'), statementId: id('statement_d'), label: 'Full payment', amount: 60000, remainingBalance: 60000, status: 'superseded', supersededAt: new Date('2026-10-20T00:00:00.000Z'), dueDate: new Date('2026-12-01T00:00:00.000Z') } });
     await prisma.opsBillingStatement.create({ data: { id: id('statement_d2'), eventId: id('event_d'), number: `SOD2-${suffix}`, totalAmount: 70000, supersedesStatementId: id('statement_d') } });
@@ -104,13 +100,9 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
   it('shows the client what they were billed, paid, were paid back, are owed, and what PMCM is holding for them', async () => {
     const statement = await service.statementFor(id('event_a'), actor(OpsUserRole.Client, clientEmail));
 
-    // Checked money not yet applied is credit held; money PMCM has not checked is listed as being checked instead.
     expect(statement).toMatchObject({ eventId: id('event_a'), available: true, statementNumber: `SOA-${suffix}`, billed: 150000, received: 100000, refunded: 5000, balance: 50000, creditHeld: 15000 });
-    // Every receipt PMCM has not verified is listed, newest first: the undone cheque holding 30,000, and the deposit
-    // that is fully applied but not yet checked against the bank statement.
     expect(statement.submissions.map((submission) => [submission.state, submission.unapplied])).toEqual([['checking', 30000], ['checking', 0]]);
     expect(statement.milestones.map((milestone) => [milestone.label, milestone.remaining])).toEqual([['Deposit', 0], ['Balance', 50000]]);
-    // A payment that was undone stays listed, marked, with no negative line, and never counts toward what was received.
     expect(statement.lines.map((line) => [line.kind, line.amount, line.reversed])).toEqual([
       ['payment', 100000, false],
       ['payment', 30000, true],
@@ -137,7 +129,6 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
   it('keeps a corrected statement in force for the client until PMCM sends the correction', async () => {
     const client = actor(OpsUserRole.Client, clientEmail);
     const pending = await service.statementFor(id('event_d'), client);
-    // Not "paid in full" with nothing listed: the client still reads the statement they were sent, and can report against it.
     expect(pending.milestones.map((milestone) => [milestone.id, milestone.status])).toEqual([[id('milestone_d'), 'pending']]);
     expect(pending.balance).toBe(60000);
     const report = await submissions.submit(id('event_d'), { amount: 1000, paidDate: '2026-11-10', method: 'GCash', referenceNumber: `GC-D-${suffix}`, milestoneId: id('milestone_d') }, client);
@@ -173,7 +164,6 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
     expect(statement.submissions.map((submission) => submission.id)).toEqual([reported.id]);
     const stored = await prisma.opsPaymentReceipt.findUniqueOrThrow({ where: { id: reported.id } });
     expect(stored).toMatchObject({ source: 'client', status: 'recorded', intendedMilestoneId: id('milestone_c'), eventId: id('event_c') });
-    // PMCM hears about it, with a link straight to the receipt.
     expect(notices).toContainEqual(expect.objectContaining({ recipient: 'PMCM Admin', action: { kind: 'payment_receipt', receiptId: reported.id } }));
   });
 
@@ -222,7 +212,6 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
       await expect(documents.statementOfAccountPdf(id('event_a'), verified)).rejects.toThrow(ForbiddenException);
       await expect(documents.paymentReceiptPdf(id('event_a'), counted.id, verified)).rejects.toThrow(ForbiddenException);
     }
-    // Before PMCM sends the statement, the client gets no document.
     await expect(documents.statementOfAccountPdf(id('event_b'), client)).rejects.toThrow(NotFoundException);
   });
 });

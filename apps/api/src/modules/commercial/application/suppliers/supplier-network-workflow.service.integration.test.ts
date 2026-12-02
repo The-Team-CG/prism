@@ -88,7 +88,6 @@ async function createFixture(prisma: PrismaService): Promise<Fixture> {
       clientName: `${prefix} Client`,
       eventName: `${prefix} Event`,
       eventDate,
-      // The client signed the conforme, so the selected supplier can confirm the booking.
       clientPortalStatus: 'unlocked',
     },
   });
@@ -108,10 +107,8 @@ async function createFixture(prisma: PrismaService): Promise<Fixture> {
 }
 
 async function cleanupFixture(prisma: PrismaService, fixture: Fixture) {
-  // The audit chain is global and append-only; retain rows until the disposable suite database is discarded.
   await prisma.opsDocument.deleteMany({ where: { eventId: fixture.eventId } });
   await prisma.opsSupplierQuoteRequest.deleteMany({ where: { id: fixture.requestId } });
-  // Keep event and inquiry parents because the current cross-schema event cascade also deletes audit evidence.
   await prisma.opsSupplier.deleteMany({ where: { id: fixture.supplierId } });
   await prisma.opsSupplierCategory.deleteMany({ where: { id: fixture.categoryId } });
 }

@@ -51,7 +51,6 @@ function inquiry(overrides: Record<string, unknown> = {}) {
 
 const invitedOutcome = { outcome: 'invited', sentAt: '2026-10-25T00:00:00.000Z', expiresAt: '2026-11-01T00:00:00.000Z' };
 
-/** A conforme PMCM prepared for printing: 100,000 with 12% VAT. */
 const preparedQuotation = buildConformeQuotation({
   number: 'CF-2026-EXIST', version: 1, issuedOn: '2026-11-23',
   client: { companyName: 'Acme', contactName: 'Client', email: 'client@example.test' },
@@ -93,7 +92,6 @@ function createService(
       update: vi.fn(async ({ where, data }) => { const row = events.find((item) => item.id === where.id); Object.assign(row, data); return row; }),
     },
     opsPostEventDocument: { createMany: vi.fn(async () => ({ count: 2 })) },
-    // PMCM keeps a file checklist for corporate events: a new corporate event starts with its requests.
     opsFileRequirementTemplate: {
       findUnique: vi.fn(async ({ where }: { where: { eventType: string } }) => (where.eventType === 'corporate'
         ? { id: 'frt_corporate', eventType: 'corporate', requirements: [{ key: 'guest_list', label: 'Guest list', ownerRole: 'client', visibleToRoles: ['pmcm-admin', 'client'], required: true, dueOffsetDays: 14 }] }
@@ -194,14 +192,12 @@ describe('inquiryDeclinedMessage', () => {
     { declineReason: 'Other', expected: declineGenericEmail },
     { declineReason: undefined, expected: declineGenericEmail },
   ])('writes the client copy for reason $declineReason', ({ declineReason, expected }) => {
-    // UAT 3.7: PMCM's own words for "Other" stay internal; the client gets the generic copy.
     if (declineReason === 'Other') expect(inquiryDeclinedMessage('Ayala Summit', 'Other: Venue is outside Metro Manila')).toBe(declineGenericEmail);
     expect(inquiryDeclinedMessage('Ayala Summit', declineReason)).toBe(expected);
   });
 });
 
 describe('InquiriesService', () => {
-  // Inquiry dates must be today or later in Manila; pin the calendar so the 2026 fixture dates stay ahead.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-06-01T04:00:00.000Z'));
@@ -284,7 +280,6 @@ describe('InquiriesService', () => {
   });
 
   it('refuses an event date before today in Manila, on submission and on the 24-hour edit', async () => {
-    // 2026-06-01 06:00 Manila is still 2026-05-31 in UTC: Manila's today is the 1st.
     vi.setSystemTime(new Date('2026-05-31T22:00:00.000Z'));
     const base = { privacyConsentAccepted: true, privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION, clientName: 'Ana', email: 'ana@acme.test', eventName: 'Gala', clientType: 'Corporate', message: 'Planning' };
     const { service, records } = createService([]);
@@ -496,10 +491,8 @@ describe('InquiriesService', () => {
       .rejects.toThrow('This inquiry repeats Ayala Summit (inq_first), which holds the date first');
     expect(records.find((row) => row.id === 'inq_repeat')).toMatchObject({ status: 'new' });
     expect(events).toHaveLength(0);
-    // It can still be put on hold or declined.
     await expect(service.updateInquiryStatus('inq_repeat', { status: 'pending' }, pmcmActor)).resolves.toMatchObject({ status: 'pending' });
 
-    // Once the first inquiry is declined, the date is free and the repeat may be accepted.
     records.find((row) => row.id === 'inq_first').status = 'declined';
     await expect(service.updateInquiryStatus('inq_repeat', { status: 'accepted' }, pmcmActor)).resolves.toMatchObject({ status: 'accepted' });
   });
@@ -632,7 +625,6 @@ describe('InquiriesService', () => {
     const { service, records, conformeExecutions, events } = createService([inquiry({ status: 'accepted' })]);
     events.push({ id: 'evt_existing', inquiryId: 'inq_existing', clientPortalStatus: 'limited', status: 'planning', proposalClientStatus: 'approved', archived: false });
 
-    // A scan of nothing PMCM prepared has no amounts to bill from.
     await expect(service.uploadConforme('inq_existing', { fileName: 'signed-conforme.pdf', storageObjectId: 'obj_conforme' }, pmcmActor)).rejects.toThrow(/Prepare the conforme first/);
     expect(records[0].conformeSignedAt).toBeFalsy();
 
@@ -698,7 +690,6 @@ describe('InquiriesService', () => {
       highFit: true,
     };
 
-    // A variable (not a literal) avoids excess-property checks; the service must still ignore the extra keys.
     const created = await service.createInquiry(spoofed);
 
     expect((created as any).organizationKey).toBe('cruzholdings');
@@ -713,7 +704,6 @@ describe('InquiriesService', () => {
       const { service, notifications } = createService([inquiry({ eventDate: new Date('2026-06-18T00:00:00.000Z') })]);
       const pmcmEmails = () => notifications.filter(([input]) => input.recipient === 'pmcm-inquiry-desk').map(([input]) => input);
 
-      // Same email within the 14-day window, corporate client with a named organization, event still ahead.
       await service.createInquiry({
         privacyNoticeVersion: PRISM_PRIVACY_NOTICE_VERSION,
         clientName: 'Ana Reyes', companyName: 'Ayala Corp', email: 'ana@ayala.test',
@@ -801,7 +791,6 @@ describe('client portal invitation after acceptance', () => {
   const invitedPayload = { role: 'client', source: 'inquiry_acceptance', sourceId: 'inq_existing', actor: { id: 'usr_pmcm', name: 'PMCM Admin', role: 'pmcm-admin' } };
 
   it.each([
-    // The invitation is an invited client's acceptance email; every other client gets one acceptance notice instead.
     ['a new login', invitedOutcome, { portalInvitationStatus: 'sent', portalInvitationSentAt: new Date(invitedOutcome.sentAt), portalInvitationExpiresAt: new Date(invitedOutcome.expiresAt) }, null],
     ['an account that already signs in', { outcome: 'existing_account' }, { portalInvitationStatus: 'opened', portalInvitationOpenedAt: expect.any(Date) }, 'Sign in with your existing P.R.I.S.M account'],
     ['a delivery failure', { outcome: 'delivery_failed' }, { portalInvitationStatus: 'not_sent', portalInvitationSentAt: null, portalInvitationExpiresAt: null }, 'PMCM will send you a link'],
@@ -828,7 +817,6 @@ describe('client portal invitation after acceptance', () => {
     await service.updateInquiryStatus('inq_existing', { status: 'accepted' }, pmcmAccepter);
 
     expect(events).toEqual([expect.objectContaining({ inquiryId: 'inq_existing', clientPortalStatus: 'limited', status: 'briefing' })]);
-    // The conforme is sent after the proposal, so its reminder clock has not started.
     expect(records[0].conformeSentAt ?? null).toBeNull();
   });
 

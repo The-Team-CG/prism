@@ -99,7 +99,6 @@ describe('OperationsPrivacyRedactorService', () => {
         return row[key] === expected;
       });
 
-    /** Two guests named "Ana Reyes" in the same event, each with a roster entry, plus media on one feedback item. */
     function createGuestStore() {
       const checkIns: Row[] = [
         { id: 'chk_1', eventId: 'event_1', guestName: 'Ana Reyes', rosterEntryId: 'roster_1' },
@@ -175,7 +174,6 @@ describe('OperationsPrivacyRedactorService', () => {
       expect(store.media.find((row) => row.id === 'm_1')).toMatchObject({ originalFileName: '[redacted by privacy request]', storedObjectId: null });
       expect(store.feedback.find((row) => row.id === 'fb_2')).toMatchObject({ guestName: 'Ana Reyes', comment: 'Great', photoFileName: 'b.jpg' });
       expect(store.media.find((row) => row.id === 'm_2')).toMatchObject({ originalFileName: 'b-original.jpg', storedObjectId: 'obj_b' });
-      // Only the referenced item's stored bytes are handed back for deletion.
       expect(result).toEqual({ surfaces: ['guest_feedback_media_metadata', 'guest_feedback'], touchedRecords: 2, storedObjectIds: ['obj_a'] });
     });
 

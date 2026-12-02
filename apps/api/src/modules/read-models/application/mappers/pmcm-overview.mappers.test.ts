@@ -96,7 +96,6 @@ describe('buildPmcmCalendarItems', () => {
       ['2026-11-05', '10:30', 'ocular_visit'],
       ['2026-11-10', null, 'payment_due'],
       ['2026-11-12', null, 'quote_deadline'],
-      // 22:00 UTC is 06:00 the next day in Manila.
       ['2026-11-20', null, 'event'],
       ['2026-11-20', '06:00', 'supplier_arrival'],
       ['2026-11-20', '18:00', 'supplier_departure'],
@@ -119,7 +118,6 @@ describe('buildPmcmCalendarItems', () => {
       scheduleDays: [
         { id: 'd1', eventId: 'e1', dayDate: new Date('2026-11-20T00:00:00.000Z'), label: 'Main day' },
         { id: 'd0', eventId: 'e1', dayDate: new Date('2026-11-19T00:00:00.000Z'), label: 'Load-in' },
-        // An event whose own date is outside the window still shows its schedule days inside it.
         { id: 'd3', eventId: 'e3', dayDate: new Date('2026-11-28T00:00:00.000Z'), label: '' },
       ],
     });

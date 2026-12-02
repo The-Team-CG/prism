@@ -2,7 +2,6 @@ import { ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { EndOfDayRecapService, recapWindow } from './end-of-day-recap.service';
 
-// 2026-11-27 18:05 in Manila is 10:05 UTC.
 const afterSendTime = new Date('2026-11-27T10:05:00.000Z');
 
 function fixture(rows: Array<{ eventId: string | null; actor: string; action: string; category: string; createdAt: Date }>) {
@@ -23,7 +22,6 @@ describe('EndOfDayRecapService (UAT 7.5)', () => {
 
     await expect(service.queueRecap(afterSendTime)).resolves.toEqual({ status: 'queued', day: '2026-11-27', actions: 3 });
 
-    // The window is the Philippine day from midnight to the 18:00 send time.
     expect(findMany.mock.calls[0]![0]).toMatchObject({ where: { createdAt: { gte: new Date('2026-11-26T16:00:00.000Z'), lt: new Date('2026-11-27T10:00:00.000Z') } } });
     expect(write).toHaveBeenCalledOnce();
     const notice = write.mock.calls[0]![0];
@@ -32,7 +30,6 @@ describe('EndOfDayRecapService (UAT 7.5)', () => {
     expect(notice.message).toContain('3 updates across 2 events today.');
     expect(notice.message).toContain('By area: Events 2 · Finance 1.');
     expect(notice.message).toContain('- Ayala Gala: 2 updates');
-    // Latest first, in Philippine time, with the event named.
     expect(notice.message).toContain('Latest activity:\n- 13:00 Ben: Logged onsite issue (Product Launch)');
   });
 
@@ -48,14 +45,13 @@ describe('EndOfDayRecapService (UAT 7.5)', () => {
   });
 
   it('emails one admin the recap of today so far on demand, any time of day, without using up the 18:00 recap', async () => {
-    const morning = new Date('2026-11-27T02:30:00.000Z'); // 10:30 in Manila
+    const morning = new Date('2026-11-27T02:30:00.000Z');
     const { service, findMany, write } = fixture([
       { eventId: 'evt_gala', actor: 'Ana', action: 'Published floor plan', category: 'events', createdAt: new Date('2026-11-27T01:00:00.000Z') },
     ]);
 
     await expect(service.sendNow('myra@pmcm.test', morning)).resolves.toEqual({ status: 'queued', day: '2026-11-27', actions: 1, recipient: 'myra@pmcm.test' });
 
-    // Automated jobs are left out, so the recap shows what people did.
     expect(findMany.mock.calls[0]![0]).toMatchObject({ where: { createdAt: { gte: new Date('2026-11-26T16:00:00.000Z'), lt: morning }, actorRole: { not: 'system' } } });
     const notice = write.mock.calls[0]![0];
     expect(notice).toMatchObject({ recipient: 'myra@pmcm.test', channel: 'email' });

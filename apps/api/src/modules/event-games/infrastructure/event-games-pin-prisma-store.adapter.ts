@@ -152,7 +152,6 @@ export class EventGamesPinPrismaStoreAdapter implements GamePinStorePort {
       FOR UPDATE
     `;
     const session = sessions[0];
-    // A paused game keeps taking joiners, so the host can also rotate its PIN.
     return Boolean(session && session.entry_mode === 'active' && ['scheduled', 'lobby', 'live', 'paused'].includes(session.status));
   }
 

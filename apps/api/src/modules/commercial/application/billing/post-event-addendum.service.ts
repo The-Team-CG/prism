@@ -28,10 +28,8 @@ const PMCM_CONSENT_VERSION = 'post-event-addendum-approval-v1';
 const PMCM_CONSENT_TEXT = 'I approve this post-event addendum for PMCM Events Management and sign it as shown.';
 const CLIENT_CONSENT_VERSION = 'post-event-addendum-client-signature-v1';
 const CLIENT_CONSENT_TEXT = 'I confirm the post-event charges and waivers in this addendum and sign it for the company named.';
-/** A post-event addendum is due a week after it is sent. */
 const DUE_DAYS = 7;
 
-/** A signature as stored on the addendum: the public fields, plus whose account signed and the request hashes. */
 type StoredSignature = PrismConformeSignature & { actorId: string; ipHash: string | null; userAgentHash: string | null };
 type RequestMetadata = { ip?: string; userAgent?: string };
 
@@ -67,7 +65,6 @@ export function mapPostEventAddendum(row: OpsPostEventAddendum): PrismPostEventA
     statementId: row.statementId,
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt?.toISOString() ?? null,
-    // Explicit fields only: whose account signed and the request hashes stay in the evidence record.
     signatures: storedSignatures(row.signatures).map((signature) => conformeSignatureSchema.parse({
       id: signature.id, actorRole: signature.actorRole, actorName: signature.actorName, title: signature.title, phone: signature.phone,
       companyAddress: signature.companyAddress, mark: signature.mark, consentTextVersion: signature.consentTextVersion, signedAt: signature.signedAt,
@@ -75,12 +72,6 @@ export function mapPostEventAddendum(row: OpsPostEventAddendum): PrismPostEventA
   };
 }
 
-/**
- * UAT CON-4: the post-event addendum. PMCM groups the extra charges and waivers not yet on an addendum and signs it; the
- * client's signature completes it, bills the charges and issues the supplementary billing statement. A version the
- * client has not signed is replaced when PMCM sends the next one.
- */
-/** The client signs only the live version they were shown, and only while its content is unaltered. */
 function assertAddendumSignable(addendum: { status: string; versionNumber: number; documentSha256: string; documentContent: string }, input: SignAddendumInput) {
   if (addendum.status === 'withdrawn') throw new ConflictException('PMCM replaced this addendum with a newer version; refresh to sign it');
   if (addendum.versionNumber !== input.versionNumber || addendum.documentSha256 !== input.documentSha256.toLowerCase()) {
@@ -89,7 +80,6 @@ function assertAddendumSignable(addendum: { status: string; versionNumber: numbe
   if (hash(addendum.documentContent) !== addendum.documentSha256) throw new ConflictException('Addendum content integrity check failed');
 }
 
-/** The client's signature with their consent, representative and mark; the IP and browser are kept only as hashes. */
 function clientAddendumSignature(actor: ResolvedEventOpsActor, input: SignAddendumInput, metadata: RequestMetadata) {
   return {
     id: `pes_${randomUUID()}`, actorId: actor.id!, actorRole: 'client', actorName: input.representativeName,
@@ -119,7 +109,6 @@ export class PostEventAddendumService {
     return { addenda: rows.map(mapPostEventAddendum) };
   }
 
-  /** The post-event addendum as a PDF in the conforme's layout, for PMCM and the event's client. */
   async pdf(eventId: string, addendumId: string, actor: ResolvedEventOpsActor) {
     await this.requireReadableEvent(eventId, actor, 'post-event addendum PDF');
     const row = await this.prisma.opsPostEventAddendum.findFirst({ where: { id: addendumId, eventId } });
@@ -205,7 +194,6 @@ export class PostEventAddendumService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** The client signs the version shown; that bills its charges and issues the supplementary billing statement. */
   async sign(eventId: string, addendumId: string, input: SignAddendumInput, actor: ResolvedEventOpsActor, metadata: RequestMetadata): Promise<PrismPostEventAddendum> {
     await this.access.requireActorRole(actor, [OpsUserRole.Client], 'post-event addendum signature', eventId);
     this.requireVerified(actor);
@@ -238,7 +226,6 @@ export class PostEventAddendumService {
       }, { prisma: tx, correlationId: `post-event-addendum-sign:${addendum.id}`, actorId: actor.id });
       return completed;
     }, { isolationLevel: 'Serializable' });
-    // After commit: the statement generates its PDF outside the signing transaction. The billing sweep retries a failure.
     await this.billing.issueForPostEventAddendum(signed.id);
     return mapPostEventAddendum(await this.prisma.opsPostEventAddendum.findUniqueOrThrow({ where: { id: signed.id } }));
   }

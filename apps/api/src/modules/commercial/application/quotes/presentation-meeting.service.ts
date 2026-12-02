@@ -25,13 +25,11 @@ function mapMeeting(row: OpsPresentationMeeting): PrismPresentationMeeting {
   };
 }
 
-/** Two no-shows in a row, counting only meetings whose attendance was recorded. */
 export function presentationAtRisk(meetings: Array<{ status: string }>): boolean {
   const recorded = meetings.filter((meeting) => meeting.status === 'attended' || meeting.status === 'no_show');
   return recorded.length >= 2 && recorded.slice(0, 2).every((meeting) => meeting.status === 'no_show');
 }
 
-/** FR-61: PMCM offers presentation slots with a pasted meeting link, the primary client picks one, and PMCM records attendance. */
 @Injectable()
 export class PresentationMeetingService {
   constructor(
@@ -49,7 +47,6 @@ export class PresentationMeetingService {
     return { meetings: rows.map(mapMeeting), atRisk: presentationAtRisk(rows) };
   }
 
-  /** Proposing again (to reschedule) replaces any meeting still waiting for a slot or held. */
   async propose(eventId: string, input: ProposePresentationMeetingInput, actor: ResolvedEventOpsActor): Promise<PrismPresentationMeeting> {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'presentation meetings', eventId);
     const event = await this.events.findEventReadAccess(eventId);
@@ -90,7 +87,6 @@ export class PresentationMeetingService {
     return mapMeeting(row);
   }
 
-  /** UAT 7.6: both sides get the booked time and the join link by email; the client also has it in the portal. */
   private async notifyBooked(eventId: string, meetingId: string, title: string, slot: Slot, link: string | null) {
     const when = new Date(slot.startsAt).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' });
     const join = link ? ` Join: ${link}` : ' PMCM will send the meeting link.';

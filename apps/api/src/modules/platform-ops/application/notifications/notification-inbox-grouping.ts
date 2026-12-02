@@ -2,7 +2,6 @@ import type { PrismNotificationInboxItem } from '@prism/types';
 
 type InboxDelivery = PrismNotificationInboxItem & { operationId?: string | null };
 
-/** Channel-independent operation identity, not a text/time heuristic: repeated workflow notices stay separate. */
 export function groupInboxDeliveries(rows: InboxDelivery[]): PrismNotificationInboxItem[] {
   const groups = new Map<string, InboxDelivery[]>();
   for (const row of rows) {

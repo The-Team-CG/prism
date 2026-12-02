@@ -88,7 +88,6 @@ describe.skipIf(!live)('supplier identity ownership against PostgreSQL', () => {
             clientName: `Supplier Ownership Client ${index}`,
             eventName: `Supplier Ownership Event ${index}`,
             eventDate: new Date('2031-04-18T09:00:00.000Z'),
-            // The client signed the conforme, so the selected supplier can confirm the booking.
             clientPortalStatus: 'unlocked',
           },
         });

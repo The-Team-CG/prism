@@ -103,7 +103,6 @@ describe('OpsSupplierWorkspaceReadsController', () => {
       assignmentConfirmedAt: '2026-06-20T08:00:00.000Z',
       eventDayVerificationStatus: 'rejected',
     });
-    // PMCM verification notes and verifier identity never reach the supplier workspace.
     expect(JSON.stringify(workspace)).not.toContain('PMCM-SENTINEL');
     expect(workspace.supplierQuotes[0]).toMatchObject({ id: 'quote_sonic', amount: 125000 });
     expect(workspace.supplierQuotes[0]).not.toHaveProperty('acceptableMin');
@@ -116,8 +115,6 @@ describe('OpsSupplierWorkspaceReadsController', () => {
       }),
     );
     expect(eventReadModelsService.supplierReadinessBoard).toHaveBeenCalledWith(actor);
-    // Identity must come from the verified session only - resolveActor gets an empty
-    // request input, so nothing from the query string can influence the actor (PA-284).
     expect(eventAccessPolicyService.resolveActor).toHaveBeenCalledWith({}, session);
   });
 
@@ -129,7 +126,6 @@ describe('OpsSupplierWorkspaceReadsController', () => {
   });
 
   it('accepts no query parameters, so ?actorRole= cannot reach resolveActor', () => {
-    // Zero declared route params means a forged ?actorRole=supplier is simply ignored.
     for (const handler of ['getSupplierWorkspace', 'readinessBoard'] as const) {
       const params = Reflect.getMetadata(
         '__routeArguments__',

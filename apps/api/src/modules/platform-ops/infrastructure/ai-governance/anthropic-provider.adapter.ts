@@ -14,7 +14,6 @@ import { ProviderAdapterError } from './provider-adapter.error';
 export const ANTHROPIC_DIRECT_ENDPOINT_TAG = 'anthropic-direct';
 
 export type AnthropicProviderClientOptions = {
-  /** Supplied by the platform-ops configuration owner; the adapter reads no environment variables. */
   apiKey: string;
   baseURL?: string;
   timeoutMs?: number;
@@ -33,7 +32,6 @@ export function createAnthropicProviderClient(
     ...(options.baseURL ? { baseURL: options.baseURL } : {}),
     ...(options.timeoutMs !== undefined ? { timeout: options.timeoutMs } : {}),
     ...(options.fetch ? { fetch: options.fetch } : {}),
-    // Gateway core owns route retries. The SDK must make exactly one attempt.
     maxRetries: 0,
   });
 }

@@ -146,7 +146,6 @@ export class SupplierWorkflowService {
     });
   }
 
-  /** FR-77/FR-79: a supplier-initiated contract-versus-quote mismatch is a PMCM warning and a reliability fact. */
   private async recordContractMismatch(
     tx: Prisma.TransactionClient,
     contract: { id: string; eventId: string; supplierId: string; version: number; contractTotal: number | null; quotedTotal: number | null },
@@ -500,10 +499,6 @@ export class SupplierWorkflowService {
     });
   }
 
-  /**
-   * The supplier says a payout reached them, optionally with their official receipt. Confirming again only adds or
-   * replaces the receipt; the first confirmation time is kept. PMCM is told either way.
-   */
   async confirmPayoutReceived(recordId: string, input: ConfirmSupplierPayoutInput, actor: ResolvedEventOpsActor) {
     const record = await this.supplierPayoutRecord(recordId, actor);
     const receipt = input.officialReceiptObjectId ? await this.officialReceipt(record, input.officialReceiptObjectId) : null;
@@ -548,7 +543,6 @@ export class SupplierWorkflowService {
     return object;
   }
 
-  /** PMCM hears that the supplier has the money, and whether their official receipt came with it. */
   private async tellPmcmOfReceipt(
     tx: PrismaTypes.TransactionClient,
     record: { id: string; eventId: string; supplierId: string; amount: number },
@@ -642,7 +636,6 @@ export class SupplierWorkflowService {
     };
   }
 
-  /** The supplier hears that money was sent, with the amount, the payment it is for and the reference. */
   private async tellSupplierOfPayout(
     tx: PrismaTypes.TransactionClient,
     milestone: { eventId: string; supplierId: string; label: string },

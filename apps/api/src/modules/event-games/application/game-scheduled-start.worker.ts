@@ -75,7 +75,6 @@ export class GameScheduledStartWorker
   }
 
   onApplicationBootstrap(): void {
-    // Only the wake-up interval is process-local; due state lives in PostgreSQL.
     this.timer = setInterval(() => { void this.runScheduled(); }, POLL_INTERVAL_MS);
     void this.runScheduled();
   }
@@ -162,10 +161,6 @@ export class GameScheduledStartWorker
     return started;
   }
 
-  /**
-   * A session due in a closed event can never start. Ending it here (instead of only skipping it) takes it out of the
-   * due set, so it cannot fill the capped batch and stall every later scheduled start.
-   */
   private async cancelInClosedEvent(
     candidate: DueStartRow,
     now: Date,
@@ -182,7 +177,6 @@ export class GameScheduledStartWorker
       RETURNING id
     `;
     if (!cancelled[0]) return;
-    // Revoke the session PIN as the host cancel does, so a PIN reserved for the scheduled session is not left live.
     await this.pinStore.revokeSessionPin({
       eventId: candidate.event_id,
       sessionId: candidate.session_id,

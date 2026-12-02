@@ -31,7 +31,6 @@ describe('suggested event risk level', () => {
 
 type Row = Record<string, any>;
 
-/** Stateful fake for the risk tables; compliance risks are filtered by the same where clause the service sends. */
 function fakeStore(options: { risks?: Array<{ severity: string; status: string }>; assessment?: Row | null } = {}) {
   const risks = options.risks ?? [];
   const assessments = new Map<string, Row>(options.assessment ? [[options.assessment.id, { ...options.assessment, history: [] as Row[] }]] : []);

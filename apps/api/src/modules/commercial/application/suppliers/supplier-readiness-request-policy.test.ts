@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isReadinessRequestDue, readinessRequestDueAt } from './supplier-readiness-request-policy';
 
-// Event dates are stored as the Philippine day at UTC midnight: 20 Nov 2026 begins at 19 Nov 16:00 UTC.
 const eventDate = new Date('2026-11-20T00:00:00.000Z');
 
 describe('supplier readiness request window', () => {

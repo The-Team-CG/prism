@@ -9,17 +9,12 @@ import { AuthSecurityService } from './auth-security.service';
 import { AUTH_AUDIT, type AuthAuditPort } from '../../contracts/auth-audit.port';
 
 const INVALID_TOKEN_MESSAGE = 'Invalid or expired activation link';
-/** Clients and suppliers can activate without a password; they sign in with emailed codes. */
 const PASSWORDLESS_ROLES = new Set<string>([OpsUserRole.Client, OpsUserRole.Supplier]);
 
 function tokenHash(token: string) {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
-/**
- * Turns an invitation into a usable login: the first password, the approved status and a new session epoch.
- * The token is consumed in the same transaction that sets the password, so a failed activation burns nothing.
- */
 @Injectable()
 export class AccountActivationService {
   private readonly logger = new Logger(AccountActivationService.name);
@@ -49,7 +44,6 @@ export class AccountActivationService {
         });
         if (consumed.count !== 1) throw new BadRequestException(INVALID_TOKEN_MESSAGE);
 
-        // The account must still be waiting for activation. A concurrent approval or revocation makes this match nothing.
         const updated = await tx.opsUser.updateMany({
           where: { id: invitation.userId, approvalStatus: AccountApprovalStatus.Invited },
           data: {
@@ -94,7 +88,6 @@ export class AccountActivationService {
     return { message: 'Password set. Sign in to continue.' };
   }
 
-  /** Who an open invitation is for, without using it up; an expired or used link reads as invalid. */
   async preview(token: string): Promise<PrismInvitationPreview> {
     const invitation = await this.prisma.opsAccountInvitation.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: true } });
     const now = new Date();
@@ -105,11 +98,6 @@ export class AccountActivationService {
     return { name: user.name, email: user.email, organization: user.organization, role: user.role, passwordRequired: !PASSWORDLESS_ROLES.has(user.role) };
   }
 
-  /**
-   * Sign-in redesign: a client or supplier opening their invitation confirms and continues, without a password. The
-   * link went to their email, which is the same proof as an emailed code. Returns the account to sign in. PMCM staff
-   * keep the password step, since they sign in with a password and authenticator.
-   */
   async confirm(token: string): Promise<{ userId: string }> {
     const hash = tokenHash(token);
     const now = new Date();

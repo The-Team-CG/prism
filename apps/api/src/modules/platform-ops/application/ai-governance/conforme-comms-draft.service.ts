@@ -242,7 +242,6 @@ export class ConformeCommsDraftService {
     actor: ResolvedEventOpsActor,
     signal?: AbortSignal,
   ): AsyncIterable<AiGatewayStreamEvent<CommsDraftResult>> {
-    // Inquiry identity stays inside PRISM; the provider sees a registered generic fixture.
     const stream = this.aiGateway.stream('comms.draft', SYNTHETIC_COMMS_REQUEST_FIXTURE, {
       signal,
     });

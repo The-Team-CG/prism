@@ -27,7 +27,6 @@ import { createAnonymousGameParticipantAlias } from '../domain/anonymous-game-pa
 const PARTICIPANT_CREDENTIAL_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const ACTION_UNAVAILABLE = 'Game action is not available';
 
-/** Presenter Deck word-cloud answers show to the room as they arrive, without the host moderation queue. */
 function isAutoVisibleRound(participantData: GameRuleCurrentRound['participantData']): boolean {
   return participantData?.kind === 'presenter-deck' && participantData.roundType === 'word-cloud';
 }

@@ -10,7 +10,6 @@ import { acceptedScene, sceneColumns, storedScene } from '../stored-scene';
 
 const TEMPLATE_LIST_LIMIT = 100;
 
-/** A template's room is measured from its scene's walls, so the plan's size and the scene can never disagree. */
 function sceneDimensions(scene: FloorplanSceneDocument) {
   const room = roomSize(scene);
   return { width: Math.round(room?.width ?? 0), height: Math.round(room?.depth ?? 0) };
@@ -80,7 +79,6 @@ export class TemplatesService {
   async createTemplate(input: CreateTemplateInput, actorId: string): Promise<VenueTemplate> {
     const planId = randomUUID();
     const templateId = randomUUID();
-    // A template is the venue's layout: the guests and suppliers of the event it was saved from stay with that event.
     const scene = withoutEventAssignments(acceptedScene(input.scene));
     const { width, height } = sceneDimensions(scene);
 

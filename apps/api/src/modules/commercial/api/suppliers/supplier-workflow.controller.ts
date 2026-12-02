@@ -150,7 +150,6 @@ export class OpsSupplierWorkflowController {
     return this.workflows.releasePayout(milestoneId, input, this.access.resolveActor({}, verified));
   }
 
-  /** The supplier confirms a payout reached them, optionally with their official receipt. */
   @Post('supplier/payout-records/:recordId/received')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.OK)

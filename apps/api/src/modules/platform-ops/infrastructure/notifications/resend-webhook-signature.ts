@@ -4,11 +4,6 @@ const TOLERANCE_SECONDS = 5 * 60;
 
 export interface ResendWebhookHeaders { id?: string; timestamp?: string; signature?: string }
 
-/**
- * Resend signs webhooks with the Svix scheme: HMAC-SHA256 over `id.timestamp.body` using the base64
- * secret that follows `whsec_`, sent as space-separated `v1,<base64>` values (several during rotation).
- * A timestamp outside five minutes is refused, so a captured request cannot be replayed later.
- */
 export function verifyResendWebhook(secret: string, rawBody: Buffer, headers: ResendWebhookHeaders, now = new Date()): boolean {
   const { id, timestamp, signature } = headers;
   if (!id || !timestamp || !signature || !secret.startsWith('whsec_')) return false;

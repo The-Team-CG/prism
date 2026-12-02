@@ -17,11 +17,9 @@ import { PmcmOverviewQueries } from '../queries/pmcm-overview.queries';
 
 const PMCM_ROLES = [OpsUserRole.PmcmAdmin, OpsUserRole.System];
 
-/** Each event's file requirements take about a dozen queries to derive, so the read covers a bounded set in small batches. */
 export const FILE_SUMMARY_EVENT_LIMIT = 25;
 const FILE_SUMMARY_BATCH = 5;
 
-/** Read-only PMCM overviews that span events: money and unread messages per event, and the cross-event calendar. */
 @Injectable()
 export class PmcmOverviewService {
   constructor(
@@ -40,11 +38,6 @@ export class PmcmOverviewService {
     };
   }
 
-  /**
-   * Per-event facts the client list and client profiles roll up per client: billed and paid across current
-   * milestones, the client's closeout rating, and their last portal sign-in. Clients are grouped in the portal, the
-   * same way it groups them for the client list, so the API never has to agree with that grouping.
-   */
   async clientFacts(actor: ResolvedEventOpsActor): Promise<PrismPmcmClientFacts> {
     await this.policy.requireActorRole(actor, PMCM_ROLES, 'PMCM client facts');
     const [totals, ratings, events, logins] = await Promise.all([
@@ -71,7 +64,6 @@ export class PmcmOverviewService {
     };
   }
 
-  /** Each supplier's next confirmed booking on or after today, for the supplier directory's cards. */
   async supplierNextBookings(actor: ResolvedEventOpsActor): Promise<PrismPmcmSupplierNextBookings> {
     await this.policy.requireActorRole(actor, PMCM_ROLES, 'PMCM supplier bookings');
     const now = new Date();
@@ -80,7 +72,6 @@ export class PmcmOverviewService {
     return { generatedAt: now.toISOString(), items: nextBookingPerSupplier(assignments, events) };
   }
 
-  /** When the event's client last signed in and how many notices about the event they have not opened, so PMCM knows when to chase. */
   async clientActivity(actor: ResolvedEventOpsActor, eventId: string): Promise<PrismPmcmClientActivity> {
     await this.policy.requireActorRole(actor, PMCM_ROLES, 'PMCM client activity', eventId);
     const client = await this.queries.clientOfEvent(eventId);

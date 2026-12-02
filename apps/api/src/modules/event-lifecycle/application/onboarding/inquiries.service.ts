@@ -51,7 +51,6 @@ export type UpdateInquiryStatusInput = {
   declineReasonDetail?: string;
 };
 
-/** Queue recipient for PMCM triage notifications (duplicate and high-fit inquiries). */
 export const PMCM_INQUIRY_NOTIFICATION_RECIPIENT = 'pmcm-inquiry-desk';
 
 type InquiryWithTriage = OpsInquiry & {
@@ -85,23 +84,14 @@ function daysBetween(left: Date, right: Date) {
   return Math.abs(left.getTime() - right.getTime()) / 86_400_000;
 }
 
-/**
- * The client's acceptance email when no invitation went out: an existing account is told to sign in, and a client whose
- * invitation could not be sent is told a link follows. An invited client hears of the acceptance in the invitation.
- */
 export function inquiryAcceptedMessage(eventName: string, invitation: Exclude<PrismAccountInvitationOutcome['outcome'], 'invited'> | null) {
   return inquiryAcceptedText(eventName, invitation);
 }
 
-/**
- * The client's decline email. Only the date and scope reasons are explained; internal reasons such as budget are never
- * disclosed. The first sentence becomes the mail subject, so it names the event.
- */
 export function inquiryDeclinedMessage(eventName: string, declineReason?: string | null) {
   return inquiryDeclinedText(eventName, declineReason);
 }
 
-/** PMCM's email about a new inquiry: who and what, then whether it looks like a strong lead or a repeat. */
 export function newInquiryNotice(inquiry: { clientName: string; companyName: string; eventName: string }, duplicateOfId: string | null, highFit: boolean) {
   const from = inquiry.companyName.trim() ? `${inquiry.clientName} (${inquiry.companyName.trim()})` : inquiry.clientName;
   return [
@@ -113,14 +103,12 @@ export function newInquiryNotice(inquiry: { clientName: string; companyName: str
 }
 
 
-/** FR-44: a client returning after this many days without an event counts as a dormant reactivation. */
 const DORMANT_CLIENT_DAYS = 365;
 
 function mapCompanyNameChange(row: { id: string; inquiryId: string; fromName: string; toName: string; reason: string; changedBy: string; changedAt: Date }): PrismCompanyNameChange {
   return { id: row.id, inquiryId: row.inquiryId, fromName: row.fromName, toName: row.toName, reason: row.reason, changedBy: row.changedBy, changedAt: row.changedAt.toISOString() };
 }
 
-/** An inquiry is for an event still ahead: its date may be today or later on the Philippine calendar. */
 function upcomingEventDate(value: string): Date {
   const eventDate = new Date(value);
   if (Number.isNaN(eventDate.getTime())) throw new BadRequestException('Invalid event date');
@@ -128,7 +116,6 @@ function upcomingEventDate(value: string): Date {
   return eventDate;
 }
 
-/** How far a client portal is open; an event record only ever moves up this order. */
 const PORTAL_ACCESS_RANK: Record<PrismClientPortalStatus, number> = { locked: 0, limited: 1, unlocked: 2 };
 
 @Injectable()
@@ -152,19 +139,16 @@ export class InquiriesService {
       throw new BadRequestException('Privacy consent is required before submitting a public inquiry');
     }
 
-    // FR-50: the submitter gets a 24-hour edit link; only its hash is stored.
     const editToken = randomBytes(24).toString('base64url');
     const inquiry = await this.createInquiryRecord(input, undefined, editToken);
     return Object.assign(inquiry, { editToken, editableUntil: new Date(inquiry.createdAt.getTime() + INQUIRY_EDIT_WINDOW_HOURS * 3_600_000).toISOString() });
   }
 
-  /** FR-50: the submitter's view of the inquiry while it can still be edited. */
   async getPublicEdit(token: string): Promise<PrismPublicInquiryEdit> {
     const inquiry = await this.requireEditableInquiry(token);
     return this.mapPublicEdit(inquiry);
   }
 
-  /** FR-50: changes within 24 hours of submission, until PMCM reviews the inquiry. */
   async updatePublicEdit(token: string, input: EditPublicInquiryInput): Promise<PrismPublicInquiryEdit> {
     const inquiry = await this.requireEditableInquiry(token);
     const data: Prisma.OpsInquiryUpdateInput = {
@@ -214,9 +198,7 @@ export class InquiriesService {
     const verifiedActor = this.requireVerifiedActor(actor);
     let current: OpsInquiry | null = null;
     let data: Prisma.OpsInquiryUpdateInput = {};
-    // True only for the call that moves the inquiry into accepted, so a repeat accept announces and invites nothing new.
     let movedToAccepted = false;
-    // Same guard for decline: a repeat decline of an already-declined inquiry does not email the client again.
     let movedToDeclined = false;
 
     return this.workflowCommandService.execute<OpsInquiry>({
@@ -264,15 +246,12 @@ export class InquiriesService {
         if (locked.status === 'declined' && input.status !== 'declined') {
           throw new BadRequestException('Declined inquiries are permanently flagged and cannot be reopened');
         }
-        // A signed conforme made the inquiry a live event; stopping it is an event decision, not an inquiry status.
         if (locked.conformeSignedAt) {
           throw new BadRequestException('This inquiry has a signed conforme. Cancel or postpone the event instead of changing the inquiry status');
         }
         movedToAccepted = input.status === 'accepted';
         movedToDeclined = input.status === 'declined' && locked.status !== 'declined';
         const updated = await tx.opsInquiry.update({ where: { id: inquiryId }, data });
-        // UAT 4.1: acceptance opens briefing & proposal. The client answers the briefing and reviews the proposal in a
-        // limited portal; the conforme follows the approved proposal and opens the rest.
         if (movedToAccepted) await this.ensureConformeEvent(tx, updated, 'limited');
         if (tx.opsInquiryStatusHistory?.create) {
           await tx.opsInquiryStatusHistory.create({
@@ -293,15 +272,12 @@ export class InquiriesService {
       }),
       sideEffects: async (inquiry) => {
         if (input.status === 'accepted' && movedToAccepted) {
-          // No Viber notice: an applicant has no account yet, so no linked Viber to send it to.
           await this.audit(undefined, verifiedActor.name, `Accepted inquiry for ${inquiry.clientName}; briefing and proposal opened`, {
             actorRole: verifiedActor.role,
             actorEmail: verifiedActor.email,
             metadata: { actorId: verifiedActor.id },
           });
-          // The client needs the account to answer the briefing and review the proposal, so the invitation goes out with the acceptance.
           const invitation = await this.sendClientPortalInvitationAfterCommit(inquiry.id, this.invitationActorFor(verifiedActor));
-          // An invited client learns of the acceptance from the invitation email, so this goes only to clients who got none.
           if (invitation !== 'invited') await this.notify(undefined, inquiry.email, inquiryAcceptedMessage(inquiry.eventName, invitation));
         }
         if (input.status === 'pending') {
@@ -370,16 +346,11 @@ export class InquiriesService {
     });
   }
 
-  /** PMCM re-sends the client's portal invitation for an accepted inquiry, whether or not the conforme is signed yet. */
   async resendClientPortalInvitation(inquiryId: string, actor: ResolvedEventOpsActor) {
     const verified = this.requireVerifiedActor(actor);
     return this.issueClientPortalInvitation(inquiryId, this.invitationActorFor(verified));
   }
 
-  /**
-   * Called after PMCM's acceptance commits. Failures are recorded on the inquiry and in the audit trail
-   * instead of reaching the signer, because the signature itself has already been stored.
-   */
   async sendClientPortalInvitationAfterCommit(inquiryId: string, actor: AccountInvitationActor): Promise<PrismAccountInvitationOutcome['outcome'] | null> {
     try {
       const { outcome } = await this.issueClientPortalInvitation(inquiryId, actor);
@@ -422,7 +393,6 @@ export class InquiriesService {
     return { outcome, inquiry: updated };
   }
 
-  /** `invited` is sent, `existing_account` means the client already signs in, and any refusal leaves the invitation not sent. */
   private recordPortalInvitationOutcome(inquiryId: string, outcome: PrismAccountInvitationOutcome) {
     const data = outcome.outcome === 'invited'
       ? { portalInvitationStatus: PortalInvitationStatus.Sent, portalInvitationSentAt: new Date(outcome.sentAt), portalInvitationOpenedAt: null, portalInvitationExpiresAt: new Date(outcome.expiresAt) }
@@ -459,7 +429,6 @@ export class InquiriesService {
         if (!inquiry) throw new NotFoundException('Inquiry not found');
 
         return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           // QUERY_AUDIT_RAW_SQL: serialize legacy scanned-conforme confirmation with digital signatures and template revisions.
           await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.inquiries WHERE id = ${inquiry!.id} FOR UPDATE`;
           const lockedInquiry = await tx.opsInquiry.findUnique({ where: { id: inquiry!.id } });
@@ -497,7 +466,6 @@ export class InquiriesService {
             affectedId: document.id,
             affectedLabel: document.fileName,
           }),
-          // Addressed by role: the event's client email, the same notice the in-portal signing path sends.
           ...(input.storageObjectId ? [this.notify(event.id, 'Client', 'Your event workspace is ready')] : []),
         ];
 
@@ -507,13 +475,11 @@ export class InquiriesService {
     });
   }
 
-  /** A scanned, stored signed conforme activates the event and supersedes any in-app version still awaiting signatures. */
   private async confirmStoredConforme(tx: Prisma.TransactionClient, inquiryId: string, eventId: string, storageObjectId: string, signedAt: Date) {
     const stored = await tx.opsStoredObject.findUnique({ where: { id: storageObjectId } });
     if (!stored || stored.eventId !== eventId || stored.usage !== 'signed_conforme' || stored.lifecycleState !== 'stored') {
       throw new BadRequestException('Conforme requires a confirmed stored W10 signed-conforme object');
     }
-    // The scan is of the version PMCM prepared and printed: its amounts are what the client signed.
     const prepared = await tx.opsConformeExecution.findFirst({ where: { inquiryId, status: 'awaiting_client' }, orderBy: { templateVersion: 'desc' } });
     const document = prepared ? conformeDocumentSchema.parse(prepared.document) : null;
     if (document?.kind !== 'quotation') {
@@ -521,16 +487,9 @@ export class InquiriesService {
     }
     const { event } = await this.activateAfterConforme(tx, inquiryId, signedAt);
     await tx.opsEvent.update({ where: { id: event.id }, data: contractAmounts(document) });
-    // The scanned conforme is the signed record now; the in-app version would otherwise stay open on the
-    // client's conforme page.
     await tx.opsConformeExecution.update({ where: { id: prepared!.id }, data: { status: 'superseded' } });
   }
 
-  /**
-   * UAT 5.2: the conforme follows the proposal. It can be prepared, signed or uploaded only once the client has
-   * approved the proposal on the event workspace that inquiry acceptance opened. Returns the latest briefing so the
-   * conforme can be filled in from it (UAT 5.1).
-   */
   async requireConformeReady(tx: Prisma.TransactionClient, inquiryId: string) {
     const event = await tx.opsEvent.findFirst({ where: { inquiryId }, select: { id: true, proposalClientStatus: true } });
     if (event?.proposalClientStatus !== 'approved') {
@@ -544,7 +503,6 @@ export class InquiriesService {
     return { eventId: event.id, briefing };
   }
 
-  /** Shared transaction seam for verified client+PMCM in-app conforme completion. */
   async activateAfterConforme(tx: Prisma.TransactionClient, inquiryId: string, signedAt: Date) {
     const inquiry = await tx.opsInquiry.findUnique({ where: { id: inquiryId } });
     if (!inquiry || inquiry.status !== 'accepted') throw new ConflictException('Only accepted inquiries can activate an event');
@@ -553,10 +511,6 @@ export class InquiriesService {
     return { event, inquiry };
   }
 
-  /**
-   * FR-54: the locked event record that holds pre-conforme documents (NDA, other required files) before the conforme.
-   * It is the same record the conforme later unlocks; the client portal stays locked until then.
-   */
   async ensurePreConformeWorkspace(inquiryId: string, actor: ResolvedEventOpsActor): Promise<{ eventId: string }> {
     const verifiedActor = this.requireVerifiedActor(actor);
     if (verifiedActor.role !== OpsUserRole.PmcmAdmin) throw new ForbiddenException('Only PMCM can attach pre-conforme documents');
@@ -569,7 +523,6 @@ export class InquiriesService {
     });
   }
 
-  /** FR-54: the existing pre-conforme record, if any; reading never creates one. */
   async findPreConformeWorkspace(inquiryId: string, actor: ResolvedEventOpsActor): Promise<{ eventId: string | null }> {
     const verifiedActor = this.requireVerifiedActor(actor);
     if (verifiedActor.role !== OpsUserRole.PmcmAdmin) throw new ForbiddenException('Only PMCM can read pre-conforme documents');
@@ -577,10 +530,6 @@ export class InquiriesService {
     return { eventId: event?.id ?? null };
   }
 
-  /**
-   * The event record behind an inquiry, created on first need and only ever opened further: `locked` before
-   * acceptance, `limited` (briefing and proposal) once PMCM accepts, `unlocked` once the conforme is signed.
-   */
   private async ensureConformeEvent(tx: Prisma.TransactionClient, inquiry: OpsInquiry, access: PrismClientPortalStatus) {
     let event = await tx.opsEvent.findFirst({ where: { inquiryId: inquiry.id } });
     if (event?.archived) throw new ConflictException('Archived event workspaces cannot be activated');
@@ -612,7 +561,6 @@ export class InquiriesService {
         where: { id: event.id },
         data: {
           clientPortalStatus: access,
-          // UAT 5.3: the signed conforme asks commercial to issue the billing statement from the approved proposal.
           ...(access === 'unlocked' && !event.billingRequestedAt ? { billingRequestedAt: new Date() } : {}),
           ...(event.status === 'inquiry' ? { status: 'briefing', readiness: 'Client briefing open' } : {}),
         },
@@ -630,7 +578,6 @@ export class InquiriesService {
       throw new BadRequestException('Public inquiries cannot use Log on Behalf source');
     }
 
-    // Organization and high-fit are derived server-side only; public payloads cannot supply them.
     const organizationKey = inquiryOrganizationKey(input.companyName);
     const highFit = isDeterministicHighFitInquiry(
       { clientType: input.clientType ?? '', companyName: input.companyName, eventDate },
@@ -710,7 +657,6 @@ export class InquiriesService {
             },
           }),
           this.notify(undefined, inquiry.email, inquiryReceivedText(inquiry.eventName, editToken ? { hours: INQUIRY_EDIT_WINDOW_HOURS, link: `${this.portals.client}/inquiry/edit?token=${editToken}` } : undefined)),
-          // PMCM hears of every new lead once, with any duplicate or high-fit flag in the same email; an inquiry PMCM logged itself needs no email.
           ...(actor?.role === OpsUserRole.PmcmAdmin ? [] : [this.notifyPmcmNewInquiry(inquiry, duplicate?.id ?? null, highFit)]),
           this.notifyDormantReactivation(inquiry),
         ]);
@@ -718,11 +664,6 @@ export class InquiriesService {
     });
   }
 
-  /**
-   * UAT 3.6: event dates are first come, first served. A repeat inquiry (same client, a date within 14 days of an open
-   * one) stays logged, but it never becomes a second event while the first still holds the date. PMCM reviews the
-   * change with the client in a meeting from the first event's details, or merges the repeat into it.
-   */
   private async assertNotRepeatOfOpenInquiry(inquiry: OpsInquiry) {
     if (!inquiry.duplicateOfInquiryId) return;
     const original = await this.prisma.opsInquiry.findUnique({
@@ -735,7 +676,6 @@ export class InquiriesService {
     );
   }
 
-  /** FR-44: PMCM edits the company name; the organization key follows and the change is logged with its reason. */
   async updateCompanyName(inquiryId: string, input: UpdateInquiryCompanyNameInput, actor: ResolvedEventOpsActor): Promise<PrismCompanyNameChange> {
     const verifiedActor = this.requireVerifiedActor(actor);
     if (verifiedActor.role !== OpsUserRole.PmcmAdmin && verifiedActor.role !== OpsUserRole.System) {
@@ -764,7 +704,6 @@ export class InquiriesService {
     });
   }
 
-  /** FR-02: PMCM moves an inquiry onto the bidding path (with bid status and due date) or back to the standard path. */
   async setIntakePath(inquiryId: string, input: SetInquiryIntakePathInput, actor: ResolvedEventOpsActor) {
     const verifiedActor = this.requireVerifiedActor(actor);
     if (verifiedActor.role !== OpsUserRole.PmcmAdmin && verifiedActor.role !== OpsUserRole.System) {
@@ -791,8 +730,6 @@ export class InquiriesService {
       }, { prisma: tx, correlationId: `inquiry-intake-path:${inquiryId}:${Date.now()}`, actorId: verifiedActor.id });
       return inquiry;
     });
-    // FR-43: winning the bid converts it: the inquiry is accepted, so the conforme and portal invitation go out, and the
-    // bid workspace (TOR, quotes, cost estimate) becomes the event once the client signs.
     if (bidding && input.bidStatus === 'won' && saved.status !== 'accepted' && saved.status !== 'declined') {
       return mapInquirySummary(await this.updateInquiryStatus(inquiryId, { status: 'accepted' }, actor));
     }
@@ -805,10 +742,6 @@ export class InquiriesService {
     return rows.map(mapCompanyNameChange);
   }
 
-  /**
-   * FR-44: a returning client whose last event was over a year ago is a reactivation; PMCM gets the history.
-   * Matches the same contact email or organization, ignoring the new inquiry itself.
-   */
   private async notifyDormantReactivation(inquiry: { id: string; clientName: string; normalizedEmail: string | null; organizationKey: string | null }) {
     const matchers = [
       ...(inquiry.normalizedEmail ? [{ normalizedEmail: inquiry.normalizedEmail }] : []),
@@ -828,7 +761,6 @@ export class InquiriesService {
     await writeNotification(this.notificationOutboxWriter, undefined, PMCM_INQUIRY_NOTIFICATION_RECIPIENT, summary, 'email', { idempotencyKey: `inquiry-reactivation:${inquiry.id}` });
   }
 
-  /** PMCM-only organization merge. The source inquiry is folded into the primary and the merge is recorded with audit. */
   async mergeInquiry(primaryInquiryId: string, input: MergeInquiryInput, actor: ResolvedEventOpsActor) {
     const verifiedActor = this.requireVerifiedActor(actor);
     if (verifiedActor.role !== OpsUserRole.PmcmAdmin && verifiedActor.role !== OpsUserRole.System) {
@@ -985,7 +917,6 @@ export class InquiriesService {
     });
   }
 
-  /** The person who caused the invitation, so the audit trail names them rather than a generic system actor. */
   private invitationActorFor(actor: ResolvedEventOpsActor): AccountInvitationActor {
     const verified = this.requireVerifiedActor(actor);
     return { id: verified.id, name: verified.name, role: verified.role };

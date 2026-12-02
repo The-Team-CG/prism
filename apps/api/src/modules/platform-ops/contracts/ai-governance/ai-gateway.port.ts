@@ -16,7 +16,6 @@ import type {
 
 export const AI_GATEWAY = Symbol('AI_GATEWAY');
 
-/** Structural seam: concrete schemas still come from shared @prism/types. */
 export interface AiGatewaySchema<T> {
   safeParse(input: unknown):
     | { success: true; data: T }
@@ -49,7 +48,6 @@ export type AiSyntheticPareChainVerification = {
   priorRecords: readonly AiPareProvenanceChainEvidence[];
 };
 
-/** Opaque, server-created capability for one ordered synthetic PARE run. */
 export interface AiSyntheticPareChain {
   verifyStage(
     input: unknown,
@@ -91,16 +89,7 @@ export type AiUseCaseDefinition<K extends AiUseCaseId> = {
   limits: AiUseCaseLimits;
   delivery: AiDeliveryMode;
   tools?: readonly AiToolHandler[];
-  /**
-   * Input keys whose string values may reach a ZDR route as free text. The gateway still redacts
-   * emails, phone numbers and identifiers from them. Every other free-text key is replaced.
-   */
   freeTextKeys?: readonly string[];
-  /**
-   * Input keys whose string value is kept as is when it matches the pattern, for server-generated
-   * aliases a caller put in place of a real name or id (for example "Candidate 2"). A value that does
-   * not match the pattern is minimized like any other, so a raw name or id still never leaves.
-   */
   aliasKeys?: Readonly<Record<string, RegExp>>;
 };
 
@@ -161,7 +150,6 @@ export type AiProviderStreamEvent =
 
 export interface AiProviderAdapter {
   readonly provider: AiProviderId;
-  /** Identifies the provider endpoint configured by this adapter instance. */
   readonly endpointPolicyId?: string;
   run(request: AiProviderRequest, signal?: AbortSignal): Promise<AiProviderResponse>;
   stream(request: AiProviderRequest, signal?: AbortSignal): AsyncIterable<AiProviderStreamEvent>;

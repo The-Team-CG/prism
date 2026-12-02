@@ -12,7 +12,6 @@ function createService(options: { eventId: string | null; claimed?: number }) {
   };
   const prisma = {
     opsNotificationDelivery: {
-      // First level selects rows never escalated (escalatedAt: null); none here. Second level selects escalated ones.
       findMany: vi.fn(async ({ where }: { where: { escalatedAt: unknown } }) => (where.escalatedAt === null ? [] : [secondLevelRow])),
     },
     opsNotificationProviderOutcome: { deleteMany: vi.fn(async () => ({ count: 0 })) },

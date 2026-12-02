@@ -10,10 +10,6 @@ export function requireBillingActor(actor: BillingActor | undefined): BillingAct
   return actor;
 }
 
-/**
- * Whether the acting user requested this billing correction. Identity is the verified actor id; rows requested
- * before requested_by_id existed fall back to the stored requester display name.
- */
 export function isBillingCorrectionRequester(
   correction: Pick<OpsBillingCorrection, 'requestedBy' | 'requestedById'>,
   actor: BillingActor,

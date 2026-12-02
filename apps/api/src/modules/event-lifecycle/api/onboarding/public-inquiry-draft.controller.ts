@@ -4,7 +4,6 @@ import { editPublicInquirySchema, inquiryAccessTokenSchema, saveInquiryDraftSche
 import { InquiryDraftService } from '../../application/onboarding/inquiry-draft.service';
 import { InquiriesService } from '../../application/onboarding/inquiries.service';
 
-/** FR-50 public routes: the token in the path is the only credential, so every route is rate limited. */
 @Controller('public-inquiries')
 export class PublicInquiryDraftController {
   constructor(private readonly drafts: InquiryDraftService, private readonly inquiries: InquiriesService) {}

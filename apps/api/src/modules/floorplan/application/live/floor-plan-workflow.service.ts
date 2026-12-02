@@ -31,12 +31,10 @@ function timestamp(value: Date) {
   return value.toISOString();
 }
 
-/** A blank room of the given size in metres: its four perimeter walls and nothing else. */
 function blankRoomScene(name: string, width: number, height: number): FloorplanSceneDocument {
   return sceneFromPlan({ name, widthM: width, heightM: height, objects: [] }, PASCAL_VERSION);
 }
 
-/** Rooms are sized in metres. A new draft or a client preference with no size given starts as a 30 m by 20 m hall. */
 const DEFAULT_ROOM = { width: 30, height: 20, gridSize: 1 } as const;
 
 @Injectable()
@@ -50,10 +48,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     @Inject(FLOORPLAN_EVENT_REFERENCE_READER) private readonly lifecycleEventReferences: FloorplanEventReferenceReader,
   ) {}
 
-  /**
-   * Loads a PMCM venue-library preset inside the write transaction. The preset is authoritative:
-   * layout geometry and the scene come from the stored template, not from the request body.
-   */
   private async loadVenuePreset(tx: Prisma.TransactionClient, venueTemplateId: string) {
     const template = await tx.venueTemplate.findUnique({
       where: { id: venueTemplateId },
@@ -61,8 +55,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     });
     if (!template?.floorPlan) throw new NotFoundException('Venue preset not found');
     const plan = template.floorPlan;
-    // A draft from a venue copies the layout only: this event's roster seats its guests and its bookings fill the
-    // supplier zones, not whichever event the template was saved from.
     const scene = storedScene(plan);
     return {
       scene: withoutEventAssignments(scene),
@@ -82,13 +74,11 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
       eventId,
       write: async () => {
         return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           const event = await this.requireWritableEvent(eventId, { prisma: tx, correlationId: `floorplan-create:${eventId}` });
           if (!event.conformeSigned) throw new BadRequestException('Official floor plan requires a signed conforme');
           if (event.ocularVisitStatus !== 'completed' && event.ocularVisitStatus !== 'waived') {
             throw new BadRequestException('Official floor plan requires a completed or waived ocular visit');
           }
-          // A venue draft copies the venue's scene; any other draft starts as a blank room of the requested size.
           const preset = input.venueTemplateId ? await this.loadVenuePreset(tx, input.venueTemplateId) : null;
           const width = preset?.width ?? input.width ?? DEFAULT_ROOM.width;
           const height = preset?.height ?? input.height ?? DEFAULT_ROOM.height;
@@ -103,7 +93,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
               width,
               height,
               gridSize: preset?.gridSize ?? input.gridSize ?? DEFAULT_ROOM.gridSize,
-              // The event's own guest count decides seating; the template's is only a fallback.
               pax: input.pax ?? preset?.pax ?? 0,
               ...sceneColumns(scene),
               updatedAt: now,
@@ -143,7 +132,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     const now = new Date();
     const floorPlanId = `plan_${randomUUID()}`;
     const scene = input.scene ? acceptedScene(input.scene) : undefined;
-    // A preference is the client's layout idea, never seating or supplier assignments, however it is sent.
     if (scene) assertClientSceneLeavesSeatingToPmcm(scene);
     const preference = {
       seatingStyle: input.seatingStyle,
@@ -159,7 +147,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
       eventId,
       write: async () => {
         return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           const event = await this.requireWritableEvent(eventId, { prisma: tx, correlationId: `floorplan-preference:${eventId}` });
           const saved = await this.persistClientPreference({
             tx,
@@ -178,7 +165,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
             select: { floorPlanId: true, submittedAt: true },
           });
 
-          // A client preference cannot hide an official plan already awaiting review or approved.
           await this.projectLifecycleState(tx, eventId, (lifecycleEvent) => {
             if (lifecycleEvent.floorPlanStatus === 'approved' || lifecycleEvent.floorPlanStatus === 'in_review') return null;
             if (inReviewOfficialDraft) {
@@ -351,7 +337,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     actor: FloorPlanCreator,
     lifecycleFloorPlanStatus: string,
   ) {
-    // The Lifecycle event is already locked above; lock this Floorplan draft second.
     // QUERY_AUDIT_RAW_SQL: serialize preference resubmission with PMCM reopen and draft updates.
     await tx.$queryRawUnsafe(
       'SELECT "id" FROM "floorplan"."floor_plan_drafts" WHERE "id" = $1 AND "event_id" = $2 FOR UPDATE',
@@ -430,8 +415,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
           if (activeApprovedOfficialDraft) {
             throw new ConflictException('A client preference cannot be reopened after official floorplan approval');
           }
-          // Lifecycle event is locked by requireWritableEvent; lock the draft second so reopen
-          // and client resubmission follow the same event-then-draft lock order.
           // QUERY_AUDIT_RAW_SQL: serialize the PMCM reopen transition with client resubmission.
           await tx.$queryRawUnsafe(
             'SELECT "id" FROM "floorplan"."floor_plan_drafts" WHERE "id" = $1 AND "event_id" = $2 FOR UPDATE',
@@ -522,7 +505,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
       eventId,
       write: () =>
         this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           await this.requireWritableEvent(eventId, { prisma: tx, correlationId: `floorplan-submit:${draftId}` });
           const currentDraft = await tx.opsFloorPlanDraft.findFirst({ where: { id: draftId, eventId } });
           if (!currentDraft) throw new NotFoundException('Floorplan draft not found');
@@ -590,7 +572,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
       eventId,
       write: () =>
         this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-          // Transaction scope: DB reads/writes only. No external IO inside this callback.
           await this.requireWritableEvent(eventId, { prisma: tx, correlationId: `floorplan-approve:${draftId}` });
           const currentDraft = await tx.opsFloorPlanDraft.findFirst({ where: { id: draftId, eventId } });
           if (!currentDraft) throw new NotFoundException('Floorplan draft not found');
@@ -753,8 +734,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
       : projection;
     if (!state) return;
 
-    // The row lock serializes all version reservations for this event; gaps are harmless when
-    // an earlier transaction rolled back after reserving a version.
     const clock = await tx.opsFloorPlanProjectionClock.upsert({
       where: { eventId },
       create: { eventId, version: 1 },
@@ -772,7 +751,6 @@ export class FloorPlanWorkflowService implements FloorplanCommands, FloorplanRea
     return event;
   }
 
-  /** Read-model composition used by access-control for read-only route scoping. */
   async requireEvent(eventId: string) {
     const event = await readEventAccessScope(this.prisma, eventId);
     if (!event) throw new NotFoundException('Event not found');

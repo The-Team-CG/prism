@@ -7,11 +7,6 @@ import { StatementOfAccountService } from './statement-of-account.service';
 const manilaToday = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(now);
 const safeName = (name: string) => name.replace(/[^A-Za-z0-9._-]/g, '-');
 
-/**
- * Printable billing documents rendered on request: the statement of account and a receipt for each payment. Each one is
- * read through the statement of account, so the same people see it under the same rules: the event's client once the
- * statement is sent, and PMCM.
- */
 @Injectable()
 export class BillingDocumentsService {
   constructor(
@@ -27,7 +22,6 @@ export class BillingDocumentsService {
     return { fileName: safeName(`statement-of-account-${statement.statementNumber ?? eventId}.pdf`), pdf };
   }
 
-  /** A receipt for one payment applied to a payment the reader can see. A payment PMCM undid has no receipt. */
   async paymentReceiptPdf(eventId: string, recordId: string, verifiedActor: PrismVerifiedEventActor) {
     const statement = await this.statements.statementFor(eventId, verifiedActor);
     const record = await this.prisma.opsPaymentRecord.findFirst({

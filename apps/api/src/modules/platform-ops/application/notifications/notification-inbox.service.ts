@@ -10,9 +10,7 @@ import { notificationActionSchema } from '@prism/types';
 import { groupInboxDeliveries } from './notification-inbox-grouping';
 
 const INBOX_CHANNELS = ['email', 'viber', 'in_app'];
-/** One notice reaches an account on up to two channels (email and Viber; in-app notices have one copy), so a page of notices reads this many deliveries each. */
 const COPIES_PER_NOTICE = 2;
-/** The unread count looks at this many of the newest unread deliveries; the navigation shows 99+ well before it. */
 const UNREAD_SCAN_LIMIT = 200;
 
 type InboxRow = OpsNotificationDelivery & { notification: OpsNotificationLog };
@@ -52,7 +50,6 @@ export class NotificationInboxService {
     return { recipient: actor.email.trim().toLowerCase(), status: { not: 'skipped' }, notification: { channel: { in: INBOX_CHANNELS } } };
   }
 
-  /** The deliveries whose event the account can still open; access is looked up once per event, not once per row. */
   private async withAccess<T extends { notification: { eventId: string | null } }>(rows: T[], actor: PrismVerifiedEventActor): Promise<T[]> {
     const eventIds = [...new Set(rows.map((row) => row.notification.eventId))];
     const access = new Map(await Promise.all(eventIds.map(async (eventId) => [eventId, await this.allowed(eventId, actor)] as const)));
@@ -76,7 +73,6 @@ export class NotificationInboxService {
     return { items: grouped.slice(0, limit), unread, hasMore: found.length > take || grouped.length > limit };
   }
 
-  /** How many notices the account has not opened yet, counting a notice sent on two channels once. */
   async unread(actor: PrismVerifiedEventActor): Promise<number> {
     const found = await this.prisma.opsNotificationDelivery.findMany({
       where: { ...this.ownDeliveries(actor), readAt: null }, include: { notification: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: UNREAD_SCAN_LIMIT,
@@ -85,7 +81,6 @@ export class NotificationInboxService {
     return groupInboxDeliveries(rows.map((row) => inboxDelivery(row, null))).length;
   }
 
-  /** Marks every notice the account has as read; one the account has not yet opened never needs its own call. */
   async markAllRead(actor: PrismVerifiedEventActor): Promise<{ marked: number }> {
     const changed = await this.prisma.opsNotificationDelivery.updateMany({ where: { ...this.ownDeliveries(actor), readAt: null }, data: { readAt: new Date() } });
     return { marked: changed.count };

@@ -28,7 +28,6 @@ import { digestJson } from './json-digest';
 
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
-/** FR-AI-07: the panel polls every minute; unchanged facts reuse the last advice for up to ten minutes. */
 const COPILOT_REUSE_MS = 10 * MINUTE_MS;
 const minutesBetween = (later: Date, earlier: Date) => Math.floor((later.getTime() - earlier.getTime()) / MINUTE_MS);
 const CLOSED_SUPPLIER_STATUSES = ['set_up_ready', 'done_leaving'];
@@ -37,7 +36,6 @@ const records = (value: unknown) => (Array.isArray(value) ? value.filter((item):
 const text = (value: unknown, limit: number) => (typeof value === 'string' ? value.slice(0, limit) : '');
 const amount = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : undefined);
 
-/** FR-10+: the open checks of the latest compliance run, minimized. */
 export function buildComplianceAdvisoryInput(facts: AiAdvisoryFacts, now: Date): ComplianceAdvisoryInput {
   if (facts.openChecks.length === 0) throw new BadRequestException('There are no open compliance items to explain');
   return complianceAdvisoryInputSchema.parse({
@@ -47,7 +45,6 @@ export function buildComplianceAdvisoryInput(facts: AiAdvisoryFacts, now: Date):
   });
 }
 
-/** FR-11: the briefing's styling facts; no client identity. */
 export function buildThemeSuggestionInput(facts: AiAdvisoryFacts): ThemeSuggestionInput {
   if (!facts.briefing) throw new BadRequestException('Theme suggestions need a submitted briefing');
   return themeSuggestionInputSchema.parse({
@@ -57,7 +54,6 @@ export function buildThemeSuggestionInput(facts: AiAdvisoryFacts): ThemeSuggesti
   });
 }
 
-/** FR-AI-08: the stored event insight, reduced to dimensions, risks, ratings and totals. */
 export function buildEventIntelligenceInput(facts: AiAdvisoryFacts): EventIntelligenceInput {
   if (!facts.insight) throw new BadRequestException('Generate the event insights card before the intelligence report');
   const dimensions = Object.entries((facts.insight.dimensions ?? {}) as Record<string, Record<string, unknown>>).slice(0, 12)
@@ -73,10 +69,6 @@ export function buildEventIntelligenceInput(facts: AiAdvisoryFacts): EventIntell
   });
 }
 
-/**
- * FR-AI-07: the live state an operator needs, minimized. Minutes are relative and rounded to five, so a quiet event
- * produces the same input from one poll to the next and the cached advice is reused.
- */
 export function buildEventDayCopilotInput(facts: EventDayCopilotFacts, now: Date): EventDayCopilotInput {
   const roundTo5 = (minutes: number) => Math.floor(minutes / 5) * 5;
   const count = (status: string) => facts.attendance.filter((row) => row.attendanceStatus === status).length;
@@ -99,7 +91,6 @@ export function buildEventDayCopilotInput(facts: EventDayCopilotFacts, now: Date
   });
 }
 
-/** FR-AI-05: the question, up to three earlier turns, and event-level counts. No names, contacts or per-party amounts. */
 export function buildOperationsAssistantInput(facts: OperationsAssistantFacts, ask: AskOperationsAssistantInput, now: Date): OperationsAssistantInput {
   return operationsAssistantInputSchema.parse({
     question: ask.question,
@@ -113,7 +104,6 @@ export function buildOperationsAssistantInput(facts: OperationsAssistantFacts, a
   });
 }
 
-/** FR-10+, FR-11 and FR-AI-08: PMCM-only AI advice built from the event record. Nothing is applied or sent. */
 @Injectable()
 export class AiAdvisoryService {
   constructor(
@@ -144,7 +134,6 @@ export class AiAdvisoryService {
 
   private readonly copilotCache = new Map<string, { digest: string; at: number; advice: PrismEventDayCopilot }>();
 
-  /** FR-AI-07: PMCM or the event's designated operator. Advice only; the operator acts in the live operations board. */
   async eventDayCopilot(eventId: string, verifiedActor: PrismVerifiedEventActor, now = new Date()): Promise<PrismEventDayCopilot> {
     const actor = this.access.resolveActor({}, verifiedActor);
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.Coordinator], 'onsite copilot', eventId);
@@ -165,7 +154,6 @@ export class AiAdvisoryService {
     return advice;
   }
 
-  /** FR-AI-05: PMCM asks about one event. The assistant has no tools; suggested steps are text PMCM may act on. */
   async askOperationsAssistant(eventId: string, ask: AskOperationsAssistantInput, verifiedActor: PrismVerifiedEventActor, now = new Date()) {
     const actor = this.access.resolveActor({}, verifiedActor);
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin], 'operations assistant', eventId);

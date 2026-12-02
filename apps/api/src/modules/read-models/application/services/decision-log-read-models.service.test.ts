@@ -43,7 +43,6 @@ function audit(affectedType: string, affectedId: string, actor = 'Ms. Mys', acto
   return { id: `audit_${affectedType}_${affectedId}_${day}`, affectedType, affectedId, actor, actorRole, createdAt: at(day) };
 }
 
-/** One source row per kind, each dated on a distinct day so newest-first order is checkable. */
 function everySource(): DecisionLogSources {
   return emptySources({
     event: { ...emptySources().event, archivedAt: at(13), archiveOverrideReason: 'Asset returns verified offline', archiveOverrideBy: 'Ms. Mys' },

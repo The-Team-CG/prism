@@ -69,7 +69,6 @@ describe('EmailSignInService (sign-in redesign)', () => {
     expect(code).toMatch(/^\d{6}$/);
     expect(recipient).toBe('ana@client.test');
     expect(portalName).toBe('client portal');
-    // Only a hash is stored, never the code itself.
     expect(JSON.stringify(f.codes)).not.toContain(code);
 
     await expect(f.service.verify('ana@client.test', code, 'Firefox', now)).resolves.toEqual({ accessToken: 'token_usr_client' });

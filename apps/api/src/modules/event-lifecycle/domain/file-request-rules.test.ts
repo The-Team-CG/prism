@@ -3,13 +3,12 @@ import { dueAtBeforeEvent, fileRequestAnnouncement, fileRequestRecipients, isFil
 
 describe('file request rules', () => {
   it('puts a "days before the event" due date at the end of that Philippine day', () => {
-    // An event on 10 Dec is stored as 10 Dec 00:00 UTC; 7 days before is the end of 3 Dec in Manila.
     expect(dueAtBeforeEvent(new Date('2026-12-10T00:00:00.000Z'), 7).toISOString()).toBe('2026-12-03T15:59:59.000Z');
     expect(dueAtBeforeEvent(new Date('2026-12-10T00:00:00.000Z'), 0).toISOString()).toBe('2026-12-10T15:59:59.000Z');
   });
 
   it('counts a file as due soon from three Philippine days out until it is late', () => {
-    const now = new Date('2026-12-01T02:00:00.000Z'); // 1 Dec, 10:00 in Manila
+    const now = new Date('2026-12-01T02:00:00.000Z');
     expect(isFileRequestDueSoon('2026-12-04T15:59:59.000Z', now)).toBe(true);
     expect(isFileRequestDueSoon('2026-12-05T15:59:59.000Z', now)).toBe(false);
     expect(isFileRequestDueSoon('2026-11-30T15:59:59.000Z', now)).toBe(false);

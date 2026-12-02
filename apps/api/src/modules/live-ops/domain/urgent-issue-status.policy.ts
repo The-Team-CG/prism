@@ -5,10 +5,6 @@ const TERMINAL_STATUSES: ReadonlySet<string> = new Set([
   UrgentIssueStatus.Cancelled,
 ]);
 
-/**
- * An urgent issue opens as Assigned when an owner is already known at
- * creation time, otherwise it opens as Open (unassigned).
- */
 export function resolveUrgentIssueStatusOnCreate(input: {
   ownerRole?: string;
   ownerName?: string;

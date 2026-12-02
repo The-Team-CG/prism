@@ -9,11 +9,6 @@ import type { PrismEventRiskAssessment, PrismEventRiskAssessmentRevision, PrismE
 export const RISK_LEVELS: readonly RiskLevel[] = ['low', 'medium', 'high', 'critical'];
 const RISK_LEVEL_RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2, critical: 3 };
 
-/**
- * Suggested event risk level = the highest severity among the event's OPEN compliance risks.
- * Mapping: critical -> critical, high -> high, medium -> medium, low -> low, and no open risks -> low.
- * A severity outside the four known levels counts as medium, so an unclassified open risk never reads as low.
- */
 export function suggestRiskLevel(openSeverities: readonly string[]): RiskLevel {
   return openSeverities.reduce<RiskLevel>((highest, severity) => {
     const level = normalizeSeverity(severity);
@@ -31,7 +26,6 @@ function normalizeSeverity(severity: string): RiskLevel {
   return (RISK_LEVELS as readonly string[]).includes(severity) ? severity as RiskLevel : 'medium';
 }
 
-/** Lowering the recorded level (for example critical to medium) needs a stated reason; raising or repeating it does not. */
 export function isLoweringRiskLevel(previous: RiskLevel | null, next: RiskLevel): boolean {
   return previous !== null && RISK_LEVEL_RANK[next] < RISK_LEVEL_RANK[previous];
 }
@@ -72,7 +66,6 @@ export class EventRiskAssessmentService {
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
   ) {}
 
-  // Risk levels and the suggestion are PMCM-internal: clients, suppliers, coordinators, and guests never reach this service.
   private async requireOperator(actor: ResolvedEventOpsActor, eventId: string, resource: string) {
     await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], resource, eventId);
   }
@@ -84,10 +77,6 @@ export class EventRiskAssessmentService {
     return this.loadView(this.prisma, eventId);
   }
 
-  /**
-   * Records a new revision of the authoritative level. The caller's `expectedRevision` must match the stored revision,
-   * and the revision row is written conditionally, so two PMCM users cannot both record the same revision.
-   */
   async recordAssessment(eventId: string, input: RecordEventRiskAssessmentInput, actor: ResolvedEventOpsActor): Promise<PrismEventRiskView> {
     await this.requireOperator(actor, eventId, 'event risk assessment');
     return this.prisma.$transaction(async (tx) => {

@@ -27,8 +27,6 @@ function pmcmAdminActor() {
   };
 }
 
-// mapCoordinatorAssignmentForEventDay reads attendance/replacement fields straight off
-// this row, so the stub must resolve a realistic assignment rather than undefined.
 function coordinatorAssignmentRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'coord_asg_ayala_marco',
@@ -429,7 +427,6 @@ describe('EventLiveOpsCommandService event scoping', () => {
     await service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, coordinatorActor());
     expect(liveOperationsService.updateUrgentIssue).toHaveBeenCalledWith('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: me }, expect.anything());
 
-    // Not another role's issue, not for someone else, and not a resolve.
     prisma.opsUrgentIssue.findFirst.mockResolvedValue({ ownerRole: 'Stage Director', status: 'open' } as never);
     await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_2', { status: 'assigned', ownerName: me }, coordinatorActor())).rejects.toThrow('You can take only issues in your own role');
     await expect(service.updateUrgentIssue('evt_sample_ayala', 'issue_1', { status: 'assigned', ownerName: 'Someone Else' }, coordinatorActor())).rejects.toBeInstanceOf(ForbiddenException);
@@ -487,7 +484,6 @@ describe('EventLiveOpsCommandService blocked event-day tasks', () => {
     status: 'open',
   };
 
-  // Rejections come from the real role gate, not the stub used by the other scope tests.
   function createServiceWithRoleGate(assignment: unknown) {
     const harness = createService(assignment);
     const policy = new EventAccessPolicyService({ write: vi.fn(async () => undefined) } as never);
@@ -602,13 +598,6 @@ describe('EventLiveOpsCommandService coordinator attendance self-scope', () => {
     );
   });
 
-  // This test does NOT on its own prove the guard is role-gated rather than null-gated.
-  // createService(null) makes the gate return assignment: null, and a null-gated guard
-  // (`actorAssignment && actorAssignment.id !== assignmentId`) would skip the comparison
-  // too, so it would pass this test as well. The observable contract is pinned by this
-  // test and the rejection test TOGETHER. Role-gating is chosen because it does not
-  // depend on the gate continuing to return null for non-Coordinators — not because a
-  // unit test distinguishes the two.
   it('allows a PmcmAdmin to mark any coordinator assignment', async () => {
     const { service, coordinatorCommandService } = createService(null);
     const input = { status: 'absent' };

@@ -10,7 +10,6 @@ import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
 
 const LOCAL_FIXTURE_OWNER_ID = 'owner-sample';
 
-/** PMCM's supplier service categories (UAT 8.1), in alphabetical order; the migration 20261205090000 seeds the same list. */
 const SUPPLIER_CATEGORIES = [
   { id: 'supcat_accounting', slug: 'accounting', name: 'Accounting' },
   { id: 'supcat_balloons', slug: 'balloons', name: 'Balloons' },
@@ -349,7 +348,6 @@ async function assertModelCountsAreBaseline(prisma: PrismaService): Promise<void
 async function assertAuditChainIsPristine(prisma: PrismaService): Promise<void> {
   const auditChainLocks = await prisma.opsAuditChainLock.findMany({
     select: { id: true, revision: true, headId: true, headHash: true },
-    // Two rows is enough: any count other than exactly one fails the baseline check below.
     take: 2,
   });
   if (
@@ -515,7 +513,6 @@ export class LocalFixtureSeeder {
     const dueDate = addDays(now, 14);
 
     await this.prisma.$transaction(async (tx) => {
-      // Harvest Table assigned; this is the one PARE will replace when withdrawn.
       await tx.opsSupplierQuoteRequest.create({
         data: {
           id: 'qr_pare_harvesttable',
@@ -551,7 +548,6 @@ export class LocalFixtureSeeder {
         },
       });
 
-      // LensCraft assigned as the second supplier to provide another fixture option.
       await tx.opsSupplierQuoteRequest.create({
         data: {
           id: 'qr_pare_lenscraft',
@@ -1227,7 +1223,6 @@ export class LocalFixtureSeeder {
         { label: 'Balance', percentage: 50, amount: 260000, dueDate: '2026-06-11' },
       ];
       const billingLines = [{ label: 'Approved event package', amount: 520000 }];
-      // PMCM's payment details: what the statement below was issued with and what clients are told to pay to.
       await tx.opsPmcmPaymentDetails.create({
         data: {
           id: 'pmcm',
@@ -1240,7 +1235,6 @@ export class LocalFixtureSeeder {
         },
       });
 
-      // The statement is issued from an approved billing source, as the billing workflow requires.
       await tx.opsBillingSource.create({
         data: {
           id: 'bsrc_sample_ayala',

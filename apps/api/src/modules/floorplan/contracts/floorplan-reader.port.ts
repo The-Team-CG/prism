@@ -4,10 +4,6 @@ import type {
   PrismFloorPlanSnapshot,
 } from '@prism/types';
 
-/**
- * ORM-agnostic in-process input for the owning context's read-model mapper.
- * Date values are converted to ISO strings before they cross the public API.
- */
 export interface FloorPlanDraftProjection {
   id: string;
   eventId: string;

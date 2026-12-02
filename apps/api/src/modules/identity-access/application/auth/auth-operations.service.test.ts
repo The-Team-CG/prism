@@ -13,7 +13,6 @@ import * as passwordHash from './password-hash.cjs';
 
 const approvalReceipt = { message: 'If an account exists for this email, PMCM will review the request.' };
 
-/** The browser-session table sign-in writes to; these tests do not read it back. */
 function sessionTable() {
   return { create: vi.fn(async () => ({})), deleteMany: vi.fn(async () => ({ count: 0 })), findUnique: vi.fn(async () => null) };
 }
@@ -164,7 +163,6 @@ function createTwoFactorService(options: { purpose?: 'setup' | 'challenge'; vali
       return { count: 1 };
     }),
   };
-  /** One open sign-in email change, so tests can see which account changes withdraw it. */
   const emailChange = { userId: user.id, consumedAt: null as Date | null, cancelledAt: null as Date | null };
   const opsEmailChangeRequest = {
     updateMany: vi.fn(async ({ where, data }: { where: { userId: string; consumedAt: null; cancelledAt: null }; data: { cancelledAt: Date } }) => {
@@ -496,7 +494,6 @@ describe('AuthOperationsService', () => {
     );
 
     await expect(service.login('ana@example.test', 'prism-client')).resolves.toMatchObject({ accessToken: 'client-session' });
-    // The client's first successful sign-in is what marks the portal invitation opened.
     expect(inquiriesService.markPortalInvitationOpenedByEmail).toHaveBeenCalledWith('ana@example.test');
     expect(authAudit.recordAuthenticationAudit).toHaveBeenCalledWith(expect.objectContaining({
       actor: 'Ana Reyes',
@@ -573,15 +570,12 @@ describe('AuthOperationsService', () => {
     totpService.decryptSecret.mockImplementation(() => 'new-totp-secret');
 
     await expect(service.setupTwoFactor('setup-token')).resolves.toMatchObject({ kind: 'two_factor_setup', secret: 'new-totp-secret' });
-    // Abandoning setup here must not lock the admin out: nothing is enrolled yet.
     expect(user).toMatchObject({ twoFactorSecret: null, twoFactorPendingSecret: 'encrypted-new-secret' });
-    // A reload or second tab gets the secret already waiting, so a QR scanned in the first one still works.
     await expect(service.setupTwoFactor('setup-token')).resolves.toMatchObject({ secret: 'new-totp-secret' });
     expect(totpService.generateSecret).toHaveBeenCalledTimes(1);
 
     const signedIn = await service.verifyTwoFactor('setup-token', '123456');
     expect(user).toMatchObject({ twoFactorSecret: 'encrypted-new-secret', twoFactorPendingSecret: null, twoFactorLastStep: 1 });
-    // A new authenticator comes with ten one-time backup codes for a lost phone, shown once.
     expect(signedIn.backupCodes).toHaveLength(10);
     expect(signedIn.backupCodes?.every((code) => /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(code))).toBe(true);
   });
@@ -1032,7 +1026,6 @@ describe('confirmPassword', () => {
     await expect(service.confirmPassword('usr_pmcm', 'right-password')).resolves.toBeInstanceOf(Date);
     expect(user.failedLoginCount).toBe(0);
 
-    // A 403, never a 401: a 401 would make the portal sign the person out.
     await expect(service.confirmPassword('usr_pmcm', 'guess')).rejects.toBeInstanceOf(ForbiddenException);
     expect(user.failedLoginCount).toBe(1);
     verify.mockRestore();

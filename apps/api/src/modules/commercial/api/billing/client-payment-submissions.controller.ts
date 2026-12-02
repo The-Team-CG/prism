@@ -10,7 +10,6 @@ import {
 } from '@prism/types';
 import { ClientPaymentSubmissionService } from '../../application/billing/client-payment-submission.service';
 
-/** A client reporting a payment they made, and the proof for it. Only the event's client may use these routes. */
 @Controller('events/:eventId/payment-submissions')
 @UseGuards(EventSessionGuard)
 export class ClientPaymentSubmissionsController {

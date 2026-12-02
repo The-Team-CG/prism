@@ -13,10 +13,6 @@ import { NotificationPreferenceService } from './notification-preference.service
 
 export type { NotificationOutboxChannel } from '../../contracts/notifications/notification-outbox-writer.port';
 
-/**
- * The row saved under an idempotency key holds the content now being queued. Routing metadata added later must not
- * resend an already queued notice that was stored without it, so a row without an action matches its original hash too.
- */
 function holdsSameContent(saved: Pick<OpsNotificationLog, 'payloadHash' | 'action'>, payloadHash: string, originalHash: string) {
   return saved.payloadHash === payloadHash || (saved.action == null && saved.payloadHash === originalHash);
 }
@@ -58,7 +54,6 @@ export class NotificationOutboxService implements OnApplicationBootstrap, OnAppl
         action: options.action,
       };
     if (!options.idempotencyKey) return prisma.opsNotificationLog.create({ data });
-    // A non-empty no-op update keeps Prisma on PostgreSQL's atomic ON CONFLICT path.
     const saved = await prisma.opsNotificationLog.upsert({ where: { idempotencyKey: options.idempotencyKey }, create: data, update: { idempotencyKey: options.idempotencyKey } });
     const originalHash = createHash('sha256').update(JSON.stringify([eventId ?? null, recipient, message, channel])).digest('hex');
     if (!holdsSameContent(saved, payloadHash, originalHash)) throw new ConflictException('Notification idempotency key is bound to different content');

@@ -5,11 +5,6 @@ import { NOTIFICATION_OUTBOX_WRITER, type NotificationOutboxWriter, writeNotific
 import { CommercialWorkflowService } from '../quotes/commercial-workflow.service';
 import { SupplierNetworkWorkflowService } from './supplier-network-workflow.service';
 
-/**
- * FR-AI-04b: once PMCM approves a PARE recommendation, the chosen replacement supplier gets the normal
- * quote request in the withdrawn category plus PARE's supplier notice, which PMCM has just reviewed.
- * The supplier then quotes and confirms through their portal as usual; nothing is booked automatically.
- */
 @Injectable()
 export class PareReplacementDispatchService {
   constructor(
@@ -33,7 +28,6 @@ export class PareReplacementDispatchService {
 
     await this.commercialWorkflow.requestSupplierQuotes(record.eventId, { categoryId: withdrawn.categoryId, supplierIds: [candidate.supplierId] }, actor);
     const supplier = await this.prisma.opsSupplier.findUnique({ where: { id: candidate.supplierId }, select: { email: true } });
-    // PARE drafts keep name placeholders; the supplier sees its own name and never the client's.
     const message = notice.replaceAll('[Supplier name]', candidate.supplierName).replaceAll('[Client name]', 'our client');
     await writeNotification(this.notificationOutboxWriter, record.eventId, supplier?.email.trim() || candidate.supplierName, message, 'email', {
       idempotencyKey: `pare-supplier-notice:${approvalRecordId}`,

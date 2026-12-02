@@ -6,7 +6,6 @@ import { Endpoint, RouteBody, RouteParam } from '@prism/kernel/shared';
 import { addendumConformeRoutes as routes, type PrepareAddendumInput, type PrismVerifiedEventActor, type SignAddendumInput } from '@prism/types';
 import { AddendumConformeService } from '../../application/change/addendum-conforme.service';
 
-/** An addendum's conforme: PMCM signs and sends it, the client signs it. Routes come from `addendumConformeRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class AddendumConformeController {

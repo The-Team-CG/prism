@@ -38,8 +38,6 @@ function payloadHash(input: EventGamesHostCommand): string {
     resourceType: input.resourceType,
     resourceId: input.resourceId,
     action: input.action,
-    // The server-generated weighted selection can differ between retries; the
-    // request identity is the host command itself, not the random result.
     command: input.action === 'spin_wheel' ? { command: 'spin-wheel' } : input.command,
   });
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex');

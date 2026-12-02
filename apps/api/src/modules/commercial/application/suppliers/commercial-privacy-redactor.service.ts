@@ -104,7 +104,6 @@ export class CommercialPrivacyRedactorService implements CommercialPrivacyRedact
     };
   }
 
-  /** Billing copies for the subject's own events. Statement line items stay out of the export. */
   async exportClientBilling(input: { eventIds: string[] }, transaction: Prisma.TransactionClient): Promise<PrismPrivacyExportSection[]> {
     const statements = input.eventIds.length
       ? await transaction.opsBillingStatement.findMany({
@@ -136,7 +135,6 @@ export class CommercialPrivacyRedactorService implements CommercialPrivacyRedact
       : [];
   }
 
-  /** Supplier profile and applications. PMCM performance notes are internal and stay out; decline reasons are shared with the applicant. */
   async exportSupplier(input: { email: string }, transaction: Prisma.TransactionClient): Promise<PrismPrivacyExportSection[]> {
     const suppliers = await transaction.opsSupplier.findMany({
       where: { email: { equals: input.email, mode: 'insensitive' } },

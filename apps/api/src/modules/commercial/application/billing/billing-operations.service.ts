@@ -61,7 +61,6 @@ async function createIdempotently<T extends { payloadHash: string | null }>(
   }
 }
 
-/** The client's notice for a sent billing statement, with each payment and its due date. */
 export function billingStatementNotice(number: string, schedule: Array<{ label: string; dueDate?: string }>) {
   const due = (date?: string) => (date && /^\d{4}-\d{2}-\d{2}/.test(date)
     ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date.slice(0, 10)}T00:00:00.000Z`))
@@ -113,7 +112,6 @@ export class BillingOperationsService {
         lineItems = this.normalizeBillingLineItems(input.lineItems);
         totalAmount = lineItems.reduce((sum, item) => sum + item.amount, 0);
         if (!Number.isSafeInteger(totalAmount) || totalAmount <= 0 || totalAmount > 2147483647) throw new BadRequestException('Billing source total must be a positive whole amount within the supported range');
-        // A keyed retry replays the stored source; it is not re-judged against proposals issued since.
         if (reference && !(await this.isKeyedReplay(input.idempotencyKey, transaction?.prisma))) {
           evidenceCheck = await this.checkProposalEvidence(eventId, reference, totalAmount, input, transaction?.prisma);
         }
@@ -160,7 +158,6 @@ export class BillingOperationsService {
           return result.value;
         })(),
       sideEffects: async (source, context) => {
-        // An enclosing correction records source approval with the replacement invoice after storage succeeds.
         if (replayed || transaction) return;
         await writeAudit(this.auditWriter, eventId, actor.name, `Created billing source: ${source.sourceLabel}`, {
           actorRole: actor.role,
@@ -195,14 +192,12 @@ export class BillingOperationsService {
         await this.requireEvent(eventId, transaction?.prisma);
         source = await (transaction?.prisma ?? this.prisma).opsBillingSource.findUnique({ where: { id: sourceId } });
         if (!source || source.eventId !== eventId) throw new NotFoundException('Billing source not found');
-        // An enclosing correction replaces an already-approved invoice and is governed by the correction flow.
         if (source.status !== 'approved' && !transaction) {
           await this.assertDifferentApproverForTotalOverride(eventId, source, actor);
         }
       },
       write: async (context) => {
         const db = transaction?.prisma ?? context?.prisma ?? this.prisma;
-        // The cap is checked under a per-event lock so two simultaneous approvals cannot both fit.
         if (source && source.status !== 'approved' && !transaction) await this.assertWithinIssuedProposalTotal(eventId, source, db);
         const approved = await db.opsBillingSource.updateMany({
           where: { id: sourceId, eventId, status: { not: 'approved' } },
@@ -301,10 +296,8 @@ export class BillingOperationsService {
             return existingStatement;
           }
         }
-        // One statement per source; a correction replaces an invoice with a statement from a new source.
         const sourceStatement = await tx.opsBillingStatement.findFirst({ where: { sourceId: source.id }, select: { id: true } });
         if (sourceStatement) throw new ConflictException('A billing statement already exists for this source.');
-        // The statement keeps the payment details it is issued with; with none turned on, clients would be told to pay nowhere.
         paymentDetails = await this.requireIssuablePaymentDetails(tx);
         billingNumber = await this.allocateBillingNumber(tx, event.eventDate.getFullYear());
         pdfBytes = renderBillingStatementPdf({
@@ -441,7 +434,6 @@ export class BillingOperationsService {
       affectedLabel: billing.number,
       metadata: auditMetadata(actor, { notificationStatus: recipient ? 'queued' : 'not_queued', notificationReason: recipient ? undefined : 'No verified client email address is configured' }),
     }, context);
-    // One notice carries the statement and its payment schedule; the due-date reminders follow nearer each date.
     const schedule = Array.isArray(billing.paymentSchedule) ? (billing.paymentSchedule as Array<{ label: string; dueDate?: string }>) : [];
     const message = billingStatementNotice(billing.number, schedule);
     if (recipient) for (const channel of ['email', 'viber'] as const) await writeNotification(this.notificationOutboxWriter, billing.eventId, recipient, message, channel, { idempotencyKey: `billing-send:${billing.id}:${channel}`, action: { kind: 'event_section', eventId: billing.eventId, section: 'billing' } }, context);
@@ -466,10 +458,6 @@ export class BillingOperationsService {
     return Boolean(await db.opsBillingSource.findUnique({ where: { idempotencyKey }, select: { id: true } }));
   }
 
-  /**
-   * A source that cites a proposal version must cite the current one and match its total, unless PMCM records a reason.
-   * Only overrides that were actually needed are returned, for the audit entry.
-   */
   private async checkProposalEvidence(
     eventId: string,
     reference: { kind: string; fileName: string },
@@ -495,7 +483,6 @@ export class BillingOperationsService {
     return check;
   }
 
-  /** The create audit entry is the record of who created a source and whether its total was overridden. */
   private async assertDifferentApproverForTotalOverride(eventId: string, source: OpsBillingSource, actor: BillingActor) {
     const created = await this.prisma.opsAuditLog.findFirst({
       where: { eventId, affectedType: 'billing_source', affectedId: source.id, actionType: AuditActionType.Create },
@@ -510,7 +497,6 @@ export class BillingOperationsService {
     }
   }
 
-  /** Approved sources together may not exceed the signed conforme, or before it the latest issued proposal; later changes go through additional billing. */
   private async assertWithinIssuedProposalTotal(eventId: string, source: OpsBillingSource, db: Prisma.TransactionClient | PrismaService) {
     // QUERY_AUDIT_RAW_SQL: serialize source approvals per event so the cap sees every committed approval.
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('prism.billing_source_cap'), hashtext(${eventId}))`;
@@ -520,9 +506,7 @@ export class BillingOperationsService {
       select: { versionNumber: true, totalAmount: true },
     });
     if (!proposal) return;
-    // A post-event addendum bills charges outside the conforme; the client signed those separately (UAT CON-4).
     if (source.sourceType === 'post_event_addendum') return;
-    // Once the client signs the conforme, its total (the chosen package, with VAT when it carried it) is the cap.
     const signed = await db.opsEvent.findUnique({ where: { id: eventId }, select: { contractTotal: true } });
     const cap = signed?.contractTotal != null
       ? { amount: signed.contractTotal, label: 'signed conforme' }
@@ -531,7 +515,6 @@ export class BillingOperationsService {
       where: { eventId, status: 'approved', id: { not: source.id }, sourceType: { not: 'post_event_addendum' } },
       select: { totalAmount: true, billingStatements: { select: { status: true } } },
     });
-    // A source whose every statement was replaced by a correction no longer counts toward the cap.
     const committed = approved
       .filter((other) => other.billingStatements.length === 0 || other.billingStatements.some((statement) => statement.status !== 'superseded'))
       .reduce((sum, other) => sum + other.totalAmount, 0);
@@ -621,7 +604,6 @@ export class BillingOperationsService {
     }));
   }
 
-  /** PMCM's payment details as they are now; refused when none is turned on, since clients would be told to pay nowhere. */
   private async requireIssuablePaymentDetails(db: Prisma.TransactionClient): Promise<LivePaymentDetails> {
     const details = await readLivePaymentDetails(db);
     if (details.methods.length === 0) throw new ConflictException('Add PMCM payment details in Finance > Payment details before issuing a statement.');

@@ -11,14 +11,12 @@ import { NotificationRecipientDeliveryService } from '../../application/notifica
 
 const SUBJECT_MAX = 72;
 
-/** The first sentence of a notice, and what follows it. */
 function splitHeadline(message: string) {
   const boundary = /(?<=[.;!?])\s+/.exec(message);
   const headline = (boundary ? message.slice(0, boundary.index) : message).replace(/[.;]$/, '').trim();
   return { headline, rest: boundary ? message.slice(boundary.index + boundary[0].length) : '' };
 }
 
-/** The first sentence says what happened, so it becomes the subject instead of a generic "update". */
 export function notificationSubject(message: string, eventName?: string) {
   const { headline } = splitHeadline(message);
   const short = headline.length > SUBJECT_MAX ? `${headline.slice(0, SUBJECT_MAX - 1).trimEnd()}…` : headline;
@@ -26,7 +24,6 @@ export function notificationSubject(message: string, eventName?: string) {
   return eventName && !headline.includes(eventName) ? `${subject} (${eventName})` : subject;
 }
 
-/** Where the email's button takes this reader: the conversation it is about, or their own portal's notifications. */
 export function notificationLink(action: NotificationAction | undefined, role: string | null, portals: PrismPortalUrls | undefined) {
   const conversation = conversationNoticeUrl(action, portals);
   if (conversation) return { label: 'Open conversation', url: conversation };
@@ -47,7 +44,6 @@ export function notificationContent(message: string, eventName: string | undefin
   };
 }
 
-/** Sends email outbox rows through the kernel mail transport. Other channels have no provider yet and fail permanently. */
 @Injectable()
 export class MailNotificationDeliveryAdapter implements NotificationDeliveryPort {
   constructor(

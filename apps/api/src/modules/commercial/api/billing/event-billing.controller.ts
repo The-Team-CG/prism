@@ -97,7 +97,6 @@ export class OpsEventBillingController {
     return this.paymentOperationsService.markPayment(eventId, milestoneId, dto.status, actor);
   }
 
-  /** Everything that happened to one payment, for PMCM: reminders, reports, checks, money applied and undone, disputes. */
   @Get(':eventId/payments/:milestoneId/history')
   @UseGuards(EventSessionGuard)
   async paymentHistory(
@@ -217,7 +216,6 @@ export class OpsEventBillingController {
       'billing dispute',
       eventId,
     );
-    // A role check alone lets any client dispute any event's statement: the event must be one this actor can read.
     const event = await this.billingAdjustmentService.readEventAccess(eventId);
     if (!event) throw new NotFoundException('Event not found');
     await this.eventAccessPolicyService.requireCanReadEvent(actor, event, 'billing dispute');

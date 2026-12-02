@@ -2,10 +2,8 @@ import type { PrismFileRequirementItem, PrismPmcmCalendarItem, PrismPmcmEventSum
 
 const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-/** The Philippines has no daylight saving, so a fixed +08:00 offset is the Manila wall clock. */
 export const manilaDateKeyOf = (value: Date) => new Date(value.getTime() + MANILA_OFFSET_MS).toISOString().slice(0, 10);
 export const manilaClockOf = (value: Date) => new Date(value.getTime() + MANILA_OFFSET_MS).toISOString().slice(11, 16);
-/** Date-only columns (event and milestone dates) are stored as UTC midnight of the calendar date. */
 export const calendarDateKeyOf = (value: Date) => value.toISOString().slice(0, 10);
 
 export type MilestoneFact = {
@@ -22,7 +20,6 @@ export type BalanceSummary = Pick<PrismPmcmEventSummary, 'balanceDue' | 'nextPay
 
 const owed = (milestone: MilestoneFact) => Math.max(0, milestone.amount - milestone.amountPaid - milestone.creditApplied);
 
-/** What each event still owes: the open balance, the earliest due date, and how many milestones are past due. */
 export function summarizeEventBalances(milestones: MilestoneFact[], todayKey: string): Map<string, BalanceSummary> {
   const summaries = new Map<string, BalanceSummary>();
   for (const milestone of milestones) {
@@ -42,7 +39,6 @@ export function summarizeEventBalances(milestones: MilestoneFact[], todayKey: st
 export type ParticipationFact = { threadId: string; eventId: string; lastReadAt: Date | null };
 export type MessageFact = { threadId: string; createdAt: Date };
 
-/** Messages from other people newer than the actor's last read of that thread, summed per event. */
 export function unreadMessagesByEvent(participations: ParticipationFact[], messages: MessageFact[]): Map<string, number> {
   const byThread = new Map(participations.map((participation) => [participation.threadId, participation]));
   const unread = new Map<string, number>();
@@ -66,7 +62,6 @@ export function buildEventSummaries(balances: Map<string, BalanceSummary>, unrea
   }));
 }
 
-/** The same counts the event's Files tab shows: open is missing or pending, overdue is flagged on the item. */
 export function summarizeFileRequirements(eventId: string, items: Array<Pick<PrismFileRequirementItem, 'status' | 'overdue'>>): PrismPmcmFileSummary {
   return {
     eventId,
@@ -90,7 +85,6 @@ export type CalendarFacts = {
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
 
-/** Event days and the other schedule days. An event's own date carries its schedule day's id instead of a second item. */
 function eventAndScheduleDayItems(facts: CalendarFacts, nameOf: (eventId: string) => string): PrismPmcmCalendarItem[] {
   const items: PrismPmcmCalendarItem[] = [];
   const eventDates = new Map(facts.events.map((event) => [event.id, calendarDateKeyOf(event.eventDate)]));
@@ -111,7 +105,6 @@ function eventAndScheduleDayItems(facts: CalendarFacts, nameOf: (eventId: string
   return items;
 }
 
-/** Every dated thing PMCM tracks across events, as calendar items inside [from, to], earliest first. */
 export function buildPmcmCalendarItems(facts: CalendarFacts): PrismPmcmCalendarItem[] {
   const nameOf = (eventId: string) => facts.eventNames.get(eventId) ?? 'Event';
   const items: PrismPmcmCalendarItem[] = [];
@@ -140,10 +133,6 @@ export function buildPmcmCalendarItems(facts: CalendarFacts): PrismPmcmCalendarI
     .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? '') || a.id.localeCompare(b.id));
 }
 
-/**
- * Each supplier's soonest confirmed booking among upcoming events. Events arrive soonest first, so the first event a
- * supplier is confirmed on is their next booking.
- */
 export function nextBookingPerSupplier(
   assignments: Array<{ supplierId: string | null; eventId: string }>,
   upcomingEvents: Array<{ id: string; eventName: string; eventDate: Date }>,

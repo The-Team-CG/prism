@@ -22,16 +22,11 @@ export async function lockPaymentReceipt(tx: Prisma.TransactionClient, receiptId
   await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "commercial"."payment_receipts" WHERE "id" = ${receiptId} FOR UPDATE`;
 }
 
-/** What a milestone still owes: its amount less credit applied and every record against it, reversals included. */
 export async function milestoneRemaining(tx: Prisma.TransactionClient, milestone: OpsPaymentMilestone) {
   const records = await tx.opsPaymentRecord.findMany({ where: { milestoneId: milestone.id }, select: { amountReceived: true } });
   return milestone.amount - milestone.creditApplied - records.reduce((sum, record) => sum + record.amountReceived, 0);
 }
 
-/**
- * Recompute a milestone's paid amount, balance and status from its credit and records. The milestone must already be
- * locked. A superseded milestone stays superseded: a corrected statement replaced it whatever its records now add up to.
- */
 export async function refreshPaymentMilestone(tx: Prisma.TransactionClient, milestone: OpsPaymentMilestone) {
   const records = await tx.opsPaymentRecord.findMany({ where: { milestoneId: milestone.id }, select: { amountReceived: true } });
   const amountPaid = milestone.creditApplied + records.reduce((sum, record) => sum + record.amountReceived, 0);
@@ -46,16 +41,10 @@ export async function refreshPaymentMilestone(tx: Prisma.TransactionClient, mile
   });
 }
 
-/** Statements an event can chain through corrections; far more than any event will ever have. */
 const MAX_CORRECTION_CHAIN = 50;
 
-/**
- * Undoing a payment on a superseded milestone undoes the credit a corrected statement carried from it, so money that
- * never arrived stops counting. The credit followed every later correction, so it is taken from the statement in force.
- */
 export async function withdrawCreditCarriedFrom(tx: Prisma.TransactionClient, superseded: OpsPaymentMilestone, amount: number) {
   if (!superseded.supersededAt || amount <= 0) return;
-  // Milestones without a statement predate statement links; only an event's single statement could have replaced them.
   let statementId = superseded.statementId ?? (await tx.opsBillingStatement.findFirst({
     where: { eventId: superseded.eventId, supersedesStatementId: null, status: 'superseded' },
     orderBy: [{ generatedAt: 'asc' }, { id: 'asc' }],
@@ -85,15 +74,10 @@ function creditNotFound() {
   return new ConflictException('This payment was carried as credit to a corrected statement, but that credit could not be found. Check the statement before reversing the payment.');
 }
 
-/** The receipt holding this reference. Only a receipt that still counts holds its key, so a reversed one never matches. */
 export function findLiveReferenceReceipt(tx: Prisma.TransactionClient, method: string, referenceKey: string) {
   return tx.opsPaymentReceipt.findFirst({ where: { method, referenceKey } });
 }
 
-/**
- * The money behind a payment recorded straight against a milestone: refuse a reference another receipt already holds
- * (that transfer is to be allocated from its receipt, not recorded again), then keep it as a receipt.
- */
 export async function recordReceiptForPayment(tx: Prisma.TransactionClient, input: {
   eventId: string;
   amount: number;
@@ -122,7 +106,6 @@ export async function recordReceiptForPayment(tx: Prisma.TransactionClient, inpu
   });
 }
 
-/** One bank reference identifies one transfer: a second entry is refused and points at the receipt already holding it. */
 export function referenceInUse(existing: Pick<OpsPaymentReceipt, 'id' | 'method' | 'referenceNumber' | 'amount' | 'receivedDate'>) {
   const received = existing.receivedDate.toISOString().slice(0, 10);
   return new ConflictException(

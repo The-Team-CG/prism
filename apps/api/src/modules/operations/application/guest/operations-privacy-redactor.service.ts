@@ -39,7 +39,6 @@ export class OperationsPrivacyRedactorService implements OperationsPrivacyRedact
     };
   }
 
-  /** A name locates a candidate, never authorizes a bulk write. Feedback has no stable guest link. */
   private async assertGuestDeletionLinks(
     transaction: Prisma.TransactionClient,
     guestWhere: { eventId: string; guestName: { equals: string; mode: 'insensitive' } },
@@ -61,11 +60,6 @@ export class OperationsPrivacyRedactorService implements OperationsPrivacyRedact
     }
   }
 
-  /**
-   * Redacts exactly one guest check-in or feedback record by id, plus rows linked to it by foreign key: the
-   * check-in's roster entry and a feedback item's media metadata. Never matches by name, so another guest who
-   * shares the name in the same event is untouched.
-   */
   async redactGuestRecord(
     input: { eventId: string; recordType: 'guest_check_in' | 'guest_feedback'; recordId: string },
     transaction: Prisma.TransactionClient,
@@ -189,7 +183,6 @@ export class OperationsPrivacyRedactorService implements OperationsPrivacyRedact
     };
   }
 
-  /** Only a genuinely different corrected name needs to be free of another guest's identity in the event. */
   private async assertCorrectedNameFree(
     transaction: Prisma.TransactionClient,
     eventId: string,
@@ -200,7 +193,6 @@ export class OperationsPrivacyRedactorService implements OperationsPrivacyRedact
     await this.assertGuestNameFree(transaction, eventId, correctedName);
   }
 
-  /** A corrected name must not merge the subject into another guest's identity in the same event. */
   private async assertGuestNameFree(transaction: Prisma.TransactionClient, eventId: string, name: string) {
     const where = { eventId, guestName: { equals: name, mode: 'insensitive' as const } };
     const taken = await transaction.opsGuestRosterEntry.findFirst({ where, select: { id: true } })
@@ -211,7 +203,6 @@ export class OperationsPrivacyRedactorService implements OperationsPrivacyRedact
     }
   }
 
-  /** Roster, check-in, and feedback rows for one guest name inside one event. Moderation notes stay internal. */
   async exportGuest(
     input: { eventId: string; name: string },
     transaction: Prisma.TransactionClient,

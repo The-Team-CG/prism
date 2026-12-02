@@ -44,7 +44,6 @@ function createPrisma() {
   };
   const proposalReviewOwner = new ProposalReviewOwnerService();
   const transactionEventRead = vi.fn(async () => event);
-  // The latest issued version; alternativeCostEstimateId makes it a two-package (Option A/B) proposal.
   const proposalVersion: { id: string; alternativeCostEstimateId: string | null; approvedOption: string | null } = { id: 'pv_1', alternativeCostEstimateId: null, approvedOption: null };
   const opsProposalVersion = {
     findFirst: async () => proposalVersion,

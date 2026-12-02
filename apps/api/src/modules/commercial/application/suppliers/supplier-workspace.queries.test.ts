@@ -49,7 +49,6 @@ describe('SupplierWorkspaceQueries', () => {
     const sql = queryRaw.mock.calls[0]?.[0] as unknown as Prisma.Sql;
     expect(sql.sql).toContain('supplier_reviews');
     expect(sql.sql).toContain('supplier_certifications');
-    // Bookings count confirmed assignments from the supplier's own quote requests, inside the commercial schema.
     expect(sql.sql).toContain("assignment_status = 'confirmed'");
     expect(sql.sql).not.toContain('event_lifecycle');
     expect(sql.sql.toLowerCase()).toContain('count(*)');

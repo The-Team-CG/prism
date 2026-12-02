@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { MAIL_TRANSPORT, type MailContent, type MailTransport } from '@prism/kernel/mail';
 import type { EmailChangeDeliveryPort } from '../../contracts/email-change.port';
 
-/** "a***@example.com": enough for the owner to recognise, without spelling out the new address in the notice. */
 export function maskEmail(email: string) {
   const [local = '', domain = ''] = email.split('@');
   return `${local.slice(0, 1)}***@${domain}`;
@@ -36,7 +35,6 @@ export function emailChangeNoticeEmail(name: string, newEmail: string): { subjec
   };
 }
 
-/** Sends both emails of an email change through the kernel mail transport. Failures carry no link or recipient. */
 @Injectable()
 export class EmailChangeMailAdapter implements EmailChangeDeliveryPort {
   constructor(@Inject(MAIL_TRANSPORT) private readonly transport: MailTransport) {}

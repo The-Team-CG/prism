@@ -325,7 +325,6 @@ function completePareChainStage(
   return true;
 }
 
-/** Only exact, server-owned fixtures can be certified synthetic. */
 export class SyntheticFixtureRegistry implements AiSyntheticProvenanceVerifier {
   async verify(input: unknown): Promise<AiSyntheticProvenance | null> {
     const digest = digestJsonOrNull(input);

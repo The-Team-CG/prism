@@ -25,11 +25,6 @@ export class NotificationEscalationService implements OnApplicationBootstrap, On
     try { await this.escalateDue(); } catch { this.logger.warn('Notification escalation sweep failed; durable work remains pending'); }
     finally { this.running = false; }
   }
-  /**
-   * Two levels. A recipient whose acknowledgment deadline passed is escalated to PMCM; one still silent a window later
-   * (PRISM_NOTIFICATION_SECOND_ESCALATION_HOURS, default 24) is chased once more, PMCM again and the event's coordinators.
-   * Each level happens at most once per deadline, however many sweeps or API instances run.
-   */
   async escalateDue(now = new Date()) {
     const escalated = await this.escalateOverdue(now);
     const secondEscalated = await this.escalateUnanswered(now);
@@ -53,7 +48,6 @@ export class NotificationEscalationService implements OnApplicationBootstrap, On
     return escalated;
   }
 
-  /** A recipient still silent a window after the first escalation: chase once more, PMCM and the event's coordinators. */
   private async escalateUnanswered(now: Date) {
     const cutoff = new Date(now.getTime() - secondEscalationWindowMs(process.env.PRISM_NOTIFICATION_SECOND_ESCALATION_HOURS));
     const rows = await this.prisma.opsNotificationDelivery.findMany({
@@ -79,11 +73,9 @@ export class NotificationEscalationService implements OnApplicationBootstrap, On
 
   private async queueSecondEscalation(tx: Prisma.TransactionClient, row: OpsNotificationDelivery & { notification: OpsNotificationLog }) {
     const eventId = row.notification.eventId ?? undefined;
-    // The first escalation's time identifies this deadline: a new deadline clears it and so earns its own chase.
     const key = `notification-escalation-2:${row.id}:${row.escalatedAt!.toISOString()}`;
     const context = { prisma: tx, correlationId: key };
     await this.outbox.queue(eventId, 'PMCM Admin', `${row.recipient} has still not acknowledged an operational notice since PMCM was alerted. Follow up with them, or review the delivery details in the event workspace.`, 'email', { idempotencyKey: `${key}:pmcm`, ...(eventId ? { action: eventSectionAction(eventId, 'billing') } : {}) }, context);
-    // Coordinators are the backup who can reach the recipient on the ground; a notice with no event has none to address.
     if (eventId) await this.outbox.queue(eventId, 'Coordinator', `${row.recipient} has not acknowledged an operational notice for this event and PMCM has already been alerted. Please follow up with them directly.`, 'email', { idempotencyKey: `${key}:coordinator`, action: eventSectionAction(eventId, 'overview') }, context);
     await writeAudit(this.audit, eventId, 'System', 'Escalated unanswered notification acknowledgment a second time', { actorRole: 'system', actionType: AuditActionType.Update, category: AuditCategory.Events, affectedType: 'notification_delivery', affectedId: row.id }, context);
   }

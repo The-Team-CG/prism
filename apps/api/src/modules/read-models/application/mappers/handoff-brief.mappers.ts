@@ -14,7 +14,6 @@ import type {
 } from '@prism/types';
 import { UrgentIssueStatus } from '@prism/kernel/event-core';
 
-/** Finance file requirements never appear in the handoff brief, for any role. */
 export const HANDOFF_BRIEF_EXCLUDED_FILE_CATEGORY = 'finance';
 
 export function mapEventHandoff(handoff: OpsEventHandoff): PrismEventHandoff {
@@ -52,7 +51,6 @@ export function projectHandoffKeyDetails(
   };
 }
 
-/** Supplier readiness projection: status fields only, so readiness/verification notes stay private. */
 export type HandoffSupplierInput = {
   requestId: PrismSupplierReadinessItem['requestId'];
   supplierName: PrismSupplierReadinessItem['supplierName'];
@@ -113,7 +111,6 @@ type FileRequirementItem = {
   auditCategory: string;
 };
 
-/** Keeps only items the actor's role may see and drops finance items; audit and detail fields are not projected. */
 export function projectHandoffFiles(items: FileRequirementItem[], actorRole: string): PrismHandoffBriefFileItem[] {
   return items
     .filter((item) => item.auditCategory !== HANDOFF_BRIEF_EXCLUDED_FILE_CATEGORY && item.visibleToRoles.includes(actorRole))

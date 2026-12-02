@@ -24,7 +24,6 @@ export interface DocumentVault {
     context?: PrismTransactionContext,
   ): Promise<PrismDocumentReference>;
 
-  /** Attaches the stored file to an issued proposal document once, after the document exists. */
   attachStoredFile(input: {
     eventId: string;
     documentId: string;

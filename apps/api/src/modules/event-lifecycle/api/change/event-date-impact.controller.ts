@@ -12,7 +12,6 @@ import {
 } from '@prism/types';
 import { EventDateImpactService } from '../../application/change/event-date-impact.service';
 
-/** What a date change touches, and the one explicit step that moves the plan with it. PMCM admin and system only. */
 @Controller('events')
 @UseGuards(EventSessionGuard)
 export class EventDateImpactController {
@@ -21,7 +20,6 @@ export class EventDateImpactController {
     private readonly eventAccessPolicyService: EventAccessPolicyService,
   ) {}
 
-  /** Read only. With `newDate`, the impact of moving the event there; without it, of the date the event has now. */
   @Get(':eventId/date-change-impact')
   async get(
     @Param('eventId') eventId: string,

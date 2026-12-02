@@ -18,7 +18,6 @@ export function passwordResetEmail(resetUrl: string): { subject: string; content
   };
 }
 
-/** Sends the reset link through the kernel mail transport. Failures carry no URL, recipient or provider detail. */
 @Injectable()
 export class PasswordResetMailAdapter implements PasswordResetDeliveryPort {
   constructor(@Inject(MAIL_TRANSPORT) private readonly transport: MailTransport) {}

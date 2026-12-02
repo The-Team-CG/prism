@@ -10,11 +10,6 @@ import {
   type PrismPlanUpdate,
 } from '@prism/types';
 
-/**
- * What applying a template version does to an event's plan. Tasks are matched on their template key, so renaming a task in
- * a newer version updates it instead of adding a second one. Work that has begun is never rewritten: a task that is done or
- * skipped, or that someone edited, is kept exactly as it is, and a task the template dropped is left in place.
- */
 
 export interface ExistingPlanItem {
   id: string;
@@ -44,7 +39,6 @@ export interface PlanDiff {
   kept: PrismPlanKept[];
   removedFromTemplate: PrismPlanRemovedFromTemplate[];
   unchanged: number;
-  /** Tasks identical to the template that only need to be stamped with the version they now follow. */
   restamp: string[];
 }
 
@@ -66,7 +60,6 @@ function changesBetween(existing: ExistingPlanItem, desired: Desired): PrismPlan
   });
 }
 
-/** Why a task that differs from the template is left alone, or null when it may be rewritten. */
 function protectionOf(existing: ExistingPlanItem): PrismPlanKept['reason'] | null {
   if (existing.status !== 'open') return existing.status;
   return existing.customized ? 'edited' : null;
@@ -116,10 +109,6 @@ function classify(diff: PlanDiff, existing: ExistingPlanItem, desired: Desired, 
   else diff.update.push({ id: existing.id, key: existing.key, title: existing.title, changes, patch: desired });
 }
 
-/**
- * Binds an apply to the preview that was shown. It covers everything the apply would write and nothing that only drifts
- * with the clock (a date turning past due), so a preview holds until the plan itself changes.
- */
 export function planPreviewToken(input: { eventId: string; templateId: string; version: number; eventDateKey: string; diff: PlanDiff }): string {
   const { diff } = input;
   const body = JSON.stringify({

@@ -26,7 +26,6 @@ databaseSuite('event game round advance against PostgreSQL', () => {
 
   async function insertSession(status: 'live' | 'paused') {
     const sessionId = randomUUID();
-    // NOW() carries microseconds, as a host start or pause wrote it before the columns were stored to the millisecond.
     await prisma!.$executeRaw`
       INSERT INTO "event_games"."game_sessions" (
         "id", "event_id", "game_definition_id", "config_version_id", "config_snapshot",
@@ -72,7 +71,6 @@ databaseSuite('event game round advance against PostgreSQL', () => {
   it.each(['live', 'paused'] as const)('advances a %s session whose start was stored with microseconds, as the host reads it', async (status) => {
     const sessionId = await insertSession(status);
     const adapter = new EventGamesPersistenceAdapter(new EventGamesPinPrismaStoreAdapter());
-    // The service reads the session through Prisma, which gives millisecond Dates, and sends them back as expected values.
     const session = await prisma!.eventGameSession.findUniqueOrThrow({ where: { id: sessionId } });
 
     const advanced = await adapter.executeHostCommand({

@@ -13,7 +13,6 @@ type ExecutionRow = {
   signatures: Array<{ id: string; actorRole: string; actorName: string; title: string | null; phone: string | null; companyAddress: string | null; mark: unknown; consentTextVersion: string; signedAt: Date }>;
 };
 
-/** Explicit fields only: signer email, IP hash, and user-agent hash stay in the evidence record. */
 export function mapAddendumConformeExecution(row: ExecutionRow): PrismAddendumConformeExecution {
   return {
     id: row.id,

@@ -17,7 +17,6 @@ import { LIFECYCLE_FACTS_READER, type LifecycleFactsReader } from '@prism/contex
 
 import { countNoun } from '@prism/kernel/shared';
 
-/** The notification inbox every PMCM admin reads. */
 const PMCM_RECIPIENT = 'PMCM Admin';
 export type ArchiveEventInput = EventOpsActorInput & {
   overrideReason?: string;
@@ -35,14 +34,8 @@ const defaultWrapUpSections = () => ({
 });
 const defaultRequiredItems = () => ({ post_event_documents: false, billing: false, logistics: false, issues: false, feedback: false });
 
-/** PMCM may press Start event day this long after the event really began; an end inside it is still plausible. */
 const EVENT_DAY_START_LAG_MS = 12 * 60 * 60 * 1000;
 
-/**
- * Whether an actual end is earlier than the event could have run: before both the start of its event day's date and
- * (allowing for a late Start click) the time PMCM started event day. Event day may start ahead of the date, and events
- * started before the start was recorded have nothing to check against.
- */
 function endsBeforeEventCouldHaveRun(event: { eventDate: Date; actualStartedAt: Date | null }, actualEndedAt: Date): boolean {
   if (!event.actualStartedAt) return false;
   const earliest = Math.min(prismEventDayStart(event.eventDate).getTime(), event.actualStartedAt.getTime() - EVENT_DAY_START_LAG_MS);
@@ -165,7 +158,6 @@ export class EventClosureService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /** Supplier egress can be confirmed while suppliers have not reported leaving only with an explanation. */
   private async requireEgressExplanation(eventId: string, sections: unknown, tx: Prisma.TransactionClient) {
     const egress = (sections as Record<string, { status?: string; evidence?: string }>).supplierEgress;
     if (egress?.status !== 'complete') return;
@@ -220,7 +212,6 @@ export class EventClosureService {
     return this.prisma.$transaction(async (tx) => {
       const context = { prisma: tx, correlationId: `archive_${randomUUID()}` };
       // QUERY_AUDIT_RAW_SQL: File confirmation also locks the event before binding provider bytes. This
-      // makes archive and a final storage confirmation serialize on the same row.
       await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM event_lifecycle.events WHERE id = ${eventId} FOR UPDATE`;
       const current = await this.requireEvent(eventId, tx);
       const closeGates = await this.fileRequirementsMatrixService.closeGates(eventId, tx);
@@ -409,13 +400,11 @@ export class EventClosureService {
       const record = existing
         ? await tx.opsLogisticsCompletion.update({ where: { eventId }, data: { ...data, revision: { increment: 1 } } })
         : await tx.opsLogisticsCompletion.create({ data: { id: `logi_${randomUUID()}`, eventId, ...data } });
-      // Audit metadata deliberately omits completionSummary and privateNotes.
       await writeAudit(this.auditWriter, eventId, actor.name, existing ? 'Corrected logistics completion' : 'Recorded logistics completion', {
         actorRole: actor.role, actorEmail: actor.email, actionType: AuditActionType.Update,
         category: AuditCategory.Events, affectedType: 'logistics_completion', affectedId: record.id,
         metadata: { revision: record.revision, correctionReason: input.correctionReason ?? null, assetReturnsVerified: record.assetReturnsVerified },
       }, { prisma: tx, correlationId: `logistics-completion:${record.id}:${record.revision}` });
-      // Keep an existing wrap-up checklist in step with the logistics record it mirrors.
       const wrapUp = await tx.opsEventWrapUp.findUnique({ where: { eventId } });
       if (wrapUp) {
         const derived = deriveWrapUpState(wrapUp, { assetReturnsVerified: record.assetReturnsVerified, recordedAt: record.recordedAt }, {}, now);
@@ -444,7 +433,6 @@ export class EventClosureService {
       },
     });
     const byId = new Map(events.map((event) => [event.id, event]));
-    // Columns keep the requested order; any id that is not an archived event fails the whole comparison.
     const ordered = query.eventIds.map((id) => {
       const event = byId.get(id);
       if (!event) throw new NotFoundException('One or more archived events were not found');
@@ -454,7 +442,6 @@ export class EventClosureService {
     return Promise.all(ordered.map(async (event) => ({ ...mapArchiveComparisonRow(event), ...(await this.comparisonMetrics(event)) })));
   }
 
-  /** New-P1: attendance, cost, satisfaction, urgent issues and top suppliers for one archived event. */
   private async comparisonMetrics(event: { id: string; briefings?: Array<{ guestCount?: number }> }) {
     const [commercial, lifecycle, topSuppliers] = await Promise.all([
       this.commercialFactsReader.getLifecycleFacts(event.id),
@@ -472,7 +459,6 @@ export class EventClosureService {
     };
   }
 
-  /** Read path: the logistics section and status reflect the PMCM record, whatever the stored row says. */
   private async withDerivedLogistics(record: OpsEventWrapUp, eventId: string, prisma: Prisma.TransactionClient | PrismaService) {
     const logistics = await readLogisticsEvidence(prisma, eventId);
     const derived = deriveWrapUpState(record, logistics, {}, new Date());
@@ -480,7 +466,6 @@ export class EventClosureService {
     return { ...record, sections: derived.sections, requiredItems: derived.requiredItems, status: derived.complete ? 'complete' : 'pending', supplierEgressSummary };
   }
 
-  /** Confirmed suppliers and who has not yet reported done and leaving, from the live event-day status. */
   private async readSupplierEgress(eventId: string, prisma: Prisma.TransactionClient | PrismaService) {
     const facts = await this.commercialFactsReader.getLifecycleFacts(eventId, prisma);
     const confirmed = facts.supplierQuoteRequests.filter((request) => request.assignmentStatus === 'confirmed');
@@ -506,7 +491,6 @@ export class EventClosureService {
     } });
   }
 
-  /** The event team finishes the wrap-up, so PMCM is reminded; the client only confirms receipt once it is done. */
   private queueWrapUpReminder(eventId: string, eventName: string, hours: number, tx: Prisma.TransactionClient) {
     const idempotencyKey = `wrap-up-reminder:${eventId}:${hours}`;
     return writeNotification(this.notificationOutboxWriter, eventId, PMCM_RECIPIENT, `The wrap-up for ${eventName} is still open ${hours} hours after the event.`, 'in_app',
@@ -698,11 +682,6 @@ function dimension(hasEvidence: boolean, summary: string, evidence: string[]): I
 
 type LogisticsEvidence = { assetReturnsVerified: boolean; recordedAt: Date } | null;
 
-/**
- * Logistics completion is owned by the PMCM logistics record. The wrap-up checklist only mirrors it:
- * the logistics section and required item are derived here and never taken from stored or submitted values.
- * Rows written before this rule still read correctly because the mirror overrides their stored logistics state.
- */
 function deriveWrapUpState(
   stored: { sections: unknown; requiredItems: unknown; clientAcknowledgedAt: Date | null; completedAt?: Date | null },
   logistics: LogisticsEvidence,
@@ -711,7 +690,6 @@ function deriveWrapUpState(
 ) {
   const recorded = logistics?.assetReturnsVerified === true;
   const storedSections = (stored.sections as Record<string, unknown> | null) ?? {};
-  // A wrap-up completed before supplier egress and the billing draft existed stays complete; they were never asked of it.
   const predatesNewSections = Boolean(stored.completedAt) && !('supplierEgress' in storedSections);
   const carriedOver = predatesNewSections
     ? {

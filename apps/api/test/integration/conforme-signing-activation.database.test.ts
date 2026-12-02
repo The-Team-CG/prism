@@ -44,7 +44,6 @@ describe.skipIf(!live)('conforme signing activation against PostgreSQL', () => {
         eventType: 'Corporate', clientType: 'corporate', status: 'pending',
       } });
 
-      // The client invitation goes out when PMCM accepts the inquiry. The port records each call, so signing below can prove it adds none.
       const provision = vi.fn(async (_input: unknown) => ({ outcome: 'invited' as const, sentAt: '2031-04-01T00:00:00.000Z', expiresAt: '2031-04-08T00:00:00.000Z' }));
       const accountProvisioning = { provision };
       const inquiries = new InquiriesService(prisma, audit, notifications, new WorkflowCommandService(), accountProvisioning, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' });
@@ -61,7 +60,6 @@ describe.skipIf(!live)('conforme signing activation against PostgreSQL', () => {
       expect(provision).toHaveBeenCalledWith(expect.objectContaining({ email: clientEmail, role: 'client', source: 'inquiry_acceptance', sourceId: inquiryId, actor: { id: pmcm.id, name: pmcm.name, role: pmcm.role } }));
       const accepted = await prisma.opsInquiry.findUniqueOrThrow({ where: { id: inquiryId } });
       expect(accepted).toMatchObject({ status: 'accepted', portalInvitationStatus: 'sent', conformeSignedAt: null });
-      // Acceptance opens the briefing-and-proposal portal; the conforme waits for the client's approved proposal.
       expect(await prisma.opsEvent.findFirstOrThrow({ where: { inquiryId } })).toMatchObject({ clientPortalStatus: 'limited' });
       await expect(signing.prepare(inquiryId, prepareInput, pmcm)).rejects.toThrow('The conforme comes after the proposal');
       await prisma.opsEvent.updateMany({ where: { inquiryId }, data: { proposalClientStatus: 'approved' } });
@@ -76,7 +74,6 @@ describe.skipIf(!live)('conforme signing activation against PostgreSQL', () => {
       await expect(signing.signForClient({ ...signInput, documentSha256: '0'.repeat(64) }, client, {})).rejects.toThrow('displayed conforme version has changed');
       expect(await prisma.opsEvent.findFirstOrThrow({ where: { inquiryId } })).toMatchObject({ clientPortalStatus: 'limited' });
 
-      // The stored document hashes the same after the jsonb round trip, so the client's signature is accepted.
       const completed = await signing.signForClient(signInput, client, { ip: '127.0.0.1', userAgent: 'portal-integration-test' });
       expect(completed.status).toBe('completed');
       expect(completed.signatures.map((signature) => signature.actorRole).sort()).toEqual(['client', 'pmcm']);
@@ -88,7 +85,6 @@ describe.skipIf(!live)('conforme signing activation against PostgreSQL', () => {
       const inquiry = await prisma.opsInquiry.findUniqueOrThrow({ where: { id: inquiryId } });
       expect(inquiry.conformeSignedAt).toBeInstanceOf(Date);
       expect(inquiry.portalActivatedAt).toBeInstanceOf(Date);
-      // Signing leaves the invitation fields as acceptance set them and adds no provisioning call.
       expect(inquiry).toMatchObject({ portalInvitationStatus: 'sent', portalInvitationSentAt: accepted.portalInvitationSentAt, portalInvitationExpiresAt: accepted.portalInvitationExpiresAt });
       expect(provision).toHaveBeenCalledOnce();
 

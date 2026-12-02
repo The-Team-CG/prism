@@ -1,10 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { OpsFloorPlanDraft } from '@prisma/client';
 
-/**
- * Floorplan-owned read of official and preference drafts for a set of events. Other contexts hold only the
- * scalar event id, so they ask Floorplan for drafts instead of navigating a cross-domain Prisma relation.
- */
 export const DEFAULT_FLOORPLAN_DRAFTS_PER_EVENT = 100;
 
 type DraftReader = { $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T> };

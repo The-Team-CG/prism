@@ -6,7 +6,6 @@ import { Endpoint } from '@prism/kernel/shared';
 import { endOfDayRecapRoutes as routes, type PrismVerifiedEventActor } from '@prism/types';
 import { EndOfDayRecapService } from '../../application/notifications/end-of-day-recap.service';
 
-/** UAT 7.5: a PMCM admin emails themselves today's recap so far. Routes come from `endOfDayRecapRoutes` (ADR-0011). */
 @Controller()
 @UseGuards(EventSessionGuard)
 export class EndOfDayRecapController {

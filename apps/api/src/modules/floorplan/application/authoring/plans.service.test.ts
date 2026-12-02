@@ -105,7 +105,6 @@ function createService(opsDraft: unknown, overrides: Record<string, unknown> = {
     ),
   } as unknown as PrismaService;
 
-  // The event roster a scene save seats from.
   const seatingFacts = {
     listSeatingGuests: vi.fn(async () => facts.roster ?? [{ id: 'g-ana', rsvp: 'confirmed', name: 'Ana Reyes' }, { id: 'g-ben', rsvp: 'pending', name: 'Ben Cruz' }, { id: 'g-dee', rsvp: 'declined', name: 'Dee Lim' }]),
     bookedSupplierIds: vi.fn(async () => new Set(facts.booked ?? [])),
@@ -524,7 +523,6 @@ describe('PlansService table assignment eligibility on official scene saves', ()
 
 type SceneTable = { id: string; seats?: number; guestIds?: string[]; legacyId?: string; hidden?: boolean };
 
-/** A site, building and level holding the given round tables, as the Pascal editor saves it. */
 function sceneWithTables(tables: SceneTable[], extraLevelChildren: Record<string, unknown>[] = []): FloorplanSceneDocument {
   const children = [...tables.map((table) => table.id), ...extraLevelChildren.map((node) => String(node.id))];
   const nodes: FloorplanSceneDocument['nodes'] = {

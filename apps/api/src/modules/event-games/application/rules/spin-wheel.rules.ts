@@ -9,7 +9,6 @@ export function createSpinWheelRule(selectRandomIndex: (maxExclusive: number) =>
     getCurrentRound: ({ configuration }) => {
       const parsed = templateConfiguration(configuration, 'spin-wheel');
       if (!parsed) return null;
-      // Only eligible outcomes can land, so only they are drawn; weights stay with the host.
       const outcomes = parsed.outcomes
         .filter((outcome) => outcome.eligible)
         .map(({ id, label, points }) => ({ id, label, points }));

@@ -63,7 +63,6 @@ function createService(overrides: {
       }),
     },
     opsSupplierQuoteRequest: {
-      // The other suppliers booked on the same event, told when one withdraws (UAT 7.8).
       findMany: vi.fn(async () => [{ id: 'qr_lumina', supplier: { email: 'lumina@example.com' } }]),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === request.id ? request : null)),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(request, data)),
@@ -159,7 +158,6 @@ describe('SupplierNetworkWorkflowService', () => {
       expect(response).not.toHaveProperty('eventDayVerifiedBy');
       expect(response).not.toHaveProperty('eventDayVerificationNotes');
     }
-    // Supplier-authored readiness notes and the supplier's own status stay visible to the supplier.
     expect(ready.readinessNotes).toBe('Supplier-authored readiness note.');
     expect(eventStatus.eventDayStatus).toBe('arrived');
   });
@@ -268,11 +266,9 @@ describe('SupplierNetworkWorkflowService', () => {
       undefined,
     );
 
-    // The supplier's own rule still applies, continuing from the corrected status.
     await expect(service.updateSupplierEventStatus('qr_sonic', { status: 'done_leaving' }, supplier)).rejects.toThrow(/Report "set-up ready" next/);
     expect((await service.updateSupplierEventStatus('qr_sonic', { status: 'set_up_ready' }, supplier)).eventDayStatus).toBe('set_up_ready');
 
-    // PMCM may also move forward, past the supplier's order, or reset to not started.
     expect((await correct('done_leaving')).eventDayStatus).toBe('done_leaving');
     expect((await correct('not_started')).eventDayStatus).toBe('not_started');
     await expect(service.updateSupplierEventStatus('qr_sonic', { status: 'set_up_ready' }, supplier)).rejects.toThrow(/Report "arrived" next/);
@@ -303,12 +299,10 @@ describe('SupplierNetworkWorkflowService', () => {
       }),
     ]);
     expect(audit).toHaveBeenCalled();
-    // UAT 8.9 / 7.8: PMCM is alerted with the reason, and the supplier is asked to refer a replacement at the same rate.
     const notices = (notify.mock.calls as unknown as Array<[{ recipient: string; message: string }]>).map(([notice]) => notice);
     expect(notices).toEqual(expect.arrayContaining([
       expect.objectContaining({ recipient: 'PMCM Admin', message: expect.stringContaining('Reason: Double-booked on the same date. No replacement referred yet') }),
       expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringContaining('refer an equivalent replacement who can serve the event at the same rate') }),
-      // UAT 7.8: the event's coordinators and the other booked suppliers hear about it too.
       expect.objectContaining({ recipient: 'Coordinator', message: expect.stringContaining('withdrew from Summit') }),
       expect.objectContaining({ recipient: 'lumina@example.com', message: expect.stringContaining('the Technicals supplier has withdrawn') }),
     ]));
@@ -322,7 +316,6 @@ describe('SupplierNetworkWorkflowService', () => {
     const supplier = { name: 'Sonic Line Events', role: OpsUserRole.Supplier, supplierId: 'sup_sonicline', email: 'supplier@example.com', explicit: true, verified: true };
     const otherSupplier = { ...supplier, name: 'Other Supplier', supplierId: 'sup_other', email: 'other@example.com' };
 
-    // A supplier account that does not own the booking is refused (here it is not in the directory at all).
     await expect(service.withdrawSupplier('qr_sonic', 'Not mine', otherSupplier)).rejects.toThrow('Supplier profile not found');
     expect(request.assignmentStatus).toBe('confirmed');
 

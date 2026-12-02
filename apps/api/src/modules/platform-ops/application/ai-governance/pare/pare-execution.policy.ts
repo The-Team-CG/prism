@@ -21,10 +21,6 @@ export function pareUseCasesAreLive(runtime: PareRuntimeView): boolean {
   return PARE_USE_CASE_IDS.every((id) => runtime.liveUseCases.has(id));
 }
 
-/**
- * PARE_MODE=live|mock forces a mode. When it is unset PARE runs live as soon as the gateway has a
- * provider and all three PARE use cases are live; otherwise it falls back to the rules engine.
- */
 export function configuredPareMode(value: string | undefined, runtime?: PareRuntimeView): PAREMode {
   if (value === 'mock') return 'mock';
   if (value === 'live') return 'live';
@@ -32,7 +28,6 @@ export function configuredPareMode(value: string | undefined, runtime?: PareRunt
   return runtime?.configured && pareUseCasesAreLive(runtime) ? 'live' : 'mock';
 }
 
-/** Live PARE needs a provider with every PARE use case enabled. Data and production gates belong to AiGateway. */
 export function assertLivePareRuntime(runtime: PareRuntimeView): void {
   if (!runtime.configured) {
     throw new PareConfigurationError('Live PARE requires a configured AI provider (set AI_PROVIDER and its API key)');
@@ -42,12 +37,6 @@ export function assertLivePareRuntime(runtime: PareRuntimeView): void {
   }
 }
 
-/**
- * How live PARE feeds the gateway, decided from the resolved route of each PARE use case.
- * 'registered-synthetic': at least one route is a fixtures-only lockdown, so the whole run must be a
- * registered synthetic provenance chain. 'real-data': every route allows real data (ZDR or
- * test-data-only), so event context goes through gateway minimization with masked identities.
- */
 export type PareLiveInput = 'registered-synthetic' | 'real-data';
 
 export function resolvePareLiveInput(runtime: Pick<AiGatewayRuntimeConfig, 'profile'>): PareLiveInput {

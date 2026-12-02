@@ -6,7 +6,6 @@ import { SUPPLIER_RESPONSE_WINDOW_HOURS, type PrismUnresponsiveSupplier } from '
 
 type OpenRequest = { id: string; supplierId: string | null; supplierName: string; category: string; categoryId: string | null; createdAt: Date };
 
-/** FR-76: quote requests still open after one response window, with Tier 2 suggestions only after the second window. */
 export function unresponsiveSuppliersFrom(input: {
   eventName: string;
   now: Date;

@@ -173,7 +173,6 @@ export class BillingAdjustmentService {
     return inputResult.data;
   }
 
-  /** Who may read the event: the facts a caller checks before letting a client act on its billing. */
   readEventAccess(eventId: string) {
     return readEventAccessScope(this.prisma, eventId);
   }
@@ -265,7 +264,6 @@ export class BillingAdjustmentService {
           replayed = true;
           return replay;
         }
-        // UAT CON-4: the charge waits for the next post-event addendum; the client's signature on it bills it.
         return db.opsAdditionalBilling.create({ data: { id: `addbill_${randomUUID()}`, eventId, urgentIssueId: issue?.id ?? null, description: input.description.trim(), amount: input.amount, status: 'pending', createdBy: actor.name, idempotencyKey: input.idempotencyKey, payloadHash } });
       },
       sideEffects: async (billing, context) => { if (replayed) return; await writeAudit(this.auditWriter, eventId, actor.name, `Added a post-event charge`, { actorRole: actor.role, actorEmail: actor.email, category: AuditCategory.Finance, actionType: AuditActionType.Create, affectedType: 'additional_billing', affectedId: billing.id, affectedLabel: input.description, metadata: auditMetadata(actor, { urgentIssueId: issue?.id ?? null, amount: input.amount }) }, context); },
@@ -281,7 +279,6 @@ export class BillingAdjustmentService {
         await this.requireEvent(eventId);
         const billing = await this.prisma.opsAdditionalBilling.findUnique({ where: { id: additionalBillingId } });
         if (!billing || billing.eventId !== eventId) throw new NotFoundException('Additional billing not found');
-        // A charge on an addendum the client is reading or has signed is fixed; PMCM sends a new addendum instead.
         if (billing.status !== 'pending' || billing.addendumId) throw new BadRequestException('Only a charge not yet on a post-event addendum can be waived');
       },
       write: (context) => (context?.prisma ?? this.prisma).opsAdditionalBilling.update({ where: { id: additionalBillingId }, data: { status: 'waived', waiverReason: input.reason.trim(), waivedBy: actor.name, waivedAt: new Date() } }),

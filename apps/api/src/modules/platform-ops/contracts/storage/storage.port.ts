@@ -23,10 +23,6 @@ export type GuestFeedbackMediaReference = {
   byteSize: number;
 };
 
-/**
- * New-SEC3: guest feedback photos and videos. Guests have no session, so the guest-code route checks the access
- * code and feedback window first; the store then checks size, checksum and file signature before storing bytes.
- */
 export interface GuestFeedbackMediaStore {
   storeGuestFeedbackMedia(input: { eventId: string; fileName: string; contentType: string; bytes: Uint8Array }): Promise<GuestFeedbackMediaReference>;
   findStoredGuestFeedbackMedia(input: { eventId: string; objectId: string }): Promise<GuestFeedbackMediaReference | null>;
@@ -48,7 +44,6 @@ export type StoredSupplierUploadLookup = {
   checksumSha256?: string;
 };
 
-/** Narrow storage-owner capability for commercial supplier workflow attachments. */
 export interface StoredSupplierUploadReader {
   findConfirmedSupplierUpload(input: StoredSupplierUploadLookup): Promise<StoredSupplierUploadReference | null>;
 }
@@ -68,24 +63,18 @@ export type StoredRequirementUploadReference = {
   uploaderActorRole: string;
 };
 
-/** Lifecycle may bind only verified stored bytes from the same event to an event requirement. */
 export interface StoredRequirementUploadReader {
   findStoredRequirementUpload(input: { eventId: string; objectId: string; context?: PrismTransactionContext }): Promise<StoredRequirementUploadReference | null>;
-  /** When each of these stored files of the event stops being valid; files with no expiry are absent. */
   findStoredFileExpiries(input: { eventId: string; objectIds: string[] }): Promise<Map<string, Date>>;
 }
 
 export type StoredReceiptEvidence = { objectId: string; fileName: string; contentType: string; byteSize: number };
 
-/** Commercial binds proof of payment to a receipt only through verified stored bytes uploaded for that exact receipt. */
 export interface StoredReceiptEvidenceReader {
-  /** The confirmed object, only if it was uploaded as evidence for this receipt of this event. */
   findConfirmedReceiptEvidence(input: { eventId: string; receiptId: string; objectId: string }): Promise<StoredReceiptEvidence | null>;
-  /** Display facts for evidence already bound to receipts; an object that was deleted or never confirmed is absent. */
   describeReceiptEvidence(objectIds: string[]): Promise<Map<string, StoredReceiptEvidence>>;
 }
 
-/** A conversation attachment as the message send verifies it: who uploaded it, and where it belongs. */
 export type StoredCommunicationAttachmentRecord = {
   id: string;
   eventId: string;
@@ -99,38 +88,24 @@ export type StoredCommunicationAttachmentRecord = {
   byteSize: number;
 };
 
-/** Display facts for an attachment in a message. */
 export type StoredCommunicationAttachment = { id: string; fileName: string; contentType: string; byteSize: number };
 
-/** Communication verifies attachments under its thread lock and reads their display facts; storage owns the bytes. */
 export interface StoredCommunicationAttachmentReader {
   findStoredCommunicationAttachments(input: { objectIds: string[]; context?: PrismTransactionContext }): Promise<Map<string, StoredCommunicationAttachmentRecord>>;
-  /** Attachments that are stored and not deleted; any other object is absent. */
   describeCommunicationAttachments(objectIds: string[]): Promise<Map<string, StoredCommunicationAttachment>>;
 }
 
-/** UAT PRO-4: a file from an event's library that PMCM attached to a quote request. */
 export type QuoteRequestFile = { id: string; fileName: string; contentType: string; byteSize: number };
 
-/**
- * Commercial owns quote requests and checks the supplier's link; storage owns the bytes. Only the event's library
- * (PMCM's files and the client's documents) and files PMCM uploaded for suppliers can be attached, so a supplier never
- * reaches another supplier's upload, a receipt or a conversation file.
- */
 export interface QuoteRequestFileStore {
-  /** The given objects that are stored, attachable files of this event; any other id is absent. */
   describeEventLibraryFiles(eventId: string, objectIds: string[]): Promise<Map<string, QuoteRequestFile>>;
-  /** One attachable file of this event with its bytes, or null once it was removed. */
   readEventLibraryFile(eventId: string, objectId: string): Promise<{ file: QuoteRequestFile; bytes: Uint8Array } | null>;
 }
 
-/** What storage needs to know about a conversation to authorize a file in it. */
 export type CommunicationThreadAccess = { eventId: string; closed: boolean; activeMember: boolean };
 
-/** Commercial owns conversations; storage asks it, and never imports its service. */
 export interface CommunicationAttachmentGate {
   findThreadAccess(input: { threadId: string; actorId: string }): Promise<CommunicationThreadAccess | null>;
-  /** The given conversation files that no message has attached. Storage removes unsent files only through this answer. */
   unattachedObjectIds(objectIds: string[]): Promise<Set<string>>;
 }
 
@@ -175,7 +150,6 @@ export type StorageAdapterRequest = {
 };
 
 export type StorageAdapterConfirmRequest = StorageAdapterRequest & {
-  /** Local development uses these bytes; external adapters may confirm provider metadata. */
   bytes?: Uint8Array;
 };
 
@@ -184,9 +158,7 @@ export interface StorageAdapter {
   confirmUpload(input: StorageAdapterConfirmRequest): Promise<StorageConfirmation>;
   issueDownloadAuthorization(input: StorageAdapterRequest): Promise<StorageDownloadAuthorization>;
   deleteObject(input: Pick<StorageAdapterRequest, 'objectId' | 'providerObjectKey'>): Promise<void>;
-  /** Adapter-specific byte bridge for development providers with non-HTTP upload URLs. */
   writeAuthorizedUpload?(uploadUrl: string, expectedObjectKey: string, contentType: string, bytes: Uint8Array): Promise<void>;
-  /** Adapter-specific byte bridge for development providers with non-HTTP download URLs. */
   readAuthorizedDownload?(downloadUrl: string, expectedObjectKey: string): Promise<Uint8Array>;
 }
 

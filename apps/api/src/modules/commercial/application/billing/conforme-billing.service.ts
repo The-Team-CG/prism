@@ -5,17 +5,13 @@ import { AuditActionType, AuditCategory, OpsUserRole } from '@prism/kernel/event
 import { addendumDocumentSchema, type PrismVerifiedEventActor } from '@prism/types';
 import { BillingOperationsService } from './billing-operations.service';
 
-/** Signed conformes older than this are left to PMCM, so a failed issue is not retried for ever. */
 const PENDING_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 const SWEEP_LIMIT = 50;
 
-/** The system issues these statements; PMCM still reviews and sends them from Billing. */
 const SYSTEM_BILLING_ACTOR = { id: 'system', name: 'P.R.I.S.M', role: OpsUserRole.System, email: 'system@prism.local' } as const;
 
-/** The billing source type of a post-event addendum's supplementary statement; it sits outside the conforme total. */
 export const POST_EVENT_ADDENDUM_SOURCE = 'post_event_addendum';
 
-/** The system's verified identity for one issuing run; like a signed-in session, it carries an expiry. */
 function systemVerifiedActor(eventId: string) {
   const actor = SYSTEM_BILLING_ACTOR;
   return {
@@ -24,7 +20,6 @@ function systemVerifiedActor(eventId: string) {
   } as unknown as PrismVerifiedEventActor;
 }
 
-/** The idempotency key of the billing source the sweep creates for a signed conforme. */
 const conformeSourceKey = (eventId: string) => `conforme-billing-source:${eventId}`;
 
 export type ConformeBillingOutcome =
@@ -32,16 +27,9 @@ export type ConformeBillingOutcome =
   | { eventId: string; status: 'skipped'; reason: 'no_issued_proposal' | 'no_contract_amounts' }
   | { eventId: string; status: 'failed'; reason: string };
 
-/**
- * UAT 5.3: once the signed conforme activates the client portal, the billing statement is created from the amounts the
- * client signed (the chosen package, and VAT when the conforme carried it) on PMCM's standard terms: 50% downpayment now
- * and the balance 7 days before the event. It is issued, not sent; PMCM sends it from Billing. A conforme signed before it
- * carried amounts, or missing payment details, is left to PMCM.
- */
 @Injectable()
 export class ConformeBillingService {
   private readonly logger = new Logger(ConformeBillingService.name);
-  /** Events already tried in this process, so a failure is reported once rather than every minute. */
   private readonly attempted = new Set<string>();
 
   constructor(
@@ -59,8 +47,6 @@ export class ConformeBillingService {
     });
     const candidates = events.map((event) => event.id).filter((id) => !this.attempted.has(id));
     if (candidates.length === 0) return [];
-    // Billed: a statement exists, or PMCM made its own source. A source the sweep made without its statement is retried;
-    // every step is keyed, so a retry finishes the run rather than repeating it.
     const [statements, sources] = await Promise.all([
       this.prisma.opsBillingStatement.findMany({ where: { eventId: { in: candidates } }, select: { eventId: true } }),
       this.prisma.opsBillingSource.findMany({ where: { eventId: { in: candidates } }, select: { eventId: true, idempotencyKey: true } }),
@@ -78,7 +64,6 @@ export class ConformeBillingService {
     return outcomes;
   }
 
-  /** Signed post-event addenda whose supplementary statement is not issued yet: issued now, retried within the window. */
   async issuePendingPostEvent(now = new Date()): Promise<ConformeBillingOutcome[]> {
     const pending = await this.prisma.opsPostEventAddendum.findMany({
       where: { status: 'completed', statementId: null, completedAt: { gte: new Date(now.getTime() - PENDING_WINDOW_MS) } },
@@ -96,10 +81,6 @@ export class ConformeBillingService {
     return outcomes;
   }
 
-  /**
-   * UAT CON-4: the supplementary billing statement of a signed post-event addendum: its billed charges, VAT when the
-   * conforme carried it, due on the addendum's date. Null when nothing is billed or the statement exists already.
-   */
   async issueForPostEventAddendum(addendumId: string): Promise<ConformeBillingOutcome | null> {
     const addendum = await this.prisma.opsPostEventAddendum.findUnique({ where: { id: addendumId } });
     if (!addendum || addendum.status !== 'completed' || addendum.statementId) return null;
@@ -123,7 +104,6 @@ export class ConformeBillingService {
       if (!(await this.isApproved(source.id))) await this.billing.approveBillingSource(eventId, source.id, { approvalNotes: `Issued automatically from post-event addendum ${document.number}, signed by the client` }, actor);
       const statement = await this.billing.generateBillingStatement(eventId, source.id, actor, systemVerifiedActor(eventId), `post-event-addendum-statement:${addendum.id}`);
       await this.prisma.opsPostEventAddendum.update({ where: { id: addendum.id }, data: { billingSourceId: source.id, statementId: statement.id } });
-      // The client signed these exact charges, so the statement goes to them at once: its due date is already running.
       await this.billing.sendBillingStatement(eventId, statement.id, actor);
       return { eventId, status: 'issued', statementId: statement.id };
     } catch (error) {
@@ -161,7 +141,6 @@ export class ConformeBillingService {
         paymentTermsPolicy: 'standard',
         idempotencyKey: conformeSourceKey(eventId),
       }, actor);
-      // A retry finds the source it made approved already (the keyed create replays its first answer, so read it).
       if (!(await this.isApproved(source.id))) await this.billing.approveBillingSource(eventId, source.id, { approvalNotes: 'Issued automatically from the signed conforme amounts' }, actor);
       const statement = await this.billing.generateBillingStatement(eventId, source.id, actor, verified, `conforme-billing-statement:${eventId}`);
       return { eventId, status: 'issued', statementId: statement.id };

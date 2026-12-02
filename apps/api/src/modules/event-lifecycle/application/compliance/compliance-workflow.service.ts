@@ -21,10 +21,6 @@ function setDefinedField(data: Record<string, unknown>, key: string, value: unkn
   if (value !== undefined) data[key] = map ? map(value) : value;
 }
 
-/**
- * The fields a risk create or update writes. With no explicit severity, a change to likelihood or impact
- * derives one from the new rating combined with the stored one.
- */
 function riskWriteData(
   input: CreateComplianceRiskInput | UpdateComplianceRiskInput,
   existing: { likelihood: string | null; impact: string | null } | null,
@@ -161,13 +157,13 @@ export class ComplianceWorkflowService {
     const events = await this.prisma.opsEvent.findMany({ where: { archived: false, eventDate: { lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) } }, orderBy: [{ eventDate: 'asc' }, { id: 'asc' }], take: 100 });
     const actor = { role: OpsUserRole.System, name: 'Compliance Scheduler', email: 'system@prism.local', explicit: true } as ResolvedEventOpsActor;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: the event query above caps each scheduled sweep at 100 rows.
-    for (const event of events) { // Bounded by take above; one event is isolated from the next failure.
+    for (const event of events) {
       try {
         const latest = await this.prisma.opsComplianceRun.findFirst({ where: { eventId: event.id, status: 'completed' }, orderBy: { createdAt: 'desc' } });
         const stateChanged = Boolean(latest?.completedAt && event.updatedAt > latest.completedAt);
         const due = !latest?.completedAt || now.getTime() - latest.completedAt.getTime() >= 60 * 60 * 1000;
         if (stateChanged || due) await this.runCompliance(event.id, { phase: this.phaseForEvent(event.status), trigger: stateChanged ? 'state_change' : 'scheduled' }, actor);
-      } catch { /* unavailable dependencies leave persisted history untouched */ }
+      } catch { }
     }
   }
 

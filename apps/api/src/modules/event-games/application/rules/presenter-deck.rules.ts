@@ -3,7 +3,6 @@ import type { PrismEventGameTemplateConfiguration, PrismSubmitEventGameActionInp
 import { configurationErrors, templateConfiguration } from './template-configuration';
 import { roundWithResultsWindow } from './results-window';
 
-/** Presenter Deck: a timed deck of choice, rating-scale and word-cloud prompts the room answers. None is scored. */
 type PresenterDeckRound = Extract<PrismEventGameTemplateConfiguration, { kind: 'presenter-deck' }>['rounds'][number];
 
 const WHOLE_NUMBER = /^[1-9]\d*$/;
@@ -63,7 +62,6 @@ const DECK_ACTION_VALIDATORS: { [T in PresenterDeckRound['type']]: DeckActionVal
 };
 
 function validateDeckAction(round: PresenterDeckRound, action: PrismSubmitEventGameActionInput): string[] {
-  // The lookup is keyed by round.type, so the validator always receives its own round shape.
   const validate = DECK_ACTION_VALIDATORS[round.type] as DeckActionValidator<PresenterDeckRound>;
   return validate(round, action);
 }

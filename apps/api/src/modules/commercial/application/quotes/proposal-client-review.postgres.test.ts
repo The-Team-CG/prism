@@ -61,7 +61,6 @@ describe.skipIf(!enabled)('proposal client review PostgreSQL integrity', () => {
       fileName: 'p0.pdf',
       status: 'issued',
     } });
-    // The issued proposal version the client approves: one package, so approving names Option A.
     await prisma.opsCostEstimate.create({ data: { id: `${prefix}_estimate`, eventId: ids.event, budgetAmount: 100000, totalAmount: 100000 } });
     await prisma.opsProposalVersion.create({ data: {
       id: `${prefix}_version`, eventId: ids.event, costEstimateId: `${prefix}_estimate`, versionNumber: 1, title: 'P0 proposal', totalAmount: 100000, status: 'issued', issuedAt: new Date('2029-12-01'),
@@ -80,7 +79,6 @@ describe.skipIf(!enabled)('proposal client review PostgreSQL integrity', () => {
 
   afterAll(async () => {
     if (!prisma) return;
-    // Keep append-only audit rows intact; the disposable database is discarded after this suite.
     await prisma.$disconnect();
   });
 

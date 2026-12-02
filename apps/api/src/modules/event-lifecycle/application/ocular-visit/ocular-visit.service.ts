@@ -32,7 +32,6 @@ import type {
 import { PRISM_BUSINESS_TIME_ZONE } from '@prism/types';
 import { randomUUID } from 'node:crypto';
 
-/** The visit time as the client reads it in the email: PMCM's business time zone, never a raw ISO timestamp. */
 export function formatOcularVisitTime(at: Date): string {
   const formatted = new Intl.DateTimeFormat('en-PH', {
     timeZone: PRISM_BUSINESS_TIME_ZONE,
@@ -55,10 +54,6 @@ const ocularVisitStatuses = new Set<PrismOcularVisitStatus>([
   'waived',
 ]);
 
-/**
- * Whether a schedule call books the visit for the first time or moves an already scheduled one, and who started
- * the visit: a client request carries requestedAt; a visit PMCM booked directly never has one.
- */
 export function ocularScheduleKind(existing: { status: string; requestedAt: Date | null } | null) {
   return {
     rescheduled: existing?.status === 'scheduled',
@@ -137,10 +132,6 @@ export class OcularVisitService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  /**
-   * The client's venue submission opens the one ocular task PMCM schedules and completes before the floorplan workflow.
-   * The record is unique per event, so a repeat submission leaves the existing task (and its status) untouched.
-   */
   async openVenueTaskFromBriefing(
     tx: Prisma.TransactionClient,
     eventId: string,
@@ -174,7 +165,6 @@ export class OcularVisitService {
     );
   }
 
-  /** The visit PMCM may schedule: none yet, or one requested or already scheduled, on an event still in planning. */
   private async schedulableVisit(tx: Prisma.TransactionClient, eventId: string) {
     const event = await this.requireEvent(tx, eventId);
     const refusal = planningWriteRefusal(event, 'schedule an ocular visit');
@@ -196,9 +186,7 @@ export class OcularVisitService {
       const { event, existing } = await this.schedulableVisit(tx, eventId);
       const kind = ocularScheduleKind(existing);
 
-      // PMCM may book a visit without a client request; that record has no requestedAt and is audited as PMCM-initiated.
       const scheduledAt = new Date(input.scheduledAt);
-      // Trimmed by the request schema; an empty note is stored as null, and each schedule call replaces the previous note.
       const scheduleNote = input.note || null;
       const saved = existing
         ? await tx.opsOcularVisitRequest.update({
@@ -243,7 +231,6 @@ export class OcularVisitService {
         event.inquiry.email,
         event.eventName + (kind.rescheduled ? ' ocular visit moved to ' : ' ocular visit scheduled for ') + formatOcularVisitTime(scheduledAt) + '.',
         'email',
-        // A reschedule is a new notice per new time; the first booking keeps its original key.
         { idempotencyKey: kind.rescheduled ? `ocular-visit-rescheduled:${saved.id}:${scheduledAt.toISOString()}` : 'ocular-visit-scheduled:' + saved.id },
         context,
       );

@@ -85,7 +85,6 @@ export class DocumentVaultService implements DocumentVault {
   async attachStoredFile(input: Parameters<DocumentVault['attachStoredFile']>[0], context?: PrismTransactionContext): Promise<void> {
     if (!this.prisma) throw new Error('Document metadata persistence requires the Prisma service');
     const { documentId, eventId, ...file } = input;
-    // Only a proposal document that has no file yet; an attached file is never replaced.
     const updated = await (context?.prisma ?? this.prisma).opsDocument.updateMany({
       where: { id: documentId, eventId, type: { in: [...PROPOSAL_KINDS] }, storageKey: null },
       data: file,

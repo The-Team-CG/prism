@@ -14,7 +14,6 @@ export function mapAccreditation(row: OpsAccreditationRequirement, now: Date): P
   };
 }
 
-/** FR-70: accreditation documents for large corporate clients, each with its own SLA. Planning never waits on them. */
 @Injectable()
 export class AccreditationService {
   constructor(

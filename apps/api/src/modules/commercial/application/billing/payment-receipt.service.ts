@@ -50,10 +50,8 @@ import {
 import { mapPaymentReceipt, receiptStatus, type ReceiptWithLedger } from './payment-receipt.mappers';
 
 const DEFAULT_LIST_LIMIT = 50;
-/** Receipts read to filter by unapplied money, which is computed from records and refunds rather than stored. */
 const UNAPPLIED_SCAN_LIMIT = 500;
 const POSSIBLE_DUPLICATE_SCAN_LIMIT = 20;
-/** An event never has anywhere near this many open milestones; the cap only keeps the read bounded. */
 const MAX_ALLOCATION_TARGETS = 50;
 
 const pesos = (amount: number) => `₱${amount.toLocaleString('en-PH')}`;
@@ -70,11 +68,6 @@ function isUniqueViolation(error: unknown) {
 
 type Tx = Prisma.TransactionClient;
 
-/**
- * The receipt ledger: money that arrived outside P.R.I.S.M, how it was applied to milestones, and how it was undone or
- * paid back. Every change locks the receipt first and any milestone second, commits with its audit entry, and is
- * replayable by idempotency key.
- */
 @Injectable()
 export class PaymentReceiptService {
   constructor(
@@ -155,7 +148,6 @@ export class PaymentReceiptService {
     return (query.unapplied ? mapped.filter((receipt) => receipt.unapplied > 0) : mapped).slice(0, limit);
   }
 
-  /** What a receipt can be applied to for one event: milestones still owed, never a superseded one. */
   async listAllocationTargets(eventId: string): Promise<PrismPaymentAllocationTarget[]> {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, eventName: true } });
     if (!event) throw new NotFoundException('Event not found');
@@ -201,11 +193,6 @@ export class PaymentReceiptService {
     return this.getReceipt(receiptId);
   }
 
-  /**
-   * Bind an uploaded, confirmed proof of payment to a receipt. The file must have been uploaded as evidence for this exact
-   * receipt of its event, so a file cannot be pointed at a receipt it was never uploaded for. Attaching another replaces the
-   * link and leaves the earlier file in storage.
-   */
   async attachEvidence(receiptId: string, input: AttachPaymentReceiptEvidenceInput, actor: BillingActor): Promise<PrismPaymentReceipt> {
     actor = requireBillingActor(actor);
     const reader = this.evidenceReader;
@@ -221,7 +208,6 @@ export class PaymentReceiptService {
     return this.getReceipt(receiptId);
   }
 
-  /** Say which event money held with no event was meant for. It then shows on that client's statement and can take evidence. */
   async earmark(receiptId: string, input: EarmarkPaymentReceiptInput, actor: BillingActor): Promise<PrismPaymentReceipt> {
     actor = requireBillingActor(actor);
     await this.inTransaction(actor, `payment-receipt-earmark:${receiptId}`, async (tx, context) => {
@@ -244,7 +230,6 @@ export class PaymentReceiptService {
         data: { status: 'verified', verifiedAt: new Date(), verifiedBy: actor.name, verificationNotes: input.notes.trim() },
       });
       await this.audit(context, actor, receipt, AuditActionType.Update, `Verified receipt ${receipt.referenceNumber || receipt.id}`, { notes: input.notes.trim() });
-      // A payment the client reported closes the loop: they hear it counted. PMCM's own entries need no notice.
       if (receipt.source === 'client') await this.tellClient(tx, context, receipt, 'verified', (eventName) => `PMCM confirmed your ${pesos(receipt.amount)} ${receipt.method} payment for ${eventName}. Thank you.`);
     });
     return this.getReceipt(receiptId);
@@ -258,7 +243,6 @@ export class PaymentReceiptService {
       enforce(checkReject({ status: receiptStatus(receipt.status), activeAllocations: active }));
       await tx.opsPaymentReceipt.update({
         where: { id: receiptId },
-        // A receipt that stops counting gives up its reference key, so the same transfer can be entered correctly.
         data: { status: 'rejected', referenceKey: null, rejectedAt: new Date(), rejectedBy: actor.name, rejectionReason: input.reason.trim() },
       });
       await this.audit(context, actor, receipt, AuditActionType.Update, `Rejected receipt ${receipt.referenceNumber || receipt.id}`, { reason: input.reason.trim() });
@@ -267,7 +251,6 @@ export class PaymentReceiptService {
     return this.getReceipt(receiptId);
   }
 
-  /** The money never arrived (a bounced cheque): every payment applied from it is reversed and the receipt stops counting. */
   async reverseReceipt(receiptId: string, input: ReversePaymentReceiptInput, actor: BillingActor): Promise<PrismPaymentReceipt> {
     actor = requireBillingActor(actor);
     await this.inTransaction(actor, `payment-receipt-reverse:${receiptId}`, async (tx, context) => {
@@ -299,7 +282,6 @@ export class PaymentReceiptService {
     return this.getReceipt(receiptId);
   }
 
-  /** A refund of unapplied money that was paid back outside P.R.I.S.M. It only keeps the receipt balance true. */
   async recordRefund(receiptId: string, input: RecordPaymentRefundInput, actor: BillingActor): Promise<PrismPaymentReceipt> {
     actor = requireBillingActor(actor);
     const refundedDate = parseDate(input.refundedDate);
@@ -388,7 +370,6 @@ export class PaymentReceiptService {
     }, context);
   }
 
-  /** Write the negative record that undoes one payment, then bring its milestone back in line. */
   private async reverseRecord(tx: Tx, context: PrismTransactionContext, receipt: ReceiptWithLedger, recordId: string, reason: string, actor: BillingActor) {
     const original = receipt.records.find((candidate) => candidate.id === recordId);
     if (!original) throw new NotFoundException('Payment allocation not found on this receipt');
@@ -436,7 +417,6 @@ export class PaymentReceiptService {
     }, context);
   }
 
-  /** Notify the event's client about one of their payments, once per outcome, linking to their billing page. */
   private async tellClient(tx: Tx, context: PrismTransactionContext, receipt: { id: string; eventId: string | null }, outcome: string, message: (eventName: string) => string) {
     if (!this.notifications || !receipt.eventId) return;
     const event = await tx.opsEvent.findUnique({ where: { id: receipt.eventId }, select: { eventName: true } });
@@ -482,7 +462,6 @@ export class PaymentReceiptService {
     if (!event) throw new NotFoundException('Event not found');
   }
 
-  /** Same amount, method, day and payer as a live receipt with no bank reference to tell them apart: flag, never block. */
   private async possibleDuplicate(tx: Tx, input: RecordPaymentReceiptInput, receivedDate: Date): Promise<string | null> {
     const payerName = input.payerName?.trim() ?? '';
     if (!payerName) return null;
@@ -506,7 +485,6 @@ export class PaymentReceiptService {
     return keyed.id;
   }
 
-  /** A concurrent identical request or a concurrent entry of the same reference won the race: answer as the loser should. */
   private async resolveRecordRace(input: RecordPaymentReceiptInput, payloadHash: string, referenceKey: string | null): Promise<PrismPaymentReceipt> {
     if (input.idempotencyKey) {
       const keyed = await this.prisma.opsPaymentReceipt.findUnique({ where: { idempotencyKey: input.idempotencyKey } });

@@ -48,7 +48,6 @@ function scheduleFixture(): Array<OpsEventScheduleDay & { segments: OpsEventSche
     status: 'planned', createdAt: CREATED_AT, updatedAt: CREATED_AT, segments,
   }) as unknown as OpsEventScheduleDay & { segments: OpsEventScheduleSegment[] };
   return [
-    // Sequence order intentionally disagrees with time order.
     day('day_1', '2026-08-20', [
       segment('seg_program', 'day_1', 0, '2026-08-20T10:00:00.000Z', '2026-08-20T11:00:00.000Z'),
       segment('seg_doors', 'day_1', 1, '2026-08-20T09:00:00.000Z', '2026-08-20T10:00:00.000Z', 'Registration Staff'),
@@ -98,7 +97,6 @@ function assignment(role: string, coordinatorName = 'Francis Coordinator'): OpsC
   } as unknown as OpsCoordinatorAssignment;
 }
 
-/** Registration platform row with PMCM-only setup notes and a supplier id, neither of which may reach the run sheet. */
 function registrationPlatformRow(): OpsRegistrationPlatform {
   return {
     id: 'reg_run_sheet', eventId: EVENT_ID, platformType: 'custom', supplierId: 'supplier_secret_registration', expectedPaxMin: 180,
@@ -145,7 +143,6 @@ function createService(input: {
     scheduleForEvent: vi.fn(async () => (input.scheduled === false ? [] : scheduleFixture())),
     taskReassignmentRequests: vi.fn(async () => []),
     activeOperatorForCoordinator: vi.fn(async () => (input.operatorDesignated ? { id: 'designation_1' } : null)),
-    // The event runs on Philippine time (UTC+8): day 1 is 2026-08-19T16:00Z up to 2026-08-20T16:00Z.
     supplierSchedulesForEvent: vi.fn(async () => [
       { id: 'sched_lights', requestId: 'quote_lights', ingressAt: at('2026-08-20T09:00:00.000Z'), egressAt: at('2026-08-20T15:00:00.000Z'), location: 'Dock B', status: 'planned' },
       { id: 'sched_unknown', requestId: 'quote_not_visible', ingressAt: at('2026-08-20T07:00:00.000Z'), egressAt: at('2026-08-20T15:30:00.000Z'), location: 'Dock A', status: 'planned' },
@@ -215,7 +212,6 @@ describe('RunSheetReadModelsService', () => {
 
     expect(result).toMatchObject({ scope: 'pmcm', supplierWindowsVisible: true, day: { id: 'day_1' } });
     expect(result.days.map((day) => day.id)).toEqual(['day_1', 'day_2']);
-    // Ties: same-time segment before ingress; equal task deadlines by reference id.
     expect(result.entries.map((entry) => entry.id)).toEqual([
       'issue:issue_carried',
       'segment:seg_doors',
@@ -257,17 +253,14 @@ describe('RunSheetReadModelsService', () => {
   });
 
   it('keeps a Philippine-morning arrival on its event day and opens the day it is in Manila', async () => {
-    // 06:00 and 23:00 on 20 Aug in Manila are 22:00Z on the 19th and 15:00Z on the 20th.
     const { service } = createService({
       extraWindows: [{ id: 'sched_early', requestId: 'quote_lights', ingressAt: at('2026-08-19T22:00:00.000Z'), egressAt: at('2026-08-20T16:00:00.000Z'), location: 'Dock C', status: 'planned' }],
     });
 
     const dayOne = sheet(await service.getRunSheet(EVENT_ID, 'day_1', actor(OpsUserRole.PmcmAdmin)));
     expect(dayOne.entries.map((entry) => entry.id)).toContain('ingress:sched_early');
-    // Egress at 00:00 Manila on the 21st belongs to the next day, not this one.
     expect(dayOne.entries.map((entry) => entry.id)).not.toContain('egress:sched_early');
 
-    // 07:00 Manila on 21 Aug is still 20 Aug in UTC.
     vi.setSystemTime(new Date('2026-08-20T23:00:00.000Z'));
     expect(sheet(await service.getRunSheet(EVENT_ID, undefined, actor(OpsUserRole.PmcmAdmin))).day.id).toBe('day_2');
   });
@@ -314,7 +307,6 @@ describe('RunSheetReadModelsService', () => {
 
     const result = sheet(await service.getRunSheet(EVENT_ID, 'day_1', actor(OpsUserRole.PmcmAdmin)));
 
-    // Exact shape: no live check-in count or guest rows can ride along on the block.
     expect(result.guestOperations).toEqual({
       registrationPlatform: { platformType: 'custom', status: 'live', expectedPaxMin: 180, expectedPaxMax: 220 },
       walkIn: { policy: 'closed', threshold: 200 },

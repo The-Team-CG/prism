@@ -158,8 +158,6 @@ export class OpsEventFloorplansController {
         scoped.scope,
       );
     }
-    // Event access runs first so coordinator assignment and supplier scope remain authoritative.
-    // Snapshot access then narrows the roles: coordinators may read only the final approved artifact.
     const allowedRoles =
       type === 'submitted'
         ? [OpsUserRole.Client, OpsUserRole.PmcmAdmin, OpsUserRole.System]

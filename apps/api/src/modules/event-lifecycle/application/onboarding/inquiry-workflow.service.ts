@@ -50,7 +50,6 @@ const inquiryTriageInclude = {
   },
 } as const;
 
-/** Open inquiries that share an organization key with each other; declined and merged records are excluded. */
 function parallelInquiryCues(rows: Array<Pick<OpsInquiry, 'id' | 'organizationKey' | 'status'> & { mergedInto?: unknown }>) {
   const groups = new Map<string, string[]>();
   for (const row of rows) {
@@ -84,7 +83,6 @@ export class InquiryWorkflowService {
 
   async createInquiry(input: CreateInquiryInput, context: InquiryWorkflowContext) {
     const inquiry = await context.inquiriesService.createInquiry(input);
-    // FR-50: the receipt carries the submitter's edit link token once.
     return { ...context.mapPublicInquiry(inquiry), editToken: inquiry.editToken, editableUntil: inquiry.editableUntil };
   }
 

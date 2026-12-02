@@ -7,7 +7,6 @@ import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/cont
 import type { AcknowledgeSupplierGapInput, PrismSupplierGap, RequestSupplierQuotesInput } from '@prism/types';
 
 import { countNoun } from '@prism/kernel/shared';
-/** FR-63: PMCM sees supplier gaps per requested category and can acknowledge the risk so the event may proceed. */
 @Injectable()
 export class SupplierGapService {
   constructor(
@@ -20,10 +19,6 @@ export class SupplierGapService {
     return this.facts.listSupplierGaps(eventId);
   }
 
-  /**
-   * FR-16: asking a Tier 2 supplier while a free Tier 1 supplier rated for this event can serve it needs PMCM's
-   * override reason. Requests without explicit suppliers go to Tier 1 only and are never affected.
-   */
   async assertTierPolicy(eventId: string, input: RequestSupplierQuotesInput) {
     if (!input.supplierIds?.length || input.tierOverrideReason) return;
     const tier2 = await this.prisma.opsSupplier.count({ where: { id: { in: input.supplierIds }, categoryId: input.categoryId, tier: 'tier_2' } });
@@ -34,7 +29,6 @@ export class SupplierGapService {
     }
   }
 
-  /** FR-16: an escalation to Tier 2 over a capable Tier 1 supplier is kept in the audit trail with PMCM's reason. */
   async recordTierOverride(eventId: string, input: RequestSupplierQuotesInput, actor: ResolvedEventOpsActor) {
     if (!input.tierOverrideReason) return;
     await writeAudit(this.auditWriter, eventId, actor.name, `Requested Tier 2 quotes over available Tier 1 suppliers: ${input.tierOverrideReason}`, {

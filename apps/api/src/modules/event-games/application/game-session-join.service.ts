@@ -18,7 +18,6 @@ const PIN_GLOBAL_BUDGET = 'event-game:pin-join-attempts';
 const PIN_PATTERN = /^\d{6}$/;
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Guests join a game in its lobby, while it is live, or while the host has paused it (they wait for it to resume). */
 const JOINABLE_STATUSES: ReadonlySet<string> = new Set(['lobby', 'live', 'paused']);
 
 @Injectable()

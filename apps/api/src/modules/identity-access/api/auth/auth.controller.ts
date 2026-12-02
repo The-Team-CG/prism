@@ -55,14 +55,11 @@ export class OpsAuthController {
   @PublicRateLimit('accountRequest')
   @HttpCode(HttpStatus.ACCEPTED)
   requestPasswordReset(@Req() request: Request, @Body(zodBody(requestPasswordResetSchema)) dto: RequestPasswordResetInput) {
-    // Express sets req.ip from the trusted proxy setting (PRISM_TRUST_PROXY is required at startup).
-    // Missing means the server is misconfigured; refuse rather than sharing one bucket for everyone.
     const clientIp = request.ip;
     if (!clientIp) throw new InternalServerErrorException('Client address is unavailable for password reset rate limiting');
     return this.passwordResetService.request(dto.email, clientIp);
   }
 
-  /** Sign-in redesign: a client or supplier asks for a six-digit code by email instead of typing a password. */
   @Post('email-code/request')
   @PublicRateLimit('accountRequest')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -72,7 +69,6 @@ export class OpsAuthController {
     return this.emailSignIn.request(dto.email, clientIp);
   }
 
-  /** Answers like a password sign-in: a session, or the authenticator step for an account that turned it on. */
   @Post('email-code/verify')
   @UseInterceptors(SetSessionCookieInterceptor)
   @PublicRateLimit('authentication')
@@ -95,7 +91,6 @@ export class OpsAuthController {
     return this.accountActivationService.activate(dto.token, dto.password);
   }
 
-  /** Who an invitation link is for, so the first-visit page can greet them; does not use the link up. */
   @Post('activate/preview')
   @PublicRateLimit('authentication')
   @HttpCode(HttpStatus.OK)
@@ -103,7 +98,6 @@ export class OpsAuthController {
     return this.accountActivationService.preview(dto.token);
   }
 
-  /** A client or supplier confirms their invitation and is signed straight in, without setting a password. */
   @Post('activate/confirm')
   @UseInterceptors(SetSessionCookieInterceptor)
   @PublicRateLimit('authentication')
@@ -179,14 +173,12 @@ export class OpsAuthController {
     return this.authOperationsService.currentUser(actor);
   }
 
-  /** The signed-in person changes their own name. */
   @Patch('me')
   @UseGuards(EventSessionGuard)
   updateMe(@Body(zodBody(updateOwnProfileSchema)) dto: UpdateOwnProfileInput, @VerifiedEventActor() actor: PrismVerifiedEventActor) {
     return this.authOperationsService.updateOwnProfile(actor, dto);
   }
 
-  /** The signed-in person changes their own password; every session ends, so they sign in again with it. */
   @Post('me/password')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -194,14 +186,12 @@ export class OpsAuthController {
     return this.authOperationsService.changeOwnPassword(actor, dto);
   }
 
-  /** The signed-in person's own latest sign-ins. */
   @Get('me/sign-ins')
   @UseGuards(EventSessionGuard)
   mySignIns(@VerifiedEventActor() actor: PrismVerifiedEventActor) {
     return this.authOperationsService.listOwnSignIns(actor);
   }
 
-  /** Asks to change the sign-in email: a link goes to the new address, and the change waits for it. */
   @Post('me/email')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.ACCEPTED)
@@ -209,7 +199,6 @@ export class OpsAuthController {
     return this.emailChange.request(actor, dto);
   }
 
-  /** Withdraws an email change that is still waiting for its link. */
   @Delete('me/email')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -217,7 +206,6 @@ export class OpsAuthController {
     return this.emailChange.cancel(actor);
   }
 
-  /** Starts adding an authenticator app; two-step sign-in stays off until a code from it is confirmed. */
   @Post('me/two-factor/setup')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.OK)
@@ -225,8 +213,6 @@ export class OpsAuthController {
     return this.ownTwoFactor.start(actor, dto.password);
   }
 
-  /** Turns two-step sign-in on with a code from the authenticator just added. */
-  /** Returns the backup codes for a lost phone, shown once. */
   @Post('me/two-factor/enable')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.OK)
@@ -234,7 +220,6 @@ export class OpsAuthController {
     return this.ownTwoFactor.enable(actor, dto.code);
   }
 
-  /** A fresh set of backup codes with the current password; the old set stops working. */
   @Post('me/two-factor/backup-codes')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.OK)
@@ -242,7 +227,6 @@ export class OpsAuthController {
     return this.ownTwoFactor.regenerateBackupCodes(actor, dto.password);
   }
 
-  /** Turns two-step sign-in off; PMCM staff keep it. */
   @Post('me/two-factor/disable')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -250,14 +234,12 @@ export class OpsAuthController {
     return this.ownTwoFactor.disable(actor, dto.password);
   }
 
-  /** The browsers the signed-in person is signed in on now. */
   @Get('me/sessions')
   @UseGuards(EventSessionGuard)
   mySessions(@VerifiedEventActor() actor: PrismVerifiedEventActor) {
     return this.ownSessions.list(actor);
   }
 
-  /** Signs out every browser but this one. */
   @Post('me/sessions/sign-out-others')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.OK)
@@ -265,7 +247,6 @@ export class OpsAuthController {
     return this.ownSessions.signOutOthers(actor);
   }
 
-  /** Signs out one other browser. */
   @Delete('me/sessions/:sessionId')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.NO_CONTENT)

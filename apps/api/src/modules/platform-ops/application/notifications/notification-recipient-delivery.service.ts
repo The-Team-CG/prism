@@ -6,13 +6,8 @@ import { PrismaService } from '@prism/kernel/database';
 import type { NotificationDeliveryResult } from '../../contracts/notifications/notification-delivery.port';
 import type { ResolvedNotificationRecipients } from './notification-recipient-resolver';
 
-/** A recipient in one of these states has been answered for good and is never sent to again. */
 const FINAL_STATUSES = ['accepted', 'failed', 'skipped'];
 
-/**
- * What a provider's answer means for one recipient. An acceptance without a receipt is not an acceptance, and any other
- * answer (a retryable failure) leaves the recipient pending for the next attempt.
- */
 function settlementFor(result: NotificationDeliveryResult): { status: string; providerReceipt: string | null; failureReason: string | null } {
   if (result.status === 'accepted' && result.receipt.trim()) return { status: 'accepted', providerReceipt: result.receipt, failureReason: null };
   if (result.status === 'permanent_failure') return { status: 'failed', providerReceipt: null, failureReason: result.reason };
@@ -20,7 +15,6 @@ function settlementFor(result: NotificationDeliveryResult): { status: string; pr
   return { status: 'pending', providerReceipt: null, failureReason: null };
 }
 
-/** Persists the recipient snapshot and each provider acceptance independently of the parent outbox row. */
 @Injectable()
 export class NotificationRecipientDeliveryService {
   constructor(private readonly prisma: PrismaService, @Optional() private readonly outcomes?: NotificationProviderOutcomeService) {}
@@ -56,7 +50,6 @@ export class NotificationRecipientDeliveryService {
     return { status: 'accepted', receipt: receipts.join(',') };
   }
 
-  /** Send to one recipient and record the provider's answer. A recipient already settled is never sent to again. */
   private async deliverToRow(row: OpsNotificationDelivery, currentlyAllowed: Set<string>, send: (address: string) => Promise<NotificationDeliveryResult>) {
     if (FINAL_STATUSES.includes(row.status)) return;
     if (!currentlyAllowed.has(row.recipient)) {

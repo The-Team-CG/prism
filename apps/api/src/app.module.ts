@@ -42,12 +42,6 @@ import { EventGamesModule } from './modules/event-games/event-games.module';
     IdentityAccessModule,
     EventLifecycleModule,
     EventSessionModule,
-    // Closure composes lifecycle, operations, and floorplan; insight generation
-    // composes operations staffing facts with the lifecycle writer at the root.
-    // Nest instantiates its `@UseGuards(EventSessionGuard)` enhancer in *this*
-    // module's context, so the guard's own `PrismaService` dependency has to
-    // resolve here too -- importing `EventSessionModule` alone is not enough
-    // (cf. PA-280).
     DatabaseModule,
     CommercialModule,
     FloorplanModule,

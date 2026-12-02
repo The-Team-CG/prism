@@ -3,10 +3,8 @@ import { PrismaService } from '@prism/kernel/database';
 import type { PrismPaymentHistory } from '@prism/types';
 import { buildPaymentHistory } from '../../domain/payment-history.policy';
 
-/** A payment collects a handful of rows over its life; the cap only keeps the read finite. */
 const MAX_ROWS = 500;
 
-/** One payment's history for PMCM, read from the records, receipts, disputes and reminders that touched it. */
 @Injectable()
 export class PaymentHistoryService {
   constructor(private readonly prisma: PrismaService) {}

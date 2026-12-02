@@ -27,13 +27,10 @@ const TRIAGE_KEY_PREFIX = INQUIRY_TRIAGE_KEY_PREFIX;
 const MESSAGE_LIMIT = 4_000;
 const REFERRAL_LIMIT = 1_000;
 const MS_PER_DAY = 86_400_000;
-/** Automatic triage looks back this far, so inquiries that arrived while the API was down are still scored. */
 const AUTO_TRIAGE_LOOKBACK_MS = MS_PER_DAY;
 const AUTO_TRIAGE_BATCH = 20;
-/** Who asked, on advice P.R.I.S.M ran by itself when the inquiry arrived. */
 export const AUTO_TRIAGE_REQUESTER = 'P.R.I.S.M (automatic)';
 
-/** The model sees the inquiry's shape and wording, never the applicant's name, email, phone or company. */
 export function buildInquiryTriageInput(source: AiInquiryTriageSource, now: Date): InquiryTriageInput {
   return inquiryTriageInputSchema.parse({
     inquiryId: source.id,
@@ -50,15 +47,9 @@ export function buildInquiryTriageInput(source: AiInquiryTriageSource, now: Date
   });
 }
 
-/**
- * PMCM-only advice on a new inquiry (FR-AI-01). The result is stored as an advisory record linked to
- * the gateway audit row. It changes nothing: accepting, pending and declining stay human decisions.
- * UAT 12.4: every new inquiry is also scored automatically within seconds of arriving, when triage is live.
- */
 @Injectable()
 export class InquiryTriageService {
   private readonly logger = new Logger(InquiryTriageService.name);
-  /** Inquiries this process already tried to score on its own; a failure is not retried, PMCM can still run it. */
   private readonly autoAttempted = new Set<string>();
 
   constructor(
@@ -69,7 +60,6 @@ export class InquiryTriageService {
     @Inject(AI_GATEWAY_RUNTIME_CONFIG) private readonly runtime: Pick<AiGatewayRuntimeConfig, 'liveUseCases'>,
   ) {}
 
-  /** Scores the new inquiries that have no advice yet. Does nothing, and calls no provider, while triage is not live. */
   async triageNewInquiries(now = new Date()): Promise<number> {
     if (!this.runtime.liveUseCases.has('inquiry.triage')) return 0;
     const candidates = (await this.references.findNewInquiryIdsSince(new Date(now.getTime() - AUTO_TRIAGE_LOOKBACK_MS), AUTO_TRIAGE_BATCH))

@@ -1,10 +1,6 @@
 import type { ComplianceEvaluation, ComplianceEvaluationContext, ComplianceRuleDefinition } from './compliance-rule-registry';
 
 import { countNoun } from '@prism/kernel/shared';
-/**
- * FR-06 Layer 2: conditional rules that apply only to one event type. Inquiry event types are free text,
- * so each group matches on keywords. Six groups with three rules each give the eighteen event-type rules.
- */
 export const EVENT_TYPE_GROUPS = {
   wedding: { label: 'Weddings', keywords: ['wedding', 'nuptial'] },
   celebration: { label: 'Private celebrations', keywords: ['debut', 'birthday', 'anniversary', 'christening', 'baptism', 'party', 'reunion'] },

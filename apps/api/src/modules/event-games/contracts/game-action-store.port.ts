@@ -10,7 +10,6 @@ export interface GameParticipantStateSummary {
   hasSubmitted: boolean;
   hasVoted?: boolean;
   result?: PrismGameParticipantResult;
-  /** The participant's latest checked answer this round; the read model decides when it may be shown. */
   roundOutcome?: PrismGameRoundOutcome;
 }
 
@@ -70,7 +69,6 @@ export interface GameActionStorePort {
       isCorrect: boolean;
       result?: PrismGameParticipantResult;
       teamAssignment?: { teamId: string; teamLabel: string };
-      /** Records a system approval with the submission so it shows to the room without host moderation. */
       autoVisible?: boolean;
       deadlineAt: Date | null;
       createdAt: Date;
@@ -81,13 +79,11 @@ export interface GameActionStorePort {
     input: { eventId: string; sessionId: string; participationGrantId: string; roundKey: string | null },
     transaction: PrismTransactionContext,
   ): Promise<GameParticipantStateSummary>;
-  /** Distinct guests with any recorded answer or vote for the round. */
   countRoundParticipants(
     input: { eventId: string; sessionId: string; roundKey: string },
     transaction: PrismTransactionContext,
   ): Promise<number>;
   getRoundVoteCounts(
-    /** `tally: 'answers'` counts Live Trivia answers by choice instead of votes by option. */
     input: { eventId: string; sessionId: string; roundKey: string; tally?: 'votes' | 'answers' },
     transaction: PrismTransactionContext,
   ): Promise<Array<{ label: string; count: number }>>;

@@ -14,13 +14,10 @@ import {
   nextProposalClientReview,
 } from '../../domain/proposal-client-review.policy';
 
-/** The areas a revision request names, deduplicated and in a stable order; an approval names none. */
 function revisionAreas(input: ReviewEventProposalInput): string[] {
   return input.action === 'request_revision' ? [...new Set(input.revisionAreas ?? [])].sort() : [];
 }
 
-// Floorplan owns drafts; the event only carries ids, so the drafts are read through Floorplan's reader.
-/** The next review state, or why this decision is not allowed now. */
 function nextReviewState(current: Parameters<typeof nextProposalClientReview>[0], action: ReviewEventProposalInput['action']) {
   try {
     return nextProposalClientReview(current, action);
@@ -87,7 +84,6 @@ export class ProposalClientReviewService {
     return this.loadEventWithDrafts(tx, eventId);
   }
 
-  /** The client decides only while the portal is open, the event is live, and this issued version has no decision yet. */
   private async assertDecisionOpen(tx: Prisma.TransactionClient, eventId: string, event: { clientPortalStatus: string; archived: boolean }, proposalId: string) {
     if (!isClientPortalOpen(event.clientPortalStatus)) throw new BadRequestException('Client proposal review is locked');
     if (event.archived) throw new BadRequestException('Archived events cannot receive proposal decisions');
@@ -96,7 +92,6 @@ export class ProposalClientReviewService {
     if (alreadyReviewedVersion) throw new BadRequestException('A newer issued proposal is required for another decision');
   }
 
-  /** UAT 5.1: approving a two-package proposal names the package; the conforme and billing follow it. */
   private async approvedOption(tx: Prisma.TransactionClient, eventId: string, input: ReviewEventProposalInput) {
     const version = await tx.opsProposalVersion.findFirst({
       where: { eventId, status: 'issued' },

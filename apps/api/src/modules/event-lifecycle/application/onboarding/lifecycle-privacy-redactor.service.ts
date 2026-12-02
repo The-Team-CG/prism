@@ -41,10 +41,6 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
     };
   }
 
-  /**
-   * Returns the subject's own inquiries and linked events. PMCM-internal notes (decline reasons, logging staff)
-   * are deliberately omitted from the export.
-   */
   async exportClient(
     input: { email: string; eventId?: string | null },
     transaction: Prisma.TransactionClient,
@@ -106,10 +102,6 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
     return { eventIds, sections: sections.filter((section) => section.records.length > 0) };
   }
 
-  /**
-   * Applies a field patch to the subject's inquiries (and linked event client copies) matched by the original email.
-   * Inquiry and event IDs are captured before the email column changes, as in redaction.
-   */
   async correctClient(
     input: { email: string; eventId?: string | null; patch: PrivacyCorrectionPatch },
     transaction: Prisma.TransactionClient,

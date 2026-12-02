@@ -33,7 +33,6 @@ function createService() {
       ),
       update: vi.fn(async ({ data }) => Object.assign(quote, data) && { ...quote }),
     },
-    // Payouts PMCM has scheduled for the supplier against the quote; none unless a test sets them.
     opsSupplierPayableMilestone: {
       aggregate: vi.fn(async () => ({ _sum: { amount: null as number | null } })),
     },
@@ -61,10 +60,8 @@ describe('CommercialAddendumImpactService preview', () => {
     await expect(service.preview({ eventId: 'evt_addendum', financialDelta: 0, quotePriceChanges: [{ quoteId: 'quote_1', amount: 15_000 }] }, transaction))
       .rejects.toThrow('already has ₱20,000 in scheduled payouts');
     expect(prisma.opsSupplierPayableMilestone.aggregate).toHaveBeenCalledWith({ where: { quoteId: 'quote_1', status: { not: 'cancelled' } }, _sum: { amount: true } });
-    // Down to exactly what is scheduled is allowed.
     await expect(service.preview({ eventId: 'evt_addendum', financialDelta: 0, quotePriceChanges: [{ quoteId: 'quote_1', amount: 20_000 }] }, transaction)).resolves.toMatchObject({ quotes: [{ targetAmount: 20_000 }] });
 
-    // Payouts scheduled after the preview are caught when the addendum is applied.
     await expect(service.apply({ eventId: 'evt_addendum', addendumId: 'addendum_1', versionNumber: 2, plan: { financialDelta: 0, billing: null, quotes: [{ quoteId: 'quote_1', baselineAmount: 25_000, targetAmount: 15_000 }] } }, transaction))
       .rejects.toThrow('scheduled payouts');
     expect(quote.amount).toBe(25_000);
@@ -220,7 +217,6 @@ describe('CommercialAddendumImpactService conforme trace', () => {
     const { service, source, prisma, transaction } = tracedService([
       { label: 'Package', amount: 100_000 },
       { label: 'Addendum v2 scope change', amount: 5_000, addendumId: 'addendum_1' },
-      // Same label, different addendum: a label match would wrongly stamp this line too.
       { label: 'Addendum v2 scope change', amount: 1_000, addendumId: 'addendum_2' },
     ]);
 

@@ -175,7 +175,6 @@ export class OpsGuestController {
     return this.guestWorkflowService.submitFeedbackByAccessCode(accessCode, dto);
   }
 
-  /** New-SEC3: raw file bytes; the store checks size, checksum and file signature before keeping them. */
   @Post('events/:accessCode/feedback-media')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(GuestAccessRateLimitGuard)
@@ -225,7 +224,6 @@ export class OpsGuestController {
   }
 }
 
-/** Guest feedback media matches the guest_feedback_media storage limit (100 MB). */
 const MAX_GUEST_MEDIA_BYTES = 100 * 1024 * 1024;
 
 async function readGuestMediaBytes(request: Request): Promise<Uint8Array> {

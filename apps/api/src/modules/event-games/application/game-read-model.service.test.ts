@@ -375,7 +375,6 @@ describe('GameReadModelService', () => {
     });
     const wordsRound = { key: 'words-1', number: 2, total: 2, prompt: 'One word for today', deadlineAt: null, resultsOpen: true };
 
-    // Question window: nothing is revealed, and the round says answers are open.
     const question = setup({ context, currentRound: scaleRound(false) });
     question.sessions.getHostReadContext.mockResolvedValue(hostContext);
     const questionState = await question.service.getParticipantState('session-1', credential);
@@ -385,7 +384,6 @@ describe('GameReadModelService', () => {
     expect(questionHost.currentRound).toMatchObject({ resultsOpen: false });
     expect(question.actionStore.getRoundVoteCounts).not.toHaveBeenCalled();
 
-    // Results window: the same vote totals reach guests and the host without a pause.
     const results = setup({ context, currentRound: scaleRound(true) });
     results.sessions.getHostReadContext.mockResolvedValue(hostContext);
     results.actionStore.getRoundVoteCounts.mockResolvedValue([{ label: '4', count: 3 }]);
@@ -400,7 +398,6 @@ describe('GameReadModelService', () => {
     expect(resultsHost.aggregateResults).toEqual(totals);
     expect(resultsHost.currentRound).toMatchObject({ resultsOpen: true });
 
-    // Word-cloud slides show approved words in their results window.
     const words = setup({ context, currentRound: wordsRound });
     words.sessions.getHostReadContext.mockResolvedValue(hostContext);
     words.actionStore.getApprovedRoundResponses.mockResolvedValue(['Inspiring']);
@@ -678,7 +675,6 @@ describe('GameReadModelService', () => {
     expect(participantState.participant).not.toHaveProperty('roundOutcome');
     expect(live.actionStore.getRoundVoteCounts).not.toHaveBeenCalled();
 
-    // Once the question closes into its results window, the guest sees the answer, their own result and the room's tally.
     live.rule.getCurrentRound.mockReturnValue({
       key: 'round-1', number: 1, total: 1, prompt: 'Which answer?', deadlineAt: null, resultsOpen: true,
     });

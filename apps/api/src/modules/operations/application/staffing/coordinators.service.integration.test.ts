@@ -190,7 +190,6 @@ databaseSuite('CoordinatorsService PostgreSQL concurrency invariants', () => {
     const transactions = new PrismTransactionRunner(prisma);
     coordinators = buildCoordinators(new WorkflowCommandService(transactions));
     liveOperations = new CoordinatorLiveOpsCommandService(prisma, coordinators);
-    // Command receipts are what let an identical retry return the stored result instead of failing validation.
     receiptLiveOperations = new CoordinatorLiveOpsCommandService(
       prisma,
       buildCoordinators(new WorkflowCommandService(transactions, new PlatformCommandReceiptStore(prisma))),

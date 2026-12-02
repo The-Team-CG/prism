@@ -126,11 +126,9 @@ describe('inquiry triage', () => {
     expect(gateway.run).toHaveBeenCalledOnce();
     expect(prisma.opsAiApprovalRecord.create).toHaveBeenCalledWith({ data: expect.objectContaining({ requestedBy: 'P.R.I.S.M (automatic)', sourceDispatchId: 'inquiry-triage:inq_1:req_1' }) });
 
-    // The next sweep leaves both alone: inq_1 was scored, inq_2 already had advice.
     await expect(service.triageNewInquiries(NOW)).resolves.toBe(0);
     expect(gateway.run).toHaveBeenCalledOnce();
 
-    // A failed score is not retried by the sweep; PMCM can still run it from the inquiry.
     const failing = setup(blocked('provider_unavailable'));
     await expect(failing.service.triageNewInquiries(NOW)).resolves.toBe(0);
     await failing.service.triageNewInquiries(NOW);
