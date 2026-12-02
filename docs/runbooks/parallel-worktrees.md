@@ -1,39 +1,9 @@
 ---
 type: "Playbook"
 title: "Parallel worktrees"
-description: "Run Prism checkouts concurrently with isolated ports and safe linked-worktree setup and removal."
-tags: [runbook, git, worktrees, local-development]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [developers, agents]
-scope: "Prism linked worktree ports, environment setup, and safe removal"
-last_verified: "2026-11-18 worktree commands, branch prefix and setup flags re-checked; 2026-10-29; prism-worktree, prism-ports, and local-supabase scripts and package commands reviewed; runtime behavior not rerun"
-sources:
-  - id: ports
-    resource: "scripts/prism-ports.mjs"
-    title: "Per-worktree port assignment"
-  - id: worktree
-    resource: "scripts/prism-worktree.mjs"
-    title: "Worktree setup and removal"
-  - id: worktree-tests
-    resource: "scripts/prism-worktree.test.mjs"
-    title: "Worktree safety behavior tests"
 ---
 # Parallel worktrees
-
-## At a glance
-
-- **Purpose:** Run multiple Prism worktrees without port conflicts or unsafe cleanup.
-- **Authority:** Operational guide for local linked worktrees.
-- **Scope:** Port allocation, environment preparation, local processes, and teardown.
-- **Use when:** Creating or removing a linked worktree for concurrent development.
-- **Change when:** Worktree or launcher scripts change.
-- **Verify with:** The referenced scripts and focused worktree safety tests.
-
-Port assignments are persisted in shared Git metadata, and the port guard uses a
-durable checkout lease with the process PID and creation identity. An unproven
-process is preserved for manual cleanup.
 
 ## Ports follow the checkout
 

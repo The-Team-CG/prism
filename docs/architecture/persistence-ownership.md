@@ -1,66 +1,23 @@
 ---
 type: "Persistence Ownership Register"
 title: "P.R.I.S.M persistence ownership and intentional joins"
-description: "At-a-glance ownership of Prisma models, physical database schemas, allowed cross-context reads, and documented transitional writes."
-tags: [architecture, persistence, prisma, ddd, modular-monolith, data-ownership]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [agents, engineers, reviewers]
-scope: "apps/api/prisma/schema.prisma and apps/api/src/modules"
-last_verified: "2026-11-18; offline domain-persistence guard passed for 162 models and 136 relations with no cross-domain relations or private writes; ownership map checked against domain-ownership.json; no live database inspected"
-sources:
-  - id: prisma-schema
-    resource: "apps/api/prisma/schema.prisma"
-    title: "Prism Prisma schema"
-  - id: context-modules
-    resource: "apps/api/src/modules"
-    title: "Bounded-context modules and services"
-  - id: read-models
-    resource: "apps/api/src/modules/read-models/application/queries"
-    title: "Role-scoped read-model queries"
-  - id: approved-domain-ownership
-    resource: "apps/api/prisma/domain-ownership.json"
-    title: "Approved table owners and target schema map"
-  - id: migration-policy
-    resource: "apps/api/prisma/migration-policy.json"
-    title: "Prisma migration ownership policy"
-  - id: migration-guard
-    resource: "apps/api/scripts/check-prisma-migrations.mjs"
-    title: "Prisma migration guard"
-  - id: persistence-guard
-    resource: "apps/api/scripts/check-domain-persistence.mjs"
-    title: "Domain persistence guard"
 ---
 # P.R.I.S.M persistence ownership and intentional joins
-
-## At a glance
-
-- **Purpose:** Make database ownership and cross-context joins visible without
-  pretending that one Prisma client is already several services.
-- **Authority:** Normative for new writes and new cross-context queries.
-- **Use when:** Adding a Prisma read/write, changing a model, or designing a
-  context extraction seam.
-- **Rule:** The owning context controls invariants and writes. Other contexts
-  use an owning public capability, focused port, or the read-model composition
-  boundary. A physical PostgreSQL schema is useful evidence, not permission to
-  write.
-- **Verify with:** Context tests, query audit, Prisma validation, the
-  domain-persistence guard, and the repository/backend boundary checks.
 
 ## Ownership vocabulary
 
 | Term | Meaning |
 | --- | --- |
 | **Owner** | Context responsible for the model's invariants, write policy, and public mapping. |
-| **Owner schema** | The single PostgreSQL schema assigned to a write domain in ADR-0008 and the ownership manifest; Prisma `@@schema` declares it. |
+| **Owner schema** | The single PostgreSQL schema assigned to a write domain in ADR-0003 and the ownership manifest; Prisma `@@schema` declares it. |
 | **Read** | A scoped projection or lookup explicitly allowed by the join register. |
 | **Transitional write** | A known cross-context update retained for a workflow; it must be named, tested, and replaced by a command/event seam before service extraction. |
 | **Read-model join** | Composition of owner-provided records for a role-safe response; it is never a business write authority. |
 
 ## Owner schema map
 
-ADR-0008 establishes one PostgreSQL schema per owning write domain. The
+ADR-0003 establishes one PostgreSQL schema per owning write domain. The
 database stays one PostgreSQL database with one Prisma client; this policy does
 not create microservices or a database authorization boundary.
 
@@ -76,21 +33,12 @@ not create microservices or a database authorization boundary.
 | event-games | event_games | Game catalog, lobbies, config versions, sessions, PINs, participant credentials and grants, submissions, scores, awards, moderation, rate limits |
 
 The machine-readable domain ownership manifest linked above is the complete
-per-model inventory and current counts: model, owner, owner schema, legacy
-physical schema, scalar column count, and foreign-key definitions. Run
+per-model inventory and current counts: model, owner, owner schema, scalar column count, and foreign-key definitions. Run
 `npm --workspace prism-api run db:check:domain-persistence` for the current
 guard result. Counts are not copied into this ownership policy.
 The model tables below name
 only models with notable boundary rules; do not treat them as a second
-inventory. The migration history starts with seven owner-schema baselines;
-later owner migrations add event games and portal workflow records. The schema
-allows same-domain foreign keys and no cross-domain relation.
-
-Before the baselines, the pre-production database used ten physical schemas,
-some mixing owners, with 45 cross-domain foreign keys. The manifest and the
-[external-reference lifecycle register](external-reference-lifecycle.md) retain
-that history; a database still on the retired ledger is adopted only through
-the [cutover runbook](../runbooks/database-migrations.md#databases-with-the-retired-ledger).
+inventory. The schema allows same-domain foreign keys and no cross-domain relation.
 
 The rule is based on owning domain: a key between two Commercial tables is
 permitted; a key from Commercial to Lifecycle is prohibited. Cross-domain IDs
@@ -155,7 +103,7 @@ ledger. Migration directory names carry the owning context:
 `YYYYMMDDHHmmss_<owner>_<change_slug>`. Applied directories are immutable; the
 baselines are checksum-pinned in the policy.
 
-The migration policy maps each owner to exactly one physical schema, matching ADR-0008:
+The migration policy maps each owner to exactly one physical schema, matching ADR-0003:
 
 | Migration owner | Physical schema | Boundary note |
 | --- | --- | --- |
@@ -202,9 +150,7 @@ set of events through the `floorplan/event-drafts` subpath.
 
 `floor_plans.scene` (JSONB) and `scene_format` hold the Pascal editor's scene
 graph, written only by the Pascal engine and validated by
-`@prism/floorplan-scene` on every save. Every plan has a scene (the legacy
-canvas columns and `floor_plan_objects` were converted and dropped by migration
-`20261127090000`). Submitted and approved snapshots carry the scene.
+`@prism/floorplan-scene` on every save. Every plan has a scene. Submitted and approved snapshots carry the scene.
 
 An event has at most one active draft. Approval deactivates the previous active
 draft inside the event-locked transaction, and a partial unique index on
@@ -246,8 +192,7 @@ classification, conforme and addendum version numbers, addendum status, SHA-256
 format and signer role, client closeout rating and consent, planning template
 versions, and plan item status with its completion time. Counters, guest counts,
 budgets and deadlines are validated by the shared contracts and services, not by
-database checks; the broader row-level checks of the retired pre-baseline history
-were not carried into the owner baselines.
+database checks.
 
 OpsDocument metadata has one owner: event-lifecycle. Commercial retains
 business decisions and statuses, but validates and registers document IDs
@@ -357,9 +302,7 @@ lobby scope come from the `read-models/event-scope` seam, and game media are
 ## Structured JSON columns
 
 JSON columns that default to an empty array or object have no database shape
-check in the current migration history; the `NOT VALID` top-level shape checks of
-the retired pre-baseline history were not carried into the owner baselines. The
-one exception is `event_games` `wheel_result`, which must be null or an object.
+check. The one exception is `event_games` `wheel_result`, which must be null or an object.
 Payload versions and shapes are enforced by the shared Zod contracts at write time,
 so a writer outside those contracts can store any JSON. Issued, sanitized and
 review snapshots are stored as written and read with explicit compatibility handling. For floorplans, the Pascal scene is the only layout

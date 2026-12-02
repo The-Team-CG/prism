@@ -1,53 +1,13 @@
 ---
 type: "Playbook"
 title: "Prism database migrations"
-description: "Create, review, deploy, and recover Prism's Prisma migrations without changing the applied history by hand."
-tags: [runbook, database, migrations, prisma, drift, recovery]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [developers, reviewers, QA, operators, agents]
-scope: "apps/api Prisma migration creation, static review, deployment, drift recovery, and retired-ledger databases"
-last_verified: "2026-11-18 deploy workflow (no migration step) and script names re-checked; 2026-10-29; scripts, migration folders, owner policy, and db-integrity/schema-cutover-preflight workflows reviewed against this text; no database contacted"
-sources:
-  - id: migration-config
-    resource: "apps/api/prisma.config.ts"
-    title: "Prisma schema and migration path configuration"
-  - id: migration-policy
-    resource: "apps/api/prisma/migration-policy.json"
-    title: "Migration ownership policy"
-  - id: migration-guard
-    resource: "apps/api/scripts/check-prisma-migrations.mjs"
-    title: "Static migration guard"
-  - id: persistence-register
-    resource: "docs/architecture/persistence-ownership.md"
-    title: "Persistence ownership register"
-  - id: equivalence-gate
-    resource: "apps/api/scripts/db-schema-equivalence.mjs"
-    title: "Prisma and PostgreSQL catalog equivalence verifier"
-  - id: replay-policy
-    resource: "apps/api/prisma/migration-replay-policy.json"
-    title: "PostgreSQL version and migration checkpoint policy"
-  - id: replay-workflow
-    resource: ".github/workflows/db-integrity.yml"
-    title: "Disposable PostgreSQL migration replay workflow"
-  - id: cutover-preflight
-    resource: ".github/workflows/schema-cutover-preflight.yml"
-    title: "Read-only held-release ledger and diff preflight"
 ---
 # Prism database migrations
 
-## At a glance
+## Summary
 
-For synthetic test data use the [standalone fixture commands](environments-and-fixtures.md),
-not new UAT migrations. `db:doctor -- --mode=runtime --migration-history` compares
-the selected database ledger with local SQL checksums without changing either.
-Keep published migration files immutable; investigate exact mismatches before repair.
-
-- **Purpose:** Keep one clean Prisma migration history with a schema baseline for each original bounded context and immutable forward changes.
 - **Runtime source of truth:** `apps/api/prisma/migrations` and Prisma's `_prisma_migrations` ledger; the policy freezes checksums for the seven owner-scoped baselines.
-- **Verify with:** Prisma validation, a fresh PostgreSQL 16 replay, migration status, and live schema equivalence.
-- **Important boundary:** A database that still carries the retired pre-baseline ledger needs a verified backup and an approved rebuild before this history is applied (see [retired-ledger databases](#databases-with-the-retired-ledger)).
 
 ## Local development target
 

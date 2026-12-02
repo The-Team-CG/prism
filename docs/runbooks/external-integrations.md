@@ -1,37 +1,9 @@
 ---
 type: "Playbook"
 title: "Viber and Canva integrations"
-description: "Turn on the optional Viber and Canva integrations, what each one needs, and how to check it works."
-tags: [runbook, integrations, viber, canva, notifications]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [developers, reviewers, agents]
-scope: "Configuration, provider-side setup and verification for the Viber bot and Canva templates"
-last_verified: "2026-11-18 notification and Workspace settings paths re-checked in the portals; 2026-11-11; configuration rules, webhook signature checks, token handling and failure states covered by unit tests; no live provider call has been made from this checkout"
-sources:
-  - id: viber
-    resource: "apps/api/src/modules/platform-ops/application/notifications/notification-preference.service.ts"
-    title: "Viber linking, webhook and delivery"
-  - id: canva
-    resource: "apps/api/src/modules/platform-ops/application/integrations/canva-connection.service.ts"
-    title: "Canva connection and template fill"
 ---
 # Viber and Canva integrations
-
-## At a glance
-
-- **Purpose:** Turn on the optional provider integrations behind FR-13, FR-25, FR-34, FR-59, FR-64, FR-75 and New-P3.
-- **Authority:** Operational guide; the feature ledger owns the product decisions.
-- **Scope:** Environment variables, provider-side setup, and how to verify each integration.
-- **Use when:** Setting up a deployment, rotating a provider credential, or debugging a refused integration call.
-- **Change when:** A provider, variable, webhook or template field changes.
-- **Verify with:** The unit tests named below and the role path in each section.
-
-All three are off by default. Each group of variables is all-or-none and is checked at startup, so a half-set
-group stops the API with the missing variable named. With a group unset, the feature reports it is not
-configured: there is no fallback provider. Secrets go in the host's secret store, never in a committed file
-(see [deployment secrets](deployment-secrets.md)).
 
 ## Viber (FR-25, and the Viber legs of FR-13, FR-34, FR-64, FR-75 and New-C4)
 

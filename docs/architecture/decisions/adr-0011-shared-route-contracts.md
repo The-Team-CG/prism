@@ -1,35 +1,12 @@
 ---
 type: "Decision"
-title: "Shared route contracts"
-description: "Write each HTTP route once, in @prism/types: the API mounts its handler from the contract, role clients call it from the same contract, and every response is parsed against it."
-tags: [architecture, decision, api, contracts, api-client, zod]
+title: "Shared contracts and route contracts"
 status: canonical
-updated: "2026-11-27"
-authority: normative
-audience: [agents, backend-engineers, frontend-engineers, reviewers]
-scope: "HTTP route definitions, API handler mounting, the API client, response validation, and route naming"
-last_verified: "payment receipt routes: @prism/types, @prism/api-client and API typechecks and tests, the Endpoint compile guard, and the event portal finance tests"
 decision_date: "2026-11-27"
-sources:
-  - id: define-route
-    resource: "packages/types/src/routes/define-route.ts"
-    title: "defineRoute and the derived input and response types"
-  - id: pilot-routes
-    resource: "packages/types/src/routes/payment-receipts.ts"
-    title: "The payment receipt route group, the first migrated context"
-  - id: endpoint
-    resource: "apps/api/src/kernel/shared/route-endpoint.ts"
-    title: "Endpoint, RouteBody, RouteQuery and RouteParam"
-  - id: route-client
-    resource: "packages/api-client/src/route-client.ts"
-    title: "callRoute, bindRoutes and the role clients"
-  - id: shared-contracts
-    resource: "docs/architecture/decisions/adr-0002-shared-contracts-and-sample-compatibility.md"
-    title: "Shared Zod contracts this record extends"
 ---
-# ADR-0011: Shared route contracts
+# ADR-0011: Shared contracts and route contracts
 
-## At a glance
+## Summary
 
 - **Decision:** each HTTP route is one `defineRoute` object in `packages/types/src/routes/`. It holds the method,
   the full path, the roles whose client includes it, the query and body schemas, the response schema and the success
@@ -41,10 +18,16 @@ sources:
   route is a compile error. The API still authorizes every request; the client split is a developer guard.
 - **Migration:** one bounded context per pull request, starting with payment receipts. Each migrated route's
   hand-written `createEventOpsClient` method is deleted in the same change.
-- **Use when:** adding a route, or changing one in a context that has migrated.
 
-**Decision status:** Accepted. Payment receipts are migrated; other contexts still use `createEventOpsClient`.
-**Scope:** HTTP routes served by `apps/api` and called through `@prism/api-client`.
+## Shared contracts
+
+- Every shared write schema is a Zod schema in `packages/types/src/schemas/` with its input type from `z.infer`. Read
+  models, session and storage keys also live in `@prism/types`; apps add no literal `prism:*` keys.
+- Untrusted data is parsed with `parseContract` or `safeParse` in use-cases and with `zodBody`/`zodQuery` at Nest
+  boundaries. Prisma models are never a public API; controllers return mapped contracts.
+- HTTP transport lives in `@prism/api-client` and is called from feature `data/` modules or thin portal adapters only.
+- Rebuild `@prism/types` after changing it so stale `dist/` output cannot hide contract drift.
+- Rejected: app-local copies of shared schemas (they drift while compiling) and type-only contracts for writes.
 
 ## Context
 
@@ -54,7 +37,7 @@ sides and failed at runtime. Responses were cast with `prismRequest<T>` and almo
 lost a field rendered as blank instead of failing.
 
 Each portal also received the whole client. The guest portal could call PMCM finance routes and found out only from a
-403. ADR-0002 already puts request schemas in `@prism/types`; the repository has no OpenAPI or code generation, and
+403. The shared-contract rules above already put request schemas in `@prism/types`; the repository has no OpenAPI or code generation, and
 this decision keeps it that way. The contracts are ordinary TypeScript objects that both sides import.
 
 ## Decision
@@ -98,7 +81,7 @@ export const paymentReceiptRoutes = {
 - `bindRoutes(role, group, options)` returns the group's routes the role may call, as functions taking
   `{ params, query, body }`. Role clients compose the migrated groups.
 - Role apps construct their role client in `lib/prism-api` beside `createEventOpsClient`, and feature `data/`
-  modules call it, as ADR-0002 and ADR-0005 already require.
+  modules call it, as the shared-contract rules and ADR-0001 already require.
 
 ### Naming rules for migrated routes
 

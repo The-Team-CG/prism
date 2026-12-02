@@ -1,35 +1,12 @@
 ---
 type: "Playbook"
 title: "Prism database roles and audit privileges"
-description: "Which database roles may write which Prism schemas, how audit evidence stays append-only, and how to verify the real grants."
-tags: [runbook, platform-ops, database, privileges, audit]
 status: canonical
-updated: "2026-10-29"
-authority: operational
-audience: [developers, reviewers, operators, agents]
-scope: "PostgreSQL role and privilege model for the eight Prism owner schemas and the platform_ops audit tables"
-last_verified: "2026-10-29; schema list and migrations reviewed (no audit hash-format constraint or grant statement is checked in); no live database inspected"
-sources:
-  - id: audit-schema
-    resource: "apps/api/prisma/schema.prisma"
-    title: "Platform audit persistence model"
-  - id: audit-migration
-    resource: "apps/api/prisma/migrations/20261006120006_platform-ops_schema_baseline/migration.sql"
-    title: "Platform-ops audit tables baseline"
-  - id: repair-runbook
-    resource: "docs/runbooks/audit-chain-repair.md"
-    title: "Audit-chain repair"
 ---
 # Prism database roles and audit privileges
 
-## At a glance
+## Summary
 
-- **Purpose:** State the intended database privileges and give the queries that
-  prove what a live database actually grants.
-- **Rule:** The eight owner schemas are an ownership and review boundary, not a
-  security boundary. One Prisma client and one runtime role write every schema.
-  Do not claim schema-level isolation, and do not rely on RLS for this internal
-  system.
 - **Evidence status:** The statements below are the intended model. Migrations
   contain no grant statements, so record the output of the
   verification queries before relying on it.
@@ -51,9 +28,7 @@ Separating the migration role requires a `DIRECT_URL` that authenticates as it.
   chain lock row, links `previous_hash` to the head, and writes the new row in
   one transaction. The runtime role therefore needs no `UPDATE` or `DELETE` on
   `audit_logs`.
-- `audit_logs.event_id` is a scalar reference. The baselines create no FK to
-  the event; a database that still carries the retired ledger may retain its
-  legacy constraint until its separately approved rebuild.
+- `audit_logs.event_id` is a scalar reference. There is no FK to the event.
   Archiving does not remove audit rows. Physical event deletion remains unsupported.
 - The audit writer stores lower-case SHA-256 digests. No database constraint
   enforces the hash format in the current migrations; malformed hashes are

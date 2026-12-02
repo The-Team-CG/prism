@@ -1,35 +1,9 @@
 ---
 type: "Playbook"
 title: "Prism environments and fixture commands"
-description: "Explicit database selection, repeatable portal scenarios, and migration history inspection."
-tags: [runbook, environments, fixtures, uat]
 status: canonical
-updated: "2026-12-01"
-authority: operational
-audience: [developers, QA, agents]
-scope: "database selection, synthetic accounts, and portal UAT scenarios"
-last_verified: "2026-12-01 showcase profile applied, rerun, verified and read back through the client, supplier, coordinator, guest and PMCM APIs on local; 2026-11-18 seeded notification tables re-checked against portal-uat.json; 2026-11-11; seed CLI flags, target guards, account catalog, history profile (applied, verified and re-run on a disposable local database) and db-doctor history mode reviewed; hosted identity unverified"
-sources:
-  - id: seed-cli
-    resource: "apps/api/scripts/seed.mjs"
-    title: "Standalone seed CLI"
-  - id: seed-target
-    resource: "apps/api/scripts/seed-target.mjs"
-    title: "Seed env-file loading and target guards"
-  - id: seed-accounts
-    resource: "apps/api/src/fixtures/seed-accounts.mjs"
-    title: "Accounts profile catalog"
-  - id: showcase-catalog
-    resource: "apps/api/src/fixtures/showcase/showcase-catalog.mjs"
-    title: "Showcase profile catalog"
 ---
 # Environments and fixture commands
-
-## At a glance
-
-- **Purpose:** Prepare synthetic portal accounts and scenarios with an explicit CLI.
-- **Use/change when:** Selecting environments or changing fixture prerequisites/commands.
-- **Verify with:** Read-only dry-run/verify, migration comparison, and portal flows.
 
 ## Dashboard music
 
@@ -100,8 +74,8 @@ PRISM_SEED_PASSWORD_SUPPLIER=<private value>
 
 The CLI uses the API's password hashing implementation and never prints values.
 Dry-run/verify and reruns with existing users need no passwords. Account emails
-and portal paths are in [portal accounts](portal-accounts.md). The old local
-passwords apply only to the legacy local seed, not this command or hosted users.
+and portal paths are in [portal accounts](portal-accounts.md). Fixed local passwords
+apply only to the full fixture seed (`db:seed:fixtures`), not this command or hosted users.
 
 ```powershell
 npm --workspace prism-api run db:seed -- --profile accounts --env-file <absolute-private-file> --dry-run
@@ -117,7 +91,7 @@ The explicit scenario date is the live event's calendar date. Times of day are *
 the live event reads as today in every portal. Databases seeded before 2026-11-11 keep the earlier Manila-midnight
 dates, which show one day early; reseed a new disposable database to correct them.
 Planning is 28 days later; feedback/closure/archive examples are earlier. Other
-scheduled dates shift equally. Stable legacy ID date suffixes remain identifiers.
+scheduled dates shift equally. Fixture IDs keep their date suffixes as identifiers.
 
 Billing covers every client payment state on Ana's events: closure paid in full; guest feedback with the balance
 overdue and part of it disputed; live ops part paid over three payments, with a payment still to verify, a rejected

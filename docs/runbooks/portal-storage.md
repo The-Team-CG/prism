@@ -1,28 +1,11 @@
 ---
 type: "Playbook"
 title: "Portal file storage"
-description: "Configure private file storage and verify portal attachment behavior."
-tags: [runbook, storage, portals, files]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [engineering, operators, QA]
-scope: "Platform storage adapters and client, supplier, and PMCM file workflows"
-last_verified: "2026-11-18 provider variables, local Supabase storage switch and upload cleanup sweep re-checked against code; 2026-10-16; local implementation verification; hosted provider activation unverified"
-sources:
-  - id: storage
-    resource: "apps/api/src/modules/platform-ops/application/storage"
-    title: "Storage capability"
-  - id: providers
-    resource: "apps/api/src/modules/platform-ops/infrastructure/storage"
-    title: "Storage adapters"
-  - id: workflow-contract
-    resource: "docs/product/client-supplier-workflows.md"
-    title: "Portal workflow contract"
 ---
 # Portal file storage
 
-## At a glance
+## Summary
 
 - **Default:** Storage is unconfigured. Configure a provider explicitly.
 - **Evidence:** A pending upload or metadata record never proves file receipt.

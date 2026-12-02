@@ -1,30 +1,12 @@
 ---
 type: "Playbook"
 title: "P.R.I.S.M local Supabase and Docker development"
-description: "Isolated local database startup, Docker modes, source syncing, and persistent development data."
-tags: [runbook, docker, supabase, development]
 status: canonical
-updated: "2026-11-30"
-authority: operational
-audience: [developers, QA, agents]
-scope: "local Prism Node/Docker startup and database isolation"
-last_verified: "2026-11-30 Node mode started from a linked worktree with -Apps event: Postgres-only Supabase, SWC API watcher reload and stop-prism cleanup checked; Docker modes not rerun; 2026-11-18 Supabase CLI version, Postgres major and launcher switches re-checked; 2026-10-29; launcher switches, local-supabase lifecycle and generated env, compose files, and Supabase config reviewed; stack not started"
-sources:
-  - id: startup
-    resource: "start-prism.ps1"
-    title: "Development startup wrapper"
-  - id: local-database
-    resource: "scripts/local-supabase.mjs"
-    title: "Local Supabase lifecycle"
-  - id: containers
-    resource: "Dockerfile"
-    title: "Scoped builds and runtime images"
 ---
 # Local Supabase and Docker development
 
-## At a glance
+## Summary
 
-- **Purpose:** Start Prism on a persistent local database without hosted credentials.
 - **Prerequisites:** Node 26, npm, Docker Desktop with its Linux engine.
 - **Database:** Supabase CLI (the root `supabase` dev dependency, 3.3.0) running only Postgres 17 (`supabase/config.toml`), because the API connects to Postgres directly. The repository's migration and browser CI replay PostgreSQL 16. Supabase Auth, Realtime, functions, analytics, SMTP and pooler are disabled. Studio, with the pg-meta, Kong gateway and PostgREST services it needs, starts only when `PRISM_LOCAL_SUPABASE_STUDIO=1` is set before startup; it costs about 0.6 GB in the Docker VM. Storage is disabled unless `PRISM_LOCAL_SUPABASE_STORAGE=1` is set before startup; the wrapper then starts Supabase Storage behind the gateway, creates a private bucket, and points the API's `supabase` storage adapter at it.
 - **Schema:** Prisma migrations in `apps/api/prisma/migrations`; Supabase application migrations and automatic seeding are disabled.

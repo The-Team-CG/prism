@@ -1,39 +1,9 @@
 ---
 type: "Playbook"
 title: "AI provider and model routing"
-description: "Configure Prism's live AI provider, understand which data may reach it, and switch providers or models."
-tags: [runbook, ai, providers, routing, privacy]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [developers, reviewers, agents]
-scope: "Live AI provider/model selection, the real-data gate, and the AI use cases that depend on it"
-last_verified: "2026-11-18 use-case registry, default models and copilot access re-checked against ai-use-cases.ts and the advisory controller; 2026-11-12; static review of route configuration and existing gateway tests; live-provider qualification and deployment state not verified"
-sources:
-  - id: ai-gateway
-    resource: "apps/api/src/modules/platform-ops/application/ai-governance/gateway"
-    title: "AI gateway route configuration, use-case registry, and enforcement"
-  - id: ai-decision
-    resource: "docs/product/ai-data-policy.md"
-    title: "Current AI data and activation policy"
-  - id: conforme-drafts
-    resource: "apps/api/src/modules/platform-ops/application/ai-governance/conforme-comms-draft.service.ts"
-    title: "Conforme draft approval, cancellation and reminder-window checks"
 ---
 # AI provider and model routing
-
-## At a glance
-
-- **Purpose:** Configure the live AI provider and keep non-ZDR routes out of production.
-- **Authority:** Operational guide; the [AI data policy](../product/ai-data-policy.md) owns activation conditions.
-- **Scope:** Provider and model selection, the real-data gate, and the use cases that use it.
-- **Use when:** Turning AI on, switching provider or model, or debugging a blocked AI call.
-- **Change when:** A provider, route profile, or use case is added or its data policy changes.
-- **Verify with:** `GET /health` (`aiGateway.profile`, `providerCallsEnabled`) and the gateway tests.
-
-There is no mock provider. With no provider configured, every AI call is blocked
-with `use_case_disabled`, no provider is contacted, and the health check reports
-the `unconfigured` profile. Portals show the draft actions as unavailable.
 
 ## Configure a provider
 
@@ -99,7 +69,7 @@ from this technical selection.
 | Use case | Ledger | What it does | Data it sends |
 | --- | --- | --- | --- |
 | `inquiry.triage` | FR-AI-01 | Advises PMCM on fit, risks and questions for an inquiry. Stored as an advisory record. Runs on its own for each new inquiry within about 10 seconds while the use case is live (`PRISM_DISABLE_INQUIRY_AUTO_TRIAGE_JOB=1` stops that); PMCM can also run it. | Inquiry shape and wording. No name, email, phone or company. |
-| `proposal.draft` | FR-AI-03 | Drafts the five catalog sections (Executive Summary, Event Concept, Service Package Summary, Investment Summary, Payment Schedule) plus title and highlights from the estimate being built. Payment amounts are computed on the server. Returned to the form, stored nowhere. | Event, budget, estimate lines and payment milestones. No client identity. |
+| `proposal.draft` | FR-AI-03 | Drafts the five proposal sections (Executive Summary, Event Concept, Service Package Summary, Investment Summary, Payment Schedule) plus title and highlights from the estimate being built. Payment amounts are computed on the server. Returned to the form, stored nowhere. | Event, budget, estimate lines and payment milestones. No client identity. |
 | `comms.draft` | FR-AI-09 | Drafts a conforme reminder. | A generic fixture only. |
 | `client-message.draft` | FR-AI-09 | Drafts a follow-up when a proposal waits 3 days, a balance is due within 48 hours, or an official floor plan waits 2 days for approval. PMCM edits and sends it; send re-checks that the trigger still applies. | Trigger facts only (event type, days, milestone label and amount). No client identity. |
 | `compliance.advisory` | FR-10+ | Explains the open items of the latest compliance run in plain language and orders the actions. Advice only; the rule results stay the record. | Event type, phase, days to the event, and each open check's title, severity, evidence and remediation. |

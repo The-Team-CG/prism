@@ -1,44 +1,9 @@
 ---
 type: "Playbook"
 title: "Operational communications"
-description: "How operational notices are queued, delivered, read, acknowledged and escalated, and how to run and verify that flow."
-tags: [runbook, notifications, email, viber, acknowledgment, escalation]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [developers, reviewers, operators, agents]
-scope: "Recipient-level delivery tracking, in-app notices, acknowledgments, provider outcomes, escalation and the checks that prove them"
-last_verified: "2026-11-18 notification screen, escalation links and the CI job name re-checked; 2026-11-11; recipient inbox, acknowledgment, provider outcome and escalation behaviour covered by unit tests and PostgreSQL tests, a real local mail-capture round trip, and the PMCM delivery details panel exercised in a real browser against a local API (every recipient state, both escalation levels, setting a deadline); no staging environment or linked Viber account exists, so no live provider delivery has been tested"
-sources:
-  - id: outbox
-    resource: "apps/api/src/modules/platform-ops/application/notifications/notification-outbox.service.ts"
-    title: "Durable outbox and delivery"
-  - id: inbox
-    resource: "apps/api/src/modules/platform-ops/application/notifications/notification-inbox.service.ts"
-    title: "Recipient inbox, read and acknowledgment"
-  - id: outcomes
-    resource: "apps/api/src/modules/platform-ops/application/notifications/notification-provider-outcome.service.ts"
-    title: "Provider delivery outcomes"
-  - id: escalation
-    resource: "apps/api/src/modules/platform-ops/application/notifications/notification-escalation.service.ts"
-    title: "Overdue acknowledgment escalation"
-  - id: integration-test
-    resource: "apps/api/test/integration/notification-delivery.database.test.ts"
-    title: "PostgreSQL delivery tests"
-  - id: mail-capture-test
-    resource: "apps/api/src/modules/platform-ops/infrastructure/notifications/notification-mail-capture.mailpit.test.ts"
-    title: "Local mail-capture round trip"
 ---
 # Operational communications
-
-## At a glance
-
-- **Purpose:** Explain how an operational notice reaches each person, how P.R.I.S.M knows what happened to it, and what to do when it did not.
-- **Authority:** Operational guide. Provider setup stays in [external integrations](external-integrations.md).
-- **Scope:** Email and Viber notices, the per-recipient inbox in the client, supplier and PMCM portals, acknowledgment deadlines and escalation.
-- **Use when:** Running or reviewing the notice flow, answering "did they get it?", or checking a deployment before relying on it.
-- **Change when:** A channel, provider status, deadline rule or escalation target changes.
-- **Verify with:** The checks in [Verify it](#verify-it).
 
 ## How a notice travels
 
@@ -68,7 +33,7 @@ the account has not linked/enabled Viber; replies still happen in PRISM.
 
 Notifications combines email/Viber copies with the same idempotent workflow operation, event, content and action into one row.
 Delivery tracking remains per channel. Opening/acknowledging the combined row validates and updates each included delivery's
-own version. An outstanding deadline stays visible until the relevant receipt is acknowledged. Legacy notices without an
+own version. An outstanding deadline stays visible until the relevant receipt is acknowledged. Notices without an
 operation identity remain separate; identical text alone is never enough to group notices.
 
 Coordinators have a Messages view at `/dashboard?view=messages`. They can read/reply only in conversations they belong to and

@@ -1,38 +1,9 @@
 ---
 type: "Playbook"
 title: "Developer checks and CI"
-description: "Run Prism's native typechecks, architecture lint, push checks, and isolated CI jobs."
-tags: [runbook, ci, tooling, testing]
 status: canonical
-updated: "2026-11-18"
-authority: operational
-audience: [developers, agents]
-scope: "Local developer feedback and GitHub-hosted validation across all workspaces"
-last_verified: "2026-11-18 scripts, hook, oxlint rules, CI gate list and complexity limit re-checked; 2026-11-02; compiler diagnostics, task selection, required-check decisions, source lint and focused Nest/SDK behavior checked locally; hosted timing requires a workflow run"
-sources:
-  - id: task-plan
-    resource: "scripts/ci/task-plan.mjs"
-    title: "Dependency-aware task selection"
-  - id: compiler
-    resource: "scripts/typescript.mjs"
-    title: "Explicit compiler selection"
-  - id: ci
-    resource: ".github/workflows/ci.yml"
-    title: "GitHub validation jobs"
-  - id: browser
-    resource: "scripts/e2e/browser/README.md"
-    title: "Disposable browser acceptance"
 ---
 # Developer checks and CI
-
-## At a glance
-
-- **Purpose:** Catch mistakes locally and run independent CI work concurrently.
-- **Authority:** Operational guide for repository checks and compiler ownership.
-- **Scope:** All role apps, shared packages, API tooling, and GitHub-hosted jobs.
-- **Use when:** Preparing a push, changing the toolchain, or diagnosing selected/skipped tasks.
-- **Change when:** Compiler wrappers, CI selection, required checks, or hook behavior changes.
-- **Verify with:** `npm run test:ci:guards`, focused workspace checks, and the actual workflows.
 
 ## Local checks
 
@@ -56,6 +27,8 @@ npm run check:invariants              # database invariant checks (dry run)
 npm run check:test-clocks             # deadline tests pin the clock or are allowlisted
 npm run check:complexity              # production functions stay at cyclomatic complexity 10 or less
 npm run check:query-audit             # raw query budget and audit
+npm run check:comments                # prose comments per file never rise; `-- --update` banks a reduction
+npm run check:docs                    # relative Markdown links resolve
 ```
 
 A new table also needs its owner in `apps/api/prisma/domain-ownership.json` and the

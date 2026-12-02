@@ -1,35 +1,9 @@
 ---
 type: "Product Policy"
 title: "AI data and activation policy"
-description: "Approved data scope, privacy conditions, and evidence required for Prism AI routes."
-tags: [ai, ai-governance, activation, privacy, zdr]
 status: canonical
-updated: "2026-11-12"
-authority: normative
-audience: [engineers, reviewers, operators]
-scope: "Inquiry and event data sent to an external AI provider, with PMCM approval and production privacy gates"
-last_verified: "2026-11-12; static review of gateway configuration, use-case registration and the existing activation records; deployment settings and provider agreements not independently verified"
-sources:
-  - id: gateway-config
-    resource: "apps/api/src/modules/platform-ops/application/ai-governance/gateway/ai-gateway.config.ts"
-    title: "Route selection, use-case allowlist and production startup gates"
-  - id: use-cases
-    resource: "apps/api/src/modules/platform-ops/application/ai-governance/gateway/ai-use-cases.ts"
-    title: "Registered data contracts and execution budgets"
-  - id: routing
-    resource: "docs/runbooks/ai-provider-routing.md"
-    title: "Provider configuration, PARE safeguards and qualification evidence"
 ---
 # AI data and activation policy
-
-## At a glance
-
-- **Purpose:** Keep approved AI data use separate from technical availability and deployment evidence.
-- **Authority:** Normative product policy. Provider configuration follows the [routing runbook](../runbooks/ai-provider-routing.md).
-- **Scope:** External AI routes, inquiry and event data, PMCM review, and production privacy conditions.
-- **Use when:** Enabling a use case or changing a provider, model, endpoint, or data class.
-- **Change when:** The maintainer approves a different data scope or privacy requirement.
-- **Verify with:** Gateway contracts and tests, the exact deployed route, provider agreement evidence, and recorded operational review.
 
 ## Approved scope
 
@@ -40,8 +14,8 @@ proposal draft stays in the form until PMCM issues it, and messages require a
 human action before delivery.
 
 The maintainer accepted non-ZDR routing for UAT/test data on 2026-11-06 and
-attested an Anthropic zero-data-retention agreement on 2026-11-09. Those records
-supersede the earlier real-data no-go. The attestation is not independent proof
+attested an Anthropic zero-data-retention agreement on 2026-11-09. Real data may
+therefore use the approved route. The attestation is not independent proof
 of the agreement, a running deployment, or a qualified second provider.
 
 The [use-case inventory](../runbooks/ai-provider-routing.md#use-cases) describes

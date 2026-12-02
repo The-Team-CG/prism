@@ -1,46 +1,9 @@
 ---
 type: "Product Decision Register"
 title: "P.R.I.S.M feature ledger"
-description: "Active product-family decisions, ownership, sequencing, and evidence for Prism feature work."
-tags: [product, features, decisions, ownership]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [product, engineering, design, agents]
-scope: "Prism feature-family decisions, ownership, sequencing, and closure evidence"
-last_verified: "2026-11-18; slices reconciled with the changelog and shipped portal, API and package surfaces; static documentation review only, no runtime proof"
-sources:
-  - id: v4-reference
-    resource: "docs/reference/prism-v4/complete-feature-catalog.md"
-    title: "Source-preserving V4 catalog"
-  - id: governance
-    resource: "docs/product/evolution-governance.md"
-    title: "Product evolution governance"
-  - id: architecture
-    resource: "docs/architecture/current-architecture.md"
-    title: "Current architecture"
 ---
 # P.R.I.S.M feature ledger
-
-## At a glance
-
-- **Purpose:** Record the active product decision for each feature family and candidate.
-- **Authority:** Normative product decision register; implementation work must not silently change a row.
-- **Scope:** Feature intent, current state, decision, ownership, dependencies, permissions, evidence, and UX surface.
-- **Use when:** Adding, revising, merging, splitting, deferring, gating, or retiring feature scope.
-- **Change when:** Product intent, system goal, lifecycle placement, dependency, permission boundary, or completion evidence changes.
-- **Verify with:** The current product model, readiness gates in evolution governance, architecture, and affected app/API checks.
-
-This ledger is the product decision layer for feature work. It does not replace
-the source-preserving catalog. It decides how catalog features and redesign
-candidates should move forward.
-
-Use this file with:
-
-- [`../reference/prism-v4/complete-feature-catalog.md`](../reference/prism-v4/complete-feature-catalog.md) for source feature text and official counts.
-- [`evolution-governance.md`](evolution-governance.md) for decision rules.
-- [`../../AGENTS.md`](../../AGENTS.md) for system goals and app boundaries.
-- [`../architecture/current-architecture.md`](../architecture/current-architecture.md) for module ownership and technical stop rules.
 
 ## Selected client and supplier delivery
 
@@ -52,7 +15,7 @@ The [client and supplier workflow contract](client-supplier-workflows.md) record
 | --- | --- |
 | Keep | Implement or harden mostly as described. |
 | Revise | Keep the intent but change UX, data, workflow, boundaries, or wording. |
-| Merge | Fold multiple catalog items into a stronger workflow. |
+| Merge | Fold several features into a stronger workflow. |
 | Split | Break an oversized feature into smaller implementation slices. |
 | Add | New feature should enter scope because it improves P.R.I.S.M. |
 | Defer | Valid feature, but not needed until a later maturity stage. |
@@ -92,7 +55,7 @@ Evaluate the workbook against current product outcomes, not historical developer
 | FL-013 Closure, archive, and learning loop | FR-22, FR-23, New-P1, New-P2, New-P3, New-P4, New-SY1, New-SY2, FR-AI-08 | PMCM, Client | Partial | Merge/Gate | Closure, archive, insights, testimonials, logistics, and PEIL should become post-event knowledge and closeout workflow. AI analysis remains gated. Archive is now guarded by the central lifecycle transition table. | Phase 9, Phase 12 for PEIL | Close gates, archive search, feedback, billing/logistics, AI governance | PMCM owns archive and private notes; client sees deliverables/acknowledgment/testimonial only. | Audit close/override/archive/testimonial/logistics; notify required owners before close deadlines. | PMCM closure workspace, archive, client closeout surface | Close blocked unless gates pass or override reason exists; event cannot skip directly from planning to archive; private notes hidden from portals. |
 | FL-014 Notifications and communications | FR-25, FR-64, FR-AI-09, FR-AI-05 | All | Partial | Revise/Gate | Treat email/Viber as queue-backed notification adapters with templates, audit, retries, and PMCM-reviewed AI communication drafts. POA remains a PMCM-only assistant concept until AI governance is complete. | Phase 10, Phase 12 | Notification queue, templates, adapter credentials, AI governance | Users receive only role-appropriate messages; PMCM controls broadcast, assistant use, and sensitive content. | Audit queued/sent/failed/acknowledged, template version, recipient scope, AI draft approval. | Notification settings, PMCM communication queue, role-specific message surfaces, PMCM assistant review surface | No direct send from UI; adapter retry tests; template visibility tests; AI assistant cannot act or send without PMCM approval. |
 | FL-015 Security, privacy, and audit | New-SEC1, New-SEC2, New-SEC3, New-SEC4, FR-56, FR-AI-ZDR | All | Partial | Keep/Gate | Security and privacy remain mandatory cross-cutting capabilities. External auth, privacy notices, export/anonymization, ZDR, retention, and legal hold should mature before high-risk features. | Phase 11, Phase 12 | Auth provider decision, retention policy, privacy operations, AI provider agreement | PMCM sees privacy operations; users can exercise rights only over own data. | Audit auth, access denied, privacy requests, redaction, retention, AI calls. | Privacy operations console, audit settings, auth flows | Forbidden access tests; audit integrity tests; privacy request execution tests; ZDR required before AI. |
-| FL-016 Shared design system and shell | Cross-cutting, old UI modernization Phase 2 plan | All | Partial | Keep/Complete | Shared shell, brand/public blocks, and smoke script exist; unused client-blocks exports are retired. Redesign work follows living docs (`AGENTS.md`, this ledger, [evolution governance](evolution-governance.md), and `../architecture/current-architecture.md`). | Phase 1 and ongoing | `packages/ui`, route inventory, smoke script | Shared UI must preserve app role boundaries and avoid public dashboard shortcuts. | N/A except UI actions wired to audited workflows. | Shared app shell, public shell, dashboard/workflow blocks | `npm run smoke:ui`, `npm run check:boundaries`, visual QA checklist. |
+| FL-016 Shared design system and shell | Cross-cutting | All | Partial | Keep/Complete | Shared shell, brand/public blocks, and smoke script exist; unused client-blocks exports are retired. Redesign work follows living docs (`AGENTS.md`, this ledger and `../architecture/current-architecture.md`). | Phase 1 and ongoing | `packages/ui`, route inventory, smoke script | Shared UI must preserve app role boundaries and avoid public dashboard shortcuts. | N/A except UI actions wired to audited workflows. | Shared app shell, public shell, dashboard/workflow blocks | `npm run smoke:ui`, `npm run check:boundaries`, visual QA checklist. |
 
 ## New Candidate Features Added To Scope
 
@@ -162,13 +125,10 @@ Each slice closes only the behavior listed. Automated checks do not establish br
 
 FL-018 Event Health Score and FL-023 Staffing Heatmap remain open; FL-028 Workflow Template Builder is deferred. External auth, storage-provider activation and malware scanning keep their gates. A configured AI provider does not qualify a use case for live data; follow the [AI data policy](ai-data-policy.md).
 
-## Catalog coverage
+## Feature coverage
 
-The counts below are a 2026-11-11 source-audit snapshot of `staging`. This
-documentation cleanup did not rerun the complete catalog audit. A feature that
-appears in more than one catalog section is counted once. Browser role-path
-acceptance, production delivery, and live database performance remain separate
-evidence.
+Counts come from a source audit of `staging`; a feature listed in several places counts once. Browser role-path
+acceptance, production delivery and live database performance are separate evidence.
 
 | Result | Features |
 | --- | --- |
@@ -196,23 +156,24 @@ Setup for Viber and Canva: [external integrations](../runbooks/external-integrat
 
 **Not built:** none.
 
-**Recorded decisions where code differs from the catalog text:**
+**Product decisions per feature:**
 
-- FR-55 Bilingual Email Templates is removed (2026-11-30): every automated client email is in English, like the portals, proposal and conforme. The Filipino copy covered four messages, was never reviewed by a fluent speaker, and UAT did not ask for it.
+- FR-55: every automated client email is in English, like the portals, proposal and conforme. There are no bilingual templates.
 - FR-20: the billing statement after a signed conforme is issued from the signed conforme amounts (chosen package and VAT); statements trace to that source.
-- FR-67 Template Pre-Fill is removed (2026-12-01): PMCM's Word conforme template gave way to the conforme built from the approved proposal in PMCM's own format (UAT CON-1).
-- FR-42 Guest Pass Promotional Sample is removed (2026-12-02): the catalog places it on PMCM's own website, and the client portal's copy ran a made-up event in the browser. The client landing's guest pass tile shows what guests see.
+- FR-67: the conforme is built from the approved proposal in PMCM's own format (UAT CON-1); there is no Word template pre-fill.
+- FR-42: there is no promotional guest pass sample; the client landing's guest pass tile shows what guests see.
 - FR-22: PMCM has five days after the recorded actual event end to endorse deliverables.
 - New-C4: reassignment approval stays manual; the stored two-minute deadline is not an approval trigger.
 - FR-52: Pending Full Details ignores privacy consent, because an inquiry logged on behalf never passes the public consent step.
 - FR-31: only styling options wait for the confirmed styling budget; venue options are not design work.
 - FR-06: the compliance engine is rule-based, not NLP. Inquiry event types are free text, so the eighteen event-type rules match six event-type groups by keyword; an event matching no group gets none of them.
-- FR-40: Live Trivia is the V4 Ice Breaker Quiz and Spin the Wheel is the Raffle Draw; Live Poll, Word Cloud and Open Q and A are their own games.
+- FR-40: Live Trivia is the Ice Breaker Quiz and Spin the Wheel is the Raffle Draw; Live Poll, Word Cloud and Open Q and A are their own games.
+- FR-40 presenter deck: one game template with a type per round (choice, scale, word cloud), so a talk is one game, not several. Choice and scale reuse vote aggregates; word cloud reuses moderation. Scales are 1–5 or 1–10 only.
 - FR-AI-04: PARE coordinator mode ranks and drafts by rule (coordinators have no budget stage) and waits for PMCM approval; the AI model is used only in supplier mode.
 - FR-39/FR-95: the API holds no guest portal URL, so PMCM sends each guest's pass link from the event portal; the pass page draws the QR from the link alone.
 - New-CL1: the client owns the walk-in policy until event day; PMCM owns it from event day on.
 - FR-43: a bid's workspace is the inquiry's locked pre-conforme record. PMCM can hold the TOR and bid documents, send confidential quote requests, prepare venue options and build the cost estimate there before signing. Styling options keep the FR-31 confirmed-budget gate, so a bid's styling concept goes in the bid proposal document. A won bid accepts the inquiry; a lost bid is left for PMCM to close, because the decline email would be wrong for a lost pitch.
-- FR-61: PMCM picks Zoom, Google Meet or Microsoft Teams and pastes the meeting link; P.R.I.S.M does not create meetings (UAT 7.6: PMCM needs only the link). The Zoom API integration was removed.
+- FR-61: PMCM picks Zoom, Google Meet or Microsoft Teams and pastes the meeting link; P.R.I.S.M does not create meetings (UAT 7.6: PMCM needs only the link).
 - FR-25: email always stays on, because account, security and invitation mail depend on it; the preference is whether Viber gets updates too. A Viber row for email-only accounts is skipped, not failed.
 - FR-AI-07: the copilot advises the operator and never acts; the panel polls each minute and reuses the last advice while the minimized facts are unchanged.
 - FR-AI-05: the assistant answers from event-level counts and statuses only and has no tools; suggested next steps are text PMCM acts on.
@@ -220,7 +181,7 @@ Setup for Viber and Canva: [external integrations](../runbooks/external-integrat
 
 ## Next Ledger Maintenance
 
-- Expand ledger rows into one row per catalog feature only when implementation work needs ticket-level traceability.
+- Expand ledger rows into one row per feature only when implementation work needs ticket-level traceability.
 - Keep family-level rows authoritative for product direction.
 - Record delivered behavior and open limits in the family tables above; PR numbers and dates are not status.
 - Do not add a new plan file when a ledger update is enough.

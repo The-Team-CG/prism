@@ -1,33 +1,9 @@
 ---
 type: "Product Policy"
 title: "Event authority and lifecycle policy"
-description: "Accepted authority, event-end, feedback-window and client-category decisions, with current implementation limits."
-tags: [product, authority, lifecycle, feedback, taxonomy]
 status: canonical
-authority: normative
-audience: [product, engineering, design, reviewers]
-scope: "Event authority, event-end, wrap-up, close/archive, feedback-window and client-category rules"
-updated: "2026-11-18"
-last_verified: "2026-10-29; operator designation/revoke, event-day start, client snapshot review/annotation and wrap-up reminder routes in apps/api"
-sources:
-  - resource: "AGENTS.md"
-    title: "Role ownership and system goals"
-  - resource: "docs/product/feature-ledger.md"
-    title: "Active product decisions"
-  - resource: "docs/reference/prism-v4/complete-feature-catalog.md"
-    title: "V4 catalog terminology and lifecycle intent"
-  - resource: "Product owner decisions, 2026-09-08"
-    title: "Designated attendance operator, delegated feedback-window choice and catalog category mapping"
 ---
 # Event authority and lifecycle policy
-
-## At a glance
-
-- **Purpose:** Resolve the authority and lifecycle choices that blocked dependent feature design.
-- **Authority:** Accepted product policy; an accepted rule does not establish implementation readiness.
-- **Scope:** Official layouts, attendance, event end and wrap-up, close/archive, feedback and client categories.
-- **Use/change:** Apply when implementing these workflows; revise when the product owner changes a rule.
-- **Verify with:** The feature ledger, shared contracts, and role-denial tests.
 
 ## Authority and lifecycle matrix
 
@@ -42,6 +18,6 @@ sources:
 | Close and archive | PMCM evaluates deliverables, billing, logistics, unresolved issues and client feedback. Missing evidence prevents archive unless PMCM supplies a recorded override reason. Archive is a guarded, audited action; elapsed time alone cannot trigger it. | Closure evaluates recorded document, billing, logistics, issue and client-feedback evidence before transactional archive; missing evidence requires an explicit override reason. |
 | Guest feedback | Feedback stays open until exactly seven days after recorded event end, including after archive. Archive does not extend the deadline. Consent, event-code scope and moderation still apply. Other guest actions, including check-in, do not inherit this exception. | The guest feedback policy uses the recorded end and permits feedback after archive within the seven-day window. If recorded end is unavailable, it does not infer a deadline from event date. |
 | Client feedback close gate | Client feedback is its own submitted evidence. Guest feedback does not satisfy that close gate. A reasoned PMCM override may permit close while feedback remains outstanding. | Closure distinguishes the exact client-feedback type/tracked title from unrelated files and guest feedback. |
-| New inquiry categories | Use Corporate, Government, Individual and Organization. Legacy Private rows were normalized to Individual and Non-profit rows to Organization by data migration. | The shared schema, form choices and a data migration implement the explicit mapping. Existing School/Other records remain readable and retain their historical value until deliberately reclassified; no invented mapping or bulk deletion. |
+| New inquiry categories | Use Corporate, Government, Individual and Organization. | The shared schema, form choices and a data migration implement the explicit mapping. Existing School/Other records remain readable and retain their historical value until deliberately reclassified; no invented mapping or bulk deletion. |
 
 These rules are implemented; remaining limits are recorded in the [feature ledger](feature-ledger.md).

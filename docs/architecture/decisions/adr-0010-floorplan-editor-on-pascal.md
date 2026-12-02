@@ -1,35 +1,12 @@
 ---
 type: "Decision"
 title: "Floor plan editor on Pascal"
-description: "Build PMCM's floor plan editor on the Pascal editor's npm packages, pinned, with PRISM's event pieces as a Pascal plugin and scenes stored through the PRISM API."
-tags: [architecture, decision, floorplan, editor, pascal]
 status: canonical
-updated: "2026-11-19"
-authority: normative
-audience: [agents, engineers, reviewers]
-scope: "Floor plan authoring engine, scene storage, and the Pascal dependency"
-last_verified: "floorplan-scene, floorplan-canvas, event and API focused tests, typechecks, prisma:validate, db:verify:offline and the migration and boundary checks passed; the browser path is verified by hand"
 decision_date: "2026-11-19"
-sources:
-  - id: scene-contracts
-    resource: "packages/types/src/schemas/floorplan-scene.ts"
-    title: "Scene document and event piece schemas"
-  - id: scene-logic
-    resource: "packages/floorplan-scene/src"
-    title: "Scene validation, seating extraction and the legacy converter"
-  - id: host-adapter
-    resource: "packages/floorplan-canvas/src/pascal"
-    title: "Pascal host adapter and the prism:event-layout plugin"
-  - id: scene-storage
-    resource: "apps/api/src/modules/floorplan/application/authoring/plans.service.ts"
-    title: "Scene saves, validation and seating rules"
-  - id: engine-switch
-    resource: "apps/event/src/features/floorplan/editor"
-    title: "Engine flag, scene opening and serialized autosaves"
 ---
 # ADR-0010: Floor plan editor on Pascal
 
-## At a glance
+## Summary
 
 - **Decision:** PMCM's floor plan editor is the Pascal editor (`pascalorg/editor`, MIT), used through its npm
   packages inside `@prism/floorplan-canvas`. PRISM's event pieces are a Pascal plugin, and scenes save through the
@@ -37,36 +14,31 @@ sources:
 - **Pinned:** `@pascal-app/*` 1.1.6, exact, with no range. Upgrades are deliberate changes that re-run the checks below.
 - **Storage:** a plan's scene is Pascal's scene graph stored on `floorplan.floor_plans.scene` as format `pascal-v1`.
   The browser is never the source of truth.
-- **Rollout:** the flag `NEXT_PUBLIC_PRISM_FLOORPLAN_ENGINE` opened drafts in Pascal until the legacy editor was removed.
-  Every legacy plan, snapshot and draft snapshot then converted once with `npm --workspace prism-api run db:convert:floorplans`
-  (dry run first), and migration `20261127090000_floorplan_drop_legacy_plan_columns` dropped the legacy columns and the
-  unused `event_instances`, `published_snapshots` and `floor_plan_objects` tables. The conversion runs before the migration.
 
 ## Context
 
-The legacy editor is a 2D canvas of outlines on a grid. Every layout starts from an empty room, and the client sees
-the same flat drawing. Pascal already provides an editing engine with a 2D plan and 3D view of one scene, direct
-manipulation, undo, guide images, plugins for new kinds of object and agent tools. A throwaway spike on 2026-11-19
-mounted it in `apps/event` and passed every gate. The answers are recorded in the design document's spike findings.
+PMCM needs layouts that start from a real room and that clients can understand. Pascal provides an editing engine with
+a 2D plan and a 3D view of one scene, direct manipulation, undo, guide images, plugins for new kinds of object and agent
+tools.
 
 ## Decision
 
 The four approaches considered were: depend on Pascal's packages (chosen), copy its source (rejected: we would
-maintain a fast-moving codebase), keep the old editor with only Pascal's viewer for clients (rejected: editing stays
-as it is), and host Pascal's container in an iframe (ruled out: separate login and storage outside PRISM roles).
+maintain a fast-moving codebase), a home-grown 2D canvas with only Pascal's viewer for clients (rejected: editing
+stays flat), and host Pascal's container in an iframe (ruled out: separate login and storage outside PRISM roles).
 
 ### Packages
 
 - **`@prism/types`** holds the scene document and the `prism-*` event piece schemas, like every shared contract.
 - **`@prism/floorplan-scene`** is pure TypeScript with no UI. It validates a scene (size limits, dangling parents, piece
-  schemas), lists table seating, and converts legacy plans. The API and the editor both use it.
+  schemas), lists table seating and builds blank-room scenes. The API and the editor both use it.
 - **`@prism/floorplan-canvas`** hosts Pascal. `./editor` is `PrismFloorplanEditor` and `./plugin` is the
   `prism:event-layout` plugin (`apiVersion: 1`). It still makes no HTTP, session or role decision.
 
 ### Plugin contract
 
 Each event piece type is a node definition whose `kind` is its scene `type` and whose `schema` is the Task 1 Zod schema
-from `@prism/types`, so the editor, the API and the converter agree on one shape. Guests and suppliers appear in a
+from `@prism/types`, so the editor and the API agree on one shape. Guests and suppliers appear in a
 scene as IDs only.
 
 ### Browser state
@@ -78,7 +50,7 @@ so tracing images must go through PRISM storage before guide images are offered.
 ### Saving
 
 Every scene save is validated by `@prism/floorplan-scene`. It must name the plan version it was based on, and a stale
-version is refused with 409. The legacy seating rules apply to scene tables. The event app sends autosaves one at a
+version is refused with 409. Table seating rules apply to scene tables. The event app sends autosaves one at a
 time, each against the version the previous save returned. A read-only session holds Pascal's read-only lease and
 never saves.
 
@@ -90,10 +62,9 @@ never saves.
 - **Typecheck reach:** the editor ships TypeScript source, so our typecheck covers it. `@types/pdfkit`,
   `@types/blob-stream` and a one-line patch keep it clean under PRISM's settings.
 - **Bundle:** the editor adds about 2.8 MB of compressed JavaScript, loaded only when a draft opens in it.
-- **Legacy data:** converted once and dropped (see Rollout). The legacy editor, the flag and the `Project` types are gone.
-  `convertLegacyPlan` remains for the conversion script and the blank-room builders; the event app opens the stored scene.
-- **Snapshots:** every submitted and approved snapshot carries the scene, and annotations pinned to a converted snapshot were
-  rehashed with it.
+
+- **Snapshots:** every submitted and approved snapshot carries the scene. A plan without a readable scene is corrupt
+  data and fails loudly (`stored-scene.ts`).
 - **Chrome patch:** Pascal gives no switch for its plugin manager, level chip, sky control, compass, shortcuts card,
   scans control or the read-only action bars. The editor patch hides them only when the host sets
   `globalThis.__PRISM_HOST__`, which `@prism/floorplan-canvas/editor` does on import; `pascal-chrome.test.ts` fails
@@ -105,8 +76,34 @@ never saves.
   `floorplanSceneSlot` instead of inside `floorplan()`.
 - **Seating source:** the editor seats the event's guest roster (`operations`), not the plan's own guest list. A scene
   save is checked against the roster through the `read-models/floorplan-seating` reader, and a zone may name only
-  suppliers with a selected quote on the event. Converting a legacy plan seats each legacy guest as the roster guest
-  with exactly the same name and leaves the rest of its seats empty.
+  suppliers with a selected quote on the event.
+
+## Product and modelling decisions
+
+- **Clients read scenes without the editor.** `planDrawing(scene)` in `@prism/floorplan-scene` gives the room outline,
+  visible walls and pieces; the client's official layout, review canvas and preview draw it as SVG, so viewing never
+  downloads the editor.
+- **Clients draw preferences in Pascal.** A client's own preference draft opens in `@prism/floorplan-canvas/editor` with
+  no guests and no suppliers; the API accepts a client scene save only on their own preference draft.
+- **Review pins are normalized:** `anchorX`/`anchorY` are 0–1 across the room box and `objectId` names a scene node.
+- **Venue templates are scenes.** "Save as venue template" stores the current scene; a draft from a template copies it
+  with fresh node IDs and no seated guests.
+- **Guests come from the event roster** (`operations`, with RSVP and dietary), seated by roster ID; seat numbers are list
+  order. Hiding a table with seated guests is blocked. Seating blocks count toward capacity, but guests sit only at
+  tables. Where table seating is not allowed (public events or 200+ guests), the Guests tab explains why and the
+  seating tools are hidden.
+- **Zones name only suppliers booked on the event;** the API refuses any other.
+- **Our nodes stay ours.** `prism-*` node types and their data do not change; each kind builds its 3D from a Pascal
+  design (`Recipe`) with PRISM materials, and its 2D symbol is ours, styled like Pascal's plan.
+- **No Pascal catalog models** (hosted with no stated licence) and no Pascal-hosted AI. AI runs through the PRISM gateway
+  without personal data.
+- **Checks warn;** approval needs an acknowledgement. Thresholds default per check and are configurable per room.
+- **Layout rules** (`LAYOUT_RULES` in `layout-checks.ts`): seated tables keep 1.5 m between edges so chairs push back
+  and staff pass; a seating aisle is 1.2 m; a row needs an aisle within 14 seats. Gaps within a centimetre pass, because
+  footprints are drawn to the centimetre.
+- **Setup styles** (`room-planning.ts`) seat banquet rounds of ten 1.5 m apart, one block of theater or classroom rows
+  facing the stage, or a cocktail table per eight guests, nearest the stage first; nothing already placed moves.
+- **Venue features are locked:** a draft from a venue survey cannot move or delete its walls, stage, exits or pillars.
 
 ## Verification
 

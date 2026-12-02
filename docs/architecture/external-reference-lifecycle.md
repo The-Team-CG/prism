@@ -1,35 +1,10 @@
 ---
 type: "Architecture Reference"
 title: "P.R.I.S.M external-reference lifecycle"
-description: "Owner rules for scalar cross-domain identifiers and historical FK behavior, including eligibility, retention, failure, and recovery."
-tags: [architecture, persistence, references, ddd, retention]
 status: canonical
-updated: "2026-11-18"
-authority: normative
-audience: [agents, backend-engineers, reviewers]
-scope: "apps/api/prisma/domain-reference-policy.json and cross-context commands"
-last_verified: "2026-11-18 account-email seam added from the source tree; 2026-10-29; db:check:references (45 legacy FKs, 42 scalar references) and db:check:domain-persistence --final (132 models, 0 cross-domain relations) passed offline"
-sources:
-  - id: reference-policy
-    resource: "apps/api/prisma/domain-reference-policy.json"
-    title: "Cross-domain foreign-key and scalar-reference policy"
-  - id: ownership-manifest
-    resource: "apps/api/prisma/domain-ownership.json"
-    title: "Model ownership and current foreign-key definitions"
-  - id: context-contracts
-    resource: "docs/architecture/context-contracts.md"
-    title: "In-process owner capabilities and read seams"
 ---
 
 # P.R.I.S.M external-reference lifecycle
-
-## At a glance
-
-- **Purpose:** Define what a cross-domain scalar identifier means and how its owner validates, retains, and recovers it.
-- **Authority:** Normative for reference checks, historical attribution, failure, and recovery.
-- **Use when:** Adding, validating, retaining, redacting, or migrating an external identifier.
-- **Current state:** The policy records 45 retired cross-domain FK behaviors and 42 scalar references (25 implemented, 17 transitional). The Prisma schema and migrations create no cross-domain FKs; this register does not establish a live database catalog.
-- **Verify with:** `npm --workspace prism-api run db:check:references` and `db:check:domain-persistence`.
 
 ## Boundary rule
 
@@ -42,10 +17,6 @@ The canonical inventories are:
 - apps/api/prisma/domain-ownership.json: every model's current and target schema, owner, columns, and current foreign-key definition.
 - apps/api/prisma/domain-reference-policy.json: every cross-domain foreign-key constraint grouped by behavior profile, plus plain scalar references and their intended owner behavior.
 - apps/api/scripts/check-domain-reference-policy.mjs: static coverage and drift guard.
-
-A database still on the retired pre-baseline ledger may keep the legacy
-constraints until the backed-up rebuild in the
-[domain schema runbook](../runbooks/database-migrations.md#databases-with-the-retired-ledger).
 
 ## Reference meanings and actions
 
@@ -65,17 +36,14 @@ constraints until the backed-up rebuild in the
 | liveops-issue-current | LiveOps owns urgent issues. Commercial requires the issue to belong to the same event before issuing additional billing. | Billing and issue history survive archive/cancellation. Physical deletion needs owner-defined retention rules. | A missing or cross-event issue fails before billing commits; use an idempotent retry after owner recovery. |
 | commercial-addendum-history | Lifecycle stores an immutable impact snapshot and type-qualified Commercial target ID; Commercial applies billing-source and quote mutations. | Preserve the addendum decision and impact snapshot as history. | A missing or stale target fails the owner capability; do not rewrite historical attribution. |
 
-The machine policy records source field, target, owners, behavior profile, current status, and meaning for all 42 non-FK references. The ownership manifest records each retired cross-domain foreign-key constraint and its historical ON DELETE and ON UPDATE actions. Read both before a schema change; do not create a partial second source of truth.
+The machine policy records source field, target, owners, behavior profile, current status, and meaning for all 42 non-FK references. The ownership manifest records each cross-domain foreign-key constraint and its historical ON DELETE and ON UPDATE actions. Read both before a schema change; do not create a partial second source of truth.
 
 ## Account email as a scalar key
 
 Several owners recognise a person by account email rather than by a user ID: client inquiries and drafts, the supplier record and its thread memberships, the coordinator profile, notification settings and inbox deliveries, and privacy requests, holds and review items. These are scalar references, not foreign keys, so a change of sign-in email must move each owner's copies or the person loses their events, records and notices. The change runs through the composition root `src/composition/account-email-change` in one transaction: Identity switches the address and ends the account's sessions, then each owner moves only its own rows through the shared-kernel `AccountEmailRelinker` port (see [context contracts](context-contracts.md)). Records of what happened, such as signatures, audit entries, login history and the notification log, keep the address they were made with. A new owner that keys records by account email must add a relinker before it ships.
 
-## Legacy foreign-key delete effects
 
-The replaced migration history recorded 45 cross-domain foreign keys: 38 CASCADE, 6 SET NULL, and 1 RESTRICT. Exact historical actions are in the ownership manifest; the new baselines do not recreate them.
-
-On a database that still carries them, a physical parent delete has consequences across write owners: CASCADE may erase another domain's records; SET NULL preserves the source row but removes its current link; RESTRICT blocks deletion while a dependent remains. These are legacy database behaviors, not approved retention policy. No production event hard-delete command exists. Test cleanup and fixture teardown are not product deletion workflows. Archive, cancellation, and postponement do not authorize a physical delete.
+## Owner capabilities
 
 Owner capabilities must preserve required current checks and define explicit recovery behavior; privacy work requires per-owner retention/redaction receipts, legal-hold checks, retryable partial completion, and preserved audit/issued evidence. There is no generic cascade orchestrator.
 
