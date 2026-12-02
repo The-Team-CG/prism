@@ -73,7 +73,7 @@ test('guest and coordinator walk-ins reach PMCM Registration for verification an
       await coordinator.page.goto(`${origins.event}/coordinator?event=${event.eventId}&view=registration`);
       await desk.getByRole('button', { name: 'Pending reviews' }).click();
       await expect(desk.getByRole('row').filter({ hasText: onlineName })).toContainText('Not checked in');
-      await desk.getByLabel('Your name', { exact: true }).fill(deskName);
+      await desk.getByLabel('Guest name', { exact: true }).fill(deskName);
       await desk.getByRole('checkbox', { name: /The guest received the privacy notice/ }).check();
       await desk.getByRole('button', { name: 'Register walk-in' }).click();
       await expect(desk.getByRole('status')).toContainText(`${deskName} was added to the roster pending verification.`);

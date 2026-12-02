@@ -4,6 +4,9 @@ inputs:
   populate:
     description: Populate a missing archive once before consumer jobs.
     default: 'false'
+  refresh:
+    description: Rebuild source-owned workspace outputs after restoring dependencies.
+    default: 'true'
 outputs:
   cache-key:
     description: Exact installed-dependency cache key.
@@ -36,10 +39,13 @@ runs:
       shell: bash
       run: npm ci
     - name: Refresh generated project outputs
-      if: steps.restore.outputs.cache-hit == 'true'
+      if: steps.restore.outputs.cache-hit == 'true' && inputs.refresh == 'true'
       shell: bash
       run: |
-        npm run postinstall --workspaces --if-present
+        # The exact archive key includes the schema, generator config and runtime.
+        if [[ ! -s node_modules/.prisma/client/index.js ]] || ! cmp -s apps/api/prisma/schema.prisma node_modules/.prisma/client/schema.prisma; then
+          npm --workspace prism-api run postinstall
+        fi
         npm run postinstall
     - uses: actions/cache/save@v6
       if: inputs.populate == 'true' && steps.restore.outputs.cache-hit != 'true'

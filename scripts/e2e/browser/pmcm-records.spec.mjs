@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { projectDevice } from './browser-devices.mjs';
-import { api, fillStable, freshEvent, origins, persona } from './helpers.mjs';
+import { api, freshEvent, origins, persona } from './helpers.mjs';
 import { approvedOfficialPlan, approvedProposal, billedEvent, closeAll, signedInClient, supplierAccount, offsetDate } from './journey-fixtures.mjs';
 
 test('PMCM signs and sends an addendum, and the client signs so it takes effect', async ({ browser }, info) => {
@@ -35,8 +35,10 @@ test('PMCM signs and sends an addendum, and the client signs so it takes effect'
       await addenda.getByRole('button', { name: 'Sign and send to the client' }).click();
       const signature = pmcm.page.getByRole('dialog', { name: /^Sign addendum/ });
       await signature.getByRole('button', { name: 'Type', exact: true }).click();
-      await fillStable(signature.getByLabel('Your signature: type your name'), 'PMCM Test Approver');
-      await fillStable(signature.getByLabel('Your title'), 'Operations Director');
+      await signature.getByLabel('Your signature: type your name').pressSequentially('PMCM Test Approver');
+      const approverTitle = signature.getByLabel('Your title');
+      await approverTitle.fill('');
+      await approverTitle.pressSequentially('Operations Director');
       await signature.getByRole('button', { name: 'Sign and send to the client' }).click();
       await expect.poll(async () => (await addendum())?.conforme?.status).toBe('awaiting_client');
     });

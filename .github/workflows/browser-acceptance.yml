@@ -49,6 +49,7 @@ jobs:
         uses: ./.github/actions/dependencies
         with:
           populate: 'true'
+          refresh: 'false'
       - id: browser
         uses: actions/cache/restore@v6
         with:
@@ -67,10 +68,9 @@ jobs:
         env:
           BROWSER_COMPARISON_SERVER: ${{ inputs.server || 'production' }}
           BROWSER_COMPARISON_RUNS: ${{ inputs.repetitions || '1' }}
-          BROWSER_SHARD_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
         run: node scripts/e2e/browser/execution.mjs
   browser-project:
-    name: Browser ${{ matrix.project }} (${{ matrix.server }}, ${{ matrix.sample }})${{ matrix.shard && format(' shard {0}', matrix.shard) || '' }}
+    name: Browser ${{ matrix.project }} (${{ matrix.server }}, ${{ matrix.sample }})
     needs: dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -93,7 +93,6 @@ jobs:
       BROWSER_DATABASE_URL: postgresql://prism_ci:prism_ci_ephemeral@127.0.0.1:55439/postgres
       NEXT_TELEMETRY_DISABLED: '1'
       BROWSER_COMPARISON_SAMPLE: ${{ matrix.sample }}
-      BROWSER_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -112,28 +111,19 @@ jobs:
       - run: npm run test:browser:guards
       # Pull requests and the nightly run add the report-only tablet sweep to the mobile job; timing comparisons
       # (manual runs) keep the desktop and mobile suites they compare.
-      - name: Run browser acceptance
-        env:
-          BROWSER_PROJECT: ${{ matrix.project }}
-          BROWSER_SERVER: ${{ matrix.server }}
-          BROWSER_TABLET: ${{ matrix.project == 'mobile' && github.event_name != 'workflow_dispatch' }}
-        run: |
-          args=( "--project=$BROWSER_PROJECT" "--server=$BROWSER_SERVER" )
-          if [[ "$BROWSER_TABLET" == 'true' ]]; then args+=( --project=tablet ); fi
-          if [[ -n "$BROWSER_SHARD" ]]; then args+=( "--shard=$BROWSER_SHARD/2" ); fi
-          npm run test:browser -- "${args[@]}"
+      - run: npm run test:browser -- --project=${{ matrix.project }}${{ matrix.project == 'mobile' && github.event_name != 'workflow_dispatch' && ' --project=tablet' || '' }} --server=${{ matrix.server }}
       - name: Upload browser phase timings
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-timings-${{ matrix.project }}-${{ matrix.server }}-${{ matrix.sample }}${{ matrix.shard && format('-shard-{0}', matrix.shard) || '' }}-${{ github.run_id }}
+          name: browser-timings-${{ matrix.project }}-${{ matrix.server }}-${{ matrix.sample }}-${{ github.run_id }}
           path: .local-dev/browser/*/timings.json
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure() && matrix.sample == 1
         with:
-          name: browser-acceptance-failures-${{ matrix.project }}-${{ matrix.server }}-${{ matrix.sample }}${{ matrix.shard && format('-shard-{0}', matrix.shard) || '' }}-${{ github.run_id }}
+          name: browser-acceptance-failures-${{ matrix.project }}-${{ matrix.server }}-${{ matrix.sample }}-${{ github.run_id }}
           path: |
             .local-dev/browser/*/report/
             .local-dev/browser/*/results/
@@ -182,7 +172,7 @@ jobs:
         with:
           node-version: '26'
           package-manager-cache: false
-      - name: Require all browser jobs
+      - name: Require both browser projects
         env:
           REQUIRED_JOB_RESULTS: ${{ toJSON(needs) }}
           COMPARE_BROWSER: ${{ inputs.server == 'compare' }}

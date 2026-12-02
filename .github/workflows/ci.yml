@@ -25,6 +25,7 @@ jobs:
       - uses: ./.github/actions/dependencies
         with:
           populate: 'true'
+          refresh: 'false'
       - id: tests
         name: Select workspace test jobs
         env:

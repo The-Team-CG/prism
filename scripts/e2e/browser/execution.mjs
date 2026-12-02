@@ -33,29 +33,22 @@ export function browserTimingScope(playwrightArgs, sample = '1') {
   return { project, sample: iteration, completeSuite };
 }
 
-export function browserJobMatrix({ server = 'production', repetitions = 1, shardPullRequest = false } = {}) {
+export function browserJobMatrix({ server = 'production', repetitions = 1 } = {}) {
   const count = Number(repetitions);
   if (!['production', 'development', 'compare'].includes(server) || !Number.isInteger(count) || count < 1 || count > 5) {
     throw new Error('Choose a supported browser mode and one to five repetitions.');
   }
-  if (shardPullRequest && (server !== 'production' || count !== 1)) throw new Error('Pull request shards require one production sample.');
-  const shards = shardPullRequest ? [1, 2] : [null];
   const include = [];
   for (let sample = 1; sample <= count; sample += 1) {
     // Alternate submission order. Each sample still runs on fresh, separate runners.
     const modes = server === 'compare' ? (sample % 2 ? ['development', 'production'] : ['production', 'development']) : [server];
-    for (const mode of modes) {
-      for (const project of ['desktop', 'mobile']) {
-        for (const shard of shards) include.push({ server: mode, project, sample, shard });
-      }
-    }
+    for (const mode of modes) for (const project of ['desktop', 'mobile']) include.push({ server: mode, project, sample });
   }
   return { include };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const matrix = browserJobMatrix({ server: process.env.BROWSER_COMPARISON_SERVER || 'production', repetitions: process.env.BROWSER_COMPARISON_RUNS || 1,
-    shardPullRequest: process.env.BROWSER_SHARD_PULL_REQUEST === 'true' });
+  const matrix = browserJobMatrix({ server: process.env.BROWSER_COMPARISON_SERVER || 'production', repetitions: process.env.BROWSER_COMPARISON_RUNS || 1 });
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(matrix)}\n`);
   console.log(JSON.stringify(matrix));
 }

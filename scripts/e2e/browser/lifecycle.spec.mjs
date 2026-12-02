@@ -112,6 +112,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await modal.getByLabel('Your title').fill('Operations Director');
       await modal.getByRole('button', { name: 'Type', exact: true }).click();
       await modal.getByLabel('Your signature: type your name').fill('PMCM Test Approver');
+      await modal.getByRole('switch', { name: '12% VAT' }).click();
       await modal.getByRole('button', { name: 'Sign and send to the client', exact: true }).click();
       await expect(modal.getByText(/waits for their signature/)).toBeVisible();
       await client.goto(`${origins.client}/dashboard/events/${eventId}/conforme`);
@@ -123,11 +124,18 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       const sign = client.getByRole('button', { name: 'Sign the conforme', exact: true });
       await sign.click();
       await expect(sign).toHaveCount(0);
-      await expect(client.getByText('What we agreed', { exact: true })).toBeVisible();
-      // The signed conforme issues the statement from the approved proposal.
-      await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements).toHaveLength(1);
+      await expect(client.getByRole('heading', { name: /^What we agreed/ })).toBeVisible();
+      await expect(client.getByRole('tab', { name: 'Conforme', exact: true })).toHaveAttribute('aria-selected', 'true');
+      // The disposable harness leaves scheduled billing off. PMCM bills the approved amount from the proposal.
       await pmcm.page.goto(path('billing'));
-      await pmcm.page.getByRole('tab', { name: /^Statements & payments/ }).click();
+      await pmcm.page.locator('summary').filter({ hasText: /^Bill something else$/ }).click();
+      await pmcm.page.getByLabel('Amount (PHP)', { exact: true }).fill('105000');
+      await pmcm.page.getByRole('combobox', { name: 'Proposal evidence' }).click();
+      await pmcm.page.getByRole('option', { name: /^Proposal v2\b/ }).click();
+      await pmcm.page.getByRole('button', { name: 'Add to bill', exact: true }).click();
+      const source = pmcm.page.getByRole('list', { name: 'Waiting to be billed' });
+      await source.getByRole('button', { name: 'Approve', exact: true }).click();
+      await source.getByRole('button', { name: 'Issue statement', exact: true }).click();
       await pmcm.page.getByRole('button', { name: 'Send to client', exact: true }).click();
       await expect.poll(async () => (await api('GET', `/pmcm/events/${eventId}/workspace`)).billingStatements[0]?.sentAt).toBeTruthy();
     });
