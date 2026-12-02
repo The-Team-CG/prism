@@ -70,13 +70,13 @@ jobs:
           BROWSER_COMPARISON_RUNS: ${{ inputs.repetitions || '1' }}
         run: node scripts/e2e/browser/execution.mjs
   browser-project:
-    name: Browser ${{ matrix.project }} (${{ matrix.server }}, ${{ matrix.sample }})${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
+    name: Browser ${{ matrix.project }} (${{ matrix.server }}, ${{ matrix.sample }})${{ matrix.part && format(' {0}', matrix.part) || '' }}
     needs: dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 11
       matrix: ${{ fromJSON(needs.dependencies.outputs.matrix) }}
     services:
       postgres:
@@ -118,12 +118,12 @@ jobs:
           key: prism-next-v1-${{ runner.os }}-${{ github.sha }}
           restore-keys: prism-next-v1-${{ runner.os }}-
       - run: npm run test:browser:guards
-      # Pull requests and the nightly run add the report-only tablet sweep to the mobile jobs; timing comparisons
-      # (manual runs) keep the desktop and mobile suites they compare.
-      - run: npm run test:browser -- --project=${{ matrix.project }}${{ matrix.project == 'mobile' && github.event_name != 'workflow_dispatch' && ' --project=tablet' || '' }}${{ matrix.shard && format(' --shard={0}', matrix.shard) || '' }} --server=${{ matrix.server }}
-      # One shard saves the warmed cache once per revision; the others built identical portals.
+      # The plan picks this job's tests: a viewport's route sweeps, the tablet sweep, a shard of its journeys, or (manual
+      # comparison and development runs) the complete viewport suite.
+      - run: npm run test:browser -- ${{ matrix.args }} --server=${{ matrix.server }}
+      # One job saves the warmed cache once per revision; the others built identical portals.
       - uses: actions/cache/save@v6
-        if: always() && matrix.server == 'production' && matrix.project == 'desktop' && (matrix.shard == '' || startsWith(matrix.shard, '1/')) && steps.next-cache.outputs.cache-hit != 'true' && hashFiles('apps/event/.next-acceptance/BUILD_ID') != ''
+        if: always() && matrix.saveCache && steps.next-cache.outputs.cache-hit != 'true' && hashFiles('apps/event/.next-acceptance/BUILD_ID') != ''
         continue-on-error: true
         with:
           path: apps/*/.next-acceptance/cache

@@ -146,7 +146,9 @@ async function pageFixture(app) {
   return fixture;
 }
 
-for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, async ({ browser }, info) => {
+// @routes marks the route sweeps, the longest tests, so CI gives them their own jobs; PMCM's, the longest, also has
+// @event-routes (ROUTES_TAG and EVENT_ROUTES_TAG in execution.mjs).
+for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, { tag: app === 'event' ? ['@routes', '@event-routes'] : '@routes' }, async ({ browser }, info) => {
   test.setTimeout(15 * 60_000);
   const device = projectDevice(info.project.name);
   const records = [];
@@ -341,7 +343,7 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
   expect(failures, 'Every registered route must render; inspect the attached coverage report').toEqual([]);
 });
 
-test('coordinator phone route coverage', async ({ browser }, info) => {
+test('coordinator phone route coverage', { tag: '@routes' }, async ({ browser }, info) => {
   test.skip(info.project.name !== 'mobile', 'Coordinator phone checks run only in the mobile project.');
   test.setTimeout(5 * 60_000);
   const actor = await persona(browser, 'coordinator', projectDevice('mobile'));
