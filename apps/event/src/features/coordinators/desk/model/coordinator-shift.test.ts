@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismCoordinatorRoleView } from "@prism/types";
-import { eventCountdown, eventPhase, formatCountdown, groupTasks, issueAreaOptions, issuesSummary, lateLabel, minutesLate, quickIssueTitle, runSheetNowAndNext, shiftNextUp, tasksSummary } from "./coordinator-shift";
+import { eventCountdown, eventPhase, formatCountdown, issueAreaOptions, coordinatorWork, lateLabel, minutesLate, quickIssueTitle, runSheetNowAndNext, shiftNextUp, workSummary } from "./coordinator-shift";
 
 type Task = PrismCoordinatorRoleView["tasks"][number];
 type Issue = PrismCoordinatorRoleView["urgentIssues"][number];
@@ -18,24 +18,6 @@ describe("eventCountdown", () => {
   it("shows no figure once the event is over or has no date", () => {
     expect(eventCountdown("2026-11-19", "2026-11-20")).toBeUndefined();
     expect(eventCountdown(undefined, "2026-11-20")).toBeUndefined();
-  });
-});
-
-describe("groupTasks", () => {
-  it("files each task by status, soonest due first, and leaves cancelled ones out", () => {
-    const groups = groupTasks([
-      task({ id: "late", dueAt: "2026-11-20T10:00:00Z" }),
-      task({ id: "early", dueAt: "2026-11-20T08:00:00Z" }),
-      task({ id: "undated" }),
-      task({ id: "stuck", status: "blocked" }),
-      task({ id: "gone", status: "cancelled" }),
-      task({ id: "finished", status: "done" }),
-    ]);
-
-    expect(groups.open.map((item) => item.id)).toEqual(["early", "late", "undated"]);
-    expect(groups.blocked.map((item) => item.id)).toEqual(["stuck"]);
-    expect(groups.done.map((item) => item.id)).toEqual(["finished"]);
-    expect(Object.values(groups).flat().some((item) => item.id === "gone")).toBe(false);
   });
 });
 
@@ -105,14 +87,29 @@ describe("on site", () => {
   });
 });
 
-describe("page status lines", () => {
-  it("counts open and blocked tasks, or says nothing is assigned", () => {
-    expect(tasksSummary([task({ status: "open" }), task({ status: "blocked" }), task({ status: "done" })])).toBe("2 open · 1 blocked");
-    expect(tasksSummary([task({ status: "done" })])).toBe("Nothing assigned to you right now");
+describe("Tasks & issues", () => {
+  it("splits open work into mine and the team's, blocked then started then by deadline, and keeps finished work apart", () => {
+    const work = coordinatorWork({
+      urgentIssues: [issue({ id: "fire", severity: "critical" }), issue({ id: "fixed", status: "resolved" })],
+      tasks: [
+        task({ id: "later", dueAt: "2026-11-20T12:00:00Z" }),
+        task({ id: "started", status: "in_progress", dueAt: "2026-11-20T13:00:00Z" }),
+        task({ id: "stuck", status: "blocked" }),
+        task({ id: "theirs", ownerName: "Paolo Reyes" }),
+        task({ id: "finished", status: "done" }),
+        task({ id: "gone", status: "cancelled" }),
+      ],
+    }, (item) => item.ownerName === "");
+
+    expect(work.issues.map((item) => item.id)).toEqual(["fire"]);
+    expect(work.mine.map((item) => item.id)).toEqual(["stuck", "started", "later"]);
+    expect(work.team.map((item) => item.id)).toEqual(["theirs"]);
+    expect(work.doneTasks.map((item) => item.id)).toEqual(["finished"]);
+    expect(work.resolvedIssues.map((item) => item.id)).toEqual(["fixed"]);
   });
 
-  it("counts open and overdue issues with the check-ins", () => {
-    expect(issuesSummary([issue({ slaStatus: "overdue" }), issue({ status: "resolved" })], 1)).toBe("1 open · 1 overdue · 1 guest checked in");
-    expect(issuesSummary([], 3)).toBe("No open issues · 3 guests checked in");
+  it("counts open issues, open tasks and blocked ones, or says nothing is open", () => {
+    expect(workSummary({ urgentIssues: [issue({})], tasks: [task({}), task({ status: "blocked" }), task({ status: "done" })] })).toBe("1 open issue · 2 open tasks · 1 blocked");
+    expect(workSummary({ urgentIssues: [issue({ status: "resolved" })], tasks: [] })).toBe("Nothing open right now");
   });
 });

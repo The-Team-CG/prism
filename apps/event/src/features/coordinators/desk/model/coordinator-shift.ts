@@ -39,30 +39,6 @@ export function issueTone(issue: Pick<Issue, "status" | "severity" | "slaStatus"
   return "attention";
 }
 
-export const TASK_GROUPS = [
-  { id: "blocked", title: "Blocked" },
-  { id: "in_progress", title: "In progress" },
-  { id: "open", title: "To do" },
-  { id: "done", title: "Done" },
-] as const;
-export type TaskGroupId = (typeof TASK_GROUPS)[number]["id"];
-
-function taskGroup(task: Pick<Task, "status">): TaskGroupId {
-  if (task.status === "blocked" || task.status === "in_progress" || task.status === "done") return task.status;
-  return "open";
-}
-
-/** The coordinator's tasks by where they stand, each group soonest due first. Cancelled tasks are left out. */
-export function groupTasks(tasks: Task[]): Record<TaskGroupId, Task[]> {
-  const groups: Record<TaskGroupId, Task[]> = { blocked: [], in_progress: [], open: [], done: [] };
-  for (const task of tasks) {
-    if (task.status === "cancelled" || task.status === "closed") continue;
-    groups[taskGroup(task)].push(task);
-  }
-  for (const id of Object.keys(groups) as TaskGroupId[]) groups[id].sort(byDue(taskDue));
-  return groups;
-}
-
 const SEVERITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
 /** Open issues, most severe first and then soonest due. */
@@ -189,17 +165,40 @@ export function quickAttendanceMode(form: { hasAssignment: boolean; windowOpen: 
   return form.windowOpen && form.canMark && !form.replaced ? "one-tap" : "choices";
 }
 
-/** The Tasks page's status: "3 open · 1 blocked", or that nothing is assigned. */
-export function tasksSummary(tasks: Task[]): string {
-  const open = tasks.filter(isOpenTask);
-  if (!open.length) return "Nothing assigned to you right now";
-  const blocked = open.filter((task) => task.status === "blocked").length;
-  return [`${open.length} open`, blocked ? `${blocked} blocked` : null].filter(Boolean).join(" · ");
+const TASK_RANK: Record<string, number> = { blocked: 0, in_progress: 1 };
+
+export type CoordinatorWork = {
+  issues: Issue[];
+  /** The coordinator's own open tasks: blocked first, then in progress, then by deadline. */
+  mine: Task[];
+  /** Open tasks other people own, in the same order. */
+  team: Task[];
+  doneTasks: Task[];
+  resolvedIssues: Issue[];
+};
+
+/** Tasks & issues, split the way the page shows them. Cancelled and closed tasks are left out. */
+export function coordinatorWork(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">, isOwn: (task: Task) => boolean): CoordinatorWork {
+  const live = roleView.tasks.filter((task) => task.status !== "cancelled" && task.status !== "closed");
+  const open = live.filter(isOpenTask).sort((left, right) => (TASK_RANK[left.status] ?? 2) - (TASK_RANK[right.status] ?? 2) || byDue(taskDue)(left, right));
+  return {
+    issues: openIssues(roleView.urgentIssues),
+    mine: open.filter(isOwn),
+    team: open.filter((task) => !isOwn(task)),
+    doneTasks: live.filter((task) => task.status === "done"),
+    resolvedIssues: roleView.urgentIssues.filter((issue) => !isOpenIssue(issue)),
+  };
 }
 
-/** The Issues page's status: "1 open · 1 overdue · 3 guests checked in". */
-export function issuesSummary(issues: Issue[], checkIns: number): string {
-  const open = openIssues(issues);
-  const overdue = open.filter((issue) => issue.slaStatus === "overdue").length;
-  return [open.length ? `${open.length} open` : "No open issues", overdue ? `${overdue} overdue` : null, `${checkIns} ${checkIns === 1 ? "guest" : "guests"} checked in`].filter(Boolean).join(" · ");
+/** The Tasks & issues status: "1 open issue · 3 open tasks · 1 blocked", or that nothing is waiting. */
+export function workSummary(roleView: Pick<PrismCoordinatorRoleView, "tasks" | "urgentIssues">): string {
+  const issues = openIssues(roleView.urgentIssues).length;
+  const tasks = roleView.tasks.filter(isOpenTask);
+  const blocked = tasks.filter((task) => task.status === "blocked").length;
+  if (!issues && !tasks.length) return "Nothing open right now";
+  return [
+    issues ? `${issues} open ${issues === 1 ? "issue" : "issues"}` : null,
+    tasks.length ? `${tasks.length} open ${tasks.length === 1 ? "task" : "tasks"}` : null,
+    blocked ? `${blocked} blocked` : null,
+  ].filter(Boolean).join(" · ");
 }

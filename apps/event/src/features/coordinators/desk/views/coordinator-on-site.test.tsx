@@ -14,14 +14,13 @@ const href = (view: string) => `/dashboard?view=${view}`;
 const asItem = (tab: string | PrismNavItem) => (typeof tab === "string" ? { id: tab } as PrismNavItem : tab);
 
 describe("coordinator phone bar", () => {
-  it("keeps Now, Tasks and Run sheet around Report, with messages and notifications in the top bar", () => {
+  it("keeps Now, Tasks and Run sheet around Report, with Tasks counting open issues and tasks together", () => {
     const onReport = vi.fn();
     const bar = coordinatorMobileBar({ roleView, href, registrationRole: false, onReport });
     const tabs = bar.tabs.map(asItem);
 
     expect(tabs.map((tab) => tab.id)).toEqual(["shift", "tasks", "run-sheet"]);
-    expect(tabs.map((tab) => tab.badge)).toEqual([1, 2, undefined]);
-    expect(tabs[0].subItems?.map((item) => item.id)).toEqual(["issues"]);
+    expect(tabs.map((tab) => tab.badge)).toEqual([undefined, 3, undefined]);
     expect(bar.header).toEqual(["messages", "notifications"]);
     bar.action?.onSelect();
     expect(onReport).toHaveBeenCalledOnce();
@@ -32,7 +31,8 @@ describe("coordinator phone bar", () => {
 
     expect(tabs.map((tab) => tab.label ?? tab.id)).toEqual(["Now", "Check-in", "run-sheet"]);
     expect(tabs[1].href).toBe("/dashboard?view=registration");
-    expect(tabs[0].subItems?.map((item) => item.id)).toEqual(["issues", "tasks"]);
+    expect(tabs[0].subItems?.map((item) => item.id)).toEqual(["tasks"]);
+    expect(tabs[0].badge).toBe(3);
   });
 });
 

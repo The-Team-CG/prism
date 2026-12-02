@@ -387,7 +387,14 @@ export function canCoordinatorUpdateTask(
   task: { assignedRole: string; ownerName?: string | null },
   view: { role: string; isDesignatedOperator?: boolean; assignment: { coordinatorName: string } },
 ): boolean {
-  if (view.isDesignatedOperator) return true;
+  return Boolean(view.isDesignatedOperator) || isCoordinatorsOwnTask(task, view);
+}
+
+/** The coordinator's own work: a task for their role that nobody else has taken. */
+export function isCoordinatorsOwnTask(
+  task: { assignedRole: string; ownerName?: string | null },
+  view: { role: string; assignment: { coordinatorName: string } },
+): boolean {
   const owner = trimmed(task.ownerName ?? undefined);
   const ownedByAnother = owner !== "" && !sameCoordinatorName(owner, view.assignment.coordinatorName);
   return sameCoordinatorName(task.assignedRole, view.role) && !ownedByAnother;

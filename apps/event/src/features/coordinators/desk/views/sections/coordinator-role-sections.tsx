@@ -1,30 +1,24 @@
 "use client";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
-import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 
-import { AlertTriangle, CheckCircle2, CircleCheck, ListPlus, Radio, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ListPlus, ShieldCheck } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "@prism/ui/components/button";
 import { FormDialog } from "@prism/ui/overlay";
-import { PrismListRow } from "@prism/ui/action-list";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
-import { CoordinatorEmpty } from "./coordinator-blocks";
-import { label } from "@/features/pmcm-kit";
 import {
   coordinatorAttendanceControlCopy,
   coordinatorAttendanceRecordLine,
   coordinatorTaskFormCopy,
 } from "../../model/coordinator-view-copy";
 import { recordedAttendanceLabel, type CoordinatorAttendanceChoice } from "../../model/coordinators-desk-rules";
-import { isOpenIssue, isOpenTask, issueTone, openIssues } from "../../model/coordinator-shift";
 import type { CoordinatorRole, PrismCoordinatorRoleView } from "@prism/types";
 import { coordinatorRoleLabel } from "@prism/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { FIELD_AREA, FIELD_INPUT, FIELD_LABEL, FORM_ALERT, FORM_SUBMIT } from "./coordinator-view-primitives";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { CoordinatorWorkPage } from "./coordinator-work-page";
 import {
-  CoordinatorRoleActions,
-  CoordinatorTaskQueue,
   type CoordinatorOperatorActionsModel,
   type CoordinatorReassignmentModel,
   type CoordinatorTaskActionsModel,
@@ -253,22 +247,21 @@ export function CoordinatorIssueFormFields({ issueForm }: { issueForm: Coordinat
 }
 
 type CoordinatorRoleDataProps = {
-  section?: "tasks" | "issues";
   roleViewLoading: boolean;
   roleViewError: string | null;
   roleView: PrismCoordinatorRoleView | null;
-  registrationRole: boolean;
   taskForm: CoordinatorTaskFormModel;
   reassignment: CoordinatorReassignmentModel;
   taskActions: CoordinatorTaskActionsModel;
   operatorActions: CoordinatorOperatorActionsModel;
 };
 
-export function CoordinatorRoleData({ section = "tasks", roleViewLoading, roleViewError, roleView, ...rest }: CoordinatorRoleDataProps) {
+/** Tasks & issues once the event's data is in, or why it is not. */
+export function CoordinatorRoleData({ roleViewLoading, roleViewError, roleView, taskForm, ...rest }: CoordinatorRoleDataProps) {
   if (roleViewLoading && !roleView) return <CoordinatorRoleLoading />;
   if (roleViewError) return <CoordinatorRoleError message={roleViewError} />;
   if (!roleView) return null;
-  return section === "tasks" ? <CoordinatorTasksPage roleView={roleView} {...rest} /> : <CoordinatorIssuesPage roleView={roleView} registrationRole={rest.registrationRole} />;
+  return <CoordinatorWorkPage roleView={roleView} taskBlockedReason={taskForm.blockedReason} {...rest} />;
 }
 
 export function CoordinatorRoleLoading() {
@@ -310,24 +303,6 @@ export function CoordinatorTaskSheet({ taskForm, open, onOpenChange }: { taskFor
   );
 }
 
-/**
- * Tasks: the work grouped by where it stands, then the operator's controls. Its status line and Log a task sit above;
- * a coordinator who cannot log tasks is told why instead.
- */
-function CoordinatorTasksPage({ roleView, taskForm, reassignment, taskActions, operatorActions }: Omit<CoordinatorRoleDataProps, "section" | "roleViewLoading" | "roleViewError" | "roleView"> & { roleView: PrismCoordinatorRoleView }) {
-  return (
-    <div className="grid gap-4">
-      {taskForm.blockedReason ? <p role="note" className="max-w-3xl lg:max-w-none rounded-lg bg-attention-soft px-3 py-2 text-sm text-attention">{taskForm.blockedReason}</p> : null}
-      <CoordinatorTaskQueue roleView={roleView} taskActions={taskActions} />
-      {roleView.isDesignatedOperator ? (
-        <PrismSection bare id="coordinator-team-checks" title="Team controls" description="As the onsite operator: reassign tasks and update colleagues' attendance." className="mt-2 max-w-3xl lg:max-w-none">
-          <div className="grid gap-4"><CoordinatorRoleActions roleView={roleView} reassignment={reassignment} operatorActions={operatorActions} /></div>
-        </PrismSection>
-      ) : null}
-    </div>
-  );
-}
-
 /** Venue, guests, services and notes. The budget stays with PMCM: coordinators do not see cost data. */
 export function CoordinatorBriefing({ roleView }: { roleView: PrismCoordinatorRoleView }) {
   const briefing = roleView.briefing;
@@ -348,57 +323,6 @@ export function CoordinatorBriefing({ roleView }: { roleView: PrismCoordinatorRo
         ))}
       </dl>
       {briefing.notes ? <p className="whitespace-pre-wrap leading-6 text-muted-foreground">{briefing.notes}</p> : null}
-    </div>
-  );
-}
-
-type Issue = PrismCoordinatorRoleView["urgentIssues"][number];
-
-function issueStatus(issue: Issue) {
-  if (!isOpenIssue(issue)) return { status: issue.resolvedAt ? `Resolved ${formatPortalTime(issue.resolvedAt, "")}`.trim() : "Resolved" };
-  if (!issue.slaDueAt) return { status: "No deadline" };
-  if (issue.slaStatus === "overdue") return { status: "Overdue", detail: `was due ${formatPortalDateTime(issue.slaDueAt)}` };
-  return { status: `Due ${formatPortalTime(issue.slaDueAt, "")}`.trim(), detail: formatPortalDateTime(issue.slaDueAt) };
-}
-
-function IssueRow({ issue }: { issue: Issue }) {
-  const tone = issueTone(issue);
-  const status = issueStatus(issue);
-  const meta = [`${label(issue.severity)} severity`, issue.affectedArea, issue.ownerName || issue.ownerRole || "Unassigned"].filter(Boolean).join(" · ");
-  return (
-    <PrismListRow
-      icon={tone === "done" ? CircleCheck : Radio}
-      tone={tone}
-      title={issue.title}
-      meta={meta}
-      metaTitle={meta}
-      detail={isOpenIssue(issue) ? issue.description || undefined : issue.resolution || undefined}
-      status={status.status}
-      statusDetail={status.detail}
-    />
-  );
-}
-
-function IssueList({ label, issues }: { label: string; issues: Issue[] }) {
-  return (
-    <section aria-label={label} className="grid max-w-3xl lg:max-w-none gap-1.5">
-      <h2 className="px-1 text-xs font-semibold text-muted-foreground">{label} · {issues.length}</h2>
-      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{issues.map((issue) => <IssueRow key={issue.id} issue={issue} />)}</ul>
-    </section>
-  );
-}
-
-/** Issues: open issues most serious first, then resolved ones. Its status line and Report sit above. */
-function CoordinatorIssuesPage({ roleView, registrationRole }: { roleView: PrismCoordinatorRoleView; registrationRole: boolean }) {
-  const open = openIssues(roleView.urgentIssues);
-  const resolved = roleView.urgentIssues.filter((issue) => !isOpenIssue(issue));
-  return (
-    <div className="grid gap-4">
-      {open.length ? <IssueList label="Open issues" issues={open} /> : (
-        <CoordinatorEmpty icon={CheckCircle2} title="No open issues">Report one whenever something goes wrong on the day. PMCM sees it straight away.</CoordinatorEmpty>
-      )}
-      {resolved.length ? <IssueList label="Resolved" issues={resolved} /> : null}
-      <p className="max-w-3xl lg:max-w-none px-1 text-xs text-muted-foreground">{registrationRole ? "Check-ins include walk-ins flagged for PMCM review." : "Guest names are hidden for your role."}</p>
     </div>
   );
 }

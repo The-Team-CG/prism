@@ -15,12 +15,12 @@ import type { CoordinatorIssueFormModel } from "./sections/coordinator-role-sect
 import { CoordinatorQuickReport } from "./sections/coordinator-quick-report";
 
 /** Pages that belong to the open event, or are used all day; the phone top bar shows the event switch on these. */
-const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "issues", "run-sheet", "registration", "games", "messages"];
+const EVENT_VIEWS: CoordinatorViewId[] = ["shift", "tasks", "run-sheet", "registration", "games", "messages"];
 
 /**
  * The phone bar: Now, Tasks (Check-in for the registration coordinator) and Run sheet, with Report raised between
- * them, and messages and notifications in the top bar. Issues open from Now, which carries the open-issue count and
- * lights up on the Issues page. Calendar and assignments sit under More.
+ * them, and messages and notifications in the top bar. Tasks counts open issues and tasks together; for the
+ * registration coordinator Now lights up on Tasks & issues instead. Calendar and assignments sit under More.
  */
 export function coordinatorMobileBar({ roleView, href, registrationRole, onReport }: {
   roleView: PrismCoordinatorRoleView | null;
@@ -28,13 +28,14 @@ export function coordinatorMobileBar({ roleView, href, registrationRole, onRepor
   registrationRole: boolean;
   onReport: () => void;
 }): PrismMobileBar {
-  const issues = roleView ? openIssues(roleView.urgentIssues).length : 0;
-  const tasks = roleView?.tasks.filter(isOpenTask).length ?? 0;
+  const open = roleView ? openIssues(roleView.urgentIssues).length + roleView.tasks.filter(isOpenTask).length : 0;
+  const badge = { badge: open || undefined, badgeLabel: `${open} open tasks and issues` };
   const second: PrismNavItem = registrationRole
     ? { id: "registration", label: "Check-in", icon: ClipboardCheck, href: href("registration") }
-    : { id: "tasks", label: COORDINATOR_VIEW_LABELS.tasks, icon: PRISM_NAV_ICONS.Tasks, href: href("tasks"), badge: tasks || undefined, badgeLabel: `${tasks} open tasks` };
-  const nowCovers = registrationRole ? ["issues", "tasks"] : ["issues"];
-  const now: PrismNavItem = { id: "shift", label: COORDINATOR_VIEW_LABELS.shift, icon: Clock, href: href("shift"), badge: issues || undefined, badgeLabel: `${issues} open issues`, subItems: nowCovers.map((id) => ({ id, label: id })) };
+    : { id: "tasks", label: "Tasks", icon: PRISM_NAV_ICONS.Tasks, href: href("tasks"), ...badge };
+  const now: PrismNavItem = registrationRole
+    ? { id: "shift", label: COORDINATOR_VIEW_LABELS.shift, icon: Clock, href: href("shift"), ...badge, subItems: [{ id: "tasks", label: "tasks" }] }
+    : { id: "shift", label: COORDINATOR_VIEW_LABELS.shift, icon: Clock, href: href("shift") };
   return {
     tabs: [now, second, "run-sheet"],
     action: { label: "Report", ariaLabel: "Report an issue", icon: Radio, onSelect: onReport },

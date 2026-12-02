@@ -30,7 +30,7 @@ export function buildCoordinatorCommandActions(
       id: "action:report-issue",
       label: "Report an issue",
       description: "Log an urgent issue for this event",
-      onSelect: () => onNavigate("issues"),
+      onSelect: () => onNavigate("tasks"),
     },
     {
       id: "action:mark-attendance",
@@ -65,7 +65,7 @@ export function buildCoordinatorRecordGroups(
         id: `issue:${issue.id}`,
         label: issue.title,
         description: `${issue.severity} · ${issue.status}`,
-        onSelect: () => onNavigate("issues"),
+        onSelect: () => onNavigate("tasks"),
       })),
     },
   ];
