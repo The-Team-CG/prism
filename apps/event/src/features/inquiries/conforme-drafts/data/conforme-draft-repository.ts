@@ -2,7 +2,7 @@ import { createEventOpsClient } from '@prism/api-client';
 import type { CommsDraftRequest, CommsDraftResult } from '@prism/types';
 import { parseConformeDraftReview } from '../model/conforme-draft-review';
 
-const client = createEventOpsClient({});
+const client = createEventOpsClient({ credentials: "include" });
 
 export const conformeDraftRepository = {
   async getForInquiry(inquiryId: string) {

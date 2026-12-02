@@ -9,7 +9,7 @@ const WORKSPACE_CACHE_MS = 30_000;
 const workspaceCache = new Map<string, TimedCache<PrismCoordinatorWorkspace>>();
 const workspaceRequests = new Map<string, Promise<PrismCoordinatorWorkspace>>();
 
-const logoutClient = createEventOpsClient({});
+const logoutClient = createEventOpsClient({ credentials: "include" });
 
 const cacheKey = (session: Pick<EventSession, "email" | "role">) => `${session.role}:${session.email.trim().toLowerCase()}`;
 

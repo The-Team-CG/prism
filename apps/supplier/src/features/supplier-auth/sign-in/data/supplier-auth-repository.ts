@@ -28,7 +28,7 @@ import { ActivationTokenRejectedError } from "../../activate/model/activate-mode
 
 const SESSION_KEY = PRISM_SESSION_STORAGE_KEYS.supplier;
 const supplierAuthClient = createEventOpsClient();
-const signedInSupplierClient = createEventOpsClient({});
+const signedInSupplierClient = createEventOpsClient({ credentials: "include" });
 
 function rejectInvalidActivationToken(error: unknown): never {
   if (error instanceof PrismApiError && error.status === 400) throw new ActivationTokenRejectedError();
