@@ -9,6 +9,7 @@ import {
   MapPinned,
   MessageSquareText,
   PackageCheck,
+  PenLine,
   ShieldCheck,
   Bell,
   TicketCheck,
@@ -23,8 +24,6 @@ import { PRISM_NAV_ICONS } from "@prism/ui/nav-icons";
 import { formatPortalDate } from "@prism/ui/format-date";
 import type { PrismEvent } from "@prism/types";
 import { isPastClientEvent, orderClientEvents } from "../../home/model/client-home-summary";
-
-export const CLIENT_CONFORME_REVIEW_HREF = "/conforme";
 
 export const CLIENT_SIDEBAR_ITEMS: ClientSidebarNavItem[] = [
   {
@@ -112,16 +111,16 @@ export const CLIENT_EVENT_MOBILE_BAR: PrismMobileBar = {
  * Before the conforme the client portal is limited (UAT 4.1, 5.3): the client answers the briefing, reviews the
  * proposal and messages PMCM. The rest of the workspace opens once the signed conforme activates the portal.
  */
-export const LIMITED_PORTAL_ROUTES: readonly ClientDashboardRoute[] = ["overview", "briefing", "proposal", "messages"];
+export const LIMITED_PORTAL_ROUTES: readonly ClientDashboardRoute[] = ["overview", "briefing", "proposal", "conforme", "messages"];
 
-/** Whether an event's portal shows this route; a limited portal shows only the briefing-and-proposal pages. */
+/** Whether an event's portal shows this route; a limited portal shows only the briefing, proposal and conforme pages. */
 export function isClientRouteOpen(route: ClientDashboardRoute, event?: Partial<Pick<PrismEvent, "clientPortalStatus">> | null): boolean {
   return event?.clientPortalStatus !== "limited" || LIMITED_PORTAL_ROUTES.includes(route);
 }
 
 /** The phone bar inside an event whose portal is still limited to the briefing and proposal. */
 export const CLIENT_LIMITED_EVENT_MOBILE_BAR: PrismMobileBar = {
-  tabs: ["event-overview", "event-briefing", "event-proposal"],
+  tabs: ["event-overview", "event-briefing", "event-proposal", "event-conforme"],
   header: ["event-messages"],
 };
 
@@ -129,6 +128,7 @@ export const EVENT_WORKSPACE_NAV_ITEMS: ClientSidebarSubItem[] = [
   { id: "event-overview", label: "Overview", route: "overview", requiresEvent: true, eventScoped: true },
   { id: "event-briefing", label: "Briefing", route: "briefing", requiresEvent: true, eventScoped: true },
   { id: "event-proposal", label: "Proposal", route: "proposal", requiresEvent: true, eventScoped: true },
+  { id: "event-conforme", label: "Conforme", route: "conforme", requiresEvent: true, eventScoped: true },
   { id: "event-billing", label: "Payments", route: "billing", requiresEvent: true, eventScoped: true },
   { id: "event-floorplan", label: "Floor plan", route: "floorplan", requiresEvent: true, eventScoped: true },
   { id: "event-guests", label: "Guests", route: "guests", requiresEvent: true, eventScoped: true },
@@ -143,13 +143,14 @@ const EVENT_NAV_ICONS: Record<string, LucideIcon> = {
   "event-guests": TicketCheck,
   "event-floorplan": MapPinned,
   "event-proposal": FileSignature,
+  "event-conforme": PenLine,
   "event-billing": WalletCards,
   "event-files": FileText,
   "event-messages": MessageSquareText,
   "event-closeout": PackageCheck,
 };
 
-/** The briefing, proposal and conforme are one place once the conforme is signed: what the event was agreed on. */
+/** The proposal, briefing and conforme are one place once the conforme is signed: what the event was agreed on. */
 export const AGREED_LABEL = "Proposal & conforme";
 
 type ClientEventNavFacts = Pick<PrismEvent, "actualEndedAt" | "archived"> & Partial<Pick<PrismEvent, "clientPortalStatus" | "eventDate">>;
@@ -170,7 +171,7 @@ export function clientEventSidebarItems(eventId?: string, event?: ClientEventNav
   if (event?.clientPortalStatus === "limited") {
     const later = { section: "After the conforme", quiet: true };
     return [
-      item("event-overview"), item("event-briefing"), item("event-proposal"), item("event-messages"),
+      item("event-overview"), item("event-briefing"), item("event-proposal"), item("event-conforme"), item("event-messages"),
       item("event-billing", later), item("event-floorplan", later), item("event-guests", later),
     ];
   }
@@ -253,6 +254,7 @@ export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, strin
   briefing: "event-briefing",
   floorplan: "event-floorplan",
   proposal: "event-proposal",
+  conforme: "event-conforme",
   documents: "event-files",
   billing: "event-billing",
   payments: "event-billing",
@@ -264,7 +266,7 @@ export const EVENT_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, strin
 
 /** The event sidebar entry lit for a route; once the conforme is signed the briefing sits under Proposal & conforme. */
 export function clientEventActiveNavItem(route: ClientDashboardRoute, event?: Partial<Pick<PrismEvent, "clientPortalStatus">> | null): string {
-  if (route === "briefing" && event && event.clientPortalStatus !== "limited") return "event-proposal";
+  if ((route === "briefing" || route === "conforme") && event && event.clientPortalStatus !== "limited") return "event-proposal";
   return EVENT_ROUTE_TO_NAV_ITEM[route] ?? "event-overview";
 }
 
@@ -275,6 +277,7 @@ export const ROUTE_TO_DETAIL_TAB: Partial<Record<ClientDashboardRoute, DetailTab
   guests: "briefing",
   briefing: "briefing",
   proposal: "proposal",
+  conforme: "proposal",
   floorplan: "floorplan",
   documents: "documents",
   billing: "billing",

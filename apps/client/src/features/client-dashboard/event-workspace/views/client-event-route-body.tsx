@@ -2,8 +2,6 @@
 
 import { isEventModuleEnabled } from "@prism/types";
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { FileSignature } from "lucide-react";
 import { ClientBillingTab } from "../../billing";
 import { ClientBriefingTab } from "../../briefing";
 import { ClientDocumentsTab } from "../../documents";
@@ -12,7 +10,8 @@ import { manilaDateKey } from "@prism/ui/format-date";
 import { ClientActionLists } from "../../shared/client-action-lists";
 import { ClientChangeDeadlineNotice } from "../../shared/client-change-deadline-notice";
 import { dashboardHref, useClientWorkspace, type ClientWorkspaceValue } from "../../workspace/shared";
-import { CLIENT_CONFORME_REVIEW_HREF, isClientRouteOpen } from "../../workspace/model/client-dashboard-navigation";
+import { isClientRouteOpen } from "../../workspace/model/client-dashboard-navigation";
+import { ClientConformeTab } from "../../../conforme/event-tab";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { ClientRouteTabs } from "../../shared/client-route-tabs";
 import { ClientOverviewTab } from "./client-overview-tab";
@@ -111,6 +110,9 @@ const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWo
     />
   ) : null,
   proposal: renderProposal,
+  conforme: (ctx) => ctx.selectedEvent ? (
+    <ClientConformeTab key={ctx.selectedEvent.id} eventId={ctx.selectedEvent.id} messagesHref={dashboardHref("messages", ctx.selectedEvent.id)} onSigned={ctx.refresh} />
+  ) : null,
   floorplan: () => <ClientFloorPlanView />,
   documents: () => <ClientDocumentsTab />,
   billing: (ctx) => <ClientBillingTab eventId={ctx.selectedEvent?.id} eventName={ctx.selectedEvent?.eventName} payments={ctx.payments} billing={ctx.billing} disputes={ctx.disputes} />,
@@ -119,12 +121,12 @@ const EVENT_ROUTE_RENDERERS: Partial<Record<ClientDashboardRoute, (ctx: ClientWo
   summary: (ctx) => ctx.selectedEvent ? <ClientCloseoutView key={ctx.selectedEvent.id} eventId={ctx.selectedEvent.id} archived={ctx.selectedEvent.archived} /> : null,
 };
 
-/** Before the conforme the portal shows only the briefing and proposal; every other page says when it opens. */
+/** Before the conforme the portal shows only the briefing, proposal and conforme; every other page says when it opens. */
 function OpensAfterConforme({ eventId }: { eventId?: string }) {
   return (
     <PrismSection id="opens-after-conforme" title="Opens after the conforme" description="Answer your briefing and approve the proposal first. PMCM then sends the conforme, and signing it opens the rest of your event workspace.">
       <PrismEmptyLine>
-        {eventId ? <a className="font-medium text-primary hover:text-primary/80" href={dashboardHref("proposal", eventId)}>Go to your proposal</a> : "Choose an event to continue."}
+        {eventId ? <a className="font-medium text-primary hover:text-primary/80" href={dashboardHref("conforme", eventId)}>Go to your conforme</a> : "Choose an event to continue."}
       </PrismEmptyLine>
     </PrismSection>
   );
@@ -140,6 +142,7 @@ const PLANNING_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
 const AGREED_TABS: Array<{ route: ClientDashboardRoute; label: string }> = [
   { route: "proposal", label: "Proposal" },
   { route: "briefing", label: "Briefing" },
+  { route: "conforme", label: "Conforme" },
 ];
 
 export function ClientEventRouteBody() {
@@ -153,15 +156,12 @@ export function ClientEventRouteBody() {
   if (agreedRoute && selectedEvent) {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex">
           <ClientRouteTabs
             label="Proposal and conforme"
             activeId={ctx.route}
             tabs={AGREED_TABS.map((tab) => ({ id: tab.route, label: tab.label, href: dashboardHref(tab.route, selectedEvent.id) }))}
           />
-          <Link href={CLIENT_CONFORME_REVIEW_HREF} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-            <FileSignature aria-hidden className="size-4" />Your conforme
-          </Link>
         </div>
         {render(ctx)}
       </div>

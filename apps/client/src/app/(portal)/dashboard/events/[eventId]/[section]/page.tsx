@@ -8,6 +8,7 @@ const sectionRoutes: Record<string, ClientDashboardRoute> = {
   actions: "actions",
   briefing: "briefing",
   proposal: "proposal",
+  conforme: "conforme",
   "floor-plan": "floorplan",
   documents: "documents",
   billing: "billing",

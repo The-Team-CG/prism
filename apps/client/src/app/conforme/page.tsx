@@ -1,5 +1,5 @@
-import { ClientConformeView } from "@/features/conforme/onboarding/views/client-conforme-view";
+import { ClientConformeRedirectView } from "@/features/conforme/onboarding/views/client-conforme-redirect-view";
 
 export default function ConformePage() {
-  return <ClientConformeView />;
+  return <ClientConformeRedirectView />;
 }
