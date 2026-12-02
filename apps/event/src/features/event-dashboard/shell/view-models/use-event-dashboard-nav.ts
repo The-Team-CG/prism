@@ -52,7 +52,7 @@ const ALWAYS = "Always";
 const LATER = "Opens later";
 const DONE = "Done";
 
-type EventTabId = "event-overview" | "event-planning" | "event-floorplans" | "event-suppliers" | "event-staff" | "event-budget" | "event-files" | "event-messages" | "event-games" | "event-timeline" | "event-report";
+type EventTabId = "event-overview" | "event-planning" | "event-floorplans" | "event-suppliers" | "event-staff" | "event-budget" | "event-files" | "event-messages" | "event-compliance" | "event-games" | "event-timeline" | "event-report";
 
 /** "Dec 11" for a calendar date key or ISO instant, in Philippine time. */
 function shortDate(value: string): string {
@@ -70,14 +70,14 @@ function stageLayout(stage: PrismLifecycleStage, eventDay: string): Array<[Event
     case "briefing_proposal":
       return [
         ["event-overview", THIS_STAGE], ["event-planning", THIS_STAGE], ["event-suppliers", THIS_STAGE],
-        ["event-messages", ALWAYS], ["event-files", ALWAYS],
+        ["event-messages", ALWAYS], ["event-files", ALWAYS], ["event-compliance", ALWAYS],
         ["event-floorplans", LATER, { hint: "visit" }], ["event-budget", LATER, { hint: "signing" }], ["event-staff", LATER, { hint: "planning" }],
         ["event-games", LATER, { hint: "planning" }], ["event-timeline", LATER, { hint: eventDay }], ["event-report", LATER, { hint: "after" }],
       ];
     case "conforme":
       return [
         ["event-overview", THIS_STAGE], ["event-budget", THIS_STAGE],
-        ["event-messages", ALWAYS], ["event-files", ALWAYS], ["event-planning", ALWAYS], ["event-suppliers", ALWAYS],
+        ["event-messages", ALWAYS], ["event-files", ALWAYS], ["event-planning", ALWAYS], ["event-suppliers", ALWAYS], ["event-compliance", ALWAYS],
         ["event-floorplans", LATER, { hint: "signing" }], ["event-staff", LATER, { hint: "signing" }], ["event-games", LATER, { hint: "signing" }],
         ["event-timeline", LATER, { hint: eventDay }], ["event-report", LATER, { hint: "after" }],
       ];
@@ -85,18 +85,18 @@ function stageLayout(stage: PrismLifecycleStage, eventDay: string): Array<[Event
       return [
         ["event-overview", THIS_STAGE], ["event-planning", THIS_STAGE], ["event-suppliers", THIS_STAGE], ["event-staff", THIS_STAGE],
         ["event-floorplans", THIS_STAGE], ["event-budget", THIS_STAGE], ["event-games", THIS_STAGE], ["event-timeline", THIS_STAGE, { hint: eventDay }],
-        ["event-messages", ALWAYS], ["event-files", ALWAYS],
+        ["event-messages", ALWAYS], ["event-files", ALWAYS], ["event-compliance", ALWAYS],
         ["event-report", LATER, { hint: "after" }],
       ];
     case "event_day":
       return [
         ["event-overview", THIS_STAGE], ["event-timeline", THIS_STAGE], ["event-games", THIS_STAGE], ["event-suppliers", THIS_STAGE], ["event-staff", THIS_STAGE],
-        ["event-messages", ALWAYS], ["event-budget", ALWAYS], ["event-files", ALWAYS], ["event-floorplans", ALWAYS], ["event-planning", ALWAYS],
+        ["event-messages", ALWAYS], ["event-budget", ALWAYS], ["event-files", ALWAYS], ["event-floorplans", ALWAYS], ["event-planning", ALWAYS], ["event-compliance", ALWAYS],
         ["event-report", LATER, { hint: "after" }],
       ];
     case "closure_archive":
       return [
-        ["event-overview", THIS_STAGE], ["event-report", THIS_STAGE], ["event-budget", THIS_STAGE], ["event-files", THIS_STAGE],
+        ["event-overview", THIS_STAGE], ["event-report", THIS_STAGE], ["event-compliance", THIS_STAGE], ["event-budget", THIS_STAGE], ["event-files", THIS_STAGE],
         ["event-messages", ALWAYS], ["event-suppliers", ALWAYS], ["event-staff", ALWAYS],
         ["event-timeline", DONE, { complete: true }], ["event-games", DONE, { complete: true }], ["event-planning", DONE, { complete: true }], ["event-floorplans", DONE, { complete: true }],
       ];
@@ -130,6 +130,8 @@ function eventWorkspaceNavItems(
     "event-budget": { id: "event-budget", icon: PRISM_NAV_ICONS.Billing, label: "Billing", badge: optionalNavBadge(counts.paymentCount) },
     "event-files": { id: "event-files", icon: FileText, label: "Files" },
     "event-messages": { id: "event-messages", icon: MessageSquareText, label: "Messages", ...unreadNavBadge(counts.unreadMessages) },
+    // UAT 7.9: rules and compliance have their own page, open at every stage instead of waiting for Post-event.
+    "event-compliance": { id: "event-compliance", icon: ShieldCheck, label: "Rules & compliance", shortLabel: "Compliance" },
     "event-games": { id: "event-games", icon: Gamepad2, label: "Registration & games" },
     "event-timeline": { id: "event-timeline", icon: Radio, label: "Live operations", shortLabel: "Live" },
     "event-report": { id: "event-report", icon: Archive, label: "Post-event", badge: preEvent ? undefined : optionalNavBadge(counts.closeoutCount) },

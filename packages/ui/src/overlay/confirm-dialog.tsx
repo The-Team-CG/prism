@@ -24,6 +24,8 @@ export type ConfirmDialogProps = {
   busyLabel?: string;
   error?: string | null;
   onAction: () => void;
+  /** Holds the action until the content is complete, such as a reason that must be written. */
+  actionDisabled?: boolean;
   /** The tinted icon tile that says the stakes before a word is read; red with `tone="danger"`. */
   icon?: LucideIcon;
   /** Overrides the tile's colour, such as "warning" for a double booking. */
@@ -33,7 +35,7 @@ export type ConfirmDialogProps = {
 };
 
 /** A yes-or-no before something that matters. Centered on wide screens, a bottom sheet on phones. */
-export function ConfirmDialog({ open, onOpenChange, title, description, actionLabel, cancelLabel = "Cancel", tone = "default", busy = false, busyLabel, error, onAction, icon, iconTone, children }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, title, description, actionLabel, cancelLabel = "Cancel", tone = "default", busy = false, busyLabel, error, onAction, actionDisabled = false, icon, iconTone, children }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
   return (
@@ -52,7 +54,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, actionLa
           <OverlayError error={error} />
           <div className={cn(footerClass, "justify-end border-t-0 pt-1")}>
             <Button ref={cancelRef} type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)} className={footerButtonClass}>{cancelLabel}</Button>
-            <Button ref={actionRef} type="button" variant={tone === "danger" ? "destructive" : "default"} disabled={busy} onClick={onAction} className={footerButtonClass}>
+            <Button ref={actionRef} type="button" variant={tone === "danger" ? "destructive" : "default"} disabled={busy || actionDisabled} onClick={onAction} className={footerButtonClass}>
               {busy ? busyLabel ?? actionLabel : actionLabel}
             </Button>
           </div>

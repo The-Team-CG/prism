@@ -19,7 +19,7 @@ describe("PMCM phone bar", () => {
 
     expect(labels(bar.tabs)).toEqual(["Overview", "Planning", "Suppliers", "Live"]);
     expect(bar.header.map((item) => item.id)).toEqual(["event-messages"]);
-    expect(bar.more.map((item) => item.label)).toEqual(["Team & roles", "Floorplans", "Billing", "Registration & games", "Files", "Post-event", "All events", "Inbox"]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Team & roles", "Floorplans", "Billing", "Registration & games", "Files", "Rules & compliance", "Post-event", "All events", "Inbox"]);
   });
 });
 
@@ -39,7 +39,7 @@ describe("PMCM event sidebar by lifecycle stage", () => {
 
   it("after the event leads with close-out and marks the finished stages done", () => {
     const nav = groups("closure_archive");
-    expect(nav["This stage"].map(([label]) => label)).toEqual(["Overview", "Post-event", "Billing", "Files"]);
+    expect(nav["This stage"].map(([label]) => label)).toEqual(["Overview", "Post-event", "Rules & compliance", "Billing", "Files"]);
     expect(nav.Done).toContainEqual(["Live operations", "done"]);
     expect(nav["Opens later"]).toEqual([]);
   });

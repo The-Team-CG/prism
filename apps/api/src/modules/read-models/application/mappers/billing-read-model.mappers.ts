@@ -52,6 +52,8 @@ export function mapBillingEvent(event: EventWithDrafts) {
     freezeStatus: event.freezeStatus,
     freezeDeadlineAt: changeCutoff(event)?.toISOString() ?? null,
     readiness: event.readiness,
+    // When PMCM recorded the end of the event: it opens the client's Closeout & feedback (rating and testimonial).
+    actualEndedAt: event.actualEndedAt?.toISOString() ?? null,
     archived: event.archived,
     floorPlanStatus: event.floorPlanStatus,
     floorPlanId: event.floorPlanId,

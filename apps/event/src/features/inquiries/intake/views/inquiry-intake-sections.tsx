@@ -35,6 +35,7 @@ import {
   inquiryNextStep,
   inquiryWaitingAge,
   clientInquiryHistory,
+  repeatInquiryHoldingDate,
 } from "../model/inquiry-intake-rules";
 
 function DetailField({ label: fieldLabel, value }: { label: string; value?: string | null }) {
@@ -312,6 +313,7 @@ export function InquiryDetailDrawer({
   onDecline,
   allInquiries,
   onMerge,
+  reviewMeetingHref,
 }: {
   inquiry: PrismInquiry;
   busy: boolean;
@@ -321,7 +323,10 @@ export function InquiryDetailDrawer({
   onDecline: () => void;
   allInquiries: PrismInquiry[];
   onMerge: (primary: PrismInquiry, reason: string) => Promise<void>;
+  /** Where PMCM schedules the review meeting: the original inquiry's event, when it has one. */
+  reviewMeetingHref?: (inquiryId: string) => string | null;
 }) {
+  const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
   return (
     <DetailsPanel icon={Inbox}
       open
@@ -332,6 +337,7 @@ export function InquiryDetailDrawer({
       footer={
         <InquiryDetailActions
           status={inquiry.status}
+          acceptBlocked={Boolean(holdingDate)}
           busy={busy}
           onAccept={onAccept}
           onPend={onPend}
@@ -340,6 +346,7 @@ export function InquiryDetailDrawer({
       }
     >
       <InquiryDetailFlags inquiry={inquiry} />
+      {holdingDate ? <RepeatInquiryNotice original={holdingDate} meetingHref={reviewMeetingHref?.(holdingDate.id) ?? null} /> : null}
       <ReturningClientLine inquiry={inquiry} allInquiries={allInquiries} />
       <InquiryDetailFields inquiry={inquiry} />
       <InquiryHistorySection inquiry={inquiry} allInquiries={allInquiries} busy={busy} onMerge={onMerge} />
@@ -514,14 +521,33 @@ function InquiryExtraDetails({ inquiry }: { inquiry: PrismInquiry }) {
   );
 }
 
+/** UAT 3.6: a repeat inquiry stays logged, but the first inquiry keeps the date; PMCM reviews it in a meeting. */
+function RepeatInquiryNotice({ original, meetingHref }: { original: PrismInquiry; meetingHref: string | null }) {
+  return (
+    <section aria-label="Repeat inquiry" className="border-l-2 border-attention pl-3 text-sm">
+      <p className="font-semibold text-foreground">This repeats {original.eventName}, which holds the date first</p>
+      <p className="mt-1 text-muted-foreground">
+        Dates are first come, first served, so this inquiry cannot become a second event. Review the change with the client in a meeting from the first event&apos;s details, or merge this inquiry into it below.
+      </p>
+      {meetingHref ? (
+        <a href={meetingHref} className="mt-2 inline-flex text-sm font-semibold text-primary hover:text-primary/80">Schedule the review meeting</a>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">The first inquiry has no event yet; accept or decline it first.</p>
+      )}
+    </section>
+  );
+}
+
 function InquiryDetailActions({
   status,
+  acceptBlocked = false,
   busy,
   onAccept,
   onPend,
   onDecline,
 }: {
   status: string;
+  acceptBlocked?: boolean;
   busy: boolean;
   onAccept: () => void;
   onPend: () => void;
@@ -535,7 +561,7 @@ function InquiryDetailActions({
   }
   return (
     <>
-      <Button size="sm" disabled={busy} onClick={onAccept} className="rounded-lg font-semibold">
+      <Button size="sm" disabled={busy || acceptBlocked} onClick={onAccept} className="rounded-lg font-semibold" title={acceptBlocked ? "The first inquiry holds this date" : undefined}>
         Accept
       </Button>
       {status !== "pending" && (
@@ -564,20 +590,26 @@ export function InquiryDeclineDialog({
   clientName,
   clientEmail,
   declineReason,
+  declineDetail,
   busy,
   onReason,
+  onDetail,
   onCancel,
   onConfirm,
 }: {
   clientName: string;
   clientEmail: string;
   declineReason: string;
+  declineDetail: string;
   busy: boolean;
   onReason: (value: string) => void;
+  onDetail: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const reasonId = useId();
+  const detailId = useId();
+  const needsDetail = declineReason === "Other";
   return (
     <ConfirmDialog icon={CircleX}
       open
@@ -588,6 +620,7 @@ export function InquiryDeclineDialog({
       cancelLabel="Keep inquiry"
       tone="danger"
       busy={busy}
+      actionDisabled={needsDetail && !declineDetail.trim()}
       onAction={onConfirm}
     >
       <div className="grid gap-1.5">
@@ -604,6 +637,24 @@ export function InquiryDeclineDialog({
           </SelectContent>
         </Select>
       </div>
+      {needsDetail ? (
+        <div className="mt-3 grid gap-1.5">
+          <label htmlFor={detailId} className="block text-sm font-medium text-foreground">
+            Other reason<RequiredMark />
+          </label>
+          <textarea
+            id={detailId}
+            required
+            rows={3}
+            maxLength={300}
+            value={declineDetail}
+            onChange={(event) => onDetail(event.target.value)}
+            placeholder="Why PMCM is declining"
+            className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          />
+          <p className="text-xs text-muted-foreground">Kept on the inquiry and shown to PMCM if this client inquires again. The client is not shown it.</p>
+        </div>
+      ) : null}
     </ConfirmDialog>
   );
 }

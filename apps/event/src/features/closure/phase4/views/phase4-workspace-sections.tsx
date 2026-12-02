@@ -1,6 +1,5 @@
 import { Button } from "@prism/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { Input } from "@prism/ui/components/input";
 import { formatPortalDateTime } from "@prism/ui/format-date";
@@ -20,12 +19,13 @@ import {
   closeGateDestination,
   EVENT_DATE_CONDITION_KEY,
   eventDateRemediationLinks,
-  isCompliancePhase,
   phase4ArchiveStatus,
   phase4StatusLabel,
   phase4StatusTone,
   type CloseGateDestination,
   type ClosureTabId,
+  appliesToCompliancePhase,
+  openComplianceChecksByPhase,
   type CompliancePhase,
 } from "../model/phase4-workspace-rules";
 import { Card } from "@prism/ui/components/card";
@@ -114,6 +114,13 @@ export function Phase4ClosureBoard({
   );
 }
 
+const COMPLIANCE_PHASE_TOGGLES: Array<{ value: CompliancePhase; label: string }> = [
+  { value: "planning", label: "Planning" },
+  { value: "pre_event", label: "Pre-event" },
+  { value: "event_day", label: "Onsite" },
+  { value: "closure", label: "Post-event" },
+];
+
 export function Phase4ComplianceSection({
   phase,
   checks,
@@ -135,6 +142,10 @@ export function Phase4ComplianceSection({
   onResolveCompliance: (checkId: string) => void;
   onOverrideCompliance: (checkId: string, reason: string) => void;
 }) {
+  // The toggle picks the phase on show: its checks, the rules that apply to it, and the phase a run evaluates.
+  const phaseLabel = COMPLIANCE_PHASE_TOGGLES.find((option) => option.value === phase)?.label ?? "This phase";
+  const phaseChecks = checks.filter((check) => appliesToCompliancePhase(check.phase, phase));
+  const phaseRules = rules.filter((rule) => rule.active && appliesToCompliancePhase(rule.phase, phase));
   return (
     <section className="rounded-lg border border-border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -142,21 +153,11 @@ export function Phase4ComplianceSection({
           <ShieldCheck className="mt-1 size-5 text-attention" />
           <div>
             <h3 className="text-xl font-semibold">Compliance checks</h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">Showing {phaseLabel} checks. Run checks evaluates the {phaseLabel} rules.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="phase4-run-phase" className="text-sm text-muted-foreground">Phase</label>
-          <Select value={phase} onValueChange={(value) => { if (isCompliancePhase(value)) onPhase(value); }}>
-            <SelectTrigger id="phase4-run-phase" className="h-10 w-48 min-w-0 bg-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="planning">Planning</SelectItem>
-              <SelectItem value="pre_event">Pre-event</SelectItem>
-              <SelectItem value="event_day">Onsite</SelectItem>
-              <SelectItem value="closure">Post-event</SelectItem>
-            </SelectContent>
-          </Select>
+          <CompliancePhaseToggles phase={phase} openCounts={openComplianceChecksByPhase(checks)} onPhase={onPhase} />
           <button disabled={busy} onClick={onRunCompliance} className="h-10 rounded-md bg-ink px-3 text-sm font-semibold text-ink-foreground disabled:opacity-60">
             Run checks
           </button>
@@ -164,16 +165,91 @@ export function Phase4ComplianceSection({
       </div>
 
       <div className="mt-5 grid gap-4">
-        {checks.length === 0 ? (
-          <Empty className="border-0 p-4 md:p-4">
-            <EmptyHeader>
-              <EmptyDescription>No compliance checks generated yet. Pick the phase and run checks for the event record.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
+        <ComplianceCheckList
+          checks={checks}
+          phaseChecks={phaseChecks}
+          phaseLabel={phaseLabel}
+          busy={busy}
+          onRunCompliance={onRunCompliance}
+          onResolveCompliance={onResolveCompliance}
+          onOverrideCompliance={onOverrideCompliance}
+        />
+
+        <p className="text-sm text-muted-foreground">
+          {workspaceRulesLine(phaseRules.length, phaseLabel)}{" "}
+          <a href="/dashboard/settings#compliance-rules" className="font-semibold text-primary hover:text-primary-strong">Manage workspace rules in Settings</a>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Custom workspace rules on top of PMCM's built-in checks, which the rule list does not carry. */
+function workspaceRulesLine(count: number, phaseLabel: string) {
+  if (count === 0) return `No workspace rules for ${phaseLabel}; PMCM's built-in checks still apply.`;
+  return `${count} workspace rule${count === 1 ? "" : "s"} for ${phaseLabel}, alongside PMCM's built-in checks.`;
+}
+
+/** UAT 7.9: the phase is a row of toggle buttons, one tap each, each showing how many checks are open in it. */
+function CompliancePhaseToggles({ phase, openCounts, onPhase }: { phase: CompliancePhase; openCounts: Record<CompliancePhase, number>; onPhase: (value: CompliancePhase) => void }) {
+  return (
+    <div role="group" aria-label="Compliance phase" className="inline-flex flex-wrap rounded-md border border-border bg-background p-0.5">
+      {COMPLIANCE_PHASE_TOGGLES.map((option) => {
+        const selected = phase === option.value;
+        const open = openCounts[option.value];
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selected}
+            aria-label={open ? `${option.label}, ${open} open` : option.label}
+            onClick={() => onPhase(option.value)}
+            className={cx("inline-flex h-9 items-center gap-1.5 rounded px-3 text-sm", selected ? "bg-ink font-semibold text-ink-foreground" : "text-muted-foreground hover:text-foreground")}
+          >
+            {option.label}
+            {open ? <span aria-hidden className={cx("rounded-full px-1.5 text-xs tabular-nums", selected ? "bg-white/20" : "bg-attention-soft text-attention")}>{open}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ComplianceCheckList({
+  checks,
+  phaseChecks,
+  phaseLabel,
+  busy,
+  onRunCompliance,
+  onResolveCompliance,
+  onOverrideCompliance,
+}: {
+  checks: PrismComplianceCheck[];
+  phaseChecks: PrismComplianceCheck[];
+  phaseLabel: string;
+  busy: boolean;
+  onRunCompliance: () => void;
+  onResolveCompliance: (checkId: string) => void;
+  onOverrideCompliance: (checkId: string, reason: string) => void;
+}) {
+  if (phaseChecks.length === 0) {
+    return (
+      <Empty className="border-0 p-4 md:p-4">
+        <EmptyHeader>
+          <EmptyDescription>
+            {checks.length === 0
+              ? "No compliance checks generated yet. Pick the phase and run checks for the event record."
+              : `No ${phaseLabel} checks yet. Run checks to evaluate this phase's rules.`}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+  const settled = phaseChecks.filter((check) => check.status !== "open");
+  return (
           <>
-            {/* Open checks need a decision, grouped by phase; settled ones stay one click away. */}
-            {groupChecksByPhase(checks.filter((check) => check.status === "open")).map((group) => (
+            {/* Open checks need a decision; settled ones stay one click away. */}
+            {groupChecksByPhase(phaseChecks.filter((check) => check.status === "open")).map((group) => (
               <section key={group.phase} aria-label={`${group.label} checks`} className="border-t border-border pt-3">
                 <h4 className="flex items-baseline gap-2 border-b border-border bg-muted/40 px-4 py-2 text-sm font-semibold text-foreground">
                   {group.label}
@@ -186,27 +262,19 @@ export function Phase4ComplianceSection({
                 </ul>
               </section>
             ))}
-            {checks.some((check) => check.status !== "open") ? (
+            {settled.length > 0 ? (
               <details className="border-t border-border pt-3">
                 <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
-                  {checks.filter((check) => check.status !== "open").length} resolved or overridden
+                  {settled.length} resolved or overridden
                 </summary>
                 <ul className="divide-y divide-border border-t border-border">
-                  {checks.filter((check) => check.status !== "open").map((check) => (
+                  {settled.map((check) => (
                     <Phase4ComplianceCheckRow key={check.id} check={check} busy={busy} onResolve={onResolveCompliance} onOverride={onOverrideCompliance} onRunCompliance={onRunCompliance} />
                   ))}
                 </ul>
               </details>
             ) : null}
           </>
-        )}
-
-        <p className="text-sm text-muted-foreground">
-          {rules.filter((rule) => rule.active).length} active rule(s) apply.{" "}
-          <a href="/dashboard/settings#compliance-rules" className="font-semibold text-primary hover:text-primary-strong">Manage workspace rules in Settings</a>
-        </p>
-      </div>
-    </section>
   );
 }
 

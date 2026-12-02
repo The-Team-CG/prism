@@ -1,7 +1,7 @@
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import type { OpsDocument, OpsEvent, OpsInquiry, OpsInquiryMerge, Prisma } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
-import { INQUIRY_EDIT_WINDOW_HOURS, conformeDocumentSchema, prismCalendarDateKey, type PrismClientPortalStatus, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
+import { INQUIRY_EDIT_WINDOW_HOURS, conformeDocumentSchema, prismCalendarDateKey, storedInquiryDeclineReason, type PrismClientPortalStatus, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
 import {
   ACCOUNT_PROVISIONING,
   type AccountInvitationActor,
@@ -48,6 +48,7 @@ export type CreateInquiryInput = {
 export type UpdateInquiryStatusInput = {
   status: string;
   declineReason?: string;
+  declineReasonDetail?: string;
 };
 
 /** Queue recipient for PMCM triage notifications (duplicate and high-fit inquiries). */
@@ -230,6 +231,7 @@ export class InquiriesService {
         if (current.status === 'declined' && input.status !== 'declined') {
           throw new BadRequestException('Declined inquiries are permanently flagged and cannot be reopened');
         }
+        if (input.status === 'accepted' && current.status !== 'accepted') await this.assertNotRepeatOfOpenInquiry(current);
         const now = new Date();
         data =
           input.status === 'accepted'
@@ -247,7 +249,7 @@ export class InquiriesService {
                 ? {
                     status: 'declined',
                     declinedAt: current.declinedAt ?? now,
-                    declineReason: input.declineReason ?? null,
+                    declineReason: storedInquiryDeclineReason(input),
                   }
                 : {
                     status: input.status,
@@ -310,7 +312,8 @@ export class InquiriesService {
           });
         }
         if (input.status === 'declined') {
-          const reasonSuffix = input.declineReason ? `: ${input.declineReason}` : ' with no reason given';
+          const storedReason = storedInquiryDeclineReason(input);
+          const reasonSuffix = storedReason ? `: ${storedReason}` : ' with no reason given';
           await this.audit(undefined, verifiedActor.name, `Declined inquiry for ${inquiry.clientName}${reasonSuffix}`, {
             actorRole: verifiedActor.role,
             actorEmail: verifiedActor.email,
@@ -713,6 +716,23 @@ export class InquiriesService {
         ]);
       },
     });
+  }
+
+  /**
+   * UAT 3.6: event dates are first come, first served. A repeat inquiry (same client, a date within 14 days of an open
+   * one) stays logged, but it never becomes a second event while the first still holds the date. PMCM reviews the
+   * change with the client in a meeting from the first event's details, or merges the repeat into it.
+   */
+  private async assertNotRepeatOfOpenInquiry(inquiry: OpsInquiry) {
+    if (!inquiry.duplicateOfInquiryId) return;
+    const original = await this.prisma.opsInquiry.findUnique({
+      where: { id: inquiry.duplicateOfInquiryId },
+      select: { id: true, eventName: true, status: true, mergedIntoInquiryId: true },
+    });
+    if (!original || original.status === 'declined' || original.mergedIntoInquiryId === inquiry.id) return;
+    throw new ConflictException(
+      `This inquiry repeats ${original.eventName} (${original.id}), which holds the date first. Dates are first come, first served, so it cannot become a second event: review the change with the client in a meeting from that event's details, or merge this inquiry into it.`,
+    );
   }
 
   /** FR-44: PMCM edits the company name; the organization key follows and the change is logged with its reason. */

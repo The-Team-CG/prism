@@ -127,7 +127,7 @@ export function Phase4Workspace({
 
   return (
     <div className="space-y-5">
-      {hideBoard ? null : <Phase4SectionBoundary title="Post-event summary"><Phase4ClosureBoard event={event} closeGates={closeGates} currentStep={step} renderStep={renderGateStep} onOpenDestination={onOpenDestination} /></Phase4SectionBoundary>}
+      {hideBoard ? null : <Phase4SectionBoundary title="Post-event summary"><Phase4ClosureBoard event={event} closeGates={closeGates} currentStep={step === "compliance" ? undefined : step} renderStep={renderGateStep} onOpenDestination={onOpenDestination} /></Phase4SectionBoundary>}
       {step === "wrap-up" ? (
         <>
           <Phase4SectionBoundary title="Event end"><ActualEventEndSection event={event} busy={busy} onRecord={onRecordActualEventEnd} /></Phase4SectionBoundary>
@@ -177,7 +177,8 @@ export function Phase4Workspace({
               onOverrideCompliance={onOverrideCompliance}
             />
           </Phase4SectionBoundary>
-          <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} /></Phase4SectionBoundary>
+          {/* A risk recorded here is filed under the phase on show. */}
+          <Phase4SectionBoundary title="Compliance review"><ComplianceReviewPanel eventId={event.id} phase={phase} risksForPhaseOnly /></Phase4SectionBoundary>
         </>
       ) : null}
       {step === "archive" ? (

@@ -18,6 +18,7 @@ export type PmcmDetailTab =
   | "coordinators"
   | "live-ops"
   | "billing"
+  | "compliance"
   | "closure"
   | "decisions"
   | "messages";

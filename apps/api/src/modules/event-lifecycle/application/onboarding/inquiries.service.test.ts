@@ -194,6 +194,8 @@ describe('inquiryDeclinedMessage', () => {
     { declineReason: 'Other', expected: declineGenericEmail },
     { declineReason: undefined, expected: declineGenericEmail },
   ])('writes the client copy for reason $declineReason', ({ declineReason, expected }) => {
+    // UAT 3.7: PMCM's own words for "Other" stay internal; the client gets the generic copy.
+    if (declineReason === 'Other') expect(inquiryDeclinedMessage('Ayala Summit', 'Other: Venue is outside Metro Manila')).toBe(declineGenericEmail);
     expect(inquiryDeclinedMessage('Ayala Summit', declineReason)).toBe(expected);
   });
 });
@@ -482,6 +484,31 @@ describe('InquiriesService', () => {
       actorEmail: 'm.reyes@pmcm.test',
       metadata: { actorId: 'pmcm_2' },
     });
+  });
+
+  it('keeps a repeat inquiry but refuses to make it a second event while the first holds the date (UAT 3.6)', async () => {
+    const { service, records, events } = createService([
+      inquiry({ id: 'inq_first', eventName: 'Ayala Summit', status: 'accepted' }),
+      inquiry({ id: 'inq_repeat', eventName: 'Ayala Summit again', duplicateOfInquiryId: 'inq_first' }),
+    ]);
+
+    await expect(service.updateInquiryStatus('inq_repeat', { status: 'accepted' }, pmcmActor))
+      .rejects.toThrow('This inquiry repeats Ayala Summit (inq_first), which holds the date first');
+    expect(records.find((row) => row.id === 'inq_repeat')).toMatchObject({ status: 'new' });
+    expect(events).toHaveLength(0);
+    // It can still be put on hold or declined.
+    await expect(service.updateInquiryStatus('inq_repeat', { status: 'pending' }, pmcmActor)).resolves.toMatchObject({ status: 'pending' });
+
+    // Once the first inquiry is declined, the date is free and the repeat may be accepted.
+    records.find((row) => row.id === 'inq_first').status = 'declined';
+    await expect(service.updateInquiryStatus('inq_repeat', { status: 'accepted' }, pmcmActor)).resolves.toMatchObject({ status: 'accepted' });
+  });
+
+  it("stores PMCM's words when an inquiry is declined as Other (UAT 3.7)", async () => {
+    const { service, records, audits } = createService();
+    await service.updateInquiryStatus('inq_existing', { status: 'declined', declineReason: 'Other', declineReasonDetail: 'Venue is outside Metro Manila' }, pmcmActor);
+    expect(records[0]).toMatchObject({ status: 'declined', declineReason: 'Other: Venue is outside Metro Manila' });
+    expect(audits.map(([input]) => input)).toContainEqual(expect.objectContaining({ action: 'Declined inquiry for Ana Reyes: Other: Venue is outside Metro Manila' }));
   });
 
   it.each([

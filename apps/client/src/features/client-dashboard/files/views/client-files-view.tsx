@@ -1,7 +1,9 @@
 "use client";
 
+import { useId } from "react";
 import { CheckCircle2, FileArchive, FileText, LoaderCircle, Upload } from "lucide-react";
 import type { PrismEvent } from "@prism/types";
+import { CLIENT_DOCUMENT_UPLOAD_MAX_MB } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import {
   FileDownloadButton,
@@ -26,7 +28,7 @@ import { clientRequirementReviewLabel, type ClientDocumentChecklistRow } from ".
 import { CLIENT_FILE_CATEGORIES, type ClientFileFilter, type ClientLibraryFile } from "../model/client-file-library";
 import { fileRequirementDueSummary } from "../model/file-requirement-due-summary";
 import { useClientFileEvents, useClientFileLibraryViewModel, type ClientFileLibraryViewModel } from "../view-models/use-client-file-library-view-model";
-import { ACCEPTED_FILES, ClientFilesStart, NeededRow, UploadStatus } from "./client-files-start";
+import { ACCEPTED_FILES, ACCEPTED_FILES_LABEL, ClientFilesStart, NeededRow, UploadStatus } from "./client-files-start";
 import { ClientFilePreviewSheet } from "./client-file-preview-sheet";
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
 import { clientEventDateLabel } from "../../workspace/model/client-dashboard-view-rules";
@@ -186,11 +188,15 @@ function EventFileList({ vm }: { vm: ClientFileLibraryViewModel }) {
 }
 
 function UploadButton({ vm }: { vm: ClientFileLibraryViewModel }) {
+  const hintId = useId();
   return (
-    <Button type="button" onClick={() => vm.startUpload(undefined)} disabled={vm.busy}>
-      {vm.busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
-      {vm.busy ? "Uploading…" : "Upload"}
-    </Button>
+    <div className="flex flex-col items-end gap-1">
+      <Button type="button" onClick={() => vm.startUpload(undefined)} disabled={vm.busy} aria-describedby={hintId}>
+        {vm.busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
+        {vm.busy ? "Uploading…" : "Upload"}
+      </Button>
+      <p id={hintId} className="text-xs text-muted-foreground">Accepts {ACCEPTED_FILES_LABEL} · up to {CLIENT_DOCUMENT_UPLOAD_MAX_MB} MB</p>
+    </div>
   );
 }
 
@@ -218,7 +224,7 @@ export function ClientEventFileLibrary({ eventId, openEvent }: { eventId: string
             {searchingAll ? <AccountResults vm={vm} /> : <EventFileList vm={vm} />}
           </>
         )}
-        footer={vm.canUpload ? <p className="text-xs text-muted-foreground">PDF, Word, Excel, JPG or PNG, up to 25 MB each. Uploading sends a file to PMCM for review; it doesn&apos;t approve it.</p> : undefined}
+        footer={vm.canUpload ? <p className="text-xs text-muted-foreground">Accepted: {ACCEPTED_FILES_LABEL}, up to {CLIENT_DOCUMENT_UPLOAD_MAX_MB} MB each. Uploading sends a file to PMCM for review; it doesn&apos;t approve it.</p> : undefined}
       >
         <input
           ref={vm.inputRef}

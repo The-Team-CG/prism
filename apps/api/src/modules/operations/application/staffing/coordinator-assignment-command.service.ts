@@ -515,12 +515,40 @@ export class CoordinatorAssignmentCommandService implements StaffingCommands {
       await this.releaseDecisionAssignments(prisma, eventId, assignmentRows.map((row) => row.id), `Event ${input.decision}: ${input.reason}`, actor);
     }
     if (reschedule) await this.moveDecisionAssignments(prisma, eventId, reschedule, targetDate);
+    await this.notifyCoordinatorsOfEventDecision(eventId, event.eventName, input, release, assignmentRows, context);
 
     return {
       releasedAssignmentIds: release ? assignmentRows.map((row) => row.id) : [],
       priorAssignments: assignmentRows.map(({ id, status, coordinatorId, coordinatorName }) => ({ id, status, coordinatorId, coordinatorName })),
       ...(reschedule ? { reschedule } : {}),
     };
+  }
+
+  /** UAT 7.7 and 7.8: every coordinator on the event hears about a cancellation or a moved date, and what it does to them. */
+  private async notifyCoordinatorsOfEventDecision(
+    eventId: string,
+    eventName: string,
+    input: Pick<EventDecisionInput, 'decision' | 'newEventDate'>,
+    released: boolean,
+    assignments: Array<{ id: string; coordinatorId: string | null; coordinatorName: string }>,
+    context: PrismTransactionContext,
+  ) {
+    const change = input.decision === 'cancelled'
+      ? `PMCM cancelled ${eventName}`
+      : input.newEventDate ? `PMCM moved ${eventName} to ${input.newEventDate}` : `PMCM postponed ${eventName}; the new date is to be confirmed`;
+    const effect = released ? 'Your assignment is released.' : 'Your assignment stays; check your coordinator portal for the new date and call time.';
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one durable notice per assignment on the event.
+    for (const assignment of assignments) {
+      const recipient = await this.coordinatorEmail(assignment.coordinatorId);
+      if (!recipient) continue;
+      await this.notificationOutboxWriter.write({
+        eventId,
+        recipient,
+        message: `${change}. ${effect}`,
+        correlationId: context.correlationId,
+        idempotencyKey: `event-decision-coordinator:${context.correlationId}:${assignment.id}`,
+      }, context);
+    }
   }
 
   private resolveDecisionDates(

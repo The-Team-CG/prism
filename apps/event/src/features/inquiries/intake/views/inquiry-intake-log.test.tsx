@@ -60,7 +60,22 @@ describe("InquiryIntakeLog decisions", () => {
     if (chosen) chooseSelectOption(reason, chosen);
     fireEvent.click(confirm);
 
-    await waitFor(() => expect(onDecline).toHaveBeenCalledWith(expect.objectContaining({ id: "inq_1" }), sent));
+    await waitFor(() => expect(onDecline).toHaveBeenCalledWith(expect.objectContaining({ id: "inq_1" }), sent, undefined));
+  });
+
+  it("asks for the reason in words when Other is chosen, and sends it with the decline (UAT 3.7)", async () => {
+    const onDecline = renderLog();
+    fireEvent.click(screen.getByRole("button", { name: /Ayala Summit/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+    const dialog = screen.getByRole("dialog", { name: "Decline inquiry from Ana Cruz?" });
+    expect(within(dialog).queryByLabelText(/^Other reason/)).toBeNull();
+    chooseSelectOption(within(dialog).getByLabelText(/^Decline reason/), "Other");
+    const confirm = within(dialog).getByRole("button", { name: "Decline inquiry" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Other reason/), { target: { value: "Venue is outside Metro Manila" } });
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onDecline).toHaveBeenCalledWith(expect.objectContaining({ id: "inq_1" }), "Other", "Venue is outside Metro Manila"));
   });
 
   it("names the event date as a calendar date and shows a status update only when one exists", () => {

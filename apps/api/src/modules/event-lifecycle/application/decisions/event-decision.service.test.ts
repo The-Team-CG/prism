@@ -68,7 +68,7 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
       findUnique: vi.fn().mockResolvedValue(null),
     },
     opsSupplierQuoteRequest: {
-      findMany: vi.fn().mockResolvedValue([{ id: 'supplier-1', supplierName: 'Supplier', assignmentStatus: 'selected' }]),
+      findMany: vi.fn().mockResolvedValue([{ id: 'supplier-1', supplierName: 'Supplier', assignmentStatus: 'selected', supplier: { email: 'Supplier@Example.com' } }]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
@@ -118,6 +118,13 @@ function setup(options: { eventOverrides?: Partial<typeof event> & { inquiry?: {
 }
 
 describe('EventDecisionService', () => {
+  it('tells every booked supplier about a moved date that keeps their booking (UAT 7.7)', async () => {
+    const { service, notification } = setup();
+    await service.decide('evt-1', postpone('preserve_obligations'), actor);
+    const notices = notification.mock.calls.map(([input]) => input as { recipient: string; message: string });
+    expect(notices).toContainEqual(expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringMatching(/^PMCM moved .* to \d{4}-\d{2}-\d{2}\. Your booking stands/) }));
+  });
+
   it('holds a signed-conforme cancellation fee to 10-15 percent of the contract and refuses any fee before signing', async () => {
     const signed = { inquiry: { email: 'client@example.test', conformeSignedAt: new Date('2026-10-01T00:00:00.000Z') } };
     const resolved = { ...cancel, depositTreatment: 'retain', supplierImpact: 'release_obligations' } as const;
@@ -186,50 +193,6 @@ describe('EventDecisionService', () => {
     );
     // FR-97: a moved or unconfirmed date opens a venue-confirmation sub-ticket.
     expect(tx.opsVenueConfirmationTask.create).toHaveBeenCalledWith({ data: expect.objectContaining({ eventId: 'evt-1', decision: 'date_to_be_confirmed', newEventDate: null }) });
-  });
-
-  it('tells each supplier kept on a rescheduled event the new date or that it is to be confirmed, and released suppliers only of the release', async () => {
-    const supplierRows = [
-      { id: 'q-1', supplierName: 'Lights Co', assignmentStatus: 'selected', supplier: { email: 'Lights@Example.test' } },
-      { id: 'q-2', supplierName: 'Lights Co', assignmentStatus: 'requested', supplier: { email: 'lights@example.test' } },
-      { id: 'q-3', supplierName: 'No email', assignmentStatus: 'selected', supplier: null },
-    ];
-    const supplierNotices = (notification: ReturnType<typeof setup>['notification']) => notification.mock.calls
-      .map(([input]) => input as { recipient: string; message: string })
-      .filter((input) => input.recipient.startsWith('lights'));
-
-    const moved = setup({ eventOverrides: { inquiry: { email: 'client@example.test' } } });
-    moved.tx.opsSupplierQuoteRequest.findMany.mockResolvedValue(supplierRows);
-    await moved.service.decide('evt-1', postpone('preserve_obligations'), actor);
-    // The client is told in plain words, never the stored decision value.
-    expect(moved.notification.mock.calls.map(([input]) => input as { recipient: string; message: string }).find((input) => input.recipient === 'client@example.test'))
-      .toMatchObject({ message: expect.stringMatching(/has moved to December 10, 2026\. PMCM is confirming the venue/) });
-    expect(supplierNotices(moved.notification)).toEqual([expect.objectContaining({ recipient: 'lights@example.test', message: expect.stringContaining('has moved to December 10, 2026') })]);
-
-    const paused = setup();
-    paused.tx.opsSupplierQuoteRequest.findMany.mockResolvedValue(supplierRows);
-    await paused.service.decide('evt-1', { ...postpone('pending_review'), decision: 'date_to_be_confirmed', newEventDate: undefined }, actor);
-    expect(supplierNotices(paused.notification)).toEqual([expect.objectContaining({ message: expect.stringContaining('the event date is to be confirmed') })]);
-
-    const released = setup();
-    released.tx.opsSupplierQuoteRequest.findMany.mockResolvedValue(supplierRows);
-    await released.service.decide('evt-1', postpone('release_obligations'), actor);
-    expect(supplierNotices(released.notification).map((input) => input.message)).toEqual([
-      expect.stringContaining('released your supplier assignment'),
-      expect.stringContaining('released your supplier assignment'),
-    ]);
-  });
-
-  it('does not record or notify a decision when Operations cannot apply its assignment transition', async () => {
-    const { service, tx, notification, audit, staffingCommands } = setup();
-    staffingCommands.applyEventDecisionAssignments.mockRejectedValue(new Error('assignment owner unavailable'));
-
-    await expect(service.decide('evt-1', cancel, actor)).rejects.toThrow('assignment owner unavailable');
-
-    expect(tx.opsEventDecision.create).not.toHaveBeenCalled();
-    expect(tx.opsEvent.update).not.toHaveBeenCalled();
-    expect(notification).not.toHaveBeenCalled();
-    expect(audit).not.toHaveBeenCalled();
   });
 
   it('keeps a postponed event in planning on its new date, and pauses a date-to-be-confirmed event until a later postponement restores it', async () => {

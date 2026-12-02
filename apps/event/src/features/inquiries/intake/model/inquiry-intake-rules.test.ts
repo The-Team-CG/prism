@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrismInquiry } from "@prism/types";
 import {
+  repeatInquiryHoldingDate,
   AWAITING_REVIEW,
   canMergeInquiry,
   compareIntakeInquiries,
@@ -228,5 +229,16 @@ describe("returning client", () => {
     ]);
     expect(history).toEqual({ earlier: 3, accepted: 2, lastEventName: "Gala 2026" });
     expect(clientInquiryHistory(current, [])).toBeNull();
+  });
+});
+
+describe("repeatInquiryHoldingDate (UAT 3.6)", () => {
+  it("blocks a repeat only while the first inquiry still holds the date", () => {
+    const first = inquiryRow({ id: "inq_first", status: "accepted" });
+    const repeat = inquiryRow({ id: "inq_repeat", status: "new", duplicateOfInquiryId: "inq_first" });
+    expect(repeatInquiryHoldingDate(repeat, [first, repeat])?.id).toBe("inq_first");
+    expect(repeatInquiryHoldingDate(repeat, [{ ...first, status: "declined" }, repeat])).toBeNull();
+    expect(repeatInquiryHoldingDate({ ...repeat, status: "declined" }, [first, repeat])).toBeNull();
+    expect(repeatInquiryHoldingDate(inquiryRow({ id: "inq_other", status: "new" }), [first])).toBeNull();
   });
 });

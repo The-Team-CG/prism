@@ -72,6 +72,8 @@ describe("event-dashboard-routing", () => {
   it("gives the Games tab the registration route's games part, so it has one canonical URL", () => {
     expect(eventWorkspaceHref("event-42", "games")).toBe("/dashboard/events/event-42/registration?part=games");
     expect(eventWorkspaceHref("event-42", "registration")).toBe("/dashboard/events/event-42/registration");
+    // UAT 7.9: rules and compliance have their own page outside Post-event.
+    expect(eventWorkspaceHref("event-42", "compliance")).toBe("/dashboard/events/event-42/compliance");
     expect(eventSidebarItemHref("event-games", "event-42")).toBe("/dashboard/events/event-42/registration");
     expect(eventRouteState("event-42", "registration")).toEqual({
       section: "events",

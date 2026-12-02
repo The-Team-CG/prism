@@ -27,7 +27,7 @@ export function CoordinatorPortalView() {
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="w-full max-w-5xl" aria-busy="true" aria-label="Loading your coordinator desk">
+        <div className="w-full" aria-busy="true" aria-label="Loading your coordinator desk">
           <SkeletonCard>
             <div className="flex items-center gap-3">
               <SkeletonLine className="size-10 rounded-md" />

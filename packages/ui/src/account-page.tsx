@@ -289,7 +289,7 @@ export function AccountScreen({ identity, loading, error, security, notification
   const [panel, setPanel] = useState<Panel | null>(null);
   const [note, setNote] = useState<string | null>(null);
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="w-full space-y-4">
       {loading ? <LoadingState label="Loading your account…" /> : null}
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       {identity ? (

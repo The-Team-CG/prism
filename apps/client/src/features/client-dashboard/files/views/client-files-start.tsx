@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { LoaderCircle, Upload } from "lucide-react";
 import type { PrismEvent } from "@prism/types";
+import { CLIENT_DOCUMENT_UPLOAD_EXTENSIONS, uploadAcceptAttribute, uploadExtensionsLabel } from "@prism/types";
 import { useResource } from "@prism/portal-query";
 import { Button } from "@prism/ui/components/button";
 import { FileDownloadButton, FileEventList, FileNeededList, FileNeededRow, FileStartList, FileStartNeeded, FileTableRow, useFileDrop } from "@prism/ui/file-library";
@@ -17,7 +18,9 @@ import { saveDownload } from "../view-models/save-download";
 import { downloadClientStoredFile } from "../use-cases/client-stored-file-actions";
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
 
-export const ACCEPTED_FILES = ".pdf,.docx,.xlsx,.jpg,.jpeg,.png";
+/** UAT 7.3: the types the API accepts for a client document, said once for the picker and the hint beside Upload. */
+export const ACCEPTED_FILES = uploadAcceptAttribute(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS);
+export const ACCEPTED_FILES_LABEL = uploadExtensionsLabel(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS);
 
 function NeededRowActions({ row, vm }: { row: ClientDocumentChecklistRow; vm: ClientFileLibraryViewModel }) {
   const { requirement } = row;

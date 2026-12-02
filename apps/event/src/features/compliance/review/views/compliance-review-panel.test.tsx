@@ -8,8 +8,8 @@ const updateRisk = vi.fn(async (_riskId: string, _input: Record<string, unknown>
 const viewModel = {
   runs: [{ id: "run_1", eventId: "evt_1", phase: "planning", trigger: "manual", status: "completed", startedAt: "2026-10-01T00:00:00.000Z", ruleCount: 1, createdAt: "2026-10-01T00:00:00.000Z", checks: [{ id: "c1", eventId: "evt_1", layer: "Must-Fix", title: "Supplier contracts ready", status: "open", note: "", evaluationStatus: "not_satisfied", evidence: [], definitionStatus: "DERIVED", remediation: "Attach the final quotation." }] }],
   risks: [
-    { id: "r1", title: "Generator failure", severity: "critical", likelihood: "high", impact: "high", status: "open", owner: "PMCM", mitigation: "Rent a backup" },
-    { id: "r2", title: "Rule-raised risk", severity: "medium", likelihood: null, impact: null, status: "open", owner: "", mitigation: "" },
+    { id: "r1", phase: "event_day", title: "Generator failure", severity: "critical", likelihood: "high", impact: "high", status: "open", owner: "PMCM", mitigation: "Rent a backup" },
+    { id: "r2", phase: "planning", title: "Rule-raised risk", severity: "medium", likelihood: null, impact: null, status: "open", owner: "", mitigation: "" },
   ],
   busy: false,
   error: null,
@@ -38,6 +38,19 @@ describe("ComplianceReviewPanel readiness", () => {
 });
 
 describe("ComplianceReviewPanel risks", () => {
+  it("lists only the risks filed under the phase on show when asked to", () => {
+    const { rerender } = render(<ComplianceReviewPanel eventId="evt_1" phase="planning" risksForPhaseOnly />);
+    expect(screen.getByRole("heading", { name: "Recorded Planning risks" })).toBeTruthy();
+    expect(screen.getByText("Rule-raised risk")).toBeTruthy();
+    expect(screen.queryByText("Generator failure")).toBeNull();
+
+    rerender(<ComplianceReviewPanel eventId="evt_1" phase="pre_event" risksForPhaseOnly />);
+    expect(screen.getByText("No Pre-event risks recorded for this event.")).toBeTruthy();
+
+    rerender(<ComplianceReviewPanel eventId="evt_1" phase="planning" />);
+    expect(screen.getByText("Generator failure")).toBeTruthy();
+  });
+
   it("shows likelihood and impact only for risks that have them", () => {
     render(<ComplianceReviewPanel eventId="evt_1" />);
 

@@ -42,6 +42,7 @@ export const EVENT_TAB_ROUTES: Record<DetailTab, string> = {
   coordinators: "coordinators",
   "live-ops": "live-ops",
   billing: "billing",
+  compliance: "compliance",
   closure: "closure",
   decisions: "decision-log",
   messages: "messages",
@@ -120,6 +121,7 @@ export const EVENT_WORKSPACE_ROUTE_ITEMS: Record<string, string> = {
   messages: "event-messages",
   "live-ops": "event-timeline",
   "run-sheet": "event-timeline",
+  compliance: "event-compliance",
   closure: "event-report",
 };
 
@@ -177,6 +179,7 @@ export const EVENT_DETAIL_ROUTES: Record<string, string> = {
   "event-messages": "messages",
   "event-timeline": "live-ops",
   "event-report": "closure",
+  "event-compliance": "compliance",
   "event-games": "registration",
 };
 

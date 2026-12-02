@@ -25,12 +25,6 @@ function longDate(dateKey: string) {
   return new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${dateKey}T00:00:00.000Z`));
 }
 
-/** What a supplier kept on a rescheduled event is told: the new date, or that the date is to be confirmed. */
-export function rescheduleSupplierNotice(eventName: string, newEventDate: string | null) {
-  if (!newEventDate) return `${eventName} is on hold: the event date is to be confirmed. PMCM will message you once the new date is set.`;
-  return `${eventName} has moved to ${longDate(newEventDate)}. PMCM will confirm any change to your schedule for the new date.`;
-}
-
 /** What the client is told about a decision on their event, in plain words. The internal reason is not included. */
 export function eventDecisionClientNotice(eventName: string, decision: EventDecisionInput['decision'], newEventDate: string | null) {
   if (decision === 'cancelled') return `${eventName} has been cancelled. PMCM will contact you about the next steps.`;
@@ -136,7 +130,7 @@ export class EventDecisionService {
         await this.applyTransition(tx, eventId, input, nextStatus, nextDate);
         if (input.decision !== 'cancelled') await this.queueVenueConfirmation(tx, eventId, input, decision.id);
         await this.queueNotification(tx, event, eventId, input, decision.id);
-        await this.notifySuppliers(tx, eventId, event.eventName, input, decision.id, impacts.supplierRows);
+        await this.notifySuppliersOfDecision(tx, event.eventName, eventId, input, decision.id, impacts.supplierRows);
         await this.recordAudit(tx, eventId, input, actor, decision.id, priorState, impacts);
         return decision;
       }, { isolationLevel: 'Serializable' });
@@ -154,27 +148,6 @@ export class EventDecisionService {
       id: `vct_${randomUUID()}`, eventId, decisionId, decision: input.decision,
       newEventDate: input.newEventDate ? new Date(`${input.newEventDate}T00:00:00.000Z`) : null,
     } });
-  }
-
-  /**
-   * Released suppliers hear that PMCM released them; suppliers kept on a rescheduled event hear the new date (or that
-   * it is to be confirmed), once per address (UAT 7.7).
-   */
-  private async notifySuppliers(tx: Prisma.TransactionClient, eventId: string, eventName: string, input: EventDecisionInput, decisionId: string, supplierRows: Array<{ id: string; supplierEmail?: string | null }>) {
-    if (input.decision === 'cancelled' || input.supplierImpact === 'release_obligations') {
-      // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each affected supplier receives a durable decision-scoped notice.
-      for (const supplier of supplierRows) {
-        const recipient = supplier.supplierEmail?.trim().toLowerCase();
-        if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, `PMCM released your supplier assignment for ${eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`, 'email', { idempotencyKey: `supplier-release:${decisionId}:${supplier.id}` }, { prisma: tx, correlationId: decisionId });
-      }
-      return;
-    }
-    const message = rescheduleSupplierNotice(eventName, input.newEventDate ?? null);
-    const recipients = new Set(supplierRows.map((supplier) => supplier.supplierEmail?.trim().toLowerCase()).filter((email): email is string => Boolean(email)));
-    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: one durable notice per supplier address on the event.
-    for (const recipient of recipients) {
-      await writeNotification(this.notificationWriter, eventId, recipient, message, 'email', { idempotencyKey: `supplier-reschedule:${decisionId}:${recipient}` }, { prisma: tx, correlationId: decisionId });
-    }
   }
 
   private requireMatchingReplay(replay: OpsEventDecision, eventId: string, input: EventDecisionInput) {
@@ -307,6 +280,31 @@ export class EventDecisionService {
         prisma: tx,
         correlationId: `event-decision:${eventId}:${input.idempotencyKey ?? input.decision}`,
       });
+    }
+  }
+
+  /**
+   * A release or cancellation tells each booked supplier their assignment is released. A moved date that keeps the
+   * bookings still reaches every booked supplier, so no one turns up on the old day (UAT 7.7).
+   */
+  private async notifySuppliersOfDecision(
+    tx: Prisma.TransactionClient,
+    eventName: string,
+    eventId: string,
+    input: EventDecisionInput,
+    decisionId: string,
+    supplierRows: Array<{ id: string; supplierEmail?: string | null }>,
+  ) {
+    const released = input.decision === 'cancelled' || input.supplierImpact === 'release_obligations';
+    const when = input.newEventDate ? `to ${input.newEventDate}` : 'to a date still to be confirmed';
+    const message = released
+      ? `PMCM released your supplier assignment for ${eventName} following ${input.decision}. Contact PMCM about contract and payment obligations.`
+      : `PMCM moved ${eventName} ${when}. Your booking stands; PMCM will send the updated schedule. Reason: ${input.reason}`;
+    const keyPrefix = released ? 'supplier-release' : 'supplier-reschedule';
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: each affected supplier receives a durable decision-scoped notice.
+    for (const supplier of supplierRows) {
+      const recipient = supplier.supplierEmail?.trim().toLowerCase();
+      if (recipient) await writeNotification(this.notificationWriter, eventId, recipient, message, 'email', { idempotencyKey: `${keyPrefix}:${decisionId}:${supplier.id}` }, { prisma: tx, correlationId: decisionId });
     }
   }
 

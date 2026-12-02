@@ -9,6 +9,16 @@ import {
 
 export type { LogInquiryOnBehalfInput };
 
+/**
+ * UAT 3.6: the open inquiry this one repeats, when it still holds the date. Such a repeat cannot be accepted into a
+ * second event; the API refuses it as well.
+ */
+export function repeatInquiryHoldingDate(inquiry: Pick<PrismInquiry, "duplicateOfInquiryId" | "status">, allInquiries: PrismInquiry[]): PrismInquiry | null {
+  if (!inquiry.duplicateOfInquiryId || inquiry.status === "accepted" || inquiry.status === "declined") return null;
+  const original = allInquiries.find((candidate) => candidate.id === inquiry.duplicateOfInquiryId);
+  return original && original.status !== "declined" ? original : null;
+}
+
 export const declineReasons = ["Date Unavailable", "Outside Service Scope", "Budget Too Low", "Prior Issue", "Other"];
 export const logFormEventTypes = [
   "Corporate event",

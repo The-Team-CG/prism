@@ -63,6 +63,13 @@ describe('PMCM mapEvent', () => {
     expect(mapEvent({ ...event, actualEndedAt: null, actualEndedBy: null } as never, dependencies)).toMatchObject({ actualEndedAt: null });
   });
 
+  it('gives the client workspace the recorded actual end, which opens Closeout & feedback, without the recording staff id', () => {
+    const mapped = mapBillingEvent({ ...event, actualEndedAt: new Date('2026-09-08T22:00:00.000Z'), actualEndedBy: 'usr_pmcm' } as never);
+    expect(mapped).toMatchObject({ actualEndedAt: '2026-09-08T22:00:00.000Z' });
+    expect(mapped).not.toHaveProperty('actualEndedBy');
+    expect(mapBillingEvent({ ...event, actualEndedAt: null } as never)).toMatchObject({ actualEndedAt: null });
+  });
+
   it('returns the full compliance contract so closure can show evidence, with safe defaults for older runs', () => {
     const base = { id: 'chk_1', eventId: 'evt_1', layer: 'Must-Fix', title: 'Venue permit', status: 'open', note: 'Upload the permit' };
     expect(mapComplianceCheck({ ...base, evaluationStatus: 'satisfied', evidence: ['permit.pdf', ' ', 7], definitionStatus: 'DERIVED', remediation: 'Done', runId: 'run_1' } as never))

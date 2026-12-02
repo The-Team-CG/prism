@@ -63,6 +63,8 @@ function createService(overrides: {
       }),
     },
     opsSupplierQuoteRequest: {
+      // The other suppliers booked on the same event, told when one withdraws (UAT 7.8).
+      findMany: vi.fn(async () => [{ id: 'qr_lumina', supplier: { email: 'lumina@example.com' } }]),
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === request.id ? request : null)),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => Object.assign(request, data)),
       findUniqueOrThrow: vi.fn(async () => request),
@@ -306,6 +308,9 @@ describe('SupplierNetworkWorkflowService', () => {
     expect(notices).toEqual(expect.arrayContaining([
       expect.objectContaining({ recipient: 'PMCM Admin', message: expect.stringContaining('Reason: Double-booked on the same date. No replacement referred yet') }),
       expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringContaining('refer an equivalent replacement who can serve the event at the same rate') }),
+      // UAT 7.8: the event's coordinators and the other booked suppliers hear about it too.
+      expect.objectContaining({ recipient: 'Coordinator', message: expect.stringContaining('withdrew from Summit') }),
+      expect.objectContaining({ recipient: 'lumina@example.com', message: expect.stringContaining('the Technicals supplier has withdrawn') }),
     ]));
     await expect(service.withdrawSupplier('qr_sonic', 'again', pmcm, 'evt_sample')).rejects.toThrow('Only a selected supplier assignment can be withdrawn');
     expect(reliabilityNotes).toHaveLength(1);
