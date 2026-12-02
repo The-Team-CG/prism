@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, TicketX } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { GUEST_QR_PASS_PREFIX, guestQrCheckInSchema } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { portalHref } from "@prism/ui/portal-path";
 import { PrismGuestShell } from "@prism/ui";
 
@@ -44,40 +43,37 @@ function PassCode({ token }: { token: string }) {
  * guest or event details; staff scan it at the registration desk.
  */
 export function GuestPassView({ token }: { token: string }) {
-  const valid = guestQrCheckInSchema.safeParse({ token }).success;
+  if (!guestQrCheckInSchema.safeParse({ token }).success) return <GuestPassLinkBroken />;
   return (
     <PrismGuestShell eventName="Your event pass" layout="narrow" lead={<span />}>
-      {valid ? (
-        <div className="grid gap-3">
-          <section aria-labelledby="pass-title" className="grid justify-items-center gap-4 rounded-2xl bg-ink px-5 pb-6 pt-5 text-center text-ink-foreground">
-            <div>
-              <p className="text-sm text-ink-foreground/70">Personal pass</p>
-              <h1 id="pass-title" className="mt-0.5 font-heading text-2xl font-semibold leading-tight">Your event pass</h1>
-            </div>
-            <div className="rounded-xl bg-white p-3">
-              <QRCodeSVG value={`${GUEST_QR_PASS_PREFIX}${token}`} size={220} aria-label="Guest QR pass" />
-            </div>
-            <p className="max-w-64 text-sm leading-5 text-ink-foreground/80">Show this at the entrance. Registration scans it to check you in.</p>
-          </section>
-          <PassCode token={token} />
-          <p className="px-1 text-center text-xs leading-5 text-muted-foreground">Keep this link to yourself: it checks in one guest.</p>
-        </div>
-      ) : (
-        <Empty className="border-0 p-0 pt-10">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <TicketX />
-            </EmptyMedia>
-            <EmptyTitle>This pass link is not valid</EmptyTitle>
-            <EmptyDescription>Ask the event organizer for a new one.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button asChild className="min-h-11">
-              <a href={portalHref("/")}>Back to guest portal</a>
-            </Button>
-          </EmptyContent>
-        </Empty>
-      )}
+      <div className="grid gap-3">
+        <section aria-labelledby="pass-title" className="grid justify-items-center gap-4 rounded-2xl bg-ink px-5 pb-6 pt-5 text-center text-ink-foreground">
+          <div>
+            <p className="text-sm text-ink-foreground/70">Personal pass</p>
+            <h1 id="pass-title" className="mt-0.5 font-heading text-2xl font-semibold leading-tight">Your event pass</h1>
+          </div>
+          <div className="rounded-xl bg-white p-3">
+            <QRCodeSVG value={`${GUEST_QR_PASS_PREFIX}${token}`} size={220} aria-label="Guest QR pass" />
+          </div>
+          <p className="max-w-64 text-sm leading-5 text-ink-foreground/80">Show this at the entrance. Registration scans it to check you in.</p>
+        </section>
+        <PassCode token={token} />
+        <p className="px-1 text-center text-xs leading-5 text-muted-foreground">Keep this link to yourself: it checks in one guest.</p>
+      </div>
+    </PrismGuestShell>
+  );
+}
+
+/** A pass link that does not parse, on the arrival art: the event code from the invitation still opens the pass. */
+function GuestPassLinkBroken() {
+  return (
+    <PrismGuestShell eventName="Your event pass" layout="art" art={{ title: "This pass link didn't open", detail: "It may be mistyped or cut short." }}>
+      <div className="grid gap-4">
+        <p className="text-base leading-7 text-foreground">Ask the event organizer for a new link, or open your pass with the event code from your invitation.</p>
+        <Button asChild className="h-12 rounded-xl text-base">
+          <a href={portalHref("/open")}>Open with your event code</a>
+        </Button>
+      </div>
     </PrismGuestShell>
   );
 }
