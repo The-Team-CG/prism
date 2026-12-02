@@ -5,7 +5,6 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-// Simulate the documented Forms service. These checks do not exercise Google's UI.
 function harness() {
   const forms = [];
   const properties = new Map();
@@ -73,8 +72,6 @@ function harness() {
   return { context, forms, interruptAfter(number) { failAt = writes + number; } };
 }
 
-// The builder adds a role question, a page and module question per role, a page, grid and comment per
-// module, and a final details page with name and date.
 function expectedShape(bank) {
   const modules = bank.roles.reduce((sum, role) => sum + role.modules.length, 0);
   const cases = bank.roles.reduce((sum, role) => sum + role.modules.reduce((n, module) => n + module.cases.length, 0), 0);

@@ -104,6 +104,30 @@ never saves.
 - **Setup styles** (`room-planning.ts`) seat banquet rounds of ten 1.5 m apart, one block of theater or classroom rows
   facing the stage, or a cocktail table per eight guests, nearest the stage first; nothing already placed moves.
 - **Venue features are locked:** a draft from a venue survey cannot move or delete its walls, stage, exits or pillars.
+- **A client draws layout only.** Every way a client stores a scene drops seating and supplier zones, and a client
+  preference cannot hide an official plan awaiting review or approved. Only the primary contact's annotations count as
+  the client's response.
+- **A template is the venue's layout:** a draft from it copies geometry and scene, never the source event's guests or
+  suppliers; the event's own roster and bookings fill it. A template's room size is measured from its walls.
+- **Seating rules apply to new seats only:** a layout save must keep every assignment eligible and may add seats only
+  where the event allows seating (not public or large events); seats made before a rule applied stay.
+- **PRISM serves Pascal's textures, sounds, icons and KTX2 decoder from the portal's own origin**
+  (`pascal-runtime.ts`, `apps/event/public/PASCAL-ASSETS.md`), never from Pascal's hosted site. A dyed finish drops the
+  library material's baked colour and ambient occlusion, which read as blotches once recoloured.
+- **Builds are cached per design and values and marked shared,** so thirty identical tables build once and Pascal never
+  disposes a geometry another piece uses. Chairs and place settings are instanced, because a Pascal design builds at most
+  512 shapes; a size parameter ranges from half to twice the piece's size because Pascal checks a design across its
+  whole range.
+- **The editor enters building mode before Pascal restores a scene;** a 2D layout in site mode leaves no active level.
+  Below desk width the plan opens view-only, and edits made before it narrowed still save.
+- **A seated table cannot be hidden, a copied piece starts with nobody seated, and unseating stays open when seating
+  closes,** so a refused seat can always be cleared. Printed pages escape every name, because guests' names are typed by
+  people.
+- **Saved plan objects keep the editor's shape and unknown fields,** so a save never strips editor data and seat
+  assignments can still be checked on the server.
+- **A client's review is pinned to the snapshot they saw** by a canonical content hash (`canonical-hash.cjs`).
+- **Writes lock the Lifecycle event first and the Floorplan draft second,** so approval, reopening and resubmission
+  follow one order. The event row lock serializes version reservations; gaps from rolled-back reservations are harmless.
 
 ## Verification
 
