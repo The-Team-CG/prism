@@ -53,7 +53,7 @@ describe('GuestEventProjectionService', () => {
     const reviewedAt = new Date('2026-09-01T00:00:00.000Z');
     const briefing = { venue: 'Grand Ballroom', confirmedStartTime: '18:30', submittedAt: new Date('2026-08-20T00:00:00.000Z') };
     const project = async (event: Record<string, unknown>) => {
-      const findUnique = vi.fn(async () => ({ id: 'evt_1', proposalClientStatus: 'approved', proposalReviewedAt: reviewedAt, briefings: [briefing], ...event }));
+      const findUnique = vi.fn(async () => ({ id: 'evt_1', status: 'live', archived: false, actualEndedAt: null, proposalClientStatus: 'approved', proposalReviewedAt: reviewedAt, briefings: [briefing], ...event }));
       const lobby = vi.fn(async () => null);
       return new GuestEventProjectionService({ opsEvent: { findUnique }, eventGameLobbySlug: { findUnique: lobby }, $queryRaw: vi.fn(async () => []) } as never).findGuestEvent('evt_1');
     };
@@ -66,14 +66,16 @@ describe('GuestEventProjectionService', () => {
     expect(await project({ briefings: [{ ...briefing, submittedAt: new Date('2026-09-05T00:00:00.000Z') }] })).not.toHaveProperty('confirmedArrival');
   });
 
-  it('carries the event games lobby once PMCM has opened one', async () => {
-    const findUnique = vi.fn(async () => ({ id: 'evt_1', proposalClientStatus: 'pending', proposalReviewedAt: null, briefings: [] }));
-    const project = (lobby: { lobbySlug: string } | null) => new GuestEventProjectionService({
-      opsEvent: { findUnique }, eventGameLobbySlug: { findUnique: vi.fn(async () => lobby) }, $queryRaw: vi.fn(async () => []),
+  it('carries the event games lobby while it is open, and not after the event ends', async () => {
+    const project = (lobby: { lobbySlug: string } | null, event: Record<string, unknown> = {}) => new GuestEventProjectionService({
+      opsEvent: { findUnique: vi.fn(async () => ({ id: 'evt_1', status: 'live', archived: false, actualEndedAt: null, proposalClientStatus: 'pending', proposalReviewedAt: null, briefings: [], ...event })) },
+      eventGameLobbySlug: { findUnique: vi.fn(async () => lobby) },
+      $queryRaw: vi.fn(async () => []),
     } as never).findGuestEvent('evt_1');
 
     expect((await project({ lobbySlug: 'lobby_abc' }))?.gamesLobbySlug).toBe('lobby_abc');
     expect(await project(null)).not.toHaveProperty('gamesLobbySlug');
+    expect(await project({ lobbySlug: 'lobby_abc' }, { actualEndedAt: new Date('2026-11-12T15:00:00Z') })).not.toHaveProperty('gamesLobbySlug');
   });
 
   it('gives guests the programme without staff roles, skipped segments left out, and what is on now', async () => {

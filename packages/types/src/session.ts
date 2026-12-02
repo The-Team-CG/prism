@@ -5,6 +5,8 @@ export interface PrismGuestSession extends PrismGuestEventPass {
   feedbackReceiptId?: string;
   /** When this device sent a check-in request. The API receipt says only that it was accepted, so this is all the pass can show. */
   checkInSentAt?: string;
+  /** The name this device checked in with, so feedback afterwards starts with it. */
+  checkInName?: string;
 }
 
 export const PRISM_SESSION_STORAGE_KEYS = {

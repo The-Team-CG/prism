@@ -5,13 +5,14 @@ const repository = vi.hoisted(() => ({
   fetchEvent: vi.fn(),
   saveSession: vi.fn(),
   withdrawFeedbackConsent: vi.fn(),
+  checkIn: vi.fn(),
 }));
 
 vi.mock("../data/guest-dashboard-repository", () => ({
   guestDashboardRepository: repository,
 }));
 
-import { refreshGuestEventIfChanged, withdrawGuestFeedbackConsent } from "./guest-dashboard-actions";
+import { refreshGuestEventIfChanged, submitGuestCheckIn, withdrawGuestFeedbackConsent } from "./guest-dashboard-actions";
 import type { PrismGuestSession } from "@prism/types";
 
 const session = {
@@ -68,5 +69,21 @@ describe("withdrawGuestFeedbackConsent", () => {
     repository.saveSession.mockClear();
     await expect(withdrawGuestFeedbackConsent(saved)).rejects.toThrow("Offline");
     expect(repository.saveSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("submitGuestCheckIn", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("remembers on this device when the guest checked in and the name they used, so feedback starts with it", async () => {
+    repository.checkIn.mockResolvedValue({ accepted: true });
+    repository.fetchEvent.mockResolvedValue(session);
+    const now = new Date("2026-06-18T02:00:00.000Z");
+
+    const named = await submitGuestCheckIn({ session, checkInMode: "name_search", guestName: " Isabel Fernandez ", consentAccepted: true }, now);
+    expect(named).toMatchObject({ checkInSentAt: now.toISOString(), checkInName: "Isabel Fernandez" });
+
+    const counted = await submitGuestCheckIn({ session, checkInMode: "headcount", consentAccepted: true }, now);
+    expect(counted).not.toHaveProperty("checkInName");
   });
 });

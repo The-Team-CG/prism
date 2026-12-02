@@ -7,7 +7,8 @@ import {
   formatArrivalTime,
   formatPassDate,
   guestCalendarFile,
-  guestCountdownLabel,
+  guestCountdownParts,
+  programmeMoment,
   guestPassMoment,
   isFileWithinSizeLimit,
   isGuestAccessEndedError,
@@ -41,10 +42,23 @@ describe("guest-dashboard-rules", () => {
     expect(guestPassMoment({ ...pass, feedbackAvailability: "open" }, new Date("2026-08-02T00:00:00Z"))).toBe("after");
   });
 
-  it("counts down to the day in Philippine time and stops on the day", () => {
-    expect(guestCountdownLabel("2026-08-01", new Date("2026-07-22T03:00:00Z"))).toBe("10 days to go");
-    expect(guestCountdownLabel("2026-08-01", new Date("2026-07-31T03:00:00Z"))).toBe("Tomorrow");
-    expect(guestCountdownLabel("2026-08-01", new Date("2026-07-31T17:00:00Z"))).toBeNull();
+  it("counts down to the doors in Philippine time, to the start time when confirmed, and stops once they open", () => {
+    expect(guestCountdownParts({ eventDate: "2026-12-11", startTime: "17:00" }, new Date("2026-12-02T01:22:00Z"))).toEqual({ days: 9, hours: 7, minutes: 38 });
+    expect(guestCountdownParts({ eventDate: "2026-12-11" }, new Date("2026-12-10T15:30:00Z"))).toEqual({ days: 0, hours: 0, minutes: 30 });
+    expect(guestCountdownParts({ eventDate: "2026-12-11", startTime: "17:00" }, new Date("2026-12-11T09:00:00Z"))).toBeNull();
+  });
+
+  it("reads what is on now, what follows and a five-segment window of the day from the programme", () => {
+    const segment = (id: string, start: string) => ({ id, title: id, plannedStartAt: start, plannedEndAt: start, location: "Ballroom", status: "planned" });
+    const segments = ["10", "11", "12", "13", "14", "15", "16"].map((hour) => segment(`s${hour}`, `2026-12-02T${hour}:00:00Z`));
+    const moment = programmeMoment({ segments, timer: { status: "active", label: "", segmentId: "s13", secondsElapsed: 900, secondsRemaining: 2700, serverTime: "" } });
+
+    expect([moment.now?.id, moment.next?.id, moment.secondsRemaining, moment.progress]).toEqual(["s13", "s14", 2700, 0.25]);
+    expect(moment.window.map((item) => `${item.id}:${item.state}`)).toEqual(["s11:done", "s12:done", "s13:current", "s14:next", "s15:next"]);
+
+    const before = programmeMoment({ segments, timer: { status: "before_start", label: "", segmentId: "s10", secondsRemaining: 600, serverTime: "" } });
+    expect([before.now, before.next?.id, before.window[0]?.state]).toEqual([undefined, "s10", "next"]);
+    expect(programmeMoment(null).window).toEqual([]);
   });
 
   it("writes a calendar entry in Philippine time, all-day when no start time is confirmed", () => {

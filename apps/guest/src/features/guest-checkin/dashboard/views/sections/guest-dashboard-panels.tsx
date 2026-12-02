@@ -1,70 +1,35 @@
 "use client";
 
-import { CalendarPlus, Check, CheckCircle2, ChevronRight, Gamepad2, MapPin, MessageCircleHeart, Star } from "lucide-react";
+import { useRef, useState } from "react";
+import { CalendarPlus, Check, CheckCircle2, Hash, Heart, ImagePlus, MapPin, Star, X } from "lucide-react";
+import type { PrismGuestProgramme, PrismGuestSession } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
-import type { PrismGuestSession } from "@prism/types";
-import { PrismSectionPanel } from "@prism/ui";
-import { formatPortalTime } from "@prism/ui/format-date";
 import { Textarea } from "@prism/ui/components/textarea";
+import { ConfettiBurst } from "@prism/ui/event-games";
+import { JourneyTrack } from "@prism/ui/event-page";
+import { formatPortalTime } from "@prism/ui/format-date";
+import { DateTile } from "@prism/ui/overlay";
+import { cn } from "@/app/components/ui/utils";
+import { GameTile } from "@/features/event-games/tiles/views/game-tile";
+import { useEventGameLobbyViewModel } from "@/features/event-games/lobby/view-models/use-event-game-lobby-view-model";
 import {
   formatArrivalTime,
   formatPassDate,
   guestCalendarFile,
-  guestCountdownLabel,
-  type GuestPassMoment,
+  guestCountdownParts,
+  programmeMoment,
   venueDirectionsUrl,
 } from "../../model/guest-dashboard-rules";
 import type { useGuestDashboardViewModel } from "../../view-models/use-guest-dashboard-view-model";
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
-/**
- * The pass itself, a dark ticket that carries the page title. Before the day it answers when and where, and how long
- * to go; on the day it shrinks to one line so check-in can lead.
- */
-export function GuestPassTicket({ session, moment }: { session: PrismGuestSession; moment: GuestPassMoment }) {
-  const startTime = formatArrivalTime(session.startTime);
-  if (moment !== "before") {
-    const line = [moment === "today" ? "Today" : formatPassDate(session.eventDate), startTime, session.venue].filter(Boolean).join(" · ");
-    return (
-      <section id="event-details" aria-label="Your event pass" className="overflow-hidden rounded-2xl bg-ink text-ink-foreground">
-        <div className="px-5 py-4 lg:py-5">
-          <p className="text-sm text-ink-foreground/70">{line}</p>
-          <h1 className="mt-0.5 font-heading text-xl font-semibold leading-tight lg:text-2xl">{session.eventName}</h1>
-        </div>
-        <p className="hidden border-t border-dashed border-ink-foreground/30 px-5 py-3.5 text-sm text-ink-foreground/80 lg:block">Hosted by {session.clientName}</p>
-      </section>
-    );
-  }
-  const countdown = guestCountdownLabel(session.eventDate);
-  return (
-    <section id="event-details" aria-label="Your event pass" className="overflow-hidden rounded-2xl bg-ink text-ink-foreground">
-      <div className="px-5 pb-5 pt-5">
-        <p className="text-sm text-ink-foreground/70">You&apos;re invited</p>
-        <h1 className="mt-1 font-heading text-2xl font-semibold leading-tight">{session.eventName}</h1>
-        <dl className="mt-4 grid grid-cols-2 gap-4">
-          <div className="min-w-0">
-            <dt className="sr-only">When</dt>
-            <dd className="text-base font-semibold">{formatPassDate(session.eventDate)}</dd>
-            <dd className="text-sm text-ink-foreground/70">{startTime ?? "Time to follow"}</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="sr-only">Where</dt>
-            <dd className="break-words text-base font-semibold">{session.venue ?? "Venue to follow"}</dd>
-            {session.venue ? null : <dd className="text-sm text-ink-foreground/70">Registration can tell you</dd>}
-          </div>
-        </dl>
-      </div>
-      <div className="relative flex items-center justify-between gap-3 border-t border-dashed border-ink-foreground/30 px-5 py-3.5">
-        {/* The two notches where a ticket tears. */}
-        <span aria-hidden="true" className="absolute -left-3 -top-3 size-6 rounded-full bg-background" />
-        <span aria-hidden="true" className="absolute -right-3 -top-3 size-6 rounded-full bg-background" />
-        <p className="min-w-0 truncate text-sm text-ink-foreground/80">Hosted by {session.clientName}</p>
-        {countdown ? <p className="shrink-0 rounded-full bg-ink-foreground/15 px-2.5 py-1 text-xs font-semibold">{countdown}</p> : null}
-      </div>
-    </section>
-  );
+const CARD = "rounded-3xl border border-border bg-card shadow-[0_1px_0_var(--border),0_14px_40px_rgba(40,10,30,0.08)]";
+const CHUNKY = "h-12 rounded-xl text-base font-semibold";
+
+function firstName(name?: string): string | undefined {
+  return name?.trim().split(/\s+/)[0] || undefined;
 }
 
 function downloadCalendarFile(session: PrismGuestSession) {
@@ -76,57 +41,120 @@ function downloadCalendarFile(session: PrismGuestSession) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
 }
 
-/** Directions when a venue is recorded, and the event in the guest's own calendar. */
-export function GuestPassQuickActions({ session }: { session: PrismGuestSession }) {
+function CountdownPart({ value, label }: { value: number; label: string }) {
   return (
-    <div className={session.venue ? "grid grid-cols-2 gap-2" : "grid"}>
-      {session.venue ? (
-        <Button asChild variant="outline" className="h-11 bg-card">
-          <a href={venueDirectionsUrl(session.venue)} target="_blank" rel="noreferrer"><MapPin className="size-4" aria-hidden="true" /> Directions</a>
-        </Button>
-      ) : null}
-      <Button type="button" variant="outline" className="h-11 bg-card" onClick={() => downloadCalendarFile(session)}>
-        <CalendarPlus className="size-4" aria-hidden="true" /> Add to calendar
-      </Button>
-    </div>
+    <span className="grid min-w-14 justify-items-center rounded-2xl bg-muted px-2.5 py-2">
+      <span className="font-heading text-2xl font-bold leading-none tabular-nums text-foreground">{String(value).padStart(2, "0")}</span>
+      <span className="mt-1 text-[10px] font-semibold text-muted-foreground">{label}</span>
+    </span>
   );
 }
 
-/** A row that leads somewhere else in the pass, such as the games. */
-export function GuestPassLinkRow({ href, title, detail, icon: Icon = Gamepad2 }: { href: string; title: string; detail: string; icon?: typeof Gamepad2 }) {
+/**
+ * Before the day: the invitation. Who invited you and the event, large; the ticket with when and where; how long until
+ * the doors open; and Directions and Add to calendar. Check-in opens on the day.
+ */
+export function GuestInvitation({ session }: { session: PrismGuestSession }) {
+  const start = formatArrivalTime(session.startTime);
+  const countdown = guestCountdownParts(session);
   return (
-    <a href={href} className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="size-5" aria-hidden="true" /></span>
+    <section id="event-details" aria-label="Your event pass" className="grid gap-4">
+      <div className="grid gap-2">
+        <p className="text-sm font-semibold text-muted-foreground">You&apos;re invited by {session.clientName}</p>
+        <h1 className="font-heading text-[40px] font-semibold leading-[1.02] tracking-tight text-balance text-foreground lg:text-[52px]">{session.eventName}</h1>
+      </div>
+      <div className={cn(CARD, "overflow-hidden")}>
+        <dl className="grid gap-4 px-6 py-5">
+          <div><dt className="text-xs font-semibold text-muted-foreground">When</dt><dd className="text-lg font-semibold text-foreground">{formatPassDate(session.eventDate)}{start ? ` · ${start}` : ""}</dd></div>
+          <div><dt className="text-xs font-semibold text-muted-foreground">Where</dt><dd className="text-lg font-semibold text-foreground">{session.venue ?? "Venue to follow"}</dd></div>
+        </dl>
+        <div className="relative flex flex-wrap items-center gap-3 border-t-2 border-dashed border-border px-6 py-4">
+          <span aria-hidden className="absolute -left-3.5 -top-3.5 size-7 rounded-full bg-background" />
+          <span aria-hidden className="absolute -right-3.5 -top-3.5 size-7 rounded-full bg-background" />
+          <DateTile date={session.eventDate.slice(0, 10)} />
+          {countdown ? (
+            <div className="flex gap-1.5" aria-label={`${countdown.days} days, ${countdown.hours} hours and ${countdown.minutes} minutes to go`}>
+              <CountdownPart value={countdown.days} label="DAYS" />
+              <CountdownPart value={countdown.hours} label="HRS" />
+              <CountdownPart value={countdown.minutes} label="MIN" />
+            </div>
+          ) : null}
+          <p className="basis-full text-xs font-semibold text-muted-foreground">Check-in opens on the day. Show this pass at the door.</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {session.venue ? (
+          <Button asChild variant="outline" className="h-11 rounded-xl bg-card font-semibold">
+            <a href={venueDirectionsUrl(session.venue)} target="_blank" rel="noreferrer"><MapPin className="size-4" aria-hidden /> Directions</a>
+          </Button>
+        ) : null}
+        <Button type="button" variant="outline" className={cn("h-11 rounded-xl bg-card font-semibold", !session.venue && "col-span-2")} onClick={() => downloadCalendarFile(session)}>
+          <CalendarPlus className="size-4" aria-hidden /> Add to calendar
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The host's live game, one tap away: the PIN screen. Ink, like every live surface. */
+function HostGameRow({ eventSlug }: { eventSlug?: string }) {
+  const href = eventSlug ? `/games/join?eventSlug=${encodeURIComponent(eventSlug)}` : "/games/join";
+  return (
+    <a href={href} className="flex items-center gap-3 rounded-3xl bg-ink px-4 py-3.5 text-ink-foreground transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/12"><Hash className="size-5" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-foreground">{title}</span>
-        <span className="block text-sm text-muted-foreground">{detail}</span>
+        <span className="block font-semibold">Host has a PIN on screen?</span>
+        <span className="block text-sm text-ink-foreground/70">Join the live game</span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-ink">Enter PIN</span>
     </a>
   );
 }
 
-/** After the request went: one status, said once. The receipt cannot say more than "accepted", so neither does this. */
-export function GuestCheckInStatus({ session }: { session: PrismGuestSession }) {
-  const sentAt = session.checkInSentAt ? formatPortalTime(session.checkInSentAt, "") : "";
+/** The event's games, from its lobby: a tile each with Play, the first one filled, and the host's game under them. */
+function LobbyGames({ eventSlug, title, row }: { eventSlug: string; title: string; row: boolean }) {
+  const vm = useEventGameLobbyViewModel(eventSlug);
+  const games = vm.lobby?.games ?? [];
   return (
-    <section role="status" aria-label="Check-in" className="flex items-start gap-3 rounded-2xl border border-success/30 bg-card px-4 py-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success text-white"><Check className="size-5" strokeWidth={3} aria-hidden="true" /></span>
-      <div className="min-w-0">
-        <h2 className="font-semibold text-foreground">Check-in sent{sentAt ? ` at ${sentAt}` : ""}</h2>
-        <p className="text-sm leading-5 text-muted-foreground">Registration confirms arrivals at the door. If they ask, show them this pass.</p>
+    <section aria-labelledby="pass-games" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+      <div className="flex items-baseline gap-2">
+        <h2 id="pass-games" className="font-heading text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+        {games.length ? <span className="text-sm text-muted-foreground">{games.length} {games.length === 1 ? "game" : "games"}</span> : null}
       </div>
+      {vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : null}
+      {games.length ? (
+        <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", !row && "sm:grid-cols-2")}>
+          {games.map((game, index) => (
+            <GameTile key={game.id} game={game} filled={index === 0} busy={Boolean(vm.startingGameId)} row={row} onPlay={() => void vm.startGame(game.id)} />
+          ))}
+        </ul>
+      ) : null}
+      <HostGameRow eventSlug={eventSlug} />
     </section>
   );
+}
+
+/** "Play while you wait": the event's games when PMCM has opened a lobby, otherwise just the host's PIN. */
+export function GuestPassGames({ session, title = "Play while you wait", row = false }: { session: PrismGuestSession; title?: string; row?: boolean }) {
+  if (!session.gamesLobbySlug) {
+    return (
+      <section aria-labelledby="pass-games" className="grid gap-3">
+        <h2 id="pass-games" className="font-heading text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+        <HostGameRow />
+      </section>
+    );
+  }
+  return <LobbyGames eventSlug={session.gamesLobbySlug} title={title} row={row} />;
 }
 
 function CheckInConsent({ vm }: { vm: GuestDashboardVm }) {
   return (
     <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
       <input type="checkbox" checked={vm.checkInConsentAccepted} onChange={(event) => vm.setCheckInConsentAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
-      <span>{vm.checkInMode === "headcount"
-        ? "I consent to this attendance being recorded for the event headcount."
-        : "I consent to PMCM recording my name and check-in time for event registration."}</span>
+      <span>
+        {vm.checkInMode === "headcount" ? "PMCM may count me for the event headcount." : "PMCM may record my name and check-in time for registration."}{" "}
+        <a href="/privacy" className="font-semibold text-foreground underline underline-offset-2">Privacy</a>
+      </span>
     </label>
   );
 }
@@ -134,32 +162,29 @@ function CheckInConsent({ vm }: { vm: GuestDashboardVm }) {
 /** What is still missing, said under the button instead of leaving it disabled without a reason. */
 function checkInGuidance(vm: GuestDashboardVm): string | null {
   if (vm.canCheckIn || vm.busy) return null;
-  if (vm.checkInMode === "name_search" && !vm.checkInGuestName.trim()) return "Enter your name, then tick the consent.";
-  return "Tick the consent to send your check-in.";
+  if (vm.checkInMode === "name_search" && !vm.checkInGuestName.trim()) return "Type your name, then tick the line above.";
+  return "Tick the line above to check in.";
 }
 
-/**
- * On the day: one name field, the consent and one button. Checking in without a name is a quieter choice under it,
- * not a second tab, because most guests give their name.
- */
-export function GuestCheckInCard({ vm }: { vm: GuestDashboardVm }) {
+/** On the day: one name field, one consent line and one button. Checking in without a name is a quieter choice. */
+export function GuestCheckInForm({ vm }: { vm: GuestDashboardVm }) {
   const named = vm.checkInMode === "name_search";
   const guidance = checkInGuidance(vm);
   return (
-    <section id="check-in" aria-labelledby="check-in-title" className="grid gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-      <div>
-        <h2 id="check-in-title" className="font-heading text-lg font-semibold text-foreground">Check in</h2>
-        <p className="text-sm text-muted-foreground">{named ? "Use the name on your invitation. Registration confirms it, and helps if it is not found." : "You are counted as one guest, without your name."}</p>
+    <section id="check-in" aria-labelledby="check-in-title" className="grid gap-5">
+      <div className="grid gap-1">
+        <h2 id="check-in-title" className="font-heading text-[34px] font-semibold leading-tight tracking-tight text-foreground">Check in</h2>
+        <p className="text-[15px] text-muted-foreground">{named ? "Type the name on your invitation. Registration does the rest." : "You're counted as one guest, without your name."}</p>
       </div>
       {named ? (
         <label htmlFor="guest-check-in-name" className="grid gap-1.5 text-sm font-semibold">
-          Guest name
-          <Input id="guest-check-in-name" className="h-12 text-base" value={vm.checkInGuestName} onChange={(event) => vm.setCheckInGuestName(event.target.value)} autoComplete="name" placeholder="Your name, as on the invitation" />
+          Your name
+          <Input id="guest-check-in-name" className="h-14 rounded-2xl text-lg" value={vm.checkInGuestName} onChange={(event) => vm.setCheckInGuestName(event.target.value)} autoComplete="name" placeholder="As on your invitation" />
         </label>
       ) : null}
       <CheckInConsent vm={vm} />
       <div className="grid gap-2">
-        <Button aria-describedby={guidance ? "check-in-guidance" : undefined} disabled={!vm.canCheckIn} onClick={() => void vm.checkIn()} className="h-12 w-full text-base">
+        <Button aria-describedby={guidance ? "check-in-guidance" : undefined} disabled={!vm.canCheckIn} onClick={() => void vm.checkIn()} className="h-14 w-full rounded-2xl text-lg font-semibold">
           {vm.busy === "check-in" ? "Checking you in…" : "Check me in"}
         </Button>
         {guidance ? <p id="check-in-guidance" className="text-center text-sm text-muted-foreground">{guidance}</p> : null}
@@ -174,42 +199,147 @@ export function GuestCheckInCard({ vm }: { vm: GuestDashboardVm }) {
   );
 }
 
-export function GuestFeedbackPanel({ vm }: { vm: GuestDashboardVm }) {
+/** The moment check-in went: a green check, the guest's name, and when, with confetti once. */
+export function GuestYoureIn({ session }: { session: PrismGuestSession }) {
+  const sentAt = session.checkInSentAt ? formatPortalTime(session.checkInSentAt, "") : "";
+  const name = firstName(session.checkInName);
   return (
-    <PrismSectionPanel title="Share feedback" icon={MessageCircleHeart} description="PMCM reviews your feedback before it can be shared.">
-      {vm.session?.feedbackAvailability === "open" ? <form onSubmit={(event) => void vm.submitFeedback(event)} className="flex flex-col gap-4">
-        <label className="grid gap-1.5 text-sm font-semibold">
-          Your name
-          <Input value={vm.feedbackGuestName} onChange={(event) => vm.setFeedbackGuestName(event.target.value)} autoComplete="name" placeholder="Your name" />
-        </label>
-        <fieldset className="grid gap-2">
-          <legend className="text-sm font-semibold">Rating</legend>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((rating) => (
-              <label key={rating} className="grid size-11 cursor-pointer place-items-center rounded-md border border-border bg-background text-attention has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
-                <input type="radio" name="rating" value={rating} checked={Number(vm.feedbackRating) === rating} onChange={() => vm.setFeedbackRating(String(rating))} aria-label={`${rating} ${rating === 1 ? "star" : "stars"}`} className="sr-only" />
-                <Star aria-hidden="true" className={rating <= Number(vm.feedbackRating) ? "size-5 fill-attention" : "size-5"} />
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="grid gap-1.5 text-sm font-semibold">
-          <span className="flex justify-between gap-3"><span>Comment</span><span className="font-normal text-muted-foreground">{vm.feedbackComment.length}/500</span></span>
-          <Textarea value={vm.feedbackComment} maxLength={500} onChange={(event) => vm.setFeedbackComment(event.target.value)} placeholder="Tell us about your experience" />
-        </label>
-        <label className="grid gap-1.5 text-sm font-semibold">
-          Photo or video (optional)
-          <input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" onChange={(event) => vm.setFeedbackMedia(event.target.files?.[0] ?? null)} className="text-sm font-normal text-foreground" />
-          <span className="text-xs font-normal text-muted-foreground">JPEG, PNG, MP4 or MOV, up to 100 MB.</span>
-        </label>
-        <label className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
-          <input type="checkbox" checked={vm.feedbackConsentAccepted} onChange={(event) => vm.setFeedbackConsentAccepted(event.target.checked)} className="mt-1 size-4 accent-attention" />
-          <span>I consent to PMCM saving my name, rating, comment and any photo or video for review. My feedback will not be published automatically.</span>
-        </label>
-        <Button disabled={!vm.canSubmitFeedback} className="h-12 sm:w-fit" type="submit"><MessageCircleHeart className="size-4" /> Send feedback</Button>
-        {vm.feedbackSubmitted ? <p role="status" className="flex items-start gap-2 text-sm text-success"><CheckCircle2 className="mt-0.5 size-4 shrink-0" /> Feedback sent. PMCM will review it before sharing.</p> : null}
-      </form> : <p className="text-sm text-muted-foreground">The feedback submission window has closed.</p>}
-      {vm.canWithdrawFeedbackConsent ? <div className="mt-4 border-t border-border pt-4"><p className="mb-2 text-sm text-muted-foreground">You can withdraw consent for the feedback submitted from this device.</p><Button type="button" variant="outline" disabled={Boolean(vm.busy)} onClick={() => void vm.withdrawFeedbackConsent()}>Withdraw feedback consent</Button></div> : null}
-    </PrismSectionPanel>
+    <section role="status" aria-label="Check-in" className={cn(CARD, "relative flex flex-col items-center gap-4 overflow-hidden px-6 py-8 text-center sm:flex-row sm:gap-7 sm:px-9 sm:text-left")}>
+      <ConfettiBurst />
+      <span aria-hidden className="grid size-24 shrink-0 place-items-center rounded-full bg-success text-white shadow-[0_0_0_12px_var(--success-soft)] sm:size-28">
+        <Check className="size-12 sm:size-14" strokeWidth={3.5} />
+      </span>
+      <div className="grid gap-1.5">
+        <h1 className="font-heading text-[34px] font-semibold leading-none tracking-tight text-foreground sm:text-[56px]">{name ? `You're in, ${name}!` : "You're in!"}</h1>
+        <p className="text-base font-medium text-muted-foreground">Checked in{sentAt ? ` at ${sentAt}` : ""} · show this screen if registration asks</p>
+      </div>
+    </section>
   );
 }
+
+function clockText(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+}
+
+/**
+ * What is on now, the same dark live card coordinators see: the segment, how far through it is, the time left, and
+ * what follows. Under it the day as the shared bar track. Nothing shows until PMCM publishes a programme.
+ */
+export function GuestWhatsOn({ programme }: { programme: PrismGuestProgramme | null }) {
+  const moment = programmeMoment(programme);
+  if (!moment.window.length) return null;
+  const { now, next, secondsRemaining, progress } = moment;
+  return (
+    <section aria-label="What's on" className={cn(CARD, "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 p-4 sm:p-5")}>
+      <div className="flex items-center gap-5 rounded-2xl bg-ink px-5 py-4 text-ink-foreground">
+        <div className="grid min-w-0 flex-1 gap-2">
+          <p className="text-xs text-ink-foreground/65">{now ? [`On now${now.location ? ` · ${now.location}` : ""}`, `${formatPortalTime(now.plannedStartAt, "")} – ${formatPortalTime(now.plannedEndAt, "")}`].join(" · ") : "Up next"}</p>
+          <h2 className="text-lg font-semibold leading-tight sm:text-xl">{(now ?? next)?.title ?? "Programme finished"}</h2>
+          {now && progress !== undefined ? (
+            <div className="h-1.5 overflow-hidden rounded-full bg-ink-foreground/15" aria-hidden>
+              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, progress * 100)}%` }} />
+            </div>
+          ) : null}
+          {now && next ? <p className="text-sm text-ink-foreground/75">Next at {formatPortalTime(next.plannedStartAt, "")} · {next.title}</p> : !now && next ? <p className="text-sm text-ink-foreground/75">Starts at {formatPortalTime(next.plannedStartAt, "")}{next.location ? ` · ${next.location}` : ""}</p> : null}
+        </div>
+        {secondsRemaining !== undefined ? (
+          <div className="grid justify-items-end gap-1">
+            <p className="text-2xl font-bold leading-none tabular-nums sm:text-3xl">{clockText(secondsRemaining)}</p>
+            <p className="text-xs text-ink-foreground/65">left</p>
+          </div>
+        ) : null}
+      </div>
+      <JourneyTrack
+        bare
+        label="Today's programme"
+        steps={moment.window.map((segment) => ({ id: segment.id, label: formatPortalTime(segment.plannedStartAt, ""), note: segment.title, state: segment.state, progress: segment.state === "current" ? progress : undefined }))}
+      />
+    </section>
+  );
+}
+
+const RATING_WORDS = ["", "Not great", "Okay", "Good", "Great night!", "Unforgettable!"];
+
+/** Big stars to tap, one comment, an optional photo or video, the name from check-in, one consent line, and Send. */
+export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
+  const [editingName, setEditingName] = useState(!vm.feedbackGuestName);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const rating = Number(vm.feedbackRating);
+  return (
+    <form onSubmit={(event) => void vm.submitFeedback(event)} aria-labelledby="feedback-title" className="grid gap-5">
+      <h2 id="feedback-title" className="font-heading text-[32px] font-semibold leading-tight tracking-tight text-foreground">How was the night?</h2>
+      <fieldset className="grid gap-2">
+        <legend className="sr-only">Rating</legend>
+        <div className="flex gap-2.5">
+          {[1, 2, 3, 4, 5].map((value) => (
+            <label key={value} className={cn("grid size-14 cursor-pointer place-items-center rounded-2xl border-2 bg-card text-attention shadow-[0_4px_0_var(--border)] transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary sm:size-16", value <= rating ? "border-[#f5cf55] bg-[#fff6d6] shadow-[0_4px_0_#f0c63a]" : "border-border")}>
+              <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => vm.setFeedbackRating(String(value))} aria-label={`${value} ${value === 1 ? "star" : "stars"}`} className="sr-only" />
+              <Star aria-hidden className={cn("size-7", value <= rating && "fill-[#f5b800] text-[#f5b800]")} />
+            </label>
+          ))}
+        </div>
+        {rating ? <p className="text-sm font-semibold text-primary">{RATING_WORDS[rating]}</p> : null}
+      </fieldset>
+      <label className="grid gap-1.5">
+        <span className="sr-only">What stood out?</span>
+        <Textarea value={vm.feedbackComment} maxLength={500} onChange={(event) => vm.setFeedbackComment(event.target.value)} placeholder="What stood out? (optional)" className="min-h-28 rounded-2xl text-base" />
+      </label>
+      <div>
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" onChange={(event) => vm.setFeedbackMedia(event.target.files?.[0] ?? null)} className="sr-only" aria-label="Add a photo or video" />
+        {vm.feedbackMedia ? (
+          <p className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold">
+            <ImagePlus className="size-5 text-muted-foreground" aria-hidden /><span className="min-w-0 flex-1 truncate">{vm.feedbackMedia.name}</span>
+            <button type="button" aria-label="Remove the photo or video" onClick={() => { vm.setFeedbackMedia(null); if (fileInput.current) fileInput.current.value = ""; }} className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+          </p>
+        ) : (
+          <button type="button" onClick={() => fileInput.current?.click()} className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-border px-4 py-3.5 text-left text-sm font-semibold text-muted-foreground hover:border-primary/40 hover:text-foreground">
+            <ImagePlus className="size-5" aria-hidden />Add a photo or video<span className="ml-auto text-xs font-normal">optional · up to 100 MB</span>
+          </button>
+        )}
+      </div>
+      {editingName ? (
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Your name
+          <Input value={vm.feedbackGuestName} onChange={(event) => vm.setFeedbackGuestName(event.target.value)} autoComplete="name" placeholder="Your name" className="h-12 rounded-xl text-base" />
+        </label>
+      ) : null}
+      <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
+        <input type="checkbox" checked={vm.feedbackConsentAccepted} onChange={(event) => vm.setFeedbackConsentAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+        <span>
+          {editingName ? null : <>As <b className="text-foreground">{vm.feedbackGuestName}</b> (<button type="button" onClick={() => setEditingName(true)} className="font-semibold text-primary">change</button>). </>}
+          PMCM may keep my rating, comment and photo for review. Nothing is published without it.
+        </span>
+      </label>
+      <Button type="submit" disabled={!vm.canSubmitFeedback} className={cn(CHUNKY, "h-14 w-full rounded-2xl text-lg")}>{vm.busy === "feedback" ? "Sending…" : "Send feedback"}</Button>
+    </form>
+  );
+}
+
+/** After sending: thanks by name, what happens to it, and a quiet way to withdraw. */
+export function GuestFeedbackThanks({ vm }: { vm: GuestDashboardVm }) {
+  const name = firstName(vm.feedbackGuestName) ?? firstName(vm.session?.checkInName);
+  return (
+    <section role="status" className="grid justify-items-center gap-3 py-6 text-center">
+      <span aria-hidden className="grid size-20 place-items-center rounded-full bg-success text-white shadow-[0_0_0_12px_var(--success-soft)]"><Heart className="size-9" strokeWidth={2.5} /></span>
+      <h2 className="font-heading text-[32px] font-semibold leading-tight tracking-tight text-foreground">{name ? `Thanks, ${name}` : "Thank you"}</h2>
+      <p className="text-[15px] text-muted-foreground">Your feedback is with PMCM. Nothing is published without their review.</p>
+      {vm.canWithdrawFeedbackConsent ? (
+        <button type="button" disabled={Boolean(vm.busy)} onClick={() => void vm.withdrawFeedbackConsent()} className="mt-2 min-h-11 text-sm font-semibold text-primary hover:text-primary/80 disabled:opacity-50">
+          Withdraw my feedback
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+/** Once feedback has closed: thanks, and the games still open. */
+export function GuestEventEnded() {
+  return (
+    <p className="flex items-center gap-2 text-[15px] text-muted-foreground"><CheckCircle2 className="size-5 text-success" aria-hidden />This event has ended. Thank you for coming.</p>
+  );
+}
+

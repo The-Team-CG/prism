@@ -4,6 +4,7 @@ import { findFloorPlanDraftsByEvent, withFloorPlanDrafts } from '@prism/contexts
 import type { PrismGuestProgramme } from '@prism/types';
 import type { GuestEventProjectionReader } from '../../contracts/ports/guest-event-projection.port';
 import { deriveLiveOpsTimer, mapScheduleDay } from '../mappers/schedule-read-model.mappers';
+import { isEventGameLobbyClosed } from '../../event-scope';
 
 const MAX_GUEST_EVENT_FLOORPLAN_DRAFTS = 100;
 const MAX_COORDINATOR_WORKSPACE_DRAFTS = 100;
@@ -73,7 +74,8 @@ export class GuestEventProjectionService implements GuestEventProjectionReader {
     return {
       ...guestEvent,
       ...(confirmedArrival ? { confirmedArrival } : {}),
-      ...(lobby ? { gamesLobbySlug: lobby.lobbySlug } : {}),
+      // The lobby is offered only while it is open, the same rule the lobby itself applies.
+      ...(lobby && !isEventGameLobbyClosed(guestEvent) ? { gamesLobbySlug: lobby.lobbySlug } : {}),
       floorPlanDrafts: (drafts.get(eventId) ?? []).map(({ id, floorPlanId, isActive }) => ({ id, floorPlanId, isActive })),
     };
   }

@@ -13,7 +13,7 @@ export async function openGuestEventPass(input: {
   const previous = guestAccessRepository.readSession();
   // Opening the same event again keeps what this device already did with it: a sent check-in, feedback.
   const kept = previous?.id === guestEvent.id
-    ? { checkInSentAt: previous.checkInSentAt, feedbackReceiptId: previous.feedbackReceiptId }
+    ? { checkInSentAt: previous.checkInSentAt, checkInName: previous.checkInName, feedbackReceiptId: previous.feedbackReceiptId }
     : {};
   const session = { ...buildGuestSession(guestEvent), ...stripUndefined(kept) };
   guestAccessRepository.saveSession(session);

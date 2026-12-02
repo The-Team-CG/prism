@@ -1,6 +1,6 @@
-import { daysUntil, formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
+import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import type { CheckInMode, CheckInPayload, FeedbackPayload } from "./guest-dashboard-types";
-import { PRISM_PRIVACY_NOTICE_VERSION, type PrismGuestSession } from "@prism/types";
+import { PRISM_PRIVACY_NOTICE_VERSION, type PrismGuestProgramme, type PrismGuestProgrammeSegment, type PrismGuestSession } from "@prism/types";
 import { GuestApiError } from "@/features/guest-shared/guest-http";
 
 const GUEST_ACCESS_ENDED_STATUSES: readonly number[] = [401, 403, 404, 410];
@@ -112,11 +112,49 @@ export function guestPassMoment(session: Pick<PrismGuestSession, "eventDate" | "
   return isGuestCheckInOpen(session.eventDate, now) ? "today" : "before";
 }
 
-/** "Tomorrow", "10 days to go"; nothing on or after the day. */
-export function guestCountdownLabel(eventDate: string, now = new Date()): string | null {
-  const days = daysUntil(eventDate.slice(0, 10), manilaDateKey(now));
-  if (days === null || days <= 0) return null;
-  return days === 1 ? "Tomorrow" : `${days} days to go`;
+/**
+ * Days, hours and minutes until the doors open, in Philippine time: the confirmed start time, else the start of the
+ * day. Nothing once that moment has passed.
+ */
+export function guestCountdownParts(session: Pick<PrismGuestSession, "eventDate" | "startTime">, now = new Date()): { days: number; hours: number; minutes: number } | null {
+  const day = session.eventDate.slice(0, 10);
+  const time = session.startTime?.match(/^(\d{1,2}):(\d{2})/);
+  const start = Date.parse(`${day}T${time && Number(time[1]) < 24 ? `${time[1].padStart(2, "0")}:${time[2]}` : "00:00"}:00+08:00`);
+  const left = start - now.getTime();
+  if (!Number.isFinite(left) || left <= 0) return null;
+  const minutes = Math.floor(left / 60_000);
+  return { days: Math.floor(minutes / 1440), hours: Math.floor((minutes % 1440) / 60), minutes: minutes % 60 };
+}
+
+export type ProgrammeMoment = {
+  now?: PrismGuestProgrammeSegment;
+  next?: PrismGuestProgrammeSegment;
+  secondsRemaining?: number;
+  /** How far through the segment on now, from 0 to 1. */
+  progress?: number;
+  /** A short window of the day around now, for the track: two before, the one on now, two after. */
+  window: Array<PrismGuestProgrammeSegment & { state: "done" | "current" | "next" }>;
+};
+
+/** What is on now, what follows, and a short window of the day around it, from the programme and its live timer. */
+export function programmeMoment(programme: PrismGuestProgramme | null): ProgrammeMoment {
+  if (!programme?.segments.length) return { window: [] };
+  const { segments, timer } = programme;
+  const now = timer.status === "active" ? segments.find((segment) => segment.id === timer.segmentId) : undefined;
+  const upcoming = timer.status === "before_start" || timer.status === "between_segments" ? segments.find((segment) => segment.id === timer.segmentId) : undefined;
+  const pivot = now ?? upcoming;
+  const pivotIndex = pivot ? segments.indexOf(pivot) : timer.status === "complete" ? segments.length : 0;
+  const next = now ? segments[pivotIndex + 1] : upcoming;
+  const elapsed = timer.secondsElapsed;
+  const remaining = timer.secondsRemaining;
+  const progress = now && elapsed !== undefined && remaining !== undefined && elapsed + remaining > 0 ? elapsed / (elapsed + remaining) : undefined;
+  const start = Math.max(0, Math.min(pivotIndex - 2, segments.length - 5));
+  const window = segments.slice(start, start + 5).map((segment) => {
+    const index = segments.indexOf(segment);
+    const state: "done" | "current" | "next" = index < pivotIndex ? "done" : segment === now ? "current" : "next";
+    return { ...segment, state };
+  });
+  return { now, next, secondsRemaining: now ? remaining : undefined, progress, window };
 }
 
 /** "Sat, 1 Dec" for the pass: the weekday matters to a guest planning to come. */

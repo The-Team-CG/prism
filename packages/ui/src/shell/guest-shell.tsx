@@ -140,8 +140,9 @@ function GuestArtShell({ eventName, art, actions, tabs, children, className }: P
         <div className="relative shrink-0 overflow-hidden bg-[#0d0b0f] px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))] text-white lg:hidden">
           <PrismAuthDither fade="top" />
           <div className="relative mb-8 flex items-center gap-3">
-            <PrismBrandLogo href="/" title="P.R.I.S.M." detail={eventName} dark markClassName="size-8" />
-            <div className="ml-auto flex items-center gap-1 [&_button]:text-white [&_a]:text-white">{actions}</div>
+            <PrismBrandLogo href="/" compact markClassName="size-8" />
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{eventName}</p>
+            <div className="flex shrink-0 items-center gap-1 [&_button]:text-white [&_a]:text-white">{actions}</div>
           </div>
           <GuestArtHeadline art={art} />
         </div>

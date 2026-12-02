@@ -10,6 +10,13 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- The guest pass is redesigned around where the guest is in the event:
+  - **Before the day:** an invitation with the event name large, a ticket with when and where, a days, hours and minutes countdown to the doors, Directions and Add to calendar, and the event's own games as tiles with Play beside it. The host's PIN game sits in an ink row.
+  - **Check-in:** shaped like the sign-in pages, with the dithered art and "Welcome to …", one name field, one consent line with a Privacy link, and one button.
+  - **Checked in:** "You're in, Isabel!" with confetti, then the same dark On now card coordinators see, with the day as the shared bar track.
+  - **After the event:** feedback in the same art, with big stars (none lit until the guest picks), an optional comment and photo, the name filled in from check-in with "change", one consent line, then a thank-you with a quiet "Withdraw my feedback".
+
+  Game tiles use the P.R.I.S.M. mark colours by game family. A pass no longer links to an event's lobby once its games have closed.
 - The guest pass carries the event's games lobby (`gamesLobbySlug`) once PMCM has opened one, so the guest's Games tab leads straight to the event's games instead of the PIN screen. The guest portal no longer has to remember a lobby from a visit. `GET /guest/events/:accessCode/programme` gives the pass the published programme as guests see it (segment titles, times, places and status, with what's on now), leaving out staff roles and skipped segments.
 - `PrismGuestShell` has an `art` layout for the guest's arrival and goodbye moments (check-in, after the event), shaped like the sign-in pages: on a wide screen, a form column beside the dithered P.R.I.S.M. art with the headline over it; on a phone, the art as a strip with the headline and the form rising over it as a sheet. On a phone with a pass open, the top bar now names the event.
 - Coordinator Assignments shows each event with the same bar track as the client and supplier portals: Assigned → Confirmed → Event day → On site. "Needs you" leads with Decline and a filled Confirm, and either works on any event without opening it first. Confirmed events open from their row, and Withdraw sits in the row's menu. Declining and withdrawing ask why in a dialog, which replaces the browser prompt; within 48 hours of the event the dialog warns that PMCM must find a replacement. Past events fold into one line, and a single line sums up the coordinator's record. The shared `JourneyTrack` takes `bare` for use inside list rows.

@@ -31,12 +31,17 @@ export async function readEventAccessScope(prisma: Prisma.TransactionClient, eve
 }
 
 /** Public game lobby scope. Only event display name and archive state cross into event-games. */
+/** An event's games close once it is archived, has ended, or is closed. */
+export function isEventGameLobbyClosed(event: { archived: boolean; actualEndedAt: Date | null; status: string }): boolean {
+  return event.archived || Boolean(event.actualEndedAt) || ['closed', 'archived'].includes(event.status.toLowerCase());
+}
+
 export async function readEventGameLobbyScope(prisma: Prisma.TransactionClient, eventId: string) {
   const event = await prisma.opsEvent.findUnique({
     where: { id: eventId },
     select: { id: true, eventName: true, archived: true, actualEndedAt: true, status: true },
   });
-  return event ? { ...event, closed: event.archived || Boolean(event.actualEndedAt) || ['closed', 'archived'].includes(event.status.toLowerCase()) } : null;
+  return event ? { ...event, closed: isEventGameLobbyClosed(event) } : null;
 }
 
 export { readEventGameWriteState } from './application/queries/event-game-lifecycle.queries';
