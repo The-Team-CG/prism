@@ -181,7 +181,7 @@ describe("guest event-game views", () => {
 
     render(createElement(EventGamePlayView, { sessionId: "session-expired-round" }));
 
-    expect(screen.getByLabelText("Time remaining: 00:00")).toBeTruthy();
+    expect(screen.getByLabelText("Time remaining: 0:00")).toBeTruthy();
     expect(screen.getByText("Answers are closed")).toBeTruthy();
     expect(screen.getByText("Choice A")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Choice A/ })).toBeNull();

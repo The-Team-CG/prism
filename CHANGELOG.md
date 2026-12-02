@@ -10,6 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Every guest game plays in one full-screen ink frame with no tabs to tap by mistake. It has a close button back to the event's games, the game and round, round bars (or "3 / 10" for long games), the score for scored games, and the time left as a white bar that shrinks and turns red in the last ten seconds. Waiting for the host, answers locked in, the reveal and the standings sit on the same ink. `GameStandings` takes `onInk` for phone lists on dark screens.
 - The guest games lobby leads with "Let's play": a tile for each game to play on your own, with the first Play filled, and the host's game in an ink panel with chunky PIN slots and Join. The guest's game name is a chip that explains itself. The PIN page uses the same panel.
 - The guest pass is redesigned around where the guest is in the event:
   - **Before the day:** an invitation with the event name large, a ticket with when and where, a days, hours and minutes countdown to the doors, Directions and Add to calendar, and the event's own games as tiles with Play beside it. The host's PIN game sits in an ink row.

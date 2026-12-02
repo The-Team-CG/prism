@@ -1,6 +1,7 @@
 "use client";
 
 import { UserRound } from "lucide-react";
+import { cn } from "@/app/components/ui/utils";
 import { PrismGuestShell } from "@prism/ui";
 import { Button } from "@prism/ui/components/button";
 import { LoadingState } from "@prism/ui/components/loading-state";
@@ -83,10 +84,10 @@ function LobbyGames({ vm }: { vm: LobbyViewModel }) {
 }
 
 /** The game name, said once as a chip, with what it means and a way to forget it on this phone. */
-export function GameIdentityHelp({ alias, onLeave }: { alias?: string | null; onLeave?: () => void }) {
+export function GameIdentityHelp({ alias, onLeave, onInk = false }: { alias?: string | null; onLeave?: () => void; onInk?: boolean }) {
   return (
     <details className="group relative text-sm">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full bg-muted py-1.5 pl-1.5 pr-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+      <summary className={cn("flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 font-semibold [&::-webkit-details-marker]:hidden", onInk ? "bg-white/12 text-white" : "bg-muted text-foreground")}>
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-[#f59e0b] text-white"><UserRound className="size-4" /></span>
         {alias ? <>You play as {alias}</> : "How your game name works"}
       </summary>
