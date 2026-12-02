@@ -348,6 +348,7 @@ export function CoordinatorView({ session, state, onRefresh, onSignOut }: {
       commandActions={buildCoordinatorCommandActions(
         { canMark: vm.attendanceForm.canMark, hasAssignment: vm.attendanceForm.hasAssignment, windowOpen: vm.attendanceForm.windowOpen },
         navigateTo,
+        panelState.panels.onReportIssue,
       )}
       commandGroups={buildCoordinatorRecordGroups({ tasks: vm.roleView?.tasks ?? [], issues: vm.roleView?.urgentIssues ?? [] }, navigateTo)}
       sidebarContext={eventSwitcher}

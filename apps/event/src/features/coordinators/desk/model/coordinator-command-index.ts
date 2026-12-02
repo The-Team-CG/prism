@@ -20,17 +20,18 @@ export function coordinatorAttendanceActionDescription({
   return "Not available right now";
 }
 
-/** The coordinator's always-visible actions: the two that the top bar and Now also offer. */
+/** The coordinator's always-visible actions: the two that the top bar and Now also offer. Report opens its form. */
 export function buildCoordinatorCommandActions(
   attendance: { canMark: boolean; hasAssignment: boolean; windowOpen: boolean },
   onNavigate: CoordinatorCommandNavigate,
+  onReport: () => void,
 ): PrismPageAction[] {
   return [
     {
       id: "action:report-issue",
       label: "Report an issue",
       description: "Log an urgent issue for this event",
-      onSelect: () => onNavigate("tasks"),
+      onSelect: onReport,
     },
     {
       id: "action:mark-attendance",
