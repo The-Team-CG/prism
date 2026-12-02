@@ -173,7 +173,9 @@ test('rules and compliance have their own page before the event, with the phase 
     await pmcm.page.goto(`${origins.event}/dashboard/events/${event.eventId}/overview`);
     // The sidebar on a laptop; the bottom bar's More sheet on a phone.
     if (info.project.name === 'mobile') {
-      await pmcm.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).click();
+      // The bar renders before the shell hydrates; a tap that early opens nothing.
+      await pmcm.page.waitForLoadState('networkidle');
+      await pmcm.page.locator('nav[aria-label="Main"]').getByRole('button', { name: /^More(?:,|$)/ }).tap();
       const sheet = pmcm.page.getByRole('dialog', { name: 'More' });
       await expect(sheet).toBeVisible();
       await sheet.getByRole('link', { name: 'Rules & compliance' }).click();
