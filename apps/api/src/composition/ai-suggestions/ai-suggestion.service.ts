@@ -7,14 +7,18 @@ import {
   AI_ACTION_RUN_STORE,
   type AiActionRunRecord,
   type AiActionRunStore,
+  type AiEventSuggestionRow,
   type AiSuggestionRecord,
 } from '@prism/contexts/platform-ops';
 import {
   AI_ACTION_CATALOG,
   AI_EVENT_DAY_FEATURE,
+  AI_VERIFIED_OUTCOMES,
   aiActionLabel,
+  aiEventDayWords,
   type ApproveAiSuggestionInput,
   type DeclineAiSuggestionInput,
+  type PrismAiEventSuggestion,
   type PrismAiSuggestionDecision,
 } from '@prism/types';
 import { AiActionSteps } from './ai-action-steps';
@@ -22,6 +26,33 @@ import { AiActionSteps } from './ai-action-steps';
 const PENDING = 'pending_human_approval';
 export const INCIDENT_FEATURE = AI_EVENT_DAY_FEATURE;
 export const CHECK_BACK_AFTER_MS = 15 * 60 * 1000;
+const EVENT_SUGGESTION_WINDOW_MS = 24 * 60 * 60 * 1000;
+const EVENT_SUGGESTION_LIMIT = 20;
+const EVENT_SUGGESTION_STATUS: Record<string, PrismAiEventSuggestion['status']> = {
+  pending_human_approval: 'pending', approved: 'approved', rejected: 'rejected', expired: 'expired',
+};
+
+function runView(run: AiActionRunRecord) {
+  return { step: run.step, kind: run.action.kind, label: aiActionLabel(run.action), status: run.status, error: run.error, finishedAt: run.finishedAt?.toISOString() ?? null };
+}
+
+function toEventSuggestion(row: AiEventSuggestionRow): PrismAiEventSuggestion {
+  const outcome = AI_VERIFIED_OUTCOMES.find((value) => value === row.verifiedOutcome) ?? null;
+  return {
+    id: row.id,
+    ...aiEventDayWords(row.facts),
+    status: EVENT_SUGGESTION_STATUS[row.status] ?? 'expired',
+    createdAt: row.requestedAt.toISOString(),
+    decideBy: row.expiresAt?.toISOString() ?? null,
+    decidedBy: row.decidedBy,
+    decidedAt: row.decidedAt?.toISOString() ?? null,
+    checkBackAt: row.verifyAt?.toISOString() ?? null,
+    outcome,
+    checkedAt: row.verifiedAt?.toISOString() ?? null,
+    steps: row.proposedActions.map((action, step) => ({ step, label: aiActionLabel(action) })),
+    runs: row.runs.map(runView),
+  };
+}
 const STEP_FAILED_MESSAGE = 'This step could not run. Try again, or do it by hand.';
 
 type ReviewedFeature = {
@@ -66,6 +97,13 @@ export class AiSuggestionService {
     return decision;
   }
 
+  async eventSuggestions(eventId: string, actor: ResolvedEventOpsActor, now = new Date()): Promise<{ items: PrismAiEventSuggestion[] }> {
+    await this.access.requireActorRole(actor, ['pmcm-admin', 'coordinator'], 'P.R.I.S.M suggestions', eventId);
+    if (actor.role === 'coordinator') await this.liveOps.requireEventDayParticipant(eventId, actor);
+    const rows = await this.store.listEventSuggestions(eventId, INCIDENT_FEATURE, new Date(now.getTime() - EVENT_SUGGESTION_WINDOW_MS), EVENT_SUGGESTION_LIMIT);
+    return { items: rows.map((row) => toEventSuggestion(row)) };
+  }
+
   async decline(id: string, input: DeclineAiSuggestionInput, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
     const suggestion = await this.requirePending(id);
     await this.requireOwners(suggestion, actor, suggestion.proposedActions);
@@ -108,14 +146,7 @@ export class AiSuggestionService {
     return {
       id,
       status: 'approved',
-      runs: runs.map((run) => ({
-        step: run.step,
-        kind: run.action.kind,
-        label: aiActionLabel(run.action),
-        status: run.status,
-        error: run.error,
-        finishedAt: run.finishedAt?.toISOString() ?? null,
-      })),
+      runs: runs.map(runView),
     };
   }
 

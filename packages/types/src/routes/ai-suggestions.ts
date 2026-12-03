@@ -1,7 +1,11 @@
-import { approveAiSuggestionSchema, aiSuggestionDecisionSchema, declineAiSuggestionSchema } from "../schemas/ai-actions.js";
+import { aiEventSuggestionsSchema, approveAiSuggestionSchema, aiSuggestionDecisionSchema, declineAiSuggestionSchema } from "../schemas/ai-actions.js";
 import { defineRoute } from "./define-route.js";
 
 export const aiSuggestionRoutes = {
+  forEvent: defineRoute({
+    method: "GET", path: "ai/events/:eventId/suggestions", roles: ["pmcm", "coordinator"],
+    response: aiEventSuggestionsSchema,
+  }),
   approve: defineRoute({
     method: "POST", path: "ai/suggestions/:suggestionId/approve", roles: ["pmcm", "coordinator"],
     body: approveAiSuggestionSchema,

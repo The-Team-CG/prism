@@ -1,21 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import type { AiDeclineReason, PrismAiSuggestionDecision, PrismCommandInboxItem } from "@prism/types";
+import type { AiDeclineReason, PrismAiSuggestionDecision, PrismAiSuggestionStep } from "@prism/types";
 import { suggestionDecisionRepository, type SuggestionDecisionRepository } from "../data/suggestion-decision-repository";
-import { failedStepOf, suggestionIdOf, type FailedSuggestionStep } from "../model/suggestion-decision";
+import { failedStepOf, type FailedSuggestionStep } from "../model/suggestion-decision";
 
 export function useSuggestionDecisionViewModel({
-  item,
+  suggestionId,
+  steps,
   onDecided,
   repository = suggestionDecisionRepository,
 }: {
-  item: PrismCommandInboxItem;
+  suggestionId: string;
+  steps: PrismAiSuggestionStep[];
   onDecided: () => void;
   repository?: SuggestionDecisionRepository;
 }) {
-  const suggestionId = suggestionIdOf(item);
-  const steps = item.suggestion?.steps ?? [];
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
   const [choosingReason, setChoosingReason] = useState(false);
   const [busy, setBusy] = useState(false);

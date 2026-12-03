@@ -20,6 +20,7 @@ import type {
 import { hasEventDatePassed, prismCalendarDateKey } from "@prism/types";
 import { useLiveOperationsWorkspaceViewModel } from "../view-models/use-live-operations-workspace-view-model";
 import { LiveOpsDesk, LiveOpsOverview } from "./live-ops-sections";
+import { EventDaySuggestionCards } from "../../event-day-suggestions/views/event-day-suggestion-cards";
 
 export function LiveOperationsWorkspace({
   event,
@@ -78,6 +79,7 @@ export function LiveOperationsWorkspace({
         today={today}
         onReload={onReload}
       />
+      {!ended && !before ? <EventDaySuggestionCards eventId={event.id} audience="pmcm" /> : null}
       {liveOps ? (
         <LiveOpsDesk
           eventId={event.id}

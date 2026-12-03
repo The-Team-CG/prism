@@ -1,5 +1,5 @@
 import type { AiDeclineReason, PrismAiSuggestionDecision } from "@prism/types";
-import { pmcmApi } from "@/lib/prism-api";
+import { coordinatorApi, pmcmApi } from "@/lib/prism-api";
 
 export type SuggestionDecisionRepository = {
   approve(suggestionId: string, skippedSteps: number[]): Promise<PrismAiSuggestionDecision>;
@@ -7,8 +7,15 @@ export type SuggestionDecisionRepository = {
   retryStep(suggestionId: string, step: number): Promise<PrismAiSuggestionDecision>;
 };
 
-export const suggestionDecisionRepository: SuggestionDecisionRepository = {
-  approve: (suggestionId, skippedSteps) => pmcmApi.aiSuggestions.approve({ params: { suggestionId }, body: { skippedSteps } }),
-  decline: (suggestionId, reason) => pmcmApi.aiSuggestions.decline({ params: { suggestionId }, body: { reason } }),
-  retryStep: (suggestionId, step) => pmcmApi.aiSuggestions.retryStep({ params: { suggestionId, step: String(step) } }),
-};
+type SuggestionRoutes = typeof pmcmApi.aiSuggestions | typeof coordinatorApi.aiSuggestions;
+
+function repositoryFor(routes: SuggestionRoutes): SuggestionDecisionRepository {
+  return {
+    approve: (suggestionId, skippedSteps) => routes.approve({ params: { suggestionId }, body: { skippedSteps } }),
+    decline: (suggestionId, reason) => routes.decline({ params: { suggestionId }, body: { reason } }),
+    retryStep: (suggestionId, step) => routes.retryStep({ params: { suggestionId, step: String(step) } }),
+  };
+}
+
+export const suggestionDecisionRepository = repositoryFor(pmcmApi.aiSuggestions);
+export const coordinatorSuggestionDecisionRepository = repositoryFor(coordinatorApi.aiSuggestions);

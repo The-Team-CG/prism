@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReassignmentReviewPanel } from "./live-ops-sections";
 import { LiveOperationsWorkspace } from "./live-operations-workspace";
+vi.mock("../../event-day-suggestions/views/event-day-suggestion-cards", () => ({ EventDaySuggestionCards: () => null }));
 
 vi.mock("@/features/live-ops/schedule", () => ({
   LiveOpsControlSurface: () => <section aria-label="Run window">Run window</section>,

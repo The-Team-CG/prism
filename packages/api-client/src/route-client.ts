@@ -91,6 +91,14 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
 
 export type PrismPmcmClient = ReturnType<typeof createPmcmClient>;
 
+export function createCoordinatorClient(options: EventOpsClientOptions = {}) {
+  return {
+    aiSuggestions: bindRoutes("coordinator", aiSuggestionRoutes, options),
+  };
+}
+
+export type PrismCoordinatorClient = ReturnType<typeof createCoordinatorClient>;
+
 export function createClientClient(options: EventOpsClientOptions = {}) {
   return {
     proposals: bindRoutes("client", proposalRoutes, options),

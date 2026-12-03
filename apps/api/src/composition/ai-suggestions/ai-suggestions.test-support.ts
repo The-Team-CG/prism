@@ -66,6 +66,12 @@ export function memoryStore(initial: AiSuggestionRecord[] = []): MemoryStore {
       due.forEach((item) => { item.status = 'expired'; });
       return due;
     },
+    listEventSuggestions: async (eventId, featureName) => [...suggestions.values()]
+      .filter((item) => item.eventId === eventId && item.featureName === featureName)
+      .map((item) => ({
+        ...item, requestedAt: new Date('2026-12-05T05:40:00.000Z'), decidedAt: item.decidedBy ? new Date('2026-12-05T05:43:00.000Z') : null,
+        verifiedAt: item.verifiedOutcome ? new Date('2026-12-05T06:10:00.000Z') : null, runs: [...runsOf(item.id).values()],
+      })),
   };
   return store;
 }

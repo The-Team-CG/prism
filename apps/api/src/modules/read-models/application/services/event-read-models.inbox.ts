@@ -9,6 +9,7 @@ import type {
 import {
   AI_EVENT_DAY_FEATURE,
   aiActionLabel,
+  aiEventDayWords,
   aiProposedActionsSchema,
   type AiAction,
   type PrismAiSuggestionMessage,
@@ -707,13 +708,7 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
 function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
   const candidate = actions.find((action) => action.kind === 'request_supplier_quote')?.supplierName;
   const withdrawn = suggestion.withdrawn;
-  if (suggestion.featureName === AI_EVENT_DAY_FEATURE) {
-    const facts = (suggestion.facts ?? {}) as Record<string, unknown>;
-    const supplier = typeof facts.supplierName === 'string' ? facts.supplierName : 'A supplier';
-    const category = typeof facts.category === 'string' ? ` (${facts.category})` : '';
-    const due = typeof facts.ingressAt === 'string' ? ` was due at ${new Date(facts.ingressAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })} and` : '';
-    return { label: `${supplier} hasn't arrived`, why: `${supplier}${category}${due} hasn't checked in.` };
-  }
+  if (suggestion.featureName === AI_EVENT_DAY_FEATURE) return aiEventDayWords(suggestion.facts);
   if (suggestion.featureName === 'PARE') {
     return {
       label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',

@@ -24,6 +24,14 @@ export class AiSuggestionsController {
     private readonly access: EventAccessPolicyService,
   ) {}
 
+  @Endpoint(routes.forEvent)
+  forEvent(
+    @RouteParam(routes.forEvent, 'eventId') eventId: string,
+    @VerifiedEventActor() verified: PrismVerifiedEventActor,
+  ) {
+    return this.suggestions.eventSuggestions(eventId, { ...this.access.resolveActor({}, verified), explicit: true });
+  }
+
   @Endpoint(routes.approve)
   approve(
     @RouteParam(routes.approve, 'suggestionId') suggestionId: string,
