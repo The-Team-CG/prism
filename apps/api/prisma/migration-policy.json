@@ -514,6 +514,9 @@
       "ai_approval_records": [
         "platform-ops"
       ],
+      "ai_action_runs": [
+        "platform-ops"
+      ],
       "conforme_comms_drafts": [
         "platform-ops"
       ],

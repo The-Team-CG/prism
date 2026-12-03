@@ -30,7 +30,5 @@ export interface EventOpsPlatformContract {
   };
   pare: {
     pending(): Promise<PAREApprovalRecord[]>;
-    approve(approvalRecordId: string): Promise<PAREApprovalRecord>;
-    reject(approvalRecordId: string): Promise<PAREApprovalRecord>;
   };
 }

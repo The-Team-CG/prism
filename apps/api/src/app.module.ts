@@ -24,6 +24,7 @@ import { PlatformReferenceReadersModule } from './composition/platform-reference
 import { CommunicationAttachmentGateModule } from './composition/communication-attachment-gate.module';
 import { PlatformPrivacyModule } from './modules/platform-ops/platform-privacy.module';
 import { AccountEmailChangeModule } from './composition/account-email-change.module';
+import { AiSuggestionsModule } from './composition/ai-suggestions/ai-suggestions.module';
 import { EventGamesModule } from './modules/event-games/event-games.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { EventGamesModule } from './modules/event-games/event-games.module';
     CommunicationAttachmentGateModule,
     PlatformPrivacyModule,
     AccountEmailChangeModule,
+    AiSuggestionsModule,
     AccessControlModule,
     IdentityAccessModule,
     EventLifecycleModule,

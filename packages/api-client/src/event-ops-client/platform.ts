@@ -40,10 +40,6 @@ export function createPlatformClient(options: EventOpsClientOptions): Pick<Event
     },
     pare: {
       pending: () => prismRequest<PAREApprovalRecord[]>("/ai/pare/pending", withBase(options)),
-      approve: (approvalRecordId) =>
-        prismRequest<PAREApprovalRecord>(`/ai/pare/${approvalRecordId}/approve`, withBase(options, { method: "PATCH" })),
-      reject: (approvalRecordId) =>
-        prismRequest<PAREApprovalRecord>(`/ai/pare/${approvalRecordId}/reject`, withBase(options, { method: "PATCH" })),
     },
   };
 }

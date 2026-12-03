@@ -1,8 +1,8 @@
 {
   "summary": {
-    "totalTables": 164,
+    "totalTables": 165,
     "schemas": 8,
-    "sameDomainFks": 136,
+    "sameDomainFks": 137,
     "domains": [
       {
         "domain": "event-lifecycle",
@@ -43,8 +43,8 @@
       {
         "domain": "platform-ops",
         "schema": "platform_ops",
-        "tables": 19,
-        "columns": 248
+        "tables": 20,
+        "columns": 265
       },
       {
         "domain": "event-games",
@@ -830,7 +830,14 @@
       "schema": "platform_ops",
       "table": "ai_approval_records",
       "domain": "platform-ops",
-      "columnCount": 12
+      "columnCount": 18
+    },
+    {
+      "model": "OpsAiActionRun",
+      "schema": "platform_ops",
+      "table": "ai_action_runs",
+      "domain": "platform-ops",
+      "columnCount": 11
     },
     {
       "model": "OpsConformeCommsDraft",
@@ -2108,6 +2115,17 @@
       "definition": "FOREIGN KEY (ai_audit_log_id) REFERENCES platform_ops.ai_audit_logs(id) ON UPDATE CASCADE ON DELETE RESTRICT",
       "columns": [
         "ai_audit_log_id"
+      ],
+      "domain": "platform-ops"
+    },
+    {
+      "schema": "platform_ops",
+      "table": "ai_action_runs",
+      "name": "ai_action_runs_approval_record_id_fkey",
+      "kind": "f",
+      "definition": "FOREIGN KEY (approval_record_id) REFERENCES platform_ops.ai_approval_records(id) ON UPDATE CASCADE ON DELETE CASCADE",
+      "columns": [
+        "approval_record_id"
       ],
       "domain": "platform-ops"
     },

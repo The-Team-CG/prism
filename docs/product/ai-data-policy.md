@@ -11,7 +11,11 @@ PMCM inquiry triage and proposal drafting may send minimized inquiry and event
 data to an external provider. PARE may use masked event context on an eligible
 route. AI output remains advisory: triage does not change inquiry status, a
 proposal draft stays in the form until PMCM issues it, and messages require a
-human action before delivery.
+human action before delivery. A suggestion's steps come from the action catalog
+in [ADR-0014](../architecture/decisions/adr-0014-agent-autonomy.md) and run only
+after the owning role says yes: an approved PARE suggestion asks the chosen
+supplier for a quote with PMCM's quote request notice, and no AI-written text is
+sent.
 
 The maintainer accepted non-ZDR routing for UAT/test data on 2026-11-06 and
 attested an Anthropic zero-data-retention agreement on 2026-11-09. Real data may

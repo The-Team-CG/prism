@@ -28,6 +28,7 @@ export type PareEventSource = {
     supplierId: string | null;
     supplierName: string;
     category: string;
+    categoryId: string | null;
     supplierTier: string | null;
   };
   event: {

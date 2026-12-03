@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { PAREApprovalRecord, SupplierWithdrawalInput } from "@prism/types";
+import type { PAREApprovalRecord, PrismAiSuggestionDecision, SupplierWithdrawalInput } from "@prism/types";
 import { createPareRepository } from "../data/pare-repository";
 import { selectEventPareApprovals } from "../model/pare-panel-rules";
 
@@ -52,31 +52,23 @@ export function useParePanelViewModel({
     }
   }, [fetchApprovals, onWithdraw]);
 
-  const handleApprove = useCallback(async (id: string) => {
+  const decide = useCallback(async (id: string, run: () => Promise<PrismAiSuggestionDecision>, failure: string) => {
     setActionBusy(true);
     setError(null);
     try {
-      const updated = await repository.approve(id);
-      setApprovals((previous) => previous.map((approval) => (approval.id === id ? updated : approval)));
+      const decision = await run();
+      setApprovals((previous) => previous.map((approval) => (approval.id === id ? { ...approval, status: decision.status } : approval)));
+      const failed = decision.runs.find((step) => step.status === "failed");
+      if (failed) setError(`${failed.label}: ${failed.error ?? "this step could not run"}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Approve failed");
+      setError(err instanceof Error ? err.message : failure);
     } finally {
       setActionBusy(false);
     }
-  }, [repository]);
+  }, []);
 
-  const handleReject = useCallback(async (id: string) => {
-    setActionBusy(true);
-    setError(null);
-    try {
-      const updated = await repository.reject(id);
-      setApprovals((previous) => previous.map((approval) => (approval.id === id ? updated : approval)));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Reject failed");
-    } finally {
-      setActionBusy(false);
-    }
-  }, [repository]);
+  const handleApprove = useCallback((id: string) => decide(id, () => repository.approve(id), "Approve failed"), [decide, repository]);
+  const handleReject = useCallback((id: string) => decide(id, () => repository.decline(id), "Reject failed"), [decide, repository]);
 
   return {
     approvals,

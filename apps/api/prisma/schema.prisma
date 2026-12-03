@@ -3482,15 +3482,42 @@ model OpsAiApprovalRecord {
   requestedAt      DateTime  @default(now()) @map("requested_at")
   sourceDispatchId String?   @unique(map: "ai_approval_records_source_dispatch_id_key") @map("source_dispatch_id")
   reviewPayload    Json      @default("{}") @map("review_payload")
+  proposedActions  Json      @default("[]") @map("proposed_actions")
+  changeType       String?   @map("change_type")
+  expiresAt        DateTime? @map("expires_at")
+  skippedSteps     Int[]     @default([]) @map("skipped_steps")
+  declineReason    String?   @map("decline_reason")
+  declineNote      String?   @map("decline_note")
 
   conformeCommsDraft OpsConformeCommsDraft?
   auditLog           OpsAiAuditLog          @relation(fields: [aiAuditLogId], references: [id], onDelete: Restrict, map: "ai_approval_records_ai_audit_log_id_fkey")
   dispatches         OpsPareDispatch[]
+  actionRuns         OpsAiActionRun[]
 
   @@index([aiAuditLogId], map: "ai_approval_records_ai_audit_log_id_idx")
   @@index([eventId], map: "ai_approval_records_event_id_idx")
   @@index([status, requestedAt], map: "ai_approval_records_status_requested_at_idx")
   @@map("ai_approval_records")
+  @@schema("platform_ops")
+}
+
+model OpsAiActionRun {
+  id               String    @id
+  approvalRecordId String    @map("approval_record_id")
+  step             Int
+  kind             String
+  payload          Json
+  status           String    @default("pending")
+  actor            String
+  error            String?
+  startedAt        DateTime? @map("started_at")
+  finishedAt       DateTime? @map("finished_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  approval OpsAiApprovalRecord @relation(fields: [approvalRecordId], references: [id], onDelete: Cascade, map: "ai_action_runs_approval_record_id_fkey")
+
+  @@unique([approvalRecordId, step], map: "ai_action_runs_approval_record_id_step_key")
+  @@map("ai_action_runs")
   @@schema("platform_ops")
 }
 

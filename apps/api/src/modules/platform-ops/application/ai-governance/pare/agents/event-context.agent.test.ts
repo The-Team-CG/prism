@@ -12,6 +12,7 @@ describe('EventContextAgent', () => {
         supplierId: 'supplier-1',
         supplierName: 'Supplier One',
         category: 'catering',
+        categoryId: 'cat-catering',
         supplierTier: 'tier_1',
       },
       event: {
@@ -39,7 +40,7 @@ describe('EventContextAgent', () => {
   it('fails closed when a source request belongs to a different event', async () => {
     const agent = new EventContextAgent();
     await expect(agent.buildPareEventContext('request-1', {
-      request: { id: 'request-1', eventId: 'event-a', assignmentStatus: 'withdrawn', supplierId: null, supplierName: 'Supplier', category: 'catering', supplierTier: null },
+      request: { id: 'request-1', eventId: 'event-a', assignmentStatus: 'withdrawn', supplierId: null, supplierName: 'Supplier', category: 'catering', categoryId: null, supplierTier: null },
       event: { id: 'event-b', eventDate: new Date('2030-01-01T00:00:00.000Z'), eventName: 'Event', clientName: 'Client' },
       selectedQuotes: [],
       latestBriefingRequirements: null,

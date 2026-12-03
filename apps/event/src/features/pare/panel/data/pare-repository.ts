@@ -1,30 +1,20 @@
-import type { PAREApprovalRecord } from "@prism/types";
-import { eventApi } from "@/lib/prism-api";
+import type { PAREApprovalRecord, PrismAiSuggestionDecision } from "@prism/types";
+import { eventApi, pmcmApi } from "@/lib/prism-api";
 
 export type PareCommands = {
-  pareApprove(approvalRecordId: string): Promise<PAREApprovalRecord>;
-  pareGetPending(): Promise<PAREApprovalRecord[]>;
-  pareReject(approvalRecordId: string): Promise<PAREApprovalRecord>;
+  approve(approvalRecordId: string): Promise<PrismAiSuggestionDecision>;
+  listPending(): Promise<PAREApprovalRecord[]>;
+  decline(approvalRecordId: string): Promise<PrismAiSuggestionDecision>;
 };
 
 const pareCommands = {
-  pareApprove: (approvalRecordId: string) => eventApi.pare.approve(approvalRecordId),
-  pareGetPending: () => eventApi.pare.pending(),
-  pareReject: (approvalRecordId: string) => eventApi.pare.reject(approvalRecordId),
+  approve: (suggestionId: string) => pmcmApi.aiSuggestions.approve({ params: { suggestionId }, body: { skippedSteps: [] } }),
+  listPending: () => eventApi.pare.pending(),
+  decline: (suggestionId: string) => pmcmApi.aiSuggestions.decline({ params: { suggestionId }, body: {} }),
 } satisfies PareCommands;
 
 export function createPareRepository(commands: PareCommands = pareCommands) {
-  return {
-    listPending(): Promise<PAREApprovalRecord[]> {
-      return commands.pareGetPending();
-    },
-    approve(approvalRecordId: string): Promise<PAREApprovalRecord> {
-      return commands.pareApprove(approvalRecordId);
-    },
-    reject(approvalRecordId: string): Promise<PAREApprovalRecord> {
-      return commands.pareReject(approvalRecordId);
-    },
-  };
+  return commands;
 }
 
 export type PareRepository = ReturnType<typeof createPareRepository>;
