@@ -53,9 +53,11 @@ allowlist; an empty value is not an off switch.
   authorization stay with the owning workflow.
 - Changing a model or endpoint changes the route under review. Configuration-only
   selection does not qualify that route or permit automatic provider fallback.
-- Triage advice is erased with the inquiry or its retention action, but it is
-  not yet included in data-subject access exports. Complete that evidence before
-  treating privacy acceptance as finished.
+- AI records about a client's inquiries (triage advice and drafted conforme
+  reminders) are erased with the inquiry or its retention action, and included in
+  the client's access export. P.R.I.S.M suggestions and their step runs hold event
+  facts, PMCM staff names and supplier names; they have no time-based retention
+  period yet, which PMCM still has to set.
 
 ## Qualification and go-live
 

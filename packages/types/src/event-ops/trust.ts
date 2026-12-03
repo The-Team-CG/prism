@@ -131,7 +131,7 @@ export interface PrismPrivacyRequestPage {
 }
 
 export interface PrismPrivacyExportSection {
-  owner: "event-lifecycle" | "commercial" | "operations" | "identity-access";
+  owner: "event-lifecycle" | "commercial" | "operations" | "identity-access" | "platform-ops";
   surface: string;
   records: Array<Record<string, string | number | boolean | null>>;
 }

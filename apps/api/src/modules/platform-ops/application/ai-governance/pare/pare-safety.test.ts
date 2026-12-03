@@ -241,6 +241,7 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
         clientName: context.clientName,
       },
       selectedQuotes: [],
+      budgetAmount: context.totalBudget,
       latestBriefingRequirements: null,
     }),
     findPareSupplierCandidates: async () => [],
@@ -306,6 +307,15 @@ describe('PARE gateway boundary', () => {
     });
     const approval = state.approvals[0] as unknown as { requestedAt: Date; expiresAt: Date };
     expect(approval.expiresAt.getTime() - approval.requestedAt.getTime()).toBe(72 * 60 * 60 * 1000);
+  });
+
+  it('does not call a replacement within budget when the event has no budget on file', async () => {
+    const candidate = { ...context.candidates![0], quotedAmount: context.withdrawnSupplier.quotedAmount + 5_000 };
+    const noBudget = { ...context, totalBudget: 0, remainingBudget: 0, candidates: [candidate] };
+    const { output } = await new BudgetAgent('mock').runPareBudgetAgent(noBudget);
+    expect(output.feasible).toBe(false);
+    expect(output.summary).toContain('This event has no budget on file');
+    expect(output.summary).not.toContain('within budget');
   });
 
   it('keeps the no-candidate budget result deterministic in mock mode and blocks it in live mode', async () => {

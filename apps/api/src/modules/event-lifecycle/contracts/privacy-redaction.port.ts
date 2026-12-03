@@ -18,7 +18,7 @@ export interface LifecyclePrivacyRedactor {
   exportClient(
     input: { email: string; eventId?: string | null },
     transaction: Prisma.TransactionClient,
-  ): Promise<{ eventIds: string[]; sections: PrismPrivacyExportSection[] }>;
+  ): Promise<{ inquiryIds: string[]; eventIds: string[]; sections: PrismPrivacyExportSection[] }>;
   correctClient(
     input: { email: string; eventId?: string | null; patch: PrivacyCorrectionPatch },
     transaction: Prisma.TransactionClient,
