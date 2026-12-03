@@ -44,7 +44,7 @@
         "domain": "platform-ops",
         "schema": "platform_ops",
         "tables": 20,
-        "columns": 265
+        "columns": 269
       },
       {
         "domain": "event-games",
@@ -830,14 +830,14 @@
       "schema": "platform_ops",
       "table": "ai_approval_records",
       "domain": "platform-ops",
-      "columnCount": 18
+      "columnCount": 21
     },
     {
       "model": "OpsAiActionRun",
       "schema": "platform_ops",
       "table": "ai_action_runs",
       "domain": "platform-ops",
-      "columnCount": 11
+      "columnCount": 12
     },
     {
       "model": "OpsConformeCommsDraft",

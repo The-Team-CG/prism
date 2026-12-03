@@ -1,4 +1,4 @@
-import type { AiAction, AiActionRunStatus, AiChangeType, AiDeclineReason } from '@prism/types';
+import type { AiAction, AiActionRunStatus, AiChangeType, AiDeclineReason, AiVerifiedOutcome } from '@prism/types';
 
 export const AI_ACTION_RUN_STORE = Symbol('AI_ACTION_RUN_STORE');
 
@@ -10,6 +10,7 @@ export type AiSuggestionRecord = {
   proposedActions: AiAction[];
   changeType: AiChangeType | null;
   expiresAt: Date | null;
+  facts: unknown;
 };
 
 export type AiActionRunRecord = {
@@ -17,16 +18,34 @@ export type AiActionRunRecord = {
   action: AiAction;
   status: AiActionRunStatus;
   error: string | null;
+  resultRef: string | null;
   finishedAt: Date | null;
 };
 
-export type AiStepOutcome = { status: 'done' } | { status: 'failed'; error: string };
+export type AiStepOutcome = { status: 'done'; resultRef: string | null } | { status: 'failed'; error: string };
+
+export type NewAiSuggestion = {
+  sourceKey: string;
+  eventId: string;
+  featureName: string;
+  changeType: AiChangeType;
+  proposedActions: AiAction[];
+  expiresAt: Date;
+  facts: Record<string, string>;
+  requestedBy: string;
+};
 
 export interface AiActionRunStore {
   findSuggestion(id: string): Promise<AiSuggestionRecord | null>;
+  createSuggestion(input: NewAiSuggestion): Promise<string | null>;
+  recordDecision(id: string, decision: 'approved' | 'rejected', decidedBy: string): Promise<boolean>;
   startRuns(suggestion: AiSuggestionRecord, skippedSteps: readonly number[], actor: string): Promise<AiActionRunRecord[]>;
   claimStep(suggestionId: string, step: number): Promise<boolean>;
   finishStep(suggestionId: string, step: number, outcome: AiStepOutcome): Promise<void>;
   listRuns(suggestionId: string): Promise<AiActionRunRecord[]>;
   recordDecline(suggestionId: string, reason: AiDeclineReason | undefined, note: string | undefined): Promise<void>;
+  scheduleCheckBack(suggestionId: string, at: Date): Promise<void>;
+  dueCheckBacks(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]>;
+  recordCheckBack(suggestionId: string, outcome: AiVerifiedOutcome, at: Date): Promise<boolean>;
+  expireUnanswered(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]>;
 }

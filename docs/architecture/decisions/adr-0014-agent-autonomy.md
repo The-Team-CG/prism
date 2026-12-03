@@ -15,7 +15,9 @@ decision_date: "2026-12-03"
   supplier built from a PMCM template. The main switch (`AI_STANDARD_CHANGES`) ships off.
 - **Normal:** a suggestion that waits until the owning role says yes. Messages to clients are always normal.
 - **Emergency:** event-day suggestions that a coordinator assigned to the event may say yes to. PMCM reviews them the
-  next day. If nobody answers by the deadline, the suggestion goes to PMCM instead of expiring.
+  next day. If nobody answers by the 15-minute deadline, P.R.I.S.M logs the problem itself and escalates it to PMCM;
+  it never takes the on-site steps without a yes. Fifteen minutes after a yes, it checks back and closes or escalates
+  the problem it logged.
 - **Never:** people only. Payments, discounts and waivers, the conforme, accepting or declining inquiries, approving
   floor plans and lowering a risk level. These kinds cannot be written into a suggestion at all.
 - **Who acts:** an approved step runs as the person who said yes, so existing role checks apply unchanged. A standard

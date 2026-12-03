@@ -3488,6 +3488,9 @@ model OpsAiApprovalRecord {
   skippedSteps     Int[]     @default([]) @map("skipped_steps")
   declineReason    String?   @map("decline_reason")
   declineNote      String?   @map("decline_note")
+  verifyAt         DateTime? @map("verify_at")
+  verifiedOutcome  String?   @map("verified_outcome")
+  verifiedAt       DateTime? @map("verified_at")
 
   conformeCommsDraft OpsConformeCommsDraft?
   auditLog           OpsAiAuditLog          @relation(fields: [aiAuditLogId], references: [id], onDelete: Restrict, map: "ai_approval_records_ai_audit_log_id_fkey")
@@ -3497,6 +3500,7 @@ model OpsAiApprovalRecord {
   @@index([aiAuditLogId], map: "ai_approval_records_ai_audit_log_id_idx")
   @@index([eventId], map: "ai_approval_records_event_id_idx")
   @@index([status, requestedAt], map: "ai_approval_records_status_requested_at_idx")
+  @@index([featureName, status, verifyAt], map: "ai_approval_records_feature_status_verify_at_idx")
   @@map("ai_approval_records")
   @@schema("platform_ops")
 }
@@ -3510,6 +3514,7 @@ model OpsAiActionRun {
   status           String    @default("pending")
   actor            String
   error            String?
+  resultRef        String?   @map("result_ref")
   startedAt        DateTime? @map("started_at")
   finishedAt       DateTime? @map("finished_at")
   createdAt        DateTime  @default(now()) @map("created_at")

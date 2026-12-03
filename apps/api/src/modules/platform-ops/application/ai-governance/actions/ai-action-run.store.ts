@@ -1,16 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { OpsAiActionRun } from '@prisma/client';
+import { Prisma, type OpsAiActionRun, type OpsAiApprovalRecord } from '@prisma/client';
 import { PrismaService, toPrismaJson } from '@prism/kernel/database';
-import { aiActionRunStatusSchema, aiActionSchema, aiChangeTypeSchema, aiProposedActionsSchema, type AiDeclineReason } from '@prism/types';
+import {
+  aiActionRunStatusSchema,
+  aiActionSchema,
+  aiChangeTypeSchema,
+  aiProposedActionsSchema,
+  type AiDeclineReason,
+  type AiVerifiedOutcome,
+} from '@prism/types';
 import type {
   AiActionRunRecord,
   AiActionRunStore,
   AiStepOutcome,
   AiSuggestionRecord,
+  NewAiSuggestion,
 } from '../../../contracts/ai-governance/ai-action-run-store.port';
 
 export const STALE_RUNNING_STEP_MS = 10 * 60 * 1000;
+const PENDING = 'pending_human_approval';
+
+type SuggestionRow = Pick<OpsAiApprovalRecord, 'id' | 'eventId' | 'featureName' | 'status' | 'proposedActions' | 'changeType' | 'expiresAt' | 'reviewPayload'>;
+const SUGGESTION_SELECT = { id: true, eventId: true, featureName: true, status: true, proposedActions: true, changeType: true, expiresAt: true, reviewPayload: true } as const;
 
 function mapRun(row: OpsAiActionRun): AiActionRunRecord {
   return {
@@ -18,7 +30,23 @@ function mapRun(row: OpsAiActionRun): AiActionRunRecord {
     action: aiActionSchema.parse(row.payload),
     status: aiActionRunStatusSchema.parse(row.status),
     error: row.error,
+    resultRef: row.resultRef,
     finishedAt: row.finishedAt,
+  };
+}
+
+function mapSuggestion(row: SuggestionRow): AiSuggestionRecord {
+  const actions = aiProposedActionsSchema.safeParse(row.proposedActions);
+  if (!actions.success) throw new BadRequestException('This suggestion cannot run because its steps are not valid');
+  return {
+    id: row.id,
+    eventId: row.eventId,
+    featureName: row.featureName,
+    status: row.status,
+    proposedActions: actions.data,
+    changeType: row.changeType ? aiChangeTypeSchema.parse(row.changeType) : null,
+    expiresAt: row.expiresAt,
+    facts: row.reviewPayload,
   };
 }
 
@@ -27,22 +55,59 @@ export class PrismaAiActionRunStore implements AiActionRunStore {
   constructor(private readonly prisma: PrismaService) {}
 
   async findSuggestion(id: string): Promise<AiSuggestionRecord | null> {
-    const row = await this.prisma.opsAiApprovalRecord.findUnique({
-      where: { id },
-      select: { id: true, eventId: true, featureName: true, status: true, proposedActions: true, changeType: true, expiresAt: true },
+    const row = await this.prisma.opsAiApprovalRecord.findUnique({ where: { id }, select: SUGGESTION_SELECT });
+    return row ? mapSuggestion(row) : null;
+  }
+
+  async createSuggestion(input: NewAiSuggestion): Promise<string | null> {
+    const id = `aisug_${randomUUID()}`;
+    const auditId = `aia_${randomUUID()}`;
+    const proposedActions = aiProposedActionsSchema.parse(input.proposedActions);
+    try {
+      await this.prisma.$transaction([
+        this.prisma.opsAiAuditLog.create({ data: {
+          id: auditId,
+          eventId: input.eventId,
+          featureName: input.featureName,
+          modelVersion: 'rules',
+          dataCategories: toPrismaJson([]),
+          sanitizedPayload: toPrismaJson({ sourceKey: input.sourceKey }),
+          zdrConfirmed: true,
+          humanApprovalRequired: true,
+          status: PENDING,
+        } }),
+        this.prisma.opsAiApprovalRecord.create({ data: {
+          id,
+          aiAuditLogId: auditId,
+          eventId: input.eventId,
+          featureName: input.featureName,
+          requestedBy: input.requestedBy,
+          status: PENDING,
+          sourceDispatchId: input.sourceKey,
+          reviewPayload: toPrismaJson(input.facts),
+          proposedActions: toPrismaJson(proposedActions),
+          changeType: input.changeType,
+          expiresAt: input.expiresAt,
+        } }),
+      ]);
+      return id;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return null;
+      throw error;
+    }
+  }
+
+  async recordDecision(id: string, decision: 'approved' | 'rejected', decidedBy: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.opsAiApprovalRecord.updateMany({
+        where: { id, status: PENDING },
+        data: { status: decision, humanApproved: decision === 'approved', approvedBy: decidedBy, approvedAt: new Date() },
+      });
+      if (claimed.count !== 1) return false;
+      const record = await tx.opsAiApprovalRecord.findUniqueOrThrow({ where: { id }, select: { aiAuditLogId: true } });
+      await tx.opsAiAuditLog.updateMany({ where: { id: record.aiAuditLogId, status: PENDING }, data: { status: decision, humanApproved: decision === 'approved' } });
+      return true;
     });
-    if (!row) return null;
-    const actions = aiProposedActionsSchema.safeParse(row.proposedActions);
-    if (!actions.success) throw new BadRequestException('This suggestion cannot run because its steps are not valid');
-    return {
-      id: row.id,
-      eventId: row.eventId,
-      featureName: row.featureName,
-      status: row.status,
-      proposedActions: actions.data,
-      changeType: row.changeType ? aiChangeTypeSchema.parse(row.changeType) : null,
-      expiresAt: row.expiresAt,
-    };
   }
 
   async startRuns(suggestion: AiSuggestionRecord, skippedSteps: readonly number[], actor: string): Promise<AiActionRunRecord[]> {
@@ -84,7 +149,9 @@ export class PrismaAiActionRunStore implements AiActionRunStore {
   async finishStep(suggestionId: string, step: number, outcome: AiStepOutcome): Promise<void> {
     await this.prisma.opsAiActionRun.updateMany({
       where: { approvalRecordId: suggestionId, step, status: 'running' },
-      data: { status: outcome.status, error: outcome.status === 'failed' ? outcome.error : null, finishedAt: new Date() },
+      data: outcome.status === 'done'
+        ? { status: 'done', error: null, resultRef: outcome.resultRef, finishedAt: new Date() }
+        : { status: 'failed', error: outcome.error, finishedAt: new Date() },
     });
   }
 
@@ -98,5 +165,43 @@ export class PrismaAiActionRunStore implements AiActionRunStore {
       where: { id: suggestionId },
       data: { declineReason: reason ?? null, declineNote: note?.trim() || null },
     });
+  }
+
+  async scheduleCheckBack(suggestionId: string, at: Date): Promise<void> {
+    await this.prisma.opsAiApprovalRecord.updateMany({ where: { id: suggestionId, verifiedOutcome: null }, data: { verifyAt: at } });
+  }
+
+  async dueCheckBacks(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]> {
+    const rows = await this.prisma.opsAiApprovalRecord.findMany({
+      where: { featureName, status: 'approved', verifiedOutcome: null, verifyAt: { lte: now } },
+      select: SUGGESTION_SELECT,
+      orderBy: [{ verifyAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    });
+    return rows.map(mapSuggestion);
+  }
+
+  async recordCheckBack(suggestionId: string, outcome: AiVerifiedOutcome, at: Date): Promise<boolean> {
+    const claimed = await this.prisma.opsAiApprovalRecord.updateMany({
+      where: { id: suggestionId, verifiedOutcome: null },
+      data: { verifiedOutcome: outcome, verifiedAt: at },
+    });
+    return claimed.count === 1;
+  }
+
+  async expireUnanswered(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]> {
+    const rows = await this.prisma.opsAiApprovalRecord.findMany({
+      where: { featureName, status: PENDING, expiresAt: { lte: now } },
+      select: SUGGESTION_SELECT,
+      orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+    });
+    const expired: AiSuggestionRecord[] = [];
+    // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: capped by the take above; each suggestion is claimed on its own so a concurrent decision wins.
+    for (const row of rows) {
+      const claimed = await this.prisma.opsAiApprovalRecord.updateMany({ where: { id: row.id, status: PENDING }, data: { status: 'expired' } });
+      if (claimed.count === 1) expired.push(mapSuggestion({ ...row, status: 'expired' }));
+    }
+    return expired;
   }
 }

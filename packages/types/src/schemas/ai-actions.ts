@@ -15,6 +15,19 @@ export const aiActionSchema = z.discriminatedUnion("kind", [
     supplierId: recordIdSchema,
     supplierName: z.string().trim().min(1).max(200),
   }).strict(),
+  z.object({
+    kind: z.literal("log_urgent_issue"),
+    eventId: recordIdSchema,
+    requestId: recordIdSchema,
+    supplierName: z.string().trim().min(1).max(200),
+    category: z.string().trim().min(1).max(200),
+  }).strict(),
+  z.object({
+    kind: z.literal("ask_to_call_supplier"),
+    eventId: recordIdSchema,
+    requestId: recordIdSchema,
+    supplierName: z.string().trim().min(1).max(200),
+  }).strict(),
 ]);
 export type AiAction = z.infer<typeof aiActionSchema>;
 export type AiActionKind = AiAction["kind"];
@@ -27,8 +40,11 @@ export type AiActionCatalogEntry = {
 
 export const AI_ACTION_CATALOG: Record<AiActionKind, AiActionCatalogEntry> = {
   request_supplier_quote: { changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 10 },
+  log_urgent_issue: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
+  ask_to_call_supplier: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
 };
 
+export const AI_EVENT_DAY_FEATURE = "P.R.I.S.M event day";
 export const AI_SUGGESTION_MAX_STEPS = 5;
 export const aiProposedActionsSchema = z.array(aiActionSchema).max(AI_SUGGESTION_MAX_STEPS);
 
@@ -36,6 +52,10 @@ export function aiActionLabel(action: AiAction): string {
   switch (action.kind) {
     case "request_supplier_quote":
       return `Ask ${action.supplierName} for a quote`;
+    case "log_urgent_issue":
+      return `Log an urgent problem: ${action.supplierName} hasn't arrived`;
+    case "ask_to_call_supplier":
+      return `Add a task to call ${action.supplierName} now`;
   }
 }
 
@@ -87,8 +107,12 @@ export type PrismAiSuggestionStep = {
   message: PrismAiSuggestionMessage | null;
 };
 
+export const AI_VERIFIED_OUTCOMES = ["arrived", "escalated", "escalated_unanswered"] as const;
+export type AiVerifiedOutcome = (typeof AI_VERIFIED_OUTCOMES)[number];
+
 export type PrismAiSuggestionCard = {
   why: string;
   decideBy: string | null;
+  checkBackAt?: string | null;
   steps: PrismAiSuggestionStep[];
 };

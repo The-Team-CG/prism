@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, HttpException, Inject, Injectab
 import { AUDIT_WRITER, EventAccessPolicyService, writeAudit, type AuditWriter, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { AuditCategory, type OpsUserRole as OpsUserRoleValue } from '@prism/kernel/event-core';
 import { SUPPLIER_COMMANDS, type SupplierCommands } from '@prism/contexts/commercial';
+import { LIVE_OPS_COMMANDS, type LiveOpsCommands } from '@prism/contexts/live-ops';
 import {
   AI_ACTION_RUN_STORE,
   type AiActionRunRecord,
@@ -10,6 +11,7 @@ import {
 } from '@prism/contexts/platform-ops';
 import {
   AI_ACTION_CATALOG,
+  AI_EVENT_DAY_FEATURE,
   aiActionLabel,
   type ApproveAiSuggestionInput,
   type DeclineAiSuggestionInput,
@@ -18,6 +20,8 @@ import {
 import { AiActionSteps } from './ai-action-steps';
 
 const PENDING = 'pending_human_approval';
+export const INCIDENT_FEATURE = AI_EVENT_DAY_FEATURE;
+export const CHECK_BACK_AFTER_MS = 15 * 60 * 1000;
 const STEP_FAILED_MESSAGE = 'This step could not run. Try again, or do it by hand.';
 
 type ReviewedFeature = {
@@ -35,12 +39,17 @@ export class AiSuggestionService {
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
     private readonly access: EventAccessPolicyService,
     private readonly steps: AiActionSteps,
+    @Inject(LIVE_OPS_COMMANDS) private readonly liveOps: LiveOpsCommands,
   ) {
+    const decideHere = (decision: 'approved' | 'rejected') => async (id: string, actor: ResolvedEventOpsActor) => {
+      if (!(await this.store.recordDecision(id, decision, actor.name))) throw new ConflictException('This suggestion was already decided');
+    };
     this.features = {
       PARE: {
         approve: (id, actor) => supplierCommands.pareApprove(id, actor.name),
         decline: (id, actor) => supplierCommands.pareReject(id, actor.name),
       },
+      [INCIDENT_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
     };
   }
 
@@ -52,7 +61,9 @@ export class AiSuggestionService {
     await this.requireOwners(suggestion, actor, suggestion.proposedActions.filter((_, step) => !skipped.includes(step)));
     await this.feature(suggestion).approve(id, actor);
     await this.store.startRuns(suggestion, skipped, actor.name);
-    return this.runPendingSteps(suggestion, actor);
+    const decision = await this.runPendingSteps(suggestion, actor);
+    if (suggestion.featureName === INCIDENT_FEATURE) await this.store.scheduleCheckBack(id, new Date(Date.now() + CHECK_BACK_AFTER_MS));
+    return decision;
   }
 
   async decline(id: string, input: DeclineAiSuggestionInput, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
@@ -86,8 +97,7 @@ export class AiSuggestionService {
 
   private async runStep(run: AiActionRunRecord, actor: ResolvedEventOpsActor) {
     try {
-      await this.steps.run(run.action, actor);
-      return { status: 'done' as const };
+      return { status: 'done' as const, resultRef: await this.steps.run(run.action, actor) };
     } catch (error) {
       return { status: 'failed' as const, error: error instanceof HttpException ? error.message : STEP_FAILED_MESSAGE };
     }
@@ -148,5 +158,6 @@ export class AiSuggestionService {
     for (const owner of owners) {
       await this.access.requireActorRole(actor, [...new Set<OpsUserRoleValue>(['pmcm-admin', owner])], 'P.R.I.S.M suggestion', suggestion.eventId ?? undefined);
     }
+    if (actor.role === 'coordinator' && suggestion.eventId) await this.liveOps.requireEventDayParticipant(suggestion.eventId, actor);
   }
 }
