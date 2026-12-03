@@ -1,3 +1,5 @@
+import { AiScorecardController } from './api/ai-scorecard.controller';
+import { AiScorecardReadModelsService } from './application/services/ai-scorecard-read-models.service';
 import { EventDayIncidentReadModelsService } from './application/services/event-day-incident-read-models.service';
 import { EVENT_DAY_INCIDENT_READ_MODEL } from './contracts/ports/event-day-incident-read-model.port';
 import { AiSmallJobsReadModelsService } from './application/services/ai-small-jobs-read-models.service';
@@ -63,6 +65,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     CommercialFactsReaderModule,
   ],
   controllers: [
+    AiScorecardController,
     OpsBillingController,
     OpsClientController,
     OpsStageChecklistController,
@@ -92,6 +95,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     EventDayIncidentReadModelsService,
     { provide: EVENT_DAY_INCIDENT_READ_MODEL, useExisting: EventDayIncidentReadModelsService },
     AiSmallJobsReadModelsService,
+    AiScorecardReadModelsService,
     { provide: AI_SMALL_JOBS_READ_MODEL, useExisting: AiSmallJobsReadModelsService },
     { provide: LIVE_OPS_READ_MODEL, useExisting: LiveOpsReadModelsService },
     { provide: PMCM_EVENT_READ_MODEL, useExisting: EventReadModelsService },
