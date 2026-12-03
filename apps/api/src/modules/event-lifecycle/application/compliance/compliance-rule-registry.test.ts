@@ -36,24 +36,30 @@ function withFailure(key: string): ComplianceEvaluationContext {
 }
 
 describe('compliance rule registry', () => {
-  it('has six universal Must-Fix items and eighteen event-type rules', () => {
+  it('has six universal Must-Fix items and fifteen event-type rules', () => {
     const universal = COMPLIANCE_RULE_REGISTRY.filter((rule) => rule.scope === 'universal');
     expect(universal).toHaveLength(6);
     expect(universal.every((rule) => rule.severity === 'must_fix')).toBe(true);
-    expect(COMPLIANCE_RULE_REGISTRY.filter((rule) => rule.scope === 'event_type')).toHaveLength(18);
+    expect(COMPLIANCE_RULE_REGISTRY.filter((rule) => rule.scope === 'event_type')).toHaveLength(15);
     expect(new Set(COMPLIANCE_RULE_REGISTRY.map((rule) => rule.conditionKey)).size).toBe(COMPLIANCE_RULE_REGISTRY.length);
   });
 
   it('applies an event-type rule only to its event type and checks the real facts', () => {
-    const catering = COMPLIANCE_RULE_REGISTRY.find((rule) => rule.conditionKey === 'event_type_wedding_catering_confirmed')!;
-    const wedding = { ...base, inquiry: { eventType: 'Garden Wedding' } };
+    const catering = COMPLIANCE_RULE_REGISTRY.find((rule) => rule.conditionKey === 'event_type_celebration_catering_confirmed')!;
+    const celebration = { ...base, inquiry: { eventType: 'Private celebration' } };
     expect(evaluateComplianceRuleForPhase(catering, 'planning', base, past).status).toBe('not_applicable');
-    expect(evaluateComplianceRuleForPhase(catering, 'planning', wedding, past).status).toBe('satisfied');
-    const unconfirmed = { ...wedding, suppliers: [{ ...base.suppliers[0], assignmentStatus: 'requested' }] };
+    expect(evaluateComplianceRuleForPhase(catering, 'planning', celebration, past).status).toBe('satisfied');
+    const unconfirmed = { ...celebration, suppliers: [{ ...base.suppliers[0], assignmentStatus: 'requested' }] };
     expect(evaluateComplianceRuleForPhase(catering, 'planning', unconfirmed, past).status).toBe('not_satisfied');
 
     const security = COMPLIANCE_RULE_REGISTRY.find((rule) => rule.conditionKey === 'event_type_public_security_assigned')!;
     expect(evaluateComplianceRuleForPhase(security, 'planning', { ...base, inquiry: { eventType: 'Music festival' } }, past).status).toBe('not_satisfied');
+  });
+
+  it('applies no event-type rule to an event PMCM does not run', () => {
+    const wedding = { ...base, inquiry: { eventType: 'Garden wedding' } };
+    const eventTypeRules = COMPLIANCE_RULE_REGISTRY.filter((rule) => rule.scope === 'event_type');
+    expect(eventTypeRules.map((rule) => evaluateComplianceRuleForPhase(rule, 'planning', wedding, past).status)).toEqual(eventTypeRules.map(() => 'not_applicable'));
   });
 
   it.each(COMPLIANCE_RULE_REGISTRY.filter((rule) => rule.scope !== 'event_type'))('$conditionKey has satisfied, failed and not-applicable outcomes', (rule) => {

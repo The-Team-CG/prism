@@ -22,14 +22,14 @@ const CLIENTS = [
 ];
 
 const EVENT_KINDS = [
-  { type: 'Corporate Event', title: 'Annual Conference', categories: ['registration', 'catering'] },
-  { type: 'Wedding', title: 'Wedding Reception', categories: ['florals', 'catering'] },
-  { type: 'Corporate Event', title: 'Product Launch', categories: ['lights', 'registration'] },
-  { type: 'Debut', title: 'Debut Celebration', categories: ['florals', 'photo'] },
-  { type: 'Corporate Event', title: 'Year-End Party', categories: ['catering', 'lights'] },
-  { type: 'Social Event', title: 'Anniversary Dinner', categories: ['florals', 'catering'] },
-  { type: 'Corporate Event', title: 'Awards Night', categories: ['lights', 'photo'] },
-  { type: 'Social Event', title: 'Birthday Gala', categories: ['catering', 'photo'] },
+  { type: 'Corporate event', title: 'Annual Conference', categories: ['registration', 'catering'] },
+  { type: 'Gala', title: 'Awards Gala', categories: ['florals', 'catering'] },
+  { type: 'Product launch', title: 'Product Launch', categories: ['lights', 'registration'] },
+  { type: 'Conference', title: 'Leadership Summit', categories: ['registration', 'photo'] },
+  { type: 'Corporate event', title: 'Year-End Party', categories: ['catering', 'lights'] },
+  { type: 'Private celebration', title: 'Anniversary Dinner', categories: ['florals', 'catering'] },
+  { type: 'Corporate event', title: 'Awards Night', categories: ['lights', 'photo'] },
+  { type: 'Private celebration', title: 'Birthday Dinner', categories: ['catering', 'photo'] },
 ];
 
 const VENUES = ['Grand Ballroom, Makati', 'Garden Pavilion, Tagaytay', 'Function Room A, BGC', 'Rooftop Deck, Pasay', 'Heritage Hall, Intramuros', 'Seaside Pavilion, Batangas'];

@@ -7,3 +7,4 @@
 * [ADR-0011: Shared contracts and route contracts](adr-0011-shared-route-contracts.md) - Zod write contracts in `@prism/types`; each route written once, mounted by the API, called by role clients, every response parsed.
 * [ADR-0012: Four kinds of overlay](adr-0012-overlay-kinds.md) - every modal and side panel is a Confirm, Form, Details panel or Focus page from `@prism/ui/overlay`.
 * [ADR-0013: Code-level decisions](adr-0013-code-level-decisions.md) - small rules with their reasons, moved out of code comments: transport, sessions, transactions, mail, guests, caching, local tooling.
+* [ADR-0014: Agent autonomy follows ITIL change type](adr-0014-agent-autonomy.md) - what P.R.I.S.M may do alone (standard), after a yes (normal, emergency) or never; tighten-only settings; plain words on screen; fixed event categories.
