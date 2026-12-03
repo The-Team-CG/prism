@@ -66,6 +66,8 @@ export function memoryStore(initial: AiSuggestionRecord[] = []): MemoryStore {
       due.forEach((item) => { item.status = 'expired'; });
       return due;
     },
+    countRunsSince: async (kind, actor) => [...runs.values()].flatMap((table) => [...table.values()])
+      .filter((run) => run.action.kind === kind && ['running', 'done'].includes(run.status) && actor === 'P.R.I.S.M').length,
     listEventSuggestions: async (eventId, featureName) => [...suggestions.values()]
       .filter((item) => item.eventId === eventId && item.featureName === featureName)
       .map((item) => ({

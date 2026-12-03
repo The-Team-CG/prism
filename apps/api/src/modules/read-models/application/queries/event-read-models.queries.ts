@@ -1356,6 +1356,15 @@ export class EventReadModelQueries {
     });
   }
 
+  pmcmDoneForYou(since: Date) {
+    return this.prisma.opsAiApprovalRecord.findMany({
+      where: { status: 'approved', approvedBy: 'P.R.I.S.M', approvedAt: { gte: since } },
+      select: { id: true, eventId: true, proposedActions: true, approvedAt: true },
+      orderBy: [{ approvedAt: 'desc' }, { id: 'asc' }],
+      take: MAX_PMCM_PENDING_SUGGESTIONS,
+    });
+  }
+
   pmcmCommandInboxEventRefs(eventIds: string[]) {
     if (eventIds.length === 0) return Promise.resolve([]);
     return this.prisma.opsEvent.findMany({

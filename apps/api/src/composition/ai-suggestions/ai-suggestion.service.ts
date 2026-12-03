@@ -13,6 +13,7 @@ import {
 import {
   AI_ACTION_CATALOG,
   AI_EVENT_DAY_FEATURE,
+  AI_SMALL_JOBS_FEATURE,
   AI_VERIFIED_OUTCOMES,
   aiActionLabel,
   aiEventDayWords,
@@ -22,6 +23,7 @@ import {
   type PrismAiSuggestionDecision,
 } from '@prism/types';
 import { AiActionSteps } from './ai-action-steps';
+import { PRISM_ACTOR } from './prism-actor';
 
 const PENDING = 'pending_human_approval';
 export const INCIDENT_FEATURE = AI_EVENT_DAY_FEATURE;
@@ -81,6 +83,7 @@ export class AiSuggestionService {
         decline: (id, actor) => supplierCommands.pareReject(id, actor.name),
       },
       [INCIDENT_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
+      [AI_SMALL_JOBS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
     };
   }
 
@@ -102,6 +105,13 @@ export class AiSuggestionService {
     if (actor.role === 'coordinator') await this.liveOps.requireEventDayParticipant(eventId, actor);
     const rows = await this.store.listEventSuggestions(eventId, INCIDENT_FEATURE, new Date(now.getTime() - EVENT_SUGGESTION_WINDOW_MS), EVENT_SUGGESTION_LIMIT);
     return { items: rows.map((row) => toEventSuggestion(row)) };
+  }
+
+  async runOnItsOwn(id: string): Promise<PrismAiSuggestionDecision | null> {
+    const suggestion = await this.requirePending(id);
+    if (!(await this.store.recordDecision(id, 'approved', PRISM_ACTOR.name))) return null;
+    await this.store.startRuns(suggestion, [], PRISM_ACTOR.name);
+    return this.runPendingSteps(suggestion, PRISM_ACTOR);
   }
 
   async decline(id: string, input: DeclineAiSuggestionInput, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
@@ -153,7 +163,7 @@ export class AiSuggestionService {
   private async auditStep(suggestion: AiSuggestionRecord, run: AiActionRunRecord, actor: ResolvedEventOpsActor, outcome: 'done' | 'failed') {
     const label = aiActionLabel(run.action);
     await writeAudit(this.auditWriter, suggestion.eventId ?? undefined, actor.name,
-      outcome === 'done' ? `P.R.I.S.M, approved by ${actor.name}: ${label}` : `P.R.I.S.M step failed: ${label}`, {
+      outcome === 'failed' ? `P.R.I.S.M step failed: ${label}` : actor.id === PRISM_ACTOR.id ? `P.R.I.S.M did on its own: ${label}` : `P.R.I.S.M, approved by ${actor.name}: ${label}`, {
         actorRole: actor.role,
         actorEmail: actor.email,
         actionType: 'ai_action',

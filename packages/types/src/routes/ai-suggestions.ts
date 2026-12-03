@@ -1,4 +1,4 @@
-import { aiEventSuggestionsSchema, approveAiSuggestionSchema, aiSuggestionDecisionSchema, declineAiSuggestionSchema } from "../schemas/ai-actions.js";
+import { aiAutonomySchema, aiEventSuggestionsSchema, updateAiAutonomySchema, approveAiSuggestionSchema, aiSuggestionDecisionSchema, declineAiSuggestionSchema } from "../schemas/ai-actions.js";
 import { defineRoute } from "./define-route.js";
 
 export const aiSuggestionRoutes = {
@@ -20,4 +20,9 @@ export const aiSuggestionRoutes = {
     method: "POST", path: "ai/suggestions/:suggestionId/steps/:step/retry", roles: ["pmcm", "coordinator"],
     response: aiSuggestionDecisionSchema,
   }),
+};
+
+export const aiAutonomyRoutes = {
+  get: defineRoute({ method: "GET", path: "ai/autonomy", roles: ["pmcm"], response: aiAutonomySchema }),
+  update: defineRoute({ method: "PUT", path: "ai/autonomy", roles: ["pmcm"], body: updateAiAutonomySchema, response: aiAutonomySchema }),
 };

@@ -10,12 +10,13 @@ import { ComplianceRulesSettings, complianceRuleCatalog } from "@/features/compl
 import { PlanningTemplatesSettings } from "@/features/planning/templates";
 import { FileChecklistsSettings } from "@/features/files/checklists";
 import { CanvaConnectionCard } from "@/features/event-settings/canva/views/canva-connection-card";
+import { AssistantSettings } from "@/features/event-settings/assistant/views/assistant-settings";
 import { AccountAdminPanel } from "@/features/audit/trail/views/account-admin-panel";
 import { useAccountAdminViewModel } from "@/features/audit/trail/view-models/use-account-admin-view-model";
 import { cx, useListFilter } from "@/features/pmcm-kit";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 
-type SettingsTab = "rules" | "templates" | "people" | "integrations" | "event";
+type SettingsTab = "rules" | "templates" | "people" | "integrations" | "assistant" | "event";
 
 export function EventDashboardSettingsSectionView() {
   const {
@@ -61,6 +62,7 @@ export function EventDashboardSettingsSectionView() {
         {tab === "templates" ? <><PlanningTemplatesSettings /><FileChecklistsSettings /></> : null}
         {tab === "people" ? <AccountAdminPanel users={reference.users} viewerRole={session.role} vm={accounts} /> : null}
         {tab === "integrations" ? <CanvaConnectionCard /> : null}
+        {tab === "assistant" ? <AssistantSettings event={selectedEvent ? { id: selectedEvent.id, eventName: selectedEvent.eventName } : null} /> : null}
         {tab === "event" && selectedEvent ? (
           <>
             <EventSettingsWorkspace
@@ -84,6 +86,7 @@ function settingsTabs(admin: boolean, eventName: string | undefined): Array<{ id
         { id: "templates", label: "Templates" },
         { id: "people", label: "People and access" },
         { id: "integrations", label: "Integrations" },
+        { id: "assistant", label: "Assistant" },
       ]
     : [];
   return eventName ? [...tabs, { id: "event", label: eventName }] : tabs;

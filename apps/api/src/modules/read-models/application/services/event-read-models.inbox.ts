@@ -8,6 +8,7 @@ import type {
 } from '@prisma/client';
 import {
   AI_EVENT_DAY_FEATURE,
+  AI_SMALL_JOBS_FEATURE,
   aiActionLabel,
   aiEventDayWords,
   aiProposedActionsSchema,
@@ -20,7 +21,7 @@ import {
   type ProposalRevisionArea,
 } from '@prism/types';
 import { toClientChangeRequest, type ClientChangeRequestSource } from '@prism/contexts/event-lifecycle';
-import { isPrimaryClientContact, MAX_PROPOSAL_REVISIONS, quoteRequestNotice } from '@prism/contexts/commercial';
+import { isPrimaryClientContact, MAX_PROPOSAL_REVISIONS, quoteReminderNotice, quoteRequestNotice } from '@prism/contexts/commercial';
 import type {
   PmcmInboxBillingCorrection,
   PmcmInboxBillingDispute,
@@ -648,10 +649,12 @@ export function collectPmcmCommandInboxItems(input: {
   finance?: PmcmInboxFinance;
   clientDecisions?: PmcmInboxClientDecisions;
   suggestions?: PmcmInboxSuggestion[];
+  doneForYou?: PmcmInboxDoneForYou[];
   now?: Date;
 }): PrismCommandInboxItem[] {
   const eventsById = new Map(input.events.map((event) => [event.id, event]));
   const items = [
+    ...collectDoneForYouInboxItems(input.doneForYou ?? [], eventsById),
     ...collectSuggestionInboxItems(input.suggestions ?? [], eventsById, input.now ?? new Date()),
     ...collectClientDecisionInboxItems(input.clientDecisions, eventsById, input.now ?? new Date()),
     ...collectLiveOpsTaskInboxItems(input.eventDayTasks ?? [], eventsById),
@@ -699,6 +702,16 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
         channels: 'Email and Viber',
         text: quoteRequestNotice({ category: categoryNames.get(action.categoryId) ?? 'supplier', link: QUOTE_REQUEST_LINK_TEXT, invited: false, fileCount: 0 }),
       };
+    case 'remind_supplier_to_quote':
+      return {
+        recipient: action.supplierName,
+        channels: 'Email and Viber',
+        text: quoteReminderNotice({
+          category: action.category,
+          due: new Date(action.dueAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }),
+          link: QUOTE_REQUEST_LINK_TEXT,
+        }),
+      };
     case 'log_urgent_issue':
     case 'ask_to_call_supplier':
       return null;
@@ -709,6 +722,13 @@ function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
   const candidate = actions.find((action) => action.kind === 'request_supplier_quote')?.supplierName;
   const withdrawn = suggestion.withdrawn;
   if (suggestion.featureName === AI_EVENT_DAY_FEATURE) return aiEventDayWords(suggestion.facts);
+  const reminder = actions.find((action) => action.kind === 'remind_supplier_to_quote');
+  if (suggestion.featureName === AI_SMALL_JOBS_FEATURE && reminder?.kind === 'remind_supplier_to_quote') {
+    return {
+      label: `Remind ${reminder.supplierName} about their quote`,
+      why: `${reminder.supplierName} hasn't replied to PMCM's ${reminder.category} quote request, due ${new Date(reminder.dueAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })}.`,
+    };
+  }
   if (suggestion.featureName === 'PARE') {
     return {
       label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',
@@ -745,6 +765,28 @@ function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsB
         decideBy,
         steps: parsed.data.map((action, step) => ({ step, label: aiActionLabel(action), message: suggestionMessage(action, suggestion.categoryNames) })),
       },
+    }];
+  });
+}
+
+export type PmcmInboxDoneForYou = { id: string; eventId: string | null; proposedActions: unknown; approvedAt: Date | null };
+
+function collectDoneForYouInboxItems(rows: PmcmInboxDoneForYou[], eventsById: Map<string, EventRef>): PrismCommandInboxItem[] {
+  return rows.flatMap((row) => {
+    const parsed = aiProposedActionsSchema.safeParse(row.proposedActions);
+    if (!parsed.success || parsed.data.length === 0) return [];
+    const event = row.eventId ? eventsById.get(row.eventId) : undefined;
+    return [{
+      id: `done-for-you:${row.id}`,
+      kind: 'done_for_you' as const,
+      severity: 'info' as const,
+      label: parsed.data.map(aiActionLabel).join(' · '),
+      description: 'P.R.I.S.M did this on its own. It only does small, safe jobs that PMCM allows in Settings › Assistant.',
+      status: 'done',
+      eventId: event?.id ?? row.eventId,
+      eventName: event?.eventName ?? null,
+      clientName: event?.clientName ?? null,
+      createdAt: toIso(row.approvedAt),
     }];
   });
 }

@@ -3505,6 +3505,16 @@ model OpsAiApprovalRecord {
   @@schema("platform_ops")
 }
 
+model OpsAiAutonomySetting {
+  key       String   @id
+  enabled   Boolean
+  updatedBy String   @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("ai_autonomy_settings")
+  @@schema("platform_ops")
+}
+
 model OpsAiActionRun {
   id               String    @id
   approvalRecordId String    @map("approval_record_id")

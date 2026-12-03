@@ -1,6 +1,4 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { OpsUserRole } from '@prism/kernel/event-core';
-import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { LIVE_OPS_COMMANDS, type LiveOpsCommands } from '@prism/contexts/live-ops';
 import {
   NOTIFICATION_OUTBOX_WRITER,
@@ -14,20 +12,14 @@ import {
 import { EVENT_DAY_INCIDENT_READ_MODEL, type EventDayIncidentReadModel, type LateSupplierBooking } from '@prism/contexts/read-models';
 import { formatManilaTime } from './event-day-time';
 import { INCIDENT_FEATURE } from './ai-suggestion.service';
+import { PRISM_ACTOR } from './prism-actor';
+
+export { PRISM_ACTOR } from './prism-actor';
 
 export const DECIDE_WITHIN_MS = 15 * 60 * 1000;
 export const LATE_LOOKBACK_MS = 6 * 60 * 60 * 1000;
 const BATCH = 50;
 const ARRIVED_STATUSES = ['arrived', 'set_up_ready', 'done_leaving'];
-
-export const PRISM_ACTOR: ResolvedEventOpsActor = {
-  id: 'system:prism-assistant',
-  role: OpsUserRole.System,
-  name: 'P.R.I.S.M',
-  email: 'system@prism.local',
-  explicit: true,
-  verified: true,
-};
 
 export type IncidentFacts = { requestId: string; supplierName: string; category: string; ingressAt: string; eventName: string };
 

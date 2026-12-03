@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalTables": 165,
+    "totalTables": 166,
     "schemas": 8,
     "sameDomainFks": 137,
     "domains": [
@@ -43,8 +43,8 @@
       {
         "domain": "platform-ops",
         "schema": "platform_ops",
-        "tables": 20,
-        "columns": 269
+        "tables": 21,
+        "columns": 273
       },
       {
         "domain": "event-games",
@@ -838,6 +838,13 @@
       "table": "ai_action_runs",
       "domain": "platform-ops",
       "columnCount": 12
+    },
+    {
+      "model": "OpsAiAutonomySetting",
+      "schema": "platform_ops",
+      "table": "ai_autonomy_settings",
+      "domain": "platform-ops",
+      "columnCount": 4
     },
     {
       "model": "OpsConformeCommsDraft",

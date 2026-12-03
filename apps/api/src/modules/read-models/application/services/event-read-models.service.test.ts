@@ -222,7 +222,7 @@ function createPmcmReadModelService() {
       ]),
     },
     opsSupplierQuoteRequest: { findMany: vi.fn(async (_query?: { where?: Record<string, unknown> }): Promise<Array<Record<string, unknown>>> => []) },
-    opsAiApprovalRecord: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
+    opsAiApprovalRecord: { findMany: vi.fn(async (_query?: { where?: { status?: string } }): Promise<Array<Record<string, unknown>>> => []) },
     opsPareDispatch: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsCoordinatorAssignment: { findMany: vi.fn(async () => []) },
     opsFloorPlanDraft: { findMany: vi.fn(async () => []) },
@@ -907,6 +907,27 @@ describe('EventReadModelsService', () => {
         { step: 1, label: 'Add a task to call LumaPro now', message: null },
       ] }),
     }));
+  });
+
+  it("asks first about a supplier reminder in plain words, and lists what P.R.I.S.M did on its own today", async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const reminder = { kind: 'remind_supplier_to_quote', eventId: 'evt_visible', requestId: 'qr_1', supplierName: 'Hapag Kitchen', category: 'Catering', dueAt: '2026-12-05T09:00:00.000Z' };
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async (query?: { where?: { status?: string } }) => (query?.where?.status === 'approved'
+      ? [{ id: 'sug_done', eventId: 'evt_visible', proposedActions: [reminder], approvedAt: new Date() }]
+      : [{ id: 'sug_ask', eventId: 'evt_visible', featureName: 'P.R.I.S.M small jobs', changeType: 'normal', sourceDispatchId: 'small-job:quote-reminder:qr_1', expiresAt: new Date(Date.now() + 2 * 86_400_000), requestedAt: new Date(), reviewPayload: {}, proposedActions: [reminder] }]));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+
+    expect(inbox.items).toContainEqual(expect.objectContaining({
+      id: 'suggestion:sug_ask', label: 'Remind Hapag Kitchen about their quote',
+      description: "Hapag Kitchen hasn't replied to PMCM's Catering quote request, due Dec 5, 5:00 PM.",
+      suggestion: expect.objectContaining({ steps: [expect.objectContaining({
+        label: 'Remind Hapag Kitchen to send their Catering quote',
+        message: { recipient: 'Hapag Kitchen', channels: 'Email and Viber', text: 'A reminder from PMCM: your Catering quote is due Dec 5, 5:00 PM. Open the request in your supplier portal: [link to the request]' },
+      })] }),
+    }));
+    expect(inbox.items).toContainEqual(expect.objectContaining({ id: 'done-for-you:sug_done', kind: 'done_for_you', severity: 'info', label: 'Remind Hapag Kitchen to send their Catering quote' }));
   });
 
   it('puts money waiting on PMCM in the inbox: statements to send, payments to check, disputes, corrections and late supplier payouts', async () => {

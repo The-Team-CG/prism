@@ -226,4 +226,8 @@ export class PrismaAiActionRunStore implements AiActionRunStore {
       runs: runs.filter((run) => run.approvalRecordId === row.id).map(mapRun),
     }));
   }
+
+  countRunsSince(kind: string, actor: string, since: Date): Promise<number> {
+    return this.prisma.opsAiActionRun.count({ where: { kind, actor, createdAt: { gte: since }, status: { in: ['running', 'done'] } } });
+  }
 }

@@ -1,6 +1,20 @@
 import type { AiAction, AiActionRunStatus, AiChangeType, AiDeclineReason, AiVerifiedOutcome } from '@prism/types';
 
 export const AI_ACTION_RUN_STORE = Symbol('AI_ACTION_RUN_STORE');
+export const AI_AUTONOMY_SETTINGS = Symbol('AI_AUTONOMY_SETTINGS');
+
+export type AiAutonomySettings = {
+  standardChanges: boolean;
+  askFirst: ReadonlySet<string>;
+  pausedEventIds: ReadonlySet<string>;
+};
+
+export interface AiAutonomySettingsStore {
+  read(): Promise<AiAutonomySettings>;
+  setStandardChanges(enabled: boolean, updatedBy: string): Promise<void>;
+  setAskFirst(kind: string, askFirst: boolean, updatedBy: string): Promise<void>;
+  setEventPaused(eventId: string, paused: boolean, updatedBy: string): Promise<void>;
+}
 
 export type AiSuggestionRecord = {
   id: string;
@@ -59,4 +73,5 @@ export interface AiActionRunStore {
   recordCheckBack(suggestionId: string, outcome: AiVerifiedOutcome, at: Date): Promise<boolean>;
   expireUnanswered(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]>;
   listEventSuggestions(eventId: string, featureName: string, since: Date, limit: number): Promise<AiEventSuggestionRow[]>;
+  countRunsSince(kind: string, actor: string, since: Date): Promise<number>;
 }
