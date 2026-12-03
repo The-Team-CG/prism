@@ -32,6 +32,7 @@ import type { CommercialWorkflowCommands } from '../../contracts/commercial-work
 import { QUOTE_SUPPLIER_RESOLVER } from '../../contracts/commercial-ops.tokens';
 import type { QuoteSupplierResolver } from '../../contracts/quote-supplier-resolver.port';
 import { mapQuoteVersion, mapQuoteVersionForSupplier, mapSupplierQuote, mapSupplierQuoteForSupplier, mapSupplierQuoteRequest } from './supplier-quote.mappers';
+import { quoteRequestNotice } from '../../domain/quote-request-notice';
 
 type SelectSupplierQuoteResult = {
   quote: OpsSupplierQuote;
@@ -47,14 +48,6 @@ function parseDate(value: string) {
 
 function supplierPortalRequestLink(portal: string, requestId: string) {
   return `${portal}/dashboard/requests#supplier-work-${encodeURIComponent(requestId)}`;
-}
-
-export function quoteRequestNotice(input: { category: string; link: string; invited: boolean; fileCount: number }) {
-  const files = input.fileCount ? ` PMCM attached ${input.fileCount === 1 ? 'a file' : `${input.fileCount} files`} for you.` : '';
-  const open = input.invited
-    ? 'First set up your supplier portal account from the invitation P.R.I.S.M just sent you, then open the request'
-    : 'Open it in your supplier portal';
-  return `PMCM requested a ${input.category} quote from you.${files} ${open}: ${input.link}`;
 }
 
 function normalizedInclusions(value: unknown): string[] {

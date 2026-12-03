@@ -6,9 +6,19 @@ import type {
   OpsPaymentRecord,
   OpsPostEventDocument,
 } from '@prisma/client';
-import type { PrismClientActionItem, PrismCommandInboxItem, PrismCommandInboxSeverity, PrismPmcmEventAttention, ProposalRevisionArea } from '@prism/types';
+import {
+  aiActionLabel,
+  aiProposedActionsSchema,
+  type AiAction,
+  type PrismAiSuggestionMessage,
+  type PrismClientActionItem,
+  type PrismCommandInboxItem,
+  type PrismCommandInboxSeverity,
+  type PrismPmcmEventAttention,
+  type ProposalRevisionArea,
+} from '@prism/types';
 import { toClientChangeRequest, type ClientChangeRequestSource } from '@prism/contexts/event-lifecycle';
-import { isPrimaryClientContact, MAX_PROPOSAL_REVISIONS } from '@prism/contexts/commercial';
+import { isPrimaryClientContact, MAX_PROPOSAL_REVISIONS, quoteRequestNotice } from '@prism/contexts/commercial';
 import type {
   PmcmInboxBillingCorrection,
   PmcmInboxBillingDispute,
@@ -635,10 +645,12 @@ export function collectPmcmCommandInboxItems(input: {
   fileReviews?: PmcmInboxFileReview[];
   finance?: PmcmInboxFinance;
   clientDecisions?: PmcmInboxClientDecisions;
+  suggestions?: PmcmInboxSuggestion[];
   now?: Date;
 }): PrismCommandInboxItem[] {
   const eventsById = new Map(input.events.map((event) => [event.id, event]));
   const items = [
+    ...collectSuggestionInboxItems(input.suggestions ?? [], eventsById, input.now ?? new Date()),
     ...collectClientDecisionInboxItems(input.clientDecisions, eventsById, input.now ?? new Date()),
     ...collectLiveOpsTaskInboxItems(input.eventDayTasks ?? [], eventsById),
     ...collectLiveOpsIssueInboxItems(input.urgentIssues ?? [], eventsById),
@@ -659,6 +671,73 @@ export function collectPmcmCommandInboxItems(input: {
     return date !== 0 ? date : left.id.localeCompare(right.id);
   });
   return items;
+}
+
+export type PmcmInboxSuggestion = {
+  id: string;
+  eventId: string | null;
+  featureName: string;
+  proposedActions: unknown;
+  expiresAt: Date | null;
+  requestedAt: Date;
+  withdrawn: { supplierName: string; category: string } | null;
+  categoryNames: ReadonlyMap<string, string>;
+};
+
+const SUGGESTION_SOON_MS = DAY_MS;
+const QUOTE_REQUEST_LINK_TEXT = '[link to the request]';
+
+function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, string>): PrismAiSuggestionMessage | null {
+  switch (action.kind) {
+    case 'request_supplier_quote':
+      return {
+        recipient: action.supplierName,
+        channels: 'Email and Viber',
+        text: quoteRequestNotice({ category: categoryNames.get(action.categoryId) ?? 'supplier', link: QUOTE_REQUEST_LINK_TEXT, invited: false, fileCount: 0 }),
+      };
+  }
+}
+
+function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
+  const candidate = actions.find((action) => action.kind === 'request_supplier_quote')?.supplierName;
+  const withdrawn = suggestion.withdrawn;
+  if (suggestion.featureName === 'PARE') {
+    return {
+      label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',
+      why: `${withdrawn ? `${withdrawn.supplierName} withdrew from ${withdrawn.category}.` : 'A supplier withdrew.'}${candidate ? ` P.R.I.S.M ranked ${candidate} as the best replacement for this event.` : ''}`,
+    };
+  }
+  return { label: 'Suggestion from P.R.I.S.M', why: '' };
+}
+
+function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsById: Map<string, EventRef>, now: Date): PrismCommandInboxItem[] {
+  return suggestions.flatMap((suggestion) => {
+    const parsed = aiProposedActionsSchema.safeParse(suggestion.proposedActions);
+    if (!parsed.success || parsed.data.length === 0) return [];
+    const event = suggestion.eventId ? eventsById.get(suggestion.eventId) : undefined;
+    if (suggestion.eventId && !event) return [];
+    const { label, why } = suggestionWords(suggestion, parsed.data);
+    const decideBy = toIso(suggestion.expiresAt);
+    const soon = suggestion.expiresAt !== null && suggestion.expiresAt.getTime() - now.getTime() <= SUGGESTION_SOON_MS;
+    return [{
+      id: `suggestion:${suggestion.id}`,
+      kind: 'suggestion' as const,
+      severity: soon ? 'warning' as const : 'attention' as const,
+      label,
+      description: why,
+      status: 'pending',
+      eventId: event?.id ?? null,
+      eventName: event?.eventName ?? null,
+      clientName: event?.clientName ?? null,
+      dueAt: decideBy,
+      createdAt: toIso(suggestion.requestedAt),
+      suggestion: {
+        why,
+        decideBy,
+        steps: parsed.data.map((action, step) => ({ step, label: aiActionLabel(action), message: suggestionMessage(action, suggestion.categoryNames) })),
+      },
+    }];
+  });
 }
 
 export type PmcmInboxClientDecisions = {
