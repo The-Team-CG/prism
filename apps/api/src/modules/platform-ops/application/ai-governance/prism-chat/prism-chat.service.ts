@@ -148,6 +148,13 @@ class ChatSession {
   }
 }
 
+function recordsBlock(block: Extract<PrismChatModelBlock, { kind: 'records' }>, session: ChatSession): PrismChatBlock | null {
+  const records = block.refs.flatMap((ref) => session.record(ref) ?? []);
+  const pack = records[0]?.pack;
+  const rows = records.filter((record) => record.pack === pack).map((record) => record.row);
+  return pack && rows.length ? { kind: 'records', title: block.title, pack, rows } : null;
+}
+
 @Injectable()
 export class PrismChatService {
   constructor(
@@ -161,13 +168,7 @@ export class PrismChatService {
 
   async ask(eventId: string, ask: AskPrismChatInput, verified: PrismVerifiedEventActor, now = new Date()): Promise<PrismChatAnswer> {
     const actor = this.access.resolveActor({}, verified);
-    await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.Coordinator], 'P.R.I.S.M chat', eventId);
-    const event = await this.reads.findEvent(eventId);
-    if (!event) throw new NotFoundException('Event not found');
-    if (actor.role === OpsUserRole.Coordinator && (!actor.coordinatorId || !event.coordinatorIds.includes(actor.coordinatorId))) {
-      await this.access.recordForbiddenAccess(actor, 'P.R.I.S.M chat', eventId);
-      throw new ForbiddenException('Only coordinators on this event can ask P.R.I.S.M about it');
-    }
+    const event = await this.requireChatEvent(eventId, actor);
     const asker = actor.id ?? actor.email ?? actor.name;
     const paused = (await this.autonomy.read()).pausedEventIds.has(eventId);
     const scope = chatScope(actor.role === OpsUserRole.Coordinator ? 'coordinator' : 'pmcm', isOnsiteWindow(event.eventDate, now), !event.archived && !paused);
@@ -176,22 +177,37 @@ export class PrismChatService {
     const turn = this.quota.begin(asker, now);
     if (!turn.granted) return this.limited(scope.mode, turn.reason === 'busy' ? words.busy : words.spent(turn.nextAt), asker, now);
     try {
-      const { question, history } = askPrismChatSchema.parse(ask);
-      const session = new ChatSession(this.reads, event, scope, now);
-      const input = prismChatInputSchema.parse({
-        question,
-        history: history.slice(-PRISM_CHAT_LIMITS.historyTurns),
-        mode: scope.mode,
-        event: { eventType: event.eventType.slice(0, 120), phase: event.phase.slice(0, 40), hoursUntilEvent: hoursUntilEvent(event.eventDate, now) },
-        allowed: { measures: [...scope.measures], actions: [...scope.actions] },
-      });
-      const result = await this.gateway.run('prism.chat', input, { tools: session.tools() });
-      if (result.outcome !== 'completed') return this.limited(scope.mode, words.unavailable, asker, now);
-      const blocks = await this.render(result.output.blocks, session, actor);
-      return { mode: scope.mode, blocks: blocks.length ? blocks : [{ kind: 'text', text: words.nothing }], questionsLeft: this.quota.left(asker, now) };
+      return await this.answer(new ChatSession(this.reads, event, scope, now), askPrismChatSchema.parse(ask), actor, asker);
     } finally {
       turn.finish();
     }
+  }
+
+  private async requireChatEvent(eventId: string, actor: ResolvedEventOpsActor) {
+    await this.access.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.Coordinator], 'P.R.I.S.M chat', eventId);
+    const event = await this.reads.findEvent(eventId);
+    if (!event) throw new NotFoundException('Event not found');
+    const onEvent = Boolean(actor.coordinatorId && event.coordinatorIds.includes(actor.coordinatorId));
+    if (actor.role === OpsUserRole.Coordinator && !onEvent) {
+      await this.access.recordForbiddenAccess(actor, 'P.R.I.S.M chat', eventId);
+      throw new ForbiddenException('Only coordinators on this event can ask P.R.I.S.M about it');
+    }
+    return event;
+  }
+
+  private async answer(session: ChatSession, ask: AskPrismChatInput, actor: ResolvedEventOpsActor, asker: string): Promise<PrismChatAnswer> {
+    const { event, scope, now } = session;
+    const input = prismChatInputSchema.parse({
+      question: ask.question,
+      history: (ask.history ?? []).slice(-PRISM_CHAT_LIMITS.historyTurns),
+      mode: scope.mode,
+      event: { eventType: event.eventType.slice(0, 120), phase: event.phase.slice(0, 40), hoursUntilEvent: hoursUntilEvent(event.eventDate, now) },
+      allowed: { measures: [...scope.measures], actions: [...scope.actions] },
+    });
+    const result = await this.gateway.run('prism.chat', input, { tools: session.tools() });
+    if (result.outcome !== 'completed') return this.limited(scope.mode, words.unavailable, asker, now);
+    const blocks = await this.render(result.output.blocks, session, actor);
+    return { mode: scope.mode, blocks: blocks.length ? blocks : [{ kind: 'text', text: words.nothing }], questionsLeft: this.quota.left(asker, now) };
   }
 
   private limited(mode: PrismChatAnswer['mode'], text: string, asker: string, now: Date): PrismChatAnswer {
@@ -203,41 +219,40 @@ export class PrismChatService {
     let actions = 0;
     let choices: PrismChatBlock | null = null;
     for (const block of blocks) {
-      switch (block.kind) {
-        case 'text':
-        case 'alert':
-        case 'checklist':
-          rendered.push(block);
-          break;
-        case 'choices':
-          choices = block;
-          break;
-        case 'records': {
-          const records = block.refs.flatMap((ref) => session.record(ref) ?? []);
-          const pack = records[0]?.pack;
-          const rows = records.filter((record) => record.pack === pack).map((record) => record.row);
-          if (pack && rows.length) rendered.push({ kind: 'records', title: block.title, pack, rows });
-          break;
-        }
-        case 'progress': {
-          if (!session.scope.measures.includes(block.measure)) break;
-          const progress = progressBlock(block.measure, await session.counts(), await session.guests());
-          if (progress) rendered.push(progress);
-          break;
-        }
-        case 'action': {
-          if (actions >= MAX_ACTIONS_PER_ANSWER || !session.scope.actions.includes(block.action)) break;
-          const record = session.record(block.ref);
-          if (record?.pack !== 'suppliers') break;
-          const suggestion = await this.suggest(block.action, record.supplier, session, actor);
-          if (!suggestion) break;
-          actions += 1;
-          rendered.push({ kind: 'action', suggestion });
-          break;
-        }
+      if (block.kind === 'choices') {
+        choices = block;
+        continue;
       }
+      if (block.kind === 'action' && actions >= MAX_ACTIONS_PER_ANSWER) continue;
+      const shown = await this.renderBlock(block, session, actor);
+      if (!shown) continue;
+      if (shown.kind === 'action') actions += 1;
+      rendered.push(shown);
     }
     return choices ? [...rendered, choices] : rendered;
+  }
+
+  private async renderBlock(block: Exclude<PrismChatModelBlock, { kind: 'choices' }>, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatBlock | null> {
+    switch (block.kind) {
+      case 'text':
+      case 'alert':
+      case 'checklist':
+        return block;
+      case 'records':
+        return recordsBlock(block, session);
+      case 'progress':
+        return session.scope.measures.includes(block.measure) ? progressBlock(block.measure, await session.counts(), await session.guests()) : null;
+      case 'action':
+        return this.actionBlock(block, session, actor);
+    }
+  }
+
+  private async actionBlock(block: Extract<PrismChatModelBlock, { kind: 'action' }>, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatBlock | null> {
+    if (!session.scope.actions.includes(block.action)) return null;
+    const record = session.record(block.ref);
+    if (record?.pack !== 'suppliers') return null;
+    const suggestion = await this.suggest(block.action, record.supplier, session, actor);
+    return suggestion ? { kind: 'action', suggestion } : null;
   }
 
   private async suggest(action: PrismChatAction, supplier: PrismChatSupplierRow, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatSuggestion | null> {

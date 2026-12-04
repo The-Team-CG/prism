@@ -30,15 +30,7 @@ function SuggestionCard({ suggestion, eventId, audience }: { suggestion: PrismCh
     repository: audience === "pmcm" ? suggestionDecisionRepository : coordinatorSuggestionDecisionRepository,
   });
 
-  if (!suggestion.pending || answer) {
-    const text = answer === "yes" ? "Done. P.R.I.S.M did it with your OK." : answer === "not_now" ? "Okay, not now." : "P.R.I.S.M suggested this earlier, and it has already been dealt with.";
-    return (
-      <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        <CheckCircle2 aria-hidden className={cx("size-4 shrink-0", answer === "yes" ? "text-success" : "")} />
-        <span><span className="font-semibold text-foreground">{suggestion.label}.</span> {text}</span>
-      </div>
-    );
-  }
+  if (!suggestion.pending || answer) return <DecidedSuggestion label={suggestion.label} answer={answer} />;
 
   return (
     <section aria-label={suggestion.label} className="grid gap-3 rounded-2xl border border-primary/25 bg-card p-4 shadow-[0_0_0_3px_var(--color-primary-soft)]">
@@ -58,22 +50,74 @@ function SuggestionCard({ suggestion, eventId, audience }: { suggestion: PrismCh
         })}
       </ul>
       {model.error ? <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">{model.error}</p> : null}
-      {model.decided ? (
-        <Button onClick={() => void model.retry()} disabled={model.busy}>Try again</Button>
-      ) : model.choosingReason ? (
-        <div className="flex flex-wrap gap-2">
-          {DECLINE_REASON_LABELS.map(({ reason, label }) => (
-            <Button key={reason} variant="outline" size="sm" disabled={model.busy} onClick={() => { choice.current = "not_now"; void model.decline(reason); }}>{label}</Button>
-          ))}
-          <Button variant="ghost" size="sm" disabled={model.busy} onClick={model.cancelReason}>Back</Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={model.busy || !model.canApprove} onClick={() => { choice.current = "yes"; void model.approve(); }}><Check aria-hidden className="size-4" />Yes, do it</Button>
-          <Button variant="ghost" disabled={model.busy} onClick={model.chooseReason}>Not now</Button>
-        </div>
-      )}
+      <SuggestionAnswers model={model} onChoose={(value) => { choice.current = value; }} />
     </section>
+  );
+}
+
+const DECIDED_WORDS = { yes: "Done. P.R.I.S.M did it with your OK.", not_now: "Okay, not now." } as const;
+
+function DecidedSuggestion({ label, answer }: { label: string; answer: "yes" | "not_now" | null }) {
+  return (
+    <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+      <CheckCircle2 aria-hidden className={cx("size-4 shrink-0", answer === "yes" && "text-success")} />
+      <span><span className="font-semibold text-foreground">{label}.</span> {answer ? DECIDED_WORDS[answer] : "P.R.I.S.M suggested this earlier, and it has already been dealt with."}</span>
+    </div>
+  );
+}
+
+function SuggestionAnswers({ model, onChoose }: { model: ReturnType<typeof useSuggestionDecisionViewModel>; onChoose: (value: "yes" | "not_now") => void }) {
+  if (model.decided) return <Button onClick={() => void model.retry()} disabled={model.busy}>Try again</Button>;
+  if (model.choosingReason) {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {DECLINE_REASON_LABELS.map(({ reason, label }) => (
+          <Button key={reason} variant="outline" size="sm" disabled={model.busy} onClick={() => { onChoose("not_now"); void model.decline(reason); }}>{label}</Button>
+        ))}
+        <Button variant="ghost" size="sm" disabled={model.busy} onClick={model.cancelReason}>Back</Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={model.busy || !model.canApprove} onClick={() => { onChoose("yes"); void model.approve(); }}><Check aria-hidden className="size-4" />Yes, do it</Button>
+      <Button variant="ghost" disabled={model.busy} onClick={model.chooseReason}>Not now</Button>
+    </div>
+  );
+}
+
+function RecordsBlock({ block }: { block: Extract<PrismChatBlock, { kind: "records" }> }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card">
+      <h4 className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">{block.title}</h4>
+      <ul className="divide-y divide-border">
+        {block.rows.map((row) => (
+          <li key={row.id} className="flex items-start gap-2.5 px-3 py-2">
+            <span aria-hidden className={cx("mt-1.5 size-2 shrink-0 rounded-full", row.flagged ? "bg-danger" : "bg-border-strong")} />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-foreground">{row.title}</span>
+              <span className="block text-xs text-muted-foreground">{row.detail}{row.flagged ? " · needs attention" : ""}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ProgressBlock({ block }: { block: Extract<PrismChatBlock, { kind: "progress" }> }) {
+  const percent = block.total ? Math.min(100, Math.round((block.done / block.total) * 100)) : 0;
+  const amount = block.unit === "peso" ? `${pesos(block.done)} of ${pesos(block.total)}` : `${block.done} of ${block.total}`;
+  return (
+    <div className="grid gap-1.5 rounded-2xl border border-border bg-card p-3">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-muted-foreground">{block.label}</span>
+        <span className="font-semibold tabular-nums text-foreground">{amount}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={block.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      </div>
+    </div>
   );
 }
 
@@ -103,37 +147,9 @@ export function PrismChatBlocks({ blocks, eventId, audience, onAsk, canAsk }: {
               </p>
             );
           case "records":
-            return (
-              <section key={index} className="rounded-2xl border border-border bg-card">
-                <h4 className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">{block.title}</h4>
-                <ul className="divide-y divide-border">
-                  {block.rows.map((row) => (
-                    <li key={row.id} className="flex items-start gap-2.5 px-3 py-2">
-                      <span aria-hidden className={cx("mt-1.5 size-2 shrink-0 rounded-full", row.flagged ? "bg-danger" : "bg-border-strong")} />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium text-foreground">{row.title}</span>
-                        <span className="block text-xs text-muted-foreground">{row.detail}{row.flagged ? " · needs attention" : ""}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          case "progress": {
-            const percent = block.total ? Math.min(100, Math.round((block.done / block.total) * 100)) : 0;
-            const amount = block.unit === "peso" ? `${pesos(block.done)} of ${pesos(block.total)}` : `${block.done} of ${block.total}`;
-            return (
-              <div key={index} className="grid gap-1.5 rounded-2xl border border-border bg-card p-3">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground">{block.label}</span>
-                  <span className="font-semibold tabular-nums text-foreground">{amount}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={block.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-                </div>
-              </div>
-            );
-          }
+            return <RecordsBlock key={index} block={block} />;
+          case "progress":
+            return <ProgressBlock key={index} block={block} />;
           case "checklist":
             return (
               <section key={index} className="grid gap-1.5">

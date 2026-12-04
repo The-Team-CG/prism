@@ -212,19 +212,18 @@ export function guestsPack(guests: PrismChatGuestCounts): PrismChatPackResult {
   return { model: { expected: guests.expected, checkedIn: guests.checkedIn, checkedInLastHour: guests.lastHour }, records: [] };
 }
 
-export function progressBlock(measure: PrismChatMeasure, counts: PrismChatCounts, guests: PrismChatGuestCounts): Extract<PrismChatBlock, { kind: 'progress' }> | null {
-  switch (measure) {
-    case 'suppliers_confirmed':
-      return counts.suppliersRequested ? { kind: 'progress', label: 'Suppliers booked', done: counts.suppliersBooked, total: counts.suppliersRequested, unit: 'count' } : null;
-    case 'suppliers_arrived':
-      return counts.suppliersBooked ? { kind: 'progress', label: 'Suppliers here', done: counts.suppliersArrived, total: counts.suppliersBooked, unit: 'count' } : null;
-    case 'tasks_done': {
-      const total = counts.tasksOpen + counts.tasksDone;
-      return total ? { kind: 'progress', label: 'Tasks done', done: counts.tasksDone, total, unit: 'count' } : null;
-    }
-    case 'guests_checked_in':
-      return guests.expected ? { kind: 'progress', label: 'Guests checked in', done: guests.checkedIn, total: guests.expected, unit: 'count' } : null;
-    case 'payments_received':
-      return counts.paymentsTotal ? { kind: 'progress', label: 'Payments received', done: counts.paymentsReceived, total: counts.paymentsTotal, unit: 'peso' } : null;
-  }
+type ProgressBlock = Extract<PrismChatBlock, { kind: 'progress' }>;
+
+const PROGRESS_MEASURES: Record<PrismChatMeasure, { label: string; unit: ProgressBlock['unit']; read: (counts: PrismChatCounts, guests: PrismChatGuestCounts) => { done: number; total: number } }> = {
+  suppliers_confirmed: { label: 'Suppliers booked', unit: 'count', read: (counts) => ({ done: counts.suppliersBooked, total: counts.suppliersRequested }) },
+  suppliers_arrived: { label: 'Suppliers here', unit: 'count', read: (counts) => ({ done: counts.suppliersArrived, total: counts.suppliersBooked }) },
+  tasks_done: { label: 'Tasks done', unit: 'count', read: (counts) => ({ done: counts.tasksDone, total: counts.tasksOpen + counts.tasksDone }) },
+  guests_checked_in: { label: 'Guests checked in', unit: 'count', read: (_counts, guests) => ({ done: guests.checkedIn, total: guests.expected ?? 0 }) },
+  payments_received: { label: 'Payments received', unit: 'peso', read: (counts) => ({ done: counts.paymentsReceived, total: counts.paymentsTotal }) },
+};
+
+export function progressBlock(measure: PrismChatMeasure, counts: PrismChatCounts, guests: PrismChatGuestCounts): ProgressBlock | null {
+  const { label, unit, read } = PROGRESS_MEASURES[measure];
+  const { done, total } = read(counts, guests);
+  return total ? { kind: 'progress', label, done, total, unit } : null;
 }
