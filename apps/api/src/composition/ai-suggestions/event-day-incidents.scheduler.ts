@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { EventDayIncidentsService } from './event-day-incidents.service';
+import { runEachJob } from './scheduled-jobs';
 
 const EVERY_MINUTE_MS = 60_000;
 
@@ -27,11 +28,11 @@ export class EventDayIncidentsScheduler implements OnModuleInit, OnModuleDestroy
     if (this.running) return;
     this.running = true;
     try {
-      await this.incidents.proposeForLateSuppliers(now);
-      await this.incidents.escalateUnanswered(now);
-      await this.incidents.checkBack(now);
-    } catch (error) {
-      this.logger.warn(`Event-day suggestion run skipped: ${error instanceof Error ? error.message : String(error)}`);
+      await runEachJob(this.logger, [
+        ['late-supplier check', () => this.incidents.proposeForLateSuppliers(now)],
+        ['unanswered escalation', () => this.incidents.escalateUnanswered(now)],
+        ['check-back', () => this.incidents.checkBack(now)],
+      ]);
     } finally {
       this.running = false;
     }
