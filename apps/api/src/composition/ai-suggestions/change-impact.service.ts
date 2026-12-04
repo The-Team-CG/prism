@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AI_ACTION_RUN_STORE, type AiActionRunStore } from '@prism/contexts/platform-ops';
 import { AI_PRACTICES_READ_MODEL, type AiPracticesReadModel, type ChangeRequestAwaitingReview } from '@prism/contexts/read-models';
-import { AI_CHANGE_IMPACT_FEATURE, likelyScopeChangeImpact, scopeChangeImpactWords, type AiAction } from '@prism/types';
+import { AI_CHANGE_IMPACT_FEATURE, likelyScopeChangeImpact, scopeChangeImpactWords, type AiAction, type ChangeImpactFacts } from '@prism/types';
 import { PRISM_ACTOR } from './prism-actor';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -37,6 +37,16 @@ export function changeImpactNote(request: ChangeRequestAwaitingReview): string {
   return lines.join(' ').slice(0, 1000);
 }
 
+export function changeImpactFacts(request: ChangeRequestAwaitingReview): ChangeImpactFacts {
+  return {
+    requestId: request.requestId,
+    category: request.category,
+    suppliers: request.bookedSuppliers.slice(0, 20).map((supplier) => ({ name: supplier.supplierName, category: supplier.category })),
+    unpaid: request.unpaidPayments.slice(0, 10).map((payment) => ({ label: payment.label, remaining: payment.remaining, dueAt: payment.dueDate.toISOString() })),
+    frozen: request.frozen,
+  };
+}
+
 @Injectable()
 export class ChangeImpactService {
   constructor(
@@ -65,7 +75,7 @@ export class ChangeImpactService {
         changeType: 'normal',
         proposedActions: [action],
         expiresAt: new Date(now.getTime() + DECIDE_WITHIN_DAYS * DAY_MS),
-        facts: { requestId: request.requestId, category: request.category },
+        facts: changeImpactFacts(request),
         requestedBy: PRISM_ACTOR.name,
       });
       if (id) suggested += 1;

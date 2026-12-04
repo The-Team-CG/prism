@@ -870,7 +870,9 @@ describe('EventReadModelsService', () => {
     expect(inbox.items).toContainEqual(expect.objectContaining({
       id: 'suggestion:aip_1', kind: 'suggestion', severity: 'warning', label: 'Replace Bright Sound', eventId: 'evt_visible', dueAt: decideBy.toISOString(),
       suggestion: {
+        topic: 'replacement',
         why: 'Bright Sound withdrew from Technicals. P.R.I.S.M ranked LumaPro Events as the best replacement for this event.',
+        evidence: null,
         decideBy: decideBy.toISOString(),
         steps: [{
           step: 0,
@@ -907,6 +909,31 @@ describe('EventReadModelsService', () => {
         { step: 1, label: 'Add a task to call LumaPro now', message: null },
       ] }),
     }));
+  });
+
+  it('lays out the evidence behind risk and change suggestions from the facts stored with them, and falls back to the sentence for older ones', async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const risk = { kind: 'raise_event_risk', eventId: 'evt_visible', level: 'high', fromLevel: 'medium', revision: 1, note: 'Petal & Stem withdrew from Styling and no replacement is booked.' };
+    const change = { kind: 'start_change_review', eventId: 'evt_visible', requestId: 'scope_1', title: 'Start 30 minutes later', impacts: { billing: true, supplier: true, coordinator: true, floorplan: false }, note: 'This kind of change usually affects billing, suppliers and coordinators.' };
+    const row = (id: string, featureName: string, action: unknown, reviewPayload: unknown) => ({
+      id, eventId: 'evt_visible', featureName, changeType: 'normal', sourceDispatchId: id, expiresAt: new Date(Date.now() + 2 * 86_400_000), requestedAt: new Date(), reviewPayload, proposedActions: [action],
+    });
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async (query?: { where?: { status?: string } }) => (query?.where?.status === 'approved' ? [] : [
+      row('sug_risk', 'P.R.I.S.M risk check', risk, { eventName: 'Ayala Summit', level: 'high', reasons: ['Petal & Stem withdrew from Styling and no replacement is booked', '1 open high risk in Rules & compliance'] }),
+      row('sug_change', 'P.R.I.S.M change impact', change, { requestId: 'scope_1', category: 'schedule', suppliers: [{ name: 'Casa Mesa Catering', category: 'Catering' }], unpaid: [{ label: 'Balance', remaining: 445200, dueAt: '2026-12-18T02:00:00.000Z' }], frozen: false }),
+      row('sug_old_risk', 'P.R.I.S.M risk check', risk, { eventName: 'Ayala Summit', level: 'high' }),
+    ]));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+    const card = (id: string) => inbox.items.find((item) => item.id === `suggestion:${id}`)?.suggestion;
+
+    expect(card('sug_risk')).toMatchObject({ topic: 'risk', evidence: { kind: 'risk', fromLevel: 'medium', level: 'high', reasons: ['Petal & Stem withdrew from Styling and no replacement is booked', '1 open high risk in Rules & compliance'] } });
+    expect(card('sug_change')).toMatchObject({
+      topic: 'change',
+      evidence: { kind: 'change', impacts: change.impacts, suppliers: [{ name: 'Casa Mesa Catering', category: 'Catering' }], unpaid: [{ label: 'Balance', remaining: 445200, dueAt: '2026-12-18T02:00:00.000Z' }], frozen: false },
+    });
+    expect(card('sug_old_risk')).toMatchObject({ topic: 'risk', evidence: null, why: risk.note });
   });
 
   it("asks first about a supplier reminder in plain words, and lists what P.R.I.S.M did on its own today", async () => {

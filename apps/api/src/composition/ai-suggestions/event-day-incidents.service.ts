@@ -10,6 +10,7 @@ import {
   type NotificationOutboxWriter,
 } from '@prism/contexts/platform-ops';
 import { EVENT_DAY_INCIDENT_READ_MODEL, type EventDayIncidentReadModel, type LateSupplierBooking } from '@prism/contexts/read-models';
+import { lateSupplierFactsSchema, type LateSupplierFacts } from '@prism/types';
 import { formatManilaTime } from './event-day-time';
 import { INCIDENT_FEATURE } from './ai-suggestion.service';
 import { PRISM_ACTOR } from './prism-actor';
@@ -21,13 +22,20 @@ export const LATE_LOOKBACK_MS = 6 * 60 * 60 * 1000;
 const BATCH = 50;
 const ARRIVED_STATUSES = ['arrived', 'set_up_ready', 'done_leaving'];
 
-export type IncidentFacts = { requestId: string; supplierName: string; category: string; ingressAt: string; eventName: string };
+export function incidentFacts(value: unknown): LateSupplierFacts | null {
+  return lateSupplierFactsSchema.safeParse(value).data ?? null;
+}
 
-export function incidentFacts(value: unknown): IncidentFacts | null {
-  if (!value || typeof value !== 'object') return null;
-  const facts = value as Record<string, unknown>;
-  const keys = ['requestId', 'supplierName', 'category', 'ingressAt', 'eventName'] as const;
-  return keys.every((key) => typeof facts[key] === 'string') ? (facts as IncidentFacts) : null;
+function lateSupplierFacts(booking: LateSupplierBooking): LateSupplierFacts {
+  return {
+    requestId: booking.requestId,
+    supplierName: booking.supplierName,
+    category: booking.category,
+    ingressAt: booking.ingressAt.toISOString(),
+    eventName: booking.eventName,
+    ...(booking.contactName ? { contactName: booking.contactName } : {}),
+    ...(booking.phone ? { phone: booking.phone } : {}),
+  };
 }
 
 @Injectable()
@@ -56,7 +64,7 @@ export class EventDayIncidentsService {
           { kind: 'ask_to_call_supplier', eventId: booking.eventId, requestId: booking.requestId, supplierName: booking.supplierName },
         ],
         expiresAt: new Date(now.getTime() + DECIDE_WITHIN_MS),
-        facts: { requestId: booking.requestId, supplierName: booking.supplierName, category: booking.category, ingressAt: booking.ingressAt.toISOString(), eventName: booking.eventName },
+        facts: lateSupplierFacts(booking),
         requestedBy: PRISM_ACTOR.name,
       });
       if (!id) continue;

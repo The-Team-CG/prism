@@ -7,7 +7,14 @@ import type {
   OpsPostEventDocument,
 } from '@prisma/client';
 import {
+  AI_CHANGE_IMPACT_FEATURE,
   AI_EVENT_DAY_FEATURE,
+  AI_REPEAT_PROBLEMS_FEATURE,
+  AI_RISK_CHECK_FEATURE,
+  AI_SMALL_JOBS_FEATURE,
+  AI_STAGE_TARGETS_FEATURE,
+  changeImpactFactsSchema,
+  riskCheckFactsSchema,
   aiActionLabel,
   aiEventDayWords,
   aiQuoteReminderWords,
@@ -19,6 +26,8 @@ import {
   stageTargetDueAt,
   aiProposedActionsSchema,
   type AiAction,
+  type AiSuggestionTopic,
+  type PrismAiSuggestionEvidence,
   type PrismAiSuggestionMessage,
   type PrismClientActionItem,
   type PrismCommandInboxItem,
@@ -763,6 +772,29 @@ function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]): 
   return actions.map(actionWords).find((words) => words !== null) ?? { label: 'Suggestion from P.R.I.S.M', why: '' };
 }
 
+const SUGGESTION_TOPIC: Record<string, AiSuggestionTopic> = {
+  [AI_EVENT_DAY_FEATURE]: 'late_supplier',
+  [AI_SMALL_JOBS_FEATURE]: 'quote_reminder',
+  [AI_REPEAT_PROBLEMS_FEATURE]: 'repeat_problems',
+  [AI_RISK_CHECK_FEATURE]: 'risk',
+  [AI_STAGE_TARGETS_FEATURE]: 'inquiry_reply',
+  [AI_CHANGE_IMPACT_FEATURE]: 'change',
+  PARE: 'replacement',
+};
+
+function suggestionEvidence(suggestion: PmcmInboxSuggestion, actions: AiAction[]): PrismAiSuggestionEvidence | null {
+  const [action] = actions;
+  if (action?.kind === 'raise_event_risk') {
+    const facts = riskCheckFactsSchema.safeParse(suggestion.facts).data;
+    return facts ? { kind: 'risk', fromLevel: action.fromLevel, level: action.level, reasons: facts.reasons } : null;
+  }
+  if (action?.kind === 'start_change_review') {
+    const facts = changeImpactFactsSchema.safeParse(suggestion.facts).data;
+    return facts ? { kind: 'change', impacts: action.impacts, suppliers: facts.suppliers, unpaid: facts.unpaid, frozen: facts.frozen } : null;
+  }
+  return null;
+}
+
 function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsById: Map<string, EventRef>, now: Date): PrismCommandInboxItem[] {
   return suggestions.flatMap((suggestion) => {
     const parsed = aiProposedActionsSchema.safeParse(suggestion.proposedActions);
@@ -786,7 +818,9 @@ function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsB
       dueAt: decideBy,
       createdAt: toIso(suggestion.requestedAt),
       suggestion: {
+        topic: SUGGESTION_TOPIC[suggestion.featureName] ?? 'other',
         why,
+        evidence: suggestionEvidence(suggestion, parsed.data),
         decideBy,
         steps: parsed.data.map((action, step) => ({ step, label: aiActionLabel(action), message: suggestionMessage(action, suggestion.categoryNames) })),
       },

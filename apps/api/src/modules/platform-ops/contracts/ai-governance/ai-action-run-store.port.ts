@@ -45,7 +45,7 @@ export type NewAiSuggestion = {
   changeType: AiChangeType;
   proposedActions: AiAction[];
   expiresAt: Date;
-  facts: Record<string, string>;
+  facts: Record<string, unknown>;
   requestedBy: string;
 };
 

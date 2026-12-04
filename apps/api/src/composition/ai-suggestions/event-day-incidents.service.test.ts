@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { lateSupplierContact } from '@prism/types';
 import { INCIDENT_FEATURE } from './ai-suggestion.service';
 import { memoryStore } from './ai-suggestions.test-support';
 import { EventDayIncidentsService, PRISM_ACTOR } from './event-day-incidents.service';
@@ -6,7 +7,7 @@ import { EventDayIncidentsService, PRISM_ACTOR } from './event-day-incidents.ser
 const now = new Date('2026-12-05T05:40:00.000Z');
 const booking = {
   requestId: 'qr_luma', eventId: 'evt_1', eventName: 'Ocampo Group Launch', supplierName: 'LumaPro', category: 'Lights and Sound',
-  ingressAt: new Date('2026-12-05T05:00:00.000Z'), lateSince: new Date('2026-12-05T05:30:00.000Z'),
+  ingressAt: new Date('2026-12-05T05:00:00.000Z'), lateSince: new Date('2026-12-05T05:30:00.000Z'), contactName: 'Rosa Mendoza', phone: '+63 917 555 0142',
 };
 
 function setup(status: { eventDayStatus: string; eventDayStatusAt: Date | null } = { eventDayStatus: 'late', eventDayStatusAt: null }) {
@@ -51,6 +52,7 @@ describe('EventDayIncidentsService', () => {
       featureName: INCIDENT_FEATURE, changeType: 'emergency', eventId: 'evt_1', expiresAt: new Date(now.getTime() + 15 * 60_000),
       proposedActions: [expect.objectContaining({ kind: 'log_urgent_issue' }), expect.objectContaining({ kind: 'ask_to_call_supplier' })],
     });
+    expect(lateSupplierContact(suggestion.facts)).toEqual({ name: 'LumaPro', category: 'Lights and Sound', dueAt: '2026-12-05T05:00:00.000Z', contactName: 'Rosa Mendoza', phone: '+63 917 555 0142' });
     expect(notifications.write).toHaveBeenCalledTimes(2);
     expect(notifications.write.mock.calls.map(([entry]) => entry)).toContainEqual(expect.objectContaining({
       recipient: 'joy@pmcm.test', channel: 'viber',

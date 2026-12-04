@@ -184,12 +184,55 @@ export type PrismAiSuggestionStep = {
 export const AI_VERIFIED_OUTCOMES = ["arrived", "escalated", "escalated_unanswered"] as const;
 export type AiVerifiedOutcome = (typeof AI_VERIFIED_OUTCOMES)[number];
 
+export const AI_SUGGESTION_TOPICS = ["late_supplier", "quote_reminder", "repeat_problems", "risk", "inquiry_reply", "change", "replacement", "other"] as const;
+export type AiSuggestionTopic = (typeof AI_SUGGESTION_TOPICS)[number];
+
+export const riskCheckFactsSchema = z.object({
+  eventName: z.string(),
+  level: riskLevelSchema,
+  reasons: z.array(z.string().min(1)).min(1).max(10),
+});
+export type RiskCheckFacts = z.infer<typeof riskCheckFactsSchema>;
+
+export const changeImpactFactsSchema = z.object({
+  requestId: z.string(),
+  category: z.string(),
+  suppliers: z.array(z.object({ name: z.string(), category: z.string() })).max(20),
+  unpaid: z.array(z.object({ label: z.string(), remaining: z.number(), dueAt: z.string().datetime() })).max(10),
+  frozen: z.boolean(),
+});
+export type ChangeImpactFacts = z.infer<typeof changeImpactFactsSchema>;
+
+export const lateSupplierFactsSchema = z.object({
+  requestId: z.string(),
+  supplierName: z.string(),
+  category: z.string(),
+  ingressAt: z.string(),
+  eventName: z.string(),
+  contactName: z.string().optional(),
+  phone: z.string().optional(),
+});
+export type LateSupplierFacts = z.infer<typeof lateSupplierFactsSchema>;
+
+export type PrismAiSuggestionEvidence =
+  | { kind: "risk"; fromLevel: RiskLevel | null; level: RiskLevel; reasons: string[] }
+  | { kind: "change"; impacts: ScopeChangeImpactInput; suppliers: ChangeImpactFacts["suppliers"]; unpaid: ChangeImpactFacts["unpaid"]; frozen: boolean };
+
 export type PrismAiSuggestionCard = {
+  topic: AiSuggestionTopic;
   why: string;
+  evidence: PrismAiSuggestionEvidence | null;
   decideBy: string | null;
   checkBackAt?: string | null;
   steps: PrismAiSuggestionStep[];
 };
+
+export function lateSupplierContact(facts: unknown): PrismAiEventSuggestion["supplier"] {
+  const parsed = lateSupplierFactsSchema.safeParse(facts);
+  if (!parsed.success) return null;
+  const { supplierName, category, ingressAt, contactName, phone } = parsed.data;
+  return { name: supplierName, category, dueAt: ingressAt, contactName: contactName || null, phone: phone || null };
+}
 
 export function aiEventDayWords(facts: unknown): { label: string; why: string } {
   const value = (facts && typeof facts === "object" ? facts : {}) as Record<string, unknown>;
@@ -297,6 +340,13 @@ export const aiEventSuggestionSchema = z.object({
   checkedAt: z.string().nullable(),
   steps: z.array(z.object({ step: z.number().int(), label: z.string() })),
   runs: z.array(aiActionRunSchema),
+  supplier: z.object({
+    name: z.string(),
+    category: z.string(),
+    dueAt: z.string(),
+    contactName: z.string().nullable(),
+    phone: z.string().nullable(),
+  }).nullable(),
 });
 export type PrismAiEventSuggestion = z.infer<typeof aiEventSuggestionSchema>;
 export const aiEventSuggestionsSchema = z.object({ items: z.array(aiEventSuggestionSchema) });

@@ -25,6 +25,7 @@ const base: PrismAiEventSuggestion = {
   checkBackAt: null, outcome: null, checkedAt: null,
   steps: [{ step: 0, label: "Log an urgent problem: LumaPro hasn't arrived" }, { step: 1, label: "Add a task to call LumaPro now" }],
   runs: [],
+  supplier: null,
 };
 
 describe("EventDaySuggestionCards", () => {
@@ -38,6 +39,19 @@ describe("EventDaySuggestionCards", () => {
 
     await waitFor(() => expect(decisions.coordinator.approve).toHaveBeenCalledWith("sug_1", []));
     expect(decisions.pmcm.approve).not.toHaveBeenCalled();
+  });
+
+  it("shows how late the supplier is, the minutes left to decide, and a one-tap call to their contact", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-05T05:51:00.000Z"));
+    feed.items = [{ ...base, supplier: { name: "LumaPro", category: "Lights and Sound", dueAt: "2026-12-05T05:00:00.000Z", contactName: "Rosa Mendoza", phone: "+63 917 555 0142" } }];
+    render(<EventDaySuggestionCards eventId="evt_1" audience="coordinator" />, { wrapper });
+
+    expect(await screen.findByText("51 min late")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "4 minutes left to decide" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Call" }).getAttribute("href")).toBe("tel:+639175550142");
+    expect(screen.getByText("Rosa Mendoza")).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it("tells the short story once it is done", async () => {

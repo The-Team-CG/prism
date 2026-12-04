@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { changeImpactFactsSchema } from '@prism/types';
 import type { ChangeRequestAwaitingReview } from '@prism/contexts/read-models';
 import { memoryStore } from './ai-suggestions.test-support';
 import { ChangeImpactService, changeImpactNote } from './change-impact.service';
@@ -38,6 +39,11 @@ describe('ChangeImpactService', () => {
     expect([...store.suggestions.values()][0]).toMatchObject({
       status: 'pending_human_approval', changeType: 'normal', eventId: 'evt_gala',
       proposedActions: [{ kind: 'start_change_review', requestId: 'scope_1', impacts: { billing: true, supplier: true, coordinator: false, floorplan: true } }],
+    });
+    expect(changeImpactFactsSchema.parse([...store.suggestions.values()][0].facts)).toMatchObject({
+      suppliers: [{ name: 'Hapag Kitchen', category: 'Catering' }, { name: 'Lamesa Rentals', category: 'Furniture' }],
+      unpaid: [{ label: 'Final balance', remaining: 120000, dueAt: '2026-12-10T02:00:00.000Z' }],
+      frozen: false,
     });
   });
 });

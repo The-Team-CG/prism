@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AI_ACTION_RUN_STORE, type AiActionRunStore } from '@prism/contexts/platform-ops';
 import { AI_PRACTICES_READ_MODEL, type AiPracticesReadModel, type EventRiskFacts } from '@prism/contexts/read-models';
-import { AI_RISK_CHECK_FEATURE, RISK_LEVEL_WORDS, riskLevelSchema, type AiAction, type RiskLevel } from '@prism/types';
+import { AI_RISK_CHECK_FEATURE, RISK_LEVEL_WORDS, riskLevelSchema, type AiAction, type RiskCheckFacts, type RiskLevel } from '@prism/types';
 import { PRISM_ACTOR } from './prism-actor';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,20 +41,33 @@ export function eventRiskSignals(facts: EventRiskFacts, now: Date): Signal[] {
   return [...withdrawals, ...payments, ...(compliance ? [compliance] : [])];
 }
 
-export function suggestedRaise(facts: EventRiskFacts, now: Date): Extract<AiAction, { kind: 'raise_event_risk' }> | null {
+type RiskRaise = { action: Extract<AiAction, { kind: 'raise_event_risk' }>; reasons: string[] };
+
+function riskRaise(facts: EventRiskFacts, now: Date): RiskRaise | null {
   const signals = eventRiskSignals(facts, now);
   const level = signals.map((signal) => signal.level).reduce<RiskLevel>(higher, 'low');
   const current = facts.assessment?.level ?? 'low';
   if (RANK[level] <= RANK[current]) return null;
   const reasons = signals.filter((signal) => RANK[signal.level] > RANK[current]).map((signal) => signal.reason);
   return {
-    kind: 'raise_event_risk',
-    eventId: facts.eventId,
-    level,
-    fromLevel: facts.assessment?.level ?? null,
-    revision: facts.assessment?.revision ?? 0,
-    note: `${reasons.join('. ')}.`.slice(0, 1000),
+    action: {
+      kind: 'raise_event_risk',
+      eventId: facts.eventId,
+      level,
+      fromLevel: facts.assessment?.level ?? null,
+      revision: facts.assessment?.revision ?? 0,
+      note: `${reasons.join('. ')}.`.slice(0, 1000),
+    },
+    reasons,
   };
+}
+
+export function suggestedRaise(facts: EventRiskFacts, now: Date): RiskRaise['action'] | null {
+  return riskRaise(facts, now)?.action ?? null;
+}
+
+export function riskCheckFacts(facts: EventRiskFacts, raise: RiskRaise): RiskCheckFacts {
+  return { eventName: facts.eventName, level: raise.action.level, reasons: raise.reasons.slice(0, 10) };
 }
 
 @Injectable()
@@ -67,13 +80,13 @@ export class RiskCheckService {
   async suggestRiskLevels(now = new Date()): Promise<number> {
     const events = await this.reads.findEventRiskFacts({ now, limit: CANDIDATES, pendingFeature: AI_RISK_CHECK_FEATURE });
     const raises = events.flatMap((facts) => {
-      const action = suggestedRaise(facts, now);
-      return action ? [{ facts, action }] : [];
+      const raise = riskRaise(facts, now);
+      return raise ? [{ facts, raise, action: raise.action }] : [];
     });
     const asked = await this.store.findExistingSourceKeys(raises.map(({ action }) => sourceKeyOf(action)));
     let suggested = 0;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: capped by BATCH; the source key holds one suggestion per event, risk revision and level.
-    for (const { facts, action } of raises.filter(({ action }) => !asked.has(sourceKeyOf(action))).slice(0, BATCH)) {
+    for (const { facts, raise, action } of raises.filter(({ action }) => !asked.has(sourceKeyOf(action))).slice(0, BATCH)) {
       const id = await this.store.createSuggestion({
         sourceKey: sourceKeyOf(action),
         eventId: facts.eventId,
@@ -81,7 +94,7 @@ export class RiskCheckService {
         changeType: 'normal',
         proposedActions: [action],
         expiresAt: new Date(now.getTime() + DECIDE_WITHIN_DAYS * DAY_MS),
-        facts: { eventName: facts.eventName, level: action.level },
+        facts: riskCheckFacts(facts, raise),
         requestedBy: PRISM_ACTOR.name,
       });
       if (id) suggested += 1;
