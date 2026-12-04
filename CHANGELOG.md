@@ -176,6 +176,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Event types fall into fixed categories (corporate, launches and activations, private celebrations, concerts and public events, galas and awards, other) through `eventCategoryOf` in `@prism/types`. Event-type compliance rules use it, so they match the inquiry form's own choices and the text a client types under Other. PMCM does not run weddings or debuts, so the wedding rule group is gone and the local history fixtures use the inquiry form's event types. ADR-0014 sets out what P.R.I.S.M may do on its own, after someone says yes, or never.
 - Every portal and shared screen sets text on one type scale (`text-3xs` 10px, `text-2xs` 11px, then Tailwind's `text-xs` to `text-9xl`). The 98 hand-typed sizes such as `text-[11px]`, `text-[13.5px]` and `text-[34px]` move to the nearest step, so some labels, landing headings and game-presenter numbers change by 1–2px (the presenter's largest numbers by up to 16px). `check:boundaries` now rejects a hand-typed font size in portal and `@prism/ui` source. The unused `--prism-type-*`, `--prism-leading-tight` and `--prism-leading-ui` tokens are removed, and `prismTokens.typography.bodySize` is now the 14px the app actually uses.
 - The trusted-browser token that skips the authenticator step lives in an HttpOnly cookie the API sets and reads, and portals no longer keep or send any token from browser storage; a stored session that still carries one signs in again.
 - Older rows are backfilled so their fallbacks are gone: superseded milestones name their statement, quotes and quote requests name their category by id, events left at `postponed` resume their earlier status, completed wrap-ups carry every section, conforme versions name their event, and retention history parses strictly. A logged supplier quote needs a directory category, and a text-format addendum must be reissued before it can be signed.
@@ -232,6 +233,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Compliance checks for private celebrations now apply to events booked as "Private celebration" on the inquiry form; the old keyword match never recognised that choice.
 - The event overview and supplier booking checklist fit narrow phone viewports, keeping their action buttons accessible.
 - Choosing Type (or Draw) again on a signature that already uses it keeps the signature. It used to clear it while the typed name stayed on screen, so PMCM's "Sign and send to the client" on a conforme with a saved approval stayed disabled.
 - Browser acceptance follows current role workflows and registered links, and attaches a sanitized route report when a page check fails. CI reuses the Prisma client from a verified dependency cache hit.

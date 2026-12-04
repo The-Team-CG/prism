@@ -1,22 +1,8 @@
-import type { ComplianceEvaluation, ComplianceEvaluationContext, ComplianceRuleDefinition } from './compliance-rule-registry';
-
+import { EVENT_CATEGORY_LABELS, eventCategoryOf, type EventCategory } from '@prism/types';
 import { countNoun } from '@prism/kernel/shared';
-export const EVENT_TYPE_GROUPS = {
-  wedding: { label: 'Weddings', keywords: ['wedding', 'nuptial'] },
-  celebration: { label: 'Private celebrations', keywords: ['debut', 'birthday', 'anniversary', 'christening', 'baptism', 'party', 'reunion'] },
-  corporate: { label: 'Corporate meetings', keywords: ['corporate', 'conference', 'seminar', 'summit', 'meeting', 'convention', 'town hall', 'forum', 'training'] },
-  activation: { label: 'Launches and activations', keywords: ['launch', 'activation', 'exhibit', 'expo', 'trade show', 'roadshow', 'pop-up'] },
-  public: { label: 'Concerts and public events', keywords: ['concert', 'festival', 'fun run', 'marathon', 'sports', 'fair', 'parade'] },
-  gala: { label: 'Galas and awards', keywords: ['gala', 'award', 'ball', 'dinner'] },
-} as const;
-export type EventTypeGroup = keyof typeof EVENT_TYPE_GROUPS;
+import type { ComplianceEvaluation, ComplianceEvaluationContext, ComplianceRuleDefinition } from './compliance-rule-registry';
 
-export function eventTypeGroupOf(eventType: string | undefined | null): EventTypeGroup | null {
-  const value = (eventType ?? '').trim().toLowerCase();
-  if (!value) return null;
-  const match = (Object.keys(EVENT_TYPE_GROUPS) as EventTypeGroup[]).find((group) => EVENT_TYPE_GROUPS[group].keywords.some((keyword) => value.includes(keyword)));
-  return match ?? null;
-}
+type RuleCategory = Exclude<EventCategory, 'other'>;
 
 type Check = (context: ComplianceEvaluationContext) => ComplianceEvaluation;
 
@@ -59,12 +45,7 @@ const audioVisual = supplierCheck('Audio-visual', ['av', 'audio', 'sound', 'ligh
 
 type RuleSpec = { key: string; title: string; severity: 'must_fix' | 'should_fix'; phases: string[]; remediation: string; check: Check };
 
-const SPECS: Record<EventTypeGroup, RuleSpec[]> = {
-  wedding: [
-    { key: 'catering_confirmed', title: 'Catering is confirmed', severity: 'must_fix', phases: ['planning', 'pre_event'], remediation: 'Confirm a catering supplier for the reception.', check: catering },
-    { key: 'photo_video_assigned', title: 'Photo and video coverage is assigned', severity: 'should_fix', phases: ['planning', 'pre_event'], remediation: 'Request a photo or video supplier for the ceremony and reception.', check: supplierCheck('Photo and video', ['photo', 'video', 'film'], false) },
-    { key: 'guest_roster_loaded', title: 'Guest list is loaded for seating', severity: 'must_fix', phases: ['pre_event'], remediation: 'Load the guest list so seating and check-in can be prepared.', check: guestRoster },
-  ],
+const SPECS: Record<RuleCategory, RuleSpec[]> = {
   celebration: [
     { key: 'catering_confirmed', title: 'Catering is confirmed', severity: 'must_fix', phases: ['planning', 'pre_event'], remediation: 'Confirm a catering supplier.', check: catering },
     { key: 'guest_roster_loaded', title: 'Guest list is loaded', severity: 'must_fix', phases: ['pre_event'], remediation: 'Load the guest list before invitations and check-in.', check: guestRoster },
@@ -92,8 +73,8 @@ const SPECS: Record<EventTypeGroup, RuleSpec[]> = {
   ],
 };
 
-function toRule(group: EventTypeGroup, spec: RuleSpec): ComplianceRuleDefinition {
-  const label = EVENT_TYPE_GROUPS[group].label;
+function toRule(group: RuleCategory, spec: RuleSpec): ComplianceRuleDefinition {
+  const label = EVENT_CATEGORY_LABELS[group];
   return {
     id: `compliance.event-type.${group}.${spec.key.replaceAll('_', '-')}`,
     conditionKey: `event_type_${group}_${spec.key}`,
@@ -104,11 +85,11 @@ function toRule(group: EventTypeGroup, spec: RuleSpec): ComplianceRuleDefinition
     scope: 'event_type',
     definitionStatus: 'PROVISIONAL',
     remediation: spec.remediation,
-    evaluate: (context) => eventTypeGroupOf(context.inquiry?.eventType) === group
+    evaluate: (context) => eventCategoryOf(context.inquiry?.eventType) === group
       ? spec.check(context)
       : { status: 'not_applicable', evidence: [`Applies to ${label.toLowerCase()} only; this event type is ${context.inquiry?.eventType || 'not set'}.`] },
   };
 }
 
-export const EVENT_TYPE_COMPLIANCE_RULES: readonly ComplianceRuleDefinition[] = (Object.keys(SPECS) as EventTypeGroup[])
+export const EVENT_TYPE_COMPLIANCE_RULES: readonly ComplianceRuleDefinition[] = (Object.keys(SPECS) as RuleCategory[])
   .flatMap((group) => SPECS[group].map((spec) => toRule(group, spec)));
