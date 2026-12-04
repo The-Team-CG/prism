@@ -39,7 +39,7 @@ function setup(overrides: Partial<AiSuggestionRecord> = {}) {
     }),
   };
   const auditWriter = { write: vi.fn(async (_entry: unknown, _context?: unknown) => undefined) };
-  const service = new AiSuggestionService(store, supplierCommands as never, auditWriter as never, access as never, new AiActionSteps(commercial as never, supplierCommands as never, liveOps as never, {} as never, {} as never, {} as never, {} as never), liveOps as never);
+  const service = new AiSuggestionService(store, supplierCommands as never, auditWriter as never, access as never, new AiActionSteps(commercial as never, supplierCommands as never, liveOps as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never), liveOps as never);
   return { service, store, suggestion: stored, supplierCommands, commercial, liveOps, auditWriter };
 }
 
@@ -132,6 +132,22 @@ describe('AiSuggestionService', () => {
 
     expect(commercial.requestSupplierQuotes).not.toHaveBeenCalled();
     expect(decision.runs[0].status).toBe('running');
+  });
+
+  it('starts a change review with the areas PMCM ticked, and takes areas only for a change review', async () => {
+    const review: AiAction = {
+      kind: 'start_change_review', eventId: 'evt_1', requestId: 'scope_1', title: 'Start 30 minutes later',
+      impacts: { billing: true, supplier: true, coordinator: true, floorplan: false }, note: 'Usually affects billing, suppliers and coordinators.',
+    };
+    const { service, store } = setup({ featureName: 'P.R.I.S.M change impact', proposedActions: [review] });
+    const ticked = { billing: false, supplier: true, coordinator: true, floorplan: true };
+
+    await service.approve('aip_1', { skippedSteps: [], changeImpacts: ticked }, maxine);
+    expect((await store.listRuns('aip_1'))[0].action).toMatchObject({ kind: 'start_change_review', impacts: ticked });
+
+    const other = setup();
+    await expect(other.service.approve('aip_1', { skippedSteps: [], changeImpacts: ticked }, maxine)).rejects.toBeInstanceOf(BadRequestException);
+    expect(other.supplierCommands.pareApprove).not.toHaveBeenCalled();
   });
 
   describe('event-day suggestions', () => {

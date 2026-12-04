@@ -25,6 +25,7 @@ const base: PrismAiEventSuggestion = {
   checkBackAt: null, outcome: null, checkedAt: null,
   steps: [{ step: 0, label: "Log an urgent problem: LumaPro hasn't arrived" }, { step: 1, label: "Add a task to call LumaPro now" }],
   runs: [],
+  supplier: null,
 };
 
 describe("EventDaySuggestionCards", () => {
@@ -38,6 +39,35 @@ describe("EventDaySuggestionCards", () => {
 
     await waitFor(() => expect(decisions.coordinator.approve).toHaveBeenCalledWith("sug_1", []));
     expect(decisions.pmcm.approve).not.toHaveBeenCalled();
+  });
+
+  it("shows how late the supplier is, the minutes left to decide, and a one-tap call to their contact", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-05T05:51:00.000Z"));
+    feed.items = [{ ...base, supplier: { name: "LumaPro", category: "Lights and Sound", dueAt: "2026-12-05T05:00:00.000Z", contactName: "Rosa Mendoza", phone: "+63 917 555 0142" } }];
+    render(<EventDaySuggestionCards eventId="evt_1" audience="coordinator" />, { wrapper });
+
+    expect(await screen.findByText("51 min late")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "4 minutes left to decide" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Call" }).getAttribute("href")).toBe("tel:+639175550142");
+    expect(screen.getByText("Rosa Mendoza")).toBeTruthy();
+    vi.setSystemTime(new Date("2026-12-05T07:42:00.000Z"));
+    feed.items = [{ ...feed.items[0], id: "sug_hours" }];
+    render(<EventDaySuggestionCards eventId="evt_2" audience="coordinator" />, { wrapper });
+    expect(await screen.findByText("2 h 42 min late")).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it("puts a suggestion off from the Not now menu, without the PMCM-only wrong-supplier reason", async () => {
+    feed.items = [base];
+    decisions.coordinator.decline.mockResolvedValueOnce({ id: "sug_1", status: "rejected", runs: [] });
+    render(<EventDaySuggestionCards eventId="evt_1" audience="coordinator" />, { wrapper });
+
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Not now" }), { button: 0, ctrlKey: false });
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Already handled", "Not needed", "Other reason"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Already handled" }));
+
+    await waitFor(() => expect(decisions.coordinator.decline).toHaveBeenCalledWith("sug_1", "already_handled"));
   });
 
   it("tells the short story once it is done", async () => {

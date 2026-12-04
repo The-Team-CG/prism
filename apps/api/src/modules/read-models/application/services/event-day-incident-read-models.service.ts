@@ -8,18 +8,38 @@ import type {
 
 const ACTIVE_COORDINATOR_STATUSES = ['pending_acknowledgement', 'acknowledged', 'confirmed', 'checked_in'];
 const MAX_EVENT_COORDINATORS = 50;
+const NOT_ARRIVED_STATUSES = ['not_started', 'late'];
+const LATE_REQUEST_SELECT = {
+  id: true,
+  eventId: true,
+  supplierName: true,
+  category: true,
+  eventDayStatus: true,
+  eventDayStatusAt: true,
+  supplier: { select: { contactName: true, phone: true } },
+} as const;
 
 @Injectable()
 export class EventDayIncidentReadModelsService implements EventDayIncidentReadModel {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findLateSupplierBookings(input: { lateSince: Date; limit: number }): Promise<LateSupplierBooking[]> {
-    const requests = await this.prisma.opsSupplierQuoteRequest.findMany({
-      where: { status: 'selected', assignmentStatus: 'confirmed', eventDayStatus: 'late', eventDayStatusAt: { gte: input.lateSince } },
-      select: { id: true, eventId: true, supplierName: true, category: true, eventDayStatusAt: true },
-      orderBy: [{ eventDayStatusAt: 'asc' }, { id: 'asc' }],
-      take: input.limit,
-    });
+  async findLateSupplierBookings(input: { lateSince: Date; missedBefore: Date; limit: number }): Promise<LateSupplierBooking[]> {
+    const booked = { status: 'selected', assignmentStatus: 'confirmed' };
+    const [markedLate, missed] = await Promise.all([
+      this.prisma.opsSupplierQuoteRequest.findMany({
+        where: { ...booked, eventDayStatus: 'late', eventDayStatusAt: { gte: input.lateSince } },
+        select: LATE_REQUEST_SELECT,
+        orderBy: [{ eventDayStatusAt: 'asc' }, { id: 'asc' }],
+        take: input.limit,
+      }),
+      this.prisma.opsSupplierSchedule.findMany({
+        where: { ingressAt: { gte: input.lateSince, lt: input.missedBefore }, request: { ...booked, eventDayStatus: { in: NOT_ARRIVED_STATUSES } } },
+        select: { request: { select: LATE_REQUEST_SELECT } },
+        orderBy: [{ ingressAt: 'asc' }, { requestId: 'asc' }],
+        take: input.limit,
+      }),
+    ]);
+    const requests = [...new Map([...markedLate, ...missed.map((schedule) => schedule.request)].map((request) => [request.id, request])).values()].slice(0, input.limit);
     if (requests.length === 0) return [];
     const [schedules, events] = await Promise.all([
       this.prisma.opsSupplierSchedule.findMany({ where: { requestId: { in: requests.map((request) => request.id) } }, select: { requestId: true, ingressAt: true } }),
@@ -30,8 +50,18 @@ export class EventDayIncidentReadModelsService implements EventDayIncidentReadMo
     return requests.flatMap((request) => {
       const ingressAt = ingressByRequest.get(request.id);
       const eventName = eventNames.get(request.eventId);
-      if (!ingressAt || !eventName || !request.eventDayStatusAt) return [];
-      return [{ requestId: request.id, eventId: request.eventId, eventName, supplierName: request.supplierName, category: request.category, ingressAt, lateSince: request.eventDayStatusAt }];
+      if (!ingressAt || !eventName) return [];
+      return [{
+        requestId: request.id,
+        eventId: request.eventId,
+        eventName,
+        supplierName: request.supplierName,
+        category: request.category,
+        ingressAt,
+        lateSince: request.eventDayStatus === 'late' && request.eventDayStatusAt ? request.eventDayStatusAt : ingressAt,
+        contactName: request.supplier?.contactName.trim() ?? '',
+        phone: request.supplier?.phone.trim() ?? '',
+      }];
     });
   }
 

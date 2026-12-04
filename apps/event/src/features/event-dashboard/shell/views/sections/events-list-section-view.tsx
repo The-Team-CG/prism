@@ -4,6 +4,7 @@ import { useResource } from "@prism/portal-query";
 import type { PrismFinanceDesk, PrismPmcmEventAttentionList, PrismPmcmEventSummary, PrismPmcmFileSummary } from "@prism/types";
 import { useSearchParams } from "next/navigation";
 import { EventArchiveSearchView } from "@/features/closure/archive";
+import { LessonsView } from "@/features/closure/lessons";
 import { financeDesk } from "@/features/finance/desk";
 import { pmcmEventAttention, pmcmEventSummaries, pmcmFileSummaries } from "@/features/pmcm-overview";
 import { selectEventsForView } from "../../model/event-dashboard-selectors";
@@ -42,6 +43,7 @@ export function EventDashboardEventsListSectionView() {
       <div className="grid gap-6">
         <EventRegisterToolbar activeId={ARCHIVE_VIEW} counts={viewCounts} />
         <EventArchiveSearchView />
+        <LessonsView />
       </div>
     );
   }

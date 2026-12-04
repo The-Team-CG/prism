@@ -9,7 +9,7 @@ import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
 import { cx } from "@/features/pmcm-kit";
 import { coordinatorSuggestionDecisionRepository, suggestionDecisionRepository } from "@/features/command-inbox/decide-suggestion/data/suggestion-decision-repository";
-import { DECLINE_REASON_LABELS } from "@/features/command-inbox/decide-suggestion/model/suggestion-decision";
+import { NotNowMenu } from "@/features/command-inbox/decide-suggestion/views/not-now-menu";
 import { useSuggestionDecisionViewModel } from "@/features/command-inbox/decide-suggestion/view-models/use-suggestion-decision-view-model";
 import { eventDaySuggestions } from "@/features/live-ops/event-day-suggestions/data/event-day-suggestions-repository";
 import type { PrismChatAudience } from "../model/prism-chat";
@@ -68,20 +68,10 @@ function DecidedSuggestion({ label, answer }: { label: string; answer: "yes" | "
 
 function SuggestionAnswers({ model, onChoose }: { model: ReturnType<typeof useSuggestionDecisionViewModel>; onChoose: (value: "yes" | "not_now") => void }) {
   if (model.decided) return <Button onClick={() => void model.retry()} disabled={model.busy}>Try again</Button>;
-  if (model.choosingReason) {
-    return (
-      <div className="flex flex-wrap gap-2">
-        {DECLINE_REASON_LABELS.map(({ reason, label }) => (
-          <Button key={reason} variant="outline" size="sm" disabled={model.busy} onClick={() => { onChoose("not_now"); void model.decline(reason); }}>{label}</Button>
-        ))}
-        <Button variant="ghost" size="sm" disabled={model.busy} onClick={model.cancelReason}>Back</Button>
-      </div>
-    );
-  }
   return (
     <div className="flex flex-wrap gap-2">
       <Button disabled={model.busy || !model.canApprove} onClick={() => { onChoose("yes"); void model.approve(); }}><Check aria-hidden className="size-4" />Yes, do it</Button>
-      <Button variant="ghost" disabled={model.busy} onClick={model.chooseReason}>Not now</Button>
+      <NotNowMenu variant="ghost" disabled={model.busy} onDecline={(reason) => { onChoose("not_now"); void model.decline(reason); }} />
     </div>
   );
 }

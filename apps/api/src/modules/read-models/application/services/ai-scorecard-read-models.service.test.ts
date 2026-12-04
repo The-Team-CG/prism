@@ -23,7 +23,22 @@ function prisma() {
     opsEvent: { findMany: vi.fn(async () => [{ id: 'evt_gala', eventType: 'Gala Dinner' }, { id: 'evt_launch', eventType: 'Product Launch' }]) },
     opsAiActionRun: { count: vi.fn(async () => 1) },
     opsAiAuditLog: { findMany: vi.fn(async () => [{ inputTokens: 900, outputTokens: 100 }]) },
+    opsInquiry: { findMany: vi.fn(async () => [
+      { eventType: 'Gala Dinner', createdAt: hours(0), pendingAt: null, acceptedAt: hours(20), declinedAt: null },
+      { eventType: 'Product Launch', createdAt: hours(0), pendingAt: null, acceptedAt: null, declinedAt: hours(40) },
+    ]) },
+    opsFloorPlanDraft: { findMany: vi.fn(async ({ where }: { where: { sourceType: unknown } }) => (where.sourceType === 'client_preference'
+      ? [{ eventId: 'evt_gala', submittedAt: hours(0), reviewedAt: null }, { eventId: 'evt_launch', submittedAt: hours(0), reviewedAt: null }]
+      : [{ eventId: 'evt_gala', submittedAt: hours(30) }])) },
+    opsSupplierQuoteRequest: { findMany: vi.fn(async () => [
+      { eventId: 'evt_gala', createdAt: hours(0), quotes: [{ createdAt: hours(60) }] },
+      { eventId: 'evt_launch', createdAt: hours(0), quotes: [{ createdAt: hours(10) }] },
+    ]) },
   };
+}
+
+function hours(count: number) {
+  return new Date(Date.UTC(2026, 11, 1, count));
 }
 
 const allow = { requireActorRole: vi.fn(async () => undefined) };
@@ -39,6 +54,11 @@ describe('AiScorecardReadModelsService', () => {
     expect(card.aiUse).toEqual({ runs: 1, inputTokens: 900, outputTokens: 100 });
     expect(db.opsAiActionRun.count).toHaveBeenCalledWith({ where: { approvalRecordId: { in: ['gala_yes', 'gala_unanswered'] }, status: 'failed' } });
     expect(db.opsAiAuditLog.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ eventId: { in: ['evt_gala'] } }) }));
+    expect(card.onTimeTargets.map(({ stage, met, missed }) => ({ stage, met, missed }))).toEqual([
+      { stage: 'inquiry_reply', met: 1, missed: 0 },
+      { stage: 'floor_plan_reply', met: 1, missed: 0 },
+      { stage: 'supplier_quote', met: 0, missed: 1 },
+    ]);
   });
 
   it('counts every suggestion, with or without an event, when no kind of event is chosen', async () => {

@@ -3,11 +3,13 @@ import { AiInquiryRecords } from './ai-inquiry-records.service';
 
 type Draft = { id: string; inquiryId: string; subject: string; body: string; createdAt: Date; approval: { status: string; aiAuditLogId: string } };
 
-function transaction(records: Array<Record<string, unknown> & { id: string; aiAuditLogId?: string }>, audits: Array<{ id: string; sanitizedPayload: unknown }>, drafts: Draft[] = []) {
+type Row = Record<string, unknown> & { id: string; aiAuditLogId?: string };
+
+function transaction(records: Row[], audits: Array<{ id: string; sanitizedPayload: unknown }>, drafts: Draft[] = [], followUps: Row[] = []) {
   return {
     opsConformeCommsDraft: { findMany: vi.fn(async () => drafts) },
     opsAiApprovalRecord: {
-      findMany: vi.fn(async () => records),
+      findMany: vi.fn(async ({ where }: { where: { featureName?: string } }) => (where.featureName ? records : followUps)),
       deleteMany: vi.fn(async () => ({ count: records.length })),
     },
     opsAiAuditLog: {
@@ -90,5 +92,23 @@ describe('AiInquiryRecords', () => {
       { owner: 'platform-ops', surface: 'ai_client_message_drafts', records: [{ id: 'draft_1', inquiryId: 'inq_1', subject: 'Your conforme', body: 'Hi Ana, a reminder to sign', status: 'approved', createdAt: '2026-11-01T00:00:00.000Z' }] },
     ]);
     await expect(new AiInquiryRecords().exportForInquiries([], tx as never)).resolves.toEqual([]);
+  });
+
+  it('gives the client, and then erases, the "still reviewing" emails P.R.I.S.M suggested for their inquiry', async () => {
+    const followUp = {
+      id: 'sug_hold', aiAuditLogId: 'aia_hold', sourceDispatchId: 'stage-target:inquiry-reply:inq_1', requestedAt: new Date('2026-12-05T02:00:00.000Z'), status: 'approved',
+      proposedActions: [{ kind: 'tell_client_still_reviewing', inquiryId: 'inq_1', clientName: 'Ana Cruz', eventName: 'Cruz Corp launch', replyBy: '2026-12-06T02:00:00.000Z' }],
+    };
+    const exported = await new AiInquiryRecords().exportForInquiries(['inq_1'], transaction([], [], [], [followUp]) as never);
+    expect(exported).toEqual([{ owner: 'platform-ops', surface: 'ai_inquiry_follow_ups', records: [{
+      id: 'sug_hold', inquiryId: 'inq_1', requestedAt: '2026-12-05T02:00:00.000Z', status: 'approved',
+      email: 'Thank you for your inquiry for Cruz Corp launch. PMCM is still reviewing it and will reply by Sunday, December 6 at 10:00 AM.',
+    }] }]);
+
+    const tx = transaction([], [{ id: 'aia_hold', sanitizedPayload: { sourceKey: 'stage-target:inquiry-reply:inq_1' } }], [], [followUp]);
+    const erased = await new AiInquiryRecords().eraseForInquiries(['inq_1'], tx as never);
+    expect(erased).toEqual({ surfaces: ['ai_inquiry_follow_ups'], touchedRecords: 1 });
+    expect(tx.opsAiApprovalRecord.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { sourceDispatchId: { in: ['stage-target:inquiry-reply:inq_1'] } } }));
+    expect(tx.opsAiApprovalRecord.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['sug_hold'] } } });
   });
 });

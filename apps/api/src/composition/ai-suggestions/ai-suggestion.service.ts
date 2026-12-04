@@ -15,16 +15,20 @@ import {
   AI_EVENT_DAY_FEATURE,
   AI_REPEAT_PROBLEMS_FEATURE,
   AI_RISK_CHECK_FEATURE,
+  AI_CHANGE_IMPACT_FEATURE,
+  AI_STAGE_TARGETS_FEATURE,
   AI_SMALL_JOBS_FEATURE,
-  AI_VERIFIED_OUTCOMES,
+  AI_EVENT_DAY_OUTCOMES,
   aiActionLabel,
   aiEventDayWords,
+  lateSupplierContact,
   type ApproveAiSuggestionInput,
   type DeclineAiSuggestionInput,
   type PrismAiEventSuggestion,
   type PrismAiSuggestionDecision,
 } from '@prism/types';
 import { AiActionSteps } from './ai-action-steps';
+import { followUpAt } from './follow-ups.service';
 import { PRISM_ACTOR } from './prism-actor';
 
 const PENDING = 'pending_human_approval';
@@ -41,7 +45,7 @@ function runView(run: AiActionRunRecord) {
 }
 
 function toEventSuggestion(row: AiEventSuggestionRow): PrismAiEventSuggestion {
-  const outcome = AI_VERIFIED_OUTCOMES.find((value) => value === row.verifiedOutcome) ?? null;
+  const outcome = AI_EVENT_DAY_OUTCOMES.find((value) => value === row.verifiedOutcome) ?? null;
   return {
     id: row.id,
     ...aiEventDayWords(row.facts),
@@ -55,8 +59,14 @@ function toEventSuggestion(row: AiEventSuggestionRow): PrismAiEventSuggestion {
     checkedAt: row.verifiedAt?.toISOString() ?? null,
     steps: row.proposedActions.map((action, step) => ({ step, label: aiActionLabel(action) })),
     runs: row.runs.map(runView),
+    supplier: lateSupplierContact(row.facts),
   };
 }
+function withChangeImpacts(suggestion: AiSuggestionRecord, impacts: ApproveAiSuggestionInput['changeImpacts']): AiSuggestionRecord {
+  if (!impacts) return suggestion;
+  return { ...suggestion, proposedActions: suggestion.proposedActions.map((action) => (action.kind === 'start_change_review' ? { ...action, impacts } : action)) };
+}
+
 const STEP_FAILED_MESSAGE = 'This step could not run. Try again, or do it by hand.';
 
 type ReviewedFeature = {
@@ -88,6 +98,8 @@ export class AiSuggestionService {
       [AI_SMALL_JOBS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
       [AI_REPEAT_PROBLEMS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
       [AI_RISK_CHECK_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
+      [AI_STAGE_TARGETS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
+      [AI_CHANGE_IMPACT_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
     };
   }
 
@@ -97,10 +109,14 @@ export class AiSuggestionService {
     if (skipped.some((step) => step >= suggestion.proposedActions.length)) throw new BadRequestException('A skipped step is not part of this suggestion');
     if (suggestion.expiresAt && suggestion.expiresAt.getTime() <= Date.now()) throw new BadRequestException('This suggestion has expired');
     await this.requireOwners(suggestion, actor, suggestion.proposedActions.filter((_, step) => !skipped.includes(step)));
+    if (input.changeImpacts && !suggestion.proposedActions.some((action) => action.kind === 'start_change_review')) {
+      throw new BadRequestException('Only a change review takes its affected areas');
+    }
     await this.feature(suggestion).approve(id, actor);
-    await this.store.startRuns(suggestion, skipped, actor.name);
+    await this.store.startRuns(withChangeImpacts(suggestion, input.changeImpacts), skipped, actor.name);
     const decision = await this.runPendingSteps(suggestion, actor);
     if (suggestion.featureName === INCIDENT_FEATURE) await this.store.scheduleCheckBack(id, new Date(Date.now() + CHECK_BACK_AFTER_MS));
+    else await this.scheduleFollowUp(suggestion, decision);
     return decision;
   }
 
@@ -115,7 +131,9 @@ export class AiSuggestionService {
     const suggestion = await this.requirePending(id);
     if (!(await this.store.recordDecision(id, 'approved', PRISM_ACTOR.name))) return null;
     await this.store.startRuns(suggestion, [], PRISM_ACTOR.name);
-    return this.runPendingSteps(suggestion, PRISM_ACTOR);
+    const decision = await this.runPendingSteps(suggestion, PRISM_ACTOR);
+    await this.scheduleFollowUp(suggestion, decision);
+    return decision;
   }
 
   async decline(id: string, input: DeclineAiSuggestionInput, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
@@ -132,7 +150,14 @@ export class AiSuggestionService {
     const run = (await this.store.listRuns(id)).find((item) => item.step === step);
     if (!run || run.status !== 'failed') throw new BadRequestException('Only a failed step can be retried');
     await this.requireOwners(suggestion, actor, [run.action]);
-    return this.runPendingSteps(suggestion, actor);
+    const decision = await this.runPendingSteps(suggestion, actor);
+    if (suggestion.featureName !== INCIDENT_FEATURE) await this.scheduleFollowUp(suggestion, decision);
+    return decision;
+  }
+
+  private async scheduleFollowUp(suggestion: AiSuggestionRecord, decision: PrismAiSuggestionDecision) {
+    const at = followUpAt(suggestion.featureName, suggestion.proposedActions);
+    if (at && decision.runs.every((run) => run.status === 'done' || run.status === 'skipped')) await this.store.scheduleCheckBack(suggestion.id, at);
   }
 
   private async runPendingSteps(suggestion: AiSuggestionRecord, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
