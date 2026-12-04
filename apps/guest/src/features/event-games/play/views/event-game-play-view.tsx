@@ -83,7 +83,7 @@ function GamePrompt({ state }: { state: PrismGamePublicState }) {
   const short = state.currentPrompt.length <= 16;
   return (
     <section aria-label="Current prompt" className="py-2 text-center">
-      <p className={`break-words font-heading font-semibold leading-tight tracking-tight ${short ? "text-4xl tracking-[0.12em] sm:text-6xl" : "text-[26px] sm:text-[40px]"}`}>{state.currentPrompt}</p>
+      <p className={`break-words font-heading font-semibold leading-tight tracking-tight ${short ? "text-4xl tracking-[0.12em] sm:text-6xl" : "text-2xl sm:text-4xl"}`}>{state.currentPrompt}</p>
     </section>
   );
 }

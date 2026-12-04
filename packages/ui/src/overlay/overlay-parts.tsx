@@ -62,7 +62,7 @@ export function OverlayHeader({ title, description, status, action, icon, iconTo
       {icon ? <OverlayIcon icon={icon} tone={iconTone} className="mt-0.5" /> : null}
       <div className="min-w-0 flex-1">
         {status ? <div className="mb-1.5">{status}</div> : null}
-        <DialogPrimitive.Title className="font-heading text-[17px] leading-snug font-semibold tracking-tight text-foreground text-balance">{title}</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="font-heading text-lg leading-snug font-semibold tracking-tight text-foreground text-balance">{title}</DialogPrimitive.Title>
         {description ? (
           <DialogPrimitive.Description asChild><div className="mt-1 text-sm leading-6 text-muted-foreground">{description}</div></DialogPrimitive.Description>
         ) : (

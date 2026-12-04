@@ -116,7 +116,7 @@ export function PrivacyRequestCard({ request, vm }: { request: PrismPrivacyReque
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="min-w-0"><span className="font-semibold capitalize text-foreground">{label(request.requestType)} · {label(request.subjectType)}</span> <span className="text-muted-foreground">{request.subjectEmail || request.subjectName || "Unnamed subject"}</span></p>
           {closed
-            ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold capitalize text-muted-foreground">{label(request.status)}</span>
+            ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-2xs font-semibold capitalize text-muted-foreground">{label(request.status)}</span>
             : <PrivacyDuePill dueAt={request.dueAt} today={manilaDateKey(vm.now)} />}
         </div>
         <p className="text-xs text-muted-foreground">

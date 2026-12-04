@@ -35,7 +35,7 @@ function Releases({ step, booking, fresh, receipts }: { step: PaymentStep; booki
       {payable.history.map((record) => (
         <li key={record.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>{record.kind === "reversal" ? "Reversed" : "Sent"} {formatPeso(record.amount)} on {formatPortalDate(record.paymentDate)} · {record.method}{record.referenceNumber ? ` · ${record.referenceNumber}` : ""}</span>
-          {fresh?.has(record.id) ? <span className="rounded-md bg-success-soft px-1.5 py-0.5 text-[11px] font-semibold text-success">New</span> : null}
+          {fresh?.has(record.id) ? <span className="rounded-md bg-success-soft px-1.5 py-0.5 text-2xs font-semibold text-success">New</span> : null}
           <ReceiptAction record={record} payable={payable} receipts={receipts} />
         </li>
       ))}

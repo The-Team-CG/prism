@@ -27,7 +27,7 @@ function FileTallyBar({ tally }: { tally: FileTally }) {
       <div role="img" aria-label={`${done} of ${tally.total} requested files in`} className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full bg-success" style={{ width: `${Math.round((done / tally.total) * 100)}%` }} />
       </div>
-      <div className="mt-1.5 flex justify-between gap-2 text-[11px]">
+      <div className="mt-1.5 flex justify-between gap-2 text-2xs">
         <span className="text-muted-foreground">{done} of {tally.total} files in</span>
         <span className={cn("font-semibold", state.tone)}>{state.text}</span>
       </div>
@@ -65,7 +65,7 @@ export function FileEventCard({ cover, date, title, titleLabel, href, link, onNa
         muted={finished}
       />
       {stage ? <StageTrack stage={stage} /> : null}
-      {tally ? (tally.total > 0 ? <FileTallyBar tally={tally} /> : <p className="text-[11px] text-muted-foreground">No files requested</p>) : null}
+      {tally ? (tally.total > 0 ? <FileTallyBar tally={tally} /> : <p className="text-2xs text-muted-foreground">No files requested</p>) : null}
       {note ? <div className="text-xs text-muted-foreground">{note}</div> : null}
     </EventCard>
   );
