@@ -17,6 +17,8 @@ export const STAGE_TARGET_LABELS: Record<StageTargetStage, string> = {
   supplier_quote: "Supplier quotes received",
 };
 
+export const INQUIRY_REPLY_SUGGESTION_KEY_PREFIX = "stage-target:inquiry-reply:";
+
 const HOUR_MS = 60 * 60 * 1000;
 
 export function stageTargetDueAt(stage: StageTargetStage, startedAt: Date): Date {
