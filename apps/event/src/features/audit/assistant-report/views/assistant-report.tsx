@@ -162,13 +162,31 @@ function eventDayDetail(eventDay: PrismAiScorecard["eventDay"]): string {
   return yes ? `None closed yet; ${yes}` : "No closed event-day problems yet";
 }
 
-export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
-  const { suggestions, eventDay } = report;
-  const decided = suggestions.saidYes + suggestions.notNow + suggestions.ranOutOfTime;
-  const targets = [
+function reportTargets(report: PrismAiScorecard) {
+  return [
     ...report.onTimeTargets.filter((target) => target.met + target.missed > 0).map((target) => ({ label: `${target.label} within ${target.hours} hours`, met: target.met, total: target.met + target.missed })),
     ...(report.urgentProblems.handled ? [{ label: "Urgent problems handled within the target", met: report.urgentProblems.onTime, total: report.urgentProblems.handled }] : []),
   ];
+}
+
+function FollowUpsCard({ followUps }: { followUps: PrismAiScorecard["followUps"] }) {
+  const { quoteReminders, stillReviewing } = followUps;
+  return (
+    <ReportCard title="Did it work?" description="Checked after P.R.I.S.M acted">
+      {quoteReminders.checked || stillReviewing.checked ? (
+        <ul className="grid gap-4">
+          {quoteReminders.checked ? <FollowUp label="Reminded suppliers quoted by the due time" count={quoteReminders} /> : null}
+          {stillReviewing.checked ? <FollowUp label="PMCM replied by the time the client was told" count={stillReviewing} /> : null}
+        </ul>
+      ) : <p className="text-sm text-muted-foreground">Nothing checked yet this month.</p>}
+    </ReportCard>
+  );
+}
+
+export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
+  const { suggestions, eventDay } = report;
+  const decided = suggestions.saidYes + suggestions.notNow + suggestions.ranOutOfTime;
+  const targets = reportTargets(report);
   return (
     <div className="grid gap-4">
       <div className="grid gap-4 md:grid-cols-3">
@@ -195,14 +213,7 @@ export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
         </ReportCard>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        <ReportCard title="Did it work?" description="Checked after P.R.I.S.M acted">
-          {report.followUps.quoteReminders.checked || report.followUps.stillReviewing.checked ? (
-            <ul className="grid gap-4">
-              {report.followUps.quoteReminders.checked ? <FollowUp label="Reminded suppliers quoted by the due time" count={report.followUps.quoteReminders} /> : null}
-              {report.followUps.stillReviewing.checked ? <FollowUp label="PMCM replied by the time the client was told" count={report.followUps.stillReviewing} /> : null}
-            </ul>
-          ) : <p className="text-sm text-muted-foreground">Nothing checked yet this month.</p>}
-        </ReportCard>
+        <FollowUpsCard followUps={report.followUps} />
         <ReportCard title="Why suggestions were turned down" description={`${suggestions.notNow} Not now answers this month`}>
           {report.notNowReasons.length ? <ReasonsBreakdown reasons={report.notNowReasons} /> : <Empty />}
         </ReportCard>
