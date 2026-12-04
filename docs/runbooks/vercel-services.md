@@ -74,16 +74,17 @@ Configure real deployment inputs through Vercel environment settings:
   refuses to start without it.
 - `CORS_ORIGIN`: comma-separated public origins, including preview and custom
   domains that will call the API. Use exact origins without portal path suffixes.
-- `PRISM_MAIL_TRANSPORT=resend`: required; the API refuses to start without a
-  transport. Set `RESEND_API_KEY` (secret) and `PRISM_MAIL_FROM`, an address on a
-  domain verified in Resend, such as `P.R.I.S.M <no-reply@yourdomain>`. `log`
+- `PRISM_MAIL_TRANSPORT=resend` or `smtp`: required; the API refuses to start
+  without a transport. Set `PRISM_MAIL_FROM`, an address on a domain verified with
+  the provider, such as `P.R.I.S.M <no-reply@yourdomain>`, plus `RESEND_API_KEY`
+  (secret) for Resend or `PRISM_SMTP_URL` (secret) for any SMTP server. `log`
   writes mail to the API log and is refused under `NODE_ENV=production`.
 - `PRISM_CLIENT_PORTAL_URL`, `PRISM_SUPPLIER_PORTAL_URL`, `PRISM_EVENT_PORTAL_URL`:
   required; each portal's public origin. Password reset and account invitation
   links go to the portal for the account's role. Use `https`; `http` is accepted
   only for localhost. No credentials or fragments. The API refuses to start
   without all three. Guests sign in with event codes and need no origin here.
-- Resend carries account mail (password reset, invitations, email-change links)
+- The mail transport carries account mail (password reset, invitations, email-change links)
   and workflow notices, one delivery per recipient; see
   [operational communications](operational-communications.md). Viber and
   Canva are optional and configured as in [external integrations](external-integrations.md).
