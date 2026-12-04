@@ -50,6 +50,15 @@ describe('RepeatProblemsService', () => {
     });
   });
 
+  it('looks past suppliers it already asked about, so a turned-down one never blocks the next', async () => {
+    const others = Array.from({ length: 25 }, (_, index) => ({ ...problem, supplierId: `sup_${index}`, latestNoteId: `note_${index}` }));
+    const { service, store } = setup(others);
+    expect(await service.suggestSupplierProblems(now)).toBe(20);
+
+    expect(await service.suggestSupplierProblems(now)).toBe(5);
+    expect(store.suggestions.size).toBe(25);
+  });
+
   it('notes the problem on the supplier only after PMCM says yes', async () => {
     const { service, store, steps, suggestions } = setup();
     await service.suggestSupplierProblems(now);

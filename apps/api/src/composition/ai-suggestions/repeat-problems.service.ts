@@ -13,6 +13,8 @@ import { PRISM_ACTOR } from './prism-actor';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DECIDE_WITHIN_DAYS = 7;
 const BATCH = 20;
+const CANDIDATES = 100;
+const sourceKeyOf = (problem: { supplierId: string; latestNoteId: string }) => `repeat-problem:supplier:${problem.supplierId}:${problem.latestNoteId}`;
 
 @Injectable()
 export class RepeatProblemsService {
@@ -26,12 +28,13 @@ export class RepeatProblemsService {
       since: new Date(now.getTime() - SUPPLIER_PROBLEM_WINDOW_DAYS * DAY_MS),
       now,
       threshold: SUPPLIER_PROBLEM_THRESHOLD,
-      limit: BATCH,
+      limit: CANDIDATES,
       pendingFeature: AI_REPEAT_PROBLEMS_FEATURE,
     });
+    const asked = await this.store.findExistingSourceKeys(problems.map(sourceKeyOf));
     let suggested = 0;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: capped by BATCH; the source key holds one suggestion per supplier's latest problem.
-    for (const problem of problems) {
+    for (const problem of problems.filter((candidate) => !asked.has(sourceKeyOf(candidate))).slice(0, BATCH)) {
       const action: AiAction = {
         kind: 'record_supplier_problem',
         supplierId: problem.supplierId,
@@ -40,7 +43,7 @@ export class RepeatProblemsService {
         summary: supplierProblemSummary(problem),
       };
       const id = await this.store.createSuggestion({
-        sourceKey: `repeat-problem:supplier:${problem.supplierId}:${problem.latestNoteId}`,
+        sourceKey: sourceKeyOf(problem),
         eventId: null,
         featureName: AI_REPEAT_PROBLEMS_FEATURE,
         changeType: 'normal',
