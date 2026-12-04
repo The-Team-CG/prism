@@ -86,6 +86,38 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "").join("");
 }
 
+type DecisionModel = ReturnType<typeof useSuggestionDecisionViewModel>;
+
+function StepChecklist({ suggestionId, model }: { suggestionId: string; model: DecisionModel }) {
+  return (
+    <ul className="grid gap-2">
+      {model.steps.map((step) => {
+        const id = `${suggestionId}-step-${step.step}`;
+        return (
+          <li key={step.step} className="flex items-start gap-2.5">
+            <Checkbox id={id} checked={!model.skipped.has(step.step)} disabled={model.busy || model.decided} onCheckedChange={() => model.toggleStep(step.step)} className="mt-0.5" />
+            <label htmlFor={id} className="text-sm text-foreground">{step.label}</label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function DecisionActions({ model }: { model: DecisionModel }) {
+  if (model.decided) {
+    return <Button className="h-12 w-full text-base" onClick={() => void model.retry()} disabled={model.busy}>Try again</Button>;
+  }
+  return (
+    <div className="grid gap-1.5 sm:grid-cols-[auto_1fr]">
+      <Button className="h-12 w-full text-base sm:order-2 sm:h-10 sm:text-sm" disabled={model.busy || !model.canApprove} onClick={() => void model.approve()}>
+        <Check aria-hidden className="size-4" />Yes, do it
+      </Button>
+      <NotNowMenu variant="ghost" reasons={EVENT_DAY_REASONS} className="h-11 sm:order-1 sm:h-10" disabled={model.busy} onDecline={(reason) => void model.decline(reason)} />
+    </div>
+  );
+}
+
 function PendingCard({ suggestion, audience, onDecided }: { suggestion: PrismAiEventSuggestion; audience: EventDayAudience; onDecided: () => void }) {
   const model = useSuggestionDecisionViewModel({
     suggestionId: suggestion.id,
@@ -118,29 +150,10 @@ function PendingCard({ suggestion, audience, onDecided }: { suggestion: PrismAiE
         ) : null}
         <div className={cx("grid content-start gap-3 bg-background/60 p-4", !supplier && "md:col-span-2")}>
           <p className="flex items-center gap-2 text-xs font-semibold text-foreground"><Sparkles aria-hidden className="size-3.5 text-primary" />If you say yes, P.R.I.S.M will</p>
-          <ul className="grid gap-2">
-            {model.steps.map((step) => {
-              const id = `${suggestion.id}-step-${step.step}`;
-              return (
-                <li key={step.step} className="flex items-start gap-2.5">
-                  <Checkbox id={id} checked={!model.skipped.has(step.step)} disabled={model.busy || model.decided} onCheckedChange={() => model.toggleStep(step.step)} className="mt-0.5" />
-                  <label htmlFor={id} className="text-sm text-foreground">{step.label}</label>
-                </li>
-              );
-            })}
-          </ul>
+          <StepChecklist suggestionId={suggestion.id} model={model} />
           <p className="text-xs text-muted-foreground">Then it checks again 15 minutes later and tells you.</p>
           {model.error ? <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">{model.error}</p> : null}
-          {model.decided ? (
-            <Button className="h-12 w-full text-base" onClick={() => void model.retry()} disabled={model.busy}>Try again</Button>
-          ) : (
-            <div className="grid gap-1.5 sm:grid-cols-[auto_1fr]">
-              <Button className="h-12 w-full text-base sm:order-2 sm:h-10 sm:text-sm" disabled={model.busy || !model.canApprove} onClick={() => void model.approve()}>
-                <Check aria-hidden className="size-4" />Yes, do it
-              </Button>
-              <NotNowMenu variant="ghost" reasons={EVENT_DAY_REASONS} className="h-11 sm:order-1 sm:h-10" disabled={model.busy} onDecline={(reason) => void model.decline(reason)} />
-            </div>
-          )}
+          <DecisionActions model={model} />
         </div>
       </div>
     </section>
