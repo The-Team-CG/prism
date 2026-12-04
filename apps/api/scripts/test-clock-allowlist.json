@@ -46,6 +46,7 @@
     "platform-ops/application/ai-governance/pare/pare.service.test.ts": "PARE request and event dates are fixture fields; queue clock logic is not exercised.",
     "platform-ops/application/notifications/notification-outbox.service.test.ts": "Notification timestamps are persistence fixture metadata only.",
     "platform-ops/application/trust/audit.service.test.ts": "Audit dates are hash-chain ordering fixtures, not current-clock comparisons.",
+    "read-models/application/services/ai-scorecard-read-models.service.test.ts": "Suggestion and issue dates are fixture rows; the report receives its now explicitly.",
     "platform-ops/application/trust/privacy-operations.database.test.ts": "Database fixture dates are setup data and are not compared with the current clock.",
     "platform-ops/application/trust/privacy-operations.service.test.ts": "Privacy report dates are persistence fixture metadata only.",
     "kernel/access-control/services/event-access-policy.database.test.ts": "Event dates are database access-scope setup fixtures only.",
