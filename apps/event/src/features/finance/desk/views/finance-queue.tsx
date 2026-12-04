@@ -56,7 +56,7 @@ function QueueRow({ item, vm }: { item: PrismFinanceDeskItem; vm: FinanceDeskVie
       <span className="min-w-0">
         <span className="flex min-w-0 items-center gap-2">
           <Link href={item.href} className="truncate text-sm font-semibold text-foreground outline-none after:absolute after:inset-0">{item.title}</Link>
-          {vm.isNew(item) ? <span className="shrink-0 rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-medium text-primary">New</span> : null}
+          {vm.isNew(item) ? <span className="shrink-0 rounded-md bg-primary-soft px-1.5 py-0.5 text-2xs font-medium text-primary">New</span> : null}
         </span>
         <span className="block truncate text-xs text-muted-foreground">{item.eventName ? `${item.eventName} · ` : ""}{item.detail}</span>
       </span>

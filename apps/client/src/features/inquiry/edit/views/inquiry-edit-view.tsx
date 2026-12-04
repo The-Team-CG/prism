@@ -56,7 +56,7 @@ function EditLinkClosed({ reason }: { reason: InquiryEditClosedReason }) {
 function EditForm({ vm }: { vm: EditVm }) {
   return (
     <form className="grid gap-6" onSubmit={(event) => { event.preventDefault(); void vm.save(); }}>
-      <h2 className="font-serif text-[32px] font-normal leading-none md:text-4xl">{vm.form.eventName || "Your inquiry"}</h2>
+      <h2 className="font-serif text-3xl font-normal leading-none md:text-4xl">{vm.form.eventName || "Your inquiry"}</h2>
       {vm.error ? <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{vm.error}</p> : null}
       <Field>
         <FieldLabel htmlFor="inquiry-edit-event-name">Event name</FieldLabel>

@@ -13,7 +13,7 @@ function LandingBar({ action }: { action?: LandingLink }) {
     <div className="absolute inset-x-0 top-2.5 z-30 flex justify-center px-4 md:top-[18px]">
       <div className="flex h-14 w-full max-w-[760px] items-center justify-between rounded-[18px] bg-white/80 pl-[18px] pr-2 shadow-[0_10px_30px_-14px_rgba(23,18,22,.3)] backdrop-blur-md">
         <LandingBrand />
-        {action ? <LandingPill quiet href={action.href} className="h-10 px-4 text-[13.5px]">{action.label}</LandingPill> : null}
+        {action ? <LandingPill quiet href={action.href} className="h-10 px-4 text-sm">{action.label}</LandingPill> : null}
       </div>
     </div>
   );
@@ -84,8 +84,8 @@ export function LandingStages({ steps, reached = 1, className }: { steps: [strin
       {steps.map(([label, detail], index) => (
         <li key={label} className="relative pr-3">
           <i aria-hidden className={cn("mb-[18px] block size-8 rounded-full", index < reached ? "bg-[var(--landing-accent)] shadow-[0_0_0_6px_var(--landing-accent-soft)]" : "bg-background shadow-[inset_0_0_0_2px_#d9d5cf]")} />
-          <b className="block font-serif text-[26px] font-normal leading-none">{label}</b>
-          <span className="text-[13px] text-muted-foreground">{detail}</span>
+          <b className="block font-serif text-2xl font-normal leading-none">{label}</b>
+          <span className="text-sm text-muted-foreground">{detail}</span>
         </li>
       ))}
     </ol>

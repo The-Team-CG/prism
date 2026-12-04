@@ -50,7 +50,7 @@ function PrismAuthArt({ statement }: { statement: string }) {
     <aside className="relative hidden overflow-hidden bg-[#0d0b0f] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-end lg:p-14">
       <PrismDither fade="bottom" />
       <div className="relative">
-        <p className="max-w-[440px] font-heading text-[34px] font-semibold leading-[1.15] tracking-tight text-balance">{statement}</p>
+        <p className="max-w-[440px] font-heading text-4xl font-semibold leading-[1.15] tracking-tight text-balance">{statement}</p>
         <p className="mt-4 text-sm text-white/55">P.R.I.S.M. by PMCM Events Management</p>
       </div>
     </aside>
@@ -92,8 +92,8 @@ export function PrismAuthShell({
           <div className="flex flex-1 justify-center pb-10 lg:items-center lg:py-14">
             <div className={cn("w-full", wide ? "max-w-[640px]" : "max-w-[400px]")}>
               {steps ? <PrismAuthStepIndicator {...steps} /> : null}
-              <h1 className="font-heading text-[26px] font-semibold leading-tight tracking-tight text-foreground sm:text-[28px]">{title}</h1>
-              {description ? <div className="mt-2 text-[15px] leading-6 text-muted-foreground">{description}</div> : null}
+              <h1 className="font-heading text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">{title}</h1>
+              {description ? <div className="mt-2 text-base leading-6 text-muted-foreground">{description}</div> : null}
               <div className="mt-8">{children}</div>
               {footer ? <div className="mt-8 border-t border-border pt-5 text-sm leading-6 text-muted-foreground">{footer}</div> : null}
             </div>

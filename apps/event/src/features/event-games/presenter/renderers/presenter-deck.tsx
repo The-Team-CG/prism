@@ -16,7 +16,7 @@ function RatingAverage({ results }: { results: Totals }) {
   return (
     <PresenterSection title="Average rating">
       <p className="text-center">
-        <span className="text-[8rem] font-black leading-none tabular-nums text-[#f2b134]">{votes ? average.toFixed(1) : "–"}</span>
+        <span className="text-9xl font-black leading-none tabular-nums text-[#f2b134]">{votes ? average.toFixed(1) : "–"}</span>
         <span className="ml-3 text-5xl font-bold text-white/60">/ {results.length}</span>
       </p>
       <p className="text-center text-2xl text-white/70">{votes} {votes === 1 ? "rating" : "ratings"}</p>
