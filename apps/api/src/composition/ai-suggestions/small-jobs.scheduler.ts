@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { runEachJob } from './scheduled-jobs';
 import { SmallJobsService } from './small-jobs.service';
 
 const EVERY_FIVE_MINUTES_MS = 5 * 60_000;
@@ -27,9 +28,7 @@ export class SmallJobsScheduler implements OnModuleInit, OnModuleDestroy {
     if (this.running) return;
     this.running = true;
     try {
-      await this.smallJobs.remindSuppliersAwaitingQuotes(now);
-    } catch (error) {
-      this.logger.warn(`Small jobs run skipped: ${error instanceof Error ? error.message : String(error)}`);
+      await runEachJob(this.logger, [['quote reminders', () => this.smallJobs.remindSuppliersAwaitingQuotes(now)]]);
     } finally {
       this.running = false;
     }
