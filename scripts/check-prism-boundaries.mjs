@@ -43,6 +43,8 @@ const directFetchPattern = /\b(?:await|return)\s+fetch\s*\(|=\s*fetch\s*\(/;
 const aiProviderImportExceptionPattern =
   /^apps\/api\/src\/modules\/platform-ops\/infrastructure\/ai-governance\//;
 
+const typeScaleSourcePattern = /^(?:apps\/(?:client|supplier|guest|event)\/src|packages\/ui\/src)\/.*\.tsx?$/;
+const handTypedFontSizePattern = /\btext-\[\d+(?:\.\d+)?(?:px|rem|em)\]/;
 const coordinatorPortalPattern = /^apps\/event\/src\/(?:app\/\(coordinator\)\/|features\/coordinators\/).*\.tsx?$/;
 const coordinatorSharedFeatures = new Set([
   "coordinators", "live-ops", "event-games", "registration", "account", "account-notifications", "ai-advisory", "pmcm-kit",
@@ -247,6 +249,14 @@ export const boundaryRules = [
     check(normalized, source) {
       if (!rawQueryPattern.test(source)) return false;
       return !normalized.includes("/application/queries/") || !source.includes("Query budget:");
+    },
+  },
+  {
+    name: "portal and shared ui text must use the type scale (text-3xs to text-9xl), not a hand-typed font size",
+    filePattern: typeScaleSourcePattern,
+    check(normalized, source) {
+      if (testFilePattern.test(normalized)) return false;
+      return handTypedFontSizePattern.test(source);
     },
   },
   {
