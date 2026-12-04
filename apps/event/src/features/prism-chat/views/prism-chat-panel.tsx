@@ -56,7 +56,7 @@ export function PrismChatPanel({ eventId, audience, moment }: { eventId: string;
       <div ref={endRef} />
       <div className="sticky bottom-0 -mx-5 -mb-4 mt-auto max-sm:-mx-4">
         {model.questionsLeft !== null && model.questionsLeft <= 5 ? (
-          <p className="bg-card px-4 pt-2 text-[11px] text-muted-foreground">{model.questionsLeft} questions left this hour</p>
+          <p className="bg-card px-4 pt-2 text-2xs text-muted-foreground">{model.questionsLeft} questions left this hour</p>
         ) : null}
         <Composer draft={model.draft} onDraftChange={model.setDraft} onSend={() => void model.send()} busy={model.busy} placeholder="Ask about this event" enterSends />
       </div>
