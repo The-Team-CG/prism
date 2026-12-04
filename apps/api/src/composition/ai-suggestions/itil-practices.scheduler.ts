@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { RepeatProblemsService } from './repeat-problems.service';
 import { RiskCheckService } from './risk-check.service';
 import { StageTargetsService } from './stage-targets.service';
+import { ChangeImpactService } from './change-impact.service';
 
 const EVERY_HOUR_MS = 60 * 60_000;
 
@@ -15,6 +16,7 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
     private readonly repeatProblems: RepeatProblemsService,
     private readonly riskCheck: RiskCheckService,
     private readonly stageTargets: StageTargetsService,
+    private readonly changeImpact: ChangeImpactService,
   ) {}
 
   onModuleInit() {
@@ -36,6 +38,7 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
       await this.repeatProblems.suggestSupplierProblems(now);
       await this.riskCheck.suggestRiskLevels(now);
       await this.stageTargets.suggestInquiryNotes(now);
+      await this.changeImpact.suggestChangeReviews(now);
     } catch (error) {
       this.logger.warn(`ITIL practices run skipped: ${error instanceof Error ? error.message : String(error)}`);
     } finally {

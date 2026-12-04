@@ -14,6 +14,7 @@ import {
   aiRepeatProblemWords,
   aiRiskCheckWords,
   aiStageTargetWords,
+  aiChangeImpactWords,
   inquiryStillReviewingText,
   stageTargetDueAt,
   aiProposedActionsSchema,
@@ -721,6 +722,7 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
       return { recipient: action.clientName, channels: 'Email', text: inquiryStillReviewingText(action.eventName, action.replyBy) };
     case 'log_urgent_issue':
     case 'ask_to_call_supplier':
+    case 'start_change_review':
     case 'record_supplier_problem':
     case 'raise_event_risk':
       return null;
@@ -739,6 +741,8 @@ function actionWords(action: AiAction): SuggestionWords | null {
       return aiRiskCheckWords(action);
     case 'tell_client_still_reviewing':
       return aiStageTargetWords(action);
+    case 'start_change_review':
+      return aiChangeImpactWords(action);
     default:
       return null;
   }

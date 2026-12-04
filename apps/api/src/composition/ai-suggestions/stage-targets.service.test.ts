@@ -31,7 +31,7 @@ describe('telling a client PMCM is still reviewing', () => {
   function steps(email: string | null) {
     const notifications = { write: vi.fn(async () => undefined) };
     const practices = { findNewInquiryEmail: vi.fn(async () => email) };
-    return { run: new AiActionSteps({} as never, {} as never, {} as never, {} as never, {} as never, practices as never, notifications as never, {} as never), notifications };
+    return { run: new AiActionSteps({} as never, {} as never, {} as never, {} as never, {} as never, {} as never, practices as never, notifications as never, {} as never), notifications };
   }
 
   it('emails the client the holding note once', async () => {
