@@ -60,6 +60,11 @@ describe('validateRuntimeEnv', () => {
     expect(validateRuntimeEnv(deployment)).toBe(deployment);
   });
 
+  it('accepts any SMTP server in production without Resend credentials', () => {
+    const smtp = { ...without(deployment, 'RESEND_API_KEY'), PRISM_MAIL_TRANSPORT: 'smtp', PRISM_SMTP_URL: 'smtps://apikey:secret@smtp.example.test:465' };
+    expect(validateRuntimeEnv(smtp)).toBe(smtp);
+  });
+
   it('accepts local Mailpit without provider credentials and refuses production or remote inboxes', () => {
     const local = { ...without(deployment, 'RESEND_API_KEY'), NODE_ENV: 'development', PRISM_MAIL_TRANSPORT: 'mailpit', PRISM_MAILPIT_URL: 'http://127.0.0.1:54324' };
     expect(validateRuntimeEnv(local)).toBe(local);
@@ -87,7 +92,10 @@ describe('validateRuntimeEnv', () => {
 
   it.each([
     ['PRISM_MAIL_TRANSPORT', without(deployment, 'PRISM_MAIL_TRANSPORT')],
-    ['PRISM_MAIL_TRANSPORT', { ...deployment, PRISM_MAIL_TRANSPORT: 'smtp' }],
+    ['PRISM_MAIL_TRANSPORT', { ...deployment, PRISM_MAIL_TRANSPORT: 'sendmail' }],
+    ['PRISM_SMTP_URL', { ...without(deployment, 'RESEND_API_KEY'), PRISM_MAIL_TRANSPORT: 'smtp' }],
+    ['PRISM_SMTP_URL', { ...without(deployment, 'RESEND_API_KEY'), PRISM_MAIL_TRANSPORT: 'smtp', PRISM_SMTP_URL: 'https://smtp.example.test' }],
+    ['PRISM_MAIL_FROM', { ...without(deployment, 'RESEND_API_KEY', 'PRISM_MAIL_FROM'), PRISM_MAIL_TRANSPORT: 'smtp', PRISM_SMTP_URL: 'smtps://smtp.example.test:465' }],
     ['RESEND_API_KEY', without(deployment, 'RESEND_API_KEY')],
     ['PRISM_MAIL_FROM', without(deployment, 'PRISM_MAIL_FROM')],
     ['PRISM_MAIL_FROM', { ...deployment, PRISM_MAIL_FROM: 'not-an-address' }],

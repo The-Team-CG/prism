@@ -74,6 +74,7 @@ import { StorageValidationService } from './application/storage/storage-validati
 import { GUEST_FEEDBACK_MEDIA_STORE, STORAGE_ADAPTER, STORED_SUPPLIER_UPLOAD_READER } from './contracts/storage/storage.port';
 import { LocalFileSystemStorageAdapter } from './infrastructure/storage/local-filesystem-storage.adapter';
 import { SupabaseStorageAdapter } from './infrastructure/storage/supabase-storage.adapter';
+import { s3StorageAdapterFromEnv } from './infrastructure/storage/s3-storage.adapter';
 import { StorageController } from './api/storage/storage.controller';
 import { ConformeCommsDraftsController } from './api/ai-governance/conforme-comms-drafts.controller';
 import { ConformeCommsDraftService } from './application/ai-governance/conforme-comms-draft.service';
@@ -115,6 +116,7 @@ const storageAdapterProvider = {
       if (!url || !key || !bucket) throw new Error('PRISM_STORAGE_SUPABASE_URL, PRISM_STORAGE_SUPABASE_SERVICE_ROLE_KEY, and PRISM_STORAGE_SUPABASE_BUCKET are required when PRISM_STORAGE_PROVIDER=supabase');
       return new SupabaseStorageAdapter(url, key, bucket);
     }
+    if (provider === 's3') return s3StorageAdapterFromEnv((name) => config.get<string>(name));
     throw new Error(`Unsupported storage provider: ${provider}`);
   },
 };

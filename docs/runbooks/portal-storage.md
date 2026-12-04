@@ -59,6 +59,31 @@ limit is 4.5 MB. Supabase signed upload capabilities expire after two hours.
 See [Vercel limits](https://vercel.com/docs/functions/limitations) and
 [Supabase signed uploads](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl).
 
+## Private S3-compatible storage
+
+Any S3-compatible bucket works: AWS S3, Cloudflare R2, MinIO, Backblaze B2, or
+Supabase Storage through its S3 endpoint. The API signs short-lived URLs itself
+(AWS Signature Version 4, path-style), so moving between these providers is a
+configuration change plus copying the objects with their keys unchanged.
+
+| Variable | Value |
+| --- | --- |
+| `PRISM_STORAGE_PROVIDER` | `s3` |
+| `PRISM_STORAGE_S3_ENDPOINT` | Endpoint URL, with any base path, such as `https://<account>.r2.cloudflarestorage.com`, `https://s3.<region>.amazonaws.com` or `https://<project>.supabase.co/storage/v1/s3` |
+| `PRISM_STORAGE_S3_REGION` | Bucket region; `auto` for R2 |
+| `PRISM_STORAGE_S3_BUCKET` | Private bucket name |
+| `PRISM_STORAGE_S3_ACCESS_KEY_ID`, `PRISM_STORAGE_S3_SECRET_ACCESS_KEY` | Server-only key limited to that bucket |
+| `PRISM_STORAGE_S3_SESSION_TOKEN` | Only for temporary credentials |
+
+Upload URLs last two hours and download URLs fifteen minutes. Browsers send the
+bytes straight to the bucket with `PUT`, so the bucket's CORS rules must allow
+`PUT` and `GET` with a `Content-Type` header from each portal origin. Keep the
+bucket private; signed URLs are the only read path.
+
+The showcase seed writes files only through `local` or `supabase` storage. Seed
+an S3-backed environment by copying its objects after seeding, or seed through
+Supabase's S3 endpoint with the `supabase` settings.
+
 ## Activation verification
 
 1. Apply reviewed migrations to the intended database through the normal
