@@ -5,9 +5,9 @@ import { COMMERCIAL_WORKFLOW_COMMANDS, SUPPLIER_COMMANDS, quoteReminderNotice, s
 import { LIVE_OPS_COMMANDS, type LiveOpsCommands } from '@prism/contexts/live-ops';
 import { EVENT_RISK_COMMANDS, type EventRiskCommands } from '@prism/contexts/event-lifecycle';
 import { NOTIFICATION_OUTBOX_WRITER, writeNotification, type NotificationOutboxWriter } from '@prism/contexts/platform-ops';
-import { AI_SMALL_JOBS_READ_MODEL, type AiSmallJobsReadModel } from '@prism/contexts/read-models';
+import { AI_PRACTICES_READ_MODEL, AI_SMALL_JOBS_READ_MODEL, type AiPracticesReadModel, type AiSmallJobsReadModel } from '@prism/contexts/read-models';
 import { formatManilaDateTime } from './event-day-time';
-import type { AiAction } from '@prism/types';
+import { inquiryStillReviewingText, type AiAction } from '@prism/types';
 
 export const CALL_SUPPLIER_WITHIN_MS = 15 * 60 * 1000;
 
@@ -19,6 +19,7 @@ export class AiActionSteps {
     @Inject(LIVE_OPS_COMMANDS) private readonly liveOps: LiveOpsCommands,
     @Inject(EVENT_RISK_COMMANDS) private readonly risk: EventRiskCommands,
     @Inject(AI_SMALL_JOBS_READ_MODEL) private readonly smallJobs: AiSmallJobsReadModel,
+    @Inject(AI_PRACTICES_READ_MODEL) private readonly practices: AiPracticesReadModel,
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
     @Inject(PRISM_PORTAL_URLS) private readonly portals: PrismPortalUrls,
   ) {}
@@ -58,6 +59,14 @@ export class AiActionSteps {
       }
       case 'record_supplier_problem': {
         await this.suppliers.recordSupplierProblem(action.supplierId, { problemKey: action.problemKey, summary: action.summary }, actor);
+        return null;
+      }
+      case 'tell_client_still_reviewing': {
+        const email = await this.practices.findNewInquiryEmail(action.inquiryId);
+        if (!email) throw new BadRequestException(`PMCM has already replied to ${action.clientName}`);
+        await writeNotification(this.notifications, undefined, email, inquiryStillReviewingText(action.eventName, action.replyBy), 'email', {
+          idempotencyKey: `inquiry-still-reviewing:${action.inquiryId}`,
+        });
         return null;
       }
       case 'raise_event_risk': {

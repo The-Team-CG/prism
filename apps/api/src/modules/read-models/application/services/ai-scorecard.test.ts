@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAiScorecard, currentManilaMonth, manilaMonthRange, settledStatus, type ScorecardSuggestionRow } from './ai-scorecard';
+import { buildAiScorecard, currentManilaMonth, firstOf, manilaMonthRange, settledStatus, stageTargetCounts, type ScorecardSuggestionRow } from './ai-scorecard';
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 5, 5, minutes));
 const row = (overrides: Partial<ScorecardSuggestionRow>): ScorecardSuggestionRow => ({
@@ -67,5 +67,27 @@ describe('buildAiScorecard', () => {
   it('uses Manila calendar months', () => {
     expect(manilaMonthRange('2026-12')).toEqual({ start: new Date('2026-11-30T16:00:00.000Z'), end: new Date('2026-12-31T16:00:00.000Z') });
     expect(currentManilaMonth(new Date('2026-11-30T17:00:00.000Z'))).toBe('2026-12');
+  });
+});
+
+describe('on-time targets', () => {
+  it('counts met and missed per stage, leaving open work that is still within its target out', () => {
+    const hour = (hours: number) => new Date(Date.UTC(2026, 11, 1, hours));
+    const counts = stageTargetCounts({
+      inquiry_reply: [
+        { startedAt: hour(0), finishedAt: hour(20) },
+        { startedAt: hour(0), finishedAt: hour(30) },
+        { startedAt: hour(0), finishedAt: null },
+        { startedAt: hour(40), finishedAt: null },
+      ],
+      floor_plan_reply: [{ startedAt: hour(0), finishedAt: firstOf(null, hour(47), hour(60)) }],
+      supplier_quote: [],
+    }, hour(50));
+
+    expect(counts).toEqual([
+      { stage: 'inquiry_reply', label: 'Inquiries answered', hours: 24, met: 1, missed: 2 },
+      { stage: 'floor_plan_reply', label: 'Client layouts answered', hours: 48, met: 1, missed: 0 },
+      { stage: 'supplier_quote', label: 'Supplier quotes received', hours: 48, met: 0, missed: 0 },
+    ]);
   });
 });

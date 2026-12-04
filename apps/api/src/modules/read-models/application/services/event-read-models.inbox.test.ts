@@ -132,6 +132,17 @@ describe('PMCM command inbox', () => {
     vi.useRealTimers();
   });
 
+  it('gives a new inquiry its 24-hour reply target and raises it once the target passes', () => {
+    const inquiry = (id: string, createdAt: string) => ({ id, status: 'new', clientName: 'Ana Cruz', eventName: id, createdAt: new Date(createdAt), acceptedAt: null, conformeSignedAt: null, portalInvitationExpiresAt: null });
+    const items = collectPmcmCommandInboxItems({
+      inquiries: [inquiry('Fresh launch', '2026-11-05T12:00:00.000Z'), inquiry('Waiting gala', '2026-11-04T12:00:00.000Z')],
+      events: [], paymentMilestones: [], quoteRequests: [], coordinatorAssignments: [], floorPlanDrafts: [], postEventDocuments: [],
+    });
+
+    expect(items.find((item) => item.eventName === undefined && item.description.startsWith('Ana Cruz submitted Fresh launch'))).toMatchObject({ severity: 'attention', dueAt: '2026-11-06T12:00:00.000Z', description: 'Ana Cruz submitted Fresh launch.' });
+    expect(items.find((item) => item.description.startsWith('Ana Cruz submitted Waiting gala'))).toMatchObject({ severity: 'warning', dueAt: '2026-11-05T12:00:00.000Z', description: 'Ana Cruz submitted Waiting gala. Past the 24-hour reply target.' });
+  });
+
   it('shows blocked task context and links directly to the affected event-day task', () => {
     const items = collectPmcmCommandInboxItems({
       inquiries: [],

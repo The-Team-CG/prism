@@ -85,6 +85,10 @@ export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
           { label: "Handled within the target", value: `${report.urgentProblems.onTime} of ${report.urgentProblems.handled}` },
           { label: "Handled late", value: String(report.urgentProblems.late) },
         ] : []} />
+        <Lines title="On-time targets" rows={report.onTimeTargets.filter((target) => target.met + target.missed > 0).map((target) => ({
+          label: `${target.label} within ${target.hours} hours`,
+          value: `${target.met} of ${target.met + target.missed}`,
+        }))} />
       </div>
       <p className="text-xs text-muted-foreground">AI use this month: {report.aiUse.runs} model runs, {(report.aiUse.inputTokens + report.aiUse.outputTokens).toLocaleString()} tokens. Each run is in the audit trail.</p>
     </div>

@@ -13,6 +13,9 @@ import {
   aiQuoteReminderWords,
   aiRepeatProblemWords,
   aiRiskCheckWords,
+  aiStageTargetWords,
+  inquiryStillReviewingText,
+  stageTargetDueAt,
   aiProposedActionsSchema,
   type AiAction,
   type PrismAiSuggestionMessage,
@@ -661,7 +664,7 @@ export function collectPmcmCommandInboxItems(input: {
     ...collectClientDecisionInboxItems(input.clientDecisions, eventsById, input.now ?? new Date()),
     ...collectLiveOpsTaskInboxItems(input.eventDayTasks ?? [], eventsById),
     ...collectLiveOpsIssueInboxItems(input.urgentIssues ?? [], eventsById),
-    ...collectInquiryInboxItems(input.inquiries),
+    ...collectInquiryInboxItems(input.inquiries, input.now ?? new Date()),
     ...collectEventFloorplanInboxItems(input.events),
     ...collectBillingInboxItems(input.paymentMilestones, eventsById),
     ...collectSupplierInboxItems(input.quoteRequests, eventsById),
@@ -714,6 +717,8 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
           link: QUOTE_REQUEST_LINK_TEXT,
         }),
       };
+    case 'tell_client_still_reviewing':
+      return { recipient: action.clientName, channels: 'Email', text: inquiryStillReviewingText(action.eventName, action.replyBy) };
     case 'log_urgent_issue':
     case 'ask_to_call_supplier':
     case 'record_supplier_problem':
@@ -732,6 +737,8 @@ function actionWords(action: AiAction): SuggestionWords | null {
       return aiRepeatProblemWords(action);
     case 'raise_event_risk':
       return aiRiskCheckWords(action);
+    case 'tell_client_still_reviewing':
+      return aiStageTargetWords(action);
     default:
       return null;
   }
@@ -871,29 +878,34 @@ function collectClientDecisionInboxItems(decisions: PmcmInboxClientDecisions | u
   ];
 }
 
-function collectInquiryInboxItems(inquiries: PmcmInboxInquiry[]) {
+function collectInquiryInboxItems(inquiries: PmcmInboxInquiry[], now: Date) {
   const items: PrismCommandInboxItem[] = [];
   for (const inquiry of inquiries) {
-    items.push(...inquiryInboxItems(inquiry));
+    items.push(...inquiryInboxItems(inquiry, now));
   }
   return items;
 }
 
-function inquiryInboxItems(inquiry: PmcmInboxInquiry): PrismCommandInboxItem[] {
+function newInquiryInboxItem(inquiry: PmcmInboxInquiry, now: Date): PrismCommandInboxItem {
+  const replyBy = stageTargetDueAt('inquiry_reply', inquiry.createdAt);
+  const late = replyBy < now;
+  return {
+    id: `inquiry:${inquiry.id}`,
+    kind: 'inquiry',
+    severity: late ? 'warning' : 'attention',
+    label: 'Review new inquiry',
+    description: `${inquiry.clientName} submitted ${inquiry.eventName}.${late ? ' Past the 24-hour reply target.' : ''}`,
+    status: inquiry.status,
+    clientName: inquiry.clientName,
+    dueAt: toIso(replyBy),
+    createdAt: toIso(inquiry.createdAt),
+    href: '/dashboard/inquiries',
+  };
+}
+
+function inquiryInboxItems(inquiry: PmcmInboxInquiry, now: Date): PrismCommandInboxItem[] {
   const items: PrismCommandInboxItem[] = [];
-  if (inquiry.status === 'new') {
-    items.push({
-      id: `inquiry:${inquiry.id}`,
-      kind: 'inquiry',
-      severity: 'attention',
-      label: 'Review new inquiry',
-      description: `${inquiry.clientName} submitted ${inquiry.eventName}.`,
-      status: inquiry.status,
-      clientName: inquiry.clientName,
-      createdAt: toIso(inquiry.createdAt),
-      href: '/dashboard/inquiries',
-    });
-  }
+  if (inquiry.status === 'new') items.push(newInquiryInboxItem(inquiry, now));
 
   if (inquiry.status === 'accepted' && !inquiry.conformeSignedAt) {
     items.push({

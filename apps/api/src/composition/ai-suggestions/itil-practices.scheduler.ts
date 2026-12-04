@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { RepeatProblemsService } from './repeat-problems.service';
 import { RiskCheckService } from './risk-check.service';
+import { StageTargetsService } from './stage-targets.service';
 
 const EVERY_HOUR_MS = 60 * 60_000;
 
@@ -10,7 +11,11 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private running = false;
 
-  constructor(private readonly repeatProblems: RepeatProblemsService, private readonly riskCheck: RiskCheckService) {}
+  constructor(
+    private readonly repeatProblems: RepeatProblemsService,
+    private readonly riskCheck: RiskCheckService,
+    private readonly stageTargets: StageTargetsService,
+  ) {}
 
   onModuleInit() {
     if (process.env.PRISM_DISABLE_AI_PRACTICES === '1') return;
@@ -30,6 +35,7 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
     try {
       await this.repeatProblems.suggestSupplierProblems(now);
       await this.riskCheck.suggestRiskLevels(now);
+      await this.stageTargets.suggestInquiryNotes(now);
     } catch (error) {
       this.logger.warn(`ITIL practices run skipped: ${error instanceof Error ? error.message : String(error)}`);
     } finally {

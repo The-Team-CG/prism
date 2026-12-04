@@ -448,7 +448,7 @@ describe('PrivacyOperationsService', () => {
 
   it('erases AI triage advice about the erased inquiries and reports it as its own owner receipt', async () => {
     const { execute, tx, auditService } = executionFixture({ subjectEmail: 'ANA@AYALA.TEST', eventId: null });
-    tx.opsAiApprovalRecord.findMany.mockResolvedValue([{ id: 'rec_1', aiAuditLogId: 'aia_req_1' }]);
+    tx.opsAiApprovalRecord.findMany.mockImplementation((async ({ where }: { where: { featureName?: string } }) => (where.featureName ? [{ id: 'rec_1', aiAuditLogId: 'aia_req_1' }] : [])) as never);
     tx.opsAiAuditLog.findMany.mockResolvedValue([{ id: 'aia_req_1', sanitizedPayload: { message: 'We need a venue' } }]);
 
     await execute();
