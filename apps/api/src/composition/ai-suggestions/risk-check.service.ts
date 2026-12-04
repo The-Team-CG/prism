@@ -9,6 +9,8 @@ const DECIDE_WITHIN_DAYS = 3;
 const NEAR_EVENT_DAYS = 14;
 const LONG_OVERDUE_DAYS = 14;
 const BATCH = 30;
+const CANDIDATES = 100;
+const sourceKeyOf = (action: { eventId: string; revision: number; level: string }) => `risk-check:${action.eventId}:r${action.revision}:${action.level}`;
 const RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2, critical: 3 };
 
 type Signal = { level: RiskLevel; reason: string };
@@ -63,14 +65,17 @@ export class RiskCheckService {
   ) {}
 
   async suggestRiskLevels(now = new Date()): Promise<number> {
-    const events = await this.reads.findEventRiskFacts({ now, limit: BATCH, pendingFeature: AI_RISK_CHECK_FEATURE });
+    const events = await this.reads.findEventRiskFacts({ now, limit: CANDIDATES, pendingFeature: AI_RISK_CHECK_FEATURE });
+    const raises = events.flatMap((facts) => {
+      const action = suggestedRaise(facts, now);
+      return action ? [{ facts, action }] : [];
+    });
+    const asked = await this.store.findExistingSourceKeys(raises.map(({ action }) => sourceKeyOf(action)));
     let suggested = 0;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: capped by BATCH; the source key holds one suggestion per event, risk revision and level.
-    for (const facts of events) {
-      const action = suggestedRaise(facts, now);
-      if (!action) continue;
+    for (const { facts, action } of raises.filter(({ action }) => !asked.has(sourceKeyOf(action))).slice(0, BATCH)) {
       const id = await this.store.createSuggestion({
-        sourceKey: `risk-check:${facts.eventId}:r${action.revision}:${action.level}`,
+        sourceKey: sourceKeyOf(action),
         eventId: facts.eventId,
         featureName: AI_RISK_CHECK_FEATURE,
         changeType: 'normal',
