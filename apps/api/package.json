@@ -55,7 +55,7 @@
     "test:db:audit-repair": "node --test scripts/repair-audit-chain.test.mjs",
     "db:seed": "node scripts/seed.mjs",
     "db:seed:verify": "node scripts/seed.mjs --verify",
-    "ai:checks": "npm run build && node scripts/run-with-env.mjs scripts/run-prism-checks.mjs",
+    "ai:checks": "node scripts/run-with-env.mjs scripts/run-prism-checks.mjs",
     "test:fixtures:postgres": "node --test scripts/seed.postgres.test.mjs",
     "lint": "node ../../scripts/lint.mjs",
     "test:shared": "vitest run --config vitest.shared.config.ts"

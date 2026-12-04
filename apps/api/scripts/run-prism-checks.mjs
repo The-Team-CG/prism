@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -11,7 +12,10 @@ function assertNotProduction(env) {
   if (env.NODE_ENV?.trim().toLowerCase() === 'production') throw new Error('Running P.R.I.S.M checks on demand is disabled in production.');
 }
 
+const BUILT_APP_MODULE = fileURLToPath(new URL('../dist/apps/api/src/app.module.js', import.meta.url));
+
 async function createChecksContext() {
+  if (!existsSync(BUILT_APP_MODULE)) throw new Error('Build the API first (npm --workspace prism-api run build), or start it with start-prism, which keeps the build current.');
   const { NestFactory } = await import('@nestjs/core');
   const appModule = await import('../dist/apps/api/src/app.module.js');
   const AppModule = appModule.AppModule ?? appModule.default?.AppModule;
