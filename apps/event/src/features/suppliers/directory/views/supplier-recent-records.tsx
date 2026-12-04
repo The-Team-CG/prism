@@ -52,7 +52,7 @@ export function SupplierRecentRecords({
         <>
           <div>
             <div className="flex items-end gap-2.5">
-              <span className="text-[28px] font-semibold leading-none">{records.counts.total}</span>
+              <span className="text-3xl font-semibold leading-none">{records.counts.total}</span>
               <div aria-hidden="true" className="flex h-7 w-32 items-end gap-[2px]">
                 {records.dailyBuckets.map((bucket) => <span key={bucket.date} title={`${bucket.date}: ${bucket.count}`} className={`min-w-0 flex-1 ${bucket.count ? "bg-success/80" : "bg-muted"}`} style={{ height: `${bucket.count ? Math.max(12, Math.round(bucket.count / maxCount * 100)) : 8}%` }} />)}
               </div>
