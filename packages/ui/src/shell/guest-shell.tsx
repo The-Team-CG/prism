@@ -63,7 +63,7 @@ function GuestHeaderTabs({ tabs }: { tabs: readonly PrismGuestTab[] }) {
             >
               <tab.icon aria-hidden="true" className="size-4" />
               {tab.label}
-              {tab.badge ? <span className="grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold leading-none text-white">{tab.badge}</span> : null}
+              {tab.badge ? <span className="grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-3xs font-semibold leading-none text-white">{tab.badge}</span> : null}
             </a>
           </li>
         ))}
@@ -99,8 +99,8 @@ function GuestArtHeadline({ art, className }: { art: PrismGuestArt; className?: 
   return (
     <div className={cn("relative grid gap-3", className)}>
       {art.marker ? <div className="w-fit rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">{art.marker}</div> : null}
-      <h1 className="font-heading text-[34px] font-semibold leading-[1.05] tracking-tight text-balance text-white lg:text-[52px]">{art.title}</h1>
-      {art.detail ? <p className="text-[15px] font-medium text-white/80">{art.detail}</p> : null}
+      <h1 className="font-heading text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-white lg:text-5xl">{art.title}</h1>
+      {art.detail ? <p className="text-base font-medium text-white/80">{art.detail}</p> : null}
     </div>
   );
 }

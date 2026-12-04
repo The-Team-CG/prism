@@ -181,7 +181,7 @@ function MessageRuns({ thread, showReadReceipts = false, download }: { thread: C
                         </div>
                       ) : null}
                       {message.body}
-                      <span className={cn("ml-2 inline-flex translate-y-0.5 items-center gap-0.5 whitespace-nowrap align-bottom text-[11px]", run.mine ? "text-primary-foreground/75" : "text-muted-foreground")}>
+                      <span className={cn("ml-2 inline-flex translate-y-0.5 items-center gap-0.5 whitespace-nowrap align-bottom text-2xs", run.mine ? "text-primary-foreground/75" : "text-muted-foreground")}>
                         <time dateTime={message.createdAt}>{formatPortalTime(message.createdAt)}</time>
                         {run.mine ? <MessageReceipt thread={thread} message={message} enabled={showReadReceipts} /> : null}
                       </span>

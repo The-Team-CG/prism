@@ -32,7 +32,7 @@ export function AmountHero({ amount, label, caption, progress }: {
   return (
     <div className="flex flex-col gap-2 border-b border-border bg-background/70 px-5 py-4 max-sm:px-4">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="font-heading text-[28px] leading-none font-bold tracking-tight text-foreground tabular-nums">{amount}</span>
+        <span className="font-heading text-3xl leading-none font-bold tracking-tight text-foreground tabular-nums">{amount}</span>
         {label ? <span className="text-sm text-muted-foreground">{label}</span> : null}
       </div>
       {progress !== undefined ? (
@@ -100,7 +100,7 @@ function FileThumb({ file }: { file: File }) {
   const extension = file.name.split(".").pop()?.slice(0, 4).toUpperCase() || "FILE";
   return (
     <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-lg bg-info-soft text-info">
-      {extension === "PDF" ? <FileText className="size-5" /> : <span className="text-[10px] font-bold">{extension}</span>}
+      {extension === "PDF" ? <FileText className="size-5" /> : <span className="text-3xs font-bold">{extension}</span>}
     </span>
   );
 }
@@ -188,7 +188,7 @@ export function DateTile({ date }: { date: string }) {
   return (
     <span className="grid size-14 place-items-center rounded-2xl bg-card text-center shadow-md ring-1 ring-black/5">
       <span className="leading-none">
-        <span className="block text-[10px] font-bold text-primary">{value.toLocaleString("en-US", { month: "short" }).toUpperCase()}</span>
+        <span className="block text-3xs font-bold text-primary">{value.toLocaleString("en-US", { month: "short" }).toUpperCase()}</span>
         <span className="mt-0.5 block font-heading text-xl font-bold text-foreground">{value.getDate()}</span>
       </span>
     </span>

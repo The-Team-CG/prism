@@ -38,7 +38,7 @@ function BingoCell({ cell, called, marked, enabled, onToggle }: {
   cell: number | "FREE"; called: boolean; marked: boolean; enabled: boolean; onToggle: (number: number) => void;
 }) {
   if (cell === "FREE") {
-    return <span aria-label="Free space" className="grid aspect-square place-items-center rounded-xl bg-[#f5b800] text-[0.65rem] font-black tracking-wider text-[var(--prism-ink)]">FREE</span>;
+    return <span aria-label="Free space" className="grid aspect-square place-items-center rounded-xl bg-[#f5b800] text-3xs font-black tracking-wider text-[var(--prism-ink)]">FREE</span>;
   }
   return (
     <button type="button" aria-pressed={marked} disabled={!enabled || !called} onClick={() => onToggle(cell)} className={cellClass(called, marked)}>
