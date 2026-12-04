@@ -21,6 +21,7 @@ import {
   AI_VERIFIED_OUTCOMES,
   aiActionLabel,
   aiEventDayWords,
+  lateSupplierContact,
   type ApproveAiSuggestionInput,
   type DeclineAiSuggestionInput,
   type PrismAiEventSuggestion,
@@ -57,6 +58,7 @@ function toEventSuggestion(row: AiEventSuggestionRow): PrismAiEventSuggestion {
     checkedAt: row.verifiedAt?.toISOString() ?? null,
     steps: row.proposedActions.map((action, step) => ({ step, label: aiActionLabel(action) })),
     runs: row.runs.map(runView),
+    supplier: lateSupplierContact(row.facts),
   };
 }
 const STEP_FAILED_MESSAGE = 'This step could not run. Try again, or do it by hand.';

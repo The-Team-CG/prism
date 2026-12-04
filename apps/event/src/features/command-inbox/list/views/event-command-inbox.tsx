@@ -13,6 +13,7 @@ import { cx } from "@/features/pmcm-kit";
 import { selectCommandInboxTriage } from "../model/command-inbox-selectors";
 import { COMMAND_INBOX_AREA_LABEL, commandInboxActionLabel } from "../model/command-inbox-labels";
 import { SuggestionPanel } from "../../decide-suggestion/views/suggestion-panel";
+import { suggestionTopicLook } from "../../decide-suggestion/model/suggestion-topic";
 
 const KIND_ICON: Record<PrismCommandInboxKind, LucideIcon> = {
   inquiry: FileSignature, conforme: FileSignature, briefing: ClipboardCheck, billing: ReceiptText, document: FileText, floorplan: MapPinned, approval: BadgeCheck,
@@ -78,8 +79,14 @@ export function inboxBuckets(items: PrismCommandInboxItem[], todayKey: string): 
   return buckets.filter((bucket) => bucket.items.length > 0);
 }
 
+function rowLook(item: PrismCommandInboxItem): { icon: LucideIcon; tone: OverlayTone } {
+  if (item.kind === "suggestion") return suggestionTopicLook(item.suggestion?.topic);
+  return { icon: KIND_ICON[item.kind] ?? Inbox, tone: SEVERITY_TONE[item.severity] };
+}
+
 function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandInboxItem; todayKey: string; selected: boolean; onSelect: (item: PrismCommandInboxItem) => void }) {
   const when = inboxRowWhen(item, todayKey);
+  const look = rowLook(item);
   return (
     <li data-testid="command-inbox-row">
       <button
@@ -88,7 +95,7 @@ function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandIn
         onClick={() => onSelect(item)}
         className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50", selected && "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)] hover:bg-primary-soft")}
       >
-        <OverlayIcon icon={KIND_ICON[item.kind] ?? Inbox} tone={item.kind === "suggestion" ? "primary" : SEVERITY_TONE[item.severity]} className="size-9 rounded-lg [&>svg]:size-4" />
+        <OverlayIcon icon={look.icon} tone={look.tone} className="size-9 rounded-lg [&>svg]:size-4" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-foreground">{item.label}</span>
           <span className="block truncate text-xs text-muted-foreground">{[item.eventName ?? COMMAND_INBOX_AREA_LABEL[item.kind], item.clientName].filter(Boolean).join(" · ")}</span>
@@ -102,11 +109,12 @@ function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandIn
 function InboxCluster({ items, todayKey, selectedId, onSelect }: { items: PrismCommandInboxItem[]; todayKey: string; selectedId: string | null; onSelect: (item: PrismCommandInboxItem) => void }) {
   const [open, setOpen] = useState(items.some((item) => item.id === selectedId));
   const [first] = items;
+  const look = rowLook(first);
   const events = new Set(items.map((item) => item.eventName).filter(Boolean)).size;
   return (
     <li data-testid="command-inbox-cluster">
       <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50">
-        <OverlayIcon icon={KIND_ICON[first.kind] ?? Inbox} tone={SEVERITY_TONE[first.severity]} className="size-9 rounded-lg [&>svg]:size-4" />
+        <OverlayIcon icon={look.icon} tone={look.tone} className="size-9 rounded-lg [&>svg]:size-4" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-foreground">{items.length} × {first.label}</span>
           <span className="block truncate text-xs text-muted-foreground">{COMMAND_INBOX_AREA_LABEL[first.kind]}{events > 0 ? ` · across ${events} event${events === 1 ? "" : "s"}` : ""}</span>

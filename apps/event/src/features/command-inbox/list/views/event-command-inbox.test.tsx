@@ -130,6 +130,8 @@ describe("EventCommandInbox — render states", () => {
       id: "suggestion:aip_1", kind: "suggestion", severity: "warning", label: "Replace Golden Spoon", description: "Golden Spoon withdrew from Catering.",
       status: "pending", eventId: "evt_1", eventName: "Tan Corporate Gala", dueAt: "2026-01-02T09:00:00.000Z", createdAt: "2026-01-01T00:00:00.000Z",
       suggestion: {
+        topic: "replacement",
+        evidence: null,
         why: "Golden Spoon withdrew from Catering. P.R.I.S.M ranked Hapag Kitchen as the best replacement for this event.",
         decideBy: "2026-01-02T09:00:00.000Z",
         steps: [
@@ -161,18 +163,54 @@ describe("EventCommandInbox — render states", () => {
     expect(decisions.approve).toHaveBeenCalledWith("aip_1", [1]);
   });
 
+  it("lays out what P.R.I.S.M noticed: risk reasons with the level change, and the areas a change likely touches", () => {
+    const base = { kind: "suggestion" as const, severity: "attention" as const, description: "", status: "pending", createdAt: "2026-01-01T00:00:00.000Z" };
+    const risk: PrismCommandInboxItem = {
+      ...base, id: "suggestion:aip_risk", label: "Risk level should be High",
+      suggestion: {
+        topic: "risk", why: "Petal & Stem withdrew.", decideBy: null,
+        evidence: { kind: "risk", fromLevel: "medium", level: "high", reasons: ["Petal & Stem withdrew from Styling and no replacement is booked", "1 open high risk in Rules & compliance"] },
+        steps: [{ step: 0, label: "Raise the risk level from Medium to High", message: null }],
+      },
+    };
+    const change: PrismCommandInboxItem = {
+      ...base, id: "suggestion:aip_change", label: "Client asked for a change: Start 30 minutes later",
+      suggestion: {
+        topic: "change", why: "This kind of change usually affects billing, suppliers and coordinators.", decideBy: null,
+        evidence: {
+          kind: "change", impacts: { billing: true, supplier: true, coordinator: true, floorplan: false }, frozen: false,
+          suppliers: [{ name: "Casa Mesa Catering", category: "Catering" }], unpaid: [{ label: "Balance", remaining: 445200, dueAt: "2026-12-18T02:00:00.000Z" }],
+        },
+        steps: [{ step: 0, label: "Start reviewing the change", message: null }],
+      },
+    };
+    render(<EventCommandInbox inbox={{ ...EMPTY_INBOX, items: [risk, change] }} onRefresh={() => {}} onPageChange={() => {}} loadFailed={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Risk level should be High/ }));
+    expect(screen.getByText("1 open high risk in Rules & compliance")).toBeTruthy();
+    expect(screen.getByLabelText("Risk level from Medium to High")).toBeTruthy();
+    expect(screen.queryByText("Petal & Stem withdrew.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Start 30 minutes later/ }));
+    expect(screen.getAllByTestId("change-impact-area").map((area) => area.getAttribute("aria-label"))).toEqual([
+      "Billing: likely affected", "Suppliers: likely affected", "Coordinators: likely affected", "Floor plan: not likely affected",
+    ]);
+    expect(screen.getByRole("cell", { name: "Casa Mesa Catering" })).toBeTruthy();
+    expect(screen.getAllByText("₱445,200").length).toBeGreaterThan(0);
+  });
+
   it("asks why when a suggestion is put off, and offers a retry when a step fails", async () => {
     const suggestion: PrismCommandInboxItem = {
       id: "suggestion:aip_2", kind: "suggestion", severity: "attention", label: "Replace Bright Sound", description: "", status: "pending", createdAt: "2026-01-01T00:00:00.000Z",
-      suggestion: { why: "", decideBy: null, steps: [{ step: 0, label: "Ask LumaPro for a quote", message: null }] },
+      suggestion: { topic: "replacement", evidence: null, why: "", decideBy: null, steps: [{ step: 0, label: "Ask LumaPro for a quote", message: null }] },
     };
     const onRefresh = vi.fn();
     const view = render(<EventCommandInbox inbox={{ ...EMPTY_INBOX, items: [suggestion] }} onRefresh={onRefresh} onPageChange={() => {}} loadFailed={false} />);
 
     decisions.decline.mockResolvedValueOnce({ id: "aip_2", status: "rejected", runs: [] });
     fireEvent.click(screen.getByRole("button", { name: /Replace Bright Sound/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
-    fireEvent.click(screen.getByRole("button", { name: "Wrong supplier" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Not now" }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Wrong supplier" }));
     await waitFor(() => expect(decisions.decline).toHaveBeenCalledWith("aip_2", "wrong_supplier"));
     expect(onRefresh).toHaveBeenCalledTimes(1);
     view.unmount();

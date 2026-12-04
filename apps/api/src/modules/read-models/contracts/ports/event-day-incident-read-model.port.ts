@@ -8,6 +8,8 @@ export type LateSupplierBooking = {
   category: string;
   ingressAt: Date;
   lateSince: Date;
+  contactName: string;
+  phone: string;
 };
 
 export type EventDayCoordinatorContact = { name: string; email: string };

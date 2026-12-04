@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { riskCheckFactsSchema } from '@prism/types';
 import type { EventRiskFacts } from '@prism/contexts/read-models';
 import { unreplacedWithdrawals } from '../../modules/read-models/application/services/ai-practices-read-models.service';
 import { memoryStore } from './ai-suggestions.test-support';
@@ -67,5 +68,6 @@ describe('RiskCheckService', () => {
     expect(await service.suggestRiskLevels(now)).toBe(1);
     expect(await service.suggestRiskLevels(now)).toBe(0);
     expect([...store.suggestions.values()][0]).toMatchObject({ status: 'pending_human_approval', changeType: 'normal', eventId: 'evt_gala', featureName: 'P.R.I.S.M risk check' });
+    expect(riskCheckFactsSchema.parse([...store.suggestions.values()][0].facts)).toMatchObject({ level: 'high', reasons: ['Hapag Kitchen withdrew from Catering and no replacement is booked'] });
   });
 });

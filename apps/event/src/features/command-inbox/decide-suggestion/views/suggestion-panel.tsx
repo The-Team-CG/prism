@@ -1,24 +1,28 @@
 "use client";
 
-import { Check, Clock3, Sparkles } from "lucide-react";
+import { Check, Clock3 } from "lucide-react";
 import type { PrismAiSuggestionStep, PrismCommandInboxItem } from "@prism/types";
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { DetailsPanel } from "@prism/ui/overlay";
 import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
-import { DECLINE_REASON_LABELS, suggestionIdOf } from "../model/suggestion-decision";
+import { cx } from "@/features/pmcm-kit";
+import { suggestionIdOf } from "../model/suggestion-decision";
+import { suggestionTopicLook } from "../model/suggestion-topic";
 import { useSuggestionDecisionViewModel } from "../view-models/use-suggestion-decision-view-model";
+import { NotNowMenu } from "./not-now-menu";
+import { SuggestionEvidence } from "./suggestion-evidence";
 
 function SuggestionStep({ step, checked, disabled, onToggle }: { step: PrismAiSuggestionStep; checked: boolean; disabled: boolean; onToggle: () => void }) {
   const id = `suggestion-step-${step.step}`;
   return (
-    <li className="grid gap-2">
+    <li className={cx("grid gap-2 rounded-lg border p-3 transition-colors", checked ? "border-primary bg-primary-soft/40" : "border-border bg-card")}>
       <div className="flex items-start gap-3">
         <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={onToggle} className="mt-0.5" />
-        <label htmlFor={id} className="text-sm text-foreground">{step.label}</label>
+        <label htmlFor={id} className="text-sm font-medium text-foreground">{step.label}</label>
       </div>
       {step.message ? (
-        <figure className="ml-7 grid gap-1 rounded-lg border border-border bg-background px-3 py-2.5">
+        <figure className="ml-7 grid gap-1 rounded-md border border-border bg-background px-3 py-2.5">
           <figcaption className="text-xs text-muted-foreground">{step.message.recipient} gets this by {step.message.channels.toLowerCase()}:</figcaption>
           <blockquote className="text-sm leading-6 text-foreground">{step.message.text}</blockquote>
         </figure>
@@ -33,19 +37,14 @@ function SuggestionBody({ item, model }: { item: PrismCommandInboxItem; model: R
   return (
     <div className="grid gap-5">
       {suggestion.decideBy ? (
-        <p className="flex items-center gap-2 text-sm font-semibold text-attention">
-          <Clock3 aria-hidden className="size-4" />Please decide by {formatPortalDateTime(suggestion.decideBy)}
+        <p className="flex items-center gap-2 rounded-lg bg-attention-soft px-3 py-2.5 text-sm text-attention">
+          <Clock3 aria-hidden className="size-4 shrink-0" /><span><span className="font-semibold">Please decide by {formatPortalDateTime(suggestion.decideBy)}</span>. After that it closes without a change.</span>
         </p>
       ) : null}
-      {suggestion.why ? (
-        <section className="grid gap-1.5">
-          <h3 className="text-xs font-semibold text-muted-foreground">Why P.R.I.S.M suggests this</h3>
-          <p className="text-sm leading-6 text-foreground">{suggestion.why}</p>
-        </section>
-      ) : null}
+      <SuggestionEvidence evidence={suggestion.evidence ?? null} why={suggestion.why} />
       <section className="grid gap-2.5">
         <h3 className="text-xs font-semibold text-muted-foreground">What happens if you say yes</h3>
-        <ul className="grid gap-3">
+        <ul className="grid gap-2">
           {model.steps.map((step) => (
             <SuggestionStep key={step.step} step={step} checked={!model.skipped.has(step.step)} disabled={model.busy || model.decided} onToggle={() => model.toggleStep(step.step)} />
           ))}
@@ -66,20 +65,9 @@ export function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof 
       </>
     );
   }
-  if (model.choosingReason) {
-    return (
-      <>
-        <p className="w-full text-sm font-semibold text-foreground">Why not now?</p>
-        {DECLINE_REASON_LABELS.map(({ reason, label }) => (
-          <Button key={reason} variant="outline" size="sm" disabled={model.busy} onClick={() => void model.decline(reason)}>{label}</Button>
-        ))}
-        <Button variant="ghost" size="sm" disabled={model.busy} onClick={model.cancelReason}>Back</Button>
-      </>
-    );
-  }
   return (
     <>
-      <Button variant="outline" disabled={model.busy} onClick={model.chooseReason}>Not now</Button>
+      <NotNowMenu disabled={model.busy} onDecline={(reason) => void model.decline(reason)} />
       <Button className="flex-1" disabled={model.busy || !model.canApprove} onClick={() => void model.approve()}>
         <Check aria-hidden className="size-4" />Yes, do it
       </Button>
@@ -89,6 +77,7 @@ export function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof 
 
 export function SuggestionPanel({ item, onClose, onDecided }: { item: PrismCommandInboxItem; onClose: () => void; onDecided: () => void }) {
   const model = useSuggestionDecisionViewModel({ suggestionId: suggestionIdOf(item), steps: item.suggestion?.steps ?? [], onDecided });
+  const look = suggestionTopicLook(item.suggestion?.topic);
   const close = () => {
     if (model.decided) onDecided();
     onClose();
@@ -97,8 +86,8 @@ export function SuggestionPanel({ item, onClose, onDecided }: { item: PrismComma
     <DetailsPanel
       open
       onOpenChange={(open) => { if (!open) close(); }}
-      icon={Sparkles}
-      iconTone="primary"
+      icon={look.icon}
+      iconTone={look.tone}
       title={item.label}
       description={[item.eventName, item.clientName].filter(Boolean).join(" · ") || undefined}
       footer={<SuggestionFooter model={model} onClose={close} />}
