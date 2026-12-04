@@ -209,8 +209,8 @@ describe("EventCommandInbox — render states", () => {
 
     decisions.decline.mockResolvedValueOnce({ id: "aip_2", status: "rejected", runs: [] });
     fireEvent.click(screen.getByRole("button", { name: /Replace Bright Sound/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
-    fireEvent.click(screen.getByRole("button", { name: "Wrong supplier" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Not now" }), { button: 0, ctrlKey: false });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Wrong supplier" }));
     await waitFor(() => expect(decisions.decline).toHaveBeenCalledWith("aip_2", "wrong_supplier"));
     expect(onRefresh).toHaveBeenCalledTimes(1);
     view.unmount();

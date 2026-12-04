@@ -10,6 +10,7 @@ import { Checkbox } from "@prism/ui/components/checkbox";
 import { cx } from "@/features/pmcm-kit";
 import { coordinatorSuggestionDecisionRepository, suggestionDecisionRepository } from "@/features/command-inbox/decide-suggestion/data/suggestion-decision-repository";
 import { DECLINE_REASON_LABELS } from "@/features/command-inbox/decide-suggestion/model/suggestion-decision";
+import { NotNowMenu } from "@/features/command-inbox/decide-suggestion/views/not-now-menu";
 import { useSuggestionDecisionViewModel } from "@/features/command-inbox/decide-suggestion/view-models/use-suggestion-decision-view-model";
 import { eventDaySuggestions, type EventDayAudience } from "../data/event-day-suggestions-repository";
 import { eventDayTimeline, isSettled, type TimelineTone } from "../model/event-day-timeline";
@@ -132,19 +133,12 @@ function PendingCard({ suggestion, audience, onDecided }: { suggestion: PrismAiE
           {model.error ? <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">{model.error}</p> : null}
           {model.decided ? (
             <Button className="h-12 w-full text-base" onClick={() => void model.retry()} disabled={model.busy}>Try again</Button>
-          ) : model.choosingReason ? (
-            <div className="flex flex-wrap gap-2">
-              {EVENT_DAY_REASONS.map(({ reason, label }) => (
-                <Button key={reason} variant="outline" size="sm" disabled={model.busy} onClick={() => void model.decline(reason)}>{label}</Button>
-              ))}
-              <Button variant="ghost" size="sm" disabled={model.busy} onClick={model.cancelReason}>Back</Button>
-            </div>
           ) : (
             <div className="grid gap-1.5 sm:grid-cols-[auto_1fr]">
               <Button className="h-12 w-full text-base sm:order-2 sm:h-10 sm:text-sm" disabled={model.busy || !model.canApprove} onClick={() => void model.approve()}>
                 <Check aria-hidden className="size-4" />Yes, do it
               </Button>
-              <Button variant="ghost" className="sm:order-1 sm:h-10" disabled={model.busy} onClick={model.chooseReason}>Not now</Button>
+              <NotNowMenu variant="ghost" reasons={EVENT_DAY_REASONS} className="h-11 sm:order-1 sm:h-10" disabled={model.busy} onDecline={(reason) => void model.decline(reason)} />
             </div>
           )}
         </div>

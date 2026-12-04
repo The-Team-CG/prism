@@ -7,9 +7,10 @@ import { DetailsPanel } from "@prism/ui/overlay";
 import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
 import { cx } from "@/features/pmcm-kit";
-import { DECLINE_REASON_LABELS, suggestionIdOf } from "../model/suggestion-decision";
+import { suggestionIdOf } from "../model/suggestion-decision";
 import { suggestionTopicLook } from "../model/suggestion-topic";
 import { useSuggestionDecisionViewModel } from "../view-models/use-suggestion-decision-view-model";
+import { NotNowMenu } from "./not-now-menu";
 import { SuggestionEvidence } from "./suggestion-evidence";
 
 function SuggestionStep({ step, checked, disabled, onToggle }: { step: PrismAiSuggestionStep; checked: boolean; disabled: boolean; onToggle: () => void }) {
@@ -64,20 +65,9 @@ export function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof 
       </>
     );
   }
-  if (model.choosingReason) {
-    return (
-      <>
-        <p className="w-full text-sm font-semibold text-foreground">Why not now?</p>
-        {DECLINE_REASON_LABELS.map(({ reason, label }) => (
-          <Button key={reason} variant="outline" size="sm" disabled={model.busy} onClick={() => void model.decline(reason)}>{label}</Button>
-        ))}
-        <Button variant="ghost" size="sm" disabled={model.busy} onClick={model.cancelReason}>Back</Button>
-      </>
-    );
-  }
   return (
     <>
-      <Button variant="outline" disabled={model.busy} onClick={model.chooseReason}>Not now</Button>
+      <NotNowMenu disabled={model.busy} onDecline={(reason) => void model.decline(reason)} />
       <Button className="flex-1" disabled={model.busy || !model.canApprove} onClick={() => void model.approve()}>
         <Check aria-hidden className="size-4" />Yes, do it
       </Button>

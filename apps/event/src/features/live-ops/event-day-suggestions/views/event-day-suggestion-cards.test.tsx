@@ -54,6 +54,18 @@ describe("EventDaySuggestionCards", () => {
     vi.useRealTimers();
   });
 
+  it("puts a suggestion off from the Not now menu, without the PMCM-only wrong-supplier reason", async () => {
+    feed.items = [base];
+    decisions.coordinator.decline.mockResolvedValueOnce({ id: "sug_1", status: "rejected", runs: [] });
+    render(<EventDaySuggestionCards eventId="evt_1" audience="coordinator" />, { wrapper });
+
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Not now" }), { button: 0, ctrlKey: false });
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Already handled", "Not needed", "Other reason"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Already handled" }));
+
+    await waitFor(() => expect(decisions.coordinator.decline).toHaveBeenCalledWith("sug_1", "already_handled"));
+  });
+
   it("tells the short story once it is done", async () => {
     feed.items = [{
       ...base, status: "approved", decidedBy: "Joy", decidedAt: "2026-12-05T05:43:00.000Z", checkBackAt: "2026-12-05T05:58:00.000Z",
