@@ -118,7 +118,7 @@ function OutlookPlot({ weeks }: { weeks: OutlookWeek[] }) {
           {[0, 0.5, 1].map((share) => (
             <g key={share}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(top * share)} y2={y(top * share)} stroke="var(--border)" strokeDasharray={share === 0 ? undefined : "2 3"} />
-              <text x={PAD.left - 8} y={y(top * share)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[11px] tabular-nums">{compactPeso(top * share)}</text>
+              <text x={PAD.left - 8} y={y(top * share)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-2xs tabular-nums">{compactPeso(top * share)}</text>
             </g>
           ))}
           <line x1={PAD.left + column} x2={PAD.left + column} y1={PAD.top} y2={PAD.top + PLOT_H} stroke="var(--border)" />
@@ -129,7 +129,7 @@ function OutlookPlot({ weeks }: { weeks: OutlookWeek[] }) {
               <g key={week.id} opacity={dim ? 0.45 : 1}>
                 {week.moneyIn > 0 ? <path d={barPath(x - bar - 1, y(week.moneyIn), bar, PAD.top + PLOT_H - y(week.moneyIn))} fill={MONEY_IN} /> : null}
                 {week.moneyOut > 0 ? <path d={barPath(x + 1, y(week.moneyOut), bar, PAD.top + PLOT_H - y(week.moneyOut))} fill={MONEY_OUT} /> : null}
-                <text x={x} y={H - 10} textAnchor="middle" className={cn("text-[11px]", index === 0 ? "fill-danger" : "fill-muted-foreground")}>{week.label}</text>
+                <text x={x} y={H - 10} textAnchor="middle" className={cn("text-2xs", index === 0 ? "fill-danger" : "fill-muted-foreground")}>{week.label}</text>
                 <rect
                   x={PAD.left + column * index} y={PAD.top} width={column} height={PLOT_H + 20} fill="transparent" tabIndex={0}
                   aria-label={`${week.label}: ${formatPeso(week.moneyIn)} from clients, ${formatPeso(week.moneyOut)} to suppliers`}
