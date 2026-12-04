@@ -45,7 +45,7 @@ function CountdownPart({ value, label }: { value: number; label: string }) {
   return (
     <span className="grid min-w-14 justify-items-center rounded-2xl bg-muted px-2.5 py-2">
       <span className="font-heading text-2xl font-bold leading-none tabular-nums text-foreground">{String(value).padStart(2, "0")}</span>
-      <span className="mt-1 text-[10px] font-semibold text-muted-foreground">{label}</span>
+      <span className="mt-1 text-3xs font-semibold text-muted-foreground">{label}</span>
     </span>
   );
 }
@@ -57,7 +57,7 @@ export function GuestInvitation({ session }: { session: PrismGuestSession }) {
     <section id="event-details" aria-label="Your event pass" className="grid gap-4">
       <div className="grid gap-2">
         <p className="text-sm font-semibold text-muted-foreground">You&apos;re invited by {session.clientName}</p>
-        <h1 className="font-heading text-[40px] font-semibold leading-[1.02] tracking-tight text-balance text-foreground lg:text-[52px]">{session.eventName}</h1>
+        <h1 className="font-heading text-4xl font-semibold leading-[1.02] tracking-tight text-balance text-foreground lg:text-5xl">{session.eventName}</h1>
       </div>
       <div className={cn(CARD, "overflow-hidden")}>
         <dl className="grid gap-4 px-6 py-5">
@@ -164,8 +164,8 @@ export function GuestCheckInForm({ vm }: { vm: GuestDashboardVm }) {
   return (
     <section id="check-in" aria-labelledby="check-in-title" className="grid gap-5">
       <div className="grid gap-1">
-        <h2 id="check-in-title" className="font-heading text-[34px] font-semibold leading-tight tracking-tight text-foreground">Check in</h2>
-        <p className="text-[15px] text-muted-foreground">{named ? "Type the name on your invitation. Registration does the rest." : "You're counted as one guest, without your name."}</p>
+        <h2 id="check-in-title" className="font-heading text-4xl font-semibold leading-tight tracking-tight text-foreground">Check in</h2>
+        <p className="text-base text-muted-foreground">{named ? "Type the name on your invitation. Registration does the rest." : "You're counted as one guest, without your name."}</p>
       </div>
       {named ? (
         <label htmlFor="guest-check-in-name" className="grid gap-1.5 text-sm font-semibold">
@@ -200,7 +200,7 @@ export function GuestYoureIn({ session }: { session: PrismGuestSession }) {
         <Check className="size-12 sm:size-14" strokeWidth={3.5} />
       </span>
       <div className="grid gap-1.5">
-        <h1 className="font-heading text-[34px] font-semibold leading-none tracking-tight text-foreground sm:text-[56px]">{name ? `You're in, ${name}!` : "You're in!"}</h1>
+        <h1 className="font-heading text-4xl font-semibold leading-none tracking-tight text-foreground sm:text-6xl">{name ? `You're in, ${name}!` : "You're in!"}</h1>
         <p className="text-base font-medium text-muted-foreground">Checked in{sentAt ? ` at ${sentAt}` : ""} · show this screen if registration asks</p>
       </div>
     </section>
@@ -274,7 +274,7 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
   const rating = Number(vm.feedbackRating);
   return (
     <form onSubmit={(event) => void vm.submitFeedback(event)} aria-labelledby="feedback-title" className="grid gap-5">
-      <h2 id="feedback-title" className="font-heading text-[32px] font-semibold leading-tight tracking-tight text-foreground">How was the night?</h2>
+      <h2 id="feedback-title" className="font-heading text-3xl font-semibold leading-tight tracking-tight text-foreground">How was the night?</h2>
       <fieldset className="grid gap-2">
         <legend className="sr-only">Rating</legend>
         <div className="flex gap-2.5">
@@ -327,8 +327,8 @@ export function GuestFeedbackThanks({ vm }: { vm: GuestDashboardVm }) {
   return (
     <section role="status" className="grid justify-items-center gap-3 py-6 text-center">
       <span aria-hidden className="grid size-20 place-items-center rounded-full bg-success text-white shadow-[0_0_0_12px_var(--success-soft)]"><Heart className="size-9" strokeWidth={2.5} /></span>
-      <h2 className="font-heading text-[32px] font-semibold leading-tight tracking-tight text-foreground">{name ? `Thanks, ${name}` : "Thank you"}</h2>
-      <p className="text-[15px] text-muted-foreground">Your feedback is with PMCM. Nothing is published without their review.</p>
+      <h2 className="font-heading text-3xl font-semibold leading-tight tracking-tight text-foreground">{name ? `Thanks, ${name}` : "Thank you"}</h2>
+      <p className="text-base text-muted-foreground">Your feedback is with PMCM. Nothing is published without their review.</p>
       {vm.canWithdrawFeedbackConsent ? (
         <button type="button" disabled={Boolean(vm.busy)} onClick={() => void vm.withdrawFeedbackConsent()} className="mt-2 min-h-11 text-sm font-semibold text-primary hover:text-primary/80 disabled:opacity-50">
           Withdraw my feedback
@@ -340,7 +340,7 @@ export function GuestFeedbackThanks({ vm }: { vm: GuestDashboardVm }) {
 
 export function GuestEventEnded() {
   return (
-    <p className="flex items-center gap-2 text-[15px] text-muted-foreground"><CheckCircle2 className="size-5 text-success" aria-hidden />This event has ended. Thank you for coming.</p>
+    <p className="flex items-center gap-2 text-base text-muted-foreground"><CheckCircle2 className="size-5 text-success" aria-hidden />This event has ended. Thank you for coming.</p>
   );
 }
 
