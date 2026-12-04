@@ -20,11 +20,12 @@ import { ItilPracticesScheduler } from './itil-practices.scheduler';
 import { RepeatProblemsService } from './repeat-problems.service';
 import { RiskCheckService } from './risk-check.service';
 import { StageTargetsService } from './stage-targets.service';
+import { ChangeImpactService } from './change-impact.service';
 import { EventLifecycleModule } from '../../modules/event-lifecycle/event-lifecycle.module';
 
 @Module({
   imports: [DatabaseModule, PortalUrlsModule, AccessControlModule, EventSessionModule, CommercialModule, EventLifecycleModule, LiveOpsModule, ReadModelsModule, PlatformOpsModule],
   controllers: [AiSuggestionsController, AiAutonomyController],
-  providers: [AiSuggestionService, AiActionSteps, EventDayIncidentsService, EventDayIncidentsScheduler, SmallJobsService, SmallJobsScheduler, AiAutonomyService, RepeatProblemsService, RiskCheckService, StageTargetsService, ItilPracticesScheduler],
+  providers: [AiSuggestionService, AiActionSteps, EventDayIncidentsService, EventDayIncidentsScheduler, SmallJobsService, SmallJobsScheduler, AiAutonomyService, RepeatProblemsService, RiskCheckService, StageTargetsService, ChangeImpactService, ItilPracticesScheduler],
 })
 export class AiSuggestionsModule {}

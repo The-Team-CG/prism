@@ -2,6 +2,8 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { RepeatProblemsService } from './repeat-problems.service';
 import { RiskCheckService } from './risk-check.service';
 import { StageTargetsService } from './stage-targets.service';
+import { ChangeImpactService } from './change-impact.service';
+import { runEachJob } from './scheduled-jobs';
 
 const EVERY_HOUR_MS = 60 * 60_000;
 
@@ -15,6 +17,7 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
     private readonly repeatProblems: RepeatProblemsService,
     private readonly riskCheck: RiskCheckService,
     private readonly stageTargets: StageTargetsService,
+    private readonly changeImpact: ChangeImpactService,
   ) {}
 
   onModuleInit() {
@@ -33,11 +36,12 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
     if (this.running) return;
     this.running = true;
     try {
-      await this.repeatProblems.suggestSupplierProblems(now);
-      await this.riskCheck.suggestRiskLevels(now);
-      await this.stageTargets.suggestInquiryNotes(now);
-    } catch (error) {
-      this.logger.warn(`ITIL practices run skipped: ${error instanceof Error ? error.message : String(error)}`);
+      await runEachJob(this.logger, [
+        ['repeat-problem check', () => this.repeatProblems.suggestSupplierProblems(now)],
+        ['risk check', () => this.riskCheck.suggestRiskLevels(now)],
+        ['reply-target check', () => this.stageTargets.suggestInquiryNotes(now)],
+        ['change-impact check', () => this.changeImpact.suggestChangeReviews(now)],
+      ]);
     } finally {
       this.running = false;
     }

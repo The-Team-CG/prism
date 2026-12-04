@@ -76,6 +76,17 @@ describe('ScopeChangeRequestService submission and withdrawal', () => {
     prisma.$transaction.mockRejectedValueOnce(new Error('database unavailable'));
     await expect(service.review('evt_1', request.id, { decision: 'reject', decisionReason: 'Cannot fulfil this request' }, pmcm)).rejects.toThrow('database unavailable');
   });
+  it('starts the review with the likely impact ticked for PMCM to confirm, only for a request nobody is reviewing yet', async () => {
+    const { service, rows } = fakeStore();
+    const request = await service.submit('evt_1', submission, primaryClient);
+    const likely = { billing: true, supplier: true, coordinator: true, floorplan: false };
+
+    await expect(service.startReviewWithLikelyImpact('evt_1', request.id, likely, pmcm)).resolves.toMatchObject({ status: 'under_review', impacts: likely, impactReviewedAt: null });
+    await expect(service.startReviewWithLikelyImpact('evt_1', request.id, likely, pmcm)).rejects.toThrow('already under review');
+    await expect(service.startReviewWithLikelyImpact('evt_1', request.id, likely, primaryClient)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(rows.get(request.id)).toMatchObject({ reviewedBy: 'PMCM Admin' });
+  });
+
   it('lets the verified primary client submit for their own event and queues a PMCM alert', async () => {
     const { service, notifications, audit } = fakeStore();
 

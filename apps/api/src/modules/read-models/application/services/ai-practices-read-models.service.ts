@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
-import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, riskLevelSchema, type SupplierIncidentKind } from '@prism/types';
-import type { AiPracticesReadModel, EventRiskFacts, InquiryAwaitingReply, RepeatSupplierProblem } from '../../contracts/ports/ai-practices-read-model.port';
+import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, riskLevelSchema, scopeChangeCategorySchema, type SupplierIncidentKind } from '@prism/types';
+import type { AiPracticesReadModel, ChangeRequestAwaitingReview, EventRiskFacts, InquiryAwaitingReply, RepeatSupplierProblem } from '../../contracts/ports/ai-practices-read-model.port';
 
 const PENDING = 'pending_human_approval';
 const MAX_PENDING_SCANNED = 200;
@@ -53,6 +53,44 @@ export function openSupplierIncidents(notes: readonly SupplierNoteRow[]): Suppli
 @Injectable()
 export class AiPracticesReadModelsService implements AiPracticesReadModel {
   constructor(private readonly prisma: PrismaService) {}
+
+  async findChangeRequestsAwaitingReview(input: { limit: number }): Promise<ChangeRequestAwaitingReview[]> {
+    const requests = await this.prisma.opsScopeChangeRequest.findMany({
+      where: { status: 'submitted', requestedByRole: 'client', event: { archived: false, status: { notIn: CLOSED_EVENT_STATUSES } } },
+      select: { id: true, eventId: true, title: true, category: true, event: { select: { freezeStatus: true } } },
+      orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
+      take: input.limit,
+    });
+    if (requests.length === 0) return [];
+    const eventIds = [...new Set(requests.map((request) => request.eventId))];
+    const [bookings, milestones] = await Promise.all([
+      this.prisma.opsSupplierQuoteRequest.findMany({
+        where: { eventId: { in: eventIds }, assignmentStatus: 'confirmed' },
+        select: { eventId: true, supplierName: true, category: true },
+        orderBy: [{ category: 'asc' }, { id: 'asc' }],
+        take: eventIds.length * ROWS_PER_EVENT,
+      }),
+      this.prisma.opsPaymentMilestone.findMany({
+        where: { eventId: { in: eventIds }, remainingBalance: { gt: 0 }, status: { not: 'paid' }, supersededAt: null },
+        select: { eventId: true, label: true, remainingBalance: true, dueDate: true },
+        orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+        take: eventIds.length * ROWS_PER_EVENT,
+      }),
+    ]);
+    return requests.flatMap((request) => {
+      const category = scopeChangeCategorySchema.safeParse(request.category);
+      if (!category.success) return [];
+      return [{
+        requestId: request.id,
+        eventId: request.eventId,
+        title: request.title,
+        category: category.data,
+        frozen: request.event.freezeStatus === 'frozen',
+        bookedSuppliers: bookings.filter((row) => row.eventId === request.eventId).map(({ supplierName, category: supplierCategory }) => ({ supplierName, category: supplierCategory })),
+        unpaidPayments: milestones.filter((row) => row.eventId === request.eventId).map((row) => ({ label: row.label, remaining: row.remainingBalance, dueDate: row.dueDate })),
+      }];
+    });
+  }
 
   async findInquiriesAwaitingReply(input: { createdBefore: Date; createdAfter: Date; limit: number }): Promise<InquiryAwaitingReply[]> {
     const inquiries = await this.prisma.opsInquiry.findMany({

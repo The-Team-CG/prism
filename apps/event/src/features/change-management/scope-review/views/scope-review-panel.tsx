@@ -85,6 +85,7 @@ function ScopeChangeItem({
       ) : null}
       {open && mode === "approve" ? (
         <ApproveForm
+          initialImpacts={request.impacts}
           frozen={frozen}
           busy={busy}
           approvedExceptions={approvedExceptions}
@@ -112,13 +113,14 @@ function ScopeChangeDetails({ request, impacts }: { request: PrismScopeChangeReq
       <p className="mt-1 text-foreground">{request.description}</p>
       {request.decisionReason ? <p className="text-muted-foreground">Internal reason: {request.decisionReason}</p> : null}
       {request.clientResponse ? <p className="text-muted-foreground">Client response: {request.clientResponse}</p> : null}
-      {impacts.length > 0 ? <p className="text-muted-foreground">Impact: {impacts.join(", ")}</p> : null}
+      {impacts.length > 0 ? <p className="text-muted-foreground">{request.impactReviewedAt ? "Impact" : "Likely impact, to confirm when approving"}: {impacts.join(", ")}</p> : null}
       {request.freezeExceptionId ? <p className="text-muted-foreground">Freeze exception used for this approval</p> : null}
     </div>
   );
 }
 
 function ApproveForm({
+  initialImpacts,
   frozen,
   busy,
   approvedExceptions,
@@ -126,6 +128,7 @@ function ApproveForm({
   onCancel,
   onSubmit,
 }: {
+  initialImpacts: PrismScopeChangeRequest["impacts"];
   frozen: boolean;
   busy: boolean;
   approvedExceptions: readonly PrismEventFreezeException[];
@@ -133,7 +136,7 @@ function ApproveForm({
   onCancel: () => void;
   onSubmit: (draft: ApprovalDraft) => Promise<boolean>;
 }) {
-  const [impacts, setImpacts] = useState({ billing: false, supplier: false, coordinator: false, floorplan: false });
+  const [impacts, setImpacts] = useState(initialImpacts);
   const [confirmed, setConfirmed] = useState(false);
   const [freezeExceptionId, setFreezeExceptionId] = useState("");
   const [addendumId, setAddendumId] = useState("");
