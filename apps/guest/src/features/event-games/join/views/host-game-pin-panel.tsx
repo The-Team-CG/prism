@@ -34,7 +34,7 @@ export function HostGamePinPanel({ expectedEventSlug, className }: { expectedEve
       ) : null}
       <span aria-hidden className="mx-auto grid size-14 place-items-center rounded-2xl bg-white/12"><Tv className="size-7" /></span>
       <div className="grid gap-1">
-        <h2 id="host-game-title" className="font-heading text-[28px] font-semibold leading-tight tracking-tight">Join the host&apos;s game</h2>
+        <h2 id="host-game-title" className="font-heading text-3xl font-semibold leading-tight tracking-tight">Join the host&apos;s game</h2>
         <p id="game-pin-help" className="text-sm text-ink-foreground/75">Type the PIN on the big screen</p>
       </div>
       <form onSubmit={onSubmit} className="grid gap-4">

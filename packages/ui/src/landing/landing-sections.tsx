@@ -58,7 +58,7 @@ export function LandingHero({ title, sub, primary, secondary, photos, device, de
             <span key={line} className={cn("block", index === title.length - 1 && "italic text-[var(--landing-accent)]")}>{line}</span>
           ))}
         </h1>
-        <p className={cn("mx-auto mt-[22px] max-w-[34em] text-[16.5px] text-ink/80", ENTER, "delay-100")}>{sub}</p>
+        <p className={cn("mx-auto mt-[22px] max-w-[34em] text-base text-ink/80", ENTER, "delay-100")}>{sub}</p>
         <div className={cn("mt-[26px] flex flex-wrap justify-center gap-2.5 [&>a]:max-md:h-[52px] [&>a]:max-md:flex-[1_1_100%]", ENTER, "delay-200")}>
           <LandingPill href={primary.href} arrow>{primary.label}</LandingPill>
           {secondary ? <LandingPill quiet href={secondary.href}>{secondary.label}</LandingPill> : null}
@@ -124,7 +124,7 @@ function SectionHead({ title, body, onInk = false }: { title: string; body: stri
   return (
     <div className={cn("mb-9 grid items-end gap-4 md:mb-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10", onInk && "text-center md:grid-cols-1")}>
       <h2 className={SERIF_H2}>{title}</h2>
-      <p className={cn("max-w-[30em] text-[17px]", onInk ? "mx-auto text-white/70" : "text-muted-foreground")}>{body}</p>
+      <p className={cn("max-w-[30em] text-lg", onInk ? "mx-auto text-white/70" : "text-muted-foreground")}>{body}</p>
     </div>
   );
 }
@@ -144,7 +144,7 @@ export function LandingTrack({ id, title, body, steps }: { id: string; title: st
               style={{ transitionDelay: `${index * 0.38}s` }}
               className={cn("row-span-2 block size-8 rounded-full transition-[background-color,box-shadow] duration-500 md:mb-[26px]", seen ? "bg-[var(--landing-accent)] shadow-[inset_0_0_0_2px_var(--landing-accent),0_0_0_6px_var(--landing-accent-soft)]" : "bg-background shadow-[inset_0_0_0_2px_#e3dfd9]")}
             />
-            <b className="block font-serif text-[30px] font-normal leading-none md:text-[34px]">{label}</b>
+            <b className="block font-serif text-3xl font-normal leading-none md:text-4xl">{label}</b>
             <small className="mt-1 block text-sm leading-snug text-muted-foreground md:mt-2">{detail}</small>
           </li>
         ))}
@@ -167,14 +167,14 @@ export function LandingShowcase({ id, title, body, points, photos, children, wid
       <PrismDither fade="none" className="absolute inset-0 opacity-80" />
       <div className={cn(WRAP, "relative")}>
         <h2 className={SERIF_H2}>{title}</h2>
-        <p className="mx-auto mt-[18px] max-w-[32em] text-[17px] text-white/70">{body}</p>
+        <p className="mx-auto mt-[18px] max-w-[32em] text-lg text-white/70">{body}</p>
         <div className="relative mt-16 flex justify-center">
           <LandingBubble photo={photos[0]} className="left-[2%] top-[12%] hidden size-[200px] md:block" />
           <LandingBubble photo={photos[1]} className="bottom-[8%] right-[5%] hidden size-[130px] [animation-delay:-4s] md:block" />
           <div aria-hidden className={cn("relative z-[2] w-full", wide ? "max-w-[980px]" : "max-w-[500px]")}>{children}</div>
         </div>
         <ul className="mt-12 grid gap-3.5 text-left md:mt-[72px] md:grid-cols-3 md:gap-6">
-          {points.map((point) => <li key={point} className="border-t border-white/20 pt-4 font-serif text-[26px] leading-[1.15]">{point}</li>)}
+          {points.map((point) => <li key={point} className="border-t border-white/20 pt-4 font-serif text-2xl leading-[1.15]">{point}</li>)}
         </ul>
       </div>
     </section>
@@ -208,7 +208,7 @@ export function LandingTile({ id, title, body, variant = "light", photo, footer,
           <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,11,15,.86)_0%,rgba(13,11,15,.35)_45%,rgba(13,11,15,.55)_100%)]" />
         </>
       ) : null}
-      <h3 className="relative font-serif text-[34px] font-normal leading-none tracking-[-0.01em] md:text-[40px]">{title}</h3>
+      <h3 className="relative font-serif text-4xl font-normal leading-none tracking-[-0.01em] md:text-4xl">{title}</h3>
       <p className={cn("relative mt-3 max-w-[26em] text-base", onPhoto ? "text-white/70" : "text-muted-foreground")}>{body}</p>
       {footer ? <div className={cn("relative mt-6 flex flex-wrap gap-2.5", !children && "mb-9 mt-auto pt-7")}>{footer}</div> : null}
       {children ? (
@@ -233,7 +233,7 @@ export function LandingClose({ title, body, action }: { title: string; body: str
       <div className="relative isolate z-[2] grid justify-items-center gap-[18px] px-6 py-20">
         <LandingHalo className="inset-[-10%_-20%]" />
         <h2 className="max-w-[12ch] font-serif text-[clamp(48px,6.4vw,96px)] font-normal leading-[0.95]">{title}</h2>
-        <p className="text-[17px] text-ink/80">{body}</p>
+        <p className="text-lg text-ink/80">{body}</p>
         <LandingPill href={action.href} arrow>{action.label}</LandingPill>
       </div>
     </section>

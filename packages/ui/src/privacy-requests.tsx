@@ -63,7 +63,7 @@ function DuePill({ dueAt, today }: { dueAt: string; today: string }) {
   const days = eventCountdown(dayOf(dueAt), today)?.days ?? 0;
   const when = days < 0 ? `${-days} ${days === -1 ? "day" : "days"} late` : eventCountdown(dayOf(dueAt), today)?.label;
   const tone = days < 0 ? "bg-danger-soft text-danger" : days <= 7 ? "bg-attention-soft text-attention" : "bg-muted text-muted-foreground";
-  return <span className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", tone)}>Due {formatPortalDate(dayOf(dueAt))}{when ? ` · ${when}` : ""}</span>;
+  return <span className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-semibold", tone)}>Due {formatPortalDate(dayOf(dueAt))}{when ? ` · ${when}` : ""}</span>;
 }
 
 function StepDots({ step }: { step: number }) {
@@ -80,7 +80,7 @@ function StepTrack({ step }: { step: number }) {
       <div className="grid grid-cols-4 gap-1">
         {PRIVACY_REQUEST_STEPS.map((name, index) => <span key={name} className={cn("h-1.5 rounded-full", index < step ? "bg-primary" : index === step ? "bg-primary/55" : "bg-muted")} />)}
       </div>
-      <div className="grid grid-cols-4 gap-1 text-[11px] text-muted-foreground">
+      <div className="grid grid-cols-4 gap-1 text-2xs text-muted-foreground">
         {PRIVACY_REQUEST_STEPS.map((name, index) => <span key={name} className={cn(index === step && "font-semibold text-foreground")}>{name}</span>)}
       </div>
     </div>
@@ -123,7 +123,7 @@ function RequestRow({ request, today, onOpen }: { request: PrismOwnPrivacyReques
             <span className="text-xs font-semibold text-foreground">{stepWords(request)}</span>
             <DuePill dueAt={request.dueAt} today={today} />
           </span>
-        ) : <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", closed.pill)}>{closed.label}</span>}
+        ) : <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold", closed.pill)}>{closed.label}</span>}
         <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </button>
     </li>
