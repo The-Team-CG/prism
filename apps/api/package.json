@@ -62,10 +62,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
-    "@nestjs/common": "^12.5.1",
+    "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
-    "@nestjs/core": "^12.5.1",
-    "@nestjs/platform-express": "^12.5.1",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
     "@nestjs/throttler": "^6.8.0",
     "@prism/floorplan-scene": "*",
     "@prism/types": "*",
@@ -80,9 +80,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.13",
-    "@nestjs/schematics": "^12.0.12",
-    "@nestjs/testing": "^12.5.1",
+    "@nestjs/cli": "^12.0.15",
+    "@nestjs/schematics": "^12.0.17",
+    "@nestjs/testing": "^12.6.3",
     "@swc/cli": "^0.8.2",
     "@swc/core": "^1.16.22",
     "@types/compression": "^1.8.1",
