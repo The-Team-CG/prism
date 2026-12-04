@@ -36,12 +36,15 @@ export type SupplierPromotionResult = {
   replayed: boolean;
 };
 
+export type SupplierProblemNoteInput = { problemKey: string; summary: string };
+
 export interface SupplierDirectory {
   createSupplier(input: CreateSupplierInput): Promise<SupplierProfile>;
   updateSupplier(supplierId: string, input: UpdateSupplierInput): Promise<SupplierProfile>;
   changeSupplierTier(supplierId: string, input: ChangeSupplierTierInput): Promise<ChangeSupplierTierResult>;
   addSupplierReview(supplierId: string, input: CreateSupplierReviewInput, reviewedBy: string, context?: PrismTransactionContext): Promise<AddSupplierReviewResult>;
   addReliabilityNote(supplierId: string, input: CreateSupplierReliabilityNoteInput, context?: PrismTransactionContext, createdBy?: string): Promise<{ supplier: SupplierProfile; noteId: string; replayed?: boolean }>;
+  recordProblemNote(supplierId: string, input: SupplierProblemNoteInput, context?: PrismTransactionContext, createdBy?: string): Promise<{ supplier: SupplierProfile; noteId: string; replayed: boolean }>;
   promoteSupplier(supplierId: string, input: PromoteSupplierInput, promotedBy: string, context?: PrismTransactionContext): Promise<SupplierPromotionResult>;
   addSupplierCertification(supplierId: string, input: CreateSupplierCertificationInput): Promise<SupplierProfile>;
   listSuppliers(): Promise<SupplierProfile[]>;

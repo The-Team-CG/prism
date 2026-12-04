@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { PRISM_PORTAL_URLS, type PrismPortalUrls } from '@prism/kernel/shared';
-import { COMMERCIAL_WORKFLOW_COMMANDS, quoteReminderNotice, supplierPortalRequestLink, type CommercialWorkflowCommands } from '@prism/contexts/commercial';
+import { COMMERCIAL_WORKFLOW_COMMANDS, SUPPLIER_COMMANDS, quoteReminderNotice, supplierPortalRequestLink, type CommercialWorkflowCommands, type SupplierCommands } from '@prism/contexts/commercial';
 import { LIVE_OPS_COMMANDS, type LiveOpsCommands } from '@prism/contexts/live-ops';
 import { NOTIFICATION_OUTBOX_WRITER, writeNotification, type NotificationOutboxWriter } from '@prism/contexts/platform-ops';
 import { AI_SMALL_JOBS_READ_MODEL, type AiSmallJobsReadModel } from '@prism/contexts/read-models';
@@ -14,6 +14,7 @@ export const CALL_SUPPLIER_WITHIN_MS = 15 * 60 * 1000;
 export class AiActionSteps {
   constructor(
     @Inject(COMMERCIAL_WORKFLOW_COMMANDS) private readonly commercial: CommercialWorkflowCommands,
+    @Inject(SUPPLIER_COMMANDS) private readonly suppliers: SupplierCommands,
     @Inject(LIVE_OPS_COMMANDS) private readonly liveOps: LiveOpsCommands,
     @Inject(AI_SMALL_JOBS_READ_MODEL) private readonly smallJobs: AiSmallJobsReadModel,
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
@@ -51,6 +52,10 @@ export class AiActionSteps {
         await Promise.all((['email', 'viber'] as const).map((channel) => writeNotification(this.notifications, action.eventId, email, message, channel, {
           idempotencyKey: `quote-reminder:${action.requestId}:${channel}`,
         })));
+        return null;
+      }
+      case 'record_supplier_problem': {
+        await this.suppliers.recordSupplierProblem(action.supplierId, { problemKey: action.problemKey, summary: action.summary }, actor);
         return null;
       }
     }

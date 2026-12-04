@@ -37,6 +37,13 @@ export const aiActionSchema = z.discriminatedUnion("kind", [
     requestId: recordIdSchema,
     supplierName: z.string().trim().min(1).max(200),
   }).strict(),
+  z.object({
+    kind: z.literal("record_supplier_problem"),
+    supplierId: recordIdSchema,
+    supplierName: z.string().trim().min(1).max(200),
+    problemKey: recordIdSchema,
+    summary: z.string().trim().min(1).max(1000),
+  }).strict(),
 ]);
 export type AiAction = z.infer<typeof aiActionSchema>;
 export type AiActionKind = AiAction["kind"];
@@ -52,6 +59,7 @@ export const AI_ACTION_CATALOG: Record<AiActionKind, AiActionCatalogEntry> = {
   log_urgent_issue: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
   ask_to_call_supplier: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
   remind_supplier_to_quote: { changeType: "standard", ownerRole: "pmcm-admin", dailyCap: 30 },
+  record_supplier_problem: { changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 10 },
 };
 
 export const AI_ACTION_DESCRIPTIONS: Record<AiActionKind, string> = {
@@ -59,12 +67,14 @@ export const AI_ACTION_DESCRIPTIONS: Record<AiActionKind, string> = {
   log_urgent_issue: "Logs an urgent problem on the event day",
   ask_to_call_supplier: "Asks someone on site to call a late supplier",
   remind_supplier_to_quote: "Reminds a supplier who hasn't sent their quote, using PMCM's template",
+  record_supplier_problem: "Notes a supplier's repeat problems, so they're suggested last as a replacement",
 };
 
 export const AI_STANDARD_ACTION_KINDS = (Object.keys(AI_ACTION_CATALOG) as AiActionKind[]).filter((kind) => AI_ACTION_CATALOG[kind].changeType === "standard");
 
 export const AI_EVENT_DAY_FEATURE = "P.R.I.S.M event day";
 export const AI_SMALL_JOBS_FEATURE = "P.R.I.S.M small jobs";
+export const AI_REPEAT_PROBLEMS_FEATURE = "P.R.I.S.M repeat problems";
 export const AI_SUGGESTION_MAX_STEPS = 5;
 export const aiProposedActionsSchema = z.array(aiActionSchema).max(AI_SUGGESTION_MAX_STEPS);
 
@@ -78,6 +88,8 @@ export function aiActionLabel(action: AiAction): string {
       return `Add a task to call ${action.supplierName} now`;
     case "remind_supplier_to_quote":
       return `Remind ${action.supplierName} to send their ${action.category} quote`;
+    case "record_supplier_problem":
+      return `Note the repeat problems on ${action.supplierName}'s record`;
   }
 }
 
@@ -155,6 +167,37 @@ export function aiQuoteReminderWords(reminder: Extract<AiAction, { kind: "remind
     label: `Remind ${reminder.supplierName} about their quote`,
     why: `${reminder.supplierName} hasn't replied to PMCM's ${reminder.category} quote request, due ${due}.`,
   };
+}
+
+export const SUPPLIER_PROBLEM_THRESHOLD = 3;
+export const SUPPLIER_PROBLEM_WINDOW_DAYS = 90;
+export const SUPPLIER_PROBLEM_NOTE_KEY_PREFIX = "supplier-problem-note:";
+
+export const SUPPLIER_INCIDENT_KINDS = ["late", "no_show", "withdrew", "contract_mismatch", "pmcm_note"] as const;
+export type SupplierIncidentKind = (typeof SUPPLIER_INCIDENT_KINDS)[number];
+
+const SUPPLIER_INCIDENT_WORDS: Record<SupplierIncidentKind, string> = {
+  late: "Late",
+  no_show: "Didn't show up",
+  withdrew: "Withdrew",
+  contract_mismatch: "Didn't match the contract",
+  pmcm_note: "PMCM note",
+};
+
+export type SupplierIncident = { kind: SupplierIncidentKind; eventName: string | null; at: string };
+
+export const SUPPLIER_PROBLEM_SUMMARY_INCIDENTS = 5;
+
+export function supplierProblemSummary(input: { supplierName: string; category: string; count: number; incidents: readonly SupplierIncident[] }): string {
+  const lines = input.incidents.slice(0, SUPPLIER_PROBLEM_SUMMARY_INCIDENTS).map((incident) => {
+    const day = new Date(incident.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Manila" });
+    return `${SUPPLIER_INCIDENT_WORDS[incident.kind]}${incident.eventName ? ` at ${incident.eventName}` : ""} (${day})`;
+  });
+  return `${input.supplierName} (${input.category}) had ${input.count} problems in ${SUPPLIER_PROBLEM_WINDOW_DAYS} days. ${input.count > lines.length ? "Latest: " : ""}${lines.join("; ")}.`;
+}
+
+export function aiRepeatProblemWords(action: Extract<AiAction, { kind: "record_supplier_problem" }>): { label: string; why: string } {
+  return { label: `${action.supplierName} keeps having problems`, why: action.summary };
 }
 
 export const AI_EVENT_SUGGESTION_STATUSES = ["pending", "approved", "rejected", "expired"] as const;

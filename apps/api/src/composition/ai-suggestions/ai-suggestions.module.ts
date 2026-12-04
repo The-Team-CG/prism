@@ -16,10 +16,12 @@ import { SmallJobsScheduler } from './small-jobs.scheduler';
 import { SmallJobsService } from './small-jobs.service';
 import { EventDayIncidentsScheduler } from './event-day-incidents.scheduler';
 import { EventDayIncidentsService } from './event-day-incidents.service';
+import { ItilPracticesScheduler } from './itil-practices.scheduler';
+import { RepeatProblemsService } from './repeat-problems.service';
 
 @Module({
   imports: [DatabaseModule, PortalUrlsModule, AccessControlModule, EventSessionModule, CommercialModule, LiveOpsModule, ReadModelsModule, PlatformOpsModule],
   controllers: [AiSuggestionsController, AiAutonomyController],
-  providers: [AiSuggestionService, AiActionSteps, EventDayIncidentsService, EventDayIncidentsScheduler, SmallJobsService, SmallJobsScheduler, AiAutonomyService],
+  providers: [AiSuggestionService, AiActionSteps, EventDayIncidentsService, EventDayIncidentsScheduler, SmallJobsService, SmallJobsScheduler, AiAutonomyService, RepeatProblemsService, ItilPracticesScheduler],
 })
 export class AiSuggestionsModule {}

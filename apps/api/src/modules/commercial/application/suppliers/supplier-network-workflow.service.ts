@@ -19,6 +19,7 @@ import {
   type CreateSupplierCertificationInput,
   type CreateSupplierInput,
   type CreateSupplierReviewInput,
+  type SupplierProblemNoteInput,
   type SupplierDirectory,
   type UpdateSupplierInput,
 } from '../../contracts/supplier-directory.port';
@@ -172,6 +173,10 @@ export class SupplierNetworkWorkflowService implements SupplierCommands {
 
   async addReliabilityNote(supplierId: string, input: CreateSupplierReliabilityNoteInput, actor: ResolvedEventOpsActor) {
     return this.supplierProfileCommandsService.addReliabilityNote(supplierId, input, actor);
+  }
+
+  async recordSupplierProblem(supplierId: string, input: SupplierProblemNoteInput, actor: ResolvedEventOpsActor) {
+    return this.supplierProfileCommandsService.recordSupplierProblem(supplierId, input, actor);
   }
 
   async promoteSupplier(supplierId: string, input: PromoteSupplierInput, actor: ResolvedEventOpsActor) {

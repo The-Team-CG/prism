@@ -145,6 +145,7 @@ function createService(
     changeSupplierTier: async () => { throw new Error('not exercised'); },
     addSupplierReview: async () => { throw new Error('not exercised'); },
     addReliabilityNote: async () => { throw new Error('not exercised'); },
+    recordProblemNote: async () => { throw new Error('not exercised'); },
     promoteSupplier: async () => { throw new Error('not exercised'); },
     addSupplierCertification: async () => { throw new Error('not exercised'); },
   };

@@ -40,7 +40,7 @@ export type AiStepOutcome = { status: 'done'; resultRef: string | null } | { sta
 
 export type NewAiSuggestion = {
   sourceKey: string;
-  eventId: string;
+  eventId: string | null;
   featureName: string;
   changeType: AiChangeType;
   proposedActions: AiAction[];
