@@ -19,7 +19,10 @@ sent. Event-day suggestions for late suppliers are rule-based and make no model
 call: their steps, wording and check-back come from the catalog and live-ops facts.
 Supplier quote reminders are the one job P.R.I.S.M may do without a yes, and only
 when PMCM turns on "Small jobs on its own": they use PMCM's reminder template and
-go to suppliers only, never clients.
+go to suppliers only, never clients. "Ask P.R.I.S.M" answers from role-filtered
+fact packs; the model sees categories, statuses and redacted titles, never
+supplier, client, guest or staff names, and a chat action only creates a
+suggestion that asks first. Chat questions and answers are not stored.
 
 The maintainer accepted non-ZDR routing for UAT/test data on 2026-11-06 and
 attested an Anthropic zero-data-retention agreement on 2026-11-09. Real data may

@@ -1,11 +1,9 @@
 import type {
   ComplianceAdvisoryResult,
   EventIntelligenceResult,
-  OperationsAssistantResult,
   PAREApprovalRecord,
   PrismCanvaConnection,
   PrismCanvaDesign,
-  PrismEventDayCopilot,
   PrismSupplierReliabilityScore,
   ThemeSuggestionResult,
 } from "@prism/types";
@@ -22,10 +20,6 @@ export function createPlatformClient(options: EventOpsClientOptions): Pick<Event
         prismRequest<ThemeSuggestionResult>("/ai-advisory/themes", withBase(options, { method: "POST", body: input })),
       eventIntelligence: (input) =>
         prismRequest<EventIntelligenceResult>("/ai-advisory/event-intelligence", withBase(options, { method: "POST", body: input })),
-      eventDayCopilot: (input) =>
-        prismRequest<PrismEventDayCopilot>("/ai-advisory/event-day-copilot", withBase(options, { method: "POST", body: input })),
-      askAssistant: (eventId, input) =>
-        prismRequest<OperationsAssistantResult>(`/ai-advisory/events/${encodeURIComponent(eventId)}/assistant`, withBase(options, { method: "POST", body: input })),
       supplierReliabilityScore: (supplierId) =>
         prismRequest<PrismSupplierReliabilityScore>(`/suppliers/${encodeURIComponent(supplierId)}/reliability-score`, withBase(options)),
     },

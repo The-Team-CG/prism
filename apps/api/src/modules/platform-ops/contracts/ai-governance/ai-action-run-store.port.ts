@@ -62,6 +62,7 @@ export type AiEventSuggestionRow = AiSuggestionRecord & {
 export interface AiActionRunStore {
   findSuggestion(id: string): Promise<AiSuggestionRecord | null>;
   createSuggestion(input: NewAiSuggestion): Promise<string | null>;
+  findSuggestionBySource(sourceKey: string): Promise<AiSuggestionRecord | null>;
   recordDecision(id: string, decision: 'approved' | 'rejected', decidedBy: string): Promise<boolean>;
   startRuns(suggestion: AiSuggestionRecord, skippedSteps: readonly number[], actor: string): Promise<AiActionRunRecord[]>;
   claimStep(suggestionId: string, step: number): Promise<boolean>;

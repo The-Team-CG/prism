@@ -47,7 +47,7 @@ const typeScaleSourcePattern = /^(?:apps\/(?:client|supplier|guest|event)\/src|p
 const handTypedFontSizePattern = /\btext-\[\d+(?:\.\d+)?(?:px|rem|em)\]/;
 const coordinatorPortalPattern = /^apps\/event\/src\/(?:app\/\(coordinator\)\/|features\/coordinators\/).*\.tsx?$/;
 const coordinatorSharedFeatures = new Set([
-  "coordinators", "live-ops", "event-games", "registration", "account", "account-notifications", "ai-advisory", "pmcm-kit",
+  "coordinators", "live-ops", "event-games", "registration", "account", "account-notifications", "prism-chat", "pmcm-kit",
   "event-dashboard/messages", "event-dashboard/shell/views/event-portal-query-provider",
 ]);
 

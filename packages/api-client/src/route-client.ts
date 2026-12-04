@@ -6,6 +6,7 @@ import {
   aiAutonomyRoutes,
   aiScorecardRoutes,
   aiSuggestionRoutes,
+  prismChatRoutes,
   conformeRoutes,
   addendumConformeRoutes,
   postEventAddendumRoutes,
@@ -85,6 +86,7 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
     aiSuggestions: bindRoutes("pmcm", aiSuggestionRoutes, options),
     aiAutonomy: bindRoutes("pmcm", aiAutonomyRoutes, options),
     aiScorecard: bindRoutes("pmcm", aiScorecardRoutes, options),
+    prismChat: bindRoutes("pmcm", prismChatRoutes, options),
     conforme: bindRoutes("pmcm", conformeRoutes, options),
     addendumConforme: bindRoutes("pmcm", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("pmcm", postEventAddendumRoutes, options),
@@ -98,6 +100,7 @@ export type PrismPmcmClient = ReturnType<typeof createPmcmClient>;
 export function createCoordinatorClient(options: EventOpsClientOptions = {}) {
   return {
     aiSuggestions: bindRoutes("coordinator", aiSuggestionRoutes, options),
+    prismChat: bindRoutes("coordinator", prismChatRoutes, options),
   };
 }
 

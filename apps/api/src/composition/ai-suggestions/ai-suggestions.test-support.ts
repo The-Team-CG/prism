@@ -15,6 +15,7 @@ export function memoryStore(initial: AiSuggestionRecord[] = []): MemoryStore {
     suggestions,
     runs,
     findSuggestion: async (id) => suggestions.get(id) ?? null,
+    findSuggestionBySource: async (sourceKey) => [...suggestions.values()].find((item) => (item.facts as { sourceKey?: string } | null)?.sourceKey === sourceKey) ?? null,
     createSuggestion: async (input) => {
       if ([...suggestions.values()].some((item) => (item.facts as { sourceKey?: string } | null)?.sourceKey === input.sourceKey)) return null;
       const id = `sug_${(sequence += 1)}`;

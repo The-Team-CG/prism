@@ -243,8 +243,6 @@ describe("prismRequest", () => {
     await client.advisory.compliance({ eventId: "e1" } as never);
     await client.advisory.themes({ eventId: "e1" } as never);
     await client.advisory.eventIntelligence({ eventId: "e1" } as never);
-    await client.advisory.eventDayCopilot({ eventId: "e1" } as never);
-    await client.advisory.askAssistant("e/1", any);
     await client.advisory.supplierReliabilityScore("s/1");
     await client.canva.status();
     await client.canva.authorize();
@@ -276,8 +274,6 @@ describe("prismRequest", () => {
       "POST /ai-advisory/compliance",
       "POST /ai-advisory/themes",
       "POST /ai-advisory/event-intelligence",
-      "POST /ai-advisory/event-day-copilot",
-      "POST /ai-advisory/events/e%2F1/assistant",
       "GET /suppliers/s%2F1/reliability-score",
       "GET /integrations/canva",
       "POST /integrations/canva/authorize",

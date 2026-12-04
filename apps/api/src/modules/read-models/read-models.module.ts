@@ -4,6 +4,7 @@ import { EventDayIncidentReadModelsService } from './application/services/event-
 import { EVENT_DAY_INCIDENT_READ_MODEL } from './contracts/ports/event-day-incident-read-model.port';
 import { AiSmallJobsReadModelsService } from './application/services/ai-small-jobs-read-models.service';
 import { AI_SMALL_JOBS_READ_MODEL } from './contracts/ports/ai-small-jobs-read-model.port';
+import { PrismChatReadModelsService } from './application/services/prism-chat-read-models.service';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@prism/kernel/database';
 import { AccessControlModule } from '@prism/kernel/access-control';
@@ -95,6 +96,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     EventDayIncidentReadModelsService,
     { provide: EVENT_DAY_INCIDENT_READ_MODEL, useExisting: EventDayIncidentReadModelsService },
     AiSmallJobsReadModelsService,
+    PrismChatReadModelsService,
     AiScorecardReadModelsService,
     { provide: AI_SMALL_JOBS_READ_MODEL, useExisting: AiSmallJobsReadModelsService },
     { provide: LIVE_OPS_READ_MODEL, useExisting: LiveOpsReadModelsService },
@@ -115,6 +117,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     PlatformRetentionReadModelsService,
     EVENT_DAY_INCIDENT_READ_MODEL,
     AI_SMALL_JOBS_READ_MODEL,
+    PrismChatReadModelsService,
     GuestEventProjectionModule,
     CommercialFactsReaderModule,
   ],

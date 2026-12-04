@@ -57,6 +57,9 @@ function fakeOutput(request: AiProviderRequest): Record<string, unknown> {
       suggestedQuestions: ['How many guests do you expect?'],
     };
   }
+  if (request.systemPrompt.includes('prism.chat')) {
+    return { blocks: [{ kind: 'text', text: 'Fake answer from the test provider.' }] };
+  }
   if (request.systemPrompt.includes('proposal.draft')) {
     return {
       title: 'Your event proposal',

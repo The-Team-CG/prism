@@ -28,6 +28,9 @@ decision_date: "2026-12-03"
   event. Letting the agent do more is a reviewed code change to the catalog.
 - **Model limits:** the model picks catalog kinds and record IDs from the facts it was given. Recipients, amounts,
   names and message text come from the server and from templates, never from model output.
+- **Chat:** "Ask P.R.I.S.M" may propose only the chat actions in `PRISM_CHAT_ACTIONS`, and each becomes a suggestion
+  that asks first, even for a kind that is standard elsewhere. It reuses the suggestion the event-day loop or the
+  small jobs would have made for the same record, so the same thing is never suggested twice.
 - **Event categories:** event types are filed into fixed categories by `eventCategoryOf` in `@prism/types`
   (corporate, activation, celebration, public, gala, other). Compliance rules, reports and evaluations group events
   by it. PMCM does not run weddings or debuts, so neither is a category or a rule group.

@@ -60,6 +60,11 @@ export class PrismaAiActionRunStore implements AiActionRunStore {
     return row ? mapSuggestion(row) : null;
   }
 
+  async findSuggestionBySource(sourceKey: string): Promise<AiSuggestionRecord | null> {
+    const row = await this.prisma.opsAiApprovalRecord.findUnique({ where: { sourceDispatchId: sourceKey }, select: SUGGESTION_SELECT });
+    return row ? mapSuggestion(row) : null;
+  }
+
   async createSuggestion(input: NewAiSuggestion): Promise<string | null> {
     const id = `aisug_${randomUUID()}`;
     const auditId = `aia_${randomUUID()}`;
