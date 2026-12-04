@@ -81,6 +81,21 @@ describe("findBoundaryViolations", () => {
     assert.match(blocked[0], /the coordinator portal must not import PMCM-only event features/);
   });
 
+  it("keeps portal and shared ui text on the type scale", () => {
+    const violations = findBoundaryViolations({
+      "apps/event/src/features/finance/desk/views/finance-charts.tsx": '<text className="fill-muted-foreground text-[11px]">x</text>',
+      "packages/ui/src/landing/landing-sections.tsx": '<h2 className="text-[2.1rem] sm:text-[34px]">Plan</h2>',
+      "apps/guest/src/features/pass/views/pass.tsx": '<p className="text-2xs sm:text-sm">Gate</p>',
+      "apps/event/src/features/finance/desk/views/finance-charts.test.tsx": 'expect(label.className).toContain("text-[11px]");',
+      "apps/client/src/features/brief/views/brief.tsx": '<div className="w-[11px] text-muted-foreground">',
+    });
+
+    assert.deepEqual(violations, [
+      "apps/event/src/features/finance/desk/views/finance-charts.tsx: portal and shared ui text must use the type scale (text-3xs to text-9xl), not a hand-typed font size",
+      "packages/ui/src/landing/landing-sections.tsx: portal and shared ui text must use the type scale (text-3xs to text-9xl), not a hand-typed font size",
+    ]);
+  });
+
   it("blocks role app imports across app boundaries", () => {
     const violations = findBoundaryViolations({
       "apps/client/src/app/page.tsx": 'import { EventShell } from "@prism/event";',

@@ -4,7 +4,7 @@ import { cn } from "../utils";
 import { initials, threadMembers, type ChatThread } from "./chat-display";
 
 const AVATAR_TONES = ["bg-primary/12 text-primary", "bg-attention-soft text-attention", "bg-success-soft text-success", "bg-info-soft text-info", "bg-muted text-foreground"];
-const SIZES = { sm: "size-7 text-[11px]", md: "size-10 text-xs", lg: "size-11 text-sm" };
+const SIZES = { sm: "size-7 text-2xs", md: "size-10 text-xs", lg: "size-11 text-sm" };
 
 function avatarTone(seed: string) {
   let hash = 0;

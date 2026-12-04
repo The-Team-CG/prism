@@ -64,8 +64,8 @@ function AttachmentRow({ attachment, mine, download }: { attachment: ChatAttachm
         <FileText className="size-4 shrink-0" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium">{attachment.fileName}</p>
-          <p className="text-[11px] opacity-75">{formatAttachmentSize(attachment.byteSize)}</p>
-          {failed ? <p role="alert" className="text-[11px] text-danger">Unable to download this file</p> : null}
+          <p className="text-2xs opacity-75">{formatAttachmentSize(attachment.byteSize)}</p>
+          {failed ? <p role="alert" className="text-2xs text-danger">Unable to download this file</p> : null}
         </div>
         {download ? (
           <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0 shadow-none" aria-label={`Download ${attachment.fileName}`} onClick={() => void save()}>

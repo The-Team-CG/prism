@@ -26,7 +26,7 @@ function ComingUp({ items }: { items: PrismClientActionItem[] }) {
   if (items.length === 0) return null;
   return (
     <section aria-label="Coming up" className="grid gap-1.5">
-      <p className="text-[11px] font-medium text-muted-foreground">Coming up</p>
+      <p className="text-2xs font-medium text-muted-foreground">Coming up</p>
       <ul className="grid gap-1.5">
         {items.map((item) => (
           <li key={item.id} className="flex items-center gap-2 text-sm">
@@ -55,7 +55,7 @@ function NextStep({ event, action }: { event: PrismEvent; action?: PrismClientAc
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl bg-primary-soft px-3.5 py-3">
       <div className="min-w-0">
-        <p className="text-[11px] text-muted-foreground">Your next step</p>
+        <p className="text-2xs text-muted-foreground">Your next step</p>
         <p className="font-semibold text-foreground">{action.label}</p>
       </div>
       <Button asChild size="sm" className="relative z-10 ml-auto shrink-0"><Link href={action.href ?? eventHref(event)}>Open</Link></Button>
@@ -77,7 +77,7 @@ export function NextEventHero({ event, action, todayKey, onOpen, comingUp = [] }
         {days !== null ? (
           <p className="text-center leading-none">
             <span className="block text-4xl font-bold tabular-nums text-primary">{days === 0 ? "Today" : days}</span>
-            {days === 0 ? null : <span className="text-[11px] text-muted-foreground">{days === 1 ? "day to go" : "days to go"}</span>}
+            {days === 0 ? null : <span className="text-2xs text-muted-foreground">{days === 1 ? "day to go" : "days to go"}</span>}
           </p>
         ) : null}
       </div>
