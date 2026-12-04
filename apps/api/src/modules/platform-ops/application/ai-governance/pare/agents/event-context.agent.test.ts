@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { EventContextAgent } from './event-context.agent';
 
 describe('EventContextAgent', () => {
-  it('projects an owner read model into the PARE context', async () => {
+  it.each([
+    { budgetAmount: 1000, totalBudget: 1000, remainingBudget: 650 },
+    { budgetAmount: null, totalBudget: 0, remainingBudget: 0 },
+  ])('projects an owner read model into the PARE context with the cost estimate budget $budgetAmount', async ({ budgetAmount, totalBudget, remainingBudget }) => {
     const agent = new EventContextAgent();
     const context = await agent.buildPareEventContext('request-1', {
       request: {
@@ -25,6 +28,7 @@ describe('EventContextAgent', () => {
         { amount: 250, requestId: 'request-1' },
         { amount: 100, requestId: 'request-other' },
       ],
+      budgetAmount,
       latestBriefingRequirements: ['Halal meal'],
     });
 
@@ -32,6 +36,8 @@ describe('EventContextAgent', () => {
       triggerId: 'request-1',
       eventId: 'event-1',
       spentBudget: 350,
+      totalBudget,
+      remainingBudget,
       withdrawnSupplier: { id: 'supplier-1', tier: 'tier_1', quotedAmount: 250 },
     });
     expect(context.clientPreferences).toEqual(['Halal meal']);
@@ -43,6 +49,7 @@ describe('EventContextAgent', () => {
       request: { id: 'request-1', eventId: 'event-a', assignmentStatus: 'withdrawn', supplierId: null, supplierName: 'Supplier', category: 'catering', categoryId: null, supplierTier: null },
       event: { id: 'event-b', eventDate: new Date('2030-01-01T00:00:00.000Z'), eventName: 'Event', clientName: 'Client' },
       selectedQuotes: [],
+      budgetAmount: null,
       latestBriefingRequirements: null,
     })).rejects.toThrow('no matching event source');
   });

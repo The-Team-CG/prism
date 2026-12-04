@@ -235,6 +235,8 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- PARE judges a replacement against the event's real budget (the latest cost estimate, minus committed quotes) instead of a placeholder that made every candidate "within budget". With no estimate on file, only a replacement that costs no more than the withdrawn quote counts as affordable, and the summary says the budget is missing.
+- Erasing a client also erases the conforme reminders P.R.I.S.M drafted for them, and a client's access export now includes P.R.I.S.M's triage advice and those drafts (`AiInquiryRecords`, owner `platform-ops`).
 - Compliance checks for private celebrations now apply to events booked as "Private celebration" on the inquiry form; the old keyword match never recognised that choice.
 - The event overview and supplier booking checklist fit narrow phone viewports, keeping their action buttons accessible.
 - Choosing Type (or Draw) again on a signature that already uses it keeps the signature. It used to clear it while the typed name stayed on screen, so PMCM's "Sign and send to the client" on a conforme with a saved approval stayed disabled.

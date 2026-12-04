@@ -17,6 +17,8 @@ function mockAnalysis(ctx: PAREContext, candidate: PARECandidate): PAREBudgetAna
   const summary =
     candidate.quotedAmount === 0
       ? `${candidate.supplierName} has no quote on file. A new quote request is recommended before final confirmation.`
+      : ctx.totalBudget === 0
+        ? `This event has no budget on file, so ${candidate.supplierName} at ₱${candidate.quotedAmount.toLocaleString()} counts as affordable only if it costs no more than the withdrawn quote (${costDeltaLabel}).`
       : feasible
         ? `${candidate.supplierName} is within budget at ₱${candidate.quotedAmount.toLocaleString()} (${costDeltaLabel}).`
         : `${candidate.supplierName} at ₱${candidate.quotedAmount.toLocaleString()} exceeds available budget (${costDeltaLabel}). Escalate to Ms. Mys.`;

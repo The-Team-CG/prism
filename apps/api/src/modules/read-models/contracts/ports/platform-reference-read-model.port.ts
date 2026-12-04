@@ -38,6 +38,7 @@ export type PareEventSource = {
     clientName: string;
   };
   selectedQuotes: Array<{ requestId: string | null; amount: number | null }>;
+  budgetAmount: number | null;
   latestBriefingRequirements: unknown;
 };
 

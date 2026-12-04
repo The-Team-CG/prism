@@ -343,7 +343,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
     });
     if (!event || request.eventId !== event.id) return null;
 
-    const [selectedQuotes, briefings] = await Promise.all([
+    const [selectedQuotes, briefings, estimate] = await Promise.all([
       this.prisma.opsSupplierQuote.findMany({
         where: { eventId: request.eventId, status: 'selected' },
         select: { requestId: true, amount: true },
@@ -353,6 +353,11 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         orderBy: { submittedAt: 'desc' },
         take: 1,
         select: { serviceRequirements: true },
+      }),
+      this.prisma.opsCostEstimate.findFirst({
+        where: { eventId: request.eventId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        select: { budgetAmount: true },
       }),
     ]);
 
@@ -372,6 +377,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         requestId: quote.requestId,
         amount: quote.amount === null ? null : Number(quote.amount),
       })),
+      budgetAmount: estimate && estimate.budgetAmount > 0 ? estimate.budgetAmount : null,
       latestBriefingRequirements: briefings[0]?.serviceRequirements ?? null,
     };
   }

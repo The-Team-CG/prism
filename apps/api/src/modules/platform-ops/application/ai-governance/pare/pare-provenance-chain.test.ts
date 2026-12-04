@@ -190,6 +190,7 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
         clientName: root.clientName,
       },
       selectedQuotes: [{ requestId, amount: root.withdrawnSupplier.quotedAmount }],
+      budgetAmount: root.totalBudget,
       latestBriefingRequirements: null,
     }),
     findPareSupplierCandidates: async () => [],
