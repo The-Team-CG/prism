@@ -19,6 +19,7 @@ export { PRISM_ACTOR } from './prism-actor';
 
 export const DECIDE_WITHIN_MS = 15 * 60 * 1000;
 export const LATE_LOOKBACK_MS = 6 * 60 * 60 * 1000;
+export const MISSED_ARRIVAL_GRACE_MS = 15 * 60 * 1000;
 const BATCH = 50;
 const ARRIVED_STATUSES = ['arrived', 'set_up_ready', 'done_leaving'];
 
@@ -50,7 +51,11 @@ export class EventDayIncidentsService {
   ) {}
 
   async proposeForLateSuppliers(now = new Date()): Promise<number> {
-    const bookings = await this.reads.findLateSupplierBookings({ lateSince: new Date(now.getTime() - LATE_LOOKBACK_MS), limit: BATCH });
+    const bookings = await this.reads.findLateSupplierBookings({
+      lateSince: new Date(now.getTime() - LATE_LOOKBACK_MS),
+      missedBefore: new Date(now.getTime() - MISSED_ARRIVAL_GRACE_MS),
+      limit: BATCH,
+    });
     let proposed = 0;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: capped by BATCH; each booking gets at most one suggestion through its unique source key.
     for (const booking of bookings) {

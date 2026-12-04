@@ -42,9 +42,13 @@ async function approvedWithIssue(store: ReturnType<typeof memoryStore>, service:
 
 describe('EventDayIncidentsService', () => {
   it('suggests what to do once per late supplier, with a 15-minute deadline, and alerts the event coordinators on Viber', async () => {
-    const { service, store, notifications } = setup();
+    const { service, store, reads, notifications } = setup();
 
     expect(await service.proposeForLateSuppliers(now)).toBe(1);
+    expect(reads.findLateSupplierBookings).toHaveBeenCalledWith(expect.objectContaining({
+      lateSince: new Date(now.getTime() - 6 * 60 * 60_000),
+      missedBefore: new Date(now.getTime() - 15 * 60_000),
+    }));
     expect(await service.proposeForLateSuppliers(now)).toBe(0);
 
     const [suggestion] = [...store.suggestions.values()];

@@ -15,7 +15,7 @@ export type LateSupplierBooking = {
 export type EventDayCoordinatorContact = { name: string; email: string };
 
 export interface EventDayIncidentReadModel {
-  findLateSupplierBookings(input: { lateSince: Date; limit: number }): Promise<LateSupplierBooking[]>;
+  findLateSupplierBookings(input: { lateSince: Date; missedBefore: Date; limit: number }): Promise<LateSupplierBooking[]>;
   findSupplierBookingStatus(requestId: string): Promise<{ eventDayStatus: string; eventDayStatusAt: Date | null } | null>;
   findEventCoordinatorContacts(eventId: string): Promise<EventDayCoordinatorContact[]>;
 }

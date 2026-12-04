@@ -31,15 +31,17 @@ describe('ItilPracticesScheduler', () => {
     expect(jobs.changeImpact.suggestChangeReviews).toHaveBeenCalledTimes(1);
   });
 
-  it('checks hourly unless PRISM_DISABLE_AI_PRACTICES is set', async () => {
+  it('checks a minute after the API starts, then hourly, unless PRISM_DISABLE_AI_PRACTICES is set', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-05T02:00:00.000Z'));
     const jobs = practices();
     const running = scheduler(jobs);
     running.onModuleInit();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(jobs.riskCheck.suggestRiskLevels).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     running.onModuleDestroy();
-    expect(jobs.riskCheck.suggestRiskLevels).toHaveBeenCalledTimes(1);
+    expect(jobs.riskCheck.suggestRiskLevels).toHaveBeenCalledTimes(2);
 
     vi.stubEnv('PRISM_DISABLE_AI_PRACTICES', '1');
     const disabled = practices();
