@@ -46,6 +46,7 @@
     "lint:architecture": "eslint --config eslint.config.mjs \"apps/**/*.{ts,tsx}\" \"packages/**/*.{ts,tsx}\"",
     "db:generate": "npm --workspace prism-api run db:generate",
     "smoke:ui": "node scripts/smoke-prism-ui.mjs",
+    "load:test": "node scripts/load/run.mjs",
     "test:boundaries": "node --test scripts/check-prism-boundaries.test.mjs scripts/check-cyclomatic-complexity.test.mjs scripts/prism-ports.test.mjs scripts/prism-worktree.test.mjs scripts/port-ownership.test.mjs scripts/eslint-prism-architecture.test.mjs scripts/comments/comment-inventory.test.mjs",
     "ports": "node scripts/prism-ports.mjs",
     "worktree:setup": "node scripts/prism-worktree.mjs setup",

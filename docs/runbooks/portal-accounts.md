@@ -59,79 +59,69 @@ active signed sign-in challenge and returns a non-cacheable response. Production
 test and unspecified API environments return 404. Production portal builds omit
 the rescan control. First-time authenticator enrollment retains its normal QR.
 
-## Local fixture accounts
+## Local accounts
 
-For repeatable account creation on an existing local or UAT database, use the
-[`accounts` CLI profile](environments-and-fixtures.md). It creates the six users
-listed below using passwords supplied privately in the selected environment
-file; it never resets existing credentials or 2FA. The guest code below belongs
-to the full fixture seed's event, not the UAT scenarios.
+The local database (local Supabase, `postgres` on port 54322) holds the
+[`accounts`, `portal-uat` and `showcase` profiles](environments-and-fixtures.md#accounts-then-scenarios).
+Every account accepts the privacy notice at first sign-in, and PMCM admins enroll an
+authenticator. Coordinators sign in at the event sign-in and land on `/coordinator`.
 
 ### Showcase accounts
 
-The [`showcase` profile](environments-and-fixtures.md#showcase) seeds 30 events for four real accounts:
-`antoneeeeetorres@gmail.com` (PMCM admin), `anthony.torres.cics@ust.edu.ph` (coordinator),
-`torres.antoneeeee@gmail.com` (supplier) and `t.anthony.playz@gmail.com` (client). Their passwords come from the
-private env file when the profile first creates them; an account that already exists keeps its own. Each accepts the
-privacy notice at first sign-in, and the PMCM account enrolls its authenticator then. The guest pass codes for the
-showcase events are listed in that section.
+Seeded by `showcase`. The passwords come from `.local-dev/showcase-seed.env`.
 
-### Hosted account scope
+| Portal | Role | Name | Email | Password |
+| --- | --- | --- | --- | --- |
+| Event command | `pmcm-admin` | Antone Torres | `antoneeeeetorres@gmail.com` | `JEURu5Sns-A52pi7-Aa1` |
+| Event command | `coordinator` | Anthony Torres | `anthony.torres.cics@ust.edu.ph` | `ke0YpAf7kyosc_sL-Aa1` |
+| Supplier | `supplier` | Torres Lights and Sound | `torres.antoneeeee@gmail.com` | `1nljxpJo8zGWkunO-Aa1` |
+| Client | `client` | Anthony Torres (HIMAP) | `t.anthony.playz@gmail.com` | `j8eTWm-HVqU3aBGH-Aa1` |
 
-This table documents the **full fixture seed** (`db:seed:fixtures`). It is not a verified hosted
-credential inventory. Matching account emails in staging/UAT do not establish
-that these passwords apply there. The name Talga does not establish a target;
-check [environment identity](environments-and-fixtures.md#environment-identity).
-For hosted testing, verify account role/approval and sign-in in the identified
-environment, and exchange credentials privately. New CLI accounts use the private
-password values you supply; existing accounts retain their current values.
+The client owns every showcase event (`shw_evt_*`). Guest pass codes are in
+[Showcase](environments-and-fixtures.md#showcase).
 
-| Portal | Role | Name | Email | Password / code | Notes |
+### UAT accounts
+
+Seeded by `accounts`; `portal-uat` adds the six UAT events. The local database uses the full fixture seed's
+passwords for these synthetic accounts.
+
+| Portal | Role | Name | Email | Password | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Event command | `pmcm-admin` | Ms. Mys | `mys@pmcm.test` | `prism-admin` | Full PMCM command access |
-| Event command | `pmcm-admin` | PMCM Approver | `approver@pmcm.test` | `prism-admin` | Second PMCM admin; approves billing corrections requested by Ms. Mys (separation of duties) |
-| Event command | `coordinator` | Marco Santos | `marco@pmcm.test` | `prism-coordinator` | Coordinator portal at `/coordinator` (signs in at the same event sign-in) |
-| Client | `client` | Ana Reyes | `ana@ayala.test` | `prism-client` | Ayala Tech Summit local fixture client |
-| Supplier | `supplier` | XPERTO Registration | `ops@xperto.test` | `prism-supplier` | Tier 1 digital registration (primary) |
-| Supplier | `supplier` | Bloom Florals | `flowers@bloom.test` | `prism-supplier` | Tier 2 floral fixture |
-| Guest | guest pass | — | — | `AYALA-TECH-YALA` | Derived from sample event `Ayala Tech Summit 2026` / `evt_sample_ayala` |
+| Event command | `pmcm-admin` | Ms. Mys | `mys@pmcm.test` | `prism-admin` | Authenticator enrolled |
+| Event command | `pmcm-admin` | PMCM Approver | `approver@pmcm.test` | `prism-admin` | Approves billing corrections Ms. Mys requests |
+| Event command | `coordinator` | Marco Santos | `marco@pmcm.test` | `prism-coordinator` | Assigned to UAT Live Ops Event and UAT Archived Event |
+| Client | `client` | Ana Reyes | `ana@ayala.test` | `prism-client` | Client of every UAT event |
+| Supplier | `supplier` | XPERTO Registration | `ops@xperto.test` | `prism-supplier` | Tier 1 digital registration |
+| Supplier | `supplier` | Bloom Florals | `flowers@bloom.test` | `prism-supplier` | Tier 2 florals |
 
-### Quick copy
+| Event id | Name | Status | Guest code |
+| --- | --- | --- | --- |
+| `evt_uat_ops_261121` | UAT Operations Supplier Booking | planning | `UAT-OPERATIONS-1121` |
+| `evt_uat_gala_261201` | UAT Garden Celebration | planning | `UAT-GARDEN-1201` |
+| `evt_uat_live_261024` | UAT Live Ops Event | planning | `UAT-LIVE-1024` |
+| `evt_uat_guest_261020` | UAT Guest Feedback | completed | `UAT-GUEST-1020` |
+| `evt_uat_closure_261019` | UAT Closure Event | completed | `UAT-CLOSURE-1019` |
+| `evt_uat_archived_260815` | UAT Archived Event | completed | `UAT-ARCHIVED-0815` |
 
-```text
-# Event command (PMCM)
-mys@pmcm.test / prism-admin
+Guests enter any display name with the code.
 
-# Event command (second PMCM admin, approves billing corrections requested by the first)
-approver@pmcm.test / prism-admin
+### Hosted environments
 
-# Event command (coordinator)
-marco@pmcm.test / prism-coordinator
-
-# Client portal
-ana@ayala.test / prism-client
-
-# Supplier portal
-ops@xperto.test / prism-supplier
-flowers@bloom.test / prism-supplier
-
-# Guest portal (open page)
-Access code: AYALA-TECH-YALA
-Guest name: any display name (e.g. Sofia Lim)
-```
-
-### Seeded events
-
-| Event id | Name | Coordinator assignment |
-| --- | --- | --- |
-| `evt_sample_ayala` | Ayala Tech Summit 2026 | Marco Santos (`coord_asg_ayala_marco`, Floor Director) |
-| `evt_sample_unassigned` | Coordinator Scope Check 2026 | none — use for unassigned-event 403s |
-
-The fixture seed creates these events and accounts. API startup does not create or update fixture data.
+These tables describe the local database only. Matching emails in staging/UAT do not mean the same passwords apply
+there; check [environment identity](environments-and-fixtures.md#environment-identity) and exchange credentials
+privately.
 
 ## How to load / refresh accounts
 
-API startup does **not** seed data. The application has no sample state or reset routes; fixture data is created by a direct database seed command.
+API startup does **not** seed data. Load the profiles above with the
+[seed CLI](environments-and-fixtures.md#accounts-then-scenarios): `accounts`, then `portal-uat`, then `showcase`.
+Reruns never change an existing account's password or 2FA.
+
+### Full fixture seed
+
+`db:seed:fixtures` creates the same six UAT emails on a new disposable database with fixed passwords
+(`prism-admin`, `prism-client`, `prism-coordinator`, `prism-supplier`) and the Ayala Tech Summit event (guest code
+`AYALA-TECH-YALA`).
 
 1. Create a local PostgreSQL database named `prism_sample_disposable` and apply the Prisma migrations to it.
 2. Set canonical `DATABASE_URL` to that local database. Runtime precedence is `DATABASE_URL`, `SUPABASE_DB_URL`, `PRISMA_DATABASE_URL`, then `DIRECT_URL`. A configured `DIRECT_URL` overrides migrations only; clear it or point it at the same local database, then apply migrations with `npm --workspace prism-api run db:setup`.
@@ -143,14 +133,14 @@ API startup does **not** seed data. The application has no sample state or reset
 
    The command refuses production, remote URLs, a different database name, and populated fixture tables across all Prisma models. It writes directly through Prisma, does not start the API server, and never deletes existing rows. Stop the API and other database writers, and run only one seed command at a time: the empty-database check completes before fixture writes begin. Use a newly created disposable database.
 
-After the command completes, you should be able to sign in with every account above. Running the API alone does not create these accounts. The seed only runs on an empty database; to pick up accounts added to the seeder later, create a new disposable database.
+After the command completes, the six fixture accounts sign in with the fixed passwords. The seed only runs on an empty database; to pick up accounts added to the seeder later, create a new disposable database.
 
 ## Portal boundaries
 
 - **Client** only accepts `client` role sessions.
 - **Event command** accepts `pmcm-admin` and `coordinator`.
 - **Supplier** only accepts `supplier` role sessions.
-- **Guest** does not use email/password login. Guests open an event pass with the access code shown in the PMCM selected-event workspace (and the fixture code above).
+- **Guest** does not use email/password login. Guests open an event pass with the access code shown in the PMCM selected-event workspace (and the codes above).
 
 Signing into the wrong portal with a valid account from another role returns a portal-boundary message; use the URL for that role.
 
@@ -158,8 +148,10 @@ Signing into the wrong portal with a valid account from another role returns a p
 
 | Concern | Location |
 | --- | --- |
-| Seeded `OpsUser` rows + passwords | `apps/api/src/fixtures/local-fixture-seeder.ts` |
-| Seeded suppliers (matched by email for supplier workspace) | same file (`SEEDED_SUPPLIERS`) |
+| UAT accounts, suppliers, coordinators | `apps/api/src/fixtures/seed-accounts.mjs` |
+| UAT events | `apps/api/src/fixtures/portal-uat.json` |
+| Showcase accounts and events | `apps/api/src/fixtures/showcase/showcase-catalog.mjs` |
+| Full fixture seed (fixed passwords) | `apps/api/src/fixtures/local-fixture-seeder.ts` |
 | Guest access-code derivation | `apps/api/src/modules/operations/application/guest/guest-workflow.service.ts` (`guestAccessCode`) |
 | Product / ops docs | [`../index.md`](../index.md), [`../product/actual-system.md`](../product/actual-system.md) |
 
