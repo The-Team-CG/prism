@@ -94,7 +94,7 @@ export function AgendaList({ items, link: Link }: { items: AgendaItem[]; link: C
             <span aria-hidden className="grid w-10 shrink-0 place-items-center rounded-lg bg-primary-soft py-1 leading-none text-primary">
               {parts ? (
                 <>
-                  <span className="text-[9px] font-semibold tracking-wide">{parts.month}</span>
+                  <span className="text-3xs font-semibold tracking-wide">{parts.month}</span>
                   <span className="pt-0.5 text-base font-bold tabular-nums">{parts.day}</span>
                 </>
               ) : <CalendarClock className="my-1.5 size-4" />}

@@ -26,7 +26,7 @@ export function EventPageHeader({ eventName, eventDate, eventType, coverUrl, fac
       <div className="flex items-start gap-4 px-5 max-sm:px-1">
         <span className="relative z-10 -mt-8 grid size-16 shrink-0 place-items-center rounded-2xl bg-card text-center shadow-md ring-1 ring-black/5 max-sm:size-14">
           <span className="leading-none">
-            <span className="block text-[11px] font-bold text-primary">{valid ? date.toLocaleString("en-US", { month: "short", timeZone: "Asia/Manila" }).toUpperCase() : "TBC"}</span>
+            <span className="block text-2xs font-bold text-primary">{valid ? date.toLocaleString("en-US", { month: "short", timeZone: "Asia/Manila" }).toUpperCase() : "TBC"}</span>
             <span className="mt-0.5 block font-heading text-2xl font-bold text-foreground">{valid ? date.toLocaleString("en-US", { day: "numeric", timeZone: "Asia/Manila" }) : "–"}</span>
           </span>
         </span>
@@ -81,7 +81,7 @@ export function JourneyTrack({ steps, label = "Where this event is", bare = fals
                   <Icon aria-hidden className={cn("size-3.5 shrink-0", step.state === "done" ? "text-success" : step.state === "current" ? "text-primary" : "text-muted-foreground")} />
                   <span className="truncate">{step.label}</span>
                 </span>
-                <span className="truncate pl-5 text-[11px] text-muted-foreground">{step.note ?? " "}</span>
+                <span className="truncate pl-5 text-2xs text-muted-foreground">{step.note ?? " "}</span>
               </span>
             </li>
           );

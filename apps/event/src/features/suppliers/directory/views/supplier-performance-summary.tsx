@@ -13,7 +13,7 @@ export function SupplierPerformanceSummary({ profile }: { profile: PrismPmcmSupp
   return <section aria-labelledby="supplier-performance-heading" className="space-y-2">
     <h3 id="supplier-performance-heading" className="text-xs font-semibold">Supplier performance</h3>
     <div>
-      <p className="text-[28px] font-semibold leading-none tracking-tight">{profile.rating.average === null ? <span className="text-xl">Not reviewed</span> : <>{profile.rating.average.toFixed(1)}<span className="ml-1 text-lg text-muted-foreground">/ 5</span></>}</p>
+      <p className="text-3xl font-semibold leading-none tracking-tight">{profile.rating.average === null ? <span className="text-xl">Not reviewed</span> : <>{profile.rating.average.toFixed(1)}<span className="ml-1 text-lg text-muted-foreground">/ 5</span></>}</p>
       <p className="mt-1 text-xs text-muted-foreground">{profile.rating.count ? `Overall rating from ${profile.rating.count} private PMCM review${profile.rating.count === 1 ? "" : "s"}.` : "A rating will appear after PMCM records a supplier review."}</p>
     </div>
     <div className="space-y-1.5">
