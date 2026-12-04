@@ -50,7 +50,7 @@ function TileMark({ state, size }: { state: TileState; size: "phone" | "stage" }
   const corner = size === "stage" ? "absolute right-4 top-4 size-10" : "absolute right-2 top-2 size-6 rounded-full bg-white/25 p-1";
   if (state === "correct") return <Check aria-label="Correct answer" className={corner} strokeWidth={3} />;
   if (state === "wrong-choice") return <X aria-label="Your answer" className={corner} strokeWidth={3} />;
-  if (state === "chosen") return <span className="absolute right-2 top-2 rounded-full bg-white/25 px-2 py-0.5 text-[0.7rem] font-semibold leading-tight">Locked in</span>;
+  if (state === "chosen") return <span className="absolute right-2 top-2 rounded-full bg-white/25 px-2 py-0.5 text-2xs font-semibold leading-tight">Locked in</span>;
   return null;
 }
 

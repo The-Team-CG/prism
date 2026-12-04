@@ -19,7 +19,7 @@ export const prismTokens = {
     ui: "Manrope",
     heading: "Sora",
     display: "Sora",
-    bodySize: "0.9375rem",
+    bodySize: "0.875rem",
     bodyLineHeight: "1.55",
     headingLineHeight: "1.2",
   },

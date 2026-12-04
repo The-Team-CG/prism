@@ -75,7 +75,7 @@ export function Composer({ draft, onDraftChange, onSend, busy, error, placeholde
           {busy ? <Loader2 className="animate-spin" /> : <Send />}
         </Button>
       </div>
-      {enterSends ? <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">Enter to send · Shift + Enter for a new line</p> : null}
+      {enterSends ? <p className="mt-1.5 px-1 text-2xs text-muted-foreground">Enter to send · Shift + Enter for a new line</p> : null}
     </div>
   );
 }
