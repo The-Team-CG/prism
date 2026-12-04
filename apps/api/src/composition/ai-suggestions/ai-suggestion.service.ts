@@ -62,6 +62,11 @@ function toEventSuggestion(row: AiEventSuggestionRow): PrismAiEventSuggestion {
     supplier: lateSupplierContact(row.facts),
   };
 }
+function withChangeImpacts(suggestion: AiSuggestionRecord, impacts: ApproveAiSuggestionInput['changeImpacts']): AiSuggestionRecord {
+  if (!impacts) return suggestion;
+  return { ...suggestion, proposedActions: suggestion.proposedActions.map((action) => (action.kind === 'start_change_review' ? { ...action, impacts } : action)) };
+}
+
 const STEP_FAILED_MESSAGE = 'This step could not run. Try again, or do it by hand.';
 
 type ReviewedFeature = {
@@ -104,8 +109,11 @@ export class AiSuggestionService {
     if (skipped.some((step) => step >= suggestion.proposedActions.length)) throw new BadRequestException('A skipped step is not part of this suggestion');
     if (suggestion.expiresAt && suggestion.expiresAt.getTime() <= Date.now()) throw new BadRequestException('This suggestion has expired');
     await this.requireOwners(suggestion, actor, suggestion.proposedActions.filter((_, step) => !skipped.includes(step)));
+    if (input.changeImpacts && !suggestion.proposedActions.some((action) => action.kind === 'start_change_review')) {
+      throw new BadRequestException('Only a change review takes its affected areas');
+    }
     await this.feature(suggestion).approve(id, actor);
-    await this.store.startRuns(suggestion, skipped, actor.name);
+    await this.store.startRuns(withChangeImpacts(suggestion, input.changeImpacts), skipped, actor.name);
     const decision = await this.runPendingSteps(suggestion, actor);
     if (suggestion.featureName === INCIDENT_FEATURE) await this.store.scheduleCheckBack(id, new Date(Date.now() + CHECK_BACK_AFTER_MS));
     else await this.scheduleFollowUp(suggestion, decision);

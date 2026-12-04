@@ -1,12 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AI_ACTION_RUN_STORE, type AiActionRunStore } from '@prism/contexts/platform-ops';
-import { AI_PRACTICES_READ_MODEL, type AiPracticesReadModel } from '@prism/contexts/read-models';
+import { AI_PRACTICES_READ_MODEL, type AiPracticesReadModel, type RepeatSupplierProblem } from '@prism/contexts/read-models';
 import {
   AI_REPEAT_PROBLEMS_FEATURE,
   SUPPLIER_PROBLEM_THRESHOLD,
   SUPPLIER_PROBLEM_WINDOW_DAYS,
   supplierProblemSummary,
   type AiAction,
+  type SupplierProblemFacts,
 } from '@prism/types';
 import { PRISM_ACTOR } from './prism-actor';
 
@@ -15,6 +16,15 @@ const DECIDE_WITHIN_DAYS = 7;
 const BATCH = 20;
 const CANDIDATES = 100;
 const sourceKeyOf = (problem: { supplierId: string; latestNoteId: string }) => `repeat-problem:supplier:${problem.supplierId}:${problem.latestNoteId}`;
+
+export function supplierProblemFacts(problem: RepeatSupplierProblem): SupplierProblemFacts {
+  return {
+    supplierId: problem.supplierId,
+    supplierName: problem.supplierName,
+    category: problem.category,
+    incidents: problem.incidents.slice(0, 10).map((incident) => ({ kind: incident.kind, eventName: incident.eventName, at: incident.at })),
+  };
+}
 
 @Injectable()
 export class RepeatProblemsService {
@@ -49,7 +59,7 @@ export class RepeatProblemsService {
         changeType: 'normal',
         proposedActions: [action],
         expiresAt: new Date(now.getTime() + DECIDE_WITHIN_DAYS * DAY_MS),
-        facts: { supplierId: problem.supplierId, supplierName: problem.supplierName, problems: String(problem.count) },
+        facts: supplierProblemFacts(problem),
         requestedBy: PRISM_ACTOR.name,
       });
       if (id) suggested += 1;
