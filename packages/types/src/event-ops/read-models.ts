@@ -1,3 +1,4 @@
+import type { PrismAiSuggestionCard } from "../schemas/ai-actions.js";
 import type { PrismUser } from "./core.js";
 import type {
   PrismBriefing,
@@ -299,7 +300,8 @@ export type PrismCommandInboxKind =
   | "live_ops"
   | "change_request"
   | "feedback"
-  | "addendum";
+  | "addendum"
+  | "suggestion";
 
 export interface PrismCommandInboxItem {
   id: string;
@@ -314,6 +316,7 @@ export interface PrismCommandInboxItem {
   dueAt?: string | null;
   createdAt?: string | null;
   href?: string;
+  suggestion?: PrismAiSuggestionCard;
 }
 
 export interface PrismPmcmEventAttention {

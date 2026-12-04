@@ -74,3 +74,21 @@ export const aiSuggestionDecisionSchema = z.object({
   runs: z.array(aiActionRunSchema),
 });
 export type PrismAiSuggestionDecision = z.infer<typeof aiSuggestionDecisionSchema>;
+
+export type PrismAiSuggestionMessage = {
+  recipient: string;
+  channels: string;
+  text: string;
+};
+
+export type PrismAiSuggestionStep = {
+  step: number;
+  label: string;
+  message: PrismAiSuggestionMessage | null;
+};
+
+export type PrismAiSuggestionCard = {
+  why: string;
+  decideBy: string | null;
+  steps: PrismAiSuggestionStep[];
+};

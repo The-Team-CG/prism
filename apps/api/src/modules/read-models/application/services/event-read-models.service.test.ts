@@ -221,7 +221,9 @@ function createPmcmReadModelService() {
         },
       ]),
     },
-    opsSupplierQuoteRequest: { findMany: vi.fn(async () => []) },
+    opsSupplierQuoteRequest: { findMany: vi.fn(async (_query?: { where?: Record<string, unknown> }): Promise<Array<Record<string, unknown>>> => []) },
+    opsAiApprovalRecord: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
+    opsPareDispatch: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsCoordinatorAssignment: { findMany: vi.fn(async () => []) },
     opsFloorPlanDraft: { findMany: vi.fn(async () => []) },
     opsPostEventDocument: { findMany: vi.fn(async () => []) },
@@ -848,6 +850,38 @@ describe('EventReadModelsService', () => {
     const inbox = await service.pmcmCommandInbox(actor);
 
     expect(inbox.items.filter((item) => item.id.startsWith('file-review:')).map((item) => item.id).sort()).toEqual(['file-review:doc_atlas_new', 'file-review:doc_bright']);
+  });
+
+  it('puts a P.R.I.S.M suggestion in the inbox with why, its steps and the exact message each step sends', async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const decideBy = new Date(Date.now() + 12 * 60 * 60 * 1000);
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async () => [{
+      id: 'aip_1', eventId: 'evt_visible', featureName: 'PARE', expiresAt: decideBy, requestedAt: new Date('2026-11-14T00:00:00.000Z'), sourceDispatchId: 'pdisp_1',
+      proposedActions: [{ kind: 'request_supplier_quote', eventId: 'evt_visible', categoryId: 'supcat_technicals', supplierId: 'sup_luma', supplierName: 'LumaPro Events' }],
+    }]);
+    prisma.opsPareDispatch.findMany.mockImplementation(async () => [{ id: 'pdisp_1', requestId: 'qr_withdrawn' }]);
+    prisma.opsSupplierQuoteRequest.findMany.mockImplementation(async (query?: { where?: Record<string, unknown> }) => (query?.where && 'id' in query.where
+      ? [{ id: 'qr_withdrawn', supplierName: 'Bright Sound', category: 'Technicals' }]
+      : []));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+
+    expect(inbox.items).toContainEqual(expect.objectContaining({
+      id: 'suggestion:aip_1', kind: 'suggestion', severity: 'warning', label: 'Replace Bright Sound', eventId: 'evt_visible', dueAt: decideBy.toISOString(),
+      suggestion: {
+        why: 'Bright Sound withdrew from Technicals. P.R.I.S.M ranked LumaPro Events as the best replacement for this event.',
+        decideBy: decideBy.toISOString(),
+        steps: [{
+          step: 0,
+          label: 'Ask LumaPro Events for a quote',
+          message: { recipient: 'LumaPro Events', channels: 'Email and Viber', text: 'PMCM requested a Technicals quote from you. Open it in your supplier portal: [link to the request]' },
+        }],
+      },
+    }));
+    expect(prisma.opsAiApprovalRecord.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: 'pending_human_approval', OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }] }),
+    }));
   });
 
   it('puts money waiting on PMCM in the inbox: statements to send, payments to check, disputes, corrections and late supplier payouts', async () => {

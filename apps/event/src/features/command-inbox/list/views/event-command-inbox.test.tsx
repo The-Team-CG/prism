@@ -1,8 +1,15 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { PrismPmcmCommandInbox } from "@prism/types";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { PrismCommandInboxItem, PrismPmcmCommandInbox } from "@prism/types";
 import { EventCommandInbox } from "./event-command-inbox";
+
+const decisions = vi.hoisted(() => ({
+  approve: vi.fn(),
+  decline: vi.fn(),
+  retryStep: vi.fn(),
+}));
+vi.mock("../../decide-suggestion/data/suggestion-decision-repository", () => ({ suggestionDecisionRepository: decisions }));
 
 const EMPTY_INBOX: PrismPmcmCommandInbox = {
   generatedAt: "2026-01-01T00:00:00.000Z",
@@ -116,5 +123,70 @@ describe("EventCommandInbox — render states", () => {
     expect(cluster.textContent).toContain("across 2 events");
     fireEvent.click(within(cluster).getByRole("button", { name: /3 × Payment milestone overdue/ }));
     expect(within(cluster).getAllByTestId("command-inbox-row")).toHaveLength(3);
+  });
+
+  it("puts P.R.I.S.M suggestions first under Needs your OK and decides them from the panel", async () => {
+    const suggestion: PrismCommandInboxItem = {
+      id: "suggestion:aip_1", kind: "suggestion", severity: "warning", label: "Replace Golden Spoon", description: "Golden Spoon withdrew from Catering.",
+      status: "pending", eventId: "evt_1", eventName: "Tan Corporate Gala", dueAt: "2026-01-02T09:00:00.000Z", createdAt: "2026-01-01T00:00:00.000Z",
+      suggestion: {
+        why: "Golden Spoon withdrew from Catering. P.R.I.S.M ranked Hapag Kitchen as the best replacement for this event.",
+        decideBy: "2026-01-02T09:00:00.000Z",
+        steps: [
+          { step: 0, label: "Ask Hapag Kitchen for a quote", message: { recipient: "Hapag Kitchen", channels: "Email and Viber", text: "PMCM requested a Catering quote from you." } },
+          { step: 1, label: "Ask Lumen Catering for a quote", message: null },
+        ],
+      },
+    };
+    const onRefresh = vi.fn();
+    const inbox = {
+      ...EMPTY_INBOX,
+      counts: { critical: 0, warning: 1, attention: 1, info: 0 },
+      items: [suggestion, { id: "a1", kind: "inquiry" as const, severity: "attention" as const, label: "Review new inquiry", description: "", status: "pending", createdAt: "2026-01-01T00:00:00.000Z" }],
+    };
+    decisions.approve.mockResolvedValueOnce({ id: "aip_1", status: "approved", runs: [
+      { step: 0, kind: "request_supplier_quote", label: "Ask Hapag Kitchen for a quote", status: "done", error: null, finishedAt: null },
+      { step: 1, kind: "request_supplier_quote", label: "Ask Lumen Catering for a quote", status: "skipped", error: null, finishedAt: null },
+    ] });
+    render(<EventCommandInbox inbox={inbox} onRefresh={onRefresh} onPageChange={() => {}} loadFailed={false} />);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Needs your OK · 1", "No due date · 1"]);
+    fireEvent.click(screen.getByRole("button", { name: /Replace Golden Spoon/ }));
+    expect(screen.getByText(/ranked Hapag Kitchen as the best replacement/)).toBeTruthy();
+    expect(screen.getByText("PMCM requested a Catering quote from you.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ask Lumen Catering for a quote" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, do it" }));
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+    expect(decisions.approve).toHaveBeenCalledWith("aip_1", [1]);
+  });
+
+  it("asks why when a suggestion is put off, and offers a retry when a step fails", async () => {
+    const suggestion: PrismCommandInboxItem = {
+      id: "suggestion:aip_2", kind: "suggestion", severity: "attention", label: "Replace Bright Sound", description: "", status: "pending", createdAt: "2026-01-01T00:00:00.000Z",
+      suggestion: { why: "", decideBy: null, steps: [{ step: 0, label: "Ask LumaPro for a quote", message: null }] },
+    };
+    const onRefresh = vi.fn();
+    const view = render(<EventCommandInbox inbox={{ ...EMPTY_INBOX, items: [suggestion] }} onRefresh={onRefresh} onPageChange={() => {}} loadFailed={false} />);
+
+    decisions.decline.mockResolvedValueOnce({ id: "aip_2", status: "rejected", runs: [] });
+    fireEvent.click(screen.getByRole("button", { name: /Replace Bright Sound/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Wrong supplier" }));
+    await waitFor(() => expect(decisions.decline).toHaveBeenCalledWith("aip_2", "wrong_supplier"));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    render(<EventCommandInbox inbox={{ ...EMPTY_INBOX, items: [suggestion] }} onRefresh={onRefresh} onPageChange={() => {}} loadFailed={false} />);
+    const failedRun = { step: 0, kind: "request_supplier_quote", label: "Ask LumaPro for a quote", status: "failed", error: "Selected suppliers already have active quote requests", finishedAt: null };
+    decisions.approve.mockResolvedValueOnce({ id: "aip_2", status: "approved", runs: [failedRun] });
+    decisions.retryStep.mockResolvedValueOnce({ id: "aip_2", status: "approved", runs: [{ ...failedRun, status: "done", error: null }] });
+    fireEvent.click(screen.getByRole("button", { name: /Replace Bright Sound/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, do it" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Ask LumaPro for a quote didn't go through: Selected suppliers already have active quote requests");
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(decisions.retryStep).toHaveBeenCalledWith("aip_2", 0));
+    await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(2));
   });
 });
