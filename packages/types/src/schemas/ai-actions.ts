@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PrismUserRole } from "../event-ops/core.js";
+import { eventCategorySchema } from "./event-categories.js";
 
 export const AI_CHANGE_TYPES = ["standard", "normal", "emergency"] as const;
 export const aiChangeTypeSchema = z.enum(AI_CHANGE_TYPES);
@@ -188,3 +189,39 @@ export const updateAiAutonomySchema = z.object({
   pausedEvent: z.object({ eventId: recordIdSchema, paused: z.boolean() }).strict().optional(),
 }).strict().refine((value) => value.standardChanges !== undefined || value.askFirst !== undefined || value.pausedEvent !== undefined, "Change at least one setting");
 export type UpdateAiAutonomyInput = z.infer<typeof updateAiAutonomySchema>;
+
+export const aiScorecardQuerySchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  category: eventCategorySchema.optional(),
+}).strict();
+export type AiScorecardQuery = z.infer<typeof aiScorecardQuerySchema>;
+
+const minutesSchema = z.number().nonnegative().nullable();
+
+export const aiScorecardSchema = z.object({
+  month: z.string(),
+  category: eventCategorySchema.nullable(),
+  suggestions: z.object({
+    total: z.number().int(),
+    saidYes: z.number().int(),
+    notNow: z.number().int(),
+    ranOutOfTime: z.number().int(),
+    waiting: z.number().int(),
+    untickedSteps: z.number().int(),
+    failedSteps: z.number().int(),
+  }),
+  doneForYou: z.number().int(),
+  notNowReasons: z.array(z.object({ reason: z.string(), count: z.number().int() })),
+  eventDay: z.object({
+    noticed: z.number().int(),
+    saidYes: z.number().int(),
+    medianMinutesToYes: minutesSchema,
+    medianMinutesToClosed: minutesSchema,
+    closedAfterArrival: z.number().int(),
+    sentToPmcm: z.number().int(),
+    nobodyAnswered: z.number().int(),
+  }),
+  urgentProblems: z.object({ handled: z.number().int(), onTime: z.number().int(), late: z.number().int() }),
+  aiUse: z.object({ runs: z.number().int(), inputTokens: z.number().int(), outputTokens: z.number().int() }),
+});
+export type PrismAiScorecard = z.infer<typeof aiScorecardSchema>;

@@ -16,7 +16,7 @@ export { proposalRoutes } from "./proposals.js";
 export { eventStageRoutes } from "./event-stage.js";
 export { supplierQuoteRequestRoutes } from "./supplier-quote-requests.js";
 export { quoteRevisionRoutes } from "./quote-revisions.js";
-export { aiAutonomyRoutes, aiSuggestionRoutes } from "./ai-suggestions.js";
+export { aiAutonomyRoutes, aiScorecardRoutes, aiSuggestionRoutes } from "./ai-suggestions.js";
 export { conformeRoutes } from "./conforme.js";
 export { addendumConformeRoutes, postEventAddendumRoutes } from "./addenda.js";
 export { fileRequestRoutes, fileRequestRemovedSchema, fileRequestRemindedSchema, type PrismFileRequestRemoved, type PrismFileRequestReminded } from "./file-requests.js";
