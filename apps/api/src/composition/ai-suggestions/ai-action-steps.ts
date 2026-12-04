@@ -1,7 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
-import { COMMERCIAL_WORKFLOW_COMMANDS, type CommercialWorkflowCommands } from '@prism/contexts/commercial';
+import { PRISM_PORTAL_URLS, type PrismPortalUrls } from '@prism/kernel/shared';
+import { COMMERCIAL_WORKFLOW_COMMANDS, quoteReminderNotice, supplierPortalRequestLink, type CommercialWorkflowCommands } from '@prism/contexts/commercial';
 import { LIVE_OPS_COMMANDS, type LiveOpsCommands } from '@prism/contexts/live-ops';
+import { NOTIFICATION_OUTBOX_WRITER, writeNotification, type NotificationOutboxWriter } from '@prism/contexts/platform-ops';
+import { AI_SMALL_JOBS_READ_MODEL, type AiSmallJobsReadModel } from '@prism/contexts/read-models';
+import { formatManilaDateTime } from './event-day-time';
 import type { AiAction } from '@prism/types';
 
 export const CALL_SUPPLIER_WITHIN_MS = 15 * 60 * 1000;
@@ -11,6 +15,9 @@ export class AiActionSteps {
   constructor(
     @Inject(COMMERCIAL_WORKFLOW_COMMANDS) private readonly commercial: CommercialWorkflowCommands,
     @Inject(LIVE_OPS_COMMANDS) private readonly liveOps: LiveOpsCommands,
+    @Inject(AI_SMALL_JOBS_READ_MODEL) private readonly smallJobs: AiSmallJobsReadModel,
+    @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
+    @Inject(PRISM_PORTAL_URLS) private readonly portals: PrismPortalUrls,
   ) {}
 
   async run(action: AiAction, actor: ResolvedEventOpsActor, now = new Date()): Promise<string | null> {
@@ -36,6 +43,15 @@ export class AiActionSteps {
           dueAt: new Date(now.getTime() + CALL_SUPPLIER_WITHIN_MS).toISOString(),
         }, actor);
         return task.id;
+      }
+      case 'remind_supplier_to_quote': {
+        const email = await this.smallJobs.findQuoteRequestSupplierEmail(action.requestId);
+        if (!email) throw new BadRequestException(`${action.supplierName} has no email on file`);
+        const message = quoteReminderNotice({ category: action.category, due: formatManilaDateTime(new Date(action.dueAt)), link: supplierPortalRequestLink(this.portals.supplier, action.requestId) });
+        await Promise.all((['email', 'viber'] as const).map((channel) => writeNotification(this.notifications, action.eventId, email, message, channel, {
+          idempotencyKey: `quote-reminder:${action.requestId}:${channel}`,
+        })));
+        return null;
       }
     }
   }

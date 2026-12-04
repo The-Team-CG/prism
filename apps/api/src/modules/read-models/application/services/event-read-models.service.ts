@@ -688,13 +688,15 @@ export class EventReadModelsService {
 
   private async commandInboxItems(page: number, pageSize: number) {
     const now = new Date();
-    const [pageData, clientDecisions, suggestions] = await Promise.all([
+    const [pageData, clientDecisions, suggestions, doneForYou] = await Promise.all([
       this.queries.pmcmCommandInbox(page, pageSize, now),
       page === 0 ? this.queries.pmcmClientDecisionInbox(now) : Promise.resolve(undefined),
       page === 0 ? this.queries.pmcmPendingSuggestions(now) : Promise.resolve([]),
+      page === 0 ? this.queries.pmcmDoneForYou(new Date(now.getTime() - 24 * 60 * 60 * 1000)) : Promise.resolve([]),
     ]);
     const eventIds = [...new Set([
       ...suggestions.flatMap((row) => (row.eventId ? [row.eventId] : [])),
+      ...doneForYou.flatMap((row) => (row.eventId ? [row.eventId] : [])),
       ...(clientDecisions
         ? [...clientDecisions.revisionRequests, ...clientDecisions.proposalsAwaitingClient, ...clientDecisions.unsignedAddenda].map((row) => row.eventId)
         : []),
@@ -741,6 +743,7 @@ export class EventReadModelsService {
       },
       clientDecisions,
       suggestions,
+      doneForYou,
       now,
     });
     return { items, summary, hasMore: pageData.hasMore };

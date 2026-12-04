@@ -32,7 +32,7 @@ import type { CommercialWorkflowCommands } from '../../contracts/commercial-work
 import { QUOTE_SUPPLIER_RESOLVER } from '../../contracts/commercial-ops.tokens';
 import type { QuoteSupplierResolver } from '../../contracts/quote-supplier-resolver.port';
 import { mapQuoteVersion, mapQuoteVersionForSupplier, mapSupplierQuote, mapSupplierQuoteForSupplier, mapSupplierQuoteRequest } from './supplier-quote.mappers';
-import { quoteRequestNotice } from '../../domain/quote-request-notice';
+import { quoteRequestNotice, supplierPortalRequestLink } from '../../domain/quote-request-notice';
 
 type SelectSupplierQuoteResult = {
   quote: OpsSupplierQuote;
@@ -44,10 +44,6 @@ function parseDate(value: string) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) throw new BadRequestException('Invalid date');
   return parsed;
-}
-
-function supplierPortalRequestLink(portal: string, requestId: string) {
-  return `${portal}/dashboard/requests#supplier-work-${encodeURIComponent(requestId)}`;
 }
 
 function normalizedInclusions(value: unknown): string[] {

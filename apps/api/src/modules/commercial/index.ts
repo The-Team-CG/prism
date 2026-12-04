@@ -12,7 +12,7 @@ export { supplierIngressLateGraceMinutes } from './application/suppliers/supplie
 export { isPrimaryClientContact, nextProposalClientReview, MAX_PROPOSAL_REVISIONS } from './domain/proposal-client-review.policy';
 export * from './application/quotes/supplier-quote.mappers';
 export { resolveQuoteRequestStatus } from './domain/supplier-quote-request.policy';
-export { quoteRequestNotice } from './domain/quote-request-notice';
+export { quoteReminderNotice, quoteRequestNotice, supplierPortalRequestLink } from './domain/quote-request-notice';
 export * from './commercial-addendum-impact.module';
 export { EventDecisionSupplierOwnerModule } from './event-decision-supplier-owner.module';
 export { EventDecisionSupplierOwnerService } from './application/suppliers/event-decision-supplier-owner.service';

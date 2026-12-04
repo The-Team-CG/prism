@@ -301,7 +301,8 @@ export type PrismCommandInboxKind =
   | "change_request"
   | "feedback"
   | "addendum"
-  | "suggestion";
+  | "suggestion"
+  | "done_for_you";
 
 export interface PrismCommandInboxItem {
   id: string;

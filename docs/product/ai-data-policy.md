@@ -17,6 +17,9 @@ after the owning role says yes: an approved PARE suggestion asks the chosen
 supplier for a quote with PMCM's quote request notice, and no AI-written text is
 sent. Event-day suggestions for late suppliers are rule-based and make no model
 call: their steps, wording and check-back come from the catalog and live-ops facts.
+Supplier quote reminders are the one job P.R.I.S.M may do without a yes, and only
+when PMCM turns on "Small jobs on its own": they use PMCM's reminder template and
+go to suppliers only, never clients.
 
 The maintainer accepted non-ZDR routing for UAT/test data on 2026-11-06 and
 attested an Anthropic zero-data-retention agreement on 2026-11-09. Real data may

@@ -12,7 +12,9 @@ decision_date: "2026-12-03"
   feature that suggests it. Every action the agent can take is one entry in a catalog in code
   (`AI_ACTION_CATALOG` in `@prism/types`), with its change type, the role that owns it, its undo and a daily limit.
 - **Standard:** runs without anyone saying yes. Allowed only when the action has an undo, or is a message to a
-  supplier built from a PMCM template. The main switch (`AI_STANDARD_CHANGES`) ships off.
+  supplier built from a PMCM template. The main switch ("Small jobs on its own" in Settings › Assistant) ships off;
+  while it is off, or the job is set to "Ask me first", or today's limit is reached, the job becomes a suggestion
+  that asks first. A paused event gets no small jobs at all.
 - **Normal:** a suggestion that waits until the owning role says yes. Messages to clients are always normal.
 - **Emergency:** event-day suggestions that a coordinator assigned to the event may say yes to. PMCM reviews them the
   next day. If nobody answers by the 15-minute deadline, P.R.I.S.M logs the problem itself and escalates it to PMCM;

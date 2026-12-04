@@ -23,6 +23,14 @@ export const aiActionSchema = z.discriminatedUnion("kind", [
     category: z.string().trim().min(1).max(200),
   }).strict(),
   z.object({
+    kind: z.literal("remind_supplier_to_quote"),
+    eventId: recordIdSchema,
+    requestId: recordIdSchema,
+    supplierName: z.string().trim().min(1).max(200),
+    category: z.string().trim().min(1).max(200),
+    dueAt: z.string().datetime(),
+  }).strict(),
+  z.object({
     kind: z.literal("ask_to_call_supplier"),
     eventId: recordIdSchema,
     requestId: recordIdSchema,
@@ -42,9 +50,20 @@ export const AI_ACTION_CATALOG: Record<AiActionKind, AiActionCatalogEntry> = {
   request_supplier_quote: { changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 10 },
   log_urgent_issue: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
   ask_to_call_supplier: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
+  remind_supplier_to_quote: { changeType: "standard", ownerRole: "pmcm-admin", dailyCap: 30 },
 };
 
+export const AI_ACTION_DESCRIPTIONS: Record<AiActionKind, string> = {
+  request_supplier_quote: "Finds a replacement supplier and asks them to quote",
+  log_urgent_issue: "Logs an urgent problem on the event day",
+  ask_to_call_supplier: "Asks someone on site to call a late supplier",
+  remind_supplier_to_quote: "Reminds a supplier who hasn't sent their quote, using PMCM's template",
+};
+
+export const AI_STANDARD_ACTION_KINDS = (Object.keys(AI_ACTION_CATALOG) as AiActionKind[]).filter((kind) => AI_ACTION_CATALOG[kind].changeType === "standard");
+
 export const AI_EVENT_DAY_FEATURE = "P.R.I.S.M event day";
+export const AI_SMALL_JOBS_FEATURE = "P.R.I.S.M small jobs";
 export const AI_SUGGESTION_MAX_STEPS = 5;
 export const aiProposedActionsSchema = z.array(aiActionSchema).max(AI_SUGGESTION_MAX_STEPS);
 
@@ -56,6 +75,8 @@ export function aiActionLabel(action: AiAction): string {
       return `Log an urgent problem: ${action.supplierName} hasn't arrived`;
     case "ask_to_call_supplier":
       return `Add a task to call ${action.supplierName} now`;
+    case "remind_supplier_to_quote":
+      return `Remind ${action.supplierName} to send their ${action.category} quote`;
   }
 }
 
@@ -146,3 +167,24 @@ export const aiEventSuggestionSchema = z.object({
 });
 export type PrismAiEventSuggestion = z.infer<typeof aiEventSuggestionSchema>;
 export const aiEventSuggestionsSchema = z.object({ items: z.array(aiEventSuggestionSchema) });
+
+export const aiAutonomySchema = z.object({
+  standardChanges: z.boolean(),
+  jobs: z.array(z.object({
+    kind: z.string(),
+    description: z.string(),
+    changeType: aiChangeTypeSchema,
+    ownerRole: z.string(),
+    dailyCap: z.number().int(),
+    askFirst: z.boolean(),
+  })),
+  pausedEventIds: z.array(z.string()),
+});
+export type PrismAiAutonomy = z.infer<typeof aiAutonomySchema>;
+
+export const updateAiAutonomySchema = z.object({
+  standardChanges: z.boolean().optional(),
+  askFirst: z.object({ kind: z.string().trim().min(1).max(60), value: z.boolean() }).strict().optional(),
+  pausedEvent: z.object({ eventId: recordIdSchema, paused: z.boolean() }).strict().optional(),
+}).strict().refine((value) => value.standardChanges !== undefined || value.askFirst !== undefined || value.pausedEvent !== undefined, "Change at least one setting");
+export type UpdateAiAutonomyInput = z.infer<typeof updateAiAutonomySchema>;

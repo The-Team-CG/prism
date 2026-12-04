@@ -18,6 +18,7 @@ const KIND_ICON: Record<PrismCommandInboxKind, LucideIcon> = {
   inquiry: FileSignature, conforme: FileSignature, briefing: ClipboardCheck, billing: ReceiptText, document: FileText, floorplan: MapPinned, approval: BadgeCheck,
   supplier: Truck, coordinator: UsersRound, closure: CalendarCheck, live_ops: Radio, change_request: Building2, addendum: FileSignature, feedback: MessageSquareText,
   suggestion: Sparkles,
+  done_for_you: BadgeCheck,
 };
 
 const SEVERITY_TONE: Record<PrismCommandInboxItem["severity"], OverlayTone> = { critical: "danger", warning: "warning", attention: "info", info: "neutral" };
@@ -290,7 +291,7 @@ type InboxList = {
   onSelect: (item: PrismCommandInboxItem) => void;
 };
 
-function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; onRefresh: () => void }) {
+function InboxBody({ inbox, loadFailed, empty, list, doneForYou, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; doneForYou: PrismCommandInboxItem[]; onRefresh: () => void }) {
   if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card p-6 text-center"><LoadingState label="Loading command inbox..." /></section>;
   if (!inbox) {
     return (
@@ -315,6 +316,9 @@ function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: Prism
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       {groups.map((group) => <InboxGroup key={group.id} id={group.id} title={group.title} items={group.items} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} />)}
       {groups.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Nothing here right now.</p> : null}
+      {doneForYou.length > 0 ? (
+        <InboxGroup id="command-inbox-done-for-you" title="Done for you today" items={doneForYou} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} folded />
+      ) : null}
       {reference.length > 0 ? (
         <InboxGroup id="command-inbox-reference" title="Updates and reference" items={reference} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} folded />
       ) : null}
@@ -339,7 +343,8 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, 
   const selected = inbox?.items.find((item) => item.id === selectedId) ?? null;
   const select = (item: PrismCommandInboxItem) => setSelectedId(item.id);
   const groups = inboxGroups(filter, { urgent: triage.urgent, money, actionable, suggestions }, todayKey);
-  const list = { groups, reference: filter === "all" ? triage.reference : [], todayKey, selectedId, onSelect: select };
+  const doneForYou = filter === "all" ? triage.reference.filter((item) => item.kind === "done_for_you") : [];
+  const list = { groups, reference: filter === "all" ? triage.reference.filter((item) => item.kind !== "done_for_you") : [], todayKey, selectedId, onSelect: select };
 
   return (
     <BesideDetailsPanel open={selected !== null} className="space-y-4">
@@ -357,7 +362,7 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, 
           The latest refresh failed. These are the last loaded updates. Refresh again before making a time-sensitive decision.
         </p>
       ) : null}
-      <InboxBody inbox={inbox} loadFailed={loadFailed} empty={triage.counts.total === 0} list={list} onRefresh={onRefresh} />
+      <InboxBody inbox={inbox} loadFailed={loadFailed} empty={triage.counts.total === 0} list={list} doneForYou={doneForYou} onRefresh={onRefresh} />
       <InboxPager inbox={inbox} onPageChange={onPageChange} />
       <InboxItemPanel item={selected} todayKey={todayKey} onClose={() => setSelectedId(null)} onDecided={onRefresh} />
     </BesideDetailsPanel>

@@ -189,4 +189,17 @@ describe("EventCommandInbox — render states", () => {
     await waitFor(() => expect(decisions.retryStep).toHaveBeenCalledWith("aip_2", 0));
     await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(2));
   });
+
+  it("folds what P.R.I.S.M did on its own under Done for you today", () => {
+    const done: PrismCommandInboxItem = {
+      id: "done-for-you:sug_1", kind: "done_for_you", severity: "info", label: "Remind Hapag Kitchen to send their Catering quote",
+      description: "P.R.I.S.M did this on its own.", status: "done", eventName: "Tan Corporate Gala", createdAt: "2026-01-01T00:00:00.000Z",
+    };
+    render(<EventCommandInbox inbox={{ ...EMPTY_INBOX, counts: { critical: 0, warning: 0, attention: 0, info: 1 }, items: [done] }} onRefresh={() => {}} onPageChange={() => {}} loadFailed={false} />);
+
+    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["Done for you today · 1"]);
+    expect(screen.queryByText("Remind Hapag Kitchen to send their Catering quote")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Done for you today/ }));
+    expect(screen.getByText("Remind Hapag Kitchen to send their Catering quote")).toBeTruthy();
+  });
 });

@@ -64,7 +64,8 @@ import type { AiGatewayRuntimeConfig } from './application/ai-governance/gateway
 import { PAREService } from './application/ai-governance/pare/pare.service';
 import { PareDispatchOutboxService } from './application/ai-governance/pare/pare-dispatch-outbox.service';
 import { PARE_APPROVAL_GOVERNANCE, PARE_DISPATCH_WRITER } from './contracts/ai-governance/pare-ops.tokens';
-import { AI_ACTION_RUN_STORE } from './contracts/ai-governance/ai-action-run-store.port';
+import { AI_ACTION_RUN_STORE, AI_AUTONOMY_SETTINGS } from './contracts/ai-governance/ai-action-run-store.port';
+import { PrismaAiAutonomySettingsStore } from './application/ai-governance/actions/ai-autonomy-settings.store';
 import { PrismaAiActionRunStore } from './application/ai-governance/actions/ai-action-run.store';
 import { StorageObjectService } from './application/storage/storage-object.service';
 import { AbandonedUploadCleanupScheduler } from './application/storage/abandoned-upload-cleanup.scheduler';
@@ -216,6 +217,7 @@ export function createAiProviderAdapters(
     { provide: PARE_APPROVAL_GOVERNANCE, useExisting: PAREService },
     { provide: PARE_DISPATCH_WRITER, useExisting: PareDispatchOutboxService },
     { provide: AI_ACTION_RUN_STORE, useClass: PrismaAiActionRunStore },
+    { provide: AI_AUTONOMY_SETTINGS, useClass: PrismaAiAutonomySettingsStore },
     StorageValidationService,
     StorageObjectService,
     AbandonedUploadCleanupScheduler,
@@ -249,6 +251,7 @@ export function createAiProviderAdapters(
     PARE_APPROVAL_GOVERNANCE,
     PARE_DISPATCH_WRITER,
     AI_ACTION_RUN_STORE,
+    AI_AUTONOMY_SETTINGS,
     StorageValidationService,
     StorageObjectService,
     STORED_SUPPLIER_UPLOAD_READER,
