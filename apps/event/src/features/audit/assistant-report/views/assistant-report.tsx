@@ -87,15 +87,22 @@ function EventDayFunnel({ eventDay }: { eventDay: PrismAiScorecard["eventDay"] }
   ];
   return (
     <ul className="grid gap-3" aria-label="The event-day loop">
-      {rows.map((row) => (
-        <li key={row.label} className="grid gap-1.5 sm:grid-cols-[11rem_minmax(0,1fr)_13rem] sm:items-center sm:gap-3">
-          <span className="text-sm text-foreground">{row.label}</span>
-          <span className="h-8 rounded bg-muted">
-            <span className="flex h-full min-w-8 items-center rounded bg-primary px-2.5 text-sm font-semibold tabular-nums text-primary-foreground" style={{ width: `${percent(row.value, eventDay.noticed)}%` }}>{row.value}</span>
-          </span>
-          <span className={cx("text-xs", row.leak ? "text-attention" : "text-transparent max-sm:hidden")}>{row.leak ?? "–"}</span>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const width = percent(row.value, eventDay.noticed);
+        const inside = width >= 12;
+        return (
+          <li key={row.label} className="grid gap-1.5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center sm:gap-x-3">
+            <span className="text-sm text-foreground">{row.label}</span>
+            <span className="flex h-8 items-center gap-2 rounded bg-muted">
+              {width > 0 ? (
+                <span className="flex h-full items-center rounded bg-primary px-2.5 text-sm font-semibold tabular-nums text-primary-foreground" style={{ width: `${width}%` }}>{inside ? row.value : null}</span>
+              ) : null}
+              {inside ? null : <span className={cx("text-sm font-semibold tabular-nums text-muted-foreground", width === 0 && "pl-2.5")}>{row.value}</span>}
+            </span>
+            {row.leak ? <span className="text-xs text-attention sm:col-start-2">{row.leak}</span> : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -136,6 +143,12 @@ function ReasonsBreakdown({ reasons }: { reasons: PrismAiScorecard["notNowReason
   );
 }
 
+function eventDayDetail(eventDay: PrismAiScorecard["eventDay"]): string {
+  const yes = eventDay.medianMinutesToYes !== null ? `a yes came after ${eventDay.medianMinutesToYes} min` : null;
+  if (eventDay.medianMinutesToClosed !== null) return `Typical time from noticing to closed${yes ? `; ${yes}` : ""}`;
+  return yes ? `None closed yet; ${yes}` : "No closed event-day problems yet";
+}
+
 export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
   const { suggestions, eventDay } = report;
   const decided = suggestions.saidYes + suggestions.notNow + suggestions.ranOutOfTime;
@@ -156,7 +169,7 @@ export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
         <Stat
           label="Late suppliers sorted on the day"
           value={eventDay.medianMinutesToClosed !== null ? <>{eventDay.medianMinutesToClosed} min</> : "–"}
-          detail={eventDay.medianMinutesToYes !== null ? `Typical time from noticing to closed; a yes came after ${eventDay.medianMinutesToYes} min` : "No closed event-day problems yet"}
+          detail={eventDayDetail(eventDay)}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

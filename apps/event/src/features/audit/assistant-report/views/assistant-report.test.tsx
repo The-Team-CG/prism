@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { PrismAiScorecard } from "@prism/types";
 import { AssistantReportView } from "./assistant-report";
 
@@ -43,5 +43,8 @@ describe("AssistantReportView", () => {
 
     expect(screen.getByText("No closed event-day problems yet")).toBeTruthy();
     expect(screen.getAllByText("Nothing yet this month.")).toHaveLength(1);
+    cleanup();
+    render(<AssistantReportView report={{ ...report, eventDay: { ...report.eventDay, medianMinutesToClosed: null } }} />);
+    expect(screen.getByText("None closed yet; a yes came after 3 min")).toBeTruthy();
   });
 });

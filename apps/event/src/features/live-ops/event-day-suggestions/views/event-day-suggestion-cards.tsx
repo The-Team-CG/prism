@@ -14,7 +14,7 @@ import { NotNowMenu } from "@/features/command-inbox/decide-suggestion/views/not
 import { useSuggestionDecisionViewModel } from "@/features/command-inbox/decide-suggestion/view-models/use-suggestion-decision-view-model";
 import { eventDaySuggestions, type EventDayAudience } from "../data/event-day-suggestions-repository";
 import { eventDayTimeline, isSettled, type TimelineTone } from "../model/event-day-timeline";
-import { lateSupplierClock } from "../model/late-supplier-clock";
+import { NOTICED_AT_SHARE, lateSupplierClock } from "../model/late-supplier-clock";
 
 const DOT: Record<TimelineTone, string> = { prism: "bg-primary", person: "bg-border-strong", done: "bg-success", warning: "bg-attention" };
 const EVENT_DAY_REASONS = DECLINE_REASON_LABELS.filter(({ reason }) => reason !== "wrong_supplier");
@@ -44,23 +44,23 @@ function CountdownRing({ minutesLeft, shareLeft }: { minutesLeft: number; shareL
   );
 }
 
-function LateTrack({ dueAt, noticedAt, decideBy, track }: { dueAt: string; noticedAt: string; decideBy: string; track: { noticed: number; now: number } }) {
+function LateTrack({ dueAt, noticedAt, decideBy, nowShare }: { dueAt: string; noticedAt: string; decideBy: string; nowShare: number }) {
+  const noticed = `${NOTICED_AT_SHARE * 100}%`;
   return (
     <div className="grid gap-2">
       <p className="text-xs font-semibold text-muted-foreground">How late</p>
-      <div className="relative h-10" aria-hidden>
+      <div className="relative h-11" aria-hidden>
         <span className="absolute inset-x-0 top-2.5 h-1.5 rounded-full bg-muted" />
-        <span className="absolute left-0 top-2.5 h-1.5 rounded-full bg-danger" style={{ width: `${track.now * 100}%` }} />
+        <span className="absolute left-0 top-2.5 h-1.5 rounded-l-full bg-danger/35" style={{ width: noticed }} />
+        <span className="absolute top-2.5 h-1.5 bg-danger" style={{ left: noticed, width: `${(nowShare - NOTICED_AT_SHARE) * 100}%` }} />
         <span className="absolute left-0 top-1.5 size-3.5 rounded-full border-2 border-danger bg-card" />
-        <span className="absolute top-1.5 size-3.5 -translate-x-1/2 rounded-full border-2 border-danger bg-card" style={{ left: `${track.noticed * 100}%` }} />
-        <span className="absolute top-0.5 size-5 -translate-x-1/2 rounded-full border-[3px] border-card bg-danger shadow-[0_0_0_1px_var(--color-danger)]" style={{ left: `${track.now * 100}%` }} />
+        <span className="absolute top-1.5 size-3.5 -translate-x-1/2 rounded-full border-2 border-danger bg-card" style={{ left: noticed }} />
+        <span className="absolute top-0.5 size-5 -translate-x-1/2 rounded-full border-[3px] border-card bg-danger shadow-[0_0_0_1px_var(--color-danger)]" style={{ left: `${nowShare * 100}%` }} />
         <span className="absolute right-0 top-1.5 h-3.5 w-0.5 bg-foreground" />
+        <span className="absolute left-0 top-7 text-2xs tabular-nums text-muted-foreground">Due {formatPortalTime(dueAt)}</span>
+        <span className="absolute top-7 -translate-x-1/2 text-2xs tabular-nums text-muted-foreground max-sm:hidden" style={{ left: noticed }}>Noticed {formatPortalTime(noticedAt)}</span>
+        <span className="absolute right-0 top-7 text-2xs font-semibold tabular-nums text-foreground">Decide by {formatPortalTime(decideBy)}</span>
       </div>
-      <p className="flex justify-between gap-2 text-2xs tabular-nums text-muted-foreground">
-        <span>Due {formatPortalTime(dueAt)}</span>
-        <span>Noticed {formatPortalTime(noticedAt)}</span>
-        <span className="font-semibold text-foreground">Decide by {formatPortalTime(decideBy)}</span>
-      </p>
     </div>
   );
 }
@@ -103,7 +103,7 @@ function PendingCard({ suggestion, audience, onDecided }: { suggestion: PrismAiE
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <h3 className="font-heading text-base font-semibold text-foreground">{suggestion.label}</h3>
-            {clock.minutesLate ? <span className="inline-flex h-6 items-center rounded-md bg-danger-soft px-2 text-xs font-medium text-danger">{clock.minutesLate} min late</span> : null}
+            {clock.lateLabel ? <span className="inline-flex h-6 items-center rounded-md bg-danger-soft px-2 text-xs font-medium text-danger">{clock.lateLabel}</span> : null}
           </div>
           <p className="text-xs text-muted-foreground">{suggestion.why}</p>
         </div>
@@ -112,7 +112,7 @@ function PendingCard({ suggestion, audience, onDecided }: { suggestion: PrismAiE
       <div className="grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {supplier ? (
           <div className="grid content-start gap-4 border-border p-4 max-md:border-b md:border-r">
-            {clock.track && suggestion.decideBy ? <LateTrack dueAt={supplier.dueAt} noticedAt={suggestion.createdAt} decideBy={suggestion.decideBy} track={clock.track} /> : null}
+            {clock.nowShare !== null && suggestion.decideBy ? <LateTrack dueAt={supplier.dueAt} noticedAt={suggestion.createdAt} decideBy={suggestion.decideBy} nowShare={clock.nowShare} /> : null}
             <SupplierContact supplier={supplier} />
           </div>
         ) : null}

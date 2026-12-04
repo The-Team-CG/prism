@@ -51,6 +51,10 @@ describe("EventDaySuggestionCards", () => {
     expect(screen.getByRole("img", { name: "4 minutes left to decide" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Call" }).getAttribute("href")).toBe("tel:+639175550142");
     expect(screen.getByText("Rosa Mendoza")).toBeTruthy();
+    vi.setSystemTime(new Date("2026-12-05T07:42:00.000Z"));
+    feed.items = [{ ...feed.items[0], id: "sug_hours" }];
+    render(<EventDaySuggestionCards eventId="evt_2" audience="coordinator" />, { wrapper });
+    expect(await screen.findByText("2 h 42 min late")).toBeTruthy();
     vi.useRealTimers();
   });
 
