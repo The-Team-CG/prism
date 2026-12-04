@@ -16,9 +16,9 @@ export function DateTile({ date, muted = false, raised = false }: { date: string
   const tone = raised ? "bg-card text-primary shadow-md ring-1 ring-border" : muted ? "bg-muted text-muted-foreground" : "bg-primary-soft text-primary";
   return (
     <span aria-hidden className={cn("grid w-13 shrink-0 place-items-center rounded-xl py-1.5 leading-none", tone, raised && "relative -mt-10")}>
-      <span className="text-[10px] font-semibold tracking-wide">{parts.month}</span>
+      <span className="text-3xs font-semibold tracking-wide">{parts.month}</span>
       <span className="py-0.5 text-xl font-bold tabular-nums">{parts.day}</span>
-      <span className="text-[10px] font-semibold tracking-wide">{parts.weekday}</span>
+      <span className="text-3xs font-semibold tracking-wide">{parts.weekday}</span>
     </span>
   );
 }
@@ -34,7 +34,7 @@ export function CountdownPill({ date, todayKey, label }: { date: string; todayKe
   const countdown = eventCountdown(date, todayKey);
   if (!countdown && !label) return null;
   return (
-    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", COUNTDOWN_TONE[countdown?.tone ?? "later"])}>
+    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-2xs font-semibold whitespace-nowrap", COUNTDOWN_TONE[countdown?.tone ?? "later"])}>
       {label ?? countdown?.label}
     </span>
   );
@@ -50,7 +50,7 @@ export function StageTrack({ stage, label, onInk = false }: { stage: PrismLifecy
           <span key={step} className={cn("h-1.5 rounded-full", index + 1 < position ? "bg-primary" : index + 1 === position ? "bg-primary/60" : ahead)} />
         ))}
       </div>
-      <div className={cn("mt-1.5 flex justify-between gap-2 text-[11px]", onInk ? "text-ink-foreground/70" : "text-muted-foreground")}>
+      <div className={cn("mt-1.5 flex justify-between gap-2 text-2xs", onInk ? "text-ink-foreground/70" : "text-muted-foreground")}>
         <span>Stage {position} of {PRISM_LIFECYCLE_STAGES.length}</span>
         <span className={cn("font-semibold", onInk ? "text-ink-foreground" : "text-foreground")}>{label ?? PRISM_LIFECYCLE_STAGE_LABELS[stage]}</span>
       </div>
@@ -85,7 +85,7 @@ export function AttentionList({ lines, more = 0, link: Link = PlainLink }: { lin
           <li key={line.id} className="flex items-start gap-2 text-xs">
             <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full", look.tone)}><Icon className="size-3" /></span>
             {line.href ? <Link href={line.href} className="relative z-10 min-w-0 pt-0.5 text-foreground hover:underline">{text}</Link> : <span className="min-w-0 pt-0.5 text-foreground">{text}</span>}
-            {line.age ? <span className={cn("ml-auto shrink-0 whitespace-nowrap pt-0.5 pl-2 text-[11px] tabular-nums", line.late ? "font-semibold text-danger" : "text-muted-foreground")}>{line.age}</span> : null}
+            {line.age ? <span className={cn("ml-auto shrink-0 whitespace-nowrap pt-0.5 pl-2 text-2xs tabular-nums", line.late ? "font-semibold text-danger" : "text-muted-foreground")}>{line.age}</span> : null}
           </li>
         );
       })}
@@ -101,7 +101,7 @@ export function StepProgress({ done, total, current, onInk = false }: { done: nu
       <div role="img" aria-label={`${done} of ${total} steps done`} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
         {Array.from({ length: total }, (_, index) => <span key={index} className={cn("h-1.5 rounded-full", index < done ? "bg-success" : onInk ? "bg-ink-foreground/20" : "bg-muted")} />)}
       </div>
-      <div className={cn("mt-1.5 flex justify-between gap-2 text-[11px]", onInk ? "text-ink-foreground/70" : "text-muted-foreground")}>
+      <div className={cn("mt-1.5 flex justify-between gap-2 text-2xs", onInk ? "text-ink-foreground/70" : "text-muted-foreground")}>
         <span>{done} of {total} steps</span>
         {current ? <span className={cn("font-semibold", onInk ? "text-ink-foreground" : "text-foreground")}>{current}</span> : null}
       </div>
