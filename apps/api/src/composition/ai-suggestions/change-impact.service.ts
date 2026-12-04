@@ -7,6 +7,8 @@ import { PRISM_ACTOR } from './prism-actor';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DECIDE_WITHIN_DAYS = 3;
 const BATCH = 30;
+const CANDIDATES = 100;
+const sourceKeyOf = (requestId: string) => `change-impact:${requestId}`;
 const NAMED_SUPPLIERS = 5;
 const NAMED_PAYMENTS = 3;
 
@@ -43,10 +45,11 @@ export class ChangeImpactService {
   ) {}
 
   async suggestChangeReviews(now = new Date()): Promise<number> {
-    const requests = await this.reads.findChangeRequestsAwaitingReview({ limit: BATCH });
+    const requests = await this.reads.findChangeRequestsAwaitingReview({ limit: CANDIDATES });
+    const asked = await this.store.findExistingSourceKeys(requests.map((request) => sourceKeyOf(request.requestId)));
     let suggested = 0;
     // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: capped by BATCH; the source key holds one suggestion per change request.
-    for (const request of requests) {
+    for (const request of requests.filter((candidate) => !asked.has(sourceKeyOf(candidate.requestId))).slice(0, BATCH)) {
       const action: AiAction = {
         kind: 'start_change_review',
         eventId: request.eventId,
@@ -56,7 +59,7 @@ export class ChangeImpactService {
         note: changeImpactNote(request),
       };
       const id = await this.store.createSuggestion({
-        sourceKey: `change-impact:${request.requestId}`,
+        sourceKey: sourceKeyOf(request.requestId),
         eventId: request.eventId,
         featureName: AI_CHANGE_IMPACT_FEATURE,
         changeType: 'normal',

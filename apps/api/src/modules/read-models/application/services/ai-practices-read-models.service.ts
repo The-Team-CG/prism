@@ -68,13 +68,13 @@ export class AiPracticesReadModelsService implements AiPracticesReadModel {
         where: { eventId: { in: eventIds }, assignmentStatus: 'confirmed' },
         select: { eventId: true, supplierName: true, category: true },
         orderBy: [{ category: 'asc' }, { id: 'asc' }],
-        take: MAX_SIGNAL_ROWS,
+        take: eventIds.length * ROWS_PER_EVENT,
       }),
       this.prisma.opsPaymentMilestone.findMany({
         where: { eventId: { in: eventIds }, remainingBalance: { gt: 0 }, status: { not: 'paid' }, supersededAt: null },
         select: { eventId: true, label: true, remainingBalance: true, dueDate: true },
         orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
-        take: MAX_SIGNAL_ROWS,
+        take: eventIds.length * ROWS_PER_EVENT,
       }),
     ]);
     return requests.flatMap((request) => {
