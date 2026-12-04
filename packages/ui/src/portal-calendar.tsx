@@ -359,7 +359,7 @@ function PanelStatus({ item, kinds, today }: { item: PortalCalendarItem; kinds: 
   return (
     <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
       <span className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("size-2 rounded-full", kind.dot)} />{kind.label}</span>
-      {late ? <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-danger">{late}</span> : <CountdownPill date={item.date} todayKey={today} />}
+      {late ? <span className="rounded-full bg-danger-soft px-2 py-0.5 text-2xs font-semibold whitespace-nowrap text-danger">{late}</span> : <CountdownPill date={item.date} todayKey={today} />}
     </span>
   );
 }

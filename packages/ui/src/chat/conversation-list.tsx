@@ -177,7 +177,7 @@ function ConversationRow({ thread, viewerId, active, onOpen }: { thread: ChatThr
           <span className="mt-0.5 flex items-center justify-between gap-2">
             <span className={cn("truncate text-sm", unread ? "font-medium text-foreground" : "text-muted-foreground")}>{threadPreview(thread)}</span>
             {unread ? (
-              <Badge className="h-5 min-w-5 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground" aria-label={`${unread} unread`}>
+              <Badge className="h-5 min-w-5 rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground" aria-label={`${unread} unread`}>
                 {unread > 99 ? "99+" : unread}
               </Badge>
             ) : null}
