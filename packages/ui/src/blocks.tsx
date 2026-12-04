@@ -30,7 +30,7 @@ export function PrismMetricTile({ label, value, icon: Icon, detail, trend, class
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
-          <p className="text-[28px] font-black leading-none tracking-normal text-foreground">{value}</p>
+          <p className="text-3xl font-black leading-none tracking-normal text-foreground">{value}</p>
           {trend ? <Badge variant="success">{trend}</Badge> : null}
         </div>
         <p className="mt-1.5 truncate text-xs font-medium text-muted-foreground">

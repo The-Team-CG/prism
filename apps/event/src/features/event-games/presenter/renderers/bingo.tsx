@@ -7,7 +7,7 @@ function LatestCall({ latest, count, participantCount }: { latest: number | unde
   return (
     <section aria-label="Latest number" className="flex flex-col items-center gap-5 text-center">
       <div className="grid size-56 place-items-center rounded-full bg-white text-[var(--prism-ink)] shadow-[0_0_80px_rgba(242,177,52,0.45)] ring-[14px] ring-[var(--prism-magenta)] md:size-72">
-        <span className="text-[7rem] font-black leading-none tabular-nums md:text-[9rem]">{latest ?? "–"}</span>
+        <span className="text-8xl font-black leading-none tabular-nums md:text-9xl">{latest ?? "–"}</span>
       </div>
       <p className="text-3xl text-white/75">
         <span className="font-bold tabular-nums text-[#f2b134]">{count}</span> called ·{" "}
