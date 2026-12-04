@@ -69,15 +69,17 @@ describe('AiAutonomyService', () => {
       setStandardChanges: vi.fn(), setAskFirst: vi.fn(), setEventPaused: vi.fn(),
     };
     const access = { requireActorRole: vi.fn(async (actor: ResolvedEventOpsActor, roles: string[]) => { if (!roles.includes(actor.role)) throw new ForbiddenException('No'); }) };
-    return { service: new AiAutonomyService(settings, access as never), settings };
+    const runs = { countRunsSince: vi.fn(async (kind: string, actor: string) => (kind === 'remind_supplier_to_quote' && actor === 'P.R.I.S.M' ? 12 : 0)) };
+    return { service: new AiAutonomyService(settings, access as never, runs as never), settings, runs };
   }
 
   it('lists every job with who decides, and lets only PMCM admins change anything', async () => {
-    const { service, settings } = autonomy();
+    const { service, settings, runs } = autonomy();
 
-    const view = await service.read(admin);
-    expect(view.jobs).toContainEqual(expect.objectContaining({ kind: 'remind_supplier_to_quote', changeType: 'standard', askFirst: false, dailyCap: 30 }));
-    expect(view.jobs).toContainEqual(expect.objectContaining({ kind: 'request_supplier_quote', changeType: 'normal', askFirst: true }));
+    const view = await service.read(admin, new Date('2026-12-05T02:00:00.000Z'));
+    expect(view.jobs).toContainEqual(expect.objectContaining({ kind: 'remind_supplier_to_quote', changeType: 'standard', askFirst: false, dailyCap: 30, doneOnItsOwn: 12 }));
+    expect(view.jobs).toContainEqual(expect.objectContaining({ kind: 'request_supplier_quote', changeType: 'normal', askFirst: true, doneOnItsOwn: null }));
+    expect(runs.countRunsSince).toHaveBeenCalledWith('remind_supplier_to_quote', 'P.R.I.S.M', new Date('2026-12-04T02:00:00.000Z'));
     expect(view.pausedEventIds).toEqual(['evt_1']);
 
     await expect(service.update({ standardChanges: false }, coordinator)).rejects.toBeInstanceOf(ForbiddenException);

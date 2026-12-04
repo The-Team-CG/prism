@@ -24,15 +24,15 @@ describe("AssistantSettings", () => {
       standardChanges: false,
       pausedEventIds: [],
       jobs: [
-        { kind: "remind_supplier_to_quote", description: "Reminds a supplier who hasn't sent their quote, using PMCM's template", changeType: "standard", ownerRole: "pmcm-admin", dailyCap: 30, askFirst: false },
-        { kind: "request_supplier_quote", description: "Finds a replacement supplier and asks them to quote", changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 10, askFirst: true },
-        { kind: "log_urgent_issue", description: "Logs an urgent problem on the event day", changeType: "emergency", ownerRole: "coordinator", dailyCap: 20, askFirst: true },
+        { kind: "remind_supplier_to_quote", description: "Reminds a supplier who hasn't sent their quote, using PMCM's template", changeType: "standard", ownerRole: "pmcm-admin", dailyCap: 30, doneOnItsOwn: 30, askFirst: false },
+        { kind: "request_supplier_quote", description: "Finds a replacement supplier and asks them to quote", changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 10, doneOnItsOwn: null, askFirst: true },
+        { kind: "log_urgent_issue", description: "Logs an urgent problem on the event day", changeType: "emergency", ownerRole: "coordinator", dailyCap: 20, doneOnItsOwn: null, askFirst: true },
       ],
     };
     state.update.mockResolvedValue(state.settings);
     render(<AssistantSettings event={{ id: "evt_1", eventName: "Tan Corporate Gala" }} />, { wrapper });
 
-    expect(await screen.findByText("Up to 30 a day")).toBeTruthy();
+    expect(await screen.findByText("30 of 30 in the last 24 hours, so the rest ask first")).toBeTruthy();
     expect(screen.getByText("Coordinator at the event")).toBeTruthy();
     expect(screen.getByText("Signing the conforme")).toBeTruthy();
 
