@@ -2,6 +2,7 @@
 
 import { Check, Pause, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
+import { Progress } from "@prism/ui/components/progress";
 import { Switch } from "@prism/ui/components/switch";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { useAssistantSettingsViewModel } from "../view-models/use-assistant-settings-view-model";
@@ -57,7 +58,10 @@ export function AssistantSettings({ event }: { event?: { id: string; eventName: 
           <div key={job.kind} className="flex items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm text-foreground">{job.description}</p>
-              <p className="text-xs text-muted-foreground">Up to {job.dailyCap} a day</p>
+              <p className="text-xs tabular-nums text-muted-foreground">
+                {job.doneOnItsOwn === null ? `Up to ${job.dailyCap} a day` : `${job.doneOnItsOwn} of ${job.dailyCap} in the last 24 hours${job.doneOnItsOwn >= job.dailyCap ? ", so the rest ask first" : ""}`}
+              </p>
+              {job.doneOnItsOwn === null ? null : <Progress value={Math.min(100, (job.doneOnItsOwn / job.dailyCap) * 100)} className="mt-1.5 h-1.5 max-w-48" aria-label={`${job.doneOnItsOwn} of ${job.dailyCap} in the last 24 hours`} />}
             </div>
             <Switch checked={job.askFirst} disabled={vm.saving} onCheckedChange={(value) => void vm.setAskFirst(job.kind, value)} aria-label={`Ask me first: ${job.description}`} />
           </div>

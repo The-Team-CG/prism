@@ -387,6 +387,7 @@ export const aiAutonomySchema = z.object({
     changeType: aiChangeTypeSchema,
     ownerRole: z.string(),
     dailyCap: z.number().int(),
+    doneOnItsOwn: z.number().int().nullable(),
     askFirst: z.boolean(),
   })),
   pausedEventIds: z.array(z.string()),
