@@ -14,6 +14,7 @@ import type {
   AiActionRunRecord,
   AiActionRunStore,
   AiStepOutcome,
+  AiEventSuggestionRow,
   AiSuggestionRecord,
   NewAiSuggestion,
 } from '../../../contracts/ai-governance/ai-action-run-store.port';
@@ -203,5 +204,26 @@ export class PrismaAiActionRunStore implements AiActionRunStore {
       if (claimed.count === 1) expired.push(mapSuggestion({ ...row, status: 'expired' }));
     }
     return expired;
+  }
+
+  async listEventSuggestions(eventId: string, featureName: string, since: Date, limit: number): Promise<AiEventSuggestionRow[]> {
+    const rows = await this.prisma.opsAiApprovalRecord.findMany({
+      where: { eventId, featureName, requestedAt: { gte: since } },
+      select: { ...SUGGESTION_SELECT, requestedAt: true, approvedBy: true, approvedAt: true, verifyAt: true, verifiedOutcome: true, verifiedAt: true },
+      orderBy: [{ requestedAt: 'desc' }, { id: 'asc' }],
+      take: limit,
+    });
+    if (rows.length === 0) return [];
+    const runs = await this.prisma.opsAiActionRun.findMany({ where: { approvalRecordId: { in: rows.map((row) => row.id) } }, orderBy: [{ step: 'asc' }] });
+    return rows.map((row) => ({
+      ...mapSuggestion(row),
+      requestedAt: row.requestedAt,
+      decidedBy: row.approvedBy,
+      decidedAt: row.approvedAt,
+      verifyAt: row.verifyAt,
+      verifiedOutcome: row.verifiedOutcome,
+      verifiedAt: row.verifiedAt,
+      runs: runs.filter((run) => run.approvalRecordId === row.id).map(mapRun),
+    }));
   }
 }

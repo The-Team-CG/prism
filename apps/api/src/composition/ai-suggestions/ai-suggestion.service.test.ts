@@ -161,5 +161,21 @@ describe('AiSuggestionService', () => {
       await service.decline('aip_1', { reason: 'already_handled' }, { ...coordinator, name: 'Joy' });
       await expect(service.approve('aip_1', { skippedSteps: [] }, maxine)).rejects.toBeInstanceOf(ConflictException);
     });
+
+    it('shows the live desk what was suggested, who said yes, what ran and how the check-back ended', async () => {
+      const { service, store } = setup(incident);
+      const joy = { ...coordinator, name: 'Joy' };
+      await service.approve('aip_1', { skippedSteps: [] }, joy);
+      await store.recordCheckBack('aip_1', 'arrived', new Date());
+
+      const { items } = await service.eventSuggestions('evt_1', joy);
+
+      expect(items).toEqual([expect.objectContaining({
+        id: 'aip_1', status: 'approved', decidedBy: 'Joy', outcome: 'arrived', checkBackAt: expect.any(String),
+        steps: [{ step: 0, label: "Log an urgent problem: LumaPro hasn't arrived" }, { step: 1, label: 'Add a task to call LumaPro now' }],
+        runs: [expect.objectContaining({ step: 0, status: 'done' }), expect.objectContaining({ step: 1, status: 'done' })],
+      })]);
+      await expect(service.eventSuggestions('evt_1', { ...coordinator, name: 'Mark' })).rejects.toBeInstanceOf(ForbiddenException);
+    });
   });
 });

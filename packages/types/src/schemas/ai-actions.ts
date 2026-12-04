@@ -116,3 +116,33 @@ export type PrismAiSuggestionCard = {
   checkBackAt?: string | null;
   steps: PrismAiSuggestionStep[];
 };
+
+export function aiEventDayWords(facts: unknown): { label: string; why: string } {
+  const value = (facts && typeof facts === "object" ? facts : {}) as Record<string, unknown>;
+  const supplier = typeof value.supplierName === "string" ? value.supplierName : "A supplier";
+  const category = typeof value.category === "string" ? ` (${value.category})` : "";
+  const due = typeof value.ingressAt === "string"
+    ? ` was due at ${new Date(value.ingressAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" })} and`
+    : "";
+  return { label: `${supplier} hasn't arrived`, why: `${supplier}${category}${due} hasn't checked in.` };
+}
+
+export const AI_EVENT_SUGGESTION_STATUSES = ["pending", "approved", "rejected", "expired"] as const;
+
+export const aiEventSuggestionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  why: z.string(),
+  status: z.enum(AI_EVENT_SUGGESTION_STATUSES),
+  createdAt: z.string(),
+  decideBy: z.string().nullable(),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  checkBackAt: z.string().nullable(),
+  outcome: z.enum(AI_VERIFIED_OUTCOMES).nullable(),
+  checkedAt: z.string().nullable(),
+  steps: z.array(z.object({ step: z.number().int(), label: z.string() })),
+  runs: z.array(aiActionRunSchema),
+});
+export type PrismAiEventSuggestion = z.infer<typeof aiEventSuggestionSchema>;
+export const aiEventSuggestionsSchema = z.object({ items: z.array(aiEventSuggestionSchema) });

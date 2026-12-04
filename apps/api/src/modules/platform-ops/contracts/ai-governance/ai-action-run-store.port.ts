@@ -35,6 +35,16 @@ export type NewAiSuggestion = {
   requestedBy: string;
 };
 
+export type AiEventSuggestionRow = AiSuggestionRecord & {
+  requestedAt: Date;
+  decidedBy: string | null;
+  decidedAt: Date | null;
+  verifyAt: Date | null;
+  verifiedOutcome: string | null;
+  verifiedAt: Date | null;
+  runs: AiActionRunRecord[];
+};
+
 export interface AiActionRunStore {
   findSuggestion(id: string): Promise<AiSuggestionRecord | null>;
   createSuggestion(input: NewAiSuggestion): Promise<string | null>;
@@ -48,4 +58,5 @@ export interface AiActionRunStore {
   dueCheckBacks(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]>;
   recordCheckBack(suggestionId: string, outcome: AiVerifiedOutcome, at: Date): Promise<boolean>;
   expireUnanswered(featureName: string, now: Date, limit: number): Promise<AiSuggestionRecord[]>;
+  listEventSuggestions(eventId: string, featureName: string, since: Date, limit: number): Promise<AiEventSuggestionRow[]>;
 }

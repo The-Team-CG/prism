@@ -1,0 +1,59 @@
+/** @vitest-environment jsdom */
+import { createElement, type ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { PortalQueryProvider } from "@prism/portal-query";
+import type { PrismAiEventSuggestion } from "@prism/types";
+import { EventDaySuggestionCards } from "./event-day-suggestion-cards";
+
+const feed = vi.hoisted(() => ({ items: [] as PrismAiEventSuggestion[] }));
+const decisions = vi.hoisted(() => ({ coordinator: { approve: vi.fn(), decline: vi.fn(), retryStep: vi.fn() }, pmcm: { approve: vi.fn(), decline: vi.fn(), retryStep: vi.fn() } }));
+
+vi.mock("../data/event-day-suggestions-repository", () => ({
+  eventDaySuggestions: { name: "test.event-day-suggestions", staleMs: 0, fetch: async () => ({ items: feed.items }) },
+}));
+vi.mock("@/features/command-inbox/decide-suggestion/data/suggestion-decision-repository", () => ({
+  suggestionDecisionRepository: decisions.pmcm,
+  coordinatorSuggestionDecisionRepository: decisions.coordinator,
+}));
+
+const wrapper = ({ children }: { children: ReactNode }) => createElement(PortalQueryProvider, { actorKey: "joy@pmcm.test", children });
+
+const base: PrismAiEventSuggestion = {
+  id: "sug_1", label: "LumaPro hasn't arrived", why: "LumaPro (Lights and Sound) was due at 1:00 PM and hasn't checked in.",
+  status: "pending", createdAt: "2026-12-05T05:40:00.000Z", decideBy: "2026-12-05T05:55:00.000Z", decidedBy: null, decidedAt: null,
+  checkBackAt: null, outcome: null, checkedAt: null,
+  steps: [{ step: 0, label: "Log an urgent problem: LumaPro hasn't arrived" }, { step: 1, label: "Add a task to call LumaPro now" }],
+  runs: [],
+};
+
+describe("EventDaySuggestionCards", () => {
+  it("lets the coordinator say yes in one tap, as themselves", async () => {
+    feed.items = [base];
+    decisions.coordinator.approve.mockResolvedValueOnce({ id: "sug_1", status: "approved", runs: [] });
+    render(<EventDaySuggestionCards eventId="evt_1" audience="coordinator" />, { wrapper });
+
+    expect(await screen.findByText(/was due at 1:00 PM and hasn't checked in/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, do it" }));
+
+    await waitFor(() => expect(decisions.coordinator.approve).toHaveBeenCalledWith("sug_1", []));
+    expect(decisions.pmcm.approve).not.toHaveBeenCalled();
+  });
+
+  it("tells the short story once it is done", async () => {
+    feed.items = [{
+      ...base, status: "approved", decidedBy: "Joy", decidedAt: "2026-12-05T05:43:00.000Z", checkBackAt: "2026-12-05T05:58:00.000Z",
+      outcome: "arrived", checkedAt: "2026-12-05T06:10:00.000Z",
+      runs: [
+        { step: 0, kind: "log_urgent_issue", label: "Log an urgent problem: LumaPro hasn't arrived", status: "done", error: null, finishedAt: "2026-12-05T05:43:00.000Z" },
+        { step: 1, kind: "ask_to_call_supplier", label: "Add a task to call LumaPro now", status: "done", error: null, finishedAt: "2026-12-05T05:43:00.000Z" },
+      ],
+    }];
+    render(<EventDaySuggestionCards eventId="evt_1" audience="coordinator" />, { wrapper });
+
+    expect(await screen.findByText("Joy said yes")).toBeTruthy();
+    expect(screen.getByText("Add a task to call LumaPro now")).toBeTruthy();
+    expect(screen.getByText("Checked in, so P.R.I.S.M closed the problem")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Yes, do it" })).toBeNull();
+  });
+});

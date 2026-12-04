@@ -6,7 +6,7 @@ import { formatPortalDateTime } from "@prism/ui/format-date";
 import { DetailsPanel } from "@prism/ui/overlay";
 import { Button } from "@prism/ui/components/button";
 import { Checkbox } from "@prism/ui/components/checkbox";
-import { DECLINE_REASON_LABELS } from "../model/suggestion-decision";
+import { DECLINE_REASON_LABELS, suggestionIdOf } from "../model/suggestion-decision";
 import { useSuggestionDecisionViewModel } from "../view-models/use-suggestion-decision-view-model";
 
 function SuggestionStep({ step, checked, disabled, onToggle }: { step: PrismAiSuggestionStep; checked: boolean; disabled: boolean; onToggle: () => void }) {
@@ -57,7 +57,7 @@ function SuggestionBody({ item, model }: { item: PrismCommandInboxItem; model: R
   );
 }
 
-function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof useSuggestionDecisionViewModel>; onClose: () => void }) {
+export function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof useSuggestionDecisionViewModel>; onClose: () => void }) {
   if (model.decided) {
     return (
       <>
@@ -88,7 +88,7 @@ function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof useSugg
 }
 
 export function SuggestionPanel({ item, onClose, onDecided }: { item: PrismCommandInboxItem; onClose: () => void; onDecided: () => void }) {
-  const model = useSuggestionDecisionViewModel({ item, onDecided });
+  const model = useSuggestionDecisionViewModel({ suggestionId: suggestionIdOf(item), steps: item.suggestion?.steps ?? [], onDecided });
   const close = () => {
     if (model.decided) onDecided();
     onClose();

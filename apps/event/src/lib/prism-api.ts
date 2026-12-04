@@ -1,6 +1,7 @@
 import {
   createEventOpsClient,
   enablePrismSessionCookies,
+  createCoordinatorClient,
   createPmcmClient,
   resolvePrismApiOrigin,
   prismRequest,
@@ -32,6 +33,11 @@ export const eventApi = createEventOpsClient({
 });
 
 export const pmcmApi = createPmcmClient({
+  onUnauthorized: expireEventSession,
+  onPrivacyNoticeRequired: showEventPrivacyNotice,
+});
+
+export const coordinatorApi = createCoordinatorClient({
   onUnauthorized: expireEventSession,
   onPrivacyNoticeRequired: showEventPrivacyNotice,
 });

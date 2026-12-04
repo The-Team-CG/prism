@@ -42,4 +42,4 @@ export async function prismJson<T>(path: string, init?: PrismRequestInit): Promi
 }
 export { uploadStorageObject, uploadCommunicationAttachment, getEventCoverImage, getStorageObjectDownload, copyStorageObject, copyStorageObjectToThread, deleteStorageObject, searchClientStoredFiles, setStorageObjectExpiry, type StorageClientOptions, type StorageUploadIntent, type StorageObjectDownload } from './storage-client';
 export { prismFile, type PrismFile } from "./http";
-export { PrismContractError, bindRoutes, callRoute, createClientClient, createPmcmClient, createSupplierClient, type PrismClientClient, type PrismPmcmClient, type PrismSupplierClient, type PrismRouteCallInit } from "./route-client";
+export { PrismContractError, bindRoutes, callRoute, createClientClient, createCoordinatorClient, createPmcmClient, createSupplierClient, type PrismClientClient, type PrismCoordinatorClient, type PrismPmcmClient, type PrismSupplierClient, type PrismRouteCallInit } from "./route-client";

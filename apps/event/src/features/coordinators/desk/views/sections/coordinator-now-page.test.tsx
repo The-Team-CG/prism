@@ -5,6 +5,7 @@ import type { PrismCoordinatorAssignment, PrismCoordinatorRoleView, PrismEvent }
 import { COORDINATOR_ATTENDANCE_CHOICES } from "../../model/coordinators-desk-rules";
 import { CoordinatorNowPage } from "./coordinator-now-page";
 import type { CoordinatorAttendanceFormModel } from "./coordinator-role-sections";
+vi.mock("@/features/live-ops/event-day-suggestions/views/event-day-suggestion-cards", () => ({ EventDaySuggestionCards: () => null }));
 
 vi.mock("@/features/coordinators/role-briefs/views/coordinator-role-brief-card", () => ({ CoordinatorRoleBriefCard: () => <p>Role brief</p> }));
 

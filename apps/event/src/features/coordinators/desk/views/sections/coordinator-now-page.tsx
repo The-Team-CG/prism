@@ -19,6 +19,7 @@ import { canCheckSuppliers, type CoordinatorOperatorActionsModel, type Coordinat
 import { CoordinatorAttendanceControl, CoordinatorBriefing, CoordinatorRoleError, CoordinatorRoleLoading, type CoordinatorAttendanceFormModel } from "./coordinator-role-sections";
 import { CoordinatorAssignmentActions } from "./coordinator-view-sections";
 import { FORM_ALERT } from "./coordinator-view-primitives";
+import { EventDaySuggestionCards } from "@/features/live-ops/event-day-suggestions/views/event-day-suggestion-cards";
 
 export type CoordinatorNowView = "tasks" | "messages" | "run-sheet";
 
@@ -459,6 +460,7 @@ export function CoordinatorNowPage(props: NowPageProps) {
     <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-4">
       <QuickAttendance form={props.attendanceForm} />
       {phase === "day" ? <LiveNow event={event} roleView={props.roleView} onNavigate={props.onNavigate} /> : <EventCardLead event={event} phase={phase} />}
+      {phase === "day" ? <EventDaySuggestionCards eventId={event.id} audience="coordinator" /> : null}
       <AnswerPrompt props={props} />
       <NowData phase={phase} props={props} />
     </div>
