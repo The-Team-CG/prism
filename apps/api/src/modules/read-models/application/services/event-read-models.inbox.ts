@@ -11,6 +11,7 @@ import {
   AI_SMALL_JOBS_FEATURE,
   aiActionLabel,
   aiEventDayWords,
+  aiQuoteReminderWords,
   aiProposedActionsSchema,
   type AiAction,
   type PrismAiSuggestionMessage,
@@ -723,12 +724,7 @@ function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
   const withdrawn = suggestion.withdrawn;
   if (suggestion.featureName === AI_EVENT_DAY_FEATURE) return aiEventDayWords(suggestion.facts);
   const reminder = actions.find((action) => action.kind === 'remind_supplier_to_quote');
-  if (suggestion.featureName === AI_SMALL_JOBS_FEATURE && reminder?.kind === 'remind_supplier_to_quote') {
-    return {
-      label: `Remind ${reminder.supplierName} about their quote`,
-      why: `${reminder.supplierName} hasn't replied to PMCM's ${reminder.category} quote request, due ${new Date(reminder.dueAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })}.`,
-    };
-  }
+  if (suggestion.featureName === AI_SMALL_JOBS_FEATURE && reminder?.kind === 'remind_supplier_to_quote') return aiQuoteReminderWords(reminder);
   if (suggestion.featureName === 'PARE') {
     return {
       label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',

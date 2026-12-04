@@ -83,6 +83,9 @@ import { ClientMessageDraftsController, InquiryTriageController, ProposalDraftsC
 import { ClientMessageDraftService } from './application/ai-governance/client-message-draft.service';
 import { AiAdvisoryController } from './api/ai-governance/ai-advisory.controller';
 import { AiAdvisoryService } from './application/ai-governance/ai-advisory.service';
+import { PrismChatController } from './api/ai-governance/prism-chat.controller';
+import { PrismChatService } from './application/ai-governance/prism-chat/prism-chat.service';
+import { PrismChatQuota } from './application/ai-governance/prism-chat/prism-chat-quota';
 
 const auditWriterProvider = {
   provide: AUDIT_WRITER,
@@ -153,7 +156,7 @@ export function createAiProviderAdapters(
 
 @Module({
   imports: [DatabaseModule, EventSessionModule, ConfigModule, AccessControlModule, ConformeReminderWindowModule, AccountContactReadModelModule, MailModule, PortalUrlsModule],
-  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
+  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, PrismChatController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
   providers: [
     PlatformAccountEmailRelinkerService,
     { provide: PLATFORM_ACCOUNT_EMAIL_RELINKER, useExisting: PlatformAccountEmailRelinkerService },
@@ -199,6 +202,8 @@ export function createAiProviderAdapters(
     ProposalDraftService,
     ClientMessageDraftService,
     AiAdvisoryService,
+    PrismChatService,
+    PrismChatQuota,
     {
       provide: AI_GATEWAY_RUNTIME_CONFIG,
       inject: [ConfigService],

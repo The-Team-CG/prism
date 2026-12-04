@@ -20,6 +20,7 @@ import { CoordinatorAttendanceControl, CoordinatorBriefing, CoordinatorRoleError
 import { CoordinatorAssignmentActions } from "./coordinator-view-sections";
 import { FORM_ALERT } from "./coordinator-view-primitives";
 import { EventDaySuggestionCards } from "@/features/live-ops/event-day-suggestions/views/event-day-suggestion-cards";
+import { PrismChatButton } from "@/features/prism-chat/views/prism-chat-panel";
 
 export type CoordinatorNowView = "tasks" | "messages" | "run-sheet";
 
@@ -461,6 +462,7 @@ export function CoordinatorNowPage(props: NowPageProps) {
       <QuickAttendance form={props.attendanceForm} />
       {phase === "day" ? <LiveNow event={event} roleView={props.roleView} onNavigate={props.onNavigate} /> : <EventCardLead event={event} phase={phase} />}
       {phase === "day" ? <EventDaySuggestionCards eventId={event.id} audience="coordinator" /> : null}
+      {phase === "day" ? <div><PrismChatButton eventId={event.id} eventName={event.eventName} audience="coordinator" moment="onsite" /></div> : null}
       <AnswerPrompt props={props} />
       <NowData phase={phase} props={props} />
     </div>

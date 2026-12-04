@@ -1,5 +1,6 @@
 export * from "./chat-display";
 export { ChatWorkspace, type ChatWorkspaceProps } from "./chat-workspace";
+export { Composer, type ComposerProps } from "./composer";
 export { ConversationList, type ConversationListProps } from "./conversation-list";
 export { type ChatCompose } from "./new-conversation";
 export { useChatThreads, type ChatMessagePage, type ChatSource, type ChatThreadListRequest, type ChatThreadPage } from "./use-chat-threads";

@@ -4,8 +4,7 @@ import { PostEventDeliverablesPanel } from "@/features/closure/deliverables/view
 
 
 import { useEffect, useState, type ReactNode } from "react";
-import { FileCheck2, Gavel, ShieldCheck, Sparkles } from "lucide-react";
-import { DetailsPanel } from "@prism/ui/overlay";
+import { FileCheck2, Gavel, ShieldCheck } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import Link from "next/link";
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
@@ -59,7 +58,7 @@ import { PreConformeContextPanel } from "@/features/inquiries/context-notes/view
 import { AccreditationPanel } from "@/features/compliance/accreditation/views/accreditation-panel";
 import { ClientOwnedSuppliersPanel, UnresponsiveSuppliersPanel } from "@/features/suppliers/follow-ups/views/supplier-follow-ups";
 import { ThemeSuggestionsPanel } from "@/features/ai-advisory/views/ai-advisory-panels";
-import { EventDayCopilotPanel, OperationsAssistantPanel } from "@/features/ai-advisory/views/live-assist-panels";
+import { PrismChatButton } from "@/features/prism-chat/views/prism-chat-panel";
 import { PresentationMeetingsPanel } from "@/features/commercial/presentation-meetings/views/presentation-meetings-panel";
 import { isEventModuleEnabled, prismCalendarDateKey } from "@prism/types";
 import { PmcmClientFollowUps } from "@/features/commercial/client-follow-ups/views/pmcm-client-follow-ups";
@@ -268,7 +267,6 @@ export function EventWorkspaceBriefingTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   const { briefing, selectedEvent } = vm;
   const [part, setPart] = useListFilter("part", "briefing");
-  const [assistantOpen, setAssistantOpen] = useState(false);
   const alias = PLANNING_PART_ALIASES[part];
   useEffect(() => {
     if (!alias) return;
@@ -336,14 +334,7 @@ export function EventWorkspaceBriefingTab() {
     { id: "decisions", label: "Decision log", adminOnly: true, render: () => <DecisionLogPanel eventId={selectedEvent.id} /> },
   ];
   const tabs: WorkspaceSubTab[] = entries.filter((entry) => !entry.hidden && (admin || !entry.adminOnly)).map(({ adminOnly: _adminOnly, hidden: _hidden, ...tab }) => tab);
-  const assistant = admin ? (
-    <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setAssistantOpen(true)}><Sparkles aria-hidden className="size-4" />Ask P.R.I.S.M</Button>
-      <DetailsPanel icon={Sparkles} open={assistantOpen} onOpenChange={setAssistantOpen} size="lg" title="Ask P.R.I.S.M" description={`Questions about ${selectedEvent.eventName}, answered from its records.`}>
-        <OperationsAssistantPanel eventId={selectedEvent.id} />
-      </DetailsPanel>
-    </>
-  ) : null;
+  const assistant = admin ? <PrismChatButton eventId={selectedEvent.id} eventName={selectedEvent.eventName} audience="pmcm" moment="planning" /> : null;
   return <WorkspaceSubTabs label="Planning sections" tabs={tabs} intro={assistant} selectedId={alias ?? part} onSelect={setPart} />;
 }
 
@@ -499,10 +490,10 @@ export function EventWorkspaceLiveOpsTab() {
         />
       ),
     },
-    ...(isPmcmAdmin(vm.session.role) ? [{ id: "copilot", label: "Copilot", render: () => <EventDayCopilotPanel eventId={event.id} /> }] : []),
     { id: "handoff", label: "Shift handoff", render: () => <HandoffBriefPanel eventId={event.id} /> },
   ];
-  return <WorkspaceSubTabs label="Live operations sections" tabs={tabs} />;
+  const assistant = isPmcmAdmin(vm.session.role) ? <PrismChatButton eventId={event.id} eventName={event.eventName} audience="pmcm" moment="onsite" /> : null;
+  return <WorkspaceSubTabs label="Live operations sections" tabs={tabs} intro={assistant} />;
 }
 
 export function EventWorkspaceBillingTab() {

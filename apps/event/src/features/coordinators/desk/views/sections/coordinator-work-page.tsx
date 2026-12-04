@@ -9,7 +9,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 import { cn } from "@/app/components/ui/utils";
 import { label } from "@/features/pmcm-kit";
-import { EventDayCopilotPanel } from "@/features/ai-advisory/views/live-assist-panels";
 import { canTakeIssue, coordinatorWork, isMyIssue, isOpenIssue, issueTone, lateLabel, minutesLate, taskDue, taskTone, type ShiftTone } from "../../model/coordinator-shift";
 import { canCoordinatorUpdateTask, isCoordinatorsOwnTask } from "../../model/coordinators-desk-rules";
 import { canCheckSuppliers, CoordinatorBlockForm, CoordinatorClearanceLog, ReassignTaskDialog, TeamAttendance, type CoordinatorOperatorActionsModel, type CoordinatorReassignmentModel, type CoordinatorTaskActionsModel } from "./coordinator-operator-sections";
@@ -356,7 +355,6 @@ export function CoordinatorWorkPage({ roleView, taskActions, reassignment, opera
         {tab === "team" ? <TeamTab work={work} access={access} handling={handling} row={row} /> : null}
         {tab === "done" ? <DoneTab work={work} row={row} /> : null}
       </div>
-      {tab === "team" && access.operator ? <EventDayCopilotPanel eventId={roleView.event.id} /> : null}
       <WorkAlerts errors={[taskActions.error, reassignment.error, operatorActions.error]} />
       <ReassignTaskDialog task={reassigning} roleView={roleView} reassignment={reassignment} onClose={() => setReassigning(null)} />
     </div>

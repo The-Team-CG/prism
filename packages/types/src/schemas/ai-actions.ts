@@ -149,6 +149,14 @@ export function aiEventDayWords(facts: unknown): { label: string; why: string } 
   return { label: `${supplier} hasn't arrived`, why: `${supplier}${category}${due} hasn't checked in.` };
 }
 
+export function aiQuoteReminderWords(reminder: Extract<AiAction, { kind: "remind_supplier_to_quote" }>): { label: string; why: string } {
+  const due = new Date(reminder.dueAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+  return {
+    label: `Remind ${reminder.supplierName} about their quote`,
+    why: `${reminder.supplierName} hasn't replied to PMCM's ${reminder.category} quote request, due ${due}.`,
+  };
+}
+
 export const AI_EVENT_SUGGESTION_STATUSES = ["pending", "approved", "rejected", "expired"] as const;
 
 export const aiEventSuggestionSchema = z.object({

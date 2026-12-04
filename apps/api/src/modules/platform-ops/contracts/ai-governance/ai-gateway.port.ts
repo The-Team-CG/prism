@@ -90,6 +90,7 @@ export type AiUseCaseDefinition<K extends AiUseCaseId> = {
   delivery: AiDeliveryMode;
   tools?: readonly AiToolHandler[];
   freeTextKeys?: readonly string[];
+  auditOmitKeys?: readonly string[];
   aliasKeys?: Readonly<Record<string, RegExp>>;
 };
 
