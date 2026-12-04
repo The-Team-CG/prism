@@ -177,6 +177,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The portal accounts runbook lists the accounts and UAT guest codes the local database actually holds (the `accounts`, `portal-uat` and `showcase` seeds), with each account's password.
 - The trusted-browser token that skips the authenticator step lives in an HttpOnly cookie the API sets and reads, and portals no longer keep or send any token from browser storage; a stored session that still carries one signs in again.
 - Older rows are backfilled so their fallbacks are gone: superseded milestones name their statement, quotes and quote requests name their category by id, events left at `postponed` resume their earlier status, completed wrap-ups carry every section, conforme versions name their event, and retention history parses strictly. A logged supplier quote needs a directory category, and a text-format addendum must be reissued before it can be signed.
 - API coverage thresholds sit at the measured floor (lines 79%, statements and functions 75%, branches 67%).
