@@ -176,6 +176,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Every portal and shared screen sets text on one type scale (`text-3xs` 10px, `text-2xs` 11px, then Tailwind's `text-xs` to `text-9xl`). The 98 hand-typed sizes such as `text-[11px]`, `text-[13.5px]` and `text-[34px]` move to the nearest step, so some labels, landing headings and game-presenter numbers change by 1–2px (the presenter's largest numbers by up to 16px). `check:boundaries` now rejects a hand-typed font size in portal and `@prism/ui` source. The unused `--prism-type-*`, `--prism-leading-tight` and `--prism-leading-ui` tokens are removed, and `prismTokens.typography.bodySize` is now the 14px the app actually uses.
 - The trusted-browser token that skips the authenticator step lives in an HttpOnly cookie the API sets and reads, and portals no longer keep or send any token from browser storage; a stored session that still carries one signs in again.
 - Older rows are backfilled so their fallbacks are gone: superseded milestones name their statement, quotes and quote requests name their category by id, events left at `postponed` resume their earlier status, completed wrap-ups carry every section, conforme versions name their event, and retention history parses strictly. A logged supplier quote needs a directory category, and a text-format addendum must be reissued before it can be signed.
 - API coverage thresholds sit at the measured floor (lines 79%, statements and functions 75%, branches 67%).

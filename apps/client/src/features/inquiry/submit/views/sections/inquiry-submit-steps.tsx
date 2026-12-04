@@ -236,7 +236,7 @@ function ReviewStep({
         {groups.map((group) => (
           <section key={group.title} aria-label={group.title} className="py-[18px] first:pt-0">
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="font-heading text-[15px] font-semibold text-foreground">{group.title}</h3>
+              <h3 className="font-heading text-base font-semibold text-foreground">{group.title}</h3>
               <button type="button" onClick={() => onEdit(group.step)} className="text-sm font-semibold text-primary hover:text-primary-strong">
                 Edit<span className="sr-only"> {group.title.toLowerCase()}</span>
               </button>
@@ -292,7 +292,7 @@ export function InquiryStepBody({
 }: InquiryStepProps & { currentStep: number; minDate: string; error: string | null; onEdit: (step: number) => void; consentInvalid?: boolean }) {
   return (
     <section aria-labelledby="inquiry-step-title">
-      <h2 id="inquiry-step-title" className="font-serif text-[32px] font-normal leading-none text-foreground md:text-4xl">
+      <h2 id="inquiry-step-title" className="font-serif text-3xl font-normal leading-none text-foreground md:text-4xl">
         {STEP_COPY[currentStep]?.title}
       </h2>
       <p className="mt-2 text-base text-muted-foreground">{STEP_COPY[currentStep]?.intro}</p>

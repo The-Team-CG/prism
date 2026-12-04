@@ -18,7 +18,7 @@ export function AuthenticatorSetupKey({ secret, otpauthUri }: { secret: string; 
         <a href={otpauthUri}>Open in authenticator app</a>
       </Button>
       <div className="mt-1 flex flex-col items-center gap-1">
-        <code className="whitespace-nowrap font-mono text-[13px] tracking-wide text-foreground">{secret.match(/.{1,4}/g)?.join(" ") ?? secret}</code>
+        <code className="whitespace-nowrap font-mono text-sm tracking-wide text-foreground">{secret.match(/.{1,4}/g)?.join(" ") ?? secret}</code>
         <Button type="button" variant="ghost" size="sm" onClick={() => void copyKey()}>
           {copy === "copied" ? "Copied" : "Copy key"}
         </Button>
@@ -69,7 +69,7 @@ export function BackupCodesSheet({ codes, onKept }: { codes: string[]; onKept?: 
   };
   return (
     <div className="flex flex-col gap-3">
-      <ul aria-label="Backup codes" className="grid grid-cols-2 justify-items-center gap-y-2.5 rounded-xl bg-card px-4 py-5 font-mono text-[15px] tracking-wide text-foreground ring-1 ring-border">
+      <ul aria-label="Backup codes" className="grid grid-cols-2 justify-items-center gap-y-2.5 rounded-xl bg-card px-4 py-5 font-mono text-base tracking-wide text-foreground ring-1 ring-border">
         {codes.map((code) => <li key={code}>{code}</li>)}
       </ul>
       <div className="flex justify-center gap-1">

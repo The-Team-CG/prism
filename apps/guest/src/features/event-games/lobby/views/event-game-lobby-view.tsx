@@ -31,7 +31,7 @@ export function EventGameLobbyView({ eventSlug }: { eventSlug: string }) {
             </div>
             {lobby?.branding.logoUrl ? <img src={lobby.branding.logoUrl} alt={`${lobby.eventName} logo`} className="mb-2 max-h-12 max-w-40 object-contain" /> : null}
             <p className="text-sm font-semibold text-muted-foreground">{lobby?.eventName ?? "Games"}</p>
-            <h1 id="event-game-lobby-title" className="font-heading text-[40px] font-semibold leading-none tracking-tight text-foreground">Let&apos;s play</h1>
+            <h1 id="event-game-lobby-title" className="font-heading text-4xl font-semibold leading-none tracking-tight text-foreground">Let&apos;s play</h1>
           </div>
           <GameIdentityHelp alias={vm.participantAlias} onLeave={vm.participantAlias ? vm.exitGames : undefined} />
         </div>
