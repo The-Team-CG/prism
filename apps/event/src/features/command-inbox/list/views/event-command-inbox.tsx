@@ -98,7 +98,7 @@ function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandIn
         <OverlayIcon icon={look.icon} tone={look.tone} className="size-9 rounded-lg [&>svg]:size-4" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-foreground">{item.label}</span>
-          <span className="block truncate text-xs text-muted-foreground">{[item.eventName ?? COMMAND_INBOX_AREA_LABEL[item.kind], item.clientName].filter(Boolean).join(" · ")}</span>
+          <span className="block truncate text-xs text-muted-foreground">{[item.eventName ?? item.suggestion?.about ?? COMMAND_INBOX_AREA_LABEL[item.kind], item.clientName].filter(Boolean).join(" · ")}</span>
         </span>
         {when ? <span title={when.title} className={cx("shrink-0 text-xs", WHEN_TONE[when.tone])}>{when.label}</span> : null}
       </button>

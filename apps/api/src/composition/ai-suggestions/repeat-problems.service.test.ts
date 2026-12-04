@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { supplierProblemFactsSchema } from '@prism/types';
 import type { RepeatSupplierProblem } from '@prism/contexts/read-models';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { openSupplierIncidents, type SupplierNoteRow } from '../../modules/read-models/application/services/ai-practices-read-models.service';
@@ -48,6 +49,7 @@ describe('RepeatProblemsService', () => {
       problemKey: 'note_3',
       summary: "Hapag Kitchen (Catering) had 3 problems in 90 days. Didn't show up at Year-end Gala (Nov 28); Late at Product Launch (Nov 10); Didn't match the contract at Team Summit (Oct 2).",
     });
+    expect(supplierProblemFactsSchema.parse(suggestion.facts)).toMatchObject({ supplierName: 'Hapag Kitchen', category: 'Catering', incidents: problem.incidents });
   });
 
   it('looks past suppliers it already asked about, so a turned-down one never blocks the next', async () => {

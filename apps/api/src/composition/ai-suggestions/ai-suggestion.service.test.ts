@@ -134,6 +134,22 @@ describe('AiSuggestionService', () => {
     expect(decision.runs[0].status).toBe('running');
   });
 
+  it('starts a change review with the areas PMCM ticked, and takes areas only for a change review', async () => {
+    const review: AiAction = {
+      kind: 'start_change_review', eventId: 'evt_1', requestId: 'scope_1', title: 'Start 30 minutes later',
+      impacts: { billing: true, supplier: true, coordinator: true, floorplan: false }, note: 'Usually affects billing, suppliers and coordinators.',
+    };
+    const { service, store } = setup({ featureName: 'P.R.I.S.M change impact', proposedActions: [review] });
+    const ticked = { billing: false, supplier: true, coordinator: true, floorplan: true };
+
+    await service.approve('aip_1', { skippedSteps: [], changeImpacts: ticked }, maxine);
+    expect((await store.listRuns('aip_1'))[0].action).toMatchObject({ kind: 'start_change_review', impacts: ticked });
+
+    const other = setup();
+    await expect(other.service.approve('aip_1', { skippedSteps: [], changeImpacts: ticked }, maxine)).rejects.toBeInstanceOf(BadRequestException);
+    expect(other.supplierCommands.pareApprove).not.toHaveBeenCalled();
+  });
+
   describe('event-day suggestions', () => {
     const logIssue: AiAction = { kind: 'log_urgent_issue', eventId: 'evt_1', requestId: 'qr_luma', supplierName: 'LumaPro', category: 'Lights and Sound' };
     const callSupplier: AiAction = { kind: 'ask_to_call_supplier', eventId: 'evt_1', requestId: 'qr_luma', supplierName: 'LumaPro' };

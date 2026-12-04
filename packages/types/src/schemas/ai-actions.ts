@@ -127,7 +127,7 @@ export function aiActionLabel(action: AiAction): string {
     case "tell_client_still_reviewing":
       return `Email ${action.clientName} that PMCM is still reviewing their inquiry`;
     case "start_change_review":
-      return `Start reviewing "${action.title}" with ${scopeChangeImpactWords(action.impacts)} ticked as likely affected`;
+      return changeReviewLabel(action.title, action.impacts);
     case "raise_event_risk":
       return `Raise the risk level ${action.fromLevel ? `from ${RISK_LEVEL_WORDS[action.fromLevel]} ` : ""}to ${RISK_LEVEL_WORDS[action.level]}`;
   }
@@ -139,6 +139,7 @@ export type AiDeclineReason = z.infer<typeof aiDeclineReasonSchema>;
 
 export const approveAiSuggestionSchema = z.object({
   skippedSteps: z.array(z.number().int().min(0).max(AI_SUGGESTION_MAX_STEPS - 1)).max(AI_SUGGESTION_MAX_STEPS).default([]),
+  changeImpacts: scopeChangeImpactSchema.optional(),
 }).strict();
 export type ApproveAiSuggestionInput = z.input<typeof approveAiSuggestionSchema>;
 
@@ -216,12 +217,23 @@ export const lateSupplierFactsSchema = z.object({
 });
 export type LateSupplierFacts = z.infer<typeof lateSupplierFactsSchema>;
 
+export type PrismAiReplacementCandidate = {
+  supplierName: string;
+  tier: string;
+  reliability: number;
+  priorPmcmEvents: number;
+  reason: string;
+};
+
 export type PrismAiSuggestionEvidence =
   | { kind: "risk"; fromLevel: RiskLevel | null; level: RiskLevel; reasons: string[] }
-  | { kind: "change"; impacts: ScopeChangeImpactInput; suppliers: ChangeImpactFacts["suppliers"]; unpaid: ChangeImpactFacts["unpaid"]; frozen: boolean };
+  | { kind: "change"; title: string; impacts: ScopeChangeImpactInput; suppliers: ChangeImpactFacts["suppliers"]; unpaid: ChangeImpactFacts["unpaid"]; frozen: boolean }
+  | { kind: "repeat_problems"; supplierName: string; category: string; incidents: SupplierProblemFacts["incidents"] }
+  | { kind: "replacement"; withdrawn: { supplierName: string; category: string } | null; candidates: PrismAiReplacementCandidate[] };
 
 export type PrismAiSuggestionCard = {
   topic: AiSuggestionTopic;
+  about: string | null;
   why: string;
   evidence: PrismAiSuggestionEvidence | null;
   decideBy: string | null;
@@ -282,6 +294,10 @@ export function scopeChangeImpactWords(impacts: ScopeChangeImpactInput): string 
   return areas.length === 1 ? areas[0] : `${areas.slice(0, -1).join(", ")} and ${areas[areas.length - 1]}`;
 }
 
+export function changeReviewLabel(title: string, impacts: ScopeChangeImpactInput): string {
+  return `Start reviewing "${title}" with ${scopeChangeImpactWords(impacts)} ticked as likely affected`;
+}
+
 export function aiChangeImpactWords(action: Extract<AiAction, { kind: "start_change_review" }>): { label: string; why: string } {
   return { label: `Client asked for a change: ${action.title}`, why: action.note };
 }
@@ -313,6 +329,16 @@ const SUPPLIER_INCIDENT_WORDS: Record<SupplierIncidentKind, string> = {
 export type SupplierIncident = { kind: SupplierIncidentKind; eventName: string | null; at: string };
 
 export const SUPPLIER_PROBLEM_SUMMARY_INCIDENTS = 5;
+
+export const supplierProblemFactsSchema = z.object({
+  supplierId: z.string(),
+  supplierName: z.string(),
+  category: z.string(),
+  incidents: z.array(z.object({ kind: z.enum(SUPPLIER_INCIDENT_KINDS), eventName: z.string().nullable(), at: z.string() })).min(1).max(10),
+});
+export type SupplierProblemFacts = z.infer<typeof supplierProblemFactsSchema>;
+
+export const SUPPLIER_INCIDENT_LABELS = SUPPLIER_INCIDENT_WORDS;
 
 export function supplierProblemSummary(input: { supplierName: string; category: string; count: number; incidents: readonly SupplierIncident[] }): string {
   const lines = input.incidents.slice(0, SUPPLIER_PROBLEM_SUMMARY_INCIDENTS).map((incident) => {

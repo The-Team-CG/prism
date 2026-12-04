@@ -41,7 +41,12 @@ function SuggestionBody({ item, model }: { item: PrismCommandInboxItem; model: R
           <Clock3 aria-hidden className="size-4 shrink-0" /><span><span className="font-semibold">Please decide by {formatPortalDateTime(suggestion.decideBy)}</span>. After that it closes without a change.</span>
         </p>
       ) : null}
-      <SuggestionEvidence evidence={suggestion.evidence ?? null} why={suggestion.why} />
+      <SuggestionEvidence
+        evidence={suggestion.evidence ?? null}
+        why={suggestion.why}
+        changeImpacts={model.changeImpacts}
+        onToggleImpact={model.decided || model.busy ? undefined : model.toggleImpact}
+      />
       <section className="grid gap-2.5">
         <h3 className="text-xs font-semibold text-muted-foreground">What happens if you say yes</h3>
         <ul className="grid gap-2">
@@ -76,7 +81,7 @@ export function SuggestionFooter({ model, onClose }: { model: ReturnType<typeof 
 }
 
 export function SuggestionPanel({ item, onClose, onDecided }: { item: PrismCommandInboxItem; onClose: () => void; onDecided: () => void }) {
-  const model = useSuggestionDecisionViewModel({ suggestionId: suggestionIdOf(item), steps: item.suggestion?.steps ?? [], onDecided });
+  const model = useSuggestionDecisionViewModel({ suggestionId: suggestionIdOf(item), steps: item.suggestion?.steps ?? [], evidence: item.suggestion?.evidence ?? null, onDecided });
   const look = suggestionTopicLook(item.suggestion?.topic);
   const close = () => {
     if (model.decided) onDecided();

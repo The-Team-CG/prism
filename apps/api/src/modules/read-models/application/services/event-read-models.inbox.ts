@@ -14,6 +14,8 @@ import {
   AI_SMALL_JOBS_FEATURE,
   AI_STAGE_TARGETS_FEATURE,
   changeImpactFactsSchema,
+  pareCandidateSchema,
+  supplierProblemFactsSchema,
   riskCheckFactsSchema,
   aiActionLabel,
   aiEventDayWords,
@@ -790,8 +792,33 @@ function suggestionEvidence(suggestion: PmcmInboxSuggestion, actions: AiAction[]
   }
   if (action?.kind === 'start_change_review') {
     const facts = changeImpactFactsSchema.safeParse(suggestion.facts).data;
-    return facts ? { kind: 'change', impacts: action.impacts, suppliers: facts.suppliers, unpaid: facts.unpaid, frozen: facts.frozen } : null;
+    return facts ? { kind: 'change', title: action.title, impacts: action.impacts, suppliers: facts.suppliers, unpaid: facts.unpaid, frozen: facts.frozen } : null;
   }
+  if (action?.kind === 'record_supplier_problem') {
+    const facts = supplierProblemFactsSchema.safeParse(suggestion.facts).data;
+    return facts ? { kind: 'repeat_problems', supplierName: facts.supplierName, category: facts.category, incidents: facts.incidents } : null;
+  }
+  if (suggestion.featureName === 'PARE') {
+    const candidates = pareCandidateSchema.array().safeParse((suggestion.facts as { candidates?: unknown } | null)?.candidates).data;
+    return candidates?.length
+      ? {
+        kind: 'replacement',
+        withdrawn: suggestion.withdrawn,
+        candidates: candidates.slice(0, REPLACEMENT_CANDIDATES_SHOWN).map((candidate) => ({
+          supplierName: candidate.supplierName, tier: candidate.tier, reliability: candidate.reliabilityScore, priorPmcmEvents: candidate.priorPmcmEvents, reason: candidate.reason,
+        })),
+      }
+      : null;
+  }
+  return null;
+}
+
+const REPLACEMENT_CANDIDATES_SHOWN = 3;
+
+function suggestionAbout(actions: AiAction[]): string | null {
+  const [action] = actions;
+  if (action?.kind === 'tell_client_still_reviewing') return `${action.eventName} inquiry`;
+  if (action?.kind === 'record_supplier_problem') return `Supplier · ${action.supplierName}`;
   return null;
 }
 
@@ -819,6 +846,7 @@ function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsB
       createdAt: toIso(suggestion.requestedAt),
       suggestion: {
         topic: SUGGESTION_TOPIC[suggestion.featureName] ?? 'other',
+        about: suggestionAbout(parsed.data),
         why,
         evidence: suggestionEvidence(suggestion, parsed.data),
         decideBy,
