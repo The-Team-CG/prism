@@ -51,6 +51,7 @@ export type PareSupplierCandidateSource = {
   reviewRatings: number[];
   confirmedOnEvent: boolean;
   eventQuoteAmount: number | null;
+  repeatProblemNotedAt: Date | null;
 };
 
 export type AiInquiryTriageSource = {

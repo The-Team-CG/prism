@@ -39,7 +39,7 @@ function setup(overrides: Partial<AiSuggestionRecord> = {}) {
     }),
   };
   const auditWriter = { write: vi.fn(async (_entry: unknown, _context?: unknown) => undefined) };
-  const service = new AiSuggestionService(store, supplierCommands as never, auditWriter as never, access as never, new AiActionSteps(commercial as never, liveOps as never, {} as never, {} as never, {} as never), liveOps as never);
+  const service = new AiSuggestionService(store, supplierCommands as never, auditWriter as never, access as never, new AiActionSteps(commercial as never, supplierCommands as never, liveOps as never, {} as never, {} as never, {} as never), liveOps as never);
   return { service, store, suggestion: stored, supplierCommands, commercial, liveOps, auditWriter };
 }
 

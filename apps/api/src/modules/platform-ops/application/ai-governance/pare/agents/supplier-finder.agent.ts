@@ -1,6 +1,7 @@
 import type { PARECandidate } from '../pare.types';
 import type { PareSupplierCandidateSource } from '@prism/contexts/read-models';
-
+
+
 import { countNoun } from '@prism/kernel/shared';
 export class SupplierFinderAgent {
   async findPareSupplierCandidates(suppliers: PareSupplierCandidateSource[], signal?: AbortSignal): Promise<PARECandidate[]> {
@@ -30,7 +31,9 @@ export class SupplierFinderAgent {
       });
     }
 
+    const flagged = new Set(suppliers.filter((supplier) => supplier.repeatProblemNotedAt).map((supplier) => supplier.id));
     candidates.sort((a, b) => {
+      if (flagged.has(a.supplierId) !== flagged.has(b.supplierId)) return flagged.has(a.supplierId) ? 1 : -1;
       const tierOrder = (t: string) => (t === 'tier_1' ? 0 : t === 'tier_2' ? 1 : 2);
       if (tierOrder(a.tier) !== tierOrder(b.tier)) return tierOrder(a.tier) - tierOrder(b.tier);
       return b.reliabilityScore - a.reliabilityScore;
@@ -62,6 +65,7 @@ export class SupplierFinderAgent {
     parts.push(`Tier ${supplier.tier.replace('tier_', '')}`);
     parts.push(`reliability score ${score}`);
     if (halal) parts.push('halal-certified');
+    if (supplier.repeatProblemNotedAt) parts.push('repeat problems on record');
     if (supplier.reviewRatings.length > 0) parts.push(`${countNoun(supplier.reviewRatings.length, 'prior PMCM event')}`);
     if (quoteAmount !== null) parts.push(`quote on file: ₱${quoteAmount.toLocaleString()}`);
     else parts.push('no quote on file for this event');

@@ -16,6 +16,9 @@ import type {
 } from '../../contracts/ports/platform-reference-read-model.port';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import { readEventAccessScope } from '../../event-scope';
+import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, SUPPLIER_PROBLEM_WINDOW_DAYS } from '@prism/types';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const MAX_STORED_OBJECT_BINDINGS = 1000;
 const MAX_CLIENT_FILE_EVENTS = 50;
@@ -362,6 +365,10 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         reviews: { select: { rating: true } },
         quoteRequests: { where: { eventId: input.eventId }, select: { assignmentStatus: true } },
         quotes: { where: { eventId: input.eventId }, orderBy: { createdAt: 'desc' }, take: 1, select: { amount: true } },
+        reliabilityNotes: {
+          where: { idempotencyKey: { startsWith: SUPPLIER_PROBLEM_NOTE_KEY_PREFIX }, createdAt: { gte: new Date(Date.now() - SUPPLIER_PROBLEM_WINDOW_DAYS * DAY_MS) } },
+          orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true },
+        },
       },
     });
 
@@ -374,6 +381,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       reviewRatings: supplier.reviews.map(({ rating }) => rating),
       confirmedOnEvent: supplier.quoteRequests.some(({ assignmentStatus }) => assignmentStatus === 'confirmed'),
       eventQuoteAmount: supplier.quotes[0] ? Number(supplier.quotes[0].amount) : null,
+      repeatProblemNotedAt: supplier.reliabilityNotes[0]?.createdAt ?? null,
     }));
   }
 

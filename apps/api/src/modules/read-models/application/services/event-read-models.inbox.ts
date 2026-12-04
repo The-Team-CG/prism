@@ -8,10 +8,12 @@ import type {
 } from '@prisma/client';
 import {
   AI_EVENT_DAY_FEATURE,
+  AI_REPEAT_PROBLEMS_FEATURE,
   AI_SMALL_JOBS_FEATURE,
   aiActionLabel,
   aiEventDayWords,
   aiQuoteReminderWords,
+  aiRepeatProblemWords,
   aiProposedActionsSchema,
   type AiAction,
   type PrismAiSuggestionMessage,
@@ -715,6 +717,7 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
       };
     case 'log_urgent_issue':
     case 'ask_to_call_supplier':
+    case 'record_supplier_problem':
       return null;
   }
 }
@@ -725,6 +728,8 @@ function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
   if (suggestion.featureName === AI_EVENT_DAY_FEATURE) return aiEventDayWords(suggestion.facts);
   const reminder = actions.find((action) => action.kind === 'remind_supplier_to_quote');
   if (suggestion.featureName === AI_SMALL_JOBS_FEATURE && reminder?.kind === 'remind_supplier_to_quote') return aiQuoteReminderWords(reminder);
+  const problem = actions.find((action) => action.kind === 'record_supplier_problem');
+  if (suggestion.featureName === AI_REPEAT_PROBLEMS_FEATURE && problem?.kind === 'record_supplier_problem') return aiRepeatProblemWords(problem);
   if (suggestion.featureName === 'PARE') {
     return {
       label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',

@@ -18,10 +18,10 @@ import type {
   OpsSupplierReviewDimension,
   OpsSupplierReviewDimensionRating,
 } from '@prisma/client';
-import type { AddSupplierQuoteInput } from '@prism/types';
+import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, type AddSupplierQuoteInput } from '@prism/types';
 import { PrismaService } from '@prism/kernel/database';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
-import type { SupplierPromotionResult } from '../../contracts/supplier-directory.port';
+import type { SupplierProblemNoteInput, SupplierPromotionResult } from '../../contracts/supplier-directory.port';
 import { createHash, randomUUID } from 'node:crypto';
 import { SupplierTier } from '@prism/kernel/event-core';
 import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/contexts/read-models/commercial-facts-reader';
@@ -204,6 +204,19 @@ export class SuppliersService {
       data: { id: noteId, supplierId, eventId: input.eventId, note: input.note.trim(), createdBy: createdBy ?? null, idempotencyKey: input.idempotencyKey ?? null },
     });
     return { supplier: this.mapSupplier(await this.supplierRow(supplierId, db)), noteId, replayed: false };
+  }
+
+  async recordProblemNote(supplierId: string, input: SupplierProblemNoteInput, context?: PrismTransactionContext, createdBy?: string) {
+    const db = context?.prisma ?? this.prisma;
+    const idempotencyKey = `${SUPPLIER_PROBLEM_NOTE_KEY_PREFIX}${supplierId}:${input.problemKey}`;
+    const existing = await db.opsSupplierReliabilityNote.findUnique({ where: { idempotencyKey }, select: { id: true } });
+    if (existing) return { supplier: this.mapSupplier(await this.supplierRow(supplierId, db)), noteId: existing.id, replayed: true };
+    const supplier = this.mapSupplier(await this.supplierRow(supplierId, db));
+    const noteId = `reliability_${randomUUID()}`;
+    await db.opsSupplierReliabilityNote.create({
+      data: { id: noteId, supplierId, eventId: null, note: input.summary.trim(), createdBy: createdBy ?? null, idempotencyKey },
+    });
+    return { supplier, noteId, replayed: false };
   }
 
   async promoteSupplier(supplierId: string, input: PromoteSupplierInput, promotedBy: string, context?: PrismTransactionContext): Promise<SupplierPromotionResult> {

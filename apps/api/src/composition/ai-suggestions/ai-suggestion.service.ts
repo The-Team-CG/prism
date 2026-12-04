@@ -13,6 +13,7 @@ import {
 import {
   AI_ACTION_CATALOG,
   AI_EVENT_DAY_FEATURE,
+  AI_REPEAT_PROBLEMS_FEATURE,
   AI_SMALL_JOBS_FEATURE,
   AI_VERIFIED_OUTCOMES,
   aiActionLabel,
@@ -84,6 +85,7 @@ export class AiSuggestionService {
       },
       [INCIDENT_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
       [AI_SMALL_JOBS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
+      [AI_REPEAT_PROBLEMS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
     };
   }
 
