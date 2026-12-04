@@ -1,4 +1,6 @@
 import { AiScorecardController } from './api/ai-scorecard.controller';
+import { LessonsController } from './api/lessons.controller';
+import { LessonsReadModelsService } from './application/services/lessons-read-models.service';
 import { AiScorecardReadModelsService } from './application/services/ai-scorecard-read-models.service';
 import { EventDayIncidentReadModelsService } from './application/services/event-day-incident-read-models.service';
 import { EVENT_DAY_INCIDENT_READ_MODEL } from './contracts/ports/event-day-incident-read-model.port';
@@ -69,6 +71,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
   ],
   controllers: [
     AiScorecardController,
+    LessonsController,
     OpsBillingController,
     OpsClientController,
     OpsStageChecklistController,
@@ -100,6 +103,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     AiSmallJobsReadModelsService,
     PrismChatReadModelsService,
     AiScorecardReadModelsService,
+    LessonsReadModelsService,
     { provide: AI_SMALL_JOBS_READ_MODEL, useExisting: AiSmallJobsReadModelsService },
     AiPracticesReadModelsService,
     { provide: AI_PRACTICES_READ_MODEL, useExisting: AiPracticesReadModelsService },
