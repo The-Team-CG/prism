@@ -102,6 +102,12 @@ export class AiPracticesReadModelsService implements AiPracticesReadModel {
     return inquiries.map((inquiry) => ({ inquiryId: inquiry.id, clientName: inquiry.clientName, eventName: inquiry.eventName, createdAt: inquiry.createdAt }));
   }
 
+  async findInquiryAnsweredAt(inquiryId: string): Promise<Date | null> {
+    const inquiry = await this.prisma.opsInquiry.findUnique({ where: { id: inquiryId }, select: { pendingAt: true, acceptedAt: true, declinedAt: true } });
+    const answered = [inquiry?.pendingAt, inquiry?.acceptedAt, inquiry?.declinedAt].filter((at): at is Date => at instanceof Date);
+    return answered.length ? new Date(Math.min(...answered.map((at) => at.getTime()))) : null;
+  }
+
   async findNewInquiryEmail(inquiryId: string): Promise<string | null> {
     const inquiry = await this.prisma.opsInquiry.findUnique({ where: { id: inquiryId }, select: { status: true, email: true } });
     return inquiry?.status === 'new' ? inquiry.email.trim() || null : null;

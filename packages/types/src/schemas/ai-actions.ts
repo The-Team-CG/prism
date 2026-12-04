@@ -181,7 +181,9 @@ export type PrismAiSuggestionStep = {
   message: PrismAiSuggestionMessage | null;
 };
 
-export const AI_VERIFIED_OUTCOMES = ["arrived", "escalated", "escalated_unanswered"] as const;
+export const AI_EVENT_DAY_OUTCOMES = ["arrived", "escalated", "escalated_unanswered"] as const;
+export const AI_FOLLOW_UP_OUTCOMES = ["quote_on_time", "quote_missed", "replied_on_time", "reply_missed"] as const;
+export const AI_VERIFIED_OUTCOMES = [...AI_EVENT_DAY_OUTCOMES, ...AI_FOLLOW_UP_OUTCOMES] as const;
 export type AiVerifiedOutcome = (typeof AI_VERIFIED_OUTCOMES)[number];
 
 export const AI_SUGGESTION_TOPICS = ["late_supplier", "quote_reminder", "repeat_problems", "risk", "inquiry_reply", "change", "replacement", "other"] as const;
@@ -336,7 +338,7 @@ export const aiEventSuggestionSchema = z.object({
   decidedBy: z.string().nullable(),
   decidedAt: z.string().nullable(),
   checkBackAt: z.string().nullable(),
-  outcome: z.enum(AI_VERIFIED_OUTCOMES).nullable(),
+  outcome: z.enum(AI_EVENT_DAY_OUTCOMES).nullable(),
   checkedAt: z.string().nullable(),
   steps: z.array(z.object({ step: z.number().int(), label: z.string() })),
   runs: z.array(aiActionRunSchema),
@@ -380,6 +382,8 @@ export type AiScorecardQuery = z.infer<typeof aiScorecardQuerySchema>;
 
 const minutesSchema = z.number().nonnegative().nullable();
 
+const followUpCountSchema = z.object({ checked: z.number().int(), worked: z.number().int() });
+
 export const aiScorecardSchema = z.object({
   month: z.string(),
   category: eventCategorySchema.nullable(),
@@ -406,5 +410,9 @@ export const aiScorecardSchema = z.object({
   urgentProblems: z.object({ handled: z.number().int(), onTime: z.number().int(), late: z.number().int() }),
   onTimeTargets: z.array(stageTargetCountSchema),
   aiUse: z.object({ runs: z.number().int(), inputTokens: z.number().int(), outputTokens: z.number().int() }),
+  followUps: z.object({
+    quoteReminders: followUpCountSchema,
+    stillReviewing: followUpCountSchema,
+  }),
 });
 export type PrismAiScorecard = z.infer<typeof aiScorecardSchema>;

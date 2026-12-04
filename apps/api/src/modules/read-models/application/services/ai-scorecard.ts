@@ -1,5 +1,7 @@
 import {
   AI_EVENT_DAY_FEATURE,
+  AI_SMALL_JOBS_FEATURE,
+  AI_STAGE_TARGETS_FEATURE,
   STAGE_TARGET_HOURS,
   STAGE_TARGET_LABELS,
   STAGE_TARGET_STAGES,
@@ -83,6 +85,11 @@ export function currentManilaMonth(now: Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit' }).format(now);
 }
 
+function followUpCount(rows: readonly ScorecardSuggestionRow[], featureName: string, worked: string) {
+  const checked = rows.filter((row) => row.featureName === featureName && row.verifiedOutcome !== null);
+  return { checked: checked.length, worked: checked.filter((row) => row.verifiedOutcome === worked).length };
+}
+
 export function buildAiScorecard(input: ScorecardInput): PrismAiScorecard {
   const asked = input.suggestions.filter((row) => row.approvedBy !== PRISM);
   const notNow = asked.filter((row) => row.status === 'rejected');
@@ -124,6 +131,10 @@ export function buildAiScorecard(input: ScorecardInput): PrismAiScorecard {
       runs: input.aiRuns.length,
       inputTokens: input.aiRuns.reduce((total, run) => total + (run.inputTokens ?? 0), 0),
       outputTokens: input.aiRuns.reduce((total, run) => total + (run.outputTokens ?? 0), 0),
+    },
+    followUps: {
+      quoteReminders: followUpCount(input.suggestions, AI_SMALL_JOBS_FEATURE, 'quote_on_time'),
+      stillReviewing: followUpCount(input.suggestions, AI_STAGE_TARGETS_FEATURE, 'replied_on_time'),
     },
   };
 }
