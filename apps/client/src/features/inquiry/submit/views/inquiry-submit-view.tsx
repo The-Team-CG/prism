@@ -35,7 +35,7 @@ function InquiryProgress({ currentStep, onGoTo }: { currentStep: number; onGoTo:
             <span aria-hidden className={cn("mb-2 grid size-6 place-items-center rounded-full text-primary-foreground", done && "bg-primary", active && "bg-primary shadow-[0_0_0_5px_var(--color-primary-soft)]", !done && !active && "bg-white shadow-[inset_0_0_0_2px_var(--color-border)]")}>
               {done ? <Check className="size-3.5" strokeWidth={3} /> : null}
             </span>
-            <span className={cn("hidden text-left text-[13px] sm:block", active ? "font-bold text-foreground" : "text-muted-foreground")}>{step}</span>
+            <span className={cn("hidden text-left text-sm sm:block", active ? "font-bold text-foreground" : "text-muted-foreground")}>{step}</span>
           </>
         );
         return (
@@ -43,7 +43,7 @@ function InquiryProgress({ currentStep, onGoTo }: { currentStep: number; onGoTo:
             {done ? (
               <button type="button" onClick={() => onGoTo(index)} aria-label={`Back to ${step}`} className="block rounded-sm text-left hover:[&>span]:text-foreground">{content}</button>
             ) : content}
-            {active ? <span className="text-[13px] font-bold text-foreground sm:hidden">{step}</span> : null}
+            {active ? <span className="text-sm font-bold text-foreground sm:hidden">{step}</span> : null}
           </li>
         );
       })}

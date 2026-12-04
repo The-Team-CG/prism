@@ -36,7 +36,7 @@ export function LandingPill({ href, children, quiet = false, onInk = false, arro
     <a
       href={portalHref(href)}
       className={cn(
-        "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-[22px] text-[15px] font-semibold transition-transform duration-200 hover:-translate-y-px active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)] focus-visible:ring-offset-2",
+        "inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full px-[22px] text-base font-semibold transition-transform duration-200 hover:-translate-y-px active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)] focus-visible:ring-offset-2",
         quiet && "bg-white/90 text-ink shadow-[0_6px_16px_-8px_rgba(23,18,22,.3)]",
         !quiet && !onInk && "bg-[linear-gradient(180deg,color-mix(in_srgb,var(--landing-accent)_82%,#fff),var(--landing-accent))] text-[var(--landing-accent-on)] shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_10px_24px_-10px_var(--landing-accent)]",
         !quiet && onInk && "bg-white text-ink",
@@ -62,15 +62,15 @@ export function LandingNav({ links, signIn, primary }: { links: LandingLink[]; s
     <header className="fixed inset-x-0 top-2.5 z-30 flex justify-center px-4 md:top-[18px]">
       <nav aria-label="Main" className="flex h-14 w-full max-w-[760px] items-center gap-[18px] rounded-[18px] bg-white/80 pl-[18px] pr-2 shadow-[0_10px_30px_-14px_rgba(23,18,22,.3)] backdrop-blur-md">
         <LandingBrand />
-        <ul className="mx-auto hidden gap-5 text-[13.5px] font-semibold md:flex">
+        <ul className="mx-auto hidden gap-5 text-sm font-semibold md:flex">
           {links.map((link) => (
             <li key={link.href}>
               <a href={link.href} className="relative after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100">{link.label}</a>
             </li>
           ))}
         </ul>
-        {signIn ? <LandingPill quiet href={signIn.href} className="hidden h-10 px-4 text-[13.5px] md:inline-flex">{signIn.label}</LandingPill> : null}
-        <LandingPill href={primary.href} className="ml-auto h-10 px-4 text-[13.5px] md:ml-0">{primary.label}</LandingPill>
+        {signIn ? <LandingPill quiet href={signIn.href} className="hidden h-10 px-4 text-sm md:inline-flex">{signIn.label}</LandingPill> : null}
+        <LandingPill href={primary.href} className="ml-auto h-10 px-4 text-sm md:ml-0">{primary.label}</LandingPill>
       </nav>
     </header>
   );
@@ -108,7 +108,7 @@ export function LandingFooter({ label, links }: { label: string; links: LandingL
 function FooterColumn({ title, links }: { title: string; links: LandingLink[] }) {
   return (
     <div>
-      <p className="mb-2.5 text-[13px] font-semibold text-white/50">{title}</p>
+      <p className="mb-2.5 text-sm font-semibold text-white/50">{title}</p>
       {links.map((link) => (
         <a key={link.href} href={link.href.startsWith("#") ? link.href : portalHref(link.href)} className="block py-[3px] hover:text-white">{link.label}</a>
       ))}

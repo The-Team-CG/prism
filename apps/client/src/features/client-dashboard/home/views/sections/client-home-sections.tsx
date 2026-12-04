@@ -85,7 +85,7 @@ function HomeEventCard({ event, next, todayKey, href, onOpen }: { event: PrismEv
         <EventCover eventType={event.eventType} imageUrl={coverUrl} className="h-20" />
         <div className="px-4 pb-4">
           <span className="relative z-10 -mt-6 grid size-12 place-items-center rounded-xl bg-card text-center leading-none shadow-md ring-1 ring-black/5">
-            <span><span className="block text-[10px] font-bold text-primary">{tile?.month ?? "TBC"}</span><span className="block font-heading text-lg font-bold text-foreground">{tile?.day ?? "–"}</span></span>
+            <span><span className="block text-3xs font-bold text-primary">{tile?.month ?? "TBC"}</span><span className="block font-heading text-lg font-bold text-foreground">{tile?.day ?? "–"}</span></span>
           </span>
           <p className="mt-2 truncate text-sm font-semibold text-foreground" title={event.eventName}>{event.eventName}</p>
           <p className="truncate text-xs text-muted-foreground">{[eventCountdown(event, todayKey), stage.label].filter(Boolean).join(" · ")}</p>

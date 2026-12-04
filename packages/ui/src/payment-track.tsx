@@ -81,7 +81,7 @@ export function PaymentProgressBar({ steps, className, showLabels = true }: { st
         {steps.map((step) => <Segment key={step.id} step={step} />)}
       </div>
       {showLabels ? (
-        <div aria-hidden className="grid gap-0.5 text-[11px] leading-tight" style={{ gridTemplateColumns: columns }}>
+        <div aria-hidden className="grid gap-0.5 text-2xs leading-tight" style={{ gridTemplateColumns: columns }}>
           {steps.map((step) => (
             <span key={step.id} className="min-w-0 truncate">
               <span className={cn("font-medium", LOOK[step.state].text)}>{step.label}</span>
