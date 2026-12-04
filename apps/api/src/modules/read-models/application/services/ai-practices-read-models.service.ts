@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
-import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, type SupplierIncidentKind } from '@prism/types';
-import type { AiPracticesReadModel, RepeatSupplierProblem } from '../../contracts/ports/ai-practices-read-model.port';
+import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, riskLevelSchema, type SupplierIncidentKind } from '@prism/types';
+import type { AiPracticesReadModel, EventRiskFacts, RepeatSupplierProblem } from '../../contracts/ports/ai-practices-read-model.port';
 
 const PENDING = 'pending_human_approval';
 const MAX_PENDING_SCANNED = 200;
 const MAX_NOTES_PER_SUPPLIER = 50;
+const MAX_SIGNAL_ROWS = 200;
+const SERIOUS_SEVERITIES = ['high', 'critical'];
+const CLOSED_EVENT_STATUSES = ['cancelled', 'completed', 'closed'];
+const DAY_MS = 24 * 60 * 60 * 1000;
 const LATE_PREFIX = 'supplier-ingress-late-note:';
 const NO_SHOW_PREFIX = 'supplier-no-show-note:';
 
@@ -25,6 +29,18 @@ function incidentKind(key: string | null): SupplierIncidentKind {
 const isProblemNote = (note: SupplierNoteRow) => note.idempotencyKey?.startsWith(SUPPLIER_PROBLEM_NOTE_KEY_PREFIX) ?? false;
 const bookingAfter = (key: string | null, prefix: string) => (key?.startsWith(prefix) ? key.slice(prefix.length) : null);
 
+type BookingRow = { eventId: string; supplierName: string; category: string; categoryId: string | null; assignmentStatus: string };
+
+export function unreplacedWithdrawals(bookings: readonly BookingRow[]): Array<{ supplierName: string; category: string }> {
+  const slot = (booking: BookingRow) => booking.categoryId ?? booking.category;
+  const filled = new Set(bookings.filter((booking) => booking.assignmentStatus === 'confirmed').map(slot));
+  return bookings
+    .filter((booking) => booking.assignmentStatus === 'withdrawn' && !filled.has(slot(booking)))
+    .map(({ supplierName, category }) => ({ supplierName, category }));
+}
+
+const overdueMilestone = (now: Date) => ({ dueDate: { lt: now }, remainingBalance: { gt: 0 }, status: { not: 'paid' }, supersededAt: null });
+
 export function openSupplierIncidents(notes: readonly SupplierNoteRow[]): SupplierNoteRow[] {
   const lastReview = Math.max(0, ...notes.filter(isProblemNote).map((note) => note.createdAt.getTime()));
   const open = notes.filter((note) => !isProblemNote(note) && note.createdAt.getTime() > lastReview);
@@ -37,6 +53,65 @@ export function openSupplierIncidents(notes: readonly SupplierNoteRow[]): Suppli
 @Injectable()
 export class AiPracticesReadModelsService implements AiPracticesReadModel {
   constructor(private readonly prisma: PrismaService) {}
+
+  async findEventRiskFacts(input: { now: Date; limit: number; pendingFeature: string }): Promise<EventRiskFacts[]> {
+    const eventIds = await this.eventsWithRiskSignals(input.now);
+    if (eventIds.length === 0) return [];
+    const [events, pending] = await Promise.all([
+      this.prisma.opsEvent.findMany({
+        where: { id: { in: eventIds }, archived: false, status: { notIn: CLOSED_EVENT_STATUSES }, eventDate: { gte: new Date(input.now.getTime() - DAY_MS) } },
+        select: { id: true, eventName: true, eventDate: true },
+        orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
+        take: input.limit,
+      }),
+      this.prisma.opsAiApprovalRecord.findMany({
+        where: { featureName: input.pendingFeature, status: PENDING, eventId: { in: eventIds }, expiresAt: { gt: input.now } },
+        select: { eventId: true },
+        take: MAX_PENDING_SCANNED,
+      }),
+    ]);
+    const waiting = new Set(pending.map((record) => record.eventId));
+    const open = events.filter((event) => !waiting.has(event.id));
+    if (open.length === 0) return [];
+    const ids = open.map((event) => event.id);
+    const [bookings, milestones, risks, assessments] = await Promise.all([
+      this.prisma.opsSupplierQuoteRequest.findMany({
+        where: { eventId: { in: ids }, assignmentStatus: { in: ['withdrawn', 'confirmed'] } },
+        select: { eventId: true, supplierName: true, category: true, categoryId: true, assignmentStatus: true },
+        take: MAX_SIGNAL_ROWS,
+      }),
+      this.prisma.opsPaymentMilestone.findMany({
+        where: { eventId: { in: ids }, ...overdueMilestone(input.now) },
+        select: { eventId: true, label: true, remainingBalance: true, dueDate: true },
+        orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
+        take: MAX_SIGNAL_ROWS,
+      }),
+      this.prisma.opsComplianceRisk.findMany({ where: { eventId: { in: ids }, status: 'open' }, select: { eventId: true, severity: true }, take: MAX_SIGNAL_ROWS }),
+      this.prisma.opsEventRiskAssessment.findMany({ where: { eventId: { in: ids } }, select: { eventId: true, level: true, revision: true } }),
+    ]);
+    return open.map((event) => {
+      const assessment = assessments.find((row) => row.eventId === event.id);
+      const level = riskLevelSchema.safeParse(assessment?.level);
+      return {
+        eventId: event.id,
+        eventName: event.eventName,
+        eventDate: event.eventDate,
+        assessment: assessment && level.success ? { level: level.data, revision: assessment.revision } : null,
+        openRiskSeverities: risks.filter((risk) => risk.eventId === event.id).map((risk) => risk.severity),
+        unreplacedWithdrawals: unreplacedWithdrawals(bookings.filter((booking) => booking.eventId === event.id)),
+        overduePayments: milestones.filter((row) => row.eventId === event.id).map((row) => ({ label: row.label, remaining: row.remainingBalance, dueDate: row.dueDate })),
+      };
+    });
+  }
+
+  private async eventsWithRiskSignals(now: Date): Promise<string[]> {
+    const [withdrawn, overdue, serious] = await Promise.all([
+      this.prisma.opsSupplierQuoteRequest.findMany({ where: { assignmentStatus: 'withdrawn' }, distinct: ['eventId'], select: { eventId: true }, take: MAX_SIGNAL_ROWS }),
+      this.prisma.opsPaymentMilestone.findMany({ where: overdueMilestone(now), distinct: ['eventId'], select: { eventId: true }, take: MAX_SIGNAL_ROWS }),
+      this.prisma.opsComplianceRisk.findMany({ where: { status: 'open', severity: { in: SERIOUS_SEVERITIES } }, distinct: ['eventId'], select: { eventId: true }, take: MAX_SIGNAL_ROWS }),
+    ]);
+    return [...new Set([...withdrawn, ...overdue, ...serious].map((row) => row.eventId))];
+  }
 
   async findRepeatSupplierProblems(input: { since: Date; now: Date; threshold: number; limit: number; pendingFeature: string }): Promise<RepeatSupplierProblem[]> {
     const groups = await this.prisma.opsSupplierReliabilityNote.groupBy({

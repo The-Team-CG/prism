@@ -8,12 +8,11 @@ import type {
 } from '@prisma/client';
 import {
   AI_EVENT_DAY_FEATURE,
-  AI_REPEAT_PROBLEMS_FEATURE,
-  AI_SMALL_JOBS_FEATURE,
   aiActionLabel,
   aiEventDayWords,
   aiQuoteReminderWords,
   aiRepeatProblemWords,
+  aiRiskCheckWords,
   aiProposedActionsSchema,
   type AiAction,
   type PrismAiSuggestionMessage,
@@ -718,25 +717,39 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
     case 'log_urgent_issue':
     case 'ask_to_call_supplier':
     case 'record_supplier_problem':
+    case 'raise_event_risk':
       return null;
   }
 }
 
-function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
+type SuggestionWords = { label: string; why: string };
+
+function actionWords(action: AiAction): SuggestionWords | null {
+  switch (action.kind) {
+    case 'remind_supplier_to_quote':
+      return aiQuoteReminderWords(action);
+    case 'record_supplier_problem':
+      return aiRepeatProblemWords(action);
+    case 'raise_event_risk':
+      return aiRiskCheckWords(action);
+    default:
+      return null;
+  }
+}
+
+function pareWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]): SuggestionWords {
   const candidate = actions.find((action) => action.kind === 'request_supplier_quote')?.supplierName;
   const withdrawn = suggestion.withdrawn;
+  return {
+    label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',
+    why: `${withdrawn ? `${withdrawn.supplierName} withdrew from ${withdrawn.category}.` : 'A supplier withdrew.'}${candidate ? ` P.R.I.S.M ranked ${candidate} as the best replacement for this event.` : ''}`,
+  };
+}
+
+function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]): SuggestionWords {
   if (suggestion.featureName === AI_EVENT_DAY_FEATURE) return aiEventDayWords(suggestion.facts);
-  const reminder = actions.find((action) => action.kind === 'remind_supplier_to_quote');
-  if (suggestion.featureName === AI_SMALL_JOBS_FEATURE && reminder?.kind === 'remind_supplier_to_quote') return aiQuoteReminderWords(reminder);
-  const problem = actions.find((action) => action.kind === 'record_supplier_problem');
-  if (suggestion.featureName === AI_REPEAT_PROBLEMS_FEATURE && problem?.kind === 'record_supplier_problem') return aiRepeatProblemWords(problem);
-  if (suggestion.featureName === 'PARE') {
-    return {
-      label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',
-      why: `${withdrawn ? `${withdrawn.supplierName} withdrew from ${withdrawn.category}.` : 'A supplier withdrew.'}${candidate ? ` P.R.I.S.M ranked ${candidate} as the best replacement for this event.` : ''}`,
-    };
-  }
-  return { label: 'Suggestion from P.R.I.S.M', why: '' };
+  if (suggestion.featureName === 'PARE') return pareWords(suggestion, actions);
+  return actions.map(actionWords).find((words) => words !== null) ?? { label: 'Suggestion from P.R.I.S.M', why: '' };
 }
 
 function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsById: Map<string, EventRef>, now: Date): PrismCommandInboxItem[] {

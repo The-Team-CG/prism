@@ -7,6 +7,7 @@ export * from './contracts/privacy-redaction.port';
 export * from './contracts/proposal-review-owner.port';
 export * from './contracts/document-vault.port';
 export * from './contracts/closure-commands.port';
+export * from './contracts/event-risk-commands.port';
 export * from './contracts/closure-readiness-reader.port';
 export * from './contracts/file-ops.tokens';
 export * from './contracts/file-requirement-reader.port';

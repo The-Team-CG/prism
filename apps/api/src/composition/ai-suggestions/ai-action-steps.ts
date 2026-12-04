@@ -3,6 +3,7 @@ import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { PRISM_PORTAL_URLS, type PrismPortalUrls } from '@prism/kernel/shared';
 import { COMMERCIAL_WORKFLOW_COMMANDS, SUPPLIER_COMMANDS, quoteReminderNotice, supplierPortalRequestLink, type CommercialWorkflowCommands, type SupplierCommands } from '@prism/contexts/commercial';
 import { LIVE_OPS_COMMANDS, type LiveOpsCommands } from '@prism/contexts/live-ops';
+import { EVENT_RISK_COMMANDS, type EventRiskCommands } from '@prism/contexts/event-lifecycle';
 import { NOTIFICATION_OUTBOX_WRITER, writeNotification, type NotificationOutboxWriter } from '@prism/contexts/platform-ops';
 import { AI_SMALL_JOBS_READ_MODEL, type AiSmallJobsReadModel } from '@prism/contexts/read-models';
 import { formatManilaDateTime } from './event-day-time';
@@ -16,6 +17,7 @@ export class AiActionSteps {
     @Inject(COMMERCIAL_WORKFLOW_COMMANDS) private readonly commercial: CommercialWorkflowCommands,
     @Inject(SUPPLIER_COMMANDS) private readonly suppliers: SupplierCommands,
     @Inject(LIVE_OPS_COMMANDS) private readonly liveOps: LiveOpsCommands,
+    @Inject(EVENT_RISK_COMMANDS) private readonly risk: EventRiskCommands,
     @Inject(AI_SMALL_JOBS_READ_MODEL) private readonly smallJobs: AiSmallJobsReadModel,
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
     @Inject(PRISM_PORTAL_URLS) private readonly portals: PrismPortalUrls,
@@ -56,6 +58,10 @@ export class AiActionSteps {
       }
       case 'record_supplier_problem': {
         await this.suppliers.recordSupplierProblem(action.supplierId, { problemKey: action.problemKey, summary: action.summary }, actor);
+        return null;
+      }
+      case 'raise_event_risk': {
+        await this.risk.raiseLevel(action.eventId, { level: action.level, note: `Raised from a P.R.I.S.M suggestion: ${action.note}`, expectedRevision: action.revision }, actor);
         return null;
       }
     }

@@ -28,7 +28,7 @@ function setup(problems: RepeatSupplierProblem[] = [problem]) {
   const steps = { run: vi.fn(async () => null) };
   const access = { requireActorRole: vi.fn(async () => undefined) };
   const suggestions = new AiSuggestionService(store, {} as never, { write: vi.fn() } as never, access as never, steps as never, {} as never);
-  return { service: new RepeatProblemsService(store, reads), store, steps, suggestions, reads };
+  return { service: new RepeatProblemsService(store, reads as never), store, steps, suggestions, reads };
 }
 
 const note = (id: string, key: string | null, at: string): SupplierNoteRow => ({ id, supplierId: 'sup_hapag', eventId: 'evt_1', idempotencyKey: key, createdAt: new Date(at) });
