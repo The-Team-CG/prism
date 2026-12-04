@@ -1,0 +1,152 @@
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { AUDIT_WRITER, EventAccessPolicyService, writeAudit, type AuditWriter, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
+import { AuditCategory, type OpsUserRole as OpsUserRoleValue } from '@prism/kernel/event-core';
+import { SUPPLIER_COMMANDS, type SupplierCommands } from '@prism/contexts/commercial';
+import {
+  AI_ACTION_RUN_STORE,
+  type AiActionRunRecord,
+  type AiActionRunStore,
+  type AiSuggestionRecord,
+} from '@prism/contexts/platform-ops';
+import {
+  AI_ACTION_CATALOG,
+  aiActionLabel,
+  type ApproveAiSuggestionInput,
+  type DeclineAiSuggestionInput,
+  type PrismAiSuggestionDecision,
+} from '@prism/types';
+import { AiActionSteps } from './ai-action-steps';
+
+const PENDING = 'pending_human_approval';
+const STEP_FAILED_MESSAGE = 'This step could not run. Try again, or do it by hand.';
+
+type ReviewedFeature = {
+  approve(id: string, actor: ResolvedEventOpsActor): Promise<unknown>;
+  decline(id: string, actor: ResolvedEventOpsActor): Promise<unknown>;
+};
+
+@Injectable()
+export class AiSuggestionService {
+  private readonly features: Record<string, ReviewedFeature>;
+
+  constructor(
+    @Inject(AI_ACTION_RUN_STORE) private readonly store: AiActionRunStore,
+    @Inject(SUPPLIER_COMMANDS) supplierCommands: SupplierCommands,
+    @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
+    private readonly access: EventAccessPolicyService,
+    private readonly steps: AiActionSteps,
+  ) {
+    this.features = {
+      PARE: {
+        approve: (id, actor) => supplierCommands.pareApprove(id, actor.name),
+        decline: (id, actor) => supplierCommands.pareReject(id, actor.name),
+      },
+    };
+  }
+
+  async approve(id: string, input: ApproveAiSuggestionInput, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
+    const suggestion = await this.requirePending(id);
+    const skipped = [...new Set(input.skippedSteps ?? [])];
+    if (skipped.some((step) => step >= suggestion.proposedActions.length)) throw new BadRequestException('A skipped step is not part of this suggestion');
+    if (suggestion.expiresAt && suggestion.expiresAt.getTime() <= Date.now()) throw new BadRequestException('This suggestion has expired');
+    await this.requireOwners(suggestion, actor, suggestion.proposedActions.filter((_, step) => !skipped.includes(step)));
+    await this.feature(suggestion).approve(id, actor);
+    await this.store.startRuns(suggestion, skipped, actor.name);
+    return this.runPendingSteps(suggestion, actor);
+  }
+
+  async decline(id: string, input: DeclineAiSuggestionInput, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
+    const suggestion = await this.requirePending(id);
+    await this.requireOwners(suggestion, actor, suggestion.proposedActions);
+    await this.feature(suggestion).decline(id, actor);
+    await this.store.recordDecline(id, input.reason, input.note);
+    return { id, status: 'rejected', runs: [] };
+  }
+
+  async retryStep(id: string, step: number, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
+    const suggestion = await this.requireSuggestion(id);
+    if (suggestion.status !== 'approved') throw new BadRequestException('Only an approved suggestion has steps to retry');
+    const run = (await this.store.listRuns(id)).find((item) => item.step === step);
+    if (!run || run.status !== 'failed') throw new BadRequestException('Only a failed step can be retried');
+    await this.requireOwners(suggestion, actor, [run.action]);
+    return this.runPendingSteps(suggestion, actor);
+  }
+
+  private async runPendingSteps(suggestion: AiSuggestionRecord, actor: ResolvedEventOpsActor): Promise<PrismAiSuggestionDecision> {
+    for (const run of await this.store.listRuns(suggestion.id)) {
+      if (run.status === 'done' || run.status === 'skipped') continue;
+      if (!(await this.store.claimStep(suggestion.id, run.step))) break;
+      const outcome = await this.runStep(run, actor);
+      await this.store.finishStep(suggestion.id, run.step, outcome);
+      await this.auditStep(suggestion, run, actor, outcome.status);
+      if (outcome.status === 'failed') break;
+    }
+    return this.decision(suggestion.id);
+  }
+
+  private async runStep(run: AiActionRunRecord, actor: ResolvedEventOpsActor) {
+    try {
+      await this.steps.run(run.action, actor);
+      return { status: 'done' as const };
+    } catch (error) {
+      return { status: 'failed' as const, error: error instanceof HttpException ? error.message : STEP_FAILED_MESSAGE };
+    }
+  }
+
+  private async decision(id: string): Promise<PrismAiSuggestionDecision> {
+    const runs = await this.store.listRuns(id);
+    return {
+      id,
+      status: 'approved',
+      runs: runs.map((run) => ({
+        step: run.step,
+        kind: run.action.kind,
+        label: aiActionLabel(run.action),
+        status: run.status,
+        error: run.error,
+        finishedAt: run.finishedAt?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  private async auditStep(suggestion: AiSuggestionRecord, run: AiActionRunRecord, actor: ResolvedEventOpsActor, outcome: 'done' | 'failed') {
+    const label = aiActionLabel(run.action);
+    await writeAudit(this.auditWriter, suggestion.eventId ?? undefined, actor.name,
+      outcome === 'done' ? `P.R.I.S.M, approved by ${actor.name}: ${label}` : `P.R.I.S.M step failed: ${label}`, {
+        actorRole: actor.role,
+        actorEmail: actor.email,
+        actionType: 'ai_action',
+        category: AuditCategory.Suppliers,
+        affectedType: 'ai_suggestion',
+        affectedId: suggestion.id,
+        affectedLabel: label,
+        metadata: { approvalRecordId: suggestion.id, step: run.step, kind: run.action.kind, changeType: suggestion.changeType, approvedBy: actor.name, outcome },
+      });
+  }
+
+  private async requireSuggestion(id: string): Promise<AiSuggestionRecord> {
+    const suggestion = await this.store.findSuggestion(id);
+    if (!suggestion) throw new NotFoundException('Suggestion not found');
+    return suggestion;
+  }
+
+  private async requirePending(id: string): Promise<AiSuggestionRecord> {
+    const suggestion = await this.requireSuggestion(id);
+    if (suggestion.status !== PENDING) throw new ConflictException('This suggestion was already decided');
+    return suggestion;
+  }
+
+  private feature(suggestion: AiSuggestionRecord): ReviewedFeature {
+    const feature = this.features[suggestion.featureName];
+    if (!feature) throw new BadRequestException('This suggestion cannot be decided here');
+    return feature;
+  }
+
+  private async requireOwners(suggestion: AiSuggestionRecord, actor: ResolvedEventOpsActor, actions: AiSuggestionRecord['proposedActions']) {
+    const owners = new Set<OpsUserRoleValue>(actions.map((action) => AI_ACTION_CATALOG[action.kind].ownerRole));
+    if (owners.size === 0) owners.add('pmcm-admin');
+    for (const owner of owners) {
+      await this.access.requireActorRole(actor, [...new Set<OpsUserRoleValue>(['pmcm-admin', owner])], 'P.R.I.S.M suggestion', suggestion.eventId ?? undefined);
+    }
+  }
+}

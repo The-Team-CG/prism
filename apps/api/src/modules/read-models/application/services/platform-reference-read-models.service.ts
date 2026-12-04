@@ -332,6 +332,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         supplierId: true,
         supplierName: true,
         category: true,
+        categoryId: true,
         supplier: { select: { tier: true } },
       },
     });
@@ -363,6 +364,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         supplierId: request.supplierId,
         supplierName: request.supplierName,
         category: request.category,
+        categoryId: request.categoryId,
         supplierTier: request.supplier?.tier ?? null,
       },
       event,

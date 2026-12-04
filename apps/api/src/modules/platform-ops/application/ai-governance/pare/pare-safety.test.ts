@@ -231,6 +231,7 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
         supplierId: context.withdrawnSupplier.id,
         supplierName: context.withdrawnSupplier.name,
         category: context.withdrawnSupplier.category,
+        categoryId: 'cat-catering',
         supplierTier: context.withdrawnSupplier.tier,
       },
       event: {
@@ -291,6 +292,20 @@ describe('PARE gateway boundary', () => {
     const pending = await service.handleEmergencyTrigger('request_1');
     expect(pending.pareResult).toMatchObject({ mode: 'mock', runEvidence: [] });
     expect(state.audits[0]).toMatchObject({ modelVersion: 'mock', zdrConfirmed: true });
+  });
+
+  it('stores the replacement quote request as the step a PMCM admin says yes to, open for 72 hours', async () => {
+    const { service, state } = harness();
+    const pending = await service.handleEmergencyTrigger('request_1');
+    const selectedId = pending.pareResult.budgetAnalysis.selectedCandidate.supplierId;
+    const candidate = context.candidates!.find((item) => item.supplierId === selectedId)!;
+
+    expect(state.approvals[0]).toMatchObject({
+      changeType: 'normal',
+      proposedActions: [{ kind: 'request_supplier_quote', eventId: context.eventId, categoryId: 'cat-catering', supplierId: candidate.supplierId, supplierName: candidate.supplierName }],
+    });
+    const approval = state.approvals[0] as unknown as { requestedAt: Date; expiresAt: Date };
+    expect(approval.expiresAt.getTime() - approval.requestedAt.getTime()).toBe(72 * 60 * 60 * 1000);
   });
 
   it('keeps the no-candidate budget result deterministic in mock mode and blocks it in live mode', async () => {

@@ -64,6 +64,8 @@ import type { AiGatewayRuntimeConfig } from './application/ai-governance/gateway
 import { PAREService } from './application/ai-governance/pare/pare.service';
 import { PareDispatchOutboxService } from './application/ai-governance/pare/pare-dispatch-outbox.service';
 import { PARE_APPROVAL_GOVERNANCE, PARE_DISPATCH_WRITER } from './contracts/ai-governance/pare-ops.tokens';
+import { AI_ACTION_RUN_STORE } from './contracts/ai-governance/ai-action-run-store.port';
+import { PrismaAiActionRunStore } from './application/ai-governance/actions/ai-action-run.store';
 import { StorageObjectService } from './application/storage/storage-object.service';
 import { AbandonedUploadCleanupScheduler } from './application/storage/abandoned-upload-cleanup.scheduler';
 import { QUOTE_REQUEST_FILE_STORE, STORED_COMMUNICATION_ATTACHMENT_READER, STORED_RECEIPT_EVIDENCE_READER, STORED_REQUIREMENT_UPLOAD_READER } from './contracts/storage/storage.port';
@@ -213,6 +215,7 @@ export function createAiProviderAdapters(
     PareDispatchOutboxService,
     { provide: PARE_APPROVAL_GOVERNANCE, useExisting: PAREService },
     { provide: PARE_DISPATCH_WRITER, useExisting: PareDispatchOutboxService },
+    { provide: AI_ACTION_RUN_STORE, useClass: PrismaAiActionRunStore },
     StorageValidationService,
     StorageObjectService,
     AbandonedUploadCleanupScheduler,
@@ -245,6 +248,7 @@ export function createAiProviderAdapters(
     PareDispatchOutboxService,
     PARE_APPROVAL_GOVERNANCE,
     PARE_DISPATCH_WRITER,
+    AI_ACTION_RUN_STORE,
     StorageValidationService,
     StorageObjectService,
     STORED_SUPPLIER_UPLOAD_READER,

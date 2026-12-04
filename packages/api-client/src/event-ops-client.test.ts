@@ -252,8 +252,6 @@ describe("prismRequest", () => {
     await client.canva.proposalDesign("e1");
     await client.canva.testimonialDesign("e1");
     await client.pare.pending();
-    await client.pare.approve("p1");
-    await client.pare.reject("p1");
 
     const sent = fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${String(url).replace("https://api.example.test/api", "")}`);
     expect(sent).toEqual([
@@ -287,8 +285,6 @@ describe("prismRequest", () => {
       "POST /events/e1/proposal/canva",
       "POST /events/e1/client-closeout/testimonial/canva",
       "GET /ai/pare/pending",
-      "PATCH /ai/pare/p1/approve",
-      "PATCH /ai/pare/p1/reject",
     ]);
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
     expect(fetchMock.mock.calls[12]?.[1]?.signal).toBe(controller.signal);

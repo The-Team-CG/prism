@@ -180,6 +180,7 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
         supplierId: root.withdrawnSupplier.id,
         supplierName: root.withdrawnSupplier.name,
         category: root.withdrawnSupplier.category,
+        categoryId: 'cat-catering',
         supplierTier: root.withdrawnSupplier.tier,
       },
       event: {
