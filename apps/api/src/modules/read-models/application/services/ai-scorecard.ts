@@ -23,6 +23,11 @@ export type ScorecardInput = {
 };
 
 const PRISM = 'P.R.I.S.M';
+const PENDING = 'pending_human_approval';
+
+export function settledStatus(row: { status: string; expiresAt: Date | null }, now: Date): string {
+  return row.status === PENDING && row.expiresAt !== null && row.expiresAt <= now ? 'expired' : row.status;
+}
 
 function minutesBetween(from: Date, to: Date | null) {
   return to ? Math.max(0, (to.getTime() - from.getTime()) / 60_000) : null;

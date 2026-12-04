@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAiScorecard, currentManilaMonth, manilaMonthRange, type ScorecardSuggestionRow } from './ai-scorecard';
+import { buildAiScorecard, currentManilaMonth, manilaMonthRange, settledStatus, type ScorecardSuggestionRow } from './ai-scorecard';
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 5, 5, minutes));
 const row = (overrides: Partial<ScorecardSuggestionRow>): ScorecardSuggestionRow => ({
@@ -55,6 +55,13 @@ describe('buildAiScorecard', () => {
     expect(card.eventDay).toEqual({ noticed: 4, saidYes: 3, medianMinutesToYes: 5, medianMinutesToClosed: 24, closedAfterArrival: 2, sentToPmcm: 1, nobodyAnswered: 1 });
     expect(card.urgentProblems).toEqual({ handled: 2, onTime: 1, late: 1 });
     expect(card.aiUse).toEqual({ runs: 2, inputTokens: 1200, outputTokens: 300 });
+  });
+
+  it('counts a suggestion nobody answered before its deadline as run out of time, not waiting', () => {
+    const now = new Date('2026-12-10T00:00:00.000Z');
+    expect(settledStatus({ status: 'pending_human_approval', expiresAt: new Date('2026-12-09T00:00:00.000Z') }, now)).toBe('expired');
+    expect(settledStatus({ status: 'pending_human_approval', expiresAt: new Date('2026-12-11T00:00:00.000Z') }, now)).toBe('pending_human_approval');
+    expect(settledStatus({ status: 'approved', expiresAt: new Date('2026-12-09T00:00:00.000Z') }, now)).toBe('approved');
   });
 
   it('uses Manila calendar months', () => {

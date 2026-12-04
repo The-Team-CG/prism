@@ -3,7 +3,7 @@ import { PrismaService } from '@prism/kernel/database';
 import { EventAccessPolicyService, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { eventCategoryOf, type AiScorecardQuery, type PrismAiScorecard } from '@prism/types';
-import { buildAiScorecard, currentManilaMonth, manilaMonthRange } from './ai-scorecard';
+import { buildAiScorecard, currentManilaMonth, manilaMonthRange, settledStatus } from './ai-scorecard';
 
 const MAX_ROWS = 5000;
 
@@ -24,7 +24,7 @@ export class AiScorecardReadModelsService {
         where: { requestedAt: { gte: start, lt: end }, NOT: { proposedActions: { equals: [] } } },
         select: {
           id: true, eventId: true, featureName: true, status: true, approvedBy: true, approvedAt: true, requestedAt: true,
-          declineReason: true, skippedSteps: true, verifiedOutcome: true, verifiedAt: true,
+          declineReason: true, skippedSteps: true, verifiedOutcome: true, verifiedAt: true, expiresAt: true,
         },
         take: MAX_ROWS,
       }),
@@ -36,7 +36,7 @@ export class AiScorecardReadModelsService {
     ]);
     const inCategory = await this.eventsInCategory(category, [...suggestions.map((row) => row.eventId), ...issues.map((row) => row.eventId)]);
     const keep = (eventId: string | null) => !inCategory || (eventId !== null && inCategory.has(eventId));
-    const kept = suggestions.filter((row) => keep(row.eventId));
+    const kept = suggestions.filter((row) => keep(row.eventId)).map((row) => ({ ...row, status: settledStatus(row, now) }));
     const [failedSteps, aiRuns] = await Promise.all([
       kept.length ? this.prisma.opsAiActionRun.count({ where: { approvalRecordId: { in: kept.map((row) => row.id) }, status: 'failed' } }) : Promise.resolve(0),
       this.prisma.opsAiAuditLog.findMany({
