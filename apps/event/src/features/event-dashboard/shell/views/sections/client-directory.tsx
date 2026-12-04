@@ -220,7 +220,7 @@ function DossierEventRow({ event, onOpenEvent }: { event: PrismEvent; onOpenEven
   return (
     <li className="relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-raised has-[a:focus-visible]:bg-surface-raised">
       <span className="w-10 shrink-0 text-center">
-        <span className="block text-[11px] font-medium text-primary">{tile?.month ?? "TBC"}</span>
+        <span className="block text-2xs font-medium text-primary">{tile?.month ?? "TBC"}</span>
         <span className="block text-base font-semibold leading-none tabular-nums text-foreground">{tile?.day ?? "–"}</span>
       </span>
       <span className="min-w-0 flex-1">
