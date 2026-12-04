@@ -11,4 +11,5 @@ export type QuoteAwaitingReply = {
 export interface AiSmallJobsReadModel {
   findQuotesAwaitingReply(input: { dueBefore: Date; requestedBefore: Date; now: Date; limit: number }): Promise<QuoteAwaitingReply[]>;
   findQuoteRequestSupplierEmail(requestId: string): Promise<string | null>;
+  findFirstQuoteAt(requestId: string): Promise<Date | null>;
 }

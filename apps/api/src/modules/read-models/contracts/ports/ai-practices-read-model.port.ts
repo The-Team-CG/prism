@@ -37,6 +37,7 @@ export interface AiPracticesReadModel {
   findChangeRequestsAwaitingReview(input: { limit: number }): Promise<ChangeRequestAwaitingReview[]>;
   findInquiriesAwaitingReply(input: { createdBefore: Date; createdAfter: Date; limit: number }): Promise<InquiryAwaitingReply[]>;
   findNewInquiryEmail(inquiryId: string): Promise<string | null>;
+  findInquiryAnsweredAt(inquiryId: string): Promise<Date | null>;
   findEventRiskFacts(input: { now: Date; limit: number; pendingFeature: string }): Promise<EventRiskFacts[]>;
   findRepeatSupplierProblems(input: { since: Date; now: Date; threshold: number; limit: number; pendingFeature: string }): Promise<RepeatSupplierProblem[]>;
 }

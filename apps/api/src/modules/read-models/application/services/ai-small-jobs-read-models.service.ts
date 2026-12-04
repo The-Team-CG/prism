@@ -18,6 +18,11 @@ export class AiSmallJobsReadModelsService implements AiSmallJobsReadModel {
       : []));
   }
 
+  async findFirstQuoteAt(requestId: string): Promise<Date | null> {
+    const quote = await this.prisma.opsSupplierQuote.findFirst({ where: { requestId }, select: { createdAt: true }, orderBy: { createdAt: 'asc' } });
+    return quote?.createdAt ?? null;
+  }
+
   async findQuoteRequestSupplierEmail(requestId: string): Promise<string | null> {
     const request = await this.prisma.opsSupplierQuoteRequest.findUnique({ where: { id: requestId }, select: { supplier: { select: { email: true } } } });
     return request?.supplier?.email.trim() || null;

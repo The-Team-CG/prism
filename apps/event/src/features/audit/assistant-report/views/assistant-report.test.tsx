@@ -18,6 +18,7 @@ const report: PrismAiScorecard = {
     { stage: "supplier_quote", label: "Supplier quotes received", hours: 48, met: 30, missed: 4 },
   ],
   aiUse: { runs: 40, inputTokens: 90_000, outputTokens: 10_000 },
+  followUps: { quoteReminders: { checked: 8, worked: 6 }, stillReviewing: { checked: 0, worked: 0 } },
 };
 
 describe("AssistantReportView", () => {
@@ -34,6 +35,8 @@ describe("AssistantReportView", () => {
     expect(screen.getByRole("img", { name: "Inquiries answered within 24 hours: 11 of 12" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "Supplier quotes received within 48 hours: 30 of 34" })).toBeTruthy();
     expect(screen.queryByText(/Client layouts answered/)).toBeNull();
+    expect(screen.getByRole("progressbar", { name: "Reminded suppliers quoted by the due time: 6 of 8" })).toBeTruthy();
+    expect(screen.queryByText(/PMCM replied by the time/)).toBeNull();
     expect(screen.getByText("Model runs").parentElement?.textContent).toContain("40");
     expect(screen.getByText("Tokens").parentElement?.textContent).toContain("100,000");
   });

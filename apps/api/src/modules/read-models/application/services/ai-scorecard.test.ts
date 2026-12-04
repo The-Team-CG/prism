@@ -57,6 +57,26 @@ describe('buildAiScorecard', () => {
     expect(card.aiUse).toEqual({ runs: 2, inputTokens: 1200, outputTokens: 300 });
   });
 
+  it('counts how the follow-ups ended, leaving out those not checked yet', () => {
+    const reminder = { featureName: 'P.R.I.S.M small jobs', approvedBy: 'P.R.I.S.M' };
+    const stillReviewing = { featureName: 'P.R.I.S.M on-time targets' };
+    const card = buildAiScorecard({
+      month: '2026-12',
+      category: null,
+      suggestions: [
+        row({ id: 'r1', ...reminder, verifiedOutcome: 'quote_on_time' }),
+        row({ id: 'r2', ...reminder, verifiedOutcome: 'quote_missed' }),
+        row({ id: 'r3', ...reminder }),
+        row({ id: 's1', ...stillReviewing, verifiedOutcome: 'replied_on_time' }),
+      ],
+      failedSteps: 0,
+      urgentIssues: [],
+      aiRuns: [],
+    });
+
+    expect(card.followUps).toEqual({ quoteReminders: { checked: 2, worked: 1 }, stillReviewing: { checked: 1, worked: 1 } });
+  });
+
   it('counts a suggestion nobody answered before its deadline as run out of time, not waiting', () => {
     const now = new Date('2026-12-10T00:00:00.000Z');
     expect(settledStatus({ status: 'pending_human_approval', expiresAt: new Date('2026-12-09T00:00:00.000Z') }, now)).toBe('expired');

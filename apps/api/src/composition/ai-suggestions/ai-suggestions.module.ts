@@ -14,6 +14,7 @@ import { AiAutonomyController } from './ai-autonomy.controller';
 import { AiAutonomyService } from './ai-autonomy.service';
 import { SmallJobsScheduler } from './small-jobs.scheduler';
 import { SmallJobsService } from './small-jobs.service';
+import { FollowUpsService } from './follow-ups.service';
 import { EventDayIncidentsScheduler } from './event-day-incidents.scheduler';
 import { EventDayIncidentsService } from './event-day-incidents.service';
 import { ItilPracticesScheduler } from './itil-practices.scheduler';
@@ -26,6 +27,6 @@ import { EventLifecycleModule } from '../../modules/event-lifecycle/event-lifecy
 @Module({
   imports: [DatabaseModule, PortalUrlsModule, AccessControlModule, EventSessionModule, CommercialModule, EventLifecycleModule, LiveOpsModule, ReadModelsModule, PlatformOpsModule],
   controllers: [AiSuggestionsController, AiAutonomyController],
-  providers: [AiSuggestionService, AiActionSteps, EventDayIncidentsService, EventDayIncidentsScheduler, SmallJobsService, SmallJobsScheduler, AiAutonomyService, RepeatProblemsService, RiskCheckService, StageTargetsService, ChangeImpactService, ItilPracticesScheduler],
+  providers: [AiSuggestionService, AiActionSteps, EventDayIncidentsService, EventDayIncidentsScheduler, SmallJobsService, SmallJobsScheduler, FollowUpsService, AiAutonomyService, RepeatProblemsService, RiskCheckService, StageTargetsService, ChangeImpactService, ItilPracticesScheduler],
 })
 export class AiSuggestionsModule {}

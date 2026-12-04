@@ -6,6 +6,7 @@ import type { EventCategory, PrismAiScorecard } from "@prism/types";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { Badge } from "@prism/ui/components/badge";
 import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
+import { Progress } from "@prism/ui/components/progress";
 import { cx } from "@/features/pmcm-kit";
 import { assistantReport } from "../data/assistant-report-repository";
 
@@ -123,6 +124,18 @@ function TargetRing({ label, met, total }: { label: string; met: number; total: 
   );
 }
 
+function FollowUp({ label, count }: { label: string; count: PrismAiScorecard["followUps"]["quoteReminders"] }) {
+  return (
+    <li className="grid gap-1.5">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-foreground">{label}</span>
+        <span className="shrink-0 tabular-nums text-muted-foreground"><span className="font-semibold text-foreground">{count.worked}</span> of {count.checked}</span>
+      </div>
+      <Progress value={percent(count.worked, count.checked)} aria-label={`${label}: ${count.worked} of ${count.checked}`} />
+    </li>
+  );
+}
+
 function ReasonsBreakdown({ reasons }: { reasons: PrismAiScorecard["notNowReasons"] }) {
   const total = reasons.reduce((sum, entry) => sum + entry.count, 0);
   return (
@@ -181,7 +194,15 @@ export function AssistantReportView({ report }: { report: PrismAiScorecard }) {
           {targets.length ? <ul className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-4">{targets.map((target) => <TargetRing key={target.label} {...target} />)}</ul> : <Empty />}
         </ReportCard>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <ReportCard title="Did it work?" description="Checked after P.R.I.S.M acted">
+          {report.followUps.quoteReminders.checked || report.followUps.stillReviewing.checked ? (
+            <ul className="grid gap-4">
+              {report.followUps.quoteReminders.checked ? <FollowUp label="Reminded suppliers quoted by the due time" count={report.followUps.quoteReminders} /> : null}
+              {report.followUps.stillReviewing.checked ? <FollowUp label="PMCM replied by the time the client was told" count={report.followUps.stillReviewing} /> : null}
+            </ul>
+          ) : <p className="text-sm text-muted-foreground">Nothing checked yet this month.</p>}
+        </ReportCard>
         <ReportCard title="Why suggestions were turned down" description={`${suggestions.notNow} Not now answers this month`}>
           {report.notNowReasons.length ? <ReasonsBreakdown reasons={report.notNowReasons} /> : <Empty />}
         </ReportCard>

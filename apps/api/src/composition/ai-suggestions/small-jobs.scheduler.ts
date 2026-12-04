@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { runEachJob } from './scheduled-jobs';
+import { FollowUpsService } from './follow-ups.service';
 import { SmallJobsService } from './small-jobs.service';
 
 const EVERY_FIVE_MINUTES_MS = 5 * 60_000;
@@ -10,7 +11,10 @@ export class SmallJobsScheduler implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private running = false;
 
-  constructor(private readonly smallJobs: SmallJobsService) {}
+  constructor(
+    private readonly smallJobs: SmallJobsService,
+    private readonly followUps: FollowUpsService,
+  ) {}
 
   onModuleInit() {
     if (process.env.PRISM_DISABLE_AI_SMALL_JOBS === '1') return;
@@ -28,7 +32,10 @@ export class SmallJobsScheduler implements OnModuleInit, OnModuleDestroy {
     if (this.running) return;
     this.running = true;
     try {
-      await runEachJob(this.logger, [['quote reminders', () => this.smallJobs.remindSuppliersAwaitingQuotes(now)]]);
+      await runEachJob(this.logger, [
+        ['quote reminders', () => this.smallJobs.remindSuppliersAwaitingQuotes(now)],
+        ['follow-ups', () => this.followUps.checkBack(now)],
+      ]);
     } finally {
       this.running = false;
     }
