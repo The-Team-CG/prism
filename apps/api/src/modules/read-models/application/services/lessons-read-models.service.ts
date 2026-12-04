@@ -2,21 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import { EventAccessPolicyService, type ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { OpsUserRole } from '@prism/kernel/event-core';
-import { LESSONS_LIMIT, LESSON_MATCH_END, LESSON_MATCH_START, eventCategoryOf, type LessonsQuery, type PrismLesson, type PrismLessons } from '@prism/types';
+import { LESSONS_LIMIT, eventCategoryOf, type LessonsQuery, type PrismLesson, type PrismLessons } from '@prism/types';
+import { searchLessonRows, type LessonRow } from '../queries/lessons.queries';
 
 const CANDIDATES = 200;
 const LISTED = 3;
-
-export type LessonRow = {
-  eventId: string;
-  eventName: string;
-  eventType: string;
-  eventDate: Date;
-  summary: string;
-  highlights: unknown;
-  risks: unknown;
-  snippet: string | null;
-};
 
 const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
 const riskTitles = (value: unknown) => (Array.isArray(value)
@@ -63,42 +53,6 @@ export class LessonsReadModelsService {
   }
 
   private matching(text: string): Promise<LessonRow[]> {
-    const headline = `StartSel=${LESSON_MATCH_START}, StopSel=${LESSON_MATCH_END}, MaxFragments=2, MinWords=6, MaxWords=18, FragmentDelimiter=" … "`;
-    // QUERY_AUDIT_RAW_SQL: Postgres full-text search over each closed event's insight and wrap-up notes; ranked and capped by CANDIDATES.
-    return this.prisma.$queryRaw<LessonRow[]>`
-      WITH documents AS (
-        SELECT
-          insight.event_id,
-          concat_ws(' ',
-            insight.summary,
-            (SELECT string_agg(item, '. ') FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(insight.highlights) = 'array' THEN insight.highlights ELSE '[]'::jsonb END) AS item),
-            (SELECT string_agg(risk->>'title', '. ') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(insight.risks) = 'array' THEN insight.risks ELSE '[]'::jsonb END) AS risk),
-            wrap_up.sections->'issues'->>'evidence',
-            wrap_up.sections->'feedback'->>'evidence'
-          ) AS body,
-          insight.summary,
-          insight.highlights,
-          insight.risks
-        FROM event_lifecycle.event_insights AS insight
-        LEFT JOIN event_lifecycle.event_wrap_ups AS wrap_up ON wrap_up.event_id = insight.event_id
-      ), search AS (
-        SELECT websearch_to_tsquery('english', ${text}) AS query
-      )
-      SELECT
-        documents.event_id AS "eventId",
-        event.event_name AS "eventName",
-        event.event_type AS "eventType",
-        event.event_date AS "eventDate",
-        documents.summary,
-        documents.highlights,
-        documents.risks,
-        ts_headline('english', documents.body, search.query, ${headline}) AS snippet
-      FROM documents
-      JOIN event_lifecycle.events AS event ON event.id = documents.event_id
-      CROSS JOIN search
-      WHERE to_tsvector('english', documents.body) @@ search.query
-      ORDER BY ts_rank(to_tsvector('english', documents.body), search.query) DESC, event.event_date DESC
-      LIMIT ${CANDIDATES}
-    `;
+    return searchLessonRows(this.prisma, text, CANDIDATES);
   }
 }
