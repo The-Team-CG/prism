@@ -37,7 +37,7 @@ import {
 } from './privacy-legal-hold.policy';
 import { requireVerifiedTrustActor } from './verified-trust-actor';
 import { mapPrivacyRequest, privacyRequestDueAt, type OpsPrivacyRequestRecord } from './privacy-request.mapper';
-import { AiTriageRecordEraser } from '../ai-governance/ai-triage-record-eraser.service';
+import { AiInquiryRecords } from '../ai-governance/ai-inquiry-records.service';
 import { NOTIFICATION_OUTBOX_WRITER } from '../../contracts/notifications/notification-ops.tokens';
 import { writeNotification, type NotificationOutboxWriter } from '../../contracts/notifications/notification-outbox-writer.port';
 
@@ -122,7 +122,7 @@ export class PrivacyOperationsService {
     private readonly operationsPrivacy: OperationsPrivacyRedactor,
     @Inject(IDENTITY_PRIVACY_REDACTOR)
     private readonly identityPrivacy: IdentityPrivacyRedactor,
-    private readonly aiTriageRecords: AiTriageRecordEraser,
+    private readonly aiInquiryRecords: AiInquiryRecords,
     @Optional() @Inject(NOTIFICATION_OUTBOX_WRITER)
     private readonly notifications?: NotificationOutboxWriter,
   ) {}
@@ -538,6 +538,7 @@ export class PrivacyOperationsService {
         const lifecycle = await this.lifecyclePrivacy.exportClient({ email, eventId: request.eventId }, prisma);
         collect('event-lifecycle', lifecycle.sections);
         collect('commercial', await this.commercialPrivacy.exportClientBilling({ eventIds: lifecycle.eventIds }, prisma));
+        collect('platform-ops', await this.aiInquiryRecords.exportForInquiries(lifecycle.inquiryIds, prisma));
       } else if (role === OpsUserRole.Supplier) {
         collect('commercial', await this.commercialPrivacy.exportSupplier({ email }, prisma));
       }
@@ -832,7 +833,7 @@ export class PrivacyOperationsService {
       prisma,
     );
     const identity = await this.redactIdentitySurfaces(byEmail, redactedEmail, OpsUserRole.Client, prisma, accountId);
-    const aiTriage = await this.aiTriageRecords.eraseForInquiries(lifecycle.inquiryIds, prisma);
+    const aiTriage = await this.aiInquiryRecords.eraseForInquiries(lifecycle.inquiryIds, prisma);
     return {
       surfaces: [...lifecycle.surfaces, ...commercial.surfaces, ...identity.surfaces, ...aiTriage.surfaces],
       touchedRecords: lifecycle.touchedRecords + commercial.touchedRecords + identity.touchedRecords + aiTriage.touchedRecords,

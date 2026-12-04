@@ -4,7 +4,7 @@ import { COMMERCIAL_PRIVACY_REDACTOR, type CommercialPrivacyRedactor } from '@pr
 import { LIFECYCLE_PRIVACY_REDACTOR, type LifecyclePrivacyRedactor } from '@prism/contexts/event-lifecycle';
 import { OPERATIONS_PRIVACY_REDACTOR, type OperationsPrivacyRedactor } from '@prism/contexts/operations';
 import type { PlatformRetentionCandidate } from '@prism/contexts/read-models';
-import { AiTriageRecordEraser } from '../ai-governance/ai-triage-record-eraser.service';
+import { AiInquiryRecords } from '../ai-governance/ai-inquiry-records.service';
 import { StorageObjectService } from '../storage/storage-object.service';
 
 export type RetentionRedactionResult = { surfaces: string[]; touchedRecords: number };
@@ -15,7 +15,7 @@ export class PrivacyRetentionExecutorService {
     @Inject(LIFECYCLE_PRIVACY_REDACTOR) private readonly lifecyclePrivacy: LifecyclePrivacyRedactor,
     @Inject(COMMERCIAL_PRIVACY_REDACTOR) private readonly commercialPrivacy: CommercialPrivacyRedactor,
     @Inject(OPERATIONS_PRIVACY_REDACTOR) private readonly operationsPrivacy: OperationsPrivacyRedactor,
-    private readonly aiTriageRecords: AiTriageRecordEraser,
+    private readonly aiInquiryRecords: AiInquiryRecords,
     private readonly storage: StorageObjectService,
   ) {}
 
@@ -34,7 +34,7 @@ export class PrivacyRetentionExecutorService {
         { eventIds: lifecycle.eventIds, redactedEmail },
         transaction,
       );
-      const triage = await this.aiTriageRecords.eraseForInquiries(lifecycle.inquiryIds, transaction);
+      const triage = await this.aiInquiryRecords.eraseForInquiries(lifecycle.inquiryIds, transaction);
       return {
         surfaces: [...lifecycle.surfaces, ...commercial.surfaces, ...triage.surfaces],
         touchedRecords: lifecycle.touchedRecords + commercial.touchedRecords + triage.touchedRecords,

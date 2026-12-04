@@ -52,12 +52,6 @@ function sourceCorpus(dir) {
   walk(join(ROOT, dir));
   return out;
 }
-const routeFilesOf = (dir) => {
-  const out = [];
-  const walk = (d) => { if (!existsSync(d)) return; for (const e of readdirSync(d)) { const p = join(d, e); out.push(p); if (statSync(p).isDirectory()) walk(p); } };
-  walk(join(ROOT, dir));
-  return out;
-};
 
 export async function run(ctx) {
   startPhase("Suppliers: application, procurement, assignment, contract, readiness, payables");
@@ -278,10 +272,6 @@ export async function run(ctx) {
     s.tokA = a.token; s.tokB = b.token;
     const link = a.mail.match(/Quote request link: (\S+)/)?.[1] ?? "";
     expect(/^https?:\/\//.test(link), `the emailed link is "${link.slice(0, 40)}..." with no host; the supplier portal has no page for it, so a supplier cannot open it from the email`);
-  });
-  await step("supplier portal has a page that opens the emailed quote link", async () => {
-    const hit = routeFilesOf("apps/supplier/src/app").find((p) => /quote/i.test(p.replace(ROOT, "")));
-    if (!hit) gap("API only, no UI: GET /quote-requests/:token has no supplier-portal route (the link in the email is a bare /quote-requests/<token> path)");
   });
   await step("supplier reads the request through its token; confidential bids hide the client and event name but keep the date", async () => {
     need(s.tokA);
@@ -974,7 +964,6 @@ export async function run(ctx) {
     ["supplier availability (POST /suppliers/:id/availability)", () => wiredIn(eventSrc, /suppliers\/\$\{[^}]+\}\/availability|(?:supplierPath|supplier)\([^)]*["']\/?availability["']/)],
     ["supplier schedule workspace and acknowledgement", () => wiredIn(supplierSrc, /supplierWorkflows\.detail/) && wiredIn(supplierSrc, /supplierWorkflows\.acknowledgeSchedule/)],
     ["verified stored-object contract submission", () => wiredIn(supplierSrc, /uploadStorageObject/) && wiredIn(supplierSrc, /supplierWorkflows\.bindContract/)],
-    ["supplier reads request by token (GET /quote-requests/:token)", () => routeFilesOf("apps/supplier/src/app").some((p) => /quote/i.test(p.replace(ROOT, ""))) || wiredIn(supplierSrc, /quote-requests\/\$\{[^}]+\}[`"']/)],
   ];
   const wiredNames = [];
   for (const [label, check] of wiring) {

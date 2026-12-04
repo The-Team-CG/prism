@@ -17,7 +17,7 @@ import { PrivacyRetentionSweepService } from './application/retention/privacy-re
 import { PrivacyRetentionService } from './application/retention/privacy-retention.service';
 import { PrivacyRequestQueueService } from './application/trust/privacy-request-queue.service';
 import { PlatformOpsModule } from './platform-ops.module';
-import { AiTriageRecordEraser } from './application/ai-governance/ai-triage-record-eraser.service';
+import { AiInquiryRecords } from './application/ai-governance/ai-inquiry-records.service';
 
 @Module({
   imports: [
@@ -32,7 +32,7 @@ import { AiTriageRecordEraser } from './application/ai-governance/ai-triage-reco
   ],
   controllers: [OpsPrivacyController, OpsOwnPrivacyRequestController, OpsPrivacyRetentionController],
   providers: [
-    AiTriageRecordEraser,
+    AiInquiryRecords,
     OwnPrivacyRequestService,
     PrivacyOperationsService,
     PrivacyRequestQueueService,

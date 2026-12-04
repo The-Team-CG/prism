@@ -13,7 +13,7 @@ import {
   privacyLegalHoldLockKeys,
   privacyRequestLegalHoldScope,
 } from './privacy-legal-hold.policy';
-import { AiTriageRecordEraser } from '../ai-governance/ai-triage-record-eraser.service';
+import { AiInquiryRecords } from '../ai-governance/ai-inquiry-records.service';
 
 const verifiedActor = {
   id: 'user_mys',
@@ -110,7 +110,7 @@ describe('PrivacyOperationsService', () => {
       new CommercialPrivacyRedactorService(),
       new OperationsPrivacyRedactorService(),
       new IdentityPrivacyRedactorService(),
-      new AiTriageRecordEraser(),
+      new AiInquiryRecords(),
     );
     return { service, prisma, rootPrisma, auditService, platformReferences, created, legalHold };
   }
@@ -279,6 +279,7 @@ describe('PrivacyOperationsService', () => {
         updateMany: updateMany(),
       },
       opsInquiry: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => [{ id: 'inq_legacy' }]), updateMany: updateMany() },
+      opsConformeCommsDraft: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
       opsAiApprovalRecord: {
         findMany: vi.fn(async (): Promise<Array<{ id: string; aiAuditLogId: string }>> => []),
         deleteMany: vi.fn(async () => ({ count: 0 })),
@@ -328,7 +329,7 @@ describe('PrivacyOperationsService', () => {
       commercialPrivacy,
       operationsPrivacy,
       identityPrivacy,
-      new AiTriageRecordEraser(),
+      new AiInquiryRecords(),
     );
     const execute = () => service.executeRequest(request.id, {}, verifiedActor);
     return { request, tx, rootPrisma: prisma, auditService, advisoryLockKeys, service, execute, lifecyclePrivacy, commercialPrivacy, operationsPrivacy, identityPrivacy };
@@ -447,7 +448,7 @@ describe('PrivacyOperationsService', () => {
 
   it('erases AI triage advice about the erased inquiries and reports it as its own owner receipt', async () => {
     const { execute, tx, auditService } = executionFixture({ subjectEmail: 'ANA@AYALA.TEST', eventId: null });
-    tx.opsAiApprovalRecord.findMany.mockResolvedValue([{ id: 'rec_1', aiAuditLogId: 'aia_req_1' }]);
+    tx.opsAiApprovalRecord.findMany.mockImplementation((async ({ where }: { where: { featureName?: string } }) => (where.featureName ? [{ id: 'rec_1', aiAuditLogId: 'aia_req_1' }] : [])) as never);
     tx.opsAiAuditLog.findMany.mockResolvedValue([{ id: 'aia_req_1', sanitizedPayload: { message: 'We need a venue' } }]);
 
     await execute();
@@ -583,11 +584,13 @@ describe('PrivacyOperationsService', () => {
       id: 'bill_1', eventId: 'evt_linked', number: 'INV-1', clientName: 'Ana Reyes', clientContact: 'ana@ayala.test', eventName: 'Gala',
       eventDate: null, totalAmount: 100, status: 'sent', sentAt: null, generatedAt: createdAt,
     }]);
+    tx.opsConformeCommsDraft.findMany.mockResolvedValueOnce([{ id: 'draft_1', inquiryId: 'inq_legacy', subject: 'Your conforme', body: 'Hi Ana, a reminder to sign', createdAt, approval: { status: 'approved' } }]);
 
     const result = await execute();
 
     expect(result.status).toBe('executed');
-    expect(result.export?.sections.map((section) => section.surface)).toEqual(['inquiry', 'event', 'billing_client_copy']);
+    expect(result.export?.sections.map((section) => section.surface)).toEqual(['inquiry', 'event', 'billing_client_copy', 'ai_client_message_drafts']);
+    expect(JSON.stringify(result.export)).toContain('Hi Ana, a reminder to sign');
     expect(JSON.stringify(result.export)).toContain('Gala planning notes');
     expect(tx.opsInquiry.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {
       OR: [{ email: { equals: 'ana@ayala.test', mode: 'insensitive' } }, { normalizedEmail: 'ana@ayala.test' }],
@@ -889,7 +892,7 @@ describe('PrivacyOperationsService requester notices', () => {
       new CommercialPrivacyRedactorService(),
       new OperationsPrivacyRedactorService(),
       new IdentityPrivacyRedactorService(),
-      new AiTriageRecordEraser(),
+      new AiInquiryRecords(),
       notifications,
     );
     return { service, tx, notifications };

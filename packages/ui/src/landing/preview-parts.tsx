@@ -20,14 +20,14 @@ export function usePreviewTick(ms: number) {
 
 export function PreviewCard({ ink = false, className, children }: { ink?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div className={cn("w-full rounded-[22px] p-[18px] text-left text-[13px] leading-snug shadow-[0_1px_0_rgba(23,18,22,.06),0_24px_60px_-18px_rgba(23,18,22,.28)]", ink ? "bg-ink text-white" : "bg-white text-ink", className)}>
+    <div className={cn("w-full rounded-[22px] p-[18px] text-left text-sm leading-snug shadow-[0_1px_0_rgba(23,18,22,.06),0_24px_60px_-18px_rgba(23,18,22,.28)]", ink ? "bg-ink text-white" : "bg-white text-ink", className)}>
       {children}
     </div>
   );
 }
 
 export function PreviewTitle({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("font-heading text-[17px] font-semibold leading-tight tracking-tight", className)}>{children}</p>;
+  return <p className={cn("font-heading text-lg font-semibold leading-tight tracking-tight", className)}>{children}</p>;
 }
 
 export function PreviewMuted({ children, ink = false, className }: { children: ReactNode; ink?: boolean; className?: string }) {
@@ -84,7 +84,7 @@ export function PreviewBar({ value, ink = false }: { value: number; ink?: boolea
 
 export function PreviewAction({ children, quiet = false, className }: { children: ReactNode; quiet?: boolean; className?: string }) {
   return (
-    <span className={cn("mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold", quiet ? "bg-muted text-ink" : "bg-[var(--landing-accent)] text-[var(--landing-accent-on)]", className)}>
+    <span className={cn("mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-semibold", quiet ? "bg-muted text-ink" : "bg-[var(--landing-accent)] text-[var(--landing-accent-on)]", className)}>
       {children}
     </span>
   );

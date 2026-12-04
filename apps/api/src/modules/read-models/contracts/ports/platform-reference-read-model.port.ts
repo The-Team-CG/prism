@@ -28,6 +28,7 @@ export type PareEventSource = {
     supplierId: string | null;
     supplierName: string;
     category: string;
+    categoryId: string | null;
     supplierTier: string | null;
   };
   event: {
@@ -37,6 +38,7 @@ export type PareEventSource = {
     clientName: string;
   };
   selectedQuotes: Array<{ requestId: string | null; amount: number | null }>;
+  budgetAmount: number | null;
   latestBriefingRequirements: unknown;
 };
 
@@ -49,6 +51,7 @@ export type PareSupplierCandidateSource = {
   reviewRatings: number[];
   confirmedOnEvent: boolean;
   eventQuoteAmount: number | null;
+  repeatProblemNotedAt: Date | null;
 };
 
 export type AiInquiryTriageSource = {
@@ -88,35 +91,6 @@ export type AiAdvisoryFacts = {
   insight: { dimensions: unknown; risks: unknown; supplierNotes: unknown; financialSummary: unknown } | null;
   checkedInGuests: number;
   clientRating: number | null;
-};
-
-export type EventDayCopilotFacts = {
-  eventType: string;
-  operatorCoordinatorIds: string[];
-  suppliers: Array<{ category: string; eventDayStatus: string; ingressAt: Date | null }>;
-  openTasks: Array<{ title: string; priority: string; assignedRole: string; dueAt: Date | null }>;
-  attendance: Array<{ attendanceStatus: string }>;
-  checkedIn: number;
-  checkedInLastHour: number;
-  expectedGuests: number | null;
-  openIssues: Array<{ title: string; severity: string; createdAt: Date; slaDueAt: Date | null }>;
-};
-
-export type OperationsAssistantFacts = {
-  eventType: string;
-  eventDate: Date;
-  phase: string;
-  guestCount: number | null;
-  proposalStatus: string;
-  floorPlanStatus: string;
-  suppliersRequested: number;
-  suppliersConfirmed: number;
-  openTasks: number;
-  overdueTasks: number;
-  openIssues: number;
-  openComplianceItems: number;
-  outstandingBalance: number;
-  checkedInGuests: number;
 };
 
 export type PlatformPrivacyConsentFact = {
@@ -160,8 +134,6 @@ export interface PlatformReferenceReadModel {
   findProposalDraftEventSource(eventId: string): Promise<AiProposalEventSource | null>;
   findClientMessageTriggerFacts(eventId: string): Promise<ClientMessageTriggerFacts | null>;
   findAiAdvisoryFacts(eventId: string): Promise<AiAdvisoryFacts | null>;
-  findEventDayCopilotFacts(eventId: string, now: Date): Promise<EventDayCopilotFacts | null>;
-  findOperationsAssistantFacts(eventId: string, now: Date): Promise<OperationsAssistantFacts | null>;
   findApprovedTrustRecipientEmail(): Promise<string | null>;
   findApprovedPmcmOperator(userId: string): Promise<{ id: string; name: string } | null>;
 }

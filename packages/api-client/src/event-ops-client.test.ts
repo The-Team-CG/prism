@@ -243,8 +243,6 @@ describe("prismRequest", () => {
     await client.advisory.compliance({ eventId: "e1" } as never);
     await client.advisory.themes({ eventId: "e1" } as never);
     await client.advisory.eventIntelligence({ eventId: "e1" } as never);
-    await client.advisory.eventDayCopilot({ eventId: "e1" } as never);
-    await client.advisory.askAssistant("e/1", any);
     await client.advisory.supplierReliabilityScore("s/1");
     await client.canva.status();
     await client.canva.authorize();
@@ -252,8 +250,6 @@ describe("prismRequest", () => {
     await client.canva.proposalDesign("e1");
     await client.canva.testimonialDesign("e1");
     await client.pare.pending();
-    await client.pare.approve("p1");
-    await client.pare.reject("p1");
 
     const sent = fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${String(url).replace("https://api.example.test/api", "")}`);
     expect(sent).toEqual([
@@ -278,8 +274,6 @@ describe("prismRequest", () => {
       "POST /ai-advisory/compliance",
       "POST /ai-advisory/themes",
       "POST /ai-advisory/event-intelligence",
-      "POST /ai-advisory/event-day-copilot",
-      "POST /ai-advisory/events/e%2F1/assistant",
       "GET /suppliers/s%2F1/reliability-score",
       "GET /integrations/canva",
       "POST /integrations/canva/authorize",
@@ -287,8 +281,6 @@ describe("prismRequest", () => {
       "POST /events/e1/proposal/canva",
       "POST /events/e1/client-closeout/testimonial/canva",
       "GET /ai/pare/pending",
-      "PATCH /ai/pare/p1/approve",
-      "PATCH /ai/pare/p1/reject",
     ]);
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
     expect(fetchMock.mock.calls[12]?.[1]?.signal).toBe(controller.signal);

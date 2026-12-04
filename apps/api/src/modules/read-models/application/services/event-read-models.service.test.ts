@@ -221,7 +221,9 @@ function createPmcmReadModelService() {
         },
       ]),
     },
-    opsSupplierQuoteRequest: { findMany: vi.fn(async () => []) },
+    opsSupplierQuoteRequest: { findMany: vi.fn(async (_query?: { where?: Record<string, unknown> }): Promise<Array<Record<string, unknown>>> => []) },
+    opsAiApprovalRecord: { findMany: vi.fn(async (_query?: { where?: { status?: string } }): Promise<Array<Record<string, unknown>>> => []) },
+    opsPareDispatch: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []) },
     opsCoordinatorAssignment: { findMany: vi.fn(async () => []) },
     opsFloorPlanDraft: { findMany: vi.fn(async () => []) },
     opsPostEventDocument: { findMany: vi.fn(async () => []) },
@@ -848,6 +850,146 @@ describe('EventReadModelsService', () => {
     const inbox = await service.pmcmCommandInbox(actor);
 
     expect(inbox.items.filter((item) => item.id.startsWith('file-review:')).map((item) => item.id).sort()).toEqual(['file-review:doc_atlas_new', 'file-review:doc_bright']);
+  });
+
+  it('puts a P.R.I.S.M suggestion in the inbox with why, its steps and the exact message each step sends', async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const decideBy = new Date(Date.now() + 12 * 60 * 60 * 1000);
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async () => [{
+      id: 'aip_1', eventId: 'evt_visible', featureName: 'PARE', expiresAt: decideBy, requestedAt: new Date('2026-11-14T00:00:00.000Z'), sourceDispatchId: 'pdisp_1',
+      proposedActions: [{ kind: 'request_supplier_quote', eventId: 'evt_visible', categoryId: 'supcat_technicals', supplierId: 'sup_luma', supplierName: 'LumaPro Events' }],
+    }]);
+    prisma.opsPareDispatch.findMany.mockImplementation(async () => [{ id: 'pdisp_1', requestId: 'qr_withdrawn' }]);
+    prisma.opsSupplierQuoteRequest.findMany.mockImplementation(async (query?: { where?: Record<string, unknown> }) => (query?.where && 'id' in query.where
+      ? [{ id: 'qr_withdrawn', supplierName: 'Bright Sound', category: 'Technicals' }]
+      : []));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+
+    expect(inbox.items).toContainEqual(expect.objectContaining({
+      id: 'suggestion:aip_1', kind: 'suggestion', severity: 'warning', label: 'Replace Bright Sound', eventId: 'evt_visible', dueAt: decideBy.toISOString(),
+      suggestion: {
+        topic: 'replacement',
+        about: null,
+        why: 'Bright Sound withdrew from Technicals. P.R.I.S.M ranked LumaPro Events as the best replacement for this event.',
+        evidence: null,
+        decideBy: decideBy.toISOString(),
+        steps: [{
+          step: 0,
+          label: 'Ask LumaPro Events for a quote',
+          message: { recipient: 'LumaPro Events', channels: 'Email and Viber', text: 'PMCM requested a Technicals quote from you. Open it in your supplier portal: [link to the request]' },
+        }],
+      },
+    }));
+    expect(prisma.opsAiApprovalRecord.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: 'pending_human_approval', OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }] }),
+    }));
+  });
+
+  it("shows PARE's top three ranked replacements with their reasons, never their quoted amounts", async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const candidate = (supplierName: string, reliabilityScore: number) => ({
+      supplierId: `sup_${supplierName}`, supplierName, tier: 'tier_1', quotedAmount: 180000, reliabilityScore, halal: true, priorPmcmEvents: 4, reason: `${supplierName} handled 4 PMCM events on time`,
+    });
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async () => [{
+      id: 'aip_1', eventId: 'evt_visible', featureName: 'PARE', expiresAt: new Date(Date.now() + 86_400_000), requestedAt: new Date(), sourceDispatchId: 'pdisp_1',
+      reviewPayload: { candidates: [candidate('LumaPro', 0.92), candidate('Bright', 0.88), candidate('Echo', 0.8), candidate('Nova', 0.7)] },
+      proposedActions: [{ kind: 'request_supplier_quote', eventId: 'evt_visible', categoryId: 'supcat_technicals', supplierId: 'sup_luma', supplierName: 'LumaPro' }],
+    }]);
+    prisma.opsPareDispatch.findMany.mockImplementation(async () => [{ id: 'pdisp_1', requestId: 'qr_withdrawn' }]);
+    prisma.opsSupplierQuoteRequest.findMany.mockImplementation(async (query?: { where?: Record<string, unknown> }) => (query?.where && 'id' in query.where
+      ? [{ id: 'qr_withdrawn', supplierName: 'Sound Co', category: 'Technicals' }]
+      : []));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+    const evidence = inbox.items.find((item) => item.id === 'suggestion:aip_1')?.suggestion?.evidence;
+
+    expect(evidence).toEqual({
+      kind: 'replacement',
+      withdrawn: { supplierName: 'Sound Co', category: 'Technicals' },
+      candidates: ['LumaPro', 'Bright', 'Echo'].map((name) => expect.objectContaining({ supplierName: name, reason: `${name} handled 4 PMCM events on time` })),
+    });
+    expect(JSON.stringify(evidence)).not.toContain('180000');
+  });
+
+  it('shows an event-day suggestion as critical, in plain words, with its steps', async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async () => [{
+      id: 'sug_1', eventId: 'evt_visible', featureName: 'P.R.I.S.M event day', changeType: 'emergency', sourceDispatchId: 'event-day:late-supplier:qr_luma',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000), requestedAt: new Date('2026-12-05T05:40:00.000Z'),
+      reviewPayload: { requestId: 'qr_luma', supplierName: 'LumaPro', category: 'Lights and Sound', ingressAt: '2026-12-05T05:00:00.000Z', eventName: 'Ayala Summit' },
+      proposedActions: [
+        { kind: 'log_urgent_issue', eventId: 'evt_visible', requestId: 'qr_luma', supplierName: 'LumaPro', category: 'Lights and Sound' },
+        { kind: 'ask_to_call_supplier', eventId: 'evt_visible', requestId: 'qr_luma', supplierName: 'LumaPro' },
+      ],
+    }]);
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+
+    expect(inbox.items).toContainEqual(expect.objectContaining({
+      id: 'suggestion:sug_1', severity: 'critical', label: "LumaPro hasn't arrived",
+      description: "LumaPro (Lights and Sound) was due at 1:00 PM and hasn't checked in.",
+      suggestion: expect.objectContaining({ steps: [
+        { step: 0, label: "Log an urgent problem: LumaPro hasn't arrived", message: null },
+        { step: 1, label: 'Add a task to call LumaPro now', message: null },
+      ] }),
+    }));
+  });
+
+  it('lays out the evidence behind risk and change suggestions from the facts stored with them, and falls back to the sentence for older ones', async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const risk = { kind: 'raise_event_risk', eventId: 'evt_visible', level: 'high', fromLevel: 'medium', revision: 1, note: 'Petal & Stem withdrew from Styling and no replacement is booked.' };
+    const problems = { kind: 'record_supplier_problem', supplierId: 'sup_hapag', supplierName: 'Hapag Kitchen', problemKey: 'note_3', summary: 'Hapag Kitchen had 3 problems in 90 days.' };
+    const problemFacts = { supplierId: 'sup_hapag', supplierName: 'Hapag Kitchen', category: 'Catering', incidents: [{ kind: 'no_show', eventName: 'Year-end Gala', at: '2026-11-28T10:00:00.000Z' }, { kind: 'late', eventName: null, at: '2026-11-10T01:00:00.000Z' }] };
+    const change = { kind: 'start_change_review', eventId: 'evt_visible', requestId: 'scope_1', title: 'Start 30 minutes later', impacts: { billing: true, supplier: true, coordinator: true, floorplan: false }, note: 'This kind of change usually affects billing, suppliers and coordinators.' };
+    const row = (id: string, featureName: string, action: unknown, reviewPayload: unknown) => ({
+      id, eventId: 'evt_visible', featureName, changeType: 'normal', sourceDispatchId: id, expiresAt: new Date(Date.now() + 2 * 86_400_000), requestedAt: new Date(), reviewPayload, proposedActions: [action],
+    });
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async (query?: { where?: { status?: string } }) => (query?.where?.status === 'approved' ? [] : [
+      row('sug_risk', 'P.R.I.S.M risk check', risk, { eventName: 'Ayala Summit', level: 'high', reasons: ['Petal & Stem withdrew from Styling and no replacement is booked', '1 open high risk in Rules & compliance'] }),
+      row('sug_change', 'P.R.I.S.M change impact', change, { requestId: 'scope_1', category: 'schedule', suppliers: [{ name: 'Casa Mesa Catering', category: 'Catering' }], unpaid: [{ label: 'Balance', remaining: 445200, dueAt: '2026-12-18T02:00:00.000Z' }], frozen: false }),
+      row('sug_old_risk', 'P.R.I.S.M risk check', risk, { eventName: 'Ayala Summit', level: 'high' }),
+      { ...row('sug_problems', 'P.R.I.S.M repeat problems', problems, problemFacts), eventId: null },
+    ]));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+    const card = (id: string) => inbox.items.find((item) => item.id === `suggestion:${id}`)?.suggestion;
+
+    expect(card('sug_risk')).toMatchObject({ topic: 'risk', evidence: { kind: 'risk', fromLevel: 'medium', level: 'high', reasons: ['Petal & Stem withdrew from Styling and no replacement is booked', '1 open high risk in Rules & compliance'] } });
+    expect(card('sug_change')).toMatchObject({
+      topic: 'change',
+      evidence: { kind: 'change', title: 'Start 30 minutes later', impacts: change.impacts, suppliers: [{ name: 'Casa Mesa Catering', category: 'Catering' }], unpaid: [{ label: 'Balance', remaining: 445200, dueAt: '2026-12-18T02:00:00.000Z' }], frozen: false },
+    });
+    expect(card('sug_old_risk')).toMatchObject({ topic: 'risk', evidence: null, why: risk.note });
+    expect(card('sug_problems')).toMatchObject({
+      topic: 'repeat_problems', about: 'Supplier · Hapag Kitchen',
+      evidence: { kind: 'repeat_problems', supplierName: 'Hapag Kitchen', category: 'Catering', incidents: problemFacts.incidents },
+    });
+  });
+
+  it("asks first about a supplier reminder in plain words, and lists what P.R.I.S.M did on its own today", async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    const reminder = { kind: 'remind_supplier_to_quote', eventId: 'evt_visible', requestId: 'qr_1', supplierName: 'Hapag Kitchen', category: 'Catering', dueAt: '2026-12-05T09:00:00.000Z' };
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async (query?: { where?: { status?: string } }) => (query?.where?.status === 'approved'
+      ? [{ id: 'sug_done', eventId: 'evt_visible', proposedActions: [reminder], approvedAt: new Date() }]
+      : [{ id: 'sug_ask', eventId: 'evt_visible', featureName: 'P.R.I.S.M small jobs', changeType: 'normal', sourceDispatchId: 'small-job:quote-reminder:qr_1', expiresAt: new Date(Date.now() + 2 * 86_400_000), requestedAt: new Date(), reviewPayload: {}, proposedActions: [reminder] }]));
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+
+    expect(inbox.items).toContainEqual(expect.objectContaining({
+      id: 'suggestion:sug_ask', label: 'Remind Hapag Kitchen about their quote',
+      description: "Hapag Kitchen hasn't replied to PMCM's Catering quote request, due Dec 5, 5:00 PM.",
+      suggestion: expect.objectContaining({ steps: [expect.objectContaining({
+        label: 'Remind Hapag Kitchen to send their Catering quote',
+        message: { recipient: 'Hapag Kitchen', channels: 'Email and Viber', text: 'A reminder from PMCM: your Catering quote is due Dec 5, 5:00 PM. Open the request in your supplier portal: [link to the request]' },
+      })] }),
+    }));
+    expect(inbox.items).toContainEqual(expect.objectContaining({ id: 'done-for-you:sug_done', kind: 'done_for_you', severity: 'info', label: 'Remind Hapag Kitchen to send their Catering quote' }));
   });
 
   it('puts money waiting on PMCM in the inbox: statements to send, payments to check, disputes, corrections and late supplier payouts', async () => {

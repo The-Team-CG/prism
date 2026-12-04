@@ -175,8 +175,7 @@ Setup for Viber and Canva: [external integrations](../runbooks/external-integrat
 - FR-43: a bid's workspace is the inquiry's locked pre-conforme record. PMCM can hold the TOR and bid documents, send confidential quote requests, prepare venue options and build the cost estimate there before signing. Styling options keep the FR-31 confirmed-budget gate, so a bid's styling concept goes in the bid proposal document. A won bid accepts the inquiry; a lost bid is left for PMCM to close, because the decline email would be wrong for a lost pitch.
 - FR-61: PMCM picks Zoom, Google Meet or Microsoft Teams and pastes the meeting link; P.R.I.S.M does not create meetings (UAT 7.6: PMCM needs only the link).
 - FR-25: email always stays on, because account, security and invitation mail depend on it; the preference is whether Viber gets updates too. A Viber row for email-only accounts is skipped, not failed.
-- FR-AI-07: the copilot advises the operator and never acts; the panel polls each minute and reuses the last advice while the minimized facts are unchanged.
-- FR-AI-05: the assistant answers from event-level counts and statuses only and has no tools; suggested next steps are text PMCM acts on.
+- FR-AI-05/FR-AI-07: one "Ask P.R.I.S.M" chat replaces the operations assistant and the event-day copilot. It looks facts up through role-filtered packs, answers in blocks, and can only propose a catalog suggestion that asks first. Coordinators on the event can use it on the event day; questions are not stored.
 - New-SEC3: the coordinator on-site status form takes no photo; suppliers attach byte-checked photos to their own status updates, and guest feedback media is stored only after the byte check.
 
 ## Next Ledger Maintenance

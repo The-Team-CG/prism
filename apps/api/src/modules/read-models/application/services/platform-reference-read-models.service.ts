@@ -6,8 +6,6 @@ import type {
   AiProposalEventSource,
   ClientMessageTriggerFacts,
   AiAdvisoryFacts,
-  EventDayCopilotFacts,
-  OperationsAssistantFacts,
   PareEventSource,
   PareSupplierCandidateSource,
   PlatformPrivacyConsentFact,
@@ -18,6 +16,9 @@ import type {
 } from '../../contracts/ports/platform-reference-read-model.port';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import { readEventAccessScope } from '../../event-scope';
+import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, SUPPLIER_PROBLEM_WINDOW_DAYS } from '@prism/types';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const MAX_STORED_OBJECT_BINDINGS = 1000;
 const MAX_CLIENT_FILE_EVENTS = 50;
@@ -168,51 +169,6 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
     };
   }
 
-  async findEventDayCopilotFacts(eventId: string, now: Date): Promise<EventDayCopilotFacts | null> {
-    const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { inquiry: { select: { eventType: true } } } });
-    if (!event) return null;
-    const hourAgo = new Date(now.getTime() - 3_600_000);
-    const [operators, suppliers, openTasks, attendance, checkedIn, checkedInLastHour, briefing, openIssues] = await Promise.all([
-      this.prisma.opsEventOperatorDesignation.findMany({ where: { eventId, revokedAt: null }, select: { coordinatorId: true }, take: 20 }),
-      this.prisma.opsSupplierQuoteRequest.findMany({ where: { eventId, status: 'selected', assignmentStatus: 'confirmed' }, select: { category: true, eventDayStatus: true, schedule: { select: { ingressAt: true } } }, orderBy: { category: 'asc' }, take: 40 }),
-      this.prisma.opsEventDayTask.findMany({ where: { eventId, status: { notIn: ['done', 'cancelled'] } }, select: { title: true, priority: true, assignedRole: true, dueAt: true }, orderBy: [{ dueAt: 'asc' }, { id: 'asc' }], take: 60 }),
-      this.prisma.opsCoordinatorAssignment.findMany({ where: { eventId, status: { notIn: ['withdrawn', 'declined', 'replaced'] } }, select: { attendanceStatus: true }, take: 200 }),
-      this.prisma.opsGuestCheckIn.count({ where: { eventId, status: 'checked_in' } }),
-      this.prisma.opsGuestCheckIn.count({ where: { eventId, status: 'checked_in', checkedInAt: { gte: hourAgo } } }),
-      this.prisma.opsBriefing.findFirst({ where: { eventId }, orderBy: { submittedAt: 'desc' }, select: { guestCount: true } }),
-      this.prisma.opsUrgentIssue.findMany({ where: { eventId, status: { notIn: ['resolved', 'closed', 'cancelled'] } }, select: { title: true, severity: true, createdAt: true, slaDueAt: true }, orderBy: { createdAt: 'asc' }, take: 30 }),
-    ]);
-    return {
-      eventType: event.inquiry?.eventType ?? 'Event',
-      operatorCoordinatorIds: operators.map((operator) => operator.coordinatorId),
-      suppliers: suppliers.map((supplier) => ({ category: supplier.category, eventDayStatus: supplier.eventDayStatus, ingressAt: supplier.schedule?.ingressAt ?? null })),
-      openTasks, attendance, checkedIn, checkedInLastHour, expectedGuests: briefing?.guestCount || null, openIssues,
-    };
-  }
-
-  async findOperationsAssistantFacts(eventId: string, now: Date): Promise<OperationsAssistantFacts | null> {
-    const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { eventDate: true, status: true, proposalClientStatus: true, floorPlanStatus: true, inquiry: { select: { eventType: true } } } });
-    if (!event) return null;
-    const latestRun = await this.prisma.opsComplianceRun.findFirst({ where: { eventId, status: 'completed' }, orderBy: { createdAt: 'desc' }, select: { id: true } });
-    const [briefing, suppliersRequested, suppliersConfirmed, openTasks, overdueTasks, openIssues, openComplianceItems, balance, checkedInGuests] = await Promise.all([
-      this.prisma.opsBriefing.findFirst({ where: { eventId }, orderBy: { submittedAt: 'desc' }, select: { guestCount: true } }),
-      this.prisma.opsSupplierQuoteRequest.count({ where: { eventId } }),
-      this.prisma.opsSupplierQuoteRequest.count({ where: { eventId, status: 'selected', assignmentStatus: 'confirmed' } }),
-      this.prisma.opsEventDayTask.count({ where: { eventId, status: { notIn: ['done', 'cancelled'] } } }),
-      this.prisma.opsEventDayTask.count({ where: { eventId, status: { notIn: ['done', 'cancelled'] }, dueAt: { lt: now } } }),
-      this.prisma.opsUrgentIssue.count({ where: { eventId, status: { notIn: ['resolved', 'closed', 'cancelled'] } } }),
-      latestRun ? this.prisma.opsComplianceCheck.count({ where: { runId: latestRun.id, status: 'open', evaluationStatus: 'not_satisfied' } }) : Promise.resolve(0),
-      this.prisma.opsPaymentMilestone.aggregate({ where: { eventId, supersededAt: null, status: { not: 'paid' } }, _sum: { remainingBalance: true } }),
-      this.prisma.opsGuestCheckIn.count({ where: { eventId, status: 'checked_in' } }),
-    ]);
-    return {
-      eventType: event.inquiry?.eventType ?? 'Event', eventDate: event.eventDate, phase: event.status,
-      guestCount: briefing?.guestCount || null, proposalStatus: event.proposalClientStatus ?? 'none', floorPlanStatus: event.floorPlanStatus ?? 'none',
-      suppliersRequested, suppliersConfirmed, openTasks, overdueTasks, openIssues, openComplianceItems,
-      outstandingBalance: Math.max(0, Math.round(Number(balance._sum.remainingBalance ?? 0))), checkedInGuests,
-    };
-  }
-
   async findClientMessageTriggerFacts(eventId: string): Promise<ClientMessageTriggerFacts | null> {
     const event = await this.prisma.opsEvent.findUnique({
       where: { id: eventId },
@@ -332,6 +288,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         supplierId: true,
         supplierName: true,
         category: true,
+        categoryId: true,
         supplier: { select: { tier: true } },
       },
     });
@@ -342,7 +299,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
     });
     if (!event || request.eventId !== event.id) return null;
 
-    const [selectedQuotes, briefings] = await Promise.all([
+    const [selectedQuotes, briefings, estimate] = await Promise.all([
       this.prisma.opsSupplierQuote.findMany({
         where: { eventId: request.eventId, status: 'selected' },
         select: { requestId: true, amount: true },
@@ -352,6 +309,11 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         orderBy: { submittedAt: 'desc' },
         take: 1,
         select: { serviceRequirements: true },
+      }),
+      this.prisma.opsCostEstimate.findFirst({
+        where: { eventId: request.eventId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        select: { budgetAmount: true },
       }),
     ]);
 
@@ -363,6 +325,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         supplierId: request.supplierId,
         supplierName: request.supplierName,
         category: request.category,
+        categoryId: request.categoryId,
         supplierTier: request.supplier?.tier ?? null,
       },
       event,
@@ -370,6 +333,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         requestId: quote.requestId,
         amount: quote.amount === null ? null : Number(quote.amount),
       })),
+      budgetAmount: estimate && estimate.budgetAmount > 0 ? estimate.budgetAmount : null,
       latestBriefingRequirements: briefings[0]?.serviceRequirements ?? null,
     };
   }
@@ -401,6 +365,10 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
         reviews: { select: { rating: true } },
         quoteRequests: { where: { eventId: input.eventId }, select: { assignmentStatus: true } },
         quotes: { where: { eventId: input.eventId }, orderBy: { createdAt: 'desc' }, take: 1, select: { amount: true } },
+        reliabilityNotes: {
+          where: { idempotencyKey: { startsWith: SUPPLIER_PROBLEM_NOTE_KEY_PREFIX }, createdAt: { gte: new Date(Date.now() - SUPPLIER_PROBLEM_WINDOW_DAYS * DAY_MS) } },
+          orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true },
+        },
       },
     });
 
@@ -413,6 +381,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       reviewRatings: supplier.reviews.map(({ rating }) => rating),
       confirmedOnEvent: supplier.quoteRequests.some(({ assignmentStatus }) => assignmentStatus === 'confirmed'),
       eventQuoteAmount: supplier.quotes[0] ? Number(supplier.quotes[0].amount) : null,
+      repeatProblemNotedAt: supplier.reliabilityNotes[0]?.createdAt ?? null,
     }));
   }
 

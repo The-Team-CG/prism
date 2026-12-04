@@ -180,6 +180,7 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
         supplierId: root.withdrawnSupplier.id,
         supplierName: root.withdrawnSupplier.name,
         category: root.withdrawnSupplier.category,
+        categoryId: 'cat-catering',
         supplierTier: root.withdrawnSupplier.tier,
       },
       event: {
@@ -189,6 +190,7 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
         clientName: root.clientName,
       },
       selectedQuotes: [{ requestId, amount: root.withdrawnSupplier.quotedAmount }],
+      budgetAmount: root.totalBudget,
       latestBriefingRequirements: null,
     }),
     findPareSupplierCandidates: async () => [],
@@ -199,8 +201,6 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
     findProposalDraftEventSource: async () => null,
     findClientMessageTriggerFacts: async () => null,
     findAiAdvisoryFacts: async () => null,
-    findEventDayCopilotFacts: async () => null,
-    findOperationsAssistantFacts: async () => null,
   };
   const service = new PAREService(prisma, undefined, gateway, runtime, registry, platformReferences);
   return { root, prisma, state, adapter, registry, gateway, service };

@@ -221,8 +221,9 @@ reason; the code it governs is named so a change to that code updates the entry.
 
 ## AI governance
 
-- **AI only advises.** Every output is advice or a draft PMCM edits and applies; nothing is sent or changed
-  automatically, and a client follow-up draft is refused when its trigger no longer applies.
+- **AI advises or suggests; people decide.** Every output is advice, a draft PMCM edits and applies, or a suggestion
+  whose catalog steps run only after the owning role says yes ([ADR-0014](adr-0014-agent-autonomy.md)). A client
+  follow-up draft is refused when its trigger no longer applies.
 - **Models see minimized facts:** never a client's name, email, phone, company or venue. Live PARE masks supplier
   identities as aliases ("Candidate 2") and maps the model's choice back only when it copied the candidate unchanged.
 - **Routes are explicit** (`ai-gateway.config.ts`). With no provider configured every use case is blocked. Anthropic

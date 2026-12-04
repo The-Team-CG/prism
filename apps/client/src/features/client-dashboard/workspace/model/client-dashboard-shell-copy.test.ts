@@ -35,10 +35,6 @@ describe("client dashboard shell copy", () => {
       "Events",
       "Cancelled events",
     ]);
-    expect(clientBreadcrumbTrail({ isEventScopedView: false, portalView: "calendar-meetings", route: "calendar" })).toEqual([
-      "Calendar",
-      "Site visits",
-    ]);
     expect(clientBreadcrumbTrail({ isEventScopedView: false, portalView: "dashboard-overview", route: "home" })).toEqual(["Home"]);
     expect(clientBreadcrumbTrail({ isEventScopedView: false, route: "request" })).toEqual(["New event request"]);
     expect(clientBreadcrumbTrail({ isEventScopedView: false, route: "billing", portalView: "billing-overview" })).toEqual(["Billing & Payments"]);

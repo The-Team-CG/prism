@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { LiveOpsCommands } from '../contracts/live-ops-commands.port';
 import { PrismaService } from '@prism/kernel/database';
 import { canonicalCoordinatorRole } from '@prism/types';
 import {
@@ -41,7 +42,7 @@ import { CoordinatorLiveOpsCommandService } from './coordinator-live-ops-command
 import { LiveOpsTaskIssueCommandService } from './live-ops-task-issue-command.service';
 
 @Injectable()
-export class EventLiveOpsCommandService {
+export class EventLiveOpsCommandService implements LiveOpsCommands {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventAccessPolicyService: EventAccessPolicyService,
@@ -51,6 +52,10 @@ export class EventLiveOpsCommandService {
     @Inject(SUPPLIER_COMMANDS) private readonly supplierCommands: SupplierCommands,
     @Inject(OPERATIONS_EVENT_REFERENCE_READER) private readonly eventReferences: OperationsEventReferenceReader,
   ) {}
+
+  async requireEventDayParticipant(eventId: string, actor: ResolvedEventOpsActor) {
+    await this.requireEventDayWriteActor(eventId, actor, 'P.R.I.S.M event-day suggestion');
+  }
 
   async createEventDayTask(eventId: string, input: CreateEventDayTaskInput, actor: ResolvedEventOpsActor) {
     const { assignment, designatedOperator } = await this.requireEventDayWriteActor(eventId, actor, 'onsite tasks');

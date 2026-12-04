@@ -68,8 +68,15 @@ reader's own portal (Notifications for clients, suppliers and PMCM, `/coordinato
 account gets no button. The logo is `${PRISM_CLIENT_PORTAL_URL}/email/prism-mark.png`; mail clients block it until the reader allows
 images, and the wordmark stands in.
 
-To send from your own domain, verify it in Resend (add the DNS records Resend lists), then set `PRISM_MAIL_TRANSPORT=resend`,
-`RESEND_API_KEY` and `PRISM_MAIL_FROM="P.R.I.S.M <no-reply@your-domain>"` in the host's secret store and restart the API.
+To send from your own domain, verify it with the mail provider (add the DNS records it lists), set
+`PRISM_MAIL_FROM="P.R.I.S.M <no-reply@your-domain>"` and one transport in the host's secret store, and restart the API:
+
+- **Resend:** `PRISM_MAIL_TRANSPORT=resend` and `RESEND_API_KEY`. Delivery outcomes are reported (below).
+- **Any SMTP server** (SES, Postmark, Mailgun, Brevo, Google Workspace and others): `PRISM_MAIL_TRANSPORT=smtp` and
+  `PRISM_SMTP_URL`, either `smtps://user:password@host:465` or `smtp://user:password@host:587`. STARTTLS is required for any host
+  other than loopback. The Message-ID is derived from the delivery's idempotency key, so a retried send keeps the same ID. A 5xx reply
+  is a permanent failure; a 4xx reply or a lost connection is retried. SMTP has no delivery reports, so **Refresh email outcome**
+  answers 503 and deliveries stop at `accepted`.
 
 The end-of-day recap goes to every PMCM admin at 18:00 Philippine time on a day with activity. A PMCM admin can also email
 themselves the recap so far from Notifications › Notification settings › End-of-day recap.
@@ -102,7 +109,7 @@ Notes that matter when debugging:
 
 Each account's **Notifications** page says, per channel, whether a notice can reach that person:
 
-- **Email:** `provider` when `PRISM_MAIL_TRANSPORT=resend` with a sender and key, `captured` for local capture, otherwise `unavailable`.
+- **Email:** `provider` when `PRISM_MAIL_TRANSPORT=resend` or `smtp` with a sender and its credentials, `captured` for local capture, otherwise `unavailable`.
 - **Viber:** `unconfigured` without `VIBER_AUTH_TOKEN` and `VIBER_BOT_URI`; `ready` for an account that linked Viber and kept it on;
   `not linked or disabled` otherwise.
 

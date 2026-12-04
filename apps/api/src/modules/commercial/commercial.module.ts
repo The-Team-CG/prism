@@ -73,7 +73,6 @@ import { AccountInvitationReferenceModule } from '@prism/contexts/identity-acces
 import { ProposalLifecycleController } from './api/quotes/proposal-lifecycle.controller';
 import { ProposalController } from './api/quotes/proposal.controller';
 import { ProposalLifecycleService } from './application/quotes/proposal-lifecycle.service';
-import { PareReplacementDispatchService } from './application/suppliers/pare-replacement-dispatch.service';
 import { SupplierGapService } from './application/suppliers/supplier-gap.service';
 import { SupplierGapController } from './api/suppliers/supplier-gap.controller';
 import { ExternalCreativeTicketService } from './application/suppliers/external-creative-ticket.service';
@@ -201,7 +200,6 @@ const supplierCommandsProvider = {
     CommunicationService,
     CommunicationAttachmentGateService,
     ProposalLifecycleService,
-    PareReplacementDispatchService,
     SupplierGapService,
     ExternalCreativeTicketService,
     CommercialPrivacyRedactorService,

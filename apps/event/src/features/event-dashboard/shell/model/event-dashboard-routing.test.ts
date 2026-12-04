@@ -1,6 +1,5 @@
 import { portalHref } from "@prism/ui/portal-path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import nextConfig from "../../../../../next.config";
 import type { RouteState } from "./event-dashboard-routing";
 import {
   EVENT_TAB_ROUTES,
@@ -20,26 +19,6 @@ import {
 } from "./event-dashboard-routing";
 
 afterEach(() => vi.unstubAllEnvs());
-
-type RedirectRule = { source: string; destination: string; permanent: boolean };
-
-async function loadRedirects(): Promise<RedirectRule[]> {
-  return ((await nextConfig.redirects?.()) ?? []) as RedirectRule[];
-}
-
-function redirectTarget(pathname: string, rules: RedirectRule[]): string | undefined {
-  for (const rule of rules) {
-    const names: string[] = [];
-    const pattern = rule.source.replace(/:(\w+)(?:\(([^)]+)\))?/g, (_match, name: string, alternatives?: string) => {
-      names.push(name);
-      return `(${alternatives ?? "[^/]+"})`;
-    });
-    const match = new RegExp(`^${pattern}$`).exec(pathname);
-    if (!match) continue;
-    return rule.destination.replace(/:(\w+)/g, (_match, name: string) => match[names.indexOf(name) + 1] ?? "");
-  }
-  return undefined;
-}
 
 describe("event-dashboard-routing", () => {
   it("gives sidebar destinations real link targets, and none to event sections without an event", () => {
@@ -244,74 +223,6 @@ describe("event-dashboard-routing", () => {
       expect(copy.title).toBe(expectedTitle);
       expect(copy.breadcrumb).toEqual([expectedTitle]);
       expect(copy.documentTitle).toBe(`${expectedTitle} · P.R.I.S.M`);
-    }
-  });
-
-  it("sends retired dashboard sub-views and aliases to the section that owns them", async () => {
-    const rules = await loadRedirects();
-    expect(rules.length).toBeGreaterThan(0);
-    expect(rules.every((rule) => rule.permanent)).toBe(true);
-
-    const cases: Array<[string, string]> = [
-      ["/dashboard/command-inbox", "/dashboard"],
-      ["/dashboard/upcoming-events", "/dashboard"],
-      ["/dashboard/financial-summary", "/dashboard"],
-      ["/dashboard/clients/active", "/dashboard/clients"],
-      ["/dashboard/calendar/task-deadlines", "/dashboard/calendar"],
-      ["/dashboard/tasks", "/dashboard"],
-      ["/dashboard/tasks/overdue", "/dashboard"],
-      ["/dashboard/messages/approvals", "/dashboard/messages"],
-      ["/dashboard/files/event", "/dashboard/files"],
-      ["/dashboard/finance/payments", "/dashboard/finance"],
-      ["/dashboard/settings/roles", "/dashboard/settings"],
-      ["/dashboard/settings/system-logs", "/dashboard/audit"],
-      ["/dashboard/team/workload", "/dashboard/team"],
-      ["/dashboard/clients/acme/invoices", "/dashboard/clients/acme"],
-      ["/dashboard/suppliers/contracts", "/dashboard/events"],
-      ["/dashboard/suppliers/payments", "/dashboard/finance"],
-    ];
-    for (const [from, to] of cases) {
-      expect(redirectTarget(from, rules), from).toBe(to);
-    }
-  });
-
-  it("moves event workspace alias URLs onto the one canonical tab URL that renders them", async () => {
-    const rules = await loadRedirects();
-    const canonicalSegments = new Set([...Object.values(EVENT_TAB_ROUTES), "run-sheet"]);
-    const cases: Array<[string, string]> = [
-      ["games", "/dashboard/events/evt-1/registration?part=games"],
-      ["planning-checklist", "/dashboard/events/evt-1/briefing"],
-      ["decisions", "/dashboard/events/evt-1/decision-log"],
-      ["schedule", "/dashboard/events/evt-1/live-ops"],
-      ["attendees", "/dashboard/events/evt-1/live-ops"],
-      ["timeline", "/dashboard/events/evt-1/live-ops"],
-      ["staff", "/dashboard/events/evt-1/coordinators"],
-      ["budget", "/dashboard/events/evt-1/billing"],
-      ["post-event-report", "/dashboard/events/evt-1/closure"],
-    ];
-    for (const [alias, target] of cases) {
-      const resolved = redirectTarget(`/dashboard/events/evt-1/${alias}`, rules);
-      expect(resolved, alias).toBe(target);
-      expect(canonicalSegments.has(target.replace(/\?.*$/, "").split("/").at(-1) ?? ""), alias).toBe(true);
-    }
-  });
-
-  it("leaves the URLs that filter or own a view alone", async () => {
-    const rules = await loadRedirects();
-    for (const pathname of [
-      "/dashboard/clients/acme",
-      "/dashboard/clients/acme/contacts",
-      "/dashboard/team/archived",
-      "/dashboard/team/availability",
-      "/dashboard/suppliers/sup_1",
-      "/dashboard/finance/clients",
-      "/dashboard/finance/suppliers",
-      "/dashboard/events/upcoming",
-      "/dashboard/events/evt-1/registration",
-      "/dashboard/events/evt-1/decision-log",
-      "/dashboard/events/evt-1/run-sheet",
-    ]) {
-      expect(redirectTarget(pathname, rules), pathname).toBeUndefined();
     }
   });
 });

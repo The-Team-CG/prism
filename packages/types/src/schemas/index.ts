@@ -587,6 +587,8 @@ export * from "./event-risk-register.js";
 export * from "./venue-scouting.js";
 export * from "./pre-event-records.js";
 export * from "./supplier-follow-ups.js";
+export * from "./stage-targets.js";
+export * from "./lessons.js";
 export * from "./presentation-meetings.js";
 export {
   PrismContractError,
@@ -600,6 +602,9 @@ export * from "./client-review-inputs.js";
 export * from "./conforme-signing.js";
 export * from "./privacy-retention-inputs.js";
 export * from "./file-requirement-inputs.js";
+export * from "./event-categories.js";
+export * from "./ai-actions.js";
+export * from "./prism-chat.js";
 export * from "./notification-inputs.js";
 export * from "./file-requirement-template-inputs.js";
 export * from "./floorplan-canvas-inputs.js";

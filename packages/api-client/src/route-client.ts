@@ -3,6 +3,11 @@ import {
   paymentReceiptRoutes,
   proposalRoutes,
   quoteRevisionRoutes,
+  aiAutonomyRoutes,
+  aiScorecardRoutes,
+  lessonsRoutes,
+  aiSuggestionRoutes,
+  prismChatRoutes,
   conformeRoutes,
   addendumConformeRoutes,
   postEventAddendumRoutes,
@@ -79,6 +84,11 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
     endOfDayRecap: bindRoutes("pmcm", endOfDayRecapRoutes, options),
     proposals: bindRoutes("pmcm", proposalRoutes, options),
     quoteRevisions: bindRoutes("pmcm", quoteRevisionRoutes, options),
+    aiSuggestions: bindRoutes("pmcm", aiSuggestionRoutes, options),
+    aiAutonomy: bindRoutes("pmcm", aiAutonomyRoutes, options),
+    aiScorecard: bindRoutes("pmcm", aiScorecardRoutes, options),
+    lessons: bindRoutes("pmcm", lessonsRoutes, options),
+    prismChat: bindRoutes("pmcm", prismChatRoutes, options),
     conforme: bindRoutes("pmcm", conformeRoutes, options),
     addendumConforme: bindRoutes("pmcm", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("pmcm", postEventAddendumRoutes, options),
@@ -88,6 +98,15 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
 }
 
 export type PrismPmcmClient = ReturnType<typeof createPmcmClient>;
+
+export function createCoordinatorClient(options: EventOpsClientOptions = {}) {
+  return {
+    aiSuggestions: bindRoutes("coordinator", aiSuggestionRoutes, options),
+    prismChat: bindRoutes("coordinator", prismChatRoutes, options),
+  };
+}
+
+export type PrismCoordinatorClient = ReturnType<typeof createCoordinatorClient>;
 
 export function createClientClient(options: EventOpsClientOptions = {}) {
   return {

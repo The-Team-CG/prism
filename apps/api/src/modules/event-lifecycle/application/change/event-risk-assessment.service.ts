@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
 import { AUDIT_WRITER, EventAccessPolicyService, type AuditWriter, type ResolvedEventOpsActor, writeAudit } from '@prism/kernel/access-control';
 import { OpsUserRole } from '@prism/kernel/event-core';
+import type { EventRiskCommands, RaiseEventRiskInput } from '../../contracts/event-risk-commands.port';
 import type { PrismEventRiskAssessment, PrismEventRiskAssessmentRevision, PrismEventRiskView, RiskLevel, RecordEventRiskAssessmentInput } from '@prism/types';
 
 export const RISK_LEVELS: readonly RiskLevel[] = ['low', 'medium', 'high', 'critical'];
@@ -59,7 +60,7 @@ function mapRevision(row: RiskRevisionRow): PrismEventRiskAssessmentRevision {
 }
 
 @Injectable()
-export class EventRiskAssessmentService {
+export class EventRiskAssessmentService implements EventRiskCommands {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: EventAccessPolicyService,
@@ -75,6 +76,21 @@ export class EventRiskAssessmentService {
     const event = await this.prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true } });
     if (!event) throw new NotFoundException('Event not found');
     return this.loadView(this.prisma, eventId);
+  }
+
+  async raiseLevel(eventId: string, input: RaiseEventRiskInput, actor: ResolvedEventOpsActor): Promise<PrismEventRiskView> {
+    const { assessment } = await this.getAssessment(eventId, actor);
+    if ((assessment?.revision ?? 0) !== input.expectedRevision) throw new ConflictException('The risk level changed after P.R.I.S.M suggested this');
+    if (assessment && RISK_LEVEL_RANK[input.level] <= RISK_LEVEL_RANK[assessment.level]) throw new BadRequestException(`The risk level is already ${assessment.level}`);
+    return this.recordAssessment(eventId, {
+      level: input.level,
+      summary: assessment ? `${assessment.summary}
+
+${input.note}` : input.note,
+      mitigations: assessment?.mitigations,
+      expectedRevision: input.expectedRevision,
+      reason: input.note,
+    }, actor);
   }
 
   async recordAssessment(eventId: string, input: RecordEventRiskAssessmentInput, actor: ResolvedEventOpsActor): Promise<PrismEventRiskView> {

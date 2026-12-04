@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrismClientEventTimeline } from "@prism/types";
-import { buildClientCalendarItems, clientCalendarFilter } from "./client-calendar-items";
+import { buildClientCalendarItems } from "./client-calendar-items";
 
 const events = [
   { id: "evt_1", eventName: "Ayala Tech Summit", eventDate: "2026-12-10", status: "planning", freezeDeadlineAt: "2026-11-20T00:00:00.000Z", freezeStatus: "open" },
@@ -53,14 +53,6 @@ describe("buildClientCalendarItems", () => {
       ["Ayala Tech Summit", undefined],
       ["Year-end party", undefined],
     ]);
-  });
-
-  it("opens older calendar links on their kind of date, due dates without what is paid, and the plain calendar on everything", () => {
-    expect(clientCalendarFilter("calendar-meetings")).toEqual({ kind: "visit", openOnly: false });
-    expect(clientCalendarFilter("calendar-deadlines")).toEqual({ kind: "payment", openOnly: true });
-    expect(clientCalendarFilter("calendar-payment-due-dates")).toEqual({ kind: "payment", openOnly: false });
-    expect(clientCalendarFilter("calendar")).toEqual({ openOnly: false });
-    expect(clientCalendarFilter(undefined)).toEqual({ openOnly: false });
   });
 
   it("marks paid payments done, and leaves open work and event days not done", () => {

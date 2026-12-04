@@ -44,6 +44,7 @@ type SupplierWithProfile = Omit<SupplierProfileBase, 'reviews' | 'reliabilityNot
 
 export const MAX_VISIBLE_EVENTS = 500;
 export const MAX_PMCM_CLIENT_DECISION_ROWS = 500;
+export const MAX_PMCM_PENDING_SUGGESTIONS = 50;
 
 function parseRevisionRequest(metadata: unknown): { note: string; areas: ProposalRevisionArea[] } {
   const record = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {};
@@ -1305,6 +1306,63 @@ export class EventReadModelQueries {
         sentAt: row.createdAt,
       })),
     };
+  }
+
+  async pmcmPendingSuggestions(now: Date) {
+    const records = await this.prisma.opsAiApprovalRecord.findMany({
+      where: {
+        status: 'pending_human_approval',
+        NOT: { proposedActions: { equals: [] } },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      select: { id: true, eventId: true, featureName: true, proposedActions: true, expiresAt: true, requestedAt: true, sourceDispatchId: true, changeType: true, reviewPayload: true },
+      orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
+      take: MAX_PMCM_PENDING_SUGGESTIONS,
+    });
+    if (records.length === 0) return [];
+    const dispatchIds = records.flatMap((record) => (record.sourceDispatchId ? [record.sourceDispatchId] : []));
+    const dispatches = dispatchIds.length
+      ? await this.prisma.opsPareDispatch.findMany({ where: { id: { in: dispatchIds } }, select: { id: true, requestId: true } })
+      : [];
+    const requestIdByDispatch = new Map(dispatches.map((dispatch) => [dispatch.id, dispatch.requestId]));
+    const requestIds = [...new Set(dispatches.map((dispatch) => dispatch.requestId))];
+    const categoryIds = [...new Set(records.flatMap((record) => (Array.isArray(record.proposedActions) ? record.proposedActions : [])
+      .flatMap((action) => (action && typeof action === 'object' && 'categoryId' in action && typeof action.categoryId === 'string' ? [action.categoryId] : []))))];
+    const [requests, categories] = await Promise.all([
+      requestIds.length
+        ? this.prisma.opsSupplierQuoteRequest.findMany({ where: { id: { in: requestIds } }, select: { id: true, supplierName: true, category: true } })
+        : Promise.resolve([]),
+      categoryIds.length
+        ? this.prisma.opsSupplierCategory.findMany({ where: { id: { in: categoryIds } }, select: { id: true, name: true } })
+        : Promise.resolve([]),
+    ]);
+    const requestsById = new Map(requests.map((request) => [request.id, request]));
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    return records.map((record) => {
+      const requestId = record.sourceDispatchId ? requestIdByDispatch.get(record.sourceDispatchId) : undefined;
+      const withdrawn = requestId ? requestsById.get(requestId) : undefined;
+      return {
+        id: record.id,
+        eventId: record.eventId,
+        featureName: record.featureName,
+        proposedActions: record.proposedActions,
+        changeType: record.changeType,
+        facts: record.reviewPayload,
+        expiresAt: record.expiresAt,
+        requestedAt: record.requestedAt,
+        withdrawn: withdrawn ? { supplierName: withdrawn.supplierName, category: withdrawn.category } : null,
+        categoryNames,
+      };
+    });
+  }
+
+  pmcmDoneForYou(since: Date) {
+    return this.prisma.opsAiApprovalRecord.findMany({
+      where: { status: 'approved', approvedBy: 'P.R.I.S.M', approvedAt: { gte: since } },
+      select: { id: true, eventId: true, proposedActions: true, approvedAt: true },
+      orderBy: [{ approvedAt: 'desc' }, { id: 'asc' }],
+      take: MAX_PMCM_PENDING_SUGGESTIONS,
+    });
   }
 
   pmcmCommandInboxEventRefs(eventIds: string[]) {

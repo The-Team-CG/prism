@@ -635,8 +635,9 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
     const input = state.sanitizedPayload && typeof state.sanitizedPayload === 'object' && !Array.isArray(state.sanitizedPayload)
       ? state.sanitizedPayload as Record<string, unknown>
       : {};
+    const omitted = new Set(state.definition.auditOmitKeys ?? []);
     return {
-      ...input,
+      ...Object.fromEntries(Object.entries(input).filter(([key]) => !omitted.has(key))),
       _aiGatewayRoute: {
         routeRevision: state.routeRevision,
         routePolicyOutcome: state.routePolicyOutcome,

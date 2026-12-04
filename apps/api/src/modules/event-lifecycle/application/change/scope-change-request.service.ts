@@ -11,8 +11,10 @@ import type {
   PrismScopeChangeStatus,
   ReviewScopeChangeRequestInput,
   ScopeChangeCategory,
+  ScopeChangeImpactInput,
   SubmitScopeChangeRequestInput,
 } from '@prism/types';
+import type { ScopeChangeCommands } from '../../contracts/scope-change-commands.port';
 import { consumeApprovedFreezeException } from './freeze-exception-consumption';
 import { planningWriteRefusal } from '../../domain/planning-write.policy';
 
@@ -70,7 +72,7 @@ export function toClientScopeChangeRequest(value: OpsScopeChangeRequest): PrismC
 }
 
 @Injectable()
-export class ScopeChangeRequestService {
+export class ScopeChangeRequestService implements ScopeChangeCommands {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: EventAccessPolicyService,
@@ -168,6 +170,19 @@ export class ScopeChangeRequestService {
     }
   }
 
+  async startReviewWithLikelyImpact(eventId: string, requestId: string, impacts: ScopeChangeImpactInput, actor: ResolvedEventOpsActor): Promise<PrismScopeChangeRequest> {
+    await this.requireOperator(actor, eventId, 'scope change review');
+    return this.prisma.$transaction(async (tx) => {
+      const event = await this.requireEvent(eventId, tx);
+      const refusal = planningWriteRefusal(event, 'accept scope change decisions');
+      if (refusal) throw new BadRequestException(refusal);
+      const existing = await tx.opsScopeChangeRequest.findFirst({ where: { id: requestId, eventId } });
+      if (!existing) throw new NotFoundException('Scope change request not found');
+      await this.startReview(tx, eventId, actor, requestId, existing, new Date(), impacts);
+      return mapScopeChangeRequest(await tx.opsScopeChangeRequest.findUniqueOrThrow({ where: { id: requestId } }));
+    }, { isolationLevel: 'Serializable' });
+  }
+
   private reviewInTransaction(eventId: string, requestId: string, input: ReviewScopeChangeRequestInput, actor: ResolvedEventOpsActor) {
     return this.prisma.$transaction(async (tx) => {
       const event = await this.requireEvent(eventId, tx);
@@ -188,10 +203,13 @@ export class ScopeChangeRequestService {
     }, { isolationLevel: 'Serializable' });
   }
 
-  private async startReview(tx: Prisma.TransactionClient, eventId: string, actor: ResolvedEventOpsActor, requestId: string, existing: OpsScopeChangeRequest, now: Date) {
+  private async startReview(tx: Prisma.TransactionClient, eventId: string, actor: ResolvedEventOpsActor, requestId: string, existing: OpsScopeChangeRequest, now: Date, likelyImpact?: ScopeChangeImpactInput) {
     if (existing.status !== 'submitted') throw new BadRequestException('Scope change request is already under review');
-    await this.requireTransition(tx, { id: requestId, eventId, status: 'submitted' }, { status: 'under_review', reviewStartedAt: now, reviewedBy: actor.name });
-    await this.recordReviewAudit(tx, eventId, actor, requestId, 'Started scope change review', 'update', { previousStatus: existing.status });
+    const impactFlags = likelyImpact
+      ? { billingImpact: likelyImpact.billing, supplierImpact: likelyImpact.supplier, coordinatorImpact: likelyImpact.coordinator, floorplanImpact: likelyImpact.floorplan }
+      : {};
+    await this.requireTransition(tx, { id: requestId, eventId, status: 'submitted' }, { status: 'under_review', reviewStartedAt: now, reviewedBy: actor.name, ...impactFlags });
+    await this.recordReviewAudit(tx, eventId, actor, requestId, 'Started scope change review', 'update', { previousStatus: existing.status, likelyImpact: likelyImpact ?? null });
   }
 
   private async reject(tx: Prisma.TransactionClient, eventId: string, actor: ResolvedEventOpsActor, requestId: string, existing: OpsScopeChangeRequest, input: Extract<ReviewScopeChangeRequestInput, { decision: 'reject' }>, now: Date) {

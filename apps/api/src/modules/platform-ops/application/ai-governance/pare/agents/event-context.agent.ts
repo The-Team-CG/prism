@@ -55,9 +55,9 @@ export class EventContextAgent {
       eventDate: eventDate.toISOString().slice(0, 10),
       daysUntilEvent,
       clientName: source.event.clientName,
-      totalBudget: 0,
+      totalBudget: source.budgetAmount ?? 0,
       spentBudget,
-      remainingBudget: 9999999,
+      remainingBudget: source.budgetAmount === null ? 0 : source.budgetAmount - spentBudget,
       withdrawnSupplier: {
         id: source.request.supplierId ?? '',
         name: source.request.supplierName,

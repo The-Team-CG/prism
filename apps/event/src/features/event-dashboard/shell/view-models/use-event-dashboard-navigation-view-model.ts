@@ -72,7 +72,6 @@ export function useEventDashboardNavigationViewModel({
       "/dashboard/events",
       "/dashboard/clients",
       "/dashboard/calendar",
-      "/dashboard/tasks",
       "/dashboard/team",
       "/dashboard/suppliers",
       "/dashboard/files",

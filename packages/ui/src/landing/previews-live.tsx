@@ -69,7 +69,7 @@ export function PinPreview() {
           ? <i key={index} className="w-2" />
           : <span key={index} className={cn("grid h-11 w-[34px] place-items-center rounded-[10px] bg-white font-heading text-xl font-bold text-ink shadow-[0_3px_0_rgba(0,0,0,.35)]", index === 6 && !typed && "ring-[3px] ring-[var(--landing-accent)]")}>{digit}</span>)}
       </div>
-      <PreviewAction className="h-[46px] text-[15px]">Join</PreviewAction>
+      <PreviewAction className="h-[46px] text-base">Join</PreviewAction>
     </PreviewCard>
   );
 }

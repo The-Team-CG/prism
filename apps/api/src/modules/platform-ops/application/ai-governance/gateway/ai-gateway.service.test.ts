@@ -371,6 +371,28 @@ describe('AI gateway core', () => {
     expect(riskPayload).toContain('Quiet venue, reach me at [email redacted]');
   });
 
+  it('sends a chat question to the model with contact details scrubbed but keeps it and the history out of the audit log', async () => {
+    const { prisma, audits } = fakePrisma();
+    const adapter = new FakeAiProviderAdapter();
+    const service = gateway(prisma, runtime(), adapter);
+
+    const result = await service.run('prism.chat', {
+      question: 'Did the florist at maria.lopez@example.org reply?',
+      history: [{ question: 'Who is late?', answer: 'The lights supplier.' }],
+      mode: 'planning',
+      event: { eventType: 'Corporate gala', phase: 'pre_planning', hoursUntilEvent: 96 },
+      allowed: { measures: ['payments_received'], actions: ['remind_supplier_to_quote'] },
+    });
+
+    expect(result.outcome).toBe('completed');
+    const sent = JSON.parse((adapter.requests[0].messages[0] as { content: string }).content);
+    expect(sent).toMatchObject({ question: 'Did the florist at [email redacted] reply?', history: [{ question: 'Who is late?' }], allowed: { actions: ['remind_supplier_to_quote'] } });
+    const audit = [...audits.values()][0];
+    expect(audit.sanitizedPayload).toMatchObject({ mode: 'planning', event: { eventType: 'Corporate gala' } });
+    expect(audit.sanitizedPayload).not.toHaveProperty('question');
+    expect(audit.sanitizedPayload).not.toHaveProperty('history');
+  });
+
   it('lets the non-ZDR Anthropic test-data route handle real UAT data, recorded as test-data evidence', async () => {
     const { prisma, audits } = fakePrisma();
     const adapter = new FakeAiProviderAdapter();

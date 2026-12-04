@@ -123,6 +123,7 @@ describe('PlatformReferenceReadModelsService', () => {
       reviews: [{ rating: 5 }, { rating: 3 }],
       quoteRequests: [{ assignmentStatus: 'confirmed' }],
       quotes: [{ amount: '1250.50' }],
+      reliabilityNotes: [{ createdAt: new Date('2026-11-20T00:00:00.000Z') }],
     }]);
     const service = new PlatformReferenceReadModelsService({
       opsSupplierCategory: { findFirst: vi.fn(async () => ({ id: 'category_1' })) },
@@ -140,9 +141,11 @@ describe('PlatformReferenceReadModelsService', () => {
       reviewRatings: [5, 3],
       confirmedOnEvent: true,
       eventQuoteAmount: 1250.5,
+      repeatProblemNotedAt: new Date('2026-11-20T00:00:00.000Z'),
     }]);
     const query = findMany.mock.calls[0]?.[0] as unknown as { select: Record<string, unknown> };
-    expect(query.select).not.toHaveProperty('reliabilityNotes');
+    expect(query.select).toHaveProperty('reliabilityNotes.take', 1);
+    expect(query.select).toHaveProperty('reliabilityNotes.where.idempotencyKey.startsWith', 'supplier-problem-note:');
     expect(query.select).not.toHaveProperty('certifications');
     expect(query.select).toHaveProperty('quotes.take', 1);
   });

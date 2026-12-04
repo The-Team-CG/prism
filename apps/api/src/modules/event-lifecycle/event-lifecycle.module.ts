@@ -38,6 +38,8 @@ import { ScopeChangeRequestController } from './api/change/scope-change-request.
 import { ScopeChangeRequestService } from './application/change/scope-change-request.service';
 import { EventRiskAssessmentController } from './api/change/event-risk-assessment.controller';
 import { EventRiskAssessmentService } from './application/change/event-risk-assessment.service';
+import { EVENT_RISK_COMMANDS } from './contracts/event-risk-commands.port';
+import { SCOPE_CHANGE_COMMANDS } from './contracts/scope-change-commands.port';
 import { EventRiskRegisterService } from './application/change/event-risk-register.service';
 import { EventRiskRegisterController } from './api/change/event-risk-register.controller';
 import { InquiryContextNotesController } from './api/onboarding/inquiry-context-notes.controller';
@@ -171,7 +173,9 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     EventDecisionService,
     ChangeManagementService,
     ScopeChangeRequestService,
+    { provide: SCOPE_CHANGE_COMMANDS, useExisting: ScopeChangeRequestService },
     EventRiskAssessmentService,
+    { provide: EVENT_RISK_COMMANDS, useExisting: EventRiskAssessmentService },
     EventRiskRegisterService,
     InquiryContextNotesService,
     InquiryDraftService,
@@ -211,6 +215,8 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     FILE_REQUIREMENT_READER,
     FILE_REQUIREMENT_COMMANDS,
     ChangeManagementService,
+    EVENT_RISK_COMMANDS,
+    SCOPE_CHANGE_COMMANDS,
     LIFECYCLE_ACCOUNT_EMAIL_RELINKER,
     LIFECYCLE_PRIVACY_REDACTOR,
     PROPOSAL_REVIEW_OWNER,

@@ -75,18 +75,17 @@ from this technical selection.
 | `compliance.advisory` | FR-10+ | Explains the open items of the latest compliance run in plain language and orders the actions. Advice only; the rule results stay the record. | Event type, phase, days to the event, and each open check's title, severity, evidence and remediation. |
 | `theme.suggestions` | FR-11 | Two or three theme concepts (name, palette, moodboard description, search terms) from the briefing. Words and colors, never images. | Event type, guest count, venue type, mood text, budget range and styling budget. No client identity; the mood text is redacted for personal details. |
 | `event.intelligence` | FR-AI-08 | The post-event report: what worked, what failed and why, recommended actions. Built from the insights card; returned to PMCM, stored nowhere. | Event type, guest and check-in counts, insight dimensions, risks, supplier ratings, billed and outstanding totals, client rating. No names or notes. |
-| `operations.assistant` | FR-AI-05 | Answers a PMCM question about one event from its facts, with the fact keys it used and up to three suggested next steps. It has no tools and changes nothing. | Event-level counts and statuses, the question and short history. No client identity. |
-| `event-day.copilot` | FR-AI-07 | Up to eight live alerts for the event-day operator (late suppliers, overdue tasks, absent or late coordinators, check-in pace, issues past SLA), each with one intervention. The panel polls each minute and reuses the last advice while the facts are unchanged. | Minimized live state: counts, relative minutes rounded to five, statuses. No names. |
+| `prism.chat` | FR-AI-05, FR-AI-07 | "Ask P.R.I.S.M": answers a question about one event as typed blocks (text, alert, records, progress, checklist, action, choices). Its tools are fact packs filtered by role; coordinators on the event get the event-day packs only, from 12 hours before the event day until 12 hours after. The model names rows by short refs and the server fills in names; an action block becomes a suggestion that asks first. 30 questions an hour per person, one at a time, 6 lookups and 50 rows per pack, the last 6 turns. | Event type and phase, the question and recent turns (contact details redacted), and pack rows: categories, statuses, times, amounts, and task, problem and payment titles with contact details redacted. No supplier, client, guest or staff names. The question and turns are left out of the audit record. |
 | `pare.budget`, `pare.risk`, `pare.message-drafts` | FR-AI-04 | PARE supplier-replacement stages. PMCM approves before anything is sent. | Event, budget, ranked candidates and client preferences with names and ids masked (see PARE below). |
 
-Every use case is advisory and PMCM-only, except the event-day copilot, which the
-event's designated operator may also run. AI output is never sent, applied or
+Every use case is advisory and PMCM-only, except `prism.chat`, which a coordinator
+assigned to the event may also use on the event day. AI output is never sent, applied or
 approved automatically: triage changes no inquiry status, a proposal draft only
 fills the form until PMCM issues it, a conforme reminder needs PMCM approval
 before it enters the notification outbox, and a client follow-up is sent only
 when PMCM presses send. Approving a PARE recommendation sends the replacement
-supplier a normal quote request and PARE's supplier notice, with name
-placeholders filled (the supplier's own name; the client stays "our client").
+supplier PMCM's normal quote request; no AI-written text is sent. A chat action
+creates a suggestion and nothing runs until the owning role says yes.
 
 ## What the gateway enforces
 

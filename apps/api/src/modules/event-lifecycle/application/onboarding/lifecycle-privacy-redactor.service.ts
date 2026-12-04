@@ -44,7 +44,7 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
   async exportClient(
     input: { email: string; eventId?: string | null },
     transaction: Prisma.TransactionClient,
-  ): Promise<{ eventIds: string[]; sections: PrismPrivacyExportSection[] }> {
+  ): Promise<{ inquiryIds: string[]; eventIds: string[]; sections: PrismPrivacyExportSection[] }> {
     // QUERY_AUDIT_ALLOW_UNBOUNDED: export must include every inquiry matching this subject email (and optional event) in inquiryMatchWhere; a take would omit records from the export.
     const inquiries = await transaction.opsInquiry.findMany({
       where: this.inquiryMatchWhere(input.email, input.eventId),
@@ -99,7 +99,7 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
         })),
       },
     ];
-    return { eventIds, sections: sections.filter((section) => section.records.length > 0) };
+    return { inquiryIds: inquiries.map((inquiry) => inquiry.id), eventIds, sections: sections.filter((section) => section.records.length > 0) };
   }
 
   async correctClient(

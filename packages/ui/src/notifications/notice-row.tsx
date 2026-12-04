@@ -42,7 +42,7 @@ function DueLine({ notice, todayKey, busy, onAcknowledge }: { notice: Notice; to
   if (due) {
     return (
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-medium", due.overdue ? "bg-danger-soft text-danger" : "bg-attention-soft text-attention")}>{due.label}</span>
+        <span className={cn("rounded-md px-1.5 py-0.5 text-2xs font-medium", due.overdue ? "bg-danger-soft text-danger" : "bg-attention-soft text-attention")}>{due.label}</span>
         <Button type="button" size="sm" variant="outline" className="relative z-10" disabled={busy} onClick={() => void onAcknowledge(notice)}>{busy ? "Saving…" : "Acknowledge receipt"}</Button>
       </div>
     );

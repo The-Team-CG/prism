@@ -116,8 +116,7 @@ function fakeGateway(options: FakeGatewayOptions = {}) {
     'compliance.advisory': { explanation: 'Advice.', actions: [{ priority: 1, checkTitle: 'Check', action: 'Act.' }] },
     'theme.suggestions': { concepts: [{ name: 'A', palette: ['#111111', '#222222', '#333333'], moodboardDescription: 'a', referenceSearchTerms: ['x', 'y'] }, { name: 'B', palette: ['#111111', '#222222', '#333333'], moodboardDescription: 'b', referenceSearchTerms: ['x', 'y'] }] },
     'event.intelligence': { whatWorked: ['a'], whatFailed: [], recommendedActions: ['b'] },
-    'event-day.copilot': { summary: 'All clear.', alerts: [] },
-    'operations.assistant': { answer: 'Answer.', basedOn: ['phase'], suggestedNextSteps: [] },
+    'prism.chat': { blocks: [{ kind: 'text' as const, text: 'Answer.' }] },
   };
 
   const run = async <K extends AiUseCaseId>(
@@ -231,6 +230,7 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
         supplierId: context.withdrawnSupplier.id,
         supplierName: context.withdrawnSupplier.name,
         category: context.withdrawnSupplier.category,
+        categoryId: 'cat-catering',
         supplierTier: context.withdrawnSupplier.tier,
       },
       event: {
@@ -240,6 +240,7 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
         clientName: context.clientName,
       },
       selectedQuotes: [],
+      budgetAmount: context.totalBudget,
       latestBriefingRequirements: null,
     }),
     findPareSupplierCandidates: async () => [],
@@ -250,8 +251,6 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
     findProposalDraftEventSource: async () => null,
     findClientMessageTriggerFacts: async () => null,
     findAiAdvisoryFacts: async () => null,
-    findEventDayCopilotFacts: async () => null,
-    findOperationsAssistantFacts: async () => null,
   };
   return {
     service: new PAREService(prisma as unknown as PrismaService, undefined, gateway, runtime, undefined, platformReferences),
@@ -291,6 +290,29 @@ describe('PARE gateway boundary', () => {
     const pending = await service.handleEmergencyTrigger('request_1');
     expect(pending.pareResult).toMatchObject({ mode: 'mock', runEvidence: [] });
     expect(state.audits[0]).toMatchObject({ modelVersion: 'mock', zdrConfirmed: true });
+  });
+
+  it('stores the replacement quote request as the step a PMCM admin says yes to, open for 72 hours', async () => {
+    const { service, state } = harness();
+    const pending = await service.handleEmergencyTrigger('request_1');
+    const selectedId = pending.pareResult.budgetAnalysis.selectedCandidate.supplierId;
+    const candidate = context.candidates!.find((item) => item.supplierId === selectedId)!;
+
+    expect(state.approvals[0]).toMatchObject({
+      changeType: 'normal',
+      proposedActions: [{ kind: 'request_supplier_quote', eventId: context.eventId, categoryId: 'cat-catering', supplierId: candidate.supplierId, supplierName: candidate.supplierName }],
+    });
+    const approval = state.approvals[0] as unknown as { requestedAt: Date; expiresAt: Date };
+    expect(approval.expiresAt.getTime() - approval.requestedAt.getTime()).toBe(72 * 60 * 60 * 1000);
+  });
+
+  it('does not call a replacement within budget when the event has no budget on file', async () => {
+    const candidate = { ...context.candidates![0], quotedAmount: context.withdrawnSupplier.quotedAmount + 5_000 };
+    const noBudget = { ...context, totalBudget: 0, remainingBudget: 0, candidates: [candidate] };
+    const { output } = await new BudgetAgent('mock').runPareBudgetAgent(noBudget);
+    expect(output.feasible).toBe(false);
+    expect(output.summary).toContain('This event has no budget on file');
+    expect(output.summary).not.toContain('within budget');
   });
 
   it('keeps the no-candidate budget result deterministic in mock mode and blocks it in live mode', async () => {

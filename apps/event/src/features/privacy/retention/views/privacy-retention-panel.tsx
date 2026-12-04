@@ -76,7 +76,7 @@ function PolicyRow({ policy, vm }: { policy: PrismRetentionPolicy; vm: PrivacyRe
     <div className="space-y-2 rounded-lg border border-border bg-card p-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="font-semibold text-foreground">{policy.label}</p>
-        <span className={policy.enabled ? "rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success" : "rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"}>{referenceOnly ? "Reference only" : policy.enabled ? "On" : "Off"}</span>
+        <span className={policy.enabled ? "rounded-full bg-success-soft px-2 py-0.5 text-2xs font-semibold text-success" : "rounded-full bg-muted px-2 py-0.5 text-2xs font-semibold text-muted-foreground"}>{referenceOnly ? "Reference only" : policy.enabled ? "On" : "Off"}</span>
       </div>
       <p className="text-xs text-muted-foreground">{ruleSentence(policy)}</p>
       {referenceOnly ? (

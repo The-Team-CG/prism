@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { isPmcmAdmin } from "@/app/lib/role-guards";
 import { EventSettingsWorkspace } from "./event-settings-workspace";
 import { EventModulesControl } from "@/features/event-settings/modules/views/event-modules-control";
@@ -10,12 +10,13 @@ import { ComplianceRulesSettings, complianceRuleCatalog } from "@/features/compl
 import { PlanningTemplatesSettings } from "@/features/planning/templates";
 import { FileChecklistsSettings } from "@/features/files/checklists";
 import { CanvaConnectionCard } from "@/features/event-settings/canva/views/canva-connection-card";
+import { AssistantSettings } from "@/features/event-settings/assistant/views/assistant-settings";
 import { AccountAdminPanel } from "@/features/audit/trail/views/account-admin-panel";
 import { useAccountAdminViewModel } from "@/features/audit/trail/view-models/use-account-admin-view-model";
 import { cx, useListFilter } from "@/features/pmcm-kit";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 
-type SettingsTab = "rules" | "templates" | "people" | "integrations" | "event";
+type SettingsTab = "rules" | "templates" | "people" | "integrations" | "assistant" | "event";
 
 export function EventDashboardSettingsSectionView() {
   const {
@@ -57,10 +58,12 @@ export function EventDashboardSettingsSectionView() {
         <Link href="/dashboard/notifications#notification-settings" className="text-sm font-medium text-primary hover:underline">Notification settings</Link>
       </div>
       <section id={`settings-panel-${tab}`} role="tabpanel" className="space-y-5">
-        {tab === "rules" ? <EventRulesPanel rules={complianceRules} busy={Boolean(busy)} onCreateRule={createComplianceRule} onUpdateRule={updateComplianceRule} /> : null}
-        {tab === "templates" ? <><PlanningTemplatesSettings /><FileChecklistsSettings /></> : null}
-        {tab === "people" ? <AccountAdminPanel users={reference.users} viewerRole={session.role} vm={accounts} /> : null}
-        {tab === "integrations" ? <CanvaConnectionCard /> : null}
+        <AdminSettingsPanel
+          tab={tab}
+          rules={<EventRulesPanel rules={complianceRules} busy={Boolean(busy)} onCreateRule={createComplianceRule} onUpdateRule={updateComplianceRule} />}
+          people={<AccountAdminPanel users={reference.users} viewerRole={session.role} vm={accounts} />}
+          event={selectedEvent ? { id: selectedEvent.id, eventName: selectedEvent.eventName } : null}
+        />
         {tab === "event" && selectedEvent ? (
           <>
             <EventSettingsWorkspace
@@ -77,6 +80,23 @@ export function EventDashboardSettingsSectionView() {
   );
 }
 
+function AdminSettingsPanel({ tab, rules, people, event }: { tab: SettingsTab | undefined; rules: ReactNode; people: ReactNode; event: { id: string; eventName: string } | null }) {
+  switch (tab) {
+    case "rules":
+      return rules;
+    case "templates":
+      return <><PlanningTemplatesSettings /><FileChecklistsSettings /></>;
+    case "people":
+      return people;
+    case "integrations":
+      return <CanvaConnectionCard />;
+    case "assistant":
+      return <AssistantSettings event={event} />;
+    default:
+      return null;
+  }
+}
+
 function settingsTabs(admin: boolean, eventName: string | undefined): Array<{ id: SettingsTab; label: string }> {
   const tabs: Array<{ id: SettingsTab; label: string }> = admin
     ? [
@@ -84,6 +104,7 @@ function settingsTabs(admin: boolean, eventName: string | undefined): Array<{ id
         { id: "templates", label: "Templates" },
         { id: "people", label: "People and access" },
         { id: "integrations", label: "Integrations" },
+        { id: "assistant", label: "Assistant" },
       ]
     : [];
   return eventName ? [...tabs, { id: "event", label: eventName }] : tabs;

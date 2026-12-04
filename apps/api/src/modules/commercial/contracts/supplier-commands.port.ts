@@ -16,7 +16,7 @@ import type {
   PromoteSupplierInput,
   PrismVerifiedEventActor,
 } from '@prism/types';
-import type { SupplierProfile } from './supplier-directory.port';
+import type { SupplierProblemNoteInput, SupplierProfile } from './supplier-directory.port';
 import type { PAREApprovalRecord as SupplierPareApprovalRecord } from '@prism/contexts/platform-ops';
 
 export type SupplierReadinessInput = ConfirmSupplierReadinessInput;
@@ -29,6 +29,7 @@ export interface SupplierCommands {
   changeSupplierTier(supplierId: string, input: ChangeSupplierTierInput, actor: ResolvedEventOpsActor): Promise<SupplierProfile>;
   addSupplierReview(supplierId: string, input: CreateSupplierReviewInput, actor: ResolvedEventOpsActor): Promise<SupplierProfile>;
   addReliabilityNote(supplierId: string, input: CreateSupplierReliabilityNoteInput, actor: ResolvedEventOpsActor): Promise<SupplierProfile>;
+  recordSupplierProblem(supplierId: string, input: SupplierProblemNoteInput, actor: ResolvedEventOpsActor): Promise<SupplierProfile>;
   promoteSupplier(supplierId: string, input: PromoteSupplierInput, actor: ResolvedEventOpsActor): Promise<SupplierProfile>;
   addSupplierCertification(
     supplierId: string,

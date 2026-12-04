@@ -79,6 +79,7 @@ function createParePrisma() {
     opsSupplierQuote: {
       findMany: async () => [],
     },
+    opsCostEstimate: { findFirst: async () => null },
     opsBriefing: {
       findMany: async () => [],
     },

@@ -6,9 +6,39 @@ import type {
   OpsPaymentRecord,
   OpsPostEventDocument,
 } from '@prisma/client';
-import type { PrismClientActionItem, PrismCommandInboxItem, PrismCommandInboxSeverity, PrismPmcmEventAttention, ProposalRevisionArea } from '@prism/types';
+import {
+  AI_CHANGE_IMPACT_FEATURE,
+  AI_EVENT_DAY_FEATURE,
+  AI_REPEAT_PROBLEMS_FEATURE,
+  AI_RISK_CHECK_FEATURE,
+  AI_SMALL_JOBS_FEATURE,
+  AI_STAGE_TARGETS_FEATURE,
+  changeImpactFactsSchema,
+  pareCandidateSchema,
+  supplierProblemFactsSchema,
+  riskCheckFactsSchema,
+  aiActionLabel,
+  aiEventDayWords,
+  aiQuoteReminderWords,
+  aiRepeatProblemWords,
+  aiRiskCheckWords,
+  aiStageTargetWords,
+  aiChangeImpactWords,
+  inquiryStillReviewingText,
+  stageTargetDueAt,
+  aiProposedActionsSchema,
+  type AiAction,
+  type AiSuggestionTopic,
+  type PrismAiSuggestionEvidence,
+  type PrismAiSuggestionMessage,
+  type PrismClientActionItem,
+  type PrismCommandInboxItem,
+  type PrismCommandInboxSeverity,
+  type PrismPmcmEventAttention,
+  type ProposalRevisionArea,
+} from '@prism/types';
 import { toClientChangeRequest, type ClientChangeRequestSource } from '@prism/contexts/event-lifecycle';
-import { isPrimaryClientContact, MAX_PROPOSAL_REVISIONS } from '@prism/contexts/commercial';
+import { isPrimaryClientContact, MAX_PROPOSAL_REVISIONS, quoteReminderNotice, quoteRequestNotice } from '@prism/contexts/commercial';
 import type {
   PmcmInboxBillingCorrection,
   PmcmInboxBillingDispute,
@@ -635,14 +665,18 @@ export function collectPmcmCommandInboxItems(input: {
   fileReviews?: PmcmInboxFileReview[];
   finance?: PmcmInboxFinance;
   clientDecisions?: PmcmInboxClientDecisions;
+  suggestions?: PmcmInboxSuggestion[];
+  doneForYou?: PmcmInboxDoneForYou[];
   now?: Date;
 }): PrismCommandInboxItem[] {
   const eventsById = new Map(input.events.map((event) => [event.id, event]));
   const items = [
+    ...collectDoneForYouInboxItems(input.doneForYou ?? [], eventsById),
+    ...collectSuggestionInboxItems(input.suggestions ?? [], eventsById, input.now ?? new Date()),
     ...collectClientDecisionInboxItems(input.clientDecisions, eventsById, input.now ?? new Date()),
     ...collectLiveOpsTaskInboxItems(input.eventDayTasks ?? [], eventsById),
     ...collectLiveOpsIssueInboxItems(input.urgentIssues ?? [], eventsById),
-    ...collectInquiryInboxItems(input.inquiries),
+    ...collectInquiryInboxItems(input.inquiries, input.now ?? new Date()),
     ...collectEventFloorplanInboxItems(input.events),
     ...collectBillingInboxItems(input.paymentMilestones, eventsById),
     ...collectSupplierInboxItems(input.quoteRequests, eventsById),
@@ -659,6 +693,189 @@ export function collectPmcmCommandInboxItems(input: {
     return date !== 0 ? date : left.id.localeCompare(right.id);
   });
   return items;
+}
+
+export type PmcmInboxSuggestion = {
+  id: string;
+  eventId: string | null;
+  featureName: string;
+  proposedActions: unknown;
+  changeType?: string | null;
+  facts?: unknown;
+  expiresAt: Date | null;
+  requestedAt: Date;
+  withdrawn: { supplierName: string; category: string } | null;
+  categoryNames: ReadonlyMap<string, string>;
+};
+
+const SUGGESTION_SOON_MS = DAY_MS;
+const QUOTE_REQUEST_LINK_TEXT = '[link to the request]';
+
+function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, string>): PrismAiSuggestionMessage | null {
+  switch (action.kind) {
+    case 'request_supplier_quote':
+      return {
+        recipient: action.supplierName,
+        channels: 'Email and Viber',
+        text: quoteRequestNotice({ category: categoryNames.get(action.categoryId) ?? 'supplier', link: QUOTE_REQUEST_LINK_TEXT, invited: false, fileCount: 0 }),
+      };
+    case 'remind_supplier_to_quote':
+      return {
+        recipient: action.supplierName,
+        channels: 'Email and Viber',
+        text: quoteReminderNotice({
+          category: action.category,
+          due: new Date(action.dueAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }),
+          link: QUOTE_REQUEST_LINK_TEXT,
+        }),
+      };
+    case 'tell_client_still_reviewing':
+      return { recipient: action.clientName, channels: 'Email', text: inquiryStillReviewingText(action.eventName, action.replyBy) };
+    case 'log_urgent_issue':
+    case 'ask_to_call_supplier':
+    case 'start_change_review':
+    case 'record_supplier_problem':
+    case 'raise_event_risk':
+      return null;
+  }
+}
+
+type SuggestionWords = { label: string; why: string };
+
+function actionWords(action: AiAction): SuggestionWords | null {
+  switch (action.kind) {
+    case 'remind_supplier_to_quote':
+      return aiQuoteReminderWords(action);
+    case 'record_supplier_problem':
+      return aiRepeatProblemWords(action);
+    case 'raise_event_risk':
+      return aiRiskCheckWords(action);
+    case 'tell_client_still_reviewing':
+      return aiStageTargetWords(action);
+    case 'start_change_review':
+      return aiChangeImpactWords(action);
+    default:
+      return null;
+  }
+}
+
+function pareWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]): SuggestionWords {
+  const candidate = actions.find((action) => action.kind === 'request_supplier_quote')?.supplierName;
+  const withdrawn = suggestion.withdrawn;
+  return {
+    label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',
+    why: `${withdrawn ? `${withdrawn.supplierName} withdrew from ${withdrawn.category}.` : 'A supplier withdrew.'}${candidate ? ` P.R.I.S.M ranked ${candidate} as the best replacement for this event.` : ''}`,
+  };
+}
+
+function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]): SuggestionWords {
+  if (suggestion.featureName === AI_EVENT_DAY_FEATURE) return aiEventDayWords(suggestion.facts);
+  if (suggestion.featureName === 'PARE') return pareWords(suggestion, actions);
+  return actions.map(actionWords).find((words) => words !== null) ?? { label: 'Suggestion from P.R.I.S.M', why: '' };
+}
+
+const SUGGESTION_TOPIC: Record<string, AiSuggestionTopic> = {
+  [AI_EVENT_DAY_FEATURE]: 'late_supplier',
+  [AI_SMALL_JOBS_FEATURE]: 'quote_reminder',
+  [AI_REPEAT_PROBLEMS_FEATURE]: 'repeat_problems',
+  [AI_RISK_CHECK_FEATURE]: 'risk',
+  [AI_STAGE_TARGETS_FEATURE]: 'inquiry_reply',
+  [AI_CHANGE_IMPACT_FEATURE]: 'change',
+  PARE: 'replacement',
+};
+
+function suggestionEvidence(suggestion: PmcmInboxSuggestion, actions: AiAction[]): PrismAiSuggestionEvidence | null {
+  const [action] = actions;
+  if (action?.kind === 'raise_event_risk') {
+    const facts = riskCheckFactsSchema.safeParse(suggestion.facts).data;
+    return facts ? { kind: 'risk', fromLevel: action.fromLevel, level: action.level, reasons: facts.reasons } : null;
+  }
+  if (action?.kind === 'start_change_review') {
+    const facts = changeImpactFactsSchema.safeParse(suggestion.facts).data;
+    return facts ? { kind: 'change', title: action.title, impacts: action.impacts, suppliers: facts.suppliers, unpaid: facts.unpaid, frozen: facts.frozen } : null;
+  }
+  if (action?.kind === 'record_supplier_problem') {
+    const facts = supplierProblemFactsSchema.safeParse(suggestion.facts).data;
+    return facts ? { kind: 'repeat_problems', supplierName: facts.supplierName, category: facts.category, incidents: facts.incidents } : null;
+  }
+  if (suggestion.featureName === 'PARE') {
+    const candidates = pareCandidateSchema.array().safeParse((suggestion.facts as { candidates?: unknown } | null)?.candidates).data;
+    return candidates?.length
+      ? {
+        kind: 'replacement',
+        withdrawn: suggestion.withdrawn,
+        candidates: candidates.slice(0, REPLACEMENT_CANDIDATES_SHOWN).map((candidate) => ({
+          supplierName: candidate.supplierName, tier: candidate.tier, reliability: candidate.reliabilityScore, priorPmcmEvents: candidate.priorPmcmEvents, reason: candidate.reason,
+        })),
+      }
+      : null;
+  }
+  return null;
+}
+
+const REPLACEMENT_CANDIDATES_SHOWN = 3;
+
+function suggestionAbout(actions: AiAction[]): string | null {
+  const [action] = actions;
+  if (action?.kind === 'tell_client_still_reviewing') return `${action.eventName} inquiry`;
+  if (action?.kind === 'record_supplier_problem') return `Supplier · ${action.supplierName}`;
+  return null;
+}
+
+function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsById: Map<string, EventRef>, now: Date): PrismCommandInboxItem[] {
+  return suggestions.flatMap((suggestion) => {
+    const parsed = aiProposedActionsSchema.safeParse(suggestion.proposedActions);
+    if (!parsed.success || parsed.data.length === 0) return [];
+    const event = suggestion.eventId ? eventsById.get(suggestion.eventId) : undefined;
+    if (suggestion.eventId && !event) return [];
+    const { label, why } = suggestionWords(suggestion, parsed.data);
+    const decideBy = toIso(suggestion.expiresAt);
+    const soon = suggestion.expiresAt !== null && suggestion.expiresAt.getTime() - now.getTime() <= SUGGESTION_SOON_MS;
+    const severity = suggestion.changeType === 'emergency' ? 'critical' as const : soon ? 'warning' as const : 'attention' as const;
+    return [{
+      id: `suggestion:${suggestion.id}`,
+      kind: 'suggestion' as const,
+      severity,
+      label,
+      description: why,
+      status: 'pending',
+      eventId: event?.id ?? null,
+      eventName: event?.eventName ?? null,
+      clientName: event?.clientName ?? null,
+      dueAt: decideBy,
+      createdAt: toIso(suggestion.requestedAt),
+      suggestion: {
+        topic: SUGGESTION_TOPIC[suggestion.featureName] ?? 'other',
+        about: suggestionAbout(parsed.data),
+        why,
+        evidence: suggestionEvidence(suggestion, parsed.data),
+        decideBy,
+        steps: parsed.data.map((action, step) => ({ step, label: aiActionLabel(action), message: suggestionMessage(action, suggestion.categoryNames) })),
+      },
+    }];
+  });
+}
+
+export type PmcmInboxDoneForYou = { id: string; eventId: string | null; proposedActions: unknown; approvedAt: Date | null };
+
+function collectDoneForYouInboxItems(rows: PmcmInboxDoneForYou[], eventsById: Map<string, EventRef>): PrismCommandInboxItem[] {
+  return rows.flatMap((row) => {
+    const parsed = aiProposedActionsSchema.safeParse(row.proposedActions);
+    if (!parsed.success || parsed.data.length === 0) return [];
+    const event = row.eventId ? eventsById.get(row.eventId) : undefined;
+    return [{
+      id: `done-for-you:${row.id}`,
+      kind: 'done_for_you' as const,
+      severity: 'info' as const,
+      label: parsed.data.map(aiActionLabel).join(' · '),
+      description: 'P.R.I.S.M did this on its own. It only does small, safe jobs that PMCM allows in Settings › Assistant.',
+      status: 'done',
+      eventId: event?.id ?? row.eventId,
+      eventName: event?.eventName ?? null,
+      clientName: event?.clientName ?? null,
+      createdAt: toIso(row.approvedAt),
+    }];
+  });
 }
 
 export type PmcmInboxClientDecisions = {
@@ -727,29 +944,34 @@ function collectClientDecisionInboxItems(decisions: PmcmInboxClientDecisions | u
   ];
 }
 
-function collectInquiryInboxItems(inquiries: PmcmInboxInquiry[]) {
+function collectInquiryInboxItems(inquiries: PmcmInboxInquiry[], now: Date) {
   const items: PrismCommandInboxItem[] = [];
   for (const inquiry of inquiries) {
-    items.push(...inquiryInboxItems(inquiry));
+    items.push(...inquiryInboxItems(inquiry, now));
   }
   return items;
 }
 
-function inquiryInboxItems(inquiry: PmcmInboxInquiry): PrismCommandInboxItem[] {
+function newInquiryInboxItem(inquiry: PmcmInboxInquiry, now: Date): PrismCommandInboxItem {
+  const replyBy = stageTargetDueAt('inquiry_reply', inquiry.createdAt);
+  const late = replyBy < now;
+  return {
+    id: `inquiry:${inquiry.id}`,
+    kind: 'inquiry',
+    severity: late ? 'warning' : 'attention',
+    label: 'Review new inquiry',
+    description: `${inquiry.clientName} submitted ${inquiry.eventName}.${late ? ' Past the 24-hour reply target.' : ''}`,
+    status: inquiry.status,
+    clientName: inquiry.clientName,
+    dueAt: toIso(replyBy),
+    createdAt: toIso(inquiry.createdAt),
+    href: '/dashboard/inquiries',
+  };
+}
+
+function inquiryInboxItems(inquiry: PmcmInboxInquiry, now: Date): PrismCommandInboxItem[] {
   const items: PrismCommandInboxItem[] = [];
-  if (inquiry.status === 'new') {
-    items.push({
-      id: `inquiry:${inquiry.id}`,
-      kind: 'inquiry',
-      severity: 'attention',
-      label: 'Review new inquiry',
-      description: `${inquiry.clientName} submitted ${inquiry.eventName}.`,
-      status: inquiry.status,
-      clientName: inquiry.clientName,
-      createdAt: toIso(inquiry.createdAt),
-      href: '/dashboard/inquiries',
-    });
-  }
+  if (inquiry.status === 'new') items.push(newInquiryInboxItem(inquiry, now));
 
   if (inquiry.status === 'accepted' && !inquiry.conformeSignedAt) {
     items.push({

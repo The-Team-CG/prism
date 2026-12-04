@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   BadgeCheck, Building2, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Clock3, FileSignature, FileText, Inbox, LayoutGrid,
-  MapPinned, MessageSquareText, Radio, ReceiptText, RotateCcw, Truck, UsersRound, type LucideIcon,
+  MapPinned, MessageSquareText, Radio, ReceiptText, RotateCcw, Sparkles, Truck, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { PrismCommandInboxItem, PrismCommandInboxKind, PrismPmcmCommandInbox } from "@prism/types";
 import { daysUntil, dueLabel, formatPortalDate, formatPortalDateTime, formatPortalTime, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
@@ -12,15 +12,19 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
 import { selectCommandInboxTriage } from "../model/command-inbox-selectors";
 import { COMMAND_INBOX_AREA_LABEL, commandInboxActionLabel } from "../model/command-inbox-labels";
+import { SuggestionPanel } from "../../decide-suggestion/views/suggestion-panel";
+import { suggestionTopicLook } from "../../decide-suggestion/model/suggestion-topic";
 
 const KIND_ICON: Record<PrismCommandInboxKind, LucideIcon> = {
   inquiry: FileSignature, conforme: FileSignature, briefing: ClipboardCheck, billing: ReceiptText, document: FileText, floorplan: MapPinned, approval: BadgeCheck,
   supplier: Truck, coordinator: UsersRound, closure: CalendarCheck, live_ops: Radio, change_request: Building2, addendum: FileSignature, feedback: MessageSquareText,
+  suggestion: Sparkles,
+  done_for_you: BadgeCheck,
 };
 
 const SEVERITY_TONE: Record<PrismCommandInboxItem["severity"], OverlayTone> = { critical: "danger", warning: "warning", attention: "info", info: "neutral" };
 
-type Filter = "all" | "blockers" | "money" | "event";
+type Filter = "all" | "suggestions" | "blockers" | "money" | "event";
 type WhenTone = "late" | "soon" | "quiet";
 
 export function inboxRowWhen(item: Pick<PrismCommandInboxItem, "dueAt" | "createdAt" | "severity">, todayKey: string): { label: string; tone: WhenTone; title?: string } | null {
@@ -75,8 +79,14 @@ export function inboxBuckets(items: PrismCommandInboxItem[], todayKey: string): 
   return buckets.filter((bucket) => bucket.items.length > 0);
 }
 
+function rowLook(item: PrismCommandInboxItem): { icon: LucideIcon; tone: OverlayTone } {
+  if (item.kind === "suggestion") return suggestionTopicLook(item.suggestion?.topic);
+  return { icon: KIND_ICON[item.kind] ?? Inbox, tone: SEVERITY_TONE[item.severity] };
+}
+
 function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandInboxItem; todayKey: string; selected: boolean; onSelect: (item: PrismCommandInboxItem) => void }) {
   const when = inboxRowWhen(item, todayKey);
+  const look = rowLook(item);
   return (
     <li data-testid="command-inbox-row">
       <button
@@ -85,10 +95,10 @@ function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandIn
         onClick={() => onSelect(item)}
         className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50", selected && "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)] hover:bg-primary-soft")}
       >
-        <OverlayIcon icon={KIND_ICON[item.kind] ?? Inbox} tone={SEVERITY_TONE[item.severity]} className="size-9 rounded-lg [&>svg]:size-4" />
+        <OverlayIcon icon={look.icon} tone={look.tone} className="size-9 rounded-lg [&>svg]:size-4" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-foreground">{item.label}</span>
-          <span className="block truncate text-xs text-muted-foreground">{[item.eventName ?? COMMAND_INBOX_AREA_LABEL[item.kind], item.clientName].filter(Boolean).join(" · ")}</span>
+          <span className="block truncate text-xs text-muted-foreground">{[item.eventName ?? item.suggestion?.about ?? COMMAND_INBOX_AREA_LABEL[item.kind], item.clientName].filter(Boolean).join(" · ")}</span>
         </span>
         {when ? <span title={when.title} className={cx("shrink-0 text-xs", WHEN_TONE[when.tone])}>{when.label}</span> : null}
       </button>
@@ -99,11 +109,12 @@ function InboxRow({ item, todayKey, selected, onSelect }: { item: PrismCommandIn
 function InboxCluster({ items, todayKey, selectedId, onSelect }: { items: PrismCommandInboxItem[]; todayKey: string; selectedId: string | null; onSelect: (item: PrismCommandInboxItem) => void }) {
   const [open, setOpen] = useState(items.some((item) => item.id === selectedId));
   const [first] = items;
+  const look = rowLook(first);
   const events = new Set(items.map((item) => item.eventName).filter(Boolean)).size;
   return (
     <li data-testid="command-inbox-cluster">
       <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50">
-        <OverlayIcon icon={KIND_ICON[first.kind] ?? Inbox} tone={SEVERITY_TONE[first.severity]} className="size-9 rounded-lg [&>svg]:size-4" />
+        <OverlayIcon icon={look.icon} tone={look.tone} className="size-9 rounded-lg [&>svg]:size-4" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-foreground">{items.length} × {first.label}</span>
           <span className="block truncate text-xs text-muted-foreground">{COMMAND_INBOX_AREA_LABEL[first.kind]}{events > 0 ? ` · across ${events} event${events === 1 ? "" : "s"}` : ""}</span>
@@ -192,7 +203,10 @@ function inboxItemHead(item: PrismCommandInboxItem) {
   };
 }
 
-function InboxItemPanel({ item, todayKey, onClose }: { item: PrismCommandInboxItem | null; todayKey: string; onClose: () => void }) {
+function InboxItemPanel({ item, todayKey, onClose, onDecided }: { item: PrismCommandInboxItem | null; todayKey: string; onClose: () => void; onDecided: () => void }) {
+  if (item?.kind === "suggestion") {
+    return <SuggestionPanel key={item.id} item={item} onClose={onClose} onDecided={() => { onClose(); onDecided(); }} />;
+  }
   const head = item ? inboxItemHead(item) : null;
   return (
     <DetailsPanel
@@ -211,6 +225,7 @@ function InboxItemPanel({ item, todayKey, onClose }: { item: PrismCommandInboxIt
 
 const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: "all", label: "All" },
+  { id: "suggestions", label: "Needs your OK" },
   { id: "blockers", label: "Blockers" },
   { id: "money", label: "Money" },
   { id: "event", label: "By event" },
@@ -265,10 +280,15 @@ function InboxPager({ inbox, onPageChange }: { inbox: PrismPmcmCommandInbox | nu
 
 type InboxListGroup = { id: string; title: string; items: PrismCommandInboxItem[] };
 
-function inboxGroups(filter: Filter, lists: { urgent: PrismCommandInboxItem[]; money: PrismCommandInboxItem[]; actionable: PrismCommandInboxItem[] }, todayKey: string): InboxListGroup[] {
+const NEEDS_YOUR_OK = "Needs your OK";
+
+function inboxGroups(filter: Filter, lists: { urgent: PrismCommandInboxItem[]; money: PrismCommandInboxItem[]; actionable: PrismCommandInboxItem[]; suggestions: PrismCommandInboxItem[] }, todayKey: string): InboxListGroup[] {
   if (filter === "event") return groupByEvent(lists.actionable).map((group) => ({ id: `command-inbox-event-${group.key}`, title: group.title, items: group.items }));
-  const shown = filter === "blockers" ? lists.urgent : filter === "money" ? lists.money : lists.actionable;
-  return inboxBuckets(shown, todayKey).map((bucket) => ({ id: `command-inbox-${bucket.id}`, title: bucket.title, items: bucket.items }));
+  const suggestions = lists.suggestions.length > 0 ? [{ id: "command-inbox-suggestions", title: NEEDS_YOUR_OK, items: lists.suggestions }] : [];
+  if (filter === "suggestions") return suggestions;
+  const shown = filter === "blockers" ? lists.urgent : filter === "money" ? lists.money : lists.actionable.filter((item) => item.kind !== "suggestion");
+  const buckets = inboxBuckets(shown, todayKey).map((bucket) => ({ id: `command-inbox-${bucket.id}`, title: bucket.title, items: bucket.items }));
+  return filter === "all" ? [...suggestions, ...buckets] : buckets;
 }
 
 type InboxList = {
@@ -279,7 +299,7 @@ type InboxList = {
   onSelect: (item: PrismCommandInboxItem) => void;
 };
 
-function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; onRefresh: () => void }) {
+function InboxBody({ inbox, loadFailed, empty, list, doneForYou, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; doneForYou: PrismCommandInboxItem[]; onRefresh: () => void }) {
   if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card p-6 text-center"><LoadingState label="Loading command inbox..." /></section>;
   if (!inbox) {
     return (
@@ -304,6 +324,9 @@ function InboxBody({ inbox, loadFailed, empty, list, onRefresh }: { inbox: Prism
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       {groups.map((group) => <InboxGroup key={group.id} id={group.id} title={group.title} items={group.items} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} />)}
       {groups.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Nothing here right now.</p> : null}
+      {doneForYou.length > 0 ? (
+        <InboxGroup id="command-inbox-done-for-you" title="Done for you today" items={doneForYou} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} folded />
+      ) : null}
       {reference.length > 0 ? (
         <InboxGroup id="command-inbox-reference" title="Updates and reference" items={reference} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} folded />
       ) : null}
@@ -324,10 +347,12 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, 
   const todayKey = manilaDateKey();
   const actionable = [...triage.urgent, ...triage.needsAction];
   const money = actionable.filter((item) => item.kind === "billing");
+  const suggestions = actionable.filter((item) => item.kind === "suggestion");
   const selected = inbox?.items.find((item) => item.id === selectedId) ?? null;
   const select = (item: PrismCommandInboxItem) => setSelectedId(item.id);
-  const groups = inboxGroups(filter, { urgent: triage.urgent, money, actionable }, todayKey);
-  const list = { groups, reference: filter === "all" ? triage.reference : [], todayKey, selectedId, onSelect: select };
+  const groups = inboxGroups(filter, { urgent: triage.urgent, money, actionable, suggestions }, todayKey);
+  const doneForYou = filter === "all" ? triage.reference.filter((item) => item.kind === "done_for_you") : [];
+  const list = { groups, reference: filter === "all" ? triage.reference.filter((item) => item.kind !== "done_for_you") : [], todayKey, selectedId, onSelect: select };
 
   return (
     <BesideDetailsPanel open={selected !== null} className="space-y-4">
@@ -336,7 +361,7 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, 
         inbox={inbox}
         loadFailed={loadFailed}
         filter={filter}
-        counts={inbox ? { all: actionable.length, blockers: triage.urgent.length, money: money.length } : {}}
+        counts={inbox ? { all: actionable.length, suggestions: suggestions.length, blockers: triage.urgent.length, money: money.length } : {}}
         onFilter={setFilter}
         onRefresh={onRefresh}
       />
@@ -345,9 +370,9 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, 
           The latest refresh failed. These are the last loaded updates. Refresh again before making a time-sensitive decision.
         </p>
       ) : null}
-      <InboxBody inbox={inbox} loadFailed={loadFailed} empty={triage.counts.total === 0} list={list} onRefresh={onRefresh} />
+      <InboxBody inbox={inbox} loadFailed={loadFailed} empty={triage.counts.total === 0} list={list} doneForYou={doneForYou} onRefresh={onRefresh} />
       <InboxPager inbox={inbox} onPageChange={onPageChange} />
-      <InboxItemPanel item={selected} todayKey={todayKey} onClose={() => setSelectedId(null)} />
+      <InboxItemPanel item={selected} todayKey={todayKey} onClose={() => setSelectedId(null)} onDecided={onRefresh} />
     </BesideDetailsPanel>
   );
 }

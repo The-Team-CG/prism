@@ -22,23 +22,6 @@ export interface ClientCalendarItem {
   remaining?: number;
 }
 
-export type ClientCalendarView =
-  | "calendar-event-dates"
-  | "calendar-meetings"
-  | "calendar-deadlines"
-  | "calendar-payment-due-dates";
-
-const VIEW_FILTERS: Record<ClientCalendarView, { kind: ClientCalendarItemKind; openOnly: boolean }> = {
-  "calendar-event-dates": { kind: "event", openOnly: false },
-  "calendar-meetings": { kind: "visit", openOnly: false },
-  "calendar-deadlines": { kind: "payment", openOnly: true },
-  "calendar-payment-due-dates": { kind: "payment", openOnly: false },
-};
-
-export function clientCalendarFilter(view?: string): { kind?: ClientCalendarItemKind; openOnly: boolean } {
-  return view && view in VIEW_FILTERS ? VIEW_FILTERS[view as ClientCalendarView] : { openOnly: false };
-}
-
 function isoDay(value: string) {
   return manilaCalendarKey(value);
 }

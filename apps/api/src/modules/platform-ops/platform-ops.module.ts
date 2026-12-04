@@ -64,6 +64,9 @@ import type { AiGatewayRuntimeConfig } from './application/ai-governance/gateway
 import { PAREService } from './application/ai-governance/pare/pare.service';
 import { PareDispatchOutboxService } from './application/ai-governance/pare/pare-dispatch-outbox.service';
 import { PARE_APPROVAL_GOVERNANCE, PARE_DISPATCH_WRITER } from './contracts/ai-governance/pare-ops.tokens';
+import { AI_ACTION_RUN_STORE, AI_AUTONOMY_SETTINGS } from './contracts/ai-governance/ai-action-run-store.port';
+import { PrismaAiAutonomySettingsStore } from './application/ai-governance/actions/ai-autonomy-settings.store';
+import { PrismaAiActionRunStore } from './application/ai-governance/actions/ai-action-run.store';
 import { StorageObjectService } from './application/storage/storage-object.service';
 import { AbandonedUploadCleanupScheduler } from './application/storage/abandoned-upload-cleanup.scheduler';
 import { QUOTE_REQUEST_FILE_STORE, STORED_COMMUNICATION_ATTACHMENT_READER, STORED_RECEIPT_EVIDENCE_READER, STORED_REQUIREMENT_UPLOAD_READER } from './contracts/storage/storage.port';
@@ -71,6 +74,7 @@ import { StorageValidationService } from './application/storage/storage-validati
 import { GUEST_FEEDBACK_MEDIA_STORE, STORAGE_ADAPTER, STORED_SUPPLIER_UPLOAD_READER } from './contracts/storage/storage.port';
 import { LocalFileSystemStorageAdapter } from './infrastructure/storage/local-filesystem-storage.adapter';
 import { SupabaseStorageAdapter } from './infrastructure/storage/supabase-storage.adapter';
+import { s3StorageAdapterFromEnv } from './infrastructure/storage/s3-storage.adapter';
 import { StorageController } from './api/storage/storage.controller';
 import { ConformeCommsDraftsController } from './api/ai-governance/conforme-comms-drafts.controller';
 import { ConformeCommsDraftService } from './application/ai-governance/conforme-comms-draft.service';
@@ -80,6 +84,9 @@ import { ClientMessageDraftsController, InquiryTriageController, ProposalDraftsC
 import { ClientMessageDraftService } from './application/ai-governance/client-message-draft.service';
 import { AiAdvisoryController } from './api/ai-governance/ai-advisory.controller';
 import { AiAdvisoryService } from './application/ai-governance/ai-advisory.service';
+import { PrismChatController } from './api/ai-governance/prism-chat.controller';
+import { PrismChatService } from './application/ai-governance/prism-chat/prism-chat.service';
+import { PrismChatQuota } from './application/ai-governance/prism-chat/prism-chat-quota';
 
 const auditWriterProvider = {
   provide: AUDIT_WRITER,
@@ -109,6 +116,7 @@ const storageAdapterProvider = {
       if (!url || !key || !bucket) throw new Error('PRISM_STORAGE_SUPABASE_URL, PRISM_STORAGE_SUPABASE_SERVICE_ROLE_KEY, and PRISM_STORAGE_SUPABASE_BUCKET are required when PRISM_STORAGE_PROVIDER=supabase');
       return new SupabaseStorageAdapter(url, key, bucket);
     }
+    if (provider === 's3') return s3StorageAdapterFromEnv((name) => config.get<string>(name));
     throw new Error(`Unsupported storage provider: ${provider}`);
   },
 };
@@ -150,7 +158,7 @@ export function createAiProviderAdapters(
 
 @Module({
   imports: [DatabaseModule, EventSessionModule, ConfigModule, AccessControlModule, ConformeReminderWindowModule, AccountContactReadModelModule, MailModule, PortalUrlsModule],
-  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
+  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, PrismChatController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
   providers: [
     PlatformAccountEmailRelinkerService,
     { provide: PLATFORM_ACCOUNT_EMAIL_RELINKER, useExisting: PlatformAccountEmailRelinkerService },
@@ -196,6 +204,8 @@ export function createAiProviderAdapters(
     ProposalDraftService,
     ClientMessageDraftService,
     AiAdvisoryService,
+    PrismChatService,
+    PrismChatQuota,
     {
       provide: AI_GATEWAY_RUNTIME_CONFIG,
       inject: [ConfigService],
@@ -213,6 +223,8 @@ export function createAiProviderAdapters(
     PareDispatchOutboxService,
     { provide: PARE_APPROVAL_GOVERNANCE, useExisting: PAREService },
     { provide: PARE_DISPATCH_WRITER, useExisting: PareDispatchOutboxService },
+    { provide: AI_ACTION_RUN_STORE, useClass: PrismaAiActionRunStore },
+    { provide: AI_AUTONOMY_SETTINGS, useClass: PrismaAiAutonomySettingsStore },
     StorageValidationService,
     StorageObjectService,
     AbandonedUploadCleanupScheduler,
@@ -245,6 +257,8 @@ export function createAiProviderAdapters(
     PareDispatchOutboxService,
     PARE_APPROVAL_GOVERNANCE,
     PARE_DISPATCH_WRITER,
+    AI_ACTION_RUN_STORE,
+    AI_AUTONOMY_SETTINGS,
     StorageValidationService,
     StorageObjectService,
     STORED_SUPPLIER_UPLOAD_READER,

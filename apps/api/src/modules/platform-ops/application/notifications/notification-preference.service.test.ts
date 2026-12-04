@@ -99,7 +99,7 @@ describe('Viber notification channel (FR-25)', () => {
     expect(viberConfigProblems((name) => (name === 'VIBER_AUTH_TOKEN' ? 'x' : undefined)).map((problem) => problem.name)).toEqual(['VIBER_BOT_URI']);
   });
 
-  it.each([['resend', 'external'], ['log', 'captured'], ['mailpit', 'captured'], ['', 'unavailable']] as const)(
+  it.each([['resend', 'external'], ['smtp', 'external'], ['log', 'captured'], ['mailpit', 'captured'], ['', 'unavailable']] as const)(
     'reports %s mail configuration as %s without claiming delivery', async (transport, expected) => {
       const config = { get: () => transport };
       const service = new NotificationPreferenceService(store().prisma, null, config as never);

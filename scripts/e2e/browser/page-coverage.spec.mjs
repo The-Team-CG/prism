@@ -207,7 +207,6 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
         await expect(page.locator('main')).toBeVisible();
         await expect.poll(async () => (await page.locator('main').innerText()).trim().length).toBeGreaterThan(20);
         await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-        if (item.state === 'legacy-quote-redirect') await expect(page).toHaveURL(`${origins.supplier}/dashboard/requests`);
         if (item.state === 'personal-pass') await expect(page.getByText('Scanner not working? Show the code')).toBeVisible();
         if (item.state === 'invalid-pass-link') await expect(page.getByRole('link', { name: 'Open with your event code' })).toBeVisible();
         const text = await page.locator('main').innerText();

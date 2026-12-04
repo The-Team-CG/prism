@@ -152,7 +152,7 @@ export class NotificationPreferenceService {
     const mailTransport = this.config?.get<string>('PRISM_MAIL_TRANSPORT')?.trim().toLowerCase();
     return {
       email,
-      emailDelivery: mailTransport === 'resend' ? 'external'
+      emailDelivery: mailTransport === 'resend' || mailTransport === 'smtp' ? 'external'
         : mailTransport === 'log' || mailTransport === 'mailpit' ? 'captured' : 'unavailable',
       viberConfigured: Boolean(this.viber),
       viberLinked: Boolean(row?.viberUserId),

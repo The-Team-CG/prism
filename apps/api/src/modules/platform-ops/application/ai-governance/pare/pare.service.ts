@@ -6,12 +6,14 @@ import { AUDIT_WRITER, type AuditWriter, writeAudit } from '@prism/kernel/access
 import { AuditCategory, OpsUserRole } from '@prism/kernel/event-core';
 import { PLATFORM_REFERENCE_READ_MODEL, type PlatformReferenceReadModel } from '@prism/contexts/read-models';
 import {
+  AI_ACTION_CATALOG,
   aiAuditEvidenceSchema,
   aiPareProvenanceChainEvidenceSchema,
   pareBudgetAnalysisSchema,
   pareCandidateSchema,
   pareDraftsSchema,
   pareRiskSchema,
+  type AiAction,
   type AiAuditEvidence,
   type AiUseCaseId,
 } from '@prism/types';
@@ -34,6 +36,7 @@ import {
 import { maskBudgetAnalysis } from './pare-model-view';
 import { DataSanitizerService } from './data-sanitizer.service';
 import { PareSourceNotFoundError } from './pare-source.errors';
+import { PARE_SUGGESTION_LIFETIME_MS, pareSuggestedActions } from './pare-suggested-actions';
 import { EventContextAgent } from './agents/event-context.agent';
 import { SupplierFinderAgent } from './agents/supplier-finder.agent';
 import { BudgetAgent } from './agents/budget.agent';
@@ -438,13 +441,13 @@ export class PAREService implements PareApprovalGovernance {
     this.assertExecutionDependencies();
     this.throwIfAborted(executionSignal);
     const triggeredAt = new Date();
-    const ctx = await this.buildPareContext(triggerId, sourceDispatchId, executionSignal);
+    const { ctx, categoryId } = await this.buildPareContext(triggerId, sourceDispatchId, executionSignal);
     const syntheticPareChain = await this.beginSyntheticPareChain(ctx);
     this.throwIfAborted(executionSignal);
     const gatewayCancellation = new AbortController();
     const gatewaySignal = createPareGatewaySignal(executionSignal, gatewayCancellation);
     const runs = await this.runPareAgents(ctx, gatewaySignal, gatewayCancellation, syntheticPareChain, executionSignal);
-    return this.createRecommendationFromRuns(ctx, runs, triggeredAt, sourceDispatchId, syntheticPareChain);
+    return this.createRecommendationFromRuns(ctx, runs, triggeredAt, sourceDispatchId, syntheticPareChain, categoryId);
   }
 
   private async findExistingDispatchApproval(
@@ -471,7 +474,7 @@ export class PAREService implements PareApprovalGovernance {
     triggerId: string,
     sourceDispatchId: string | undefined,
     signal: AbortSignal | undefined,
-  ): Promise<PAREContext> {
+  ): Promise<{ ctx: PAREContext; categoryId: string | null }> {
     if (!this.platformReferences) {
       throw new PareConfigurationError('Platform reference read model is unavailable; PARE execution is disabled');
     }
@@ -499,7 +502,7 @@ export class PAREService implements PareApprovalGovernance {
       eventId: ctx.eventId,
     });
     ctx.candidates = await this.supplierFinderAgent.findPareSupplierCandidates(suppliers, signal);
-    return ctx;
+    return { ctx, categoryId: source.request.categoryId };
   }
 
   private async beginSyntheticPareChain(ctx: PAREContext): Promise<AiSyntheticPareChain | undefined> {
@@ -544,6 +547,7 @@ export class PAREService implements PareApprovalGovernance {
     triggeredAt: Date,
     sourceDispatchId: string | undefined,
     syntheticPareChain: AiSyntheticPareChain | undefined,
+    categoryId: string | null,
   ): Promise<PAREApprovalRecord> {
     const { budgetRun, riskRun, draftRun } = runs;
     const runEvidence = [budgetRun.evidence, riskRun.evidence, draftRun.evidence]
@@ -572,7 +576,8 @@ export class PAREService implements PareApprovalGovernance {
 
     if (syntheticPareChain) assertPareResultMatchesChain(runEvidence, pareResult);
 
-    return this.persistRecommendation(ctx, pareResult, triggeredAt, this.provenanceVersion(syntheticPareChain), sourceDispatchId);
+    const proposedActions = pareSuggestedActions(pareResult, categoryId);
+    return this.persistRecommendation(ctx, pareResult, triggeredAt, this.provenanceVersion(syntheticPareChain), sourceDispatchId, proposedActions);
   }
 
   private provenanceVersion(syntheticPareChain: AiSyntheticPareChain | undefined): number {
@@ -586,7 +591,8 @@ export class PAREService implements PareApprovalGovernance {
     pareResult: PAREResult,
     triggeredAt: Date,
     pareProvenanceVersion: number,
-    sourceDispatchId?: string,
+    sourceDispatchId: string | undefined,
+    proposedActions: AiAction[],
   ): Promise<PAREApprovalRecord> {
     const runEvidence = pareResult.runEvidence;
     const { runEvidence: _runEvidence, ...reviewResult } = pareResult;
@@ -644,6 +650,9 @@ export class PAREService implements PareApprovalGovernance {
           requestedAt: triggeredAt,
           sourceDispatchId: sourceDispatchId ?? null,
           reviewPayload: toPrismaJson(reviewPayload),
+          proposedActions: toPrismaJson(proposedActions),
+          changeType: AI_ACTION_CATALOG.request_supplier_quote.changeType,
+          expiresAt: new Date(triggeredAt.getTime() + PARE_SUGGESTION_LIFETIME_MS),
         } });
 
         return this.mapApprovalRecord(approval, audit);

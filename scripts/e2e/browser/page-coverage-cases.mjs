@@ -22,7 +22,7 @@ export function pageCoverageCases(app, fixture) {
       add(template, template, /activate|conforme/.test(template) ? 'link-or-access-state' : template === '/coordinator' ? 'other-role-redirect' : 'ready');
       continue;
     }
-    if (app === 'client' && /\[(approvalView|billingView|calendarView|fileView|messageView)\]/.test(template)) {
+    if (app === 'client' && /\[(approvalView|billingView|fileView|messageView)\]/.test(template)) {
       const prefix = template.slice(0, template.lastIndexOf('/')) + '/';
       for (const path of Object.values(CLIENT_PORTAL_VIEW_HREFS).filter(path => path.startsWith(prefix))) add(template, path);
       continue;
@@ -42,10 +42,6 @@ export function pageCoverageCases(app, fixture) {
     if (template.endsWith('/[section]')) {
       const sections = app === 'supplier' ? SUPPLIER_DASHBOARD_SECTIONS.filter(section => section !== 'dashboard') : Object.keys(ROUTE_TO_DETAIL_TAB);
       for (const section of sections) add(template, app === 'client' ? dashboardHref(section, fixture.eventId) : supplierSectionHref(section));
-      continue;
-    }
-    if (app === 'supplier' && template === '/quote-requests/[token]') {
-      add(template, '/quote-requests/legacy-link', 'legacy-quote-redirect');
       continue;
     }
     if (app === 'guest' && template === '/pass/[token]' && fixture.passToken) {

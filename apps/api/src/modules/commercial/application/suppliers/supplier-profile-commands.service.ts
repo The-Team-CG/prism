@@ -15,6 +15,7 @@ import type {
   AddSupplierReviewResult,
   SupplierDirectory,
   SupplierProfile,
+  SupplierProblemNoteInput,
   SupplierPromotionResult,
   UpdateSupplierInput,
 } from '../../contracts/supplier-directory.port';
@@ -165,6 +166,24 @@ export class SupplierProfileCommandsService {
           actorRole: actor.role, actorEmail: actor.email, category: AuditCategory.Suppliers,
           actionType: AuditActionType.Create, affectedType: 'supplier_reliability_note', affectedId: result.noteId,
           affectedLabel: supplier.name, metadata: { idempotencyKey: input.idempotencyKey ?? null },
+        }, transactionContext);
+      },
+      project: (result) => result.supplier,
+    });
+  }
+
+  async recordSupplierProblem(supplierId: string, input: SupplierProblemNoteInput, actor: ResolvedEventOpsActor) {
+    return this.workflowCommandService.execute<{ supplier: SupplierResult; noteId: string; replayed: boolean }, SupplierResult>({
+      name: 'record_supplier_problem',
+      sideEffectMode: 'same_tx',
+      validatePermission: () => this.requireSupplierAdmin(actor, 'supplier repeat problem'),
+      write: (transactionContext) => this.suppliersService.recordProblemNote(supplierId, input, transactionContext, actor.name),
+      sideEffects: async (result, transactionContext) => {
+        if (result.replayed) return;
+        await writeAudit(this.auditWriter, undefined, actor.name, `Noted repeat problems: ${result.supplier.name}`, {
+          actorRole: actor.role, actorEmail: actor.email, category: AuditCategory.Suppliers,
+          actionType: AuditActionType.Create, affectedType: 'supplier_reliability_note', affectedId: result.noteId,
+          affectedLabel: result.supplier.name, severity: 'warning', metadata: { problemKey: input.problemKey },
         }, transactionContext);
       },
       project: (result) => result.supplier,

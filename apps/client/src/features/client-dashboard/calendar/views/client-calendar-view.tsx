@@ -13,7 +13,7 @@ import { dashboardHref, formatStatusLabel, useClientWorkspace } from "../../work
 import type { ClientDashboardRoute } from "../../workspace/model/client-dashboard-types";
 import { ClientListEmpty } from "../../shared/client-list-ui";
 import { useEventCoverUrl } from "../../events/view-models/use-event-cover-url";
-import { buildClientCalendarItems, clientCalendarFilter, type ClientCalendarItem, type ClientCalendarItemKind } from "../model/client-calendar-items";
+import { buildClientCalendarItems, type ClientCalendarItem, type ClientCalendarItemKind } from "../model/client-calendar-items";
 
 const KIND: Record<ClientCalendarItemKind, { label: string; chip: string; dot: string; route: ClientDashboardRoute; action: string }> = {
   event: { label: "Event day", chip: "bg-primary/10 text-primary hover:bg-primary/15", dot: "bg-primary", route: "overview", action: "Open event" },
@@ -48,7 +48,7 @@ function ClientEventCover({ event, size }: { event: CoverEvent; size: PortalCale
 }
 
 export function ClientCalendarView() {
-  const { portalView, state, events } = useClientWorkspace();
+  const { state, events } = useClientWorkspace();
   const today = manilaDateKey();
   const items = useMemo(() => (state ? buildClientCalendarItems(state, events) : []), [events, state]);
   const byId = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
@@ -57,8 +57,7 @@ export function ClientCalendarView() {
     return <ClientListEmpty icon={CalendarDays} title="Nothing scheduled yet" description="Event dates, payment due dates, change deadlines and site visits appear here once they're set." />;
   }
 
-  const { kind, openOnly } = clientCalendarFilter(portalView);
-  const upcoming = items.filter((item) => item.date >= today && (!kind || item.kind === kind) && !(openOnly && item.done));
+  const upcoming = items.filter((item) => item.date >= today);
   const cover = (item: ClientCalendarItem, size: PortalCalendarCoverSize) => {
     const event = byId.get(item.eventId);
     return event ? <ClientEventCover event={event} size={size} /> : null;
@@ -66,12 +65,9 @@ export function ClientCalendarView() {
 
   return (
     <PortalCalendar
-      key={portalView ?? "all"}
       items={items}
       kinds={KIND}
       today={today}
-      initialKind={kind}
-      initialOpenOnly={openOnly}
       syncUrl
       initialDate={upcoming[0]?.date ?? today}
       cover={cover}
