@@ -215,7 +215,9 @@ npm --workspace prism-api run db:seed -- --profile showcase --scenario-date 2026
 npm --workspace prism-api run db:seed:verify -- --profile showcase --scenario-date 2026-12-02 --env-file <absolute-private-file>
 ```
 
-Use the day you want "today" to be as the scenario date; rerun with a new date to move everything. For hosted UAT,
+Use the day you want "today" to be as the scenario date; rerun with a new date to move everything. The DLSU
+Alumni Homecoming event books Torres Lights and Sound with an arrival 40 minutes before the seed ran and no
+check-in, so P.R.I.S.M raises its late-supplier card within a minute. For hosted UAT,
 pin the target first (`--show-target`, `PRISM_SEED_ENV=uat`, `PRISM_SEED_TARGET`) as above. The running API reacts to
 the seeded events like real ones: compliance checks, payment-at-risk and wrap-up reminders, and readiness requests.
 On a hosted environment with mail turned on, those reach the four real inboxes; synthetic suppliers and coordinators
@@ -270,3 +272,16 @@ needs `ALTER DATABASE`. For a reported checksum mismatch, run this comparison
 against the identified database and follow
 [migration recovery](database-migrations.md#drift-and-failed-migration-recovery)
 from exact evidence; do not rewrite applied SQL or ledger checksums to silence it.
+
+## Run P.R.I.S.M's checks now
+
+The API runs P.R.I.S.M's checks on timers: the event-day check every minute, small jobs every five minutes, and
+the hourly checks (risk, change impact, repeat problems, reply targets) a minute after it starts and then hourly.
+After seeding, run them all once instead of waiting:
+
+```powershell
+$env:PRISM_ENV_FILE = "<absolute-private-file>"; npm --workspace prism-api run ai:checks
+```
+
+It builds the API, runs each check against the selected database and exits. It only creates suggestions that ask
+first (or small jobs PMCM has allowed in Settings › Assistant), and it refuses `NODE_ENV=production`.

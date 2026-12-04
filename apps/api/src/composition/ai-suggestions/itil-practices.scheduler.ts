@@ -6,11 +6,13 @@ import { ChangeImpactService } from './change-impact.service';
 import { runEachJob } from './scheduled-jobs';
 
 const EVERY_HOUR_MS = 60 * 60_000;
+export const FIRST_CHECK_AFTER_START_MS = 60_000;
 
 @Injectable()
 export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ItilPracticesScheduler.name);
   private timer?: NodeJS.Timeout;
+  private firstRun?: NodeJS.Timeout;
   private running = false;
 
   constructor(
@@ -22,6 +24,10 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.PRISM_DISABLE_AI_PRACTICES === '1') return;
+    this.firstRun = setTimeout(() => {
+      void this.tick();
+    }, FIRST_CHECK_AFTER_START_MS);
+    this.firstRun.unref?.();
     this.timer = setInterval(() => {
       void this.tick();
     }, EVERY_HOUR_MS);
@@ -29,6 +35,7 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy() {
+    if (this.firstRun) clearTimeout(this.firstRun);
     if (this.timer) clearInterval(this.timer);
   }
 

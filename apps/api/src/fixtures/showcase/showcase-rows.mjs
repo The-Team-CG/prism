@@ -98,6 +98,7 @@ function packageLines(event, factor = 1) {
 
 function supplierFor(event, categoryKey) {
   if (categoryKey !== 'lights') return SHOWCASE_SUPPLIERS.find((supplier) => supplier.category === categoryKey);
+  if (event.step === 'supplier_late') return SUPPLIER.torres;
   return event.index % 3 === 2 ? SUPPLIER.luzon : SUPPLIER.torres;
 }
 
@@ -455,9 +456,12 @@ function supplierRows(ctx) {
   return { rows, booked };
 }
 
+const LATE_CREW_MINUTES = 40;
+const lateCrew = (ctx, supplier) => ctx.event.step === 'supplier_late' && supplier.key === 'torres';
+
 function eventDayStatus(ctx, supplier) {
   if (ctx.state.ended) return { status: 'done_leaving', at: at(ctx.event.days, hour(ctx.end) + 1), note: 'Egress complete; venue signed off.' };
-  if (ctx.event.step === 'supplier_late' && supplier.key === 'torres') return { status: 'not_started', at: null, note: null };
+  if (lateCrew(ctx, supplier)) return { status: 'not_started', at: null, note: null };
   if (ctx.event.step === 'wrapping_up') return { status: 'done_leaving', at: ago(20), note: 'Packing out through the service dock.' };
   if (ctx.event.step === 'registration_open') return { status: 'arrived', at: ago(110), note: 'Crew on site; setting up.' };
   return { status: 'set_up_ready', at: ago(95), note: 'Set up and sound-checked.' };
@@ -689,7 +693,7 @@ function supplierWorkRows(ctx, booked) {
     const acknowledged = state.planning >= 3;
     rows.push(row('commercial.supplier_schedules', {
       id: `${ctx.prefix}_schedule_${booking.supplier.key}`, event_id: ctx.eventId, request_id: booking.requestId,
-      ingress_at: at(event.days, hour(ctx.start) - 3), egress_at: at(event.days, hour(ctx.end) + 1), location: `${event.venue} service entrance`,
+      ingress_at: lateCrew(ctx, booking.supplier) ? ago(LATE_CREW_MINUTES) : at(event.days, hour(ctx.start) - 3), egress_at: at(event.days, hour(ctx.end) + 1), location: `${event.venue} service entrance`,
       notes: 'Ingress through the loading dock; register truck plates with the venue 48 hours ahead.', status: acknowledged ? 'acknowledged' : 'planned',
       revision: 1, acknowledged_at: acknowledged ? at(t.signed + 5, 11) : null, acknowledged_by: acknowledged ? booking.supplier.name : null, acknowledged_revision: acknowledged ? 1 : null,
       created_at: at(t.signed + 4, 10), updated_at: at(acknowledged ? t.signed + 5 : t.signed + 4, 11),
