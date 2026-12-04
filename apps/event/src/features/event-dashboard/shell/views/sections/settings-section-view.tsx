@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { isPmcmAdmin } from "@/app/lib/role-guards";
 import { EventSettingsWorkspace } from "./event-settings-workspace";
 import { EventModulesControl } from "@/features/event-settings/modules/views/event-modules-control";
@@ -58,11 +58,12 @@ export function EventDashboardSettingsSectionView() {
         <Link href="/dashboard/notifications#notification-settings" className="text-sm font-medium text-primary hover:underline">Notification settings</Link>
       </div>
       <section id={`settings-panel-${tab}`} role="tabpanel" className="space-y-5">
-        {tab === "rules" ? <EventRulesPanel rules={complianceRules} busy={Boolean(busy)} onCreateRule={createComplianceRule} onUpdateRule={updateComplianceRule} /> : null}
-        {tab === "templates" ? <><PlanningTemplatesSettings /><FileChecklistsSettings /></> : null}
-        {tab === "people" ? <AccountAdminPanel users={reference.users} viewerRole={session.role} vm={accounts} /> : null}
-        {tab === "integrations" ? <CanvaConnectionCard /> : null}
-        {tab === "assistant" ? <AssistantSettings event={selectedEvent ? { id: selectedEvent.id, eventName: selectedEvent.eventName } : null} /> : null}
+        <AdminSettingsPanel
+          tab={tab}
+          rules={<EventRulesPanel rules={complianceRules} busy={Boolean(busy)} onCreateRule={createComplianceRule} onUpdateRule={updateComplianceRule} />}
+          people={<AccountAdminPanel users={reference.users} viewerRole={session.role} vm={accounts} />}
+          event={selectedEvent ? { id: selectedEvent.id, eventName: selectedEvent.eventName } : null}
+        />
         {tab === "event" && selectedEvent ? (
           <>
             <EventSettingsWorkspace
@@ -77,6 +78,23 @@ export function EventDashboardSettingsSectionView() {
       </section>
     </div>
   );
+}
+
+function AdminSettingsPanel({ tab, rules, people, event }: { tab: SettingsTab | undefined; rules: ReactNode; people: ReactNode; event: { id: string; eventName: string } | null }) {
+  switch (tab) {
+    case "rules":
+      return rules;
+    case "templates":
+      return <><PlanningTemplatesSettings /><FileChecklistsSettings /></>;
+    case "people":
+      return people;
+    case "integrations":
+      return <CanvaConnectionCard />;
+    case "assistant":
+      return <AssistantSettings event={event} />;
+    default:
+      return null;
+  }
 }
 
 function settingsTabs(admin: boolean, eventName: string | undefined): Array<{ id: SettingsTab; label: string }> {
