@@ -16,7 +16,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'staging' &&
       vars.PRISM_SCHEMA_CUTOVER_HOLD != 'true'
-    uses: The-Team-CG/.github/.github/workflows/sync-environment.yml@e8b7bc1c60895906a0d5e463690852e2edb6acab
+    uses: The-Team-CG/.github/.github/workflows/sync-environment.yml@62104f1a33e7c3af403c3d6d5ee242b8cb4289a2
     with:
       environment: staging
       ref: ${{ github.event.workflow_run.head_sha }}
@@ -33,7 +33,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'prod' &&
       vars.PRISM_SCHEMA_CUTOVER_HOLD != 'true'
-    uses: The-Team-CG/.github/.github/workflows/sync-environment.yml@e8b7bc1c60895906a0d5e463690852e2edb6acab
+    uses: The-Team-CG/.github/.github/workflows/sync-environment.yml@62104f1a33e7c3af403c3d6d5ee242b8cb4289a2
     with:
       environment: production
       ref: ${{ github.event.workflow_run.head_sha }}
@@ -89,7 +89,7 @@ jobs:
       github.event.workflow_run.head_branch == 'staging' &&
       vars.PRISM_SCHEMA_CUTOVER_HOLD != 'true' &&
       needs.check-deploy-secrets.outputs.staging_ready == 'true'
-    uses: The-Team-CG/.github/.github/workflows/deploy-render.yml@e8b7bc1c60895906a0d5e463690852e2edb6acab
+    uses: The-Team-CG/.github/.github/workflows/deploy-render.yml@62104f1a33e7c3af403c3d6d5ee242b8cb4289a2
     with:
       environment: staging
       ref: ${{ github.event.workflow_run.head_sha }}
@@ -107,7 +107,7 @@ jobs:
       github.event.workflow_run.head_branch == 'prod' &&
       vars.PRISM_SCHEMA_CUTOVER_HOLD != 'true' &&
       needs.check-deploy-secrets.outputs.production_ready == 'true'
-    uses: The-Team-CG/.github/.github/workflows/deploy-render.yml@e8b7bc1c60895906a0d5e463690852e2edb6acab
+    uses: The-Team-CG/.github/.github/workflows/deploy-render.yml@62104f1a33e7c3af403c3d6d5ee242b8cb4289a2
     with:
       environment: production
       ref: ${{ github.event.workflow_run.head_sha }}
