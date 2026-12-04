@@ -12,8 +12,8 @@ import type { PrismAppShellProps, PrismMobileTabAction, PrismNavItem, PrismNavSu
 
 type Select = (id: string) => void;
 
-const COUNT_CLASS = "absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white";
-const TAB_CLASS = "group flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium outline-none";
+const COUNT_CLASS = "absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-3xs font-semibold leading-4 text-white";
+const TAB_CLASS = "group flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-2xs font-medium outline-none";
 
 function TabIcon({ current, children }: { current: boolean; children: React.ReactNode }) {
   return (
@@ -66,7 +66,7 @@ function MobileTab({ item, activeId, onSelect }: { item: PrismNavItem; activeId:
 function MobileCenterAction({ action }: { action: PrismMobileTabAction }) {
   return (
     <li className="min-w-0">
-      <button type="button" aria-label={action.ariaLabel ?? action.label} onClick={action.onSelect} className="flex min-h-16 w-full flex-col items-center justify-end gap-1 pb-1.5 text-[11px] font-semibold text-primary outline-none">
+      <button type="button" aria-label={action.ariaLabel ?? action.label} onClick={action.onSelect} className="flex min-h-16 w-full flex-col items-center justify-end gap-1 pb-1.5 text-2xs font-semibold text-primary outline-none">
         <span className="-mt-6 grid size-13 place-items-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-lg shadow-primary/30">
           <action.icon aria-hidden="true" className="size-5" />
         </span>
@@ -191,7 +191,7 @@ export function PhoneHeaderIcons({ items, activeId, onSelect }: { items: PrismNa
             )}
           >
             <item.icon aria-hidden="true" className="size-5" />
-            {count ? <span aria-hidden="true" className="absolute right-1 top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-white">{item.badge}</span> : null}
+            {count ? <span aria-hidden="true" className="absolute right-1 top-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-3xs font-semibold leading-4 text-white">{item.badge}</span> : null}
           </Destination>
         );
       })}
@@ -203,7 +203,7 @@ export function PhoneAccountMenu({ user, items, onSignOut }: { user: PrismUserSu
   return (
     <DropdownMenu>
       <DropdownMenuTrigger aria-label="Your account" className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-ink text-[11px] font-semibold text-ink-foreground">{initialsFor(user.name, user.initials)}</span>
+        <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-ink text-2xs font-semibold text-ink-foreground">{initialsFor(user.name, user.initials)}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <AccountMenuEntries user={user} items={items} onSignOut={onSignOut} rowClassName="min-h-11" />
