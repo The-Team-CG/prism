@@ -15,6 +15,7 @@ import {
   AI_EVENT_DAY_FEATURE,
   AI_REPEAT_PROBLEMS_FEATURE,
   AI_RISK_CHECK_FEATURE,
+  AI_STAGE_TARGETS_FEATURE,
   AI_SMALL_JOBS_FEATURE,
   AI_VERIFIED_OUTCOMES,
   aiActionLabel,
@@ -88,6 +89,7 @@ export class AiSuggestionService {
       [AI_SMALL_JOBS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
       [AI_REPEAT_PROBLEMS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
       [AI_RISK_CHECK_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
+      [AI_STAGE_TARGETS_FEATURE]: { approve: decideHere('approved'), decline: decideHere('rejected') },
     };
   }
 

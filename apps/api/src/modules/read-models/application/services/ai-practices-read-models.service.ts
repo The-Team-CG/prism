@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import { SUPPLIER_PROBLEM_NOTE_KEY_PREFIX, riskLevelSchema, type SupplierIncidentKind } from '@prism/types';
-import type { AiPracticesReadModel, EventRiskFacts, RepeatSupplierProblem } from '../../contracts/ports/ai-practices-read-model.port';
+import type { AiPracticesReadModel, EventRiskFacts, InquiryAwaitingReply, RepeatSupplierProblem } from '../../contracts/ports/ai-practices-read-model.port';
 
 const PENDING = 'pending_human_approval';
 const MAX_PENDING_SCANNED = 200;
@@ -53,6 +53,21 @@ export function openSupplierIncidents(notes: readonly SupplierNoteRow[]): Suppli
 @Injectable()
 export class AiPracticesReadModelsService implements AiPracticesReadModel {
   constructor(private readonly prisma: PrismaService) {}
+
+  async findInquiriesAwaitingReply(input: { createdBefore: Date; createdAfter: Date; limit: number }): Promise<InquiryAwaitingReply[]> {
+    const inquiries = await this.prisma.opsInquiry.findMany({
+      where: { status: 'new', createdAt: { lte: input.createdBefore, gte: input.createdAfter } },
+      select: { id: true, clientName: true, eventName: true, createdAt: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: input.limit,
+    });
+    return inquiries.map((inquiry) => ({ inquiryId: inquiry.id, clientName: inquiry.clientName, eventName: inquiry.eventName, createdAt: inquiry.createdAt }));
+  }
+
+  async findNewInquiryEmail(inquiryId: string): Promise<string | null> {
+    const inquiry = await this.prisma.opsInquiry.findUnique({ where: { id: inquiryId }, select: { status: true, email: true } });
+    return inquiry?.status === 'new' ? inquiry.email.trim() || null : null;
+  }
 
   async findEventRiskFacts(input: { now: Date; limit: number; pendingFeature: string }): Promise<EventRiskFacts[]> {
     const upcoming = await this.prisma.opsEvent.findMany({

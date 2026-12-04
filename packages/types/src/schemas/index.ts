@@ -587,6 +587,7 @@ export * from "./event-risk-register.js";
 export * from "./venue-scouting.js";
 export * from "./pre-event-records.js";
 export * from "./supplier-follow-ups.js";
+export * from "./stage-targets.js";
 export * from "./presentation-meetings.js";
 export {
   PrismContractError,

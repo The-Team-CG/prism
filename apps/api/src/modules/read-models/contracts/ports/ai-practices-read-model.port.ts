@@ -21,7 +21,11 @@ export type EventRiskFacts = {
   overduePayments: Array<{ label: string; remaining: number; dueDate: Date }>;
 };
 
+export type InquiryAwaitingReply = { inquiryId: string; clientName: string; eventName: string; createdAt: Date };
+
 export interface AiPracticesReadModel {
+  findInquiriesAwaitingReply(input: { createdBefore: Date; createdAfter: Date; limit: number }): Promise<InquiryAwaitingReply[]>;
+  findNewInquiryEmail(inquiryId: string): Promise<string | null>;
   findEventRiskFacts(input: { now: Date; limit: number; pendingFeature: string }): Promise<EventRiskFacts[]>;
   findRepeatSupplierProblems(input: { since: Date; now: Date; threshold: number; limit: number; pendingFeature: string }): Promise<RepeatSupplierProblem[]>;
 }

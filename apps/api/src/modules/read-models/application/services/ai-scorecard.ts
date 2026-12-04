@@ -1,4 +1,14 @@
-import { AI_EVENT_DAY_FEATURE, type EventCategory, type PrismAiScorecard } from '@prism/types';
+import {
+  AI_EVENT_DAY_FEATURE,
+  STAGE_TARGET_HOURS,
+  STAGE_TARGET_LABELS,
+  STAGE_TARGET_STAGES,
+  stageTargetResult,
+  type EventCategory,
+  type PrismAiScorecard,
+  type PrismStageTargetCount,
+  type StageTargetStage,
+} from '@prism/types';
 
 export type ScorecardSuggestionRow = {
   id: string;
@@ -20,7 +30,30 @@ export type ScorecardInput = {
   failedSteps: number;
   urgentIssues: Array<{ resolvedAt: Date | null; slaDueAt: Date | null }>;
   aiRuns: Array<{ inputTokens: number | null; outputTokens: number | null }>;
+  stageTargets?: StageTargetRows;
+  now?: Date;
 };
+
+export type StageTargetRow = { startedAt: Date; finishedAt: Date | null };
+export type StageTargetRows = Record<StageTargetStage, StageTargetRow[]>;
+
+export function stageTargetCounts(rows: StageTargetRows, now: Date): PrismStageTargetCount[] {
+  return STAGE_TARGET_STAGES.map((stage) => {
+    const results = rows[stage].map((row) => stageTargetResult(stage, row.startedAt, row.finishedAt, now));
+    return {
+      stage,
+      label: STAGE_TARGET_LABELS[stage],
+      hours: STAGE_TARGET_HOURS[stage],
+      met: results.filter((result) => result === 'met').length,
+      missed: results.filter((result) => result === 'missed').length,
+    };
+  });
+}
+
+export function firstOf(...dates: Array<Date | null | undefined>): Date | null {
+  const times = dates.filter((date): date is Date => date instanceof Date).map((date) => date.getTime());
+  return times.length ? new Date(Math.min(...times)) : null;
+}
 
 const PRISM = 'P.R.I.S.M';
 const PENDING = 'pending_human_approval';
@@ -86,6 +119,7 @@ export function buildAiScorecard(input: ScorecardInput): PrismAiScorecard {
       onTime: settled.filter((issue) => issue.slaDueAt && issue.resolvedAt && issue.resolvedAt <= issue.slaDueAt).length,
       late: settled.filter((issue) => issue.slaDueAt && issue.resolvedAt && issue.resolvedAt > issue.slaDueAt).length,
     },
+    onTimeTargets: stageTargetCounts(input.stageTargets ?? { inquiry_reply: [], floor_plan_reply: [], supplier_quote: [] }, input.now ?? new Date()),
     aiUse: {
       runs: input.aiRuns.length,
       inputTokens: input.aiRuns.reduce((total, run) => total + (run.inputTokens ?? 0), 0),
