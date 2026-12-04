@@ -118,3 +118,16 @@ describe('EventRiskAssessmentService', () => {
     expect(audit.write).toHaveBeenCalledWith(expect.objectContaining({ action: '403 forbidden access: event risk assessment', eventId: 'evt_1' }));
   });
 });
+
+describe('raising the risk level from a P.R.I.S.M suggestion', () => {
+  it("keeps PMCM's summary and mitigations, adds the note, and refuses a stale or non-raising suggestion", async () => {
+    const { service } = fakeStore();
+    await service.recordAssessment('evt_1', record({ level: 'medium', mitigations: 'Backup caterer on call', expectedRevision: 0 }), pmcm);
+
+    const raised = await service.raiseLevel('evt_1', { level: 'high', note: 'Hapag Kitchen withdrew from Catering.', expectedRevision: 1 }, pmcm);
+
+    expect(raised.assessment).toMatchObject({ level: 'high', revision: 2, mitigations: 'Backup caterer on call', summary: 'Venue access is uncertain\n\nHapag Kitchen withdrew from Catering.' });
+    await expect(service.raiseLevel('evt_1', { level: 'critical', note: 'Later', expectedRevision: 1 }, pmcm)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.raiseLevel('evt_1', { level: 'medium', note: 'Lower', expectedRevision: 2 }, pmcm)).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

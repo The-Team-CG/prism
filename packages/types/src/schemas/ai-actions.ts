@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { PrismUserRole } from "../event-ops/core.js";
 import { eventCategorySchema } from "./event-categories.js";
+import { riskLevelSchema, type RiskLevel } from "./scope-change-risk-inputs.js";
 
 export const AI_CHANGE_TYPES = ["standard", "normal", "emergency"] as const;
 export const aiChangeTypeSchema = z.enum(AI_CHANGE_TYPES);
@@ -44,6 +45,14 @@ export const aiActionSchema = z.discriminatedUnion("kind", [
     problemKey: recordIdSchema,
     summary: z.string().trim().min(1).max(1000),
   }).strict(),
+  z.object({
+    kind: z.literal("raise_event_risk"),
+    eventId: recordIdSchema,
+    level: riskLevelSchema,
+    fromLevel: riskLevelSchema.nullable(),
+    revision: z.number().int().min(0),
+    note: z.string().trim().min(1).max(1000),
+  }).strict(),
 ]);
 export type AiAction = z.infer<typeof aiActionSchema>;
 export type AiActionKind = AiAction["kind"];
@@ -60,6 +69,7 @@ export const AI_ACTION_CATALOG: Record<AiActionKind, AiActionCatalogEntry> = {
   ask_to_call_supplier: { changeType: "emergency", ownerRole: "coordinator", dailyCap: 20 },
   remind_supplier_to_quote: { changeType: "standard", ownerRole: "pmcm-admin", dailyCap: 30 },
   record_supplier_problem: { changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 10 },
+  raise_event_risk: { changeType: "normal", ownerRole: "pmcm-admin", dailyCap: 20 },
 };
 
 export const AI_ACTION_DESCRIPTIONS: Record<AiActionKind, string> = {
@@ -68,6 +78,7 @@ export const AI_ACTION_DESCRIPTIONS: Record<AiActionKind, string> = {
   ask_to_call_supplier: "Asks someone on site to call a late supplier",
   remind_supplier_to_quote: "Reminds a supplier who hasn't sent their quote, using PMCM's template",
   record_supplier_problem: "Notes a supplier's repeat problems, so they're suggested last as a replacement",
+  raise_event_risk: "Raises an event's risk level when a supplier withdraws, a payment is overdue or a serious risk is open",
 };
 
 export const AI_STANDARD_ACTION_KINDS = (Object.keys(AI_ACTION_CATALOG) as AiActionKind[]).filter((kind) => AI_ACTION_CATALOG[kind].changeType === "standard");
@@ -75,6 +86,7 @@ export const AI_STANDARD_ACTION_KINDS = (Object.keys(AI_ACTION_CATALOG) as AiAct
 export const AI_EVENT_DAY_FEATURE = "P.R.I.S.M event day";
 export const AI_SMALL_JOBS_FEATURE = "P.R.I.S.M small jobs";
 export const AI_REPEAT_PROBLEMS_FEATURE = "P.R.I.S.M repeat problems";
+export const AI_RISK_CHECK_FEATURE = "P.R.I.S.M risk check";
 export const AI_SUGGESTION_MAX_STEPS = 5;
 export const aiProposedActionsSchema = z.array(aiActionSchema).max(AI_SUGGESTION_MAX_STEPS);
 
@@ -90,6 +102,8 @@ export function aiActionLabel(action: AiAction): string {
       return `Remind ${action.supplierName} to send their ${action.category} quote`;
     case "record_supplier_problem":
       return `Note the repeat problems on ${action.supplierName}'s record`;
+    case "raise_event_risk":
+      return `Raise the risk level ${action.fromLevel ? `from ${RISK_LEVEL_WORDS[action.fromLevel]} ` : ""}to ${RISK_LEVEL_WORDS[action.level]}`;
   }
 }
 
@@ -167,6 +181,12 @@ export function aiQuoteReminderWords(reminder: Extract<AiAction, { kind: "remind
     label: `Remind ${reminder.supplierName} about their quote`,
     why: `${reminder.supplierName} hasn't replied to PMCM's ${reminder.category} quote request, due ${due}.`,
   };
+}
+
+export const RISK_LEVEL_WORDS: Record<RiskLevel, string> = { low: "Low", medium: "Medium", high: "High", critical: "Critical" };
+
+export function aiRiskCheckWords(action: Extract<AiAction, { kind: "raise_event_risk" }>): { label: string; why: string } {
+  return { label: `Risk level should be ${RISK_LEVEL_WORDS[action.level]}`, why: action.note };
 }
 
 export const SUPPLIER_PROBLEM_THRESHOLD = 3;
