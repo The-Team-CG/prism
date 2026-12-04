@@ -283,5 +283,6 @@ After seeding, run them all once instead of waiting:
 $env:PRISM_ENV_FILE = "<absolute-private-file>"; npm --workspace prism-api run ai:checks
 ```
 
-It builds the API, runs each check against the selected database and exits. It only creates suggestions that ask
+It uses the built API in `apps/api/dist` (a running `start-prism` dev server keeps it current; otherwise run
+`npm --workspace prism-api run build` first), runs each check against the selected database and exits. It only creates suggestions that ask
 first (or small jobs PMCM has allowed in Settings › Assistant), and it refuses `NODE_ENV=production`.
