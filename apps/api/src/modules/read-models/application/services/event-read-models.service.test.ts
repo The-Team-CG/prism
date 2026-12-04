@@ -884,6 +884,31 @@ describe('EventReadModelsService', () => {
     }));
   });
 
+  it('shows an event-day suggestion as critical, in plain words, with its steps', async () => {
+    const { service, policy, prisma } = createPmcmReadModelService();
+    prisma.opsAiApprovalRecord.findMany.mockImplementation(async () => [{
+      id: 'sug_1', eventId: 'evt_visible', featureName: 'P.R.I.S.M event day', changeType: 'emergency', sourceDispatchId: 'event-day:late-supplier:qr_luma',
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000), requestedAt: new Date('2026-12-05T05:40:00.000Z'),
+      reviewPayload: { requestId: 'qr_luma', supplierName: 'LumaPro', category: 'Lights and Sound', ingressAt: '2026-12-05T05:00:00.000Z', eventName: 'Ayala Summit' },
+      proposedActions: [
+        { kind: 'log_urgent_issue', eventId: 'evt_visible', requestId: 'qr_luma', supplierName: 'LumaPro', category: 'Lights and Sound' },
+        { kind: 'ask_to_call_supplier', eventId: 'evt_visible', requestId: 'qr_luma', supplierName: 'LumaPro' },
+      ],
+    }]);
+    const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
+
+    const inbox = await service.pmcmCommandInbox(actor);
+
+    expect(inbox.items).toContainEqual(expect.objectContaining({
+      id: 'suggestion:sug_1', severity: 'critical', label: "LumaPro hasn't arrived",
+      description: "LumaPro (Lights and Sound) was due at 1:00 PM and hasn't checked in.",
+      suggestion: expect.objectContaining({ steps: [
+        { step: 0, label: "Log an urgent problem: LumaPro hasn't arrived", message: null },
+        { step: 1, label: 'Add a task to call LumaPro now', message: null },
+      ] }),
+    }));
+  });
+
   it('puts money waiting on PMCM in the inbox: statements to send, payments to check, disputes, corrections and late supplier payouts', async () => {
     const { service, policy, prisma } = createPmcmReadModelService();
     prisma.opsPaymentReceipt.findMany.mockImplementation(async () => [{ id: 'prcp_1', eventId: 'evt_visible', amount: 66000, method: 'Bank Transfer', referenceNumber: 'BPI-1', source: 'client', receivedDate: new Date('2026-11-14T00:00:00.000Z'), evidenceObjectId: 'obj_1' }]);

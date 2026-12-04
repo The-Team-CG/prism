@@ -15,7 +15,8 @@ human action before delivery. A suggestion's steps come from the action catalog
 in [ADR-0014](../architecture/decisions/adr-0014-agent-autonomy.md) and run only
 after the owning role says yes: an approved PARE suggestion asks the chosen
 supplier for a quote with PMCM's quote request notice, and no AI-written text is
-sent.
+sent. Event-day suggestions for late suppliers are rule-based and make no model
+call: their steps, wording and check-back come from the catalog and live-ops facts.
 
 The maintainer accepted non-ZDR routing for UAT/test data on 2026-11-06 and
 attested an Anthropic zero-data-retention agreement on 2026-11-09. Real data may

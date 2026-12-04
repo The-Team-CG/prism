@@ -1,3 +1,5 @@
+import { EventDayIncidentReadModelsService } from './application/services/event-day-incident-read-models.service';
+import { EVENT_DAY_INCIDENT_READ_MODEL } from './contracts/ports/event-day-incident-read-model.port';
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@prism/kernel/database';
 import { AccessControlModule } from '@prism/kernel/access-control';
@@ -85,6 +87,8 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     RunSheetReadModelsService,
     PlatformReferenceReadModelsService,
     PlatformRetentionReadModelsService,
+    EventDayIncidentReadModelsService,
+    { provide: EVENT_DAY_INCIDENT_READ_MODEL, useExisting: EventDayIncidentReadModelsService },
     { provide: LIVE_OPS_READ_MODEL, useExisting: LiveOpsReadModelsService },
     { provide: PMCM_EVENT_READ_MODEL, useExisting: EventReadModelsService },
     { provide: CLIENT_EVENT_READ_MODEL, useExisting: EventReadModelsService },
@@ -101,6 +105,7 @@ import { OpsPmcmOverviewController } from './api/pmcm-overview.controller';
     LIVE_OPS_READ_MODEL,
     PlatformReferenceReadModelsService,
     PlatformRetentionReadModelsService,
+    EVENT_DAY_INCIDENT_READ_MODEL,
     GuestEventProjectionModule,
     CommercialFactsReaderModule,
   ],

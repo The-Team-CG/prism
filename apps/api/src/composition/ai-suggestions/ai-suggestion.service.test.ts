@@ -1,63 +1,46 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
-import type { AiActionRunRecord, AiActionRunStore, AiStepOutcome, AiSuggestionRecord } from '@prism/contexts/platform-ops';
+import type { AiSuggestionRecord } from '@prism/contexts/platform-ops';
 import type { AiAction } from '@prism/types';
 import { AiActionSteps } from './ai-action-steps';
-import { AiSuggestionService } from './ai-suggestion.service';
+import { AiSuggestionService, INCIDENT_FEATURE } from './ai-suggestion.service';
+import { memoryStore } from './ai-suggestions.test-support';
 
 const askHapag: AiAction = { kind: 'request_supplier_quote', eventId: 'evt_1', categoryId: 'cat_catering', supplierId: 'sup_hapag', supplierName: 'Hapag Kitchen' };
 const askLumen: AiAction = { ...askHapag, supplierId: 'sup_lumen', supplierName: 'Lumen Catering' };
 const maxine: ResolvedEventOpsActor = { id: 'usr_1', role: 'pmcm-admin', name: 'Maxine', email: 'maxine@pmcm.test', explicit: true, verified: true };
 const coordinator: ResolvedEventOpsActor = { ...maxine, role: 'coordinator', name: 'Joy' };
 
-function memoryStore(suggestion: AiSuggestionRecord) {
-  const runs = new Map<number, AiActionRunRecord>();
-  const store: AiActionRunStore & { declined?: unknown } = {
-    findSuggestion: async (id) => (id === suggestion.id ? suggestion : null),
-    startRuns: async (record, skippedSteps) => {
-      record.proposedActions.forEach((action, step) => {
-        if (!runs.has(step)) runs.set(step, { step, action, status: skippedSteps.includes(step) ? 'skipped' : 'pending', error: null, finishedAt: null });
-      });
-      return [...runs.values()];
-    },
-    claimStep: async (_id, step) => {
-      const run = runs.get(step);
-      if (!run || !['pending', 'failed'].includes(run.status)) return false;
-      run.status = 'running';
-      return true;
-    },
-    finishStep: async (_id, step, outcome: AiStepOutcome) => {
-      const run = runs.get(step)!;
-      run.status = outcome.status;
-      run.error = outcome.status === 'failed' ? outcome.error : null;
-      run.finishedAt = new Date();
-    },
-    listRuns: async () => [...runs.values()].sort((a, b) => a.step - b.step),
-    recordDecline: async (_id, reason, note) => { store.declined = { reason, note }; },
-  };
-  return store;
-}
-
 function setup(overrides: Partial<AiSuggestionRecord> = {}) {
   const suggestion: AiSuggestionRecord = {
     id: 'aip_1', eventId: 'evt_1', featureName: 'PARE', status: 'pending_human_approval',
-    proposedActions: [askHapag, askLumen], changeType: 'normal', expiresAt: new Date(Date.now() + 60_000), ...overrides,
+    proposedActions: [askHapag, askLumen], changeType: 'normal', expiresAt: new Date(Date.now() + 60_000), facts: {}, ...overrides,
   };
-  const store = memoryStore(suggestion);
+  const store = memoryStore([suggestion]);
+  const stored = store.suggestions.get(suggestion.id)!;
   const supplierCommands = {
-    pareApprove: vi.fn(async () => { suggestion.status = 'approved'; }),
-    pareReject: vi.fn(async () => { suggestion.status = 'rejected'; }),
+    pareApprove: vi.fn(async () => { stored.status = 'approved'; }),
+    pareReject: vi.fn(async () => { stored.status = 'rejected'; }),
   };
-  const commercial = { requestSupplierQuotes: vi.fn(async () => []) };
+  const commercial = { requestSupplierQuotes: vi.fn(async (): Promise<Array<{ id: string }>> => []) };
+  const liveOps = {
+    requireEventDayParticipant: vi.fn(async (_eventId: string, actor: ResolvedEventOpsActor) => {
+      if (actor.name !== 'Joy') throw new ForbiddenException('Coordinator is not assigned to this event');
+    }),
+    createUrgentIssue: vi.fn(async () => ({ id: 'urg_1' })),
+    createEventDayTask: vi.fn(async () => ({ id: 'task_1' })),
+    updateUrgentIssue: vi.fn(async () => ({ id: 'urg_1' })),
+    escalateUrgentIssue: vi.fn(async () => ({ id: 'urg_1' })),
+  };
   const access = {
     requireActorRole: vi.fn(async (actor: ResolvedEventOpsActor, roles: string[]) => {
       if (!roles.includes(actor.role)) throw new ForbiddenException('Not allowed');
     }),
   };
   const auditWriter = { write: vi.fn(async (_entry: unknown, _context?: unknown) => undefined) };
-  const service = new AiSuggestionService(store, supplierCommands as never, auditWriter as never, access as never, new AiActionSteps(commercial as never));
-  return { service, store, suggestion, supplierCommands, commercial, auditWriter };
+  const service = new AiSuggestionService(store, supplierCommands as never, auditWriter as never, access as never, new AiActionSteps(commercial as never, liveOps as never), liveOps as never);
+  return { service, store, suggestion: stored, supplierCommands, commercial, liveOps, auditWriter };
 }
 
 describe('AiSuggestionService', () => {
@@ -149,5 +132,34 @@ describe('AiSuggestionService', () => {
 
     expect(commercial.requestSupplierQuotes).not.toHaveBeenCalled();
     expect(decision.runs[0].status).toBe('running');
+  });
+
+  describe('event-day suggestions', () => {
+    const logIssue: AiAction = { kind: 'log_urgent_issue', eventId: 'evt_1', requestId: 'qr_luma', supplierName: 'LumaPro', category: 'Lights and Sound' };
+    const callSupplier: AiAction = { kind: 'ask_to_call_supplier', eventId: 'evt_1', requestId: 'qr_luma', supplierName: 'LumaPro' };
+    const incident = { featureName: INCIDENT_FEATURE, changeType: 'emergency' as const, proposedActions: [logIssue, callSupplier] };
+
+    it('lets a coordinator on the event say yes, runs both steps as them, and schedules the check-back', async () => {
+      const { service, store, liveOps } = setup(incident);
+      const joy = { ...coordinator, name: 'Joy' };
+
+      const decision = await service.approve('aip_1', { skippedSteps: [] }, joy);
+
+      expect(liveOps.createUrgentIssue).toHaveBeenCalledWith('evt_1', expect.objectContaining({ title: "LumaPro hasn't arrived", severity: 'high' }), joy);
+      expect(liveOps.createEventDayTask).toHaveBeenCalledWith('evt_1', expect.objectContaining({ title: 'Call LumaPro now', priority: 'high' }), joy);
+      expect(decision.runs.map((run) => run.status)).toEqual(['done', 'done']);
+      expect(store.suggestions.get('aip_1')).toMatchObject({ status: 'approved', decidedBy: 'Joy', verifyAt: expect.any(Date) });
+      expect((await store.listRuns('aip_1'))[0].resultRef).toBe('urg_1');
+    });
+
+    it('refuses a coordinator who is not on the event, and anyone once it is decided', async () => {
+      const { service, liveOps } = setup(incident);
+      await expect(service.approve('aip_1', { skippedSteps: [] }, { ...coordinator, name: 'Mark' })).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.decline('aip_1', { reason: 'already_handled' }, { ...coordinator, name: 'Mark' })).rejects.toBeInstanceOf(ForbiddenException);
+      expect(liveOps.createUrgentIssue).not.toHaveBeenCalled();
+
+      await service.decline('aip_1', { reason: 'already_handled' }, { ...coordinator, name: 'Joy' });
+      await expect(service.approve('aip_1', { skippedSteps: [] }, maxine)).rejects.toBeInstanceOf(ConflictException);
+    });
   });
 });

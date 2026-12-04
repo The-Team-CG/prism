@@ -7,6 +7,7 @@ import type {
   OpsPostEventDocument,
 } from '@prisma/client';
 import {
+  AI_EVENT_DAY_FEATURE,
   aiActionLabel,
   aiProposedActionsSchema,
   type AiAction,
@@ -678,6 +679,8 @@ export type PmcmInboxSuggestion = {
   eventId: string | null;
   featureName: string;
   proposedActions: unknown;
+  changeType?: string | null;
+  facts?: unknown;
   expiresAt: Date | null;
   requestedAt: Date;
   withdrawn: { supplierName: string; category: string } | null;
@@ -695,12 +698,22 @@ function suggestionMessage(action: AiAction, categoryNames: ReadonlyMap<string, 
         channels: 'Email and Viber',
         text: quoteRequestNotice({ category: categoryNames.get(action.categoryId) ?? 'supplier', link: QUOTE_REQUEST_LINK_TEXT, invited: false, fileCount: 0 }),
       };
+    case 'log_urgent_issue':
+    case 'ask_to_call_supplier':
+      return null;
   }
 }
 
 function suggestionWords(suggestion: PmcmInboxSuggestion, actions: AiAction[]) {
   const candidate = actions.find((action) => action.kind === 'request_supplier_quote')?.supplierName;
   const withdrawn = suggestion.withdrawn;
+  if (suggestion.featureName === AI_EVENT_DAY_FEATURE) {
+    const facts = (suggestion.facts ?? {}) as Record<string, unknown>;
+    const supplier = typeof facts.supplierName === 'string' ? facts.supplierName : 'A supplier';
+    const category = typeof facts.category === 'string' ? ` (${facts.category})` : '';
+    const due = typeof facts.ingressAt === 'string' ? ` was due at ${new Date(facts.ingressAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })} and` : '';
+    return { label: `${supplier} hasn't arrived`, why: `${supplier}${category}${due} hasn't checked in.` };
+  }
   if (suggestion.featureName === 'PARE') {
     return {
       label: withdrawn ? `Replace ${withdrawn.supplierName}` : 'Replace a withdrawn supplier',
@@ -719,10 +732,11 @@ function collectSuggestionInboxItems(suggestions: PmcmInboxSuggestion[], eventsB
     const { label, why } = suggestionWords(suggestion, parsed.data);
     const decideBy = toIso(suggestion.expiresAt);
     const soon = suggestion.expiresAt !== null && suggestion.expiresAt.getTime() - now.getTime() <= SUGGESTION_SOON_MS;
+    const severity = suggestion.changeType === 'emergency' ? 'critical' as const : soon ? 'warning' as const : 'attention' as const;
     return [{
       id: `suggestion:${suggestion.id}`,
       kind: 'suggestion' as const,
-      severity: soon ? 'warning' as const : 'attention' as const,
+      severity,
       label,
       description: why,
       status: 'pending',

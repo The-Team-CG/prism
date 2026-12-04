@@ -1315,7 +1315,7 @@ export class EventReadModelQueries {
         NOT: { proposedActions: { equals: [] } },
         OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       },
-      select: { id: true, eventId: true, featureName: true, proposedActions: true, expiresAt: true, requestedAt: true, sourceDispatchId: true },
+      select: { id: true, eventId: true, featureName: true, proposedActions: true, expiresAt: true, requestedAt: true, sourceDispatchId: true, changeType: true, reviewPayload: true },
       orderBy: [{ requestedAt: 'asc' }, { id: 'asc' }],
       take: MAX_PMCM_PENDING_SUGGESTIONS,
     });
@@ -1346,6 +1346,8 @@ export class EventReadModelQueries {
         eventId: record.eventId,
         featureName: record.featureName,
         proposedActions: record.proposedActions,
+        changeType: record.changeType,
+        facts: record.reviewPayload,
         expiresAt: record.expiresAt,
         requestedAt: record.requestedAt,
         withdrawn: withdrawn ? { supplierName: withdrawn.supplierName, category: withdrawn.category } : null,
