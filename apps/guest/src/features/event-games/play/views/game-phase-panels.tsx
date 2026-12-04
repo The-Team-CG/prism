@@ -111,7 +111,7 @@ export function WaitingPanel({ alias }: { alias: string | null }) {
         <span className="absolute inset-0 animate-ping rounded-full bg-white/10" />
         <Tv className="size-11" />
       </span>
-      <p className="mt-2 font-heading text-[40px] font-semibold leading-none tracking-tight">You’re in!</p>
+      <p className="mt-2 font-heading text-4xl font-semibold leading-none tracking-tight">You’re in!</p>
       <p className="max-w-xs text-base text-white/75">Watch the big screen. The first question appears here when the host starts.</p>
       {alias ? <p className="mt-2 rounded-full bg-white/12 px-4 py-2 text-sm font-semibold">You play as {alias}</p> : null}
     </section>
@@ -175,7 +175,7 @@ export function FinishedPanel({ state, scored, moreGamesHref }: { state: PrismGa
       {rank !== null && rank <= 3 && !cancelled ? <ConfettiBurst /> : null}
       <div className="grid justify-items-center gap-2">
         {leaderboard.length < 2 ? <Trophy className="size-14 text-[#f5b800]" aria-hidden="true" /> : null}
-        <p className="font-heading text-[40px] font-semibold leading-none tracking-tight">{finishedTitle(cancelled, rank, scored)}</p>
+        <p className="font-heading text-4xl font-semibold leading-none tracking-tight">{finishedTitle(cancelled, rank, scored)}</p>
         {scored && !cancelled ? <FinalScore state={state} rank={rank} /> : null}
       </div>
       {!cancelled ? <Podium entries={leaderboard} own={state.participant.participantAlias} /> : null}

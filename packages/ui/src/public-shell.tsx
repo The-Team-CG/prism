@@ -245,7 +245,7 @@ function MarketingHero({
 }) {
   return (
     <div className="max-w-4xl">
-      <h1 className={cn("text-5xl font-black leading-[0.92] sm:text-6xl xl:text-[5.8rem]", dark ? "text-sidebar-foreground" : "text-foreground")}>{title}</h1>
+      <h1 className={cn("text-5xl font-black leading-[0.92] sm:text-6xl xl:text-8xl", dark ? "text-sidebar-foreground" : "text-foreground")}>{title}</h1>
       <p className={cn("mt-6 max-w-2xl text-lg leading-8", dark ? "text-sidebar-foreground/76" : "text-muted-foreground")}>{description}</p>
       <MarketingHeroActions actions={actions} dark={dark} />
       <MarketingStats stats={stats} dark={dark} />

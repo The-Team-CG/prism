@@ -63,7 +63,7 @@ export function CalendarHighlights<Item extends PortalCalendarItem>({ items, kin
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium text-foreground">{heading}{overdue ? <span className="ml-1 font-normal text-danger">· {overdue} overdue</span> : null}</p>
-          <p className="text-[11px] text-muted-foreground">Whatever month you are viewing</p>
+          <p className="text-2xs text-muted-foreground">Whatever month you are viewing</p>
         </div>
         {toggle(expanded ?? true, "hidden sm:inline-flex")}
         {toggle(expanded ?? overdue > 0, "inline-flex sm:hidden")}
