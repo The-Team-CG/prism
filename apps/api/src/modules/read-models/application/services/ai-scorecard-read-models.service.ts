@@ -40,7 +40,7 @@ export class AiScorecardReadModelsService {
     const [failedSteps, aiRuns] = await Promise.all([
       kept.length ? this.prisma.opsAiActionRun.count({ where: { approvalRecordId: { in: kept.map((row) => row.id) }, status: 'failed' } }) : Promise.resolve(0),
       this.prisma.opsAiAuditLog.findMany({
-        where: { createdAt: { gte: start, lt: end }, provider: { not: null }, ...(inCategory ? { eventId: { in: [...inCategory] } } : {}) },
+        where: { createdAt: { gte: start, lt: end }, provider: { not: null }, eventId: inCategory ? { in: [...inCategory] } : undefined },
         select: { inputTokens: true, outputTokens: true },
         take: MAX_ROWS,
       }),
