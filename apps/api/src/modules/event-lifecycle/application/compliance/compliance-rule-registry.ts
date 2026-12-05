@@ -69,12 +69,15 @@ const CORE_RULES: readonly ComplianceRuleDefinition[] = [
     id: 'compliance.onboarding.signed-conforme', conditionKey: 'signed_conforme', scope: 'universal',
     title: 'Signed conforme is recorded', phases: ['planning', 'pre_event', 'event_day', 'closure'],
     severity: 'must_fix', layer: 'Must-Fix', definitionStatus: 'DERIVED',
-    remediation: 'Upload and accept the signed conforme in the event document vault.',
+    remediation: 'Have the client sign the conforme in the portal, or upload and accept a signed copy in the event document vault.',
     evaluate: (context) => {
+      const signed = context.fileRequirements.find((item) => item.key === 'signed_conforme' && ['approved', 'submitted'].includes(item.status));
+      if (signed) return satisfied([`Signed conforme requirement is ${signed.status}: ${signed.detail}.`]);
       const conforme = context.documents.filter((document) => document.type.toLowerCase().includes('conforme'));
-      return conforme.some((document) => ['submitted', 'approved', 'accepted', 'complete'].includes(document.status.toLowerCase()))
-        ? satisfied([`Document ${conforme.find((document) => ['submitted', 'approved', 'accepted', 'complete'].includes(document.status.toLowerCase()))?.id} is recorded with an accepted status.`])
-        : failed([`No accepted conforme document found among ${countNoun(context.documents.length, 'event document')}.`]);
+      const accepted = conforme.find((document) => ['submitted', 'approved', 'accepted', 'complete'].includes(document.status.toLowerCase()));
+      return accepted
+        ? satisfied([`Document ${accepted.id} is recorded with an accepted status.`])
+        : failed([`No signed conforme: the client has not signed it in the portal and no accepted copy is among ${countNoun(context.documents.length, 'event document')}.`]);
     },
   },
   {

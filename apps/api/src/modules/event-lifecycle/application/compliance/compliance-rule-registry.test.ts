@@ -24,7 +24,7 @@ const past = new Date('2026-09-01T00:00:00.000Z');
 function withFailure(key: string): ComplianceEvaluationContext {
   const context = structuredClone(base) as ComplianceEvaluationContext;
   if (key === 'lifecycle_phase_aligned') context.event.status = 'closure';
-  if (key === 'signed_conforme') context.documents = [];
+  if (key === 'signed_conforme') { context.documents = []; context.fileRequirements[0].status = 'missing'; }
   if (key === 'briefing_submitted') context.briefings = [];
   if (key === 'supplier_readiness_confirmed') context.suppliers[0].readinessStatus = 'pending';
   if (key === 'coordinator_coverage') context.coordinatorAssignments = [];
@@ -73,6 +73,16 @@ describe('compliance rule registry', () => {
     expect(satisfied.evidence.length).toBeGreaterThan(0);
     expect(failed.evidence.length).toBeGreaterThan(0);
     expect(notApplicable.evidence.length).toBeGreaterThan(0);
+  });
+
+  it('accepts a conforme signed in the portal or an accepted uploaded copy, but not one still waiting for acceptance', () => {
+    const rule = COMPLIANCE_RULE_REGISTRY.find((item) => item.conditionKey === 'signed_conforme')!;
+    const conforme = (status: string, documents: ComplianceEvaluationContext['documents'] = []) =>
+      evaluateComplianceRuleForPhase(rule, 'planning', { ...base, documents, fileRequirements: [{ key: 'signed_conforme', status, detail: '' }] }, past).status;
+    expect(conforme('approved')).toBe('satisfied');
+    expect(conforme('submitted')).toBe('satisfied');
+    expect(conforme('pending', [{ id: 'doc_scan', type: 'signed_conforme', status: 'uploaded' }])).toBe('not_satisfied');
+    expect(conforme('missing', [{ id: 'doc_scan', type: 'signed_conforme', status: 'approved' }])).toBe('satisfied');
   });
 
   it('uses the injected clock for the date rule', () => {

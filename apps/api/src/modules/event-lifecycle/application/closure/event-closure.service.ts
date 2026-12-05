@@ -521,6 +521,11 @@ export class EventClosureService {
     }).then(() => undefined);
   }
 
+  private async latestComplianceChecks(eventId: string) {
+    const latest = await this.prisma.opsComplianceRun.findFirst({ where: { eventId, status: 'completed' }, orderBy: { createdAt: 'desc' }, select: { id: true } });
+    return latest ? this.prisma.opsComplianceCheck.findMany({ where: { runId: latest.id } }) : [];
+  }
+
   private async buildEventInsightContext(
     eventId: string,
     event: OpsEvent,
@@ -529,7 +534,7 @@ export class EventClosureService {
     const [commercialFacts, lifecycleFacts, complianceChecks, documents, postEventDocuments, logisticsCompletion] = await Promise.all([
       this.commercialFactsReader.getLifecycleFacts(eventId),
       this.lifecycleFactsReader.getClosureFacts(eventId),
-      this.prisma.opsComplianceCheck.findMany({ where: { eventId } }),
+      this.latestComplianceChecks(eventId),
       this.prisma.opsDocument.findMany({ where: { eventId } }),
       this.prisma.opsPostEventDocument.findMany({ where: { eventId } }),
       this.prisma.opsLogisticsCompletion.findUnique({ where: { eventId }, select: { id: true, assetReturnsVerified: true } }),

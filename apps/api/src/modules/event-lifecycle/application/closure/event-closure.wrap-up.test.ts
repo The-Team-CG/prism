@@ -16,7 +16,13 @@ function harness(actualEndedAt: Date | null = new Date('2026-09-07T00:00:00.000Z
       updateMany: vi.fn(async ({ data }: any) => { Object.assign(records[0], data); return { count: 1 }; }),
       upsert: vi.fn(async ({ create }: any) => { records.push(create); return create; }),
     },
-    opsComplianceCheck: { findMany: vi.fn(async () => [{ id: 'check_1', title: 'Open item', status: 'open' }]) },
+    opsComplianceRun: { findFirst: vi.fn(async () => ({ id: 'run_latest' })) },
+    opsComplianceCheck: { findMany: vi.fn(async ({ where }: any) => [
+      { id: 'check_old', runId: 'run_old', title: 'Open item', status: 'open' },
+      { id: 'check_old_2', runId: 'run_old', title: 'Signed conforme is recorded', status: 'open' },
+      { id: 'check_1', runId: 'run_latest', title: 'Open item', status: 'open' },
+      { id: 'check_2', runId: 'run_latest', title: 'Signed conforme is recorded', status: 'resolved' },
+    ].filter((check) => !where.runId || check.runId === where.runId)) },
     opsDocument: { findMany: vi.fn(async () => [{ id: 'doc_1', type: 'closeout', status: 'submitted' }]) },
     opsPostEventDocument: { findMany: vi.fn(async () => []) },
     opsLogisticsCompletion: { findUnique: vi.fn(async () => null) },
@@ -58,6 +64,8 @@ describe('EventClosureService wrap-up', () => {
     expect(facts.supplierNotes).toEqual([{ supplierId: 'supplier_1', rating: 5, notes: 'Good', reviewedBy: 'PMCM' }]);
     expect(facts.feedbackSummary).toMatchObject({ guestFeedback: 1, approvedGuestFeedback: 1, averageGuestRating: 5 });
     expect(facts.dimensions.schedule.summary).toBe('1 schedule segment ended late');
+    expect(facts.summary).toContain('1 open compliance issue');
+    expect(facts.risks).toEqual([{ title: 'Open item', severity: 'must_fix', status: 'open' }]);
     expect(commercialFactsReader.getLifecycleFacts).toHaveBeenCalledWith('evt_1');
     expect(lifecycleFactsReader.getClosureFacts).toHaveBeenCalledWith('evt_1');
   });
