@@ -112,14 +112,20 @@ export class ComplianceWorkflowService {
         }))];
         if (data.length) await tx.opsComplianceCheck.createMany({ data });
         // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: evaluations come from the fixed compliance rule registry.
+        const ruleRiskId = (ruleId: string) => `crisk_rule_${eventId}_${phase}_${ruleId}`;
+        const openRuleRisks = new Set((await tx.opsComplianceRisk.findMany({ where: { eventId, phase, source: 'rule', status: 'open' }, select: { id: true } })).map((risk) => risk.id));
         for (const item of evaluations.filter(({ evaluation }) => evaluation.status === 'not_satisfied')) {
-          const riskId = `crisk_rule_${eventId}_${phase}_${item.rule.id}`;
+          const riskId = ruleRiskId(item.rule.id);
           const risk = await tx.opsComplianceRisk.upsert({
             where: { id: riskId },
             create: { id: riskId, eventId, phase, ruleId: item.persisted?.id ?? null, title: item.rule.title, severity: item.rule.severity === 'must_fix' ? 'high' : 'medium', owner: 'PMCM', mitigation: item.rule.remediation, status: 'open', source: 'rule' },
-            update: { severity: item.rule.severity === 'must_fix' ? 'high' : 'medium', mitigation: item.rule.remediation, status: 'open' },
+            update: { severity: item.rule.severity === 'must_fix' ? 'high' : 'medium', mitigation: item.rule.remediation, status: 'open', closedAt: null, closedBy: null },
           });
-          await tx.opsComplianceRiskHistory.create({ data: { id: `criskh_${randomUUID()}`, riskId: risk.id, action: 'raised', phase: risk.phase, severity: risk.severity, owner: risk.owner, mitigation: risk.mitigation, status: risk.status, actor: 'Compliance Engine', reason: item.evaluation.evidence.join(' ') } });
+          if (!openRuleRisks.has(riskId)) await tx.opsComplianceRiskHistory.create({ data: { id: `criskh_${randomUUID()}`, riskId: risk.id, action: 'raised', phase: risk.phase, severity: risk.severity, owner: risk.owner, mitigation: risk.mitigation, status: risk.status, actor: 'Compliance Engine', reason: item.evaluation.evidence.join(' ') } });
+        }
+        for (const item of evaluations.filter(({ evaluation, rule }) => evaluation.status === 'satisfied' && openRuleRisks.has(ruleRiskId(rule.id)))) {
+          const risk = await tx.opsComplianceRisk.update({ where: { id: ruleRiskId(item.rule.id) }, data: { status: 'closed', closedAt: now, closedBy: 'Compliance Engine' } });
+          await tx.opsComplianceRiskHistory.create({ data: { id: `criskh_${randomUUID()}`, riskId: risk.id, action: 'closed', phase: risk.phase, severity: risk.severity, owner: risk.owner, mitigation: risk.mitigation, status: risk.status, actor: 'Compliance Engine', reason: item.evaluation.evidence.join(' ') } });
         }
         await tx.opsEvent.update({ where: { id: eventId }, data: { readiness: data.some((item) => item.evaluationStatus === 'not_satisfied' && item.severity === 'must_fix') ? 'Must-Fix item open' : 'Compliance review complete' } });
         return tx.opsComplianceCheck.findMany({ where: { runId: run.id }, orderBy: { createdAt: 'desc' } }) as Promise<OpsComplianceCheck[]>;
