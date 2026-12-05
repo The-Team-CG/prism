@@ -175,6 +175,27 @@ describe('ComplianceWorkflowService', () => {
     });
   });
 
+  it('re-evaluates each event in the phase it is in, treating an ended or completed event as post-event', async () => {
+    const { service } = createService();
+    const events = [
+      { id: 'evt_planning', status: 'planning', archived: false, actualEndedAt: null },
+      { id: 'evt_pre', status: 'pre_event', archived: false, actualEndedAt: null },
+      { id: 'evt_live', status: 'event_day', archived: false, actualEndedAt: null },
+      { id: 'evt_ended', status: 'event_day', archived: false, actualEndedAt: new Date('2026-09-07T13:00:00.000Z') },
+      { id: 'evt_completed', status: 'completed', archived: false, actualEndedAt: null },
+    ];
+    const prisma = (service as any).prisma;
+    prisma.opsEvent.findMany = vi.fn(async () => events);
+    prisma.opsComplianceRun = { findFirst: vi.fn(async () => null) };
+    const run = vi.spyOn(service, 'runCompliance').mockResolvedValue([]);
+
+    await service.runScheduledReevaluations(new Date('2026-09-08T00:00:00.000Z'));
+
+    expect(Object.fromEntries(run.mock.calls.map(([eventId, input]) => [eventId, input?.phase]))).toEqual({
+      evt_planning: 'planning', evt_pre: 'pre_event', evt_live: 'event_day', evt_ended: 'closure', evt_completed: 'closure',
+    });
+  });
+
   it('requires override reason before overriding a compliance check', async () => {
     const { service, state } = createService();
     state.checks.push({ id: 'chk_sample', eventId: 'evt_sample', title: 'Supplier contracts ready', status: 'open' });

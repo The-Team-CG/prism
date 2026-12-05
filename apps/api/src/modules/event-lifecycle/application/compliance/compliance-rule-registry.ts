@@ -1,6 +1,7 @@
 import { EVENT_TYPE_COMPLIANCE_RULES } from './compliance-event-type-rules';
 
 import { countNoun } from '@prism/kernel/shared';
+import { derivePrismLifecycleStage } from '@prism/types';
 export type ComplianceEvaluationStatus = 'satisfied' | 'not_satisfied' | 'not_applicable';
 
 export type ComplianceEvaluation = {
@@ -16,6 +17,8 @@ export type ComplianceEvaluationContext = {
     eventDate: Date;
     walkInPolicy: string;
     walkInThreshold: number;
+    archived?: boolean;
+    actualEndedAt?: Date | null;
   };
   inquiry: { eventType: string } | null;
   briefings: Array<{ id: string; venueType?: string | null; program?: unknown }>;
@@ -58,7 +61,12 @@ const CORE_RULES: readonly ComplianceRuleDefinition[] = [
     severity: 'must_fix', layer: 'Must-Fix', definitionStatus: 'DERIVED',
     remediation: 'Move the event to the requested lifecycle phase through its owning workflow.',
     evaluate: (context, now) => {
-      const expected = { planning: ['planning'], pre_event: ['pre_event', 'ready'], event_day: ['event_day', 'live'], closure: ['closure', 'closed'] }[context.phase ?? 'planning'];
+      if (context.phase === 'closure') {
+        return derivePrismLifecycleStage(context.event) === 'closure_archive'
+          ? satisfied([context.event.actualEndedAt ? `The actual event end is recorded, so the event is in post-event as of ${now.toISOString()}.` : `Persisted event status ${context.event.status} is post-event as of ${now.toISOString()}.`])
+          : failed([`Persisted event status is ${context.event.status || 'empty'} and no actual event end is recorded.`]);
+      }
+      const expected = { planning: ['planning'], pre_event: ['pre_event', 'ready'], event_day: ['event_day', 'live'] }[context.phase ?? 'planning'];
       if (!expected) return notApplicable([`No lifecycle status mapping is defined for phase ${context.phase ?? 'unknown'}.`]);
       return expected.includes(context.event.status.trim().toLowerCase())
         ? satisfied([`Persisted event status is ${context.event.status} for phase ${context.phase ?? 'planning'} as of ${now.toISOString()}.`])

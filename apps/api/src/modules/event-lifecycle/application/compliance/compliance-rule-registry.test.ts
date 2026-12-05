@@ -85,6 +85,16 @@ describe('compliance rule registry', () => {
     expect(conforme('missing', [{ id: 'doc_scan', type: 'signed_conforme', status: 'approved' }])).toBe('satisfied');
   });
 
+  it('treats an event with a recorded end or a completed status as aligned with post-event', () => {
+    const rule = COMPLIANCE_RULE_REGISTRY.find((item) => item.conditionKey === 'lifecycle_phase_aligned')!;
+    const inClosure = (event: Partial<ComplianceEvaluationContext['event']>) =>
+      evaluateComplianceRuleForPhase(rule, 'closure', { ...base, phase: 'closure', event: { ...base.event, ...event } }, past).status;
+    expect(inClosure({ status: 'event_day', actualEndedAt: new Date('2026-09-07T13:00:00.000Z') })).toBe('satisfied');
+    expect(inClosure({ status: 'completed' })).toBe('satisfied');
+    expect(inClosure({ status: 'event_day' })).toBe('not_satisfied');
+    expect(inClosure({ status: 'planning' })).toBe('not_satisfied');
+  });
+
   it('uses the injected clock for the date rule', () => {
     const rule = COMPLIANCE_RULE_REGISTRY.find((item) => item.conditionKey === 'event_date_relative_to_now')!;
     expect(evaluateComplianceRuleForPhase(rule, 'planning', base, new Date('2026-09-30T00:00:00.000Z')).status).toBe('satisfied');

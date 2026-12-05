@@ -7,7 +7,7 @@ import { AUDIT_WRITER, type AuditWriter, writeAudit, EventAccessPolicyService, t
 import { FileRequirementsMatrixService } from '../files/file-requirements-matrix.service';
 import { COMMERCIAL_FACTS_READER, type CommercialFactsReader } from '@prism/contexts/read-models/commercial-facts-reader';
 import { LIFECYCLE_FACTS_READER, type LifecycleFactsReader } from '@prism/contexts/read-models/lifecycle-facts';
-import { RISK_RATINGS, riskSeverityFromRatings, type CreateComplianceRiskInput, type RiskRating, type UpdateComplianceRiskInput } from '@prism/types';
+import { derivePrismLifecycleStage, RISK_RATINGS, riskSeverityFromRatings, type CreateComplianceRiskInput, type RiskRating, type UpdateComplianceRiskInput } from '@prism/types';
 import { COMPLIANCE_RULE_REGISTRY, evaluateComplianceRuleForPhase, type ComplianceEvaluationContext } from './compliance-rule-registry';
 
 function isRiskRating(value: unknown): value is RiskRating { return RISK_RATINGS.some((rating) => rating === value); }
@@ -162,7 +162,7 @@ export class ComplianceWorkflowService {
         const latest = await this.prisma.opsComplianceRun.findFirst({ where: { eventId: event.id, status: 'completed' }, orderBy: { createdAt: 'desc' } });
         const stateChanged = Boolean(latest?.completedAt && event.updatedAt > latest.completedAt);
         const due = !latest?.completedAt || now.getTime() - latest.completedAt.getTime() >= 60 * 60 * 1000;
-        if (stateChanged || due) await this.runCompliance(event.id, { phase: this.phaseForEvent(event.status), trigger: stateChanged ? 'state_change' : 'scheduled' }, actor);
+        if (stateChanged || due) await this.runCompliance(event.id, { phase: this.phaseForEvent(event), trigger: stateChanged ? 'state_change' : 'scheduled' }, actor);
       } catch { }
     }
   }
@@ -178,7 +178,7 @@ export class ComplianceWorkflowService {
       this.lifecycleFactsReader.getComplianceFacts(eventId),
       this.fileRequirementsMatrixService?.buildForEvent(eventId) ?? Promise.resolve({ eventId, items: [] }),
     ]);
-    return { event: { id: event.id, status: event.status, eventDate: event.eventDate, walkInPolicy: event.walkInPolicy, walkInThreshold: event.walkInThreshold }, inquiry, briefings, documents, suppliers: commercialFacts.supplierQuoteRequests, coverageRequirements: lifecycleFacts.coverageRequirements, coordinatorAssignments: lifecycleFacts.coordinatorAssignments, billingSources: commercialFacts.billingSources, fileRequirements: matrix.items, guestRosterCount: lifecycleFacts.guestRosterCount };
+    return { event: { id: event.id, status: event.status, eventDate: event.eventDate, walkInPolicy: event.walkInPolicy, walkInThreshold: event.walkInThreshold, archived: event.archived, actualEndedAt: event.actualEndedAt }, inquiry, briefings, documents, suppliers: commercialFacts.supplierQuoteRequests, coverageRequirements: lifecycleFacts.coverageRequirements, coordinatorAssignments: lifecycleFacts.coordinatorAssignments, billingSources: commercialFacts.billingSources, fileRequirements: matrix.items, guestRosterCount: lifecycleFacts.guestRosterCount };
   }
 
   private async mutateRisk(eventId: string, input: CreateComplianceRiskInput | UpdateComplianceRiskInput, actor: ResolvedEventOpsActor, action: 'create' | 'update', riskId?: string) {
@@ -204,7 +204,10 @@ export class ComplianceWorkflowService {
     return this.workflowCommandService.execute<OpsComplianceCheck[]>({ name: 'run_compliance_checks', eventId, write: () => this.prisma.$transaction(async (tx: Prisma.TransactionClient) => { await tx.opsComplianceCheck.deleteMany({ where: { eventId } }); if (rules.length) await tx.opsComplianceCheck.createMany({ data: rules.map((rule) => ({ id: `chk_${randomUUID()}`, eventId, ruleId: rule.id, layer: rule.layer, severity: rule.severity, phase: rule.phase, conditionKey: rule.conditionKey, title: rule.title, status: 'open', note: rule.note })) }); if (tx.opsEvent?.update) await tx.opsEvent.update({ where: { id: eventId }, data: { readiness: rules.some((rule) => rule.severity === 'must_fix') ? 'Must-Fix item open' : 'Compliance review open' } }); return tx.opsComplianceCheck.findMany({ where: { eventId }, orderBy: { createdAt: 'desc' } }) as Promise<OpsComplianceCheck[]>; }), sideEffects: async () => { await writeAudit(this.auditWriter, eventId, actor.name, 'Ran compliance checks', { actionType: AuditActionType.Create, category: AuditCategory.Compliance, metadata: { phase, ruleCount: rules.length } }); } });
   }
 
-  private phaseForEvent(status: string) { return ['pre_event', 'event_day', 'closure'].includes(status) ? status : 'planning'; }
+  private phaseForEvent(event: { status: string; archived: boolean; actualEndedAt: Date | null }) {
+    if (derivePrismLifecycleStage(event) === 'closure_archive') return 'closure';
+    return ['pre_event', 'event_day', 'closure'].includes(event.status) ? event.status : 'planning';
+  }
   private ruleAppliesToEvent(rule: OpsComplianceRule, eventId: string, eventType: string) { return (!rule.eventId || rule.eventId === eventId) && (!rule.eventType || rule.eventType.trim().toLowerCase() === eventType.trim().toLowerCase()); }
   private updateComplianceRuleData(input: UpdateComplianceRuleInput) { const data: Record<string, unknown> = {}; setDefinedField(data, 'eventId', input.eventId, (value) => value || null); setDefinedField(data, 'eventType', input.eventType, (value) => String(value).trim()); setDefinedField(data, 'phase', input.phase, (value) => String(value).trim() || 'planning'); setDefinedField(data, 'severity', input.severity, (value) => String(value).trim() || 'must_fix'); setDefinedField(data, 'layer', input.layer, (value) => String(value).trim() || this.layerForSeverity(input.severity)); setDefinedField(data, 'conditionKey', input.conditionKey, (value) => String(value).trim()); setDefinedField(data, 'title', input.title, (value) => String(value).trim()); setDefinedField(data, 'note', input.note, (value) => String(value).trim()); setDefinedField(data, 'remediation', input.note, (value) => String(value).trim()); setDefinedField(data, 'active', input.active); return data; }
   private layerForSeverity(severity?: string) { return severity === 'watch_out' || severity === 'should_fix' ? 'Should-Fix' : severity === 'advisory' ? 'Advisory' : 'Must-Fix'; }
