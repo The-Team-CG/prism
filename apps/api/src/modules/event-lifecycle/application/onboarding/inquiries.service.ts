@@ -1,7 +1,7 @@
 import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import type { OpsDocument, OpsEvent, OpsInquiry, OpsInquiryMerge, Prisma } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
-import { INQUIRY_EDIT_WINDOW_HOURS, conformeDocumentSchema, prismCalendarDateKey, storedInquiryDeclineReason, type PrismClientPortalStatus, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput } from '@prism/types';
+import { INQUIRY_EDIT_WINDOW_HOURS, conformeDocumentSchema, prismCalendarDateKey, storedInquiryDeclineReason, type PrismClientPortalStatus, type EditPublicInquiryInput, type MergeInquiryInput, type PrismAccountInvitationOutcome, type PrismCompanyNameChange, type PrismPublicInquiryEdit, type SetInquiryIntakePathInput, type UpdateInquiryCompanyNameInput, type InquiryStructuredDetailsInput } from '@prism/types';
 import {
   ACCOUNT_PROVISIONING,
   type AccountInvitationActor,
@@ -25,7 +25,7 @@ import { contractAmounts } from '../../domain/conforme-document.policy';
 import { CONFORME_REMINDER_TEXT, inquiryAcceptedText, inquiryDeclinedText, inquiryReceivedText } from '../../domain/client-message-templates';
 import { applyChecklistToNewEvent } from '../files/file-checklists';
 
-export type CreateInquiryInput = {
+export type CreateInquiryInput = InquiryStructuredDetailsInput & {
   clientName: string;
   companyName?: string;
   email: string;
@@ -104,6 +104,19 @@ export function newInquiryNotice(inquiry: { clientName: string; companyName: str
 
 
 const DORMANT_CLIENT_DAYS = 365;
+
+function structuredDetailColumns(input: InquiryStructuredDetailsInput) {
+  return {
+    phone: input.phone || null,
+    expectedGuests: input.expectedGuests ?? null,
+    venueArea: input.venueArea ?? null,
+    venueCity: input.venueCity || null,
+    venueStatus: input.venueStatus ?? null,
+    dateFlexibility: input.dateFlexibility ?? null,
+    budgetRange: input.budgetRange ?? null,
+    replyPriority: input.replyPriority ?? null,
+  };
+}
 
 function mapCompanyNameChange(row: { id: string; inquiryId: string; fromName: string; toName: string; reason: string; changedBy: string; changedAt: Date }): PrismCompanyNameChange {
   return { id: row.id, inquiryId: row.inquiryId, fromName: row.fromName, toName: row.toName, reason: row.reason, changedBy: row.changedBy, changedAt: row.changedAt.toISOString() };
@@ -631,6 +644,7 @@ export class InquiriesService {
             seatingArrangement: input.seatingArrangement ?? null,
             stagePosition: input.stagePosition ?? null,
             setupNotes: input.setupNotes || null,
+            ...structuredDetailColumns(input),
             privacyConsentAccepted: input.privacyConsentAccepted === true,
             privacyNoticeVersion: input.privacyNoticeVersion ?? '',
             marketingConsentAccepted: Boolean(input.marketingConsentAccepted),

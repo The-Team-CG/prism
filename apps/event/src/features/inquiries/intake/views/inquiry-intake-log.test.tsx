@@ -5,6 +5,9 @@ import type { PrismInquiry } from "@prism/types";
 import { InquiryIntakeLog } from "./inquiry-intake-log";
 import { chooseSelectOption } from "../../../../test-utils/radix-select";
 
+const corrections = vi.hoisted(() => ({ history: vi.fn(), correct: vi.fn() }));
+vi.mock("@/features/inquiries/detail-corrections/data/inquiry-detail-corrections-repository", () => ({ inquiryDetailCorrectionsRepository: corrections }));
+
 afterEach(cleanup);
 
 const inquiry = {
@@ -26,10 +29,12 @@ const inquiry = {
   previouslyDeclined: false,
 } as unknown as PrismInquiry;
 
-function renderLog(onDecline = vi.fn(async () => {})) {
+function renderLog(onDecline = vi.fn(async () => {}), inquiries = [inquiry], onDetailsChanged = vi.fn()) {
+  corrections.history.mockResolvedValue([]);
   render(
     <InquiryIntakeLog
-      inquiries={[inquiry]}
+      inquiries={inquiries}
+      onDetailsChanged={onDetailsChanged}
       onAccept={vi.fn(async () => {})}
       onPend={vi.fn(async () => {})}
       onDecline={onDecline}
@@ -86,6 +91,54 @@ describe("InquiryIntakeLog decisions", () => {
     expect(screen.queryByText("2026-06-18")).toBeNull();
     expect(screen.queryByText("Status updated")).toBeNull();
     expect(screen.getByRole("button", { name: "Put on hold" })).toBeTruthy();
+  });
+});
+
+describe("InquiryIntakeLog review panel", () => {
+  const structured = {
+    ...inquiry,
+    eventDate: "2051-06-18",
+    phone: "+63 917 123 4567",
+    expectedGuests: 200,
+    venueCity: "Tagaytay",
+    venueArea: "Out of town",
+    venueStatus: "Shortlisted",
+    budgetRange: "PHP 500k-1M",
+    replyPriority: "Urgent",
+    message: "Phone: +63 917 123 4567\nExpected guests: 200\n\nClient notes:\nWe need a stage.",
+  } as PrismInquiry;
+
+  it("puts the ask, the checks and one-tap contact first, with the client's own words", () => {
+    renderLog(undefined, [structured]);
+    fireEvent.click(screen.getByRole("button", { name: /Ayala Summit/ }));
+
+    expect(screen.getByText(/^Reply (by|was due)/)).toBeTruthy();
+    expect(screen.getByText("The event is 24 years away. Check the year with the client.")).toBeTruthy();
+    const ask = screen.getByRole("heading", { name: "The ask" }).closest("section")!;
+    expect(within(ask).getByText("200")).toBeTruthy();
+    expect(within(ask).getByText("Tagaytay, Out of town · shortlisted")).toBeTruthy();
+    expect(within(ask).getByText("We need a stage.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Call Ana/ }).getAttribute("href")).toBe("tel:+639171234567");
+    expect(screen.getByRole("link", { name: /Email/ }).getAttribute("href")).toMatch(/^mailto:ana@acme\.test\?subject=/);
+  });
+
+  it("corrects a detail with a reason and refreshes the inquiry", async () => {
+    const onDetailsChanged = vi.fn();
+    corrections.correct.mockResolvedValue({});
+    renderLog(undefined, [structured], onDetailsChanged);
+    fireEvent.click(screen.getByRole("button", { name: /Ayala Summit/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Correct a detail" }));
+
+    expect(screen.getByText(/decides who holds the date first/)).toBeTruthy();
+    chooseSelectOption(screen.getByLabelText("Detail"), "Guests");
+    fireEvent.change(screen.getByLabelText("New value"), { target: { value: "250" } });
+    const save = screen.getByRole("button", { name: "Save correction" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason for the correction"), { target: { value: "Client added a team" } });
+    fireEvent.click(save);
+
+    await waitFor(() => expect(onDetailsChanged).toHaveBeenCalled());
+    expect(corrections.correct).toHaveBeenCalledWith("inq_1", { field: "expectedGuests", value: "250", reason: "Client added a team" });
   });
 });
 

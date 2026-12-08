@@ -9,6 +9,7 @@ describe('LifecyclePrivacyRedactorService', () => {
         findMany: vi.fn(async () => [{ id: 'inquiry_1' }]),
         updateMany: vi.fn(async () => ({ count: 1 })),
       },
+      opsInquiryDetailChange: { updateMany: vi.fn(async () => ({ count: 1 })) },
       opsEvent: {
         findMany: vi.fn(async () => [{ id: 'event_a' }]),
         updateMany: vi.fn(async () => ({ count: 1 })),
@@ -20,6 +21,11 @@ describe('LifecyclePrivacyRedactorService', () => {
       transaction as unknown as Prisma.TransactionClient,
     );
 
+    expect(transaction.opsInquiry.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ phone: null }) }));
+    expect(transaction.opsInquiryDetailChange.updateMany).toHaveBeenCalledWith({
+      where: { inquiryId: { in: ['inquiry_1'] }, field: 'phone' },
+      data: { fromValue: '[redacted]', toValue: '[redacted]' },
+    });
     expect(transaction.opsEvent.findMany).toHaveBeenCalledWith({
       where: { inquiryId: { in: ['inquiry_1'] }, id: 'event_a' },
       select: { id: true },

@@ -32,6 +32,7 @@ export function InquiryIntakeLog({
   onDecline,
   onMerge,
   onLogOnBehalf,
+  onDetailsChanged,
   reviewMeetingHref,
   busy,
 }: {
@@ -42,6 +43,7 @@ export function InquiryIntakeLog({
   reviewMeetingHref?: (inquiryId: string) => string | null;
   onMerge: (primary: PrismInquiry, input: { sourceInquiryId: string; reason: string }) => Promise<void>;
   onLogOnBehalf: (input: LogInquiryOnBehalfInput) => Promise<void>;
+  onDetailsChanged?: () => void;
   busy: boolean;
 }) {
   const [query, setQuery] = useListFilter("q");
@@ -141,6 +143,7 @@ export function InquiryIntakeLog({
           }}
           allInquiries={inquiries}
           reviewMeetingHref={reviewMeetingHref}
+          onDetailsChanged={onDetailsChanged}
           onMerge={async (primary, reason) => {
             await onMerge(primary, { sourceInquiryId: opened.id, reason });
             setOpenedId(null);

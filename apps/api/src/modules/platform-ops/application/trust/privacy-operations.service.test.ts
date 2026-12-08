@@ -288,6 +288,7 @@ describe('PrivacyOperationsService', () => {
         findMany: vi.fn(async (): Promise<Array<{ id: string; sanitizedPayload: unknown }>> => []),
         update: vi.fn(async () => undefined),
       },
+      opsInquiryDetailChange: { updateMany: updateMany() },
       opsEvent: { findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => [{ id: 'evt_linked' }]), updateMany: updateMany() },
       opsGuestFeedback: {
         findMany: vi.fn(async (): Promise<Array<Record<string, unknown>>> => [{ id: 'feedback_1' }]),

@@ -20,10 +20,15 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
         normalizedEmail: input.redactedEmail,
         referralDetails: '',
         message: '[redacted by privacy request]',
+        phone: null,
         loggedByName: null,
         previousDeclineReason: null,
         declineReason: null,
       },
+    });
+    await transaction.opsInquiryDetailChange.updateMany({
+      where: { inquiryId: { in: inquiryIds }, field: 'phone' },
+      data: { fromValue: '[redacted]', toValue: '[redacted]' },
     });
     const linkedEvents = await transaction.opsEvent.updateMany({
       where: { id: { in: eventIds } },
@@ -50,7 +55,7 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
       where: this.inquiryMatchWhere(input.email, input.eventId),
       select: {
         id: true, clientName: true, companyName: true, email: true, eventName: true, eventType: true, eventDate: true,
-        clientType: true, source: true, referralDetails: true, message: true, status: true,
+        clientType: true, source: true, referralDetails: true, message: true, phone: true, status: true,
         privacyConsentAccepted: true, privacyNoticeVersion: true, marketingConsentAccepted: true, createdAt: true,
       },
     });
@@ -77,6 +82,7 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
           source: inquiry.source,
           referralDetails: inquiry.referralDetails,
           message: inquiry.message,
+          phone: inquiry.phone,
           status: inquiry.status,
           privacyConsentAccepted: inquiry.privacyConsentAccepted,
           privacyNoticeVersion: inquiry.privacyNoticeVersion,

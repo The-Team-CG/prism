@@ -3,7 +3,7 @@
 import { useId, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { DatePicker } from "@prism/ui/components/date-picker";
-import { ConfirmDialog, DetailsPanel, FormDialog, OverlaySection } from "@prism/ui/overlay";
+import { ConfirmDialog, DetailsPanel, FormDialog } from "@prism/ui/overlay";
 import { InquiryTriagePanel } from "@/features/inquiries/triage";
 import { ChevronRight, CircleX, ClipboardList, Inbox, PhoneCall, Plus, Search, SlidersHorizontal } from "lucide-react";
 
@@ -18,6 +18,8 @@ import { CompanyNameEditor } from "@/features/inquiries/company-name/views/compa
 import { BiddingPathEditor } from "@/features/inquiries/bidding-path/views/bidding-path-editor";
 import { ContextNotesLog } from "@/features/inquiries/context-notes/views/context-notes-log";
 import { PreConformeDocuments } from "@/features/inquiries/pre-conforme-documents/views/pre-conforme-documents";
+import { useInquiryDetailCorrections } from "@/features/inquiries/detail-corrections/view-models/use-inquiry-detail-corrections";
+import { InquiryAskSection, InquiryChecksList, InquiryContactSection, InquiryCorrectionsSection, InquiryMetaLine, InquiryReplyByLine } from "./inquiry-review-sections";
 import { compactTimestamp, label } from "@/features/pmcm-kit";
 import {
   AWAITING_REVIEW,
@@ -313,6 +315,7 @@ export function InquiryDetailDrawer({
   onDecline,
   allInquiries,
   onMerge,
+  onDetailsChanged,
   reviewMeetingHref,
 }: {
   inquiry: PrismInquiry;
@@ -323,9 +326,11 @@ export function InquiryDetailDrawer({
   onDecline: () => void;
   allInquiries: PrismInquiry[];
   onMerge: (primary: PrismInquiry, reason: string) => Promise<void>;
+  onDetailsChanged?: () => void;
   reviewMeetingHref?: (inquiryId: string) => string | null;
 }) {
   const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
+  const corrections = useInquiryDetailCorrections(inquiry.id, onDetailsChanged);
   return (
     <DetailsPanel icon={Inbox}
       open
@@ -344,18 +349,28 @@ export function InquiryDetailDrawer({
         />
       }
     >
-      <InquiryDetailFlags inquiry={inquiry} />
+      <div className="grid gap-2">
+        <InquiryDetailFlags inquiry={inquiry} />
+        <InquiryReplyByLine inquiry={inquiry} />
+        <InquiryMetaLine inquiry={inquiry} />
+      </div>
       {holdingDate ? <RepeatInquiryNotice original={holdingDate} meetingHref={reviewMeetingHref?.(holdingDate.id) ?? null} /> : null}
       <ReturningClientLine inquiry={inquiry} allInquiries={allInquiries} />
-      <InquiryDetailFields inquiry={inquiry} />
-      <InquiryHistorySection inquiry={inquiry} allInquiries={allInquiries} busy={busy} onMerge={onMerge} />
-      <OverlaySection title="Inquiry message">
-        <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-          {inquiry.message || "No message provided."}
-        </p>
-      </OverlaySection>
+      <InquiryChecksList inquiry={inquiry} />
+      <InquiryAskSection inquiry={inquiry} history={corrections.history} />
+      <InquiryContactSection inquiry={inquiry} history={corrections.history} />
+      <InquiryCorrectionsSection inquiry={inquiry} history={corrections.history} onCorrect={corrections.correct} />
       <InquiryTriagePanel inquiryId={inquiry.id} />
-      <InquiryExtraDetails inquiry={inquiry} />
+      <details className="group rounded-lg border border-border">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-foreground">
+          <span className="inline-flex items-center gap-1.5"><ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" />Working tools</span>
+          <span className="block pl-5.5 text-xs font-normal text-muted-foreground">Company name, bidding path, notes, documents, merging and history</span>
+        </summary>
+        <div className="grid gap-4 border-t border-border px-4 py-3">
+          <InquiryHistorySection inquiry={inquiry} allInquiries={allInquiries} busy={busy} onMerge={onMerge} />
+          <InquiryExtraDetails inquiry={inquiry} />
+        </div>
+      </details>
     </DetailsPanel>
   );
 }
@@ -386,22 +401,6 @@ function InquiryDetailFlags({ inquiry }: { inquiry: PrismInquiry }) {
           Previously declined
         </span>
       ) : null}
-    </div>
-  );
-}
-
-function InquiryDetailFields({ inquiry }: { inquiry: PrismInquiry }) {
-  const statusUpdatedAt = inquiry.acceptedAt || inquiry.pendingAt || inquiry.declinedAt;
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <DetailField label="Client" value={inquiry.clientName} />
-      <DetailField label="Email" value={inquiry.email} />
-      <DetailField label="Company" value={inquiry.companyName || inquiry.clientType} />
-      <DetailField label="Event type" value={inquiry.eventType || inquiry.clientType} />
-      <DetailField label="Event date" value={formatPortalDate(inquiry.eventDate)} />
-      <DetailField label="Source" value={inquiry.source} />
-      <DetailField label="Received" value={compactTimestamp(inquiry.createdAt)} />
-      {statusUpdatedAt ? <DetailField label="Status updated" value={formatPortalDateTime(statusUpdatedAt)} /> : null}
     </div>
   );
 }

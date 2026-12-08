@@ -147,6 +147,19 @@ function eventState(event) {
 }
 
 
+function budgetRangeFor(guests) {
+  if (guests >= 300) return 'PHP 1M+';
+  return guests >= 150 ? 'PHP 500k-1M' : 'PHP 150k-500k';
+}
+
+function inquiryAnswers(event, index) {
+  return {
+    phone: `+63 917 555 ${String(1000 + index).slice(-4)}`, expected_guests: event.guests ?? null, venue_city: event.venue ?? null,
+    venue_status: event.stage === 'inquiry' ? 'Shortlisted' : 'Confirmed', date_flexibility: 'Fixed date',
+    budget_range: event.guests ? budgetRangeFor(event.guests) : null, reply_priority: event.days < 60 ? 'Date-sensitive' : 'Standard',
+  };
+}
+
 function inquiryRow(ctx) {
   const { event, t, state, ids, client } = ctx;
   const inquiryOnly = event.stage === 'inquiry';
@@ -158,6 +171,7 @@ function inquiryRow(ctx) {
     source: SOURCE_BY_CHANNEL[event.channel] ?? WEBSITE_SOURCES[event.index % WEBSITE_SOURCES.length], channel: event.channel ?? 'website', referral_details: event.channel === 'referral' ? 'Referred by a past PMCM client.' : null,
     logged_by_role: event.channel === 'phone' ? 'pmcm-admin' : null, logged_by_name: event.channel === 'phone' ? ctx.pmcm.name : null,
     message: event.message ?? `${event.name} for about ${event.guests} guests at ${event.venue}.`,
+    ...inquiryAnswers(event, event.index),
     status, pending_at: status === 'pending' ? at(t.created + 1) : null,
     accepted_at: status === 'accepted' ? at(t.accepted, 10) : null,
     declined_at: status === 'declined' ? at(t.created + 1, 15) : null, decline_reason: event.declineReason ?? null,

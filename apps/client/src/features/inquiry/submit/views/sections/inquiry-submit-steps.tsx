@@ -25,19 +25,22 @@ import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { DatePicker } from "@prism/ui/components/date-picker";
-import { INQUIRY_SEATING_ARRANGEMENTS, INQUIRY_STAGE_POSITIONS } from "@prism/types";
+import {
+  INQUIRY_BUDGET_RANGES,
+  INQUIRY_DATE_FLEXIBILITY_OPTIONS,
+  INQUIRY_REPLY_PRIORITIES,
+  INQUIRY_SEATING_ARRANGEMENTS,
+  INQUIRY_STAGE_POSITIONS,
+  INQUIRY_VENUE_AREA_OPTIONS,
+  INQUIRY_VENUE_STATUSES,
+} from "@prism/types";
 import { chooseInquiryVenueArea, chooseInquiryVenueCity, formatInquiryDate, formatInquiryPhone, inquiryEventTypeLabel, inquirySourceLabel } from "../../model/inquiry-submit-rules";
 import { cn } from "@/app/components/ui/utils";
 import type { InquiryForm } from "../../model/inquiry-submit-types";
 import {
-  INQUIRY_BUDGET_RANGES,
   INQUIRY_CLIENT_TYPES,
-  INQUIRY_DATE_OPTIONS,
   INQUIRY_OTHER_OPTION,
-  INQUIRY_PRIORITY_OPTIONS,
   INQUIRY_REFERRAL_SOURCES,
-  INQUIRY_VENUE_AREA_OPTIONS,
-  INQUIRY_VENUE_OPTIONS,
   INQUIRY_WIZARD_STEPS,
 } from "../../model/inquiry-submit-types";
 import { InquiryChoiceGroup } from "./inquiry-choice-group";
@@ -147,7 +150,7 @@ function EventStep({ form, update, minDate }: InquiryStepProps & { minDate: stri
         </div>
         <TextField id="expectedGuests" label="Expected guests" type="number" min="1" inputMode="numeric" value={form.expectedGuests} onChange={(value) => update("expectedGuests", value)} placeholder="150" required />
       </div>
-      <InquiryChoiceGroup label="How fixed is the date?" options={INQUIRY_DATE_OPTIONS} value={form.dateFlexibility} onChange={(value) => update("dateFlexibility", value)} />
+      <InquiryChoiceGroup label="How fixed is the date?" options={INQUIRY_DATE_FLEXIBILITY_OPTIONS} value={form.dateFlexibility} onChange={(value) => update("dateFlexibility", value)} />
     </div>
   );
 }
@@ -166,9 +169,9 @@ function VenueBudgetStep({ form, update }: InquiryStepProps) {
         onChange={(area) => updateVenue(chooseInquiryVenueArea(form, area))}
       />
       <InquiryVenueField area={form.venueArea} value={form.venueCity} onChange={(city) => updateVenue(chooseInquiryVenueCity(form, city))} />
-      <InquiryChoiceGroup label="Venue status" options={INQUIRY_VENUE_OPTIONS} value={form.venueStatus} onChange={(value) => update("venueStatus", value)} />
+      <InquiryChoiceGroup label="Venue status" options={INQUIRY_VENUE_STATUSES} value={form.venueStatus} onChange={(value) => update("venueStatus", value)} />
       <InquiryChoiceGroup label="Budget range" options={INQUIRY_BUDGET_RANGES} value={form.budgetRange} onChange={(value) => update("budgetRange", value)} required />
-      <InquiryChoiceGroup label="How soon do you need a reply?" options={INQUIRY_PRIORITY_OPTIONS} value={form.inquiryPriority} onChange={(value) => update("inquiryPriority", value)} required />
+      <InquiryChoiceGroup label="How soon do you need a reply?" options={INQUIRY_REPLY_PRIORITIES} value={form.inquiryPriority} onChange={(value) => update("inquiryPriority", value)} required />
       <div className="grid gap-2">
         <label htmlFor="message" className="text-sm font-semibold text-foreground">
           Anything else PMCM should know <span className="font-normal text-muted-foreground">(optional)</span>

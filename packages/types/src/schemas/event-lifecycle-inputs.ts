@@ -5,6 +5,7 @@ import {
   optionalTrimmedStringSchema,
   privacyConsentSchema,
 } from "./common.js";
+import { inquiryStructuredDetailsSchema } from "./inquiry-details.js";
 const eventDecisionFields = z.object({
   decision: z.enum(["cancelled", "postponed", "date_to_be_confirmed"]),
   reason: nonEmptyStringSchema,
@@ -73,7 +74,7 @@ export const inquiryClientCategorySchema = z
 export const INQUIRY_SEATING_ARRANGEMENTS = ["Theatre rows", "Banquet rounds", "Cocktail standing", "Classroom", "Boardroom or U-shape", "No preference"] as const;
 export const INQUIRY_STAGE_POSITIONS = ["Centre", "Left", "Right", "No stage", "Not sure"] as const;
 
-export const createPrismInquirySchema = privacyConsentSchema.extend({
+export const createPrismInquirySchema = privacyConsentSchema.merge(inquiryStructuredDetailsSchema).extend({
   clientName: nonEmptyStringSchema,
   companyName: optionalTrimmedStringSchema,
   email: z.string().trim().email(),
@@ -91,7 +92,7 @@ export const createPrismInquirySchema = privacyConsentSchema.extend({
   ]),
   channel: optionalTrimmedStringSchema,
   referralDetails: optionalTrimmedStringSchema,
-  message: nonEmptyStringSchema,
+  message: z.string().trim().max(4_000).default(""),
   seatingArrangement: z.enum(INQUIRY_SEATING_ARRANGEMENTS).optional(),
   stagePosition: z.enum(INQUIRY_STAGE_POSITIONS).optional(),
   setupNotes: z.string().trim().max(500).optional(),
@@ -155,8 +156,7 @@ const inquiryFullDetailsSchema = createPrismInquirySchema.pick({
   eventDate: true,
   clientType: true,
   source: true,
-  message: true,
-});
+}).extend({ message: nonEmptyStringSchema });
 
 export function inquiryPendingFullDetails(inquiry: {
   clientName: string;
