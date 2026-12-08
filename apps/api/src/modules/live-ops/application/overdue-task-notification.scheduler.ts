@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { OpsUserRole } from '@prism/kernel/event-core';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { LiveOpsOverdueTaskNotificationService } from './overdue-task-notification.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const SYSTEM_ACTOR: ResolvedEventOpsActor = {
   id: 'system:live-ops-overdue-task-notifier',
@@ -21,7 +22,7 @@ export class LiveOpsOverdueTaskNotificationScheduler implements OnModuleInit, On
   constructor(private readonly notificationService: LiveOpsOverdueTaskNotificationService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_LIVE_OPS_OVERDUE_TASK_JOB === '1') return;
+    if (isBackgroundJobDisabled('live-ops-overdue-task')) return;
     this.timer = setInterval(() => {
       void this.runSweep();
     }, 60_000);

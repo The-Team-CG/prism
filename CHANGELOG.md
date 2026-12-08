@@ -194,6 +194,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Every `PRISM_DISABLE_*` background-job switch now reads the same way: `1` or `true` (any case) turns the job off; `0`, `false` or unset leaves it on. Any other value stops API startup and names the variable. `apps/api/.env.example` lists all 20 switches and the job timing settings commented out, since the defaults are what deployments want.
 - Dependabot opens one pull request per package family that must move together (`@nestjs/*`, Prisma, React and its types, Tailwind, Vitest and `@vitest/*`, oxlint and `oxlint-*`) and one each for the remaining production and development packages, and no package lands in two pull requests. `@vitest/coverage-v8` is on 5.1.2 to match `vitest`, so every workspace shares one Vitest install, and `oxlint-tsgolint` is on 7.0.2009, which `oxlint` 1.96 requires.
 - Event types fall into fixed categories (corporate, launches and activations, private celebrations, concerts and public events, galas and awards, other) through `eventCategoryOf` in `@prism/types`. Event-type compliance rules use it, so they match the inquiry form's own choices and the text a client types under Other. PMCM does not run weddings or debuts, so the wedding rule group is gone and the local history fixtures use the inquiry form's event types. ADR-0014 sets out what P.R.I.S.M may do on its own, after someone says yes, or never.
 - Every portal and shared screen sets text on one type scale (`text-3xs` 10px, `text-2xs` 11px, then Tailwind's `text-xs` to `text-9xl`). The 98 hand-typed sizes such as `text-[11px]`, `text-[13.5px]` and `text-[34px]` move to the nearest step, so some labels, landing headings and game-presenter numbers change by 1–2px (the presenter's largest numbers by up to 16px). `check:boundaries` now rejects a hand-typed font size in portal and `@prism/ui` source. The unused `--prism-type-*`, `--prism-leading-tight` and `--prism-leading-ui` tokens are removed, and `prismTokens.typography.bodySize` is now the 14px the app actually uses.
@@ -256,6 +257,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Compliance treats an event whose actual end is recorded, or whose status is completed, as post-event. The hourly re-check used to evaluate those events as planning, so they kept failing "Event lifecycle phase is aligned" and "Event date is upcoming". The phase uses `derivePrismLifecycleStage`, like the rest of the app.
 - A risk the compliance checks raised now closes on its own once its check passes, so a fixed item no longer stays listed as an open High risk. While a check keeps failing, its risk history records "raised" once instead of on every hourly run.
 - Post-event insights count only the latest compliance run. Compliance runs hourly and keeps each run's results, so insights reported every past run's open checks (thousands on a long-running event) and listed the same risks again and again.
+- `PRISM_DISABLE_CONFORME_REMINDER_JOB=true`, which the CI lifecycle and browser test runs set, did not turn the conforme reminder job off; it now does.
 - PARE judges a replacement against the event's real budget (the latest cost estimate, minus committed quotes) instead of a placeholder that made every candidate "within budget". With no estimate on file, only a replacement that costs no more than the withdrawn quote counts as affordable, and the summary says the budget is missing.
 - Erasing a client also erases the conforme reminders P.R.I.S.M drafted for them, and a client's access export now includes P.R.I.S.M's triage advice and those drafts (`AiInquiryRecords`, owner `platform-ops`).
 - Compliance checks for private celebrations now apply to events booked as "Private celebration" on the inquiry form; the old keyword match never recognised that choice.
@@ -318,6 +320,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Security
 
+- `AUTH_AUDIT_INTEGRITY_POSTURE=degraded` is removed. A broken audit chain now always blocks sign-in and records a critical security alert, as it already did by default; only an ambiguous chain tail still lets sign-in through while it waits for integrity review.
 - Prisma's config loader now uses `effect` 3.22.5 (an npm override), which fixes the high-severity ReDoS advisory GHSA-7589-6fvf-x4pw in the 3.20.0 that `@prisma/config` 7.10.1 pins.
 - Sessions from before device tracking now have to sign in again: every token names its device session, and one without it is refused as signed out.
 - The CI dependency audit tolerates GHSA-fc5q-39xc-vjpf (dev-only picomatch) until 2026-12-18; every other moderate-or-higher advisory still fails.

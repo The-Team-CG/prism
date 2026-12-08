@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ComplianceWorkflowService } from './compliance-workflow.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class ComplianceReevaluationScheduler implements OnModuleInit, OnModuleDestroy {
@@ -9,7 +10,7 @@ export class ComplianceReevaluationScheduler implements OnModuleInit, OnModuleDe
   constructor(private readonly complianceWorkflowService: ComplianceWorkflowService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_COMPLIANCE_JOB === '1') return;
+    if (isBackgroundJobDisabled('compliance')) return;
     this.timer = setInterval(() => {
       this.complianceWorkflowService.runScheduledReevaluations().catch((error: unknown) => {
         this.logger.warn(`Compliance sweep skipped: ${error instanceof Error ? error.message : String(error)}`);

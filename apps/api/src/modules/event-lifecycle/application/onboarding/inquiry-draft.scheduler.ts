@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InquiryDraftService } from './inquiry-draft.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class InquiryDraftScheduler implements OnModuleInit, OnModuleDestroy {
@@ -9,7 +10,7 @@ export class InquiryDraftScheduler implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly drafts: InquiryDraftService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_INQUIRY_DRAFT_JOB === '1') return;
+    if (isBackgroundJobDisabled('inquiry-draft')) return;
     this.timer = setInterval(() => {
       this.drafts.sweep().catch((error: unknown) => {
         this.logger.warn(`Inquiry draft sweep skipped: ${error instanceof Error ? error.message : String(error)}`);

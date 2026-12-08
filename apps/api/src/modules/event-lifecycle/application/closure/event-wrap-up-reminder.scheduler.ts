@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { EventClosureService } from './event-closure.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class EventWrapUpReminderScheduler implements OnModuleInit, OnModuleDestroy {
@@ -9,7 +10,7 @@ export class EventWrapUpReminderScheduler implements OnModuleInit, OnModuleDestr
   constructor(private readonly eventClosureService: EventClosureService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_WRAP_UP_REMINDER_JOB === '1') return;
+    if (isBackgroundJobDisabled('wrap-up-reminder')) return;
     this.timer = setInterval(() => {
       this.eventClosureService.runWrapUpReminderSweep().catch((error: unknown) => {
         this.logger.warn(`Wrap-up reminder sweep skipped: ${error instanceof Error ? error.message : String(error)}`);

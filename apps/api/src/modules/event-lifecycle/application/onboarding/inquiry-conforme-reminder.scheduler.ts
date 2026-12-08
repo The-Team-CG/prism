@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InquiriesService } from './inquiries.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class InquiryConformeReminderScheduler implements OnModuleInit, OnModuleDestroy {
@@ -9,7 +10,7 @@ export class InquiryConformeReminderScheduler implements OnModuleInit, OnModuleD
   constructor(private readonly inquiriesService: InquiriesService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_CONFORME_REMINDER_JOB === '1') return;
+    if (isBackgroundJobDisabled('conforme-reminder')) return;
 
     this.reminderTimer = setInterval(() => {
       this.inquiriesService.runConformeReminderSweep().catch((error: unknown) => {

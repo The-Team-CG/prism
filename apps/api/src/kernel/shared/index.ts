@@ -11,3 +11,4 @@ export * from './conforme-pdf';
 export { resolveViberConfig, viberConfigProblems, VIBER_AUTH_TOKEN_ENV, VIBER_BOT_URI_ENV, type ViberConfig } from './viber-config';
 export { CANVA_CONNECTION_ENV, CANVA_TEMPLATE_ENV, canvaConfigProblems, resolveCanvaConfig, type CanvaConfig, type CanvaTemplateKey } from './canva-config';
 export * from './count-noun';
+export { BACKGROUND_JOB_SWITCHES, backgroundJobSwitchProblems, isBackgroundJobDisabled, type BackgroundJob } from './background-jobs';

@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrivacyRetentionSweepService } from './privacy-retention-sweep.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 60 * 1000;
@@ -14,7 +15,7 @@ export class PrivacyRetentionSweepScheduler implements OnModuleInit, OnModuleDes
   constructor(private readonly sweepService: PrivacyRetentionSweepService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_PRIVACY_RETENTION_SWEEP === '1') return;
+    if (isBackgroundJobDisabled('privacy-retention-sweep')) return;
     this.startTimer = setTimeout(() => {
       void this.runSweep();
     }, FIRST_RUN_DELAY_MS);

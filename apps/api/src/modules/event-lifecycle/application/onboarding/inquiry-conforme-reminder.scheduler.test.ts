@@ -15,9 +15,9 @@ describe('InquiryConformeReminderScheduler', () => {
     }
   });
 
-  it('does not start the reminder interval when disabled', () => {
+  it.each(['1', 'true'])('does not start the reminder interval when disabled with %s', (value) => {
     vi.useFakeTimers();
-    process.env.PRISM_DISABLE_CONFORME_REMINDER_JOB = '1';
+    process.env.PRISM_DISABLE_CONFORME_REMINDER_JOB = value;
     const inquiriesService = { runConformeReminderSweep: vi.fn().mockResolvedValue(undefined) } as unknown as InquiriesService;
     const scheduler = new InquiryConformeReminderScheduler(inquiriesService);
 
