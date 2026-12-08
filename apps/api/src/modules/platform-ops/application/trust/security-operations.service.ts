@@ -23,12 +23,6 @@ export type IntegrityIncidentInput = {
   metadata?: Record<string, unknown>;
 };
 
-export type AuthAuditIntegrityPosture = 'fail_closed' | 'degraded';
-
-export function resolveAuthAuditIntegrityPosture(): AuthAuditIntegrityPosture {
-  return process.env.AUTH_AUDIT_INTEGRITY_POSTURE === 'degraded' ? 'degraded' : 'fail_closed';
-}
-
 function timestamp(value: Date) {
   return value.toISOString();
 }
@@ -114,7 +108,7 @@ export class SecurityOperationsService {
       if (!(error instanceof AuditIntegrityConflictException)) throw error;
 
       const reason = await this.recordAuthenticationIntegrityIncident(input, error);
-      if (error.kind !== 'ambiguous_tail' && resolveAuthAuditIntegrityPosture() === 'fail_closed') {
+      if (error.kind !== 'ambiguous_tail') {
         this.logger.error(`Authentication blocked by audit integrity failure: ${reason}`);
         throw error;
       }

@@ -668,36 +668,6 @@ describe('AuditService', () => {
     expect(alerts[0].metadata).toMatchObject({ integrityKind: 'broken_chain', breakReason: 'multiple_roots' });
   });
 
-  it('lets an operator opt into degraded authentication without editing audit rows', async () => {
-    const alerts: Array<Record<string, unknown>> = [];
-    const prisma = {
-      $transaction: async (callback: (tx: unknown) => unknown): Promise<unknown> => callback({
-        opsAuditChainLock: { update: async () => ({ id: 'global', revision: 1 }) },
-        opsAuditLog: {
-          findMany: async () => [
-            { id: 'aud_seed', immutableHash: '', previousHash: null, createdAt: new Date('2026-08-14T00:51:37.807Z') },
-            { id: 'aud_root', immutableHash: 'hash_root', previousHash: null, createdAt: new Date('2026-08-14T00:52:02.348Z') },
-          ],
-        },
-      }),
-      opsSecurityAlert: { create: async ({ data }: { data: Record<string, unknown> }) => { alerts.push(data); return data; } },
-    };
-    const service = securityOperationsService(prisma);
-    const previousPosture = process.env.AUTH_AUDIT_INTEGRITY_POSTURE;
-    process.env.AUTH_AUDIT_INTEGRITY_POSTURE = 'degraded';
-    try {
-      await expect(service.recordAuthenticationAudit({
-        actor: 'Ms. Mys',
-        action: 'Signed in to pmcm-admin portal',
-      })).resolves.toBeNull();
-    } finally {
-      if (previousPosture === undefined) delete process.env.AUTH_AUDIT_INTEGRITY_POSTURE;
-      else process.env.AUTH_AUDIT_INTEGRITY_POSTURE = previousPosture;
-    }
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({ type: 'audit_integrity_incident', severity: 'critical' });
-  });
-
   it('exports logs and creates a security alert when the bulk threshold is reached', async () => {
     const rows = Array.from({ length: 25 }, (_, index) => auditRow({ id: `aud_${index}` }));
     const createdAuditRows: unknown[] = [];
