@@ -62,7 +62,7 @@ describe("inquiry-submit-rules", () => {
     expect(previousInquiryStep(0)).toBe(0);
   });
 
-  it("builds API payload with review notes", () => {
+  it("sends each answer as its own field and keeps the message to the client's own notes", () => {
     const payload = buildInquiryPayload(
       form({
         clientName: "  Ana Reyes ",
@@ -75,17 +75,29 @@ describe("inquiry-submit-rules", () => {
         expectedGuests: "200",
         venueArea: "Out of town",
         venueCity: "Tagaytay",
+        venueStatus: "Shortlisted",
+        dateFlexibility: "Fixed date",
+        budgetRange: "PHP 500k-1M",
+        inquiryPriority: "Urgent",
         source: "PMCM Facebook",
-        message: "Need staging",
+        message: " Need staging ",
         privacyConsentAccepted: true,
       }),
     );
     expect(payload.clientName).toBe("Ana Reyes");
     expect(payload.email).toBe("ana@ayala.test");
     expect(payload.eventDate).toBe("2026-08-01");
-    expect(payload.message).toContain("Phone: 0917");
-    expect(payload.message).toContain("Venue area: Out of town\nVenue or city: Tagaytay");
-    expect(payload.message).toContain("Need staging");
+    expect(payload).toMatchObject({
+      message: "Need staging",
+      phone: "0917",
+      expectedGuests: 200,
+      venueArea: "Out of town",
+      venueCity: "Tagaytay",
+      venueStatus: "Shortlisted",
+      dateFlexibility: "Fixed date",
+      budgetRange: "PHP 500k-1M",
+      replyPriority: "Urgent",
+    });
     expect(payload.privacyConsentAccepted).toBe(true);
     expect(payload.seatingArrangement).toBeUndefined();
     expect(payload.stagePosition).toBeUndefined();

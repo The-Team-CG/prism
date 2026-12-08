@@ -1,6 +1,6 @@
 {
   "summary": {
-    "totalTables": 166,
+    "totalTables": 167,
     "schemas": 8,
     "sameDomainFks": 137,
     "domains": [
@@ -123,7 +123,7 @@
       "schema": "event_lifecycle",
       "table": "inquiries",
       "domain": "event-lifecycle",
-      "columnCount": 41
+      "columnCount": 49
     },
     {
       "model": "OpsInquiryStatusHistory",
@@ -1118,6 +1118,13 @@
       "table": "inquiry_company_name_changes",
       "domain": "event-lifecycle",
       "columnCount": 7
+    },
+    {
+      "model": "OpsInquiryDetailChange",
+      "schema": "event_lifecycle",
+      "table": "inquiry_detail_changes",
+      "domain": "event-lifecycle",
+      "columnCount": 8
     },
     {
       "model": "OpsInquiryMerge",

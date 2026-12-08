@@ -1,12 +1,15 @@
 import {
+  INQUIRY_VENUE_AREA_OPTIONS,
+  INQUIRY_VENUE_AREAS,
   createPrismInquirySchema,
   inquiryPrefillFromSearchParams,
   parseContract,
   prismCalendarDateKey,
   type CreatePrismInquiryInput,
+  type InquiryVenueArea,
 } from "@prism/types";
-import type { InquiryForm, InquiryVenueArea } from "./inquiry-submit-types";
-import { INQUIRY_OTHER_OPTION, INQUIRY_REFERRAL_SOURCES, INQUIRY_VENUE_AREA_OPTIONS, INQUIRY_VENUE_AREAS, INQUIRY_WIZARD_STEPS } from "./inquiry-submit-types";
+import type { InquiryForm } from "./inquiry-submit-types";
+import { INQUIRY_OTHER_OPTION, INQUIRY_REFERRAL_SOURCES, INQUIRY_WIZARD_STEPS } from "./inquiry-submit-types";
 
 function hasText(value: string) {
   return Boolean(value.trim());
@@ -123,29 +126,25 @@ export function chooseInquiryVenueCity(venue: InquiryVenue, city: string): Inqui
   return { venueArea: inquiryVenueAreaOf(city) ?? venue.venueArea, venueCity: city };
 }
 
-function noteOrFallback(value: string, fallback = "Not provided") {
-  return value || fallback;
+function guestCount(value: string): number | undefined {
+  const guests = Number.parseInt(value, 10);
+  return Number.isFinite(guests) && guests > 0 ? guests : undefined;
 }
 
-function buildInquiryReviewNotes(form: InquiryForm) {
-  return [
-    `Phone: ${noteOrFallback(form.phoneNumber)}`,
-    `Expected guests: ${noteOrFallback(form.expectedGuests)}`,
-    `Venue area: ${noteOrFallback(form.venueArea)}`,
-    `Venue or city: ${noteOrFallback(form.venueCity)}`,
-    `Venue status: ${noteOrFallback(form.venueStatus)}`,
-    `Date flexibility: ${noteOrFallback(form.dateFlexibility)}`,
-    `Budget range: ${noteOrFallback(form.budgetRange)}`,
-    `Inquiry priority: ${noteOrFallback(form.inquiryPriority)}`,
-    "",
-    "Client notes:",
-    noteOrFallback(form.message, "No additional notes provided."),
-  ].join("\n");
+function inquiryStructuredDetails(form: InquiryForm) {
+  return {
+    phone: form.phoneNumber.trim() || undefined,
+    expectedGuests: guestCount(form.expectedGuests),
+    venueArea: form.venueArea || undefined,
+    venueCity: form.venueCity.trim() || undefined,
+    venueStatus: form.venueStatus || undefined,
+    dateFlexibility: form.dateFlexibility || undefined,
+    budgetRange: form.budgetRange || undefined,
+    replyPriority: form.inquiryPriority || undefined,
+  };
 }
 
 export function buildInquiryPayload(form: InquiryForm): CreatePrismInquiryInput {
-  const reviewNotes = buildInquiryReviewNotes(form);
-
   return parseContract(
     createPrismInquirySchema,
     {
@@ -159,7 +158,8 @@ export function buildInquiryPayload(form: InquiryForm): CreatePrismInquiryInput 
       source: form.source,
       channel: form.channel.trim() || undefined,
       referralDetails: form.source === INQUIRY_OTHER_OPTION ? form.sourceOther.trim() || undefined : undefined,
-      message: reviewNotes,
+      message: form.message.trim(),
+      ...inquiryStructuredDetails(form),
       seatingArrangement: form.seatingArrangement || undefined,
       stagePosition: form.stagePosition || undefined,
       setupNotes: form.setupNotes.trim() || undefined,

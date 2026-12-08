@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
+import { inquiryAskLines } from '@prism/types';
 import { OPERATIONS_EVENT_REFERENCE_READER, type OperationsEventReferenceReader } from '@prism/contexts/event-lifecycle/operations-reference';
 import type {
   AiInquiryTriageSource,
@@ -106,6 +107,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       select: {
         id: true, status: true, eventType: true, clientType: true, eventDate: true, companyName: true, source: true,
         referralDetails: true, message: true, normalizedEmail: true, organizationKey: true, previousDeclinedInquiryId: true,
+        expectedGuests: true, venueArea: true, venueCity: true, venueStatus: true, dateFlexibility: true, budgetRange: true, replyPriority: true,
       },
     });
     if (!inquiry) return null;
@@ -125,7 +127,7 @@ export class PlatformReferenceReadModelsService implements PlatformReferenceRead
       hasOrganization: Boolean(inquiry.companyName.trim()),
       source: inquiry.source,
       referralDetails: inquiry.referralDetails,
-      message: inquiry.message,
+      message: [inquiryAskLines(inquiry).map((line) => `${line.label}: ${line.value}`).join('\n'), inquiry.message].filter(Boolean).join('\n\n'),
       duplicateInquiryCount,
       previouslyDeclined: Boolean(inquiry.previousDeclinedInquiryId),
     };

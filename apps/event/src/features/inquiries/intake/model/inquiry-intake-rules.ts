@@ -139,9 +139,6 @@ export function inquiryExtraDetailFields(inquiry: PrismInquiry) {
   const candidates: Array<[string, string | null | undefined]> = [
     ["Referral", inquiry.referralDetails],
     ["Channel", inquiry.channel],
-    ["Seating", inquiry.seatingArrangement],
-    ["Stage", inquiry.stagePosition],
-    ["Setup notes", inquiry.setupNotes],
     ["Logged by", inquiry.loggedByName],
     ["Duplicate of", inquiry.duplicateOfInquiryId],
     ["Previously declined", inquiry.previouslyDeclined ? "Yes" : null],

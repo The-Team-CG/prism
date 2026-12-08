@@ -85,15 +85,6 @@ describe("inquiry-intake-rules", () => {
       { label: "Channel", value: "Phone" },
     ]);
     expect(inquiryExtraDetailFields({
-      seatingArrangement: "Banquet rounds",
-      stagePosition: "Centre",
-      setupNotes: "Sponsor wall",
-    } as never)).toEqual([
-      { label: "Seating", value: "Banquet rounds" },
-      { label: "Stage", value: "Centre" },
-      { label: "Setup notes", value: "Sponsor wall" },
-    ]);
-    expect(inquiryExtraDetailFields({
       previouslyDeclined: true,
       previousDeclineReason: "Date conflict",
     } as never)).toEqual([

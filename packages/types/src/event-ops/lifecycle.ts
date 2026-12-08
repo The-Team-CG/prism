@@ -1,5 +1,6 @@
 import type { PrismAccountInvitationOutcome, PrismProjectLike, PrismUserRole } from "./core.js";
 import type { FloorplanSceneDocument } from "../schemas/floorplan-scene.js";
+import type { PrismInquiryStructuredDetails } from "../schemas/inquiry-details.js";
 
 export interface PrismPortalInvitationResend {
   outcome: PrismAccountInvitationOutcome;
@@ -18,7 +19,7 @@ export interface PrismInquiryMergeRecord {
   createdAt: string;
 }
 
-export interface PrismInquiry {
+export interface PrismInquiry extends Partial<PrismInquiryStructuredDetails> {
   id: string;
   clientName: string;
   companyName: string;

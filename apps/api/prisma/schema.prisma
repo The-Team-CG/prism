@@ -280,6 +280,14 @@ model OpsInquiry {
   seatingArrangement        String?   @map("seating_arrangement")
   stagePosition             String?   @map("stage_position")
   setupNotes                String?   @map("setup_notes")
+  phone                     String?
+  expectedGuests            Int?      @map("expected_guests")
+  venueArea                 String?   @map("venue_area")
+  venueCity                 String?   @map("venue_city")
+  venueStatus               String?   @map("venue_status")
+  dateFlexibility           String?   @map("date_flexibility")
+  budgetRange               String?   @map("budget_range")
+  replyPriority             String?   @map("reply_priority")
   status                    String    @default("new")
   declineReason             String?   @map("decline_reason")
   acceptedAt                DateTime? @map("accepted_at")
@@ -381,6 +389,21 @@ model OpsInquiryCompanyNameChange {
 
   @@index([inquiryId, changedAt], map: "inquiry_company_name_changes_inquiry_changed_idx")
   @@map("inquiry_company_name_changes")
+  @@schema("event_lifecycle")
+}
+
+model OpsInquiryDetailChange {
+  id        String   @id
+  inquiryId String   @map("inquiry_id")
+  field     String
+  fromValue String   @map("from_value")
+  toValue   String   @map("to_value")
+  reason    String
+  changedBy String   @map("changed_by")
+  changedAt DateTime @default(now()) @map("changed_at")
+
+  @@index([inquiryId, changedAt], map: "inquiry_detail_changes_inquiry_changed_idx")
+  @@map("inquiry_detail_changes")
   @@schema("event_lifecycle")
 }
 

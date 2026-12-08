@@ -7,7 +7,7 @@ import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
 
 export function EventDashboardInquiriesSectionView() {
-  const { reference, acceptInquiry, pendInquiry, declineInquiry, mergeInquiry, logInquiryOnBehalf, busy } = useEventDashboardLoadedRouteViewModel();
+  const { reference, acceptInquiry, pendInquiry, declineInquiry, mergeInquiry, logInquiryOnBehalf, refresh, busy } = useEventDashboardLoadedRouteViewModel();
   return (
     <div className="grid gap-3">
       <InquiryIntakeLog
@@ -17,6 +17,7 @@ export function EventDashboardInquiriesSectionView() {
         onDecline={declineInquiry}
         onMerge={mergeInquiry}
         onLogOnBehalf={logInquiryOnBehalf}
+        onDetailsChanged={() => void refresh()}
         reviewMeetingHref={(inquiryId) => {
           const original = reference.events.find((event) => event.inquiryId === inquiryId);
           return original ? `${eventWorkspaceHref(original.id, "briefing")}?part=proposal` : null;
