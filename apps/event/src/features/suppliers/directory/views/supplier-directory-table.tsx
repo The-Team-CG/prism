@@ -252,7 +252,7 @@ function DirectoryList({ items, nextBookings }: { items: SupplierRow[]; nextBook
         const gaps = supplierGaps(supplier);
         const next = nextBookings?.get(supplier.id);
         return (
-          <li key={supplier.id} className="relative grid gap-0.5 px-4 py-3">
+          <li key={supplier.id} data-testid="supplier-row" className="relative grid gap-0.5 px-4 py-3">
             <Link href={supplierProfileHref(supplier.id)} className="truncate font-semibold text-foreground outline-none after:absolute after:inset-0">{supplier.name}</Link>
             <p className="truncate text-sm text-muted-foreground">{supplier.categoryName} · <Standing supplier={supplier} /></p>
             <p className="flex flex-wrap items-center gap-x-3 text-sm">
