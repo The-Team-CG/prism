@@ -8,6 +8,8 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { toast } from "@prism/ui/components/sonner";
 import { fileChecklists, fileChecklistsRepository } from "../data/file-checklists-repository";
 import { checklistEventType, checklistItemSummary, checklistLabel } from "../model/file-checklist-rules";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const SETTINGS_HREF = "/dashboard/settings?tab=templates#file-checklists";
 
@@ -33,7 +35,7 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
         : "Every file on that checklist is already asked for.");
       onApplied();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The checklist could not be added.");
+      setError(errorText(caught, "The checklist could not be added."));
     } finally {
       setBusy(false);
     }
@@ -60,7 +62,7 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
           {checklist.requirements.map((item) => <li key={item.key}>{checklistItemSummary(item)}</li>)}
         </ul>
       ) : null}
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <InlineError message={error} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={busy || !checklist} onClick={() => void apply()}>
           {busy ? "Adding…" : `Ask for ${checklist?.requirements.length ?? 0} file${checklist?.requirements.length === 1 ? "" : "s"}`}

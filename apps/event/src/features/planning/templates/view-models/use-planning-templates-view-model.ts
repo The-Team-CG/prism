@@ -7,6 +7,7 @@ import { toast } from "@prism/ui/components/sonner";
 import { planningTemplate, planningTemplates, templatesRepository } from "../data/templates-repository";
 import { submitArchive, submitNewTemplate, submitNewVersion } from "../use-cases/template-commands";
 import type { TemplateDraft } from "../model/template-draft";
+import { errorText } from "@prism/ui/error-text";
 
 export type TemplateDialog = { kind: "new" } | { kind: "edit"; templateId: string };
 
@@ -32,7 +33,7 @@ export function usePlanningTemplatesViewModel() {
       toast.success(message);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save. Try again.");
+      setError(errorText(cause, "Could not save. Try again."));
       return false;
     } finally {
       setBusy(false);
@@ -41,7 +42,7 @@ export function usePlanningTemplatesViewModel() {
 
   return {
     status: list.status,
-    loadError: list.status === "error" ? list.error.message : null,
+    loadError: list.status === "error" ? errorText(list.error, "Couldn't load planning templates. Try again.") : null,
     templates: list.data ?? [],
     dialog,
     openNew: () => openDialog({ kind: "new" }),

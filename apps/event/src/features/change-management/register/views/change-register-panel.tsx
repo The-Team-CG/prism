@@ -12,6 +12,7 @@ import { RiskRegisterPanel } from "@/features/change-management/risk-register/vi
 import { RecordDecisionForm } from "./record-decision-form";
 import { IssueAddendumAction } from "./issue-addendum-form";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = null }: { eventId: string; frozen: boolean; decisionClosedReason?: string | null }) {
   const vm = useChangeRegisterViewModel(eventId, { frozen });
@@ -28,12 +29,7 @@ export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = nu
       </header>
 
       {vm.status === "loading" ? <LoadingState label="Loading register…" shape="list" /> : null}
-      {vm.status === "error" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-destructive">{vm.error}</p>
-          <button type="button" onClick={() => void vm.reload()} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold">Retry</button>
-        </div>
-      ) : null}
+      {vm.status === "error" ? <ErrorState title="Couldn't load the change register" description={vm.error} onRetry={() => void vm.reload()} /> : null}
       {vm.status === "ready" && vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
 
       {vm.status === "ready" ? (

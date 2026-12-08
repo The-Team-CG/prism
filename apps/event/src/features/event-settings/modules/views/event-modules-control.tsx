@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EVENT_MODULE_LABELS, EVENT_MODULES, type EventModule, type PrismEvent } from "@prism/types";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function EventModulesControl({ selectedEvent, onSave }: { selectedEvent?: PrismEvent; onSave: (disabled: EventModule[]) => Promise<boolean> }) {
   const [disabled, setDisabled] = useState<EventModule[]>(selectedEvent?.disabledModules ?? []);
@@ -35,7 +36,7 @@ export function EventModulesControl({ selectedEvent, onSave }: { selectedEvent?:
           </label>
         ))}
       </div>
-      {failed ? <p role="alert" className="mt-2 text-xs text-destructive">Could not save the modules. Try again.</p> : null}
+      <InlineError message={failed ? "Couldn't save the modules. Try again." : null} className="mt-2 text-xs" />
     </fieldset>
   );
 }

@@ -9,6 +9,7 @@ import {
   readEventGameParticipantSession,
   startIndependentSingleplayerGame,
 } from "../use-cases/event-game-lobby";
+import { errorText } from "@prism/ui/error-text";
 
 export function useEventGameLobbyViewModel(eventSlug: string) {
   const router = useRouter();
@@ -29,7 +30,7 @@ export function useEventGameLobbyViewModel(eventSlug: string) {
       setStatus("ready");
     } catch (cause) {
       setStatus("error");
-      setError(cause instanceof Error ? cause.message : "This event games link is unavailable. Check the link and try again.");
+      setError(errorText(cause, "This event games link is unavailable. Check the link and try again."));
     }
   }, [eventSlug]);
 
@@ -47,7 +48,7 @@ export function useEventGameLobbyViewModel(eventSlug: string) {
       setParticipantAlias(stored?.participantAlias ?? null);
       router.push(`/games/session/${encodeURIComponent(started.sessionId)}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "This event game is not available right now. Return to the event lobby and try again.");
+      setError(errorText(cause, "This event game is not available right now. Return to the event lobby and try again."));
     } finally {
       setStartingGameId(null);
     }

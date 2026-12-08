@@ -10,6 +10,7 @@ import {
 } from "@prism/types";
 import type { InquiryForm } from "./inquiry-submit-types";
 import { INQUIRY_OTHER_OPTION, INQUIRY_REFERRAL_SOURCES, INQUIRY_WIZARD_STEPS } from "./inquiry-submit-types";
+import { errorText } from "@prism/ui/error-text";
 
 function hasText(value: string) {
   return Boolean(value.trim());
@@ -172,14 +173,10 @@ export function buildInquiryPayload(form: InquiryForm): CreatePrismInquiryInput 
 }
 
 export function mapInquirySubmitError(error: unknown, fallback = "Unable to submit inquiry"): string {
-  if (error instanceof TypeError) {
+  if (error instanceof TypeError || (error instanceof Error && error.name === "PrismApiOfflineError")) {
     return "PMCM could not be reached. Check your connection and send again; your answers are still here.";
   }
-  if (error instanceof Error && error.message.trim()) {
-    const stripped = error.message.replace(/^Create inquiry failed validation:\s*/i, "");
-    return stripped || error.message;
-  }
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function inquiryMinDate(now: Date = new Date()): string {

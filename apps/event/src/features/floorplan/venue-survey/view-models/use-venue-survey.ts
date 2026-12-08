@@ -4,6 +4,7 @@ import { useState } from "react";
 import { venueSurveyScene, type VenueWall } from "@prism/floorplan-scene";
 import { addTemplate } from "@/features/floorplan/editor/data/templates-repository";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 export const emptyVenueSurvey = {
   venue: "", widthM: "", lengthM: "", pillars: "0", emergencyExits: "2", doors: "1",
@@ -41,7 +42,7 @@ export function useVenueSurvey() {
       toast.success(`${form.venue.trim()} is in the venue library with ${fixedFeatures} fixed features.`);
       setForm(emptyVenueSurvey);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the venue.");
+      setError(errorText(caught, "Could not save the venue."));
     } finally {
       setBusy(false);
     }

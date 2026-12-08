@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BILLING_DISCREPANCY_SEVERITIES, BILLING_DISCREPANCY_SEVERITY_LABELS, type BillingDiscrepancySeverity } from "@prism/types";
 import { useBillingAdjustmentsPanel } from "../view-models/use-billing-adjustments-panel";
 import { PostEventChargesSection } from "./post-event-charges-section";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const fieldClass = "mt-1 block w-full rounded-md border border-border bg-white px-3 py-2 text-sm";
 const actionButtonClass = "bg-ink font-semibold text-ink-foreground hover:bg-ink/90";
@@ -33,7 +34,7 @@ export function BillingAdjustmentsPanel({
 
   return (
     <>
-      {vm.error ? <p role="alert" className="text-xs font-semibold text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="text-xs" />
       <section aria-label="After the event" className="rounded-lg border border-border bg-card p-5">
         <PostEventChargesSection vm={vm} urgentIssues={urgentIssues} statements={statements} />
       </section>

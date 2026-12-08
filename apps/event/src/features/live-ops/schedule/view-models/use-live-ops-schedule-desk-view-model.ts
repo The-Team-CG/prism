@@ -17,6 +17,7 @@ import {
 } from "@prism/types";
 import { liveOpsScheduleRepository } from "../data/live-ops-schedule-repository";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 type LocalScheduleSegmentInput = {
   title: string;
@@ -64,7 +65,7 @@ export function useLiveOpsScheduleDeskViewModel(eventId: string, { coordinatorSc
       setStatus("ready");
     } catch (cause) {
       if (requestVersion.current !== version) return;
-      setError(cause instanceof Error ? cause.message : "Unable to load onsite records.");
+      setError(errorText(cause, "Unable to load onsite records."));
       setStatus("error");
     }
   }, [coordinatorScope, eventId]);
@@ -88,7 +89,7 @@ export function useLiveOpsScheduleDeskViewModel(eventId: string, { coordinatorSc
       toast.success(savedMessage);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to save the onsite update.");
+      setError(errorText(cause, "Unable to save the onsite update."));
       return false;
     } finally {
       setBusy(false);

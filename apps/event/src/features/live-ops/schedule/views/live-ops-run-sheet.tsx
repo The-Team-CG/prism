@@ -13,6 +13,7 @@ import {
   type RunSheetTimeline,
   type RunSheetTimelineRow,
 } from "../model/run-sheet-timeline";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const words = (value: string) => {
   const text = value.replaceAll("_", " ");
@@ -125,7 +126,7 @@ function RunSheetMessages({ props }: { props: LiveOpsRunSheetViewProps }) {
   return (
     <>
       {props.loading && !props.runSheet && !props.unavailable ? <LoadingState label="Loading run sheet…" shape="list" rows={6} /> : null}
-      {props.error ? <p role="alert" className="text-sm text-destructive">{props.error}</p> : null}
+      <InlineError message={props.error} />
       {props.unavailable ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border p-4">
           <p className="text-sm text-muted-foreground">No run sheet is available until the event schedule is authored.</p>

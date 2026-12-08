@@ -24,12 +24,12 @@ describe("EventCommandInbox — render states", () => {
     render(<EventCommandInbox inbox={null} onRefresh={() => {}} onPageChange={() => {}} loadFailed={false} />);
     expect(screen.getByText("Loading command inbox…")).toBeTruthy();
     expect(screen.queryByText("No pending actions")).toBeNull();
-    expect(screen.queryByText("Could not load inbox")).toBeNull();
+    expect(screen.queryByText("Couldn't load the command inbox")).toBeNull();
   });
 
   it("shows the error panel when load has failed", () => {
     render(<EventCommandInbox inbox={null} onRefresh={() => {}} onPageChange={() => {}} loadFailed={true} />);
-    expect(screen.getByText("Could not load inbox")).toBeTruthy();
+    expect(screen.getByText("Couldn't load the command inbox")).toBeTruthy();
     expect(screen.queryByText("Loading command inbox…")).toBeNull();
   });
 

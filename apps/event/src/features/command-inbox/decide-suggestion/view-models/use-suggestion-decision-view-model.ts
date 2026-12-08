@@ -4,6 +4,7 @@ import { useState } from "react";
 import { changeReviewLabel, type AiDeclineReason, type PrismAiSuggestionDecision, type PrismAiSuggestionEvidence, type PrismAiSuggestionStep, type ScopeChangeImpactInput } from "@prism/types";
 import { suggestionDecisionRepository, type SuggestionDecisionRepository } from "../data/suggestion-decision-repository";
 import { failedStepOf, type FailedSuggestionStep } from "../model/suggestion-decision";
+import { errorText } from "@prism/ui/error-text";
 
 export function useSuggestionDecisionViewModel({
   suggestionId,
@@ -40,7 +41,7 @@ export function useSuggestionDecisionViewModel({
       setFailed(problem);
       if (!problem) onDecided();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "That didn't go through. Try again.");
+      setError(errorText(cause, "That didn't go through. Try again."));
     } finally {
       setBusy(false);
     }

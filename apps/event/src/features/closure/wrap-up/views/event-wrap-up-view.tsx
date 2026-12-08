@@ -7,6 +7,7 @@ import { useEventWrapUpViewModel } from "../view-models/use-event-wrap-up-view-m
 import { WRAP_UP_LOGISTICS_KEY, wrapUpLogisticsMirror, wrapUpWritableRequiredItems } from "../model/wrap-up-rules";
 import { BillingDraftItems, SupplierEgressSummary } from "./wrap-up-extras";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { ErrorState, InlineError } from "@prism/ui/components/error-state";
 
 type SectionDraft = Pick<PrismWrapUpSection, "status" | "evidence" | "completedAt">;
 type WrapUpSectionsDraft = Record<"issues" | "feedback" | "supplierEgress", SectionDraft> & { billingDraft: SectionDraft & Pick<PrismWrapUpBillingDraftSection, "items"> };
@@ -33,8 +34,8 @@ export function EventWrapUpView({ eventId }: { eventId: string }) {
     setRequiredItems(vm.record.requiredItems);
     setSections({ issues: vm.record.sections.issues, feedback: vm.record.sections.feedback, supplierEgress: vm.record.sections.supplierEgress, billingDraft: { ...vm.record.sections.billingDraft, items: vm.record.sections.billingDraft.items ?? [] } });
   }, [vm.record]);
-  if (vm.error) return <p className="text-sm text-attention">{vm.error}</p>;
-  if (!vm.record) return <div className="flex flex-wrap gap-2"><button type="button" disabled={vm.busy} onClick={() => void vm.start({ mode: "full" })} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Start full wrap-up</button><button type="button" disabled={vm.busy} onClick={() => void vm.start({ mode: "quick" })} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Start quick wrap-up</button></div>;
+  if (vm.error) return <ErrorState title="Couldn't load the wrap-up" description={vm.error} onRetry={() => void vm.reload()} />;
+  if (!vm.record) return <div className="flex flex-wrap gap-2"><InlineError message={vm.actionError} className="w-full" /><button type="button" disabled={vm.busy} onClick={() => void vm.start({ mode: "full" })} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Start full wrap-up</button><button type="button" disabled={vm.busy} onClick={() => void vm.start({ mode: "quick" })} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Start quick wrap-up</button></div>;
   const logistics = wrapUpLogisticsMirror(vm.record);
   const editableItems = Object.entries(requiredItems).filter(([key]) => key !== WRAP_UP_LOGISTICS_KEY);
   return <section className="rounded-lg border border-border bg-card p-5">
@@ -48,6 +49,7 @@ export function EventWrapUpView({ eventId }: { eventId: string }) {
       {editableItems.map(([key, checked]) => <label key={key} className="border-t border-border pt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={checked} onChange={(event) => setRequiredItems((current) => ({ ...current, [key]: event.target.checked }))} /> <span className="capitalize">{key.replaceAll("_", " ")}</span></label>)}
     </div>
     <div className="mt-4 grid gap-2 sm:grid-cols-2">{Object.entries(sections).map(([key, section]) => <div key={key} className="border-t border-border pt-3 text-sm"><p className="font-semibold">{SECTION_LABELS[key] ?? key}</p><div className="mt-2"><Select value={section.status} onValueChange={(value) => setSections((current) => ({ ...current, [key]: { ...section, status: value as typeof section.status } }))}><SelectTrigger aria-label={`${SECTION_LABELS[key] ?? key} status`} className="w-full min-w-0 bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">Pending</SelectItem><SelectItem value="complete">Complete</SelectItem><SelectItem value="blocked">Blocked</SelectItem></SelectContent></Select></div><textarea value={section.evidence} onChange={(event) => setSections((current) => ({ ...current, [key]: { ...section, evidence: event.target.value } }))} placeholder="Close evidence" className="mt-2 min-h-20 w-full rounded-md border border-border bg-background p-2 text-xs" />{key === "supplierEgress" ? <SupplierEgressSummary summary={vm.record?.supplierEgressSummary} /> : null}{key === "billingDraft" ? <BillingDraftItems items={sections.billingDraft.items} onChange={(items) => setSections((current) => ({ ...current, billingDraft: { ...current.billingDraft, items } }))} /> : null}</div>)}</div>
+    <InlineError message={vm.actionError} className="mt-4" />
     <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={vm.busy} onClick={() => void vm.update({ requiredItems: wrapUpWritableRequiredItems(requiredItems), sections })} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Save wrap-up evidence</button><button type="button" disabled={vm.busy || Boolean(vm.record.clientAcknowledgedAt)} onClick={() => void vm.update({ requiredItems: wrapUpWritableRequiredItems(requiredItems), sections, clientAcknowledged: true, clientAcknowledgementNote: "Client acknowledgement recorded by PMCM." })} className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">{vm.record.clientAcknowledgedAt ? "Client acknowledged" : "Record client acknowledgement"}</button></div>
   </section>;
 }

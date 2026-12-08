@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { decideCoordinatorReplacementSchema, parseContract, type DecideCoordinatorReplacementInput, type PrismCoordinatorReplacementRecommendation } from "@prism/types";
 import { coordinatorReplacementRepository } from "../data/coordinator-replacement-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useCoordinatorReplacements(eventId: string) {
   const [items, setItems] = useState<PrismCoordinatorReplacementRecommendation[]>([]);
@@ -11,7 +12,7 @@ export function useCoordinatorReplacements(eventId: string) {
 
   const load = useCallback(async () => {
     try { setItems(await coordinatorReplacementRepository.list(eventId)); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load replacement recommendations."); }
+    catch (caught) { setError(errorText(caught, "Could not load replacement recommendations.")); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -22,7 +23,7 @@ export function useCoordinatorReplacements(eventId: string) {
       await coordinatorReplacementRepository.decide(eventId, id, parseContract(decideCoordinatorReplacementSchema, input, "Replacement decision"));
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the decision.");
+      setError(errorText(caught, "Could not save the decision."));
     } finally {
       setBusyId(null);
     }

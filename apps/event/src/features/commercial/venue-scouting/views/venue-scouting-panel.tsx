@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { VENUE_SCOUTING_MIN_OPTIONS, type PrismVenueScoutingOption } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { useVenueScoutingPanel } from "../view-models/use-venue-scouting-panel";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2";
 const empty = { name: "", location: "", capacity: "", priceRange: "", availableDates: "", notes: "" };
@@ -32,7 +33,7 @@ export function VenueScoutingPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5">
       <h2 className="text-lg font-semibold">Venue scouting</h2>
       <p className="mt-1 text-sm text-muted-foreground">For a client without a venue: add at least {VENUE_SCOUTING_MIN_OPTIONS} options, then share them. The client marks one preference.</p>
-      {vm.error && <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p>}
+      <InlineError message={vm.error} className="mt-3" />
       <ul className="mt-4 grid gap-3 md:grid-cols-3">
         {vm.options.map((option) => (
           <li key={option.id} className={`border-t-2 pt-3 text-sm ${option.clientPreferredAt ? "border-primary" : "border-border"}`}>

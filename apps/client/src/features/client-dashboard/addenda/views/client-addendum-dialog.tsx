@@ -11,6 +11,7 @@ import { useClientSignature } from "@/features/conforme/signature/view-models/us
 import type { ClientAddendum } from "../model/client-addenda-rules";
 import { useClientAddendaViewModel } from "../view-models/use-client-addenda-view-model";
 import { useClientWorkspace } from "../../workspace/shared";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type AddendaVm = ReturnType<typeof useClientAddendaViewModel>;
 
@@ -31,7 +32,7 @@ function SignAddendum({ addendum, vm, onClose }: { addendum: ClientAddendum; vm:
         canSign={Boolean(state.signature)}
         onSign={() => { if (state.signature) void vm.sign(addendum, state.signature).then((signed) => { if (signed) onClose(); }); }}
       />
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
     </>
   );
 }

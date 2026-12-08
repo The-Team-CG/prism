@@ -16,6 +16,7 @@ import {
   estimateTotal,
   type EstimateLineDraft,
 } from "../model/proposal-issuer-rules";
+import { errorText } from "@prism/ui/error-text";
 
 const newLine = () => emptyEstimateLine(crypto.randomUUID());
 
@@ -61,7 +62,7 @@ export function useProposalIssuerViewModel(eventId: string) {
       setLatest(result.proposal);
       startFrom(source.draft);
     } catch (cause) {
-      if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not load the issued proposal.");
+      if (currentEventId.current === requestedEventId) setError(errorText(cause, "Could not load the issued proposal."));
     }
   }, [eventId, startFrom]);
 
@@ -108,7 +109,7 @@ export function useProposalIssuerViewModel(eventId: string) {
       editEstimate(setLines)(appendEstimateLines(lines, quoteLines, () => newLine().key));
       setNotice(`Added ${quoteLines.length} selected supplier quote${quoteLines.length === 1 ? "" : "s"}.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load the selected quotes.");
+      setError(errorText(cause, "Could not load the selected quotes."));
     }
   }
   const applyPreviousEstimate = (estimate: PrismPreviousCostEstimate) => editEstimate(setLines)(appendEstimateLines(lines, estimate.lines, () => newLine().key));
@@ -130,7 +131,7 @@ export function useProposalIssuerViewModel(eventId: string) {
       if (latest) editProposal(setRevisionNote)(draft.revisionNote);
       setNotice("Draft wording added. Review and edit it before you issue.");
     } catch (cause) {
-      if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not draft the wording.");
+      if (currentEventId.current === requestedEventId) setError(errorText(cause, "Could not draft the wording."));
     } finally {
       if (currentEventId.current === requestedEventId) setDrafting(false);
     }
@@ -155,7 +156,7 @@ export function useProposalIssuerViewModel(eventId: string) {
       setLines([newLine()]);
       setNotice("Option B is saved. Build Option A, then issue the proposal with both packages.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save Option B.");
+      setError(errorText(cause, "Could not save Option B."));
     } finally {
       setBusy(false);
     }
@@ -183,7 +184,7 @@ export function useProposalIssuerViewModel(eventId: string) {
       setNotice(`Version ${version.versionNumber} is issued. The client can now review it.`);
       await load();
     } catch (cause) {
-      if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not issue this proposal.");
+      if (currentEventId.current === requestedEventId) setError(errorText(cause, "Could not issue this proposal."));
     } finally {
       if (currentEventId.current === requestedEventId) setBusy(false);
     }

@@ -1,11 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Alert, AlertDescription } from "@prism/ui/components/alert";
-import { Button } from "@prism/ui/components/button";
 import { EventDashboardSkeleton, SkeletonCard, SkeletonLine } from "@/app/(portal)/dashboard/components/event-dashboard-skeleton";
 import { useCoordinatorHomePrefetch } from "../../desk/view-models/use-coordinator-home-prefetch";
 import { useCoordinatorPortalViewModel } from "../view-models/use-coordinator-portal-view-model";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 const CoordinatorView = dynamic(() => import("../../desk/views/coordinator-view").then((mod) => mod.CoordinatorView));
 
@@ -18,12 +17,7 @@ export function CoordinatorPortalView() {
   return (
     <main className="grid min-h-screen place-items-center bg-background px-6">
       {vm.status === "error" ? (
-        <Alert variant="destructive" className="max-w-md rounded-lg">
-          <AlertDescription className="grid gap-3">
-            <span>{vm.error}</span>
-            <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => void vm.refresh()}>Try again</Button>
-          </AlertDescription>
-        </Alert>
+        <ErrorState framed className="w-full max-w-md" title="Couldn't open your coordinator desk" description={vm.error} onRetry={() => void vm.refresh()} />
       ) : (
         <div className="w-full" aria-busy="true" aria-label="Loading your coordinator desk">
           <SkeletonCard>

@@ -13,6 +13,8 @@ import {
   type PrismPresentationMeetings,
 } from "@prism/types";
 import { presentationMeetingsRepository } from "../data/presentation-meetings-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
@@ -49,7 +51,7 @@ export function PresentationMeetingsPanel({ eventId }: { eventId: string }) {
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
-    try { await action(); await load(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save."); }
+    try { await action(); await load(); } catch (caught) { setError(errorText(caught, "Could not save.")); }
   }
 
   const propose = () => run(() => presentationMeetingsRepository.propose(eventId, {
@@ -64,7 +66,7 @@ export function PresentationMeetingsPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5 text-sm">
       <h2 className="text-lg font-semibold">Presentation meeting</h2>
       {data.atRisk ? <p role="alert" className="mt-2 rounded-md bg-destructive/10 px-3 py-2 text-destructive">At risk: the client missed the last two presentations.</p> : null}
-      {error ? <p role="alert" className="mt-2 text-destructive">{error}</p> : null}
+      <InlineError message={error} className="mt-2" />
       <ul className="mt-3 space-y-2">
         {data.meetings.map((meeting) => (
           <MeetingItem key={meeting.id} meeting={meeting} onOutcome={(outcome) => void run(() => presentationMeetingsRepository.outcome(eventId, meeting.id, { outcome }))} />

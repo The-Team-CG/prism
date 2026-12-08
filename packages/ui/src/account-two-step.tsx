@@ -7,6 +7,7 @@ import { Input } from "./components/ui/input";
 import { AuthenticatorCodeInput } from "./authenticator-code-input";
 import { AuthenticatorSetupKey, BackupCodesSheet } from "./authenticator-setup";
 import type { AccountChange } from "./account-security";
+import { errorText } from "./error-text";
 
 export type AccountTwoStepActions = {
   start: (password: string) => Promise<{ setup: PrismOwnTwoFactorSetup } | { error: string }>;
@@ -20,7 +21,7 @@ export function twoStepBackupCodes(call: (password: string) => Promise<{ backupC
     try {
       return { codes: (await call(password)).backupCodes };
     } catch (cause) {
-      return { error: cause instanceof Error && cause.message ? cause.message : "That did not go through. Try again." };
+      return { error: errorText(cause, "That did not go through. Try again.") };
     }
   };
 }
@@ -30,7 +31,7 @@ export function twoStepStart(call: (password: string) => Promise<PrismOwnTwoFact
     try {
       return { setup: await call(password) };
     } catch (cause) {
-      return { error: cause instanceof Error && cause.message ? cause.message : "That did not go through. Try again." };
+      return { error: errorText(cause, "That did not go through. Try again.") };
     }
   };
 }

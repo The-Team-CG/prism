@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatAttachmentDownload, ChatStoredFile, ChatThread, ChatThreadRecord } from "./chat-display";
 import type { AttachmentControls, ComposerAttachment } from "./composer";
+import { errorText } from "../error-text";
 
 export type ChatAttachmentSource = {
   uploadAttachment?(thread: ChatThreadRecord, file: File): Promise<string>;
@@ -13,10 +14,6 @@ export type ChatAttachmentSource = {
 
 type PendingAttachment = ComposerAttachment & { attachmentId?: string };
 const NONE: PendingAttachment[] = [];
-
-function errorText(reason: unknown, fallback: string) {
-  return reason instanceof Error ? reason.message : fallback;
-}
 
 export function useComposerAttachments(source: ChatAttachmentSource, active: ChatThread | undefined) {
   const [pending, setPending] = useState<Record<string, PendingAttachment[]>>({});

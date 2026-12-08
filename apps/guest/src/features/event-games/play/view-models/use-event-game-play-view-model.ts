@@ -11,6 +11,7 @@ import {
   leaveEventGamesFromSession,
   submitEventGameParticipantAction,
 } from "../use-cases/event-game-participant";
+import { errorText } from "@prism/ui/error-text";
 
 const LIVE_GAME_REFRESH_MS = 5_000;
 
@@ -39,7 +40,7 @@ export function useEventGamePlayViewModel(sessionId: string) {
     } catch (cause) {
       setParticipantAlias(stateRef.current?.participant.participantAlias ?? null);
       setStatus(stateRef.current ? "ready" : "error");
-      setError(cause instanceof Error ? cause.message : "Game updates are unavailable. Try again in a moment.");
+      setError(errorText(cause, "Game updates are unavailable. Try again in a moment."));
       return false;
     }
   }, [sessionId]);
@@ -72,7 +73,7 @@ export function useEventGamePlayViewModel(sessionId: string) {
         setComparisonMediaUrl(authorizations[1]?.downloadUrl ?? null);
       })
       .catch((cause) => {
-        if (active) setMediaError(cause instanceof Error ? cause.message : "This game image is not available right now.");
+        if (active) setMediaError(errorText(cause, "This game image is not available right now."));
       });
     return () => { active = false; };
   }, [mediaObjectIdsKey, sessionId]);
@@ -89,7 +90,7 @@ export function useEventGamePlayViewModel(sessionId: string) {
       void refreshNow();
       return nextState;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Your response could not be sent. Refresh the game and try again.");
+      setError(errorText(cause, "Your response could not be sent. Refresh the game and try again."));
       return null;
     } finally {
       setActionBusy(false);

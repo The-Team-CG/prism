@@ -21,6 +21,7 @@ import { CoordinatorAssignmentActions } from "./coordinator-view-sections";
 import { FORM_ALERT } from "./coordinator-view-primitives";
 import { EventDaySuggestionCards } from "@/features/live-ops/event-day-suggestions/views/event-day-suggestion-cards";
 import { PrismChatButton } from "@/features/prism-chat/views/prism-chat-panel";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export type CoordinatorNowView = "tasks" | "messages" | "run-sheet";
 
@@ -118,7 +119,7 @@ function ArriveButton({ form, onMore }: { form: CoordinatorAttendanceFormModel; 
     <div className="grid gap-1.5">
       <Button className="min-h-14 text-base font-semibold" disabled={form.busy} onClick={() => form.mark("present")}>I&apos;m here · mark present</Button>
       <button type="button" onClick={onMore} className="justify-self-center py-1 text-sm text-muted-foreground">Late or absent?</button>
-      {form.error ? <p role="alert" className="text-sm text-danger">{form.error}</p> : null}
+      <InlineError message={form.error} />
     </div>
   );
 }

@@ -14,6 +14,8 @@ import { availabilityRangeFromDates, formatAvailabilityRange, isCoordinatorAssig
 import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FIELD_CLASS = "h-10 w-full rounded-lg border border-border bg-background px-3 text-sm";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -83,7 +85,7 @@ export function CoordinatorAvailabilityCard({ eventId, eventDate, coordinators, 
     if (!id) { setEntries([]); return; }
     setLoading(true);
     try { setEntries(await onLoad(id)); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to load unavailable dates."); }
+    catch (caught) { setError(errorText(caught, "Unable to load unavailable dates.")); }
     finally { setLoading(false); }
   }
 
@@ -102,7 +104,7 @@ export function CoordinatorAvailabilityCard({ eventId, eventDate, coordinators, 
       setLastDay("");
       setNote("");
       await select(coordinatorId);
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to save unavailable dates."); }
+    } catch (caught) { setError(errorText(caught, "Unable to save unavailable dates.")); }
   }
 
   async function remove(item: PrismCoordinatorAvailability) {
@@ -140,7 +142,7 @@ export function CoordinatorAvailabilityCard({ eventId, eventDate, coordinators, 
           <input aria-label="Availability note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional note" className={FIELD_CLASS} />
           <Button type="submit" size="sm" disabled={busy || loading || !coordinatorId}>Add unavailable dates</Button>
         </form>
-        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        <InlineError message={error} className="text-xs" />
       </CardContent>
     </Card>
   );

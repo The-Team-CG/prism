@@ -8,6 +8,8 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@prism/ui/compo
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { logisticsBookingsRepository } from "../data/logistics-bookings-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type Provider = (typeof LOGISTICS_PROVIDERS)[number];
 
@@ -20,7 +22,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
   const [form, setForm] = useState({ provider: "lalamove" as Provider, bookingReference: "", description: "", amount: "0" });
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    try { setItems(await logisticsBookingsRepository.list(eventId)); } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load bookings."); }
+    try { setItems(await logisticsBookingsRepository.list(eventId)); } catch (caught) { setError(errorText(caught, "Could not load bookings.")); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -31,7 +33,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
       setForm({ provider: form.provider, bookingReference: "", description: "", amount: "0" });
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the booking.");
+      setError(errorText(caught, "Could not save the booking."));
     }
   }
 
@@ -46,7 +48,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
 
   return (
     <div className="grid gap-4 text-sm">
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
       {items.length > 0 ? (
         <ul className="grid gap-2">
           {items.map((booking) => {

@@ -1,5 +1,6 @@
 import type { CreateSupplierApplicationInput } from "@prism/types";
 import { OTHER_SUPPLIER_CATEGORY, type SupplierApplicationForm } from "./supplier-application-types";
+import { errorText } from "@prism/ui/error-text";
 
 function choseOtherCategory(form: SupplierApplicationForm) {
   return form.categoryId === OTHER_SUPPLIER_CATEGORY;
@@ -47,10 +48,7 @@ export function buildSupplierApplicationPayload(form: SupplierApplicationForm): 
 }
 
 export function mapSupplierApplicationSubmitError(error: unknown, fallback = "Unable to submit application"): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message;
-  }
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function buildSupplierApplicationReference(now: Date = new Date(), random = Math.random()): string {

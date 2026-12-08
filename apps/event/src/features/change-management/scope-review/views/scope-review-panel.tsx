@@ -7,6 +7,7 @@ import type { PrismAddendum, PrismEventFreezeException, PrismScopeChangeRequest 
 import { impactLabels, isOpenScopeChange, scopeChangeCategoryLabels, scopeChangeStatusLabel } from "../model/scope-review-rules";
 import { useScopeReviewViewModel, type ApprovalDraft } from "../view-models/use-scope-review-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const NO_ADDENDUM = "__no_addendum__";
 
@@ -22,7 +23,7 @@ export function ScopeChangeReviewPanel({ eventId, frozen }: { eventId: string; f
         </p>
       </div>
       {vm.status === "loading" ? <LoadingState label="Loading scope change requests…" shape="list" rows={3} /> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {vm.status === "ready" && vm.requests.length === 0 ? <p className="text-sm text-muted-foreground">No scope change requests for this event.</p> : null}
       {vm.status === "ready" && vm.requests.length > 0 ? (
         <ul className="divide-y divide-border rounded-lg border border-border">

@@ -8,10 +8,8 @@ import { Button } from "@prism/ui/components/button";
 import { Avatar, DetailsPanel, OverlaySection } from "@prism/ui/overlay";
 import { addableChoices, removalBlocker } from "../model/conversation-members";
 import type { EventMessageManage } from "../view-models/use-event-messages-view-model";
-
-function errorText(reason: unknown) {
-  return reason instanceof Error ? reason.message : "Something went wrong. Try again.";
-}
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function useChange() {
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +20,7 @@ function useChange() {
     try {
       await change();
     } catch (reason) {
-      setError(errorText(reason));
+      setError(errorText(reason, "Couldn't update the conversation. Try again."));
     } finally {
       setBusy(false);
     }
@@ -131,7 +129,7 @@ export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread
           </Button>
         </OverlaySection>
 
-        {change.error ? <p role="alert" className="text-sm text-danger">{change.error}</p> : null}
+        <InlineError message={change.error} />
       </DetailsPanel>
     </>
   );

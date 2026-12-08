@@ -22,6 +22,7 @@ import {
   privacyQueueQuery,
   type PrivacyConsoleFilters,
 } from "../model/privacy-console-rules";
+import { errorText } from "@prism/ui/error-text";
 
 type PrivacyForm = Pick<CreatePrivacyRequestInput, "subjectType" | "requestType" | "subjectEmail" | "subjectName" | "requestNotes">;
 
@@ -107,7 +108,7 @@ export function usePrivacyConsoleViewModel(repository: PrivacyConsoleRepository 
     try {
       await Promise.all([loadQueue(), loadLegalHolds()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load privacy requests");
+      setError(errorText(err, "Unable to load privacy requests"));
     } finally {
       setBusy(false);
     }
@@ -129,7 +130,7 @@ export function usePrivacyConsoleViewModel(repository: PrivacyConsoleRepository 
       await command();
       await Promise.all([loadQueue(), loadLegalHolds()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : message);
+      setError(errorText(err, message));
     } finally {
       setBusy(false);
     }

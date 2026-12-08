@@ -41,6 +41,7 @@ import {
   clientInquiryHistory,
   repeatInquiryHoldingDate,
 } from "../model/inquiry-intake-rules";
+import { errorText } from "@prism/ui/error-text";
 
 function DetailField({ label: fieldLabel, value }: { label: string; value?: string | null }) {
   return (
@@ -477,7 +478,7 @@ function InquiryMergeForm({
     try {
       await onMerge(primary, reason.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Merge failed");
+      setError(errorText(err, "Merge failed"));
     }
   }
 

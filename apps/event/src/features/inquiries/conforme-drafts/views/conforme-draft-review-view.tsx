@@ -6,6 +6,7 @@ import { Button } from '@prism/ui/components/button';
 import { canOfferConformeDraft, CONFORME_DRAFT_DELAY_MS, isCurrentConformeDraftWindow } from '../model/conforme-draft-review';
 import { useConformeDraftReviewViewModel } from '../view-models/use-conforme-draft-review-view-model';
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function displayTimestamp(value: string | null | undefined) {
   if (!value) return 'No reminder recorded';
@@ -165,7 +166,7 @@ function ConformeDraftCard({ inquiry }: { inquiry: PrismInquiry }) {
 
       <DraftEditor model={model} />
 
-      {model.errorMessage && <p role="alert" className="mt-3 text-sm text-destructive">{model.errorMessage}</p>}
+      <InlineError message={model.errorMessage} className="mt-3" />
 
       <div className="mt-4 flex flex-wrap gap-2">
         <DraftStartActions

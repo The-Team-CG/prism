@@ -13,6 +13,7 @@ import { Textarea } from "@prism/ui/components/textarea";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { cn } from "@/app/components/ui/utils";
 import { useClientCloseout } from "../view-models/use-client-closeout";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const RATINGS = [1, 2, 3, 4, 5] as const;
 
@@ -47,7 +48,7 @@ export function ClientCloseoutView({ eventId, archived }: { eventId: string; arc
   }
   return (
     <div className="space-y-6">
-      {vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {vm.notice ? <p role="status" className="text-sm text-success">{vm.notice}</p> : null}
       {archived ? <p className="text-sm text-muted-foreground">This event is archived. What you confirmed and wrote stays here to read.</p> : null}
       {!workspace.actualEndedAt ? <p role="status" className="text-sm text-muted-foreground">You can confirm deliverables and leave feedback once PMCM records the end of the event.</p> : null}

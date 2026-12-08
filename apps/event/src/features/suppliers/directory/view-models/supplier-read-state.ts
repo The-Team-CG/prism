@@ -1,5 +1,6 @@
 import { PrismApiError } from "@prism/api-client";
 import type { EventSession } from "@/app/lib/session";
+import { errorText } from "@prism/ui/error-text";
 
 export type ReadState<T> = {
   key: string;
@@ -17,7 +18,7 @@ export function actorKey(session: EventSession | null) {
 
 export function readError(error: unknown) {
   if (error instanceof PrismApiError && error.status === 404) return "Supplier not found.";
-  return error instanceof Error ? error.message : "Unable to load supplier data.";
+  return errorText(error, "Unable to load supplier data.");
 }
 
 export function isAuthorizationError(error: unknown): error is PrismApiError {

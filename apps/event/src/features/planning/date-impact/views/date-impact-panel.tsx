@@ -6,6 +6,7 @@ import { DatePicker } from "@prism/ui/components/date-picker";
 import { impactHeadline } from "../model/impact-rules";
 import { useDateImpactViewModel } from "../view-models/use-date-impact-view-model";
 import { ApprovedSection, PaymentsSection, PlanSection, SuppliersSection } from "./impact-sections";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function DateImpactPanel({ eventId }: { eventId: string }) {
   const vm = useDateImpactViewModel(eventId);
@@ -24,8 +25,8 @@ export function DateImpactPanel({ eventId }: { eventId: string }) {
         Pick a date being considered to see what it would touch before recording it. Leave it empty after a date change was recorded
         to see what still follows the old date.
       </p>
-      {vm.loadError ? <p role="alert" className="text-sm text-destructive">{vm.loadError}</p> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.loadError} />
+      <InlineError message={vm.error} />
       {impact ? (
         <div className="space-y-4">
           <p className="text-sm font-semibold text-foreground">{impactHeadline(impact)}</p>

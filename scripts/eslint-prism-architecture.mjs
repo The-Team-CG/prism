@@ -247,6 +247,35 @@ const noTextLoadingPlaceholder = {
   },
 };
 
+const ERROR_NAMES = new Set(["error", "err", "caught", "cause", "reason", "e", "ex", "exception"]);
+
+const noRawErrorMessage = {
+  meta: {
+    type: "problem",
+    docs: { description: "show people a plain-language error, never a raw technical message" },
+    schema: [],
+  },
+  create(context) {
+    const normalized = normalizedRelative(context.filename);
+    const portalOrUi = /^(?:apps\/(?:client|event|supplier|guest)|packages\/ui)\/src\//.test(normalized);
+    if (!portalOrUi || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(normalized) || /\/data\//.test(normalized) || normalized === "packages/ui/src/error-text.ts") return {};
+    return {
+      MemberExpression(node) {
+        if (node.computed || node.property.type !== "Identifier" || node.property.name !== "message") return;
+        const target = node.object;
+        const errorLike =
+          (target.type === "Identifier" && ERROR_NAMES.has(target.name)) ||
+          (target.type === "MemberExpression" && !target.computed && target.property.type === "Identifier" && target.property.name === "error");
+        if (!errorLike) return;
+        context.report({
+          node,
+          message: "Show errors with errorText(error, fallback) from @prism/ui/error-text so raw technical messages never reach people.",
+        });
+      },
+    };
+  },
+};
+
 export default {
   parser: tsParser,
   plugin: {
@@ -257,6 +286,7 @@ export default {
       "no-inline-zod": noInlineZod,
       "no-production-any": noProductionAny,
       "no-text-loading-placeholder": noTextLoadingPlaceholder,
+      "no-raw-error-message": noRawErrorMessage,
     },
   },
 };

@@ -12,6 +12,8 @@ import { planningTemplate } from "../data/templates-repository";
 import { draftFromItems, emptyDraft, type TemplateDraft } from "../model/template-draft";
 import type { PlanningTemplatesViewModel } from "../view-models/use-planning-templates-view-model";
 import { TemplateItemRows } from "./template-item-rows";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError, ErrorState } from "@prism/ui/components/error-state";
 
 function Frame({ vm, context, title, submitLabel, onSubmit, children }: {
   vm: PlanningTemplatesViewModel;
@@ -30,7 +32,7 @@ function Frame({ vm, context, title, submitLabel, onSubmit, children }: {
       primaryAction={onSubmit ? <Button type="button" disabled={vm.busy} onClick={onSubmit}>{vm.busy ? "Saving…" : submitLabel}</Button> : undefined}
     >
       {children}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
     </FocusPage>
   );
 }
@@ -90,7 +92,7 @@ function EditTemplate({ vm, templateId }: { vm: PlanningTemplatesViewModel; temp
   const loaded = useResource(planningTemplate, templateId);
   if (loaded.status === "ready") return <EditForm vm={vm} template={loaded.data} />;
   const body = loaded.status === "error"
-    ? <p role="alert" className="text-sm text-destructive">{loaded.error.message}</p>
+    ? <ErrorState title="Couldn't load this template" description={errorText(loaded.error, "Try again in a moment.")} onRetry={loaded.retry} />
     : <LoadingState label="Loading the template…" shape="form" rows={3} />;
   return <Frame vm={vm} context="Planning template" title="Edit template">{body}</Frame>;
 }

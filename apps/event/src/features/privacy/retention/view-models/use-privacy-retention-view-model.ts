@@ -6,12 +6,9 @@ import type { PrismRetentionPolicy, PrismRetentionReviewItem } from "@prism/type
 import { canDismissReviewItem, canEnablePolicy, canExecuteReviewItem, parsePeriodDays } from "../model/retention-rules";
 import { retentionUseCases, type ReviewStatusFilter } from "../use-cases/retention-use-cases";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 type UseCases = typeof retentionUseCases;
-
-function errorText(error: unknown) {
-  return error instanceof Error ? error.message : "The retention request could not be completed.";
-}
 
 export function usePrivacyRetentionViewModel(useCases: UseCases = retentionUseCases) {
   const [policies, setPolicies] = useState<PrismRetentionPolicy[]>([]);
@@ -32,7 +29,7 @@ export function usePrivacyRetentionViewModel(useCases: UseCases = retentionUseCa
       setItems(loaded.items);
       setHasMore(loaded.hasMore);
     } catch (error) {
-      setError(errorText(error));
+      setError(errorText(error, "Couldn't complete the retention request. Try again."));
     } finally {
       setBusy(false);
     }
@@ -53,7 +50,7 @@ export function usePrivacyRetentionViewModel(useCases: UseCases = retentionUseCa
       setItems(loaded.items);
       setHasMore(loaded.hasMore);
     } catch (error) {
-      setError(errorText(error));
+      setError(errorText(error, "Couldn't complete the retention request. Try again."));
     } finally {
       setBusy(false);
     }
@@ -68,7 +65,7 @@ export function usePrivacyRetentionViewModel(useCases: UseCases = retentionUseCa
       setItems((current) => [...current, ...page.items]);
       setHasMore(page.hasMore);
     } catch (error) {
-      setError(errorText(error));
+      setError(errorText(error, "Couldn't complete the retention request. Try again."));
     } finally {
       setBusy(false);
     }

@@ -6,6 +6,7 @@ import { toast } from "@prism/ui/components/sonner";
 import { eventPlan } from "../../event-plan/data/event-plan-repository";
 import { dateImpact, dateImpactRepository, type DateImpactKey } from "../data/date-impact-repository";
 import { submitSyncPlan } from "../use-cases/sync-plan";
+import { errorText } from "@prism/ui/error-text";
 
 export type DateImpactViewModel = ReturnType<typeof useDateImpactViewModel>;
 
@@ -28,7 +29,7 @@ export function useDateImpactViewModel(eventId: string) {
       toast.success("The plan now follows the event date");
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not move the plan. Try again.");
+      setError(errorText(cause, "Could not move the plan. Try again."));
       await invalidate(dateImpact);
       return false;
     } finally {
@@ -38,7 +39,7 @@ export function useDateImpactViewModel(eventId: string) {
 
   return {
     status: impact.status,
-    loadError: impact.status === "error" ? impact.error.message : null,
+    loadError: impact.status === "error" ? errorText(impact.error, "Couldn't work out what the date change affects. Try again.") : null,
     impact: impact.data ?? null,
     draftDate,
     setDraftDate,

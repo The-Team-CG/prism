@@ -26,6 +26,7 @@ import { downloadClientStoredFile, setClientFileExpiry, uploadClientStoredFile }
 import { saveDownload } from "./save-download";
 import { useClientAccountFiles } from "./use-client-account-files";
 import { useClientFilesLastSeen } from "./use-client-files-last-seen";
+import { errorText } from "@prism/ui/error-text";
 
 function uploadNotice(sent: string[], requirementLabel: string | undefined, eventName = "this event") {
   if (requirementLabel) return `${sent[0]} sent for ${requirementLabel}. PMCM will review it.`;
@@ -105,7 +106,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
       uploadAttempts.current.delete(fileKey);
       return null;
     } catch (reason) {
-      return `${file.name} (${reason instanceof Error ? reason.message : "upload failed"})`;
+      return `${file.name} (${errorText(reason, "upload failed")})`;
     }
   }
 
@@ -169,7 +170,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
       setNotice(`${source.name} from ${source.eventName ?? "another event"} sent for ${target.label}. PMCM will review it.`);
       await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientEventFileRequirements, eventId), invalidate(clientAccountFileRequirements), invalidate(clientAccountStoredFiles)]);
     } catch (reason) {
-      setError(`Couldn't reuse ${source.name} (${reason instanceof Error ? reason.message : "copy failed"}).`);
+      setError(`Couldn't reuse ${source.name} (${errorText(reason, "copy failed")}).`);
     } finally {
       setProgress(null);
       setBusy(false);
@@ -186,7 +187,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
       setNotice(expiresAt ? `${file.name} is valid until ${expiresAt}.` : `${file.name} no longer has an expiry date.`);
       await Promise.all([invalidate(clientEventStoredFiles, eventId), invalidate(clientAccountStoredFiles)]);
     } catch (reason) {
-      setError(`Couldn't save the date for ${file.name} (${reason instanceof Error ? reason.message : "save failed"}).`);
+      setError(`Couldn't save the date for ${file.name} (${errorText(reason, "save failed")}).`);
     } finally {
       setBusy(false);
     }
@@ -208,7 +209,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
       saveDownload({ blob, fileName: `${(event?.eventName ?? "Event").replace(/[\\/:*?"<>|]/g, "-")} files.zip` });
       if (failed.length) setError(`The ZIP is missing ${failed.length === 1 ? "1 file" : `${failed.length} files`} that couldn't be downloaded: ${failed.join(", ")}.`);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Couldn't build the ZIP.");
+      setError(errorText(reason, "Couldn't build the ZIP."));
     } finally {
       setArchiving(null);
     }
@@ -220,7 +221,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     try {
       saveDownload(await downloadClientStoredFile(objectId));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to download this file.");
+      setError(errorText(reason, "Unable to download this file."));
     } finally {
       setActiveDownload(null);
     }
@@ -270,7 +271,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     filesLoading: objects.status === "pending",
     needed,
     neededLoading: requirements.status === "pending",
-    loadError: objects.error?.message ?? requirements.error?.message ?? accountSearch.error ?? reuseSearch.error ?? null,
+    loadError: (objects.error || requirements.error ? errorText(objects.error ?? requirements.error, "Couldn't load your files. Try again.") : null) ?? accountSearch.error ?? reuseSearch.error ?? null,
     canUpload: Boolean(event && !event.archived),
     inputRef,
     startUpload,

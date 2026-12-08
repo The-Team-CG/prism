@@ -9,11 +9,12 @@ import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { ClientSignatureForm } from "../../signature/views/client-signature-form";
 import { useClientEventConformeViewModel, type ClientEventConformeViewModel } from "../view-models/use-client-event-conforme-view-model";
 import { ConformeSidePanel } from "./conforme-side-panel";
+import { InlineError, ErrorState } from "@prism/ui/components/error-state";
 
 export function ClientConformeTab({ eventId, messagesHref, onSigned }: { eventId: string; messagesHref: string; onSigned: () => Promise<void> }) {
   const vm = useClientEventConformeViewModel(eventId, onSigned);
   if (vm.status === "loading") return <LoadingState label="Loading the conforme…" shape="detail" rows={5} />;
-  if (vm.status === "error") return <p role="alert" className="text-sm text-destructive">{vm.loadError}</p>;
+  if (vm.status === "error") return <ErrorState title="Couldn't load the conforme" description={vm.loadError} onRetry={vm.retry} />;
   if (!vm.execution) {
     return (
       <PrismSection id="conforme-not-sent" title="Not sent yet" description="PMCM prepares the conforme from the proposal you approve. It shows here to read and sign.">
@@ -44,7 +45,7 @@ function ConformeRecord({ vm }: { vm: ClientEventConformeViewModel }) {
       <ConformeDocument document={execution.document} approver={vm.approver} client={vm.client} />
       {vm.awaitingClient ? (
         <section id="sign-conforme" aria-label="Sign the conforme" className="mt-8 scroll-mt-6">
-          {vm.signError ? <p role="alert" className="mb-4 text-sm text-destructive">{vm.signError}</p> : null}
+          <InlineError message={vm.signError} className="mb-4" />
           <ClientSignatureForm
             state={vm.form}
             heading="Sign the conforme"

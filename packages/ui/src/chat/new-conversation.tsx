@@ -7,6 +7,7 @@ import { cn } from "../utils";
 import { ChatAvatar } from "./chat-avatar";
 import { roleName, type ChatPerson } from "./chat-display";
 import { BackButton } from "./conversation";
+import { InlineError } from "../components/ui/error-state";
 
 export type ChatCompose = {
   open: boolean;
@@ -47,7 +48,7 @@ export function NewConversation({ compose, canCancel, busy, error, onBack }: { c
           ) : (
             <PeopleField participants={compose.participants} selected={compose.selected} onToggle={compose.onToggle} needsEvent={needsEvent} />
           )}
-          {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+          <InlineError message={error} />
         </div>
         <div className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           <Button type="submit" disabled={blocked || busy}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseContract, sendClientMessageSchema, type ClientMessageTrigger, type PrismClientMessageTriggerState } from "@prism/types";
 import { clientFollowUpsRepository } from "../data/client-follow-ups-repository";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 type Draft = { subject: string; body: string };
 
@@ -18,7 +19,7 @@ export function useClientFollowUps(eventId: string) {
     try {
       setTriggers(await clientFollowUpsRepository.triggers(eventId));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load client follow-ups.");
+      setError(errorText(caught, "Could not load client follow-ups."));
     }
   }, [eventId]);
 
@@ -31,7 +32,7 @@ export function useClientFollowUps(eventId: string) {
       const { draft } = await clientFollowUpsRepository.draft({ eventId, trigger });
       setDrafts((current) => ({ ...current, [trigger]: draft }));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not draft the message.");
+      setError(errorText(caught, "Could not draft the message."));
     } finally {
       setBusy(null);
     }
@@ -55,7 +56,7 @@ export function useClientFollowUps(eventId: string) {
       toast.success("Message queued for the client.");
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not send the message.");
+      setError(errorText(caught, "Could not send the message."));
     } finally {
       setBusy(null);
     }

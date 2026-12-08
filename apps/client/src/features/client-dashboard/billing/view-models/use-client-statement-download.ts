@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { clientStoredFilesRepository } from "../../files/data/client-stored-files-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientStatementDownload() {
   const [busy, setBusy] = useState(false);
@@ -19,7 +20,7 @@ export function useClientStatementDownload() {
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to download the billing statement.");
+      setError(errorText(cause, "Unable to download the billing statement."));
     } finally {
       setBusy(false);
     }

@@ -8,6 +8,7 @@ import { planningTemplates } from "../../templates/data/templates-repository";
 import { eventPlan, planRepository } from "../data/event-plan-repository";
 import { groupByTemplate, planProgress, toggledStatus } from "../model/plan-rules";
 import { submitApply, submitPreview, submitStatus, submitTaskEdit, type TaskDraft } from "../use-cases/plan-commands";
+import { errorText } from "@prism/ui/error-text";
 
 export type PlanDialog = { kind: "apply" } | { kind: "edit"; itemId: string };
 
@@ -39,7 +40,7 @@ export function useEventPlanViewModel(eventId: string) {
       toast.success(message);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save. Try again.");
+      setError(errorText(cause, "Could not save. Try again."));
       return false;
     } finally {
       setBusy(false);
@@ -53,7 +54,7 @@ export function useEventPlanViewModel(eventId: string) {
     try {
       setPreview(await submitPreview(planRepository, eventId, templateId, version));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not preview. Try again.");
+      setError(errorText(cause, "Could not preview. Try again."));
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,7 @@ export function useEventPlanViewModel(eventId: string) {
 
   return {
     status: plan.status,
-    loadError: plan.status === "error" ? plan.error.message : null,
+    loadError: plan.status === "error" ? errorText(plan.error, "Couldn't load the event plan. Try again.") : null,
     items,
     groups: groupByTemplate(items),
     progress: planProgress(items),

@@ -72,6 +72,7 @@ import {
   type CoordinatorAttendanceChoice,
 } from "../model/coordinators-desk-rules";
 import { coordinatorTaskLoggingBlockedCopy } from "../model/coordinator-view-copy";
+import { errorText } from "@prism/ui/error-text";
 
 export type CoordinatorViewStatus = "idle" | "loading" | "success" | "error";
 
@@ -182,7 +183,7 @@ export function useCoordinatorViewModel({
         if (!alive) return;
         setRoleView(null);
         setRoleViewStatus("error");
-        setRoleViewError(err instanceof Error ? err.message : "Unable to load role-safe event data.");
+        setRoleViewError(errorText(err, "Unable to load role-safe event data."));
       });
 
     return () => {
@@ -240,12 +241,12 @@ export function useCoordinatorViewModel({
         } catch (err) {
           if (!shouldPreserveRoleViewOnAcknowledgeFailure()) setRoleView(null);
           setRoleViewStatus("error");
-          setRoleViewError(err instanceof Error ? err.message : "Unable to refresh role-safe event data.");
+          setRoleViewError(errorText(err, "Unable to refresh role-safe event data."));
         }
       }
       await onRefresh();
     } catch (err) {
-      setAssignmentError(err instanceof Error ? err.message : "Unable to answer this assignment.");
+      setAssignmentError(errorText(err, "Unable to answer this assignment."));
     } finally {
       setBusy(false);
     }
@@ -260,7 +261,7 @@ export function useCoordinatorViewModel({
       await withdrawAndRefreshWorkspace({ session, eventId: target.eventId, assignmentId: target.assignmentId, input });
       await onRefresh();
     } catch (err) {
-      setAssignmentError(err instanceof Error ? err.message : "Unable to withdraw this assignment.");
+      setAssignmentError(errorText(err, "Unable to withdraw this assignment."));
     } finally {
       setBusy(false);
     }
@@ -299,7 +300,7 @@ export function useCoordinatorViewModel({
       setTaskDueAt("");
       return true;
     } catch (err) {
-      setTaskError(err instanceof Error ? err.message : "Unable to log the task.");
+      setTaskError(errorText(err, "Unable to log the task."));
       return false;
     } finally {
       setTaskBusy(false);
@@ -340,7 +341,7 @@ export function useCoordinatorViewModel({
       setIssueSlaDueAt("");
       return true;
     } catch (err) {
-      setIssueError(err instanceof Error ? err.message : "Unable to log the urgent issue.");
+      setIssueError(errorText(err, "Unable to log the urgent issue."));
       return false;
     } finally {
       setIssueBusy(false);
@@ -361,7 +362,7 @@ export function useCoordinatorViewModel({
         await requestTaskReassignmentAndRefreshRoleView({ session, eventId: event.id, taskId, input }),
       );
     } catch (err) {
-      setReassignmentError(err instanceof Error ? err.message : "Unable to request task reassignment.");
+      setReassignmentError(errorText(err, "Unable to request task reassignment."));
     } finally {
       setReassignmentBusy(false);
     }
@@ -375,7 +376,7 @@ export function useCoordinatorViewModel({
       const input = parseContract(updateEventDayTaskSchema, { status }, "Coordinator task update");
       setRoleView(await updateOwnTaskAndRefreshRoleView({ session, eventId: event.id, taskId, input }));
     } catch (error) {
-      setTaskError(error instanceof Error ? error.message : "Unable to update this task.");
+      setTaskError(errorText(error, "Unable to update this task."));
     } finally { setTaskBusy(false); }
   }
 
@@ -387,7 +388,7 @@ export function useCoordinatorViewModel({
       const input = parseContract(blockEventDayTaskSchema, { reason }, "Onsite task blocker");
       setRoleView(await blockOwnTaskAndRefreshRoleView({ session, eventId: event.id, taskId, input }));
     } catch (error) {
-      setTaskError(error instanceof Error ? error.message : "Unable to block this task.");
+      setTaskError(errorText(error, "Unable to block this task."));
     } finally { setTaskBusy(false); }
   }
 
@@ -398,7 +399,7 @@ export function useCoordinatorViewModel({
     try {
       setRoleView(await unblockOwnTaskAndRefreshRoleView({ session, eventId: event.id, taskId }));
     } catch (error) {
-      setTaskError(error instanceof Error ? error.message : "Unable to unblock this task.");
+      setTaskError(errorText(error, "Unable to unblock this task."));
     } finally { setTaskBusy(false); }
   }
 
@@ -410,7 +411,7 @@ export function useCoordinatorViewModel({
       const notes = roleView.isDesignatedOperator ? "Updated by the designated event operator." : "Logged at the door by the ingress and egress staff.";
       const input = parseContract(updateCoordinatorAttendanceSchema, { status, notes }, "Coordinator attendance update");
       setRoleView(await updateDelegatedAttendanceAndRefreshRoleView({ session, eventId: event.id, assignmentId, input }));
-    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to update coordinator attendance."); }
+    } catch (error) { setOperatorError(errorText(error, "Unable to update coordinator attendance.")); }
     finally { setOperatorBusy(false); }
   }
 
@@ -424,7 +425,7 @@ export function useCoordinatorViewModel({
         notes: note.trim() || (verificationStatus === "verified" ? "Supplier setup confirmed on site." : "Supplier setup disputed on site; PMCM follow-up required."),
       }, "Supplier setup verification");
       setRoleView(await verifySupplierStatusAndRefreshRoleView({ session, eventId: event.id, requestId, input }));
-    } catch (error) { setSupplierError(error instanceof Error ? error.message : "Unable to update supplier setup status."); }
+    } catch (error) { setSupplierError(errorText(error, "Unable to update supplier setup status.")); }
     finally { setSupplierBusy(false); }
   }
 
@@ -437,7 +438,7 @@ export function useCoordinatorViewModel({
       setRoleView(await logClearanceAndRefreshRoleView({ session, eventId: event.id, input: parsed }));
       return true;
     } catch (error) {
-      setOperatorError(error instanceof Error ? error.message : "Unable to log this entry.");
+      setOperatorError(errorText(error, "Unable to log this entry."));
       return false;
     } finally { setOperatorBusy(false); }
   }
@@ -448,7 +449,7 @@ export function useCoordinatorViewModel({
     setOperatorError(null);
     try {
       setRoleView(await takeIssueAndRefreshRoleView({ session, eventId: event.id, issueId, ownerName: assignment.coordinatorName }));
-    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to take this issue."); }
+    } catch (error) { setOperatorError(errorText(error, "Unable to take this issue.")); }
     finally { setOperatorBusy(false); }
   }
 
@@ -458,7 +459,7 @@ export function useCoordinatorViewModel({
     setOperatorError(null);
     try {
       setRoleView(await resolveIssueAndRefreshRoleView({ session, eventId: event.id, issueId, resolution }));
-    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to resolve the issue."); }
+    } catch (error) { setOperatorError(errorText(error, "Unable to resolve the issue.")); }
     finally { setOperatorBusy(false); }
   }
 
@@ -469,7 +470,7 @@ export function useCoordinatorViewModel({
     try {
       const input = { escalationLevel: severity === "critical" ? "critical" : "pmcm", notes: `Escalated by the event day operator: ${title}` };
       setRoleView(await escalateIssueAndRefreshRoleView({ session, eventId: event.id, issueId, input }));
-    } catch (error) { setOperatorError(error instanceof Error ? error.message : "Unable to escalate the issue."); }
+    } catch (error) { setOperatorError(errorText(error, "Unable to escalate the issue.")); }
     finally { setOperatorBusy(false); }
   }
 
@@ -483,7 +484,7 @@ export function useCoordinatorViewModel({
         notes: note.trim() || undefined,
       }, "Supplier site status");
       setRoleView(await reportSupplierStatusAndRefreshRoleView({ session, eventId: event.id, requestId, input }));
-    } catch (error) { setSupplierError(error instanceof Error ? error.message : "Unable to report the supplier status."); }
+    } catch (error) { setSupplierError(errorText(error, "Unable to report the supplier status.")); }
     finally { setSupplierBusy(false); }
   }
 
@@ -506,7 +507,7 @@ export function useCoordinatorViewModel({
       setRoleView(next);
       await onRefresh();
     } catch (err) {
-      setAttendanceError(err instanceof Error ? err.message : "Unable to update your attendance.");
+      setAttendanceError(errorText(err, "Unable to update your attendance."));
     } finally {
       setAttendanceBusy(false);
     }

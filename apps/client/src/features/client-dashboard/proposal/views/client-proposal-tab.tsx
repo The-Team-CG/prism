@@ -18,6 +18,7 @@ import { useProposalConversation } from "../view-models/use-proposal-conversatio
 import { ProposalReviewItems } from "./proposal-review-items";
 import { ClientVenueScouting } from "./client-venue-scouting";
 import { ClientPresentationMeeting } from "./client-presentation-meeting";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
 
@@ -89,7 +90,7 @@ function AskPmcm({ eventId }: { eventId: string }) {
       <Button type="button" size="sm" variant="outline" disabled={conversation.opening} onClick={() => void conversation.open()}>
         <MessageCircle className="size-4" /> {conversation.opening ? "Opening…" : "Ask PMCM"}
       </Button>
-      {conversation.error ? <p role="alert" className="text-xs text-destructive">{conversation.error}</p> : null}
+      <InlineError message={conversation.error} className="text-xs" />
     </div>
   );
 }

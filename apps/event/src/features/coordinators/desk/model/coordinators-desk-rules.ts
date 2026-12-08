@@ -10,6 +10,7 @@ import type {
 } from "@prism/types";
 import { COORDINATOR_ROLES, canonicalCoordinatorRole } from "@prism/types";
 import { asIsoDateTime } from "@/features/live-ops/workspace/model/live-ops-workspace-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function sameCoordinatorName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -32,7 +33,7 @@ export function coordinatorRoleViewSource(
   if (!focus) return { kind: "event" };
   if (focus.data && focus.data.event.id === eventId) return { kind: "focus", view: focus.data };
   if (focus.status === "pending") return { kind: "wait" };
-  if (focus.error) return { kind: "error", message: focus.error.message };
+  if (focus.error) return { kind: "error", message: errorText(focus.error, "Couldn't load this coordinator. Try again.") };
   return { kind: "event" };
 }
 

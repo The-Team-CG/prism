@@ -47,11 +47,14 @@
     "./components/*": "./src/components/ui/*.tsx",
     "./proposal-document": "./src/proposal-document.tsx",
     "./conforme-document": "./src/conforme-document.tsx",
-    "./signature": "./src/signature.tsx"
+    "./signature": "./src/signature.tsx",
+    "./error-text": "./src/error-text.ts"
   },
   "scripts": {
     "typecheck": "node ../../scripts/typescript.mjs -p tsconfig.json --noEmit",
-    "lint": "node ../../scripts/lint.mjs"
+    "lint": "node ../../scripts/lint.mjs",
+    "test": "vitest run",
+    "test:ci": "vitest run"
   },
   "peerDependencies": {
     "lucide-react": "^1.85.0",
@@ -92,6 +95,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@prism/api-client": "*"
   }
 }

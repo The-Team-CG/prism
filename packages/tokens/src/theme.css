@@ -181,6 +181,35 @@
   @keyframes prism-drift {
     to { transform: translateY(-18px); }
   }
+
+  @keyframes prism-sweep {
+    from { background-position: 120vw 0; }
+    to { background-position: -120vw 0; }
+  }
+}
+
+.prism-skeleton {
+  background-color: var(--muted);
+  background-image:
+    linear-gradient(
+      100deg,
+      transparent 38%,
+      color-mix(in oklab, var(--prism-blue) 16%, transparent) 44%,
+      color-mix(in oklab, var(--prism-surface) 55%, color-mix(in oklab, var(--prism-magenta) 14%, transparent)) 50%,
+      color-mix(in oklab, var(--prism-orange) 16%, transparent) 56%,
+      transparent 62%
+    );
+  background-size: 240vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: prism-sweep 2.4s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prism-skeleton {
+    animation: none;
+    background-image: none;
+  }
 }
 
 /* The signed-in portal frame: a white sidebar frame around the page-toned content sheet.

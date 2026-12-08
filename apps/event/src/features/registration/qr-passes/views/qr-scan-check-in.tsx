@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { guestQrCheckInSchema, guestQrPassToken, parseContract } from "@prism/types";
 import { qrPassRepository } from "../data/qr-pass-repository";
+import { errorText } from "@prism/ui/error-text";
 
 type Detector = { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> };
 type DetectorConstructor = new (options: { formats: string[] }) => Detector;
@@ -30,7 +31,7 @@ export function QrScanCheckIn({ eventId, onCheckedIn }: { eventId: string; onChe
       setCode("");
       onCheckedIn?.();
     } catch (caught) {
-      setMessage({ tone: "error", text: caught instanceof Error ? caught.message : "This pass could not be checked in." });
+      setMessage({ tone: "error", text: errorText(caught, "This pass could not be checked in.") });
     } finally {
       setBusy(false);
     }

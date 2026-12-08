@@ -5,12 +5,12 @@ import type { PrismFileRequirementItem } from "@prism/types";
 import { toast } from "@prism/ui/components/sonner";
 import { createFileRequirement, remindAboutFileRequest, removeFileRequest, updateFileRequirement } from "../use-cases/update-file-requirement";
 import type { FileRequirementDraft } from "../model/file-requirements-matrix-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export type FileRequirementEditTarget = { mode: "create" } | { mode: "edit"; item: PrismFileRequirementItem };
 
 function describeSaveError(error: unknown) {
-  if (error instanceof Error && error.message) return error.message;
-  return "Unable to save the file requirement.";
+  return errorText(error, "Couldn't save the file requirement. Try again.");
 }
 
 export function useFileRequirementEditorViewModel(eventId: string | undefined, onSaved: () => Promise<void> | void) {
@@ -75,7 +75,7 @@ export function useFileRequirementEditorViewModel(eventId: string | undefined, o
       if (result.reminded.length) toast.success(`Reminded ${result.reminded.join(", ")}.`);
       else toast.info("Everyone has sent this file.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The reminder could not be sent.");
+      toast.error(errorText(error, "The reminder could not be sent."));
     } finally {
       setReminding(null);
     }

@@ -1,4 +1,5 @@
 import type { FloorplanSceneDocument, SceneSaveState } from "@prism/types";
+import { errorText } from "@prism/ui/error-text";
 
 export type SavePlanScene = (planId: string, scene: FloorplanSceneDocument, expectedUpdatedAt: string) => Promise<{ updatedAt: string }>;
 
@@ -47,7 +48,7 @@ export function createSceneSaver({ planId, updatedAt, save }: { planId: string; 
       },
       (error: unknown) => {
         inFlight -= 1;
-        if (state !== "conflict") setState(isConflict(error) ? "conflict" : "failed", error instanceof Error ? error.message : "The plan could not be saved.");
+        if (state !== "conflict") setState(isConflict(error) ? "conflict" : "failed", errorText(error, "The plan could not be saved."));
         throw error;
       },
     );

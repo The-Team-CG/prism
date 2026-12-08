@@ -7,6 +7,7 @@ import {
   type RequestApprovalInput,
 } from "@prism/types";
 import type { SupplierSignInDraft } from "./supplier-sign-in-types";
+import { errorText } from "@prism/ui/error-text";
 
 export const SUPPLIER_AUTH_API_OFFLINE_MESSAGE =
   "Can't reach P.R.I.S.M right now. Try again in a moment.";
@@ -43,16 +44,14 @@ export function mapSupplierSignInError(
   error: unknown,
   fallback = "Supplier sign in failed",
 ): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function mapApprovalRequestError(
   error: unknown,
   fallback = "Unable to request approval",
 ): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function approvalRequestPayload(

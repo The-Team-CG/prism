@@ -21,7 +21,7 @@ describe("supplier file readiness", () => {
   it("does not report an empty assignment when the matrix cannot be loaded", () => {
     load.mockReturnValue({ status: "error", matrix: null });
     render(<SupplierFileReadiness eventId="event" />);
-    expect(screen.getByRole("alert").textContent).toContain("Unable to load");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load");
     expect(screen.queryByText("No supplier file requirements are assigned.")).toBeNull();
   });
 });

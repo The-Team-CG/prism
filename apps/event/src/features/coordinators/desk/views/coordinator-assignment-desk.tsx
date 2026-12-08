@@ -36,6 +36,7 @@ import { roleCoverageRows, roleCoverageSummary } from "./coordinator-role-covera
 import { CoordinatorFieldingList, RoleNeedChips } from "./coordinator-fielding";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type SuggestionLoadStatus = "idle" | "loading" | "loaded" | "empty" | "error";
 type CoordinatorIdentity = Pick<PrismCoordinator, "id" | "name">;
@@ -435,7 +436,7 @@ function CoordinatorSkillResults({ status, suggestions, busy, onAssign }: {
 }) {
   return <>
               {status === "loading" && <LoadingState label="Loading skill matches…" shape="list" rows={3} />}
-              {status === "error" && <p role="status" className="text-sm text-destructive">Could not load skill matches. Try again.</p>}
+              <InlineError message={status === "error" ? "Couldn't load skill matches. Try again." : null} />
               {status === "empty" && <p role="status" className="text-sm text-muted-foreground">No coordinators match this role and skill selection.</p>}
               {status === "loaded" && (
                 <section aria-labelledby="coordinator-skill-suggestions-title" className="space-y-3 rounded-lg border border-border bg-card p-4">

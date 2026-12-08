@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { coordinatorWalkInCheckInSchema, type PrismCoordinatorRegistrationEntry, type UpdateGuestVerificationInput } from "@prism/types";
 import { coordinatorRegistrationRepository } from "../data/coordinator-registration-repository";
+import { errorText } from "@prism/ui/error-text";
 
 type DeskStatus = "idle" | "loading" | "ready";
 
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message.trim() ? error.message : fallback;
+  return errorText(error, fallback);
 }
 
 export function useCoordinatorRegistrationDeskViewModel(eventId: string, onAttendanceChange?: () => Promise<void>) {

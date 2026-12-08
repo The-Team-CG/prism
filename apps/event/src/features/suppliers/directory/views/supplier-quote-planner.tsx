@@ -18,6 +18,7 @@ import {
   QuoteRequestModal,
   SupplierTierColumns,
 } from "./quote-planner-sections";
+import { errorText } from "@prism/ui/error-text";
 
 const NONE = "none";
 
@@ -141,7 +142,7 @@ export function SupplierQuotePlanner({
     setComparisonError(null);
     void onCompareRound(roundId)
       .then((result) => { if (request === comparisonRequest.current) setComparison(result); })
-      .catch((cause: unknown) => { if (request === comparisonRequest.current) setComparisonError(cause instanceof Error ? cause.message : "Unable to load quote comparison."); })
+      .catch((cause: unknown) => { if (request === comparisonRequest.current) setComparisonError(errorText(cause, "Unable to load quote comparison.")); })
       .finally(() => { if (request === comparisonRequest.current) setComparisonBusy(false); });
   }
 
@@ -260,7 +261,7 @@ function SupplierAvailabilityForm({ suppliers, busy, onSetAvailability }: {
               setAvailabilityNotice(null);
               void onSetAvailability(availabilitySupplierId, { availableOn: availabilityDate, capacity: Number(availabilityCapacity), blocked: availabilityBlocked })
                 .then((result) => setAvailabilityNotice(result ? "Availability saved for this supplier and date." : "Unable to save availability. Check the event workspace alert."))
-                .catch((cause: unknown) => setAvailabilityNotice(cause instanceof Error ? cause.message : "Unable to save availability."));
+                .catch((cause: unknown) => setAvailabilityNotice(errorText(cause, "Unable to save availability.")));
             }}>Save</Button>
           </div>
           {availabilityNotice ? <p role="status" className="text-xs text-muted-foreground md:col-span-3">{availabilityNotice}</p> : null}

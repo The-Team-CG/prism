@@ -17,6 +17,8 @@ import { useClientFileLibraryViewModel, type ClientFileLibraryViewModel } from "
 import { saveDownload } from "../view-models/save-download";
 import { downloadClientStoredFile } from "../use-cases/client-stored-file-actions";
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export const ACCEPTED_FILES = uploadAcceptAttribute(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS);
 export const ACCEPTED_FILES_LABEL = uploadExtensionsLabel(CLIENT_DOCUMENT_UPLOAD_EXTENSIONS);
@@ -67,7 +69,7 @@ export function UploadStatus({ vm }: { vm: ClientFileLibraryViewModel }) {
           <span className="truncate text-foreground">{vm.progress.current}</span>
         </p>
       ) : null}
-      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} className="px-3 py-2" />
       {vm.notice ? <p role="status" className="text-sm text-success">{vm.notice}</p> : null}
     </>
   );
@@ -132,7 +134,7 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
     try {
       saveDownload(await downloadClientStoredFile(objectId));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to download this file.");
+      setError(errorText(reason, "Unable to download this file."));
     } finally {
       setDownloading(null);
     }
@@ -140,7 +142,7 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
 
   return (
     <>
-      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} className="px-3 py-2" />
       <FileStartList
         id="client-files-from-pmcm"
         title="From PMCM"

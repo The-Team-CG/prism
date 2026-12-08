@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseContract, decideClientReviewItemSchema, type DecideClientReviewItemInput, type PrismClientReviewItem } from "@prism/types";
 import { clientReviewRepository } from "../data/client-review-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientReviewItems(eventId: string) {
   const [items, setItems] = useState<PrismClientReviewItem[]>([]);
@@ -19,7 +20,7 @@ export function useClientReviewItems(eventId: string) {
       const result = await clientReviewRepository.list(requestedEventId);
       if (currentEventId.current === requestedEventId) { setItems(result); setError(null); }
     } catch (reason) {
-      if (currentEventId.current === requestedEventId) setError(reason instanceof Error ? reason.message : "Unable to load venue and styling options");
+      if (currentEventId.current === requestedEventId) setError(errorText(reason, "Unable to load venue and styling options"));
     } finally {
       if (currentEventId.current === requestedEventId) setLoading(false);
     }
@@ -47,7 +48,7 @@ export function useClientReviewItems(eventId: string) {
       if (currentEventId.current === requestedEventId) await refresh();
       return true;
     } catch (reason) {
-      if (currentEventId.current === requestedEventId) setError(reason instanceof Error ? reason.message : "Unable to save your decision");
+      if (currentEventId.current === requestedEventId) setError(errorText(reason, "Unable to save your decision"));
       return false;
     } finally {
       if (currentEventId.current === requestedEventId) setBusyItemId(null);

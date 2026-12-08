@@ -7,6 +7,7 @@ import { Input } from "./components/ui/input";
 import { formatPortalDateTime } from "./format-date";
 import { FormDialog } from "./overlay";
 import { cn } from "./utils";
+import { errorText } from "./error-text";
 
 export type AccountChange<Input> = (input: Input) => Promise<string | null>;
 
@@ -17,7 +18,7 @@ export function accountChange<Input>(call: (input: Input) => Promise<unknown>, t
       await then?.();
       return null;
     } catch (cause) {
-      return cause instanceof Error && cause.message ? cause.message : "That did not go through. Try again.";
+      return errorText(cause, "That did not go through. Try again.");
     }
   };
 }

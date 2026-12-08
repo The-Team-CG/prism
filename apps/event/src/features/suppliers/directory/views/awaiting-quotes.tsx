@@ -12,6 +12,7 @@ import { formatPortalDate } from "@prism/ui/format-date";
 import type { SupplierQuoteRequestRow, SupplierQuoteRow } from "@/features/pmcm-kit";
 import { requestsAwaitingQuote, type LoggedQuoteDraft } from "../model/suppliers-directory-rules";
 import { loggedSupplierQuote } from "../use-cases/log-supplier-quote";
+import { errorText } from "@prism/ui/error-text";
 
 const EMPTY: LoggedQuoteDraft = { amount: "", inclusions: "", paymentTerms: "", notes: "" };
 
@@ -58,7 +59,7 @@ function LogQuoteSheet({ request, busy, onClose, onLogQuote }: { request: Suppli
       setError(null);
       if (await onLogQuote(loggedSupplierQuote(request, draft))) close();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The quote could not be logged.");
+      setError(errorText(cause, "The quote could not be logged."));
     }
   }
   return (

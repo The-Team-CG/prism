@@ -9,6 +9,7 @@ import { Field, FieldLabel } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { ownSuppliersRepository } from "../data/own-suppliers-repository";
+import { errorText } from "@prism/ui/error-text";
 
 const empty = { category: "", supplierName: "", contact: "", operationalNotes: "" };
 
@@ -25,7 +26,7 @@ export function ClientOwnSuppliers({ eventId }: { eventId: string }) {
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
-    try { await action(); await load(); return true; } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save."); return false; }
+    try { await action(); await load(); return true; } catch (caught) { setError(errorText(caught, "Could not save.")); return false; }
   }
 
   return (

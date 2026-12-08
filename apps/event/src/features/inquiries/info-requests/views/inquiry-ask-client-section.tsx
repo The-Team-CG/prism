@@ -9,13 +9,11 @@ import { formatPortalDateTime } from "@prism/ui/format-date";
 import { OverlaySection } from "@prism/ui/overlay";
 import { canCorrectInquiry } from "@/features/inquiries/detail-corrections/model/inquiry-correction-rules";
 import { answeredInquiryRequests, openInquiryRequest, suggestedInquiryQuestions } from "../model/inquiry-info-request-rules";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function fieldList(fields: InquiryAskableField[]) {
   return fields.map((field) => INQUIRY_FIELD_LABELS[field].toLowerCase()).join(", ");
-}
-
-function errorText(caught: unknown, fallback: string) {
-  return caught instanceof Error ? caught.message : fallback;
 }
 
 function AskClientForm({ inquiry, onAsk, onDone }: { inquiry: PrismInquiry; onAsk: (input: AskInquiryClientInput) => Promise<void>; onDone: () => void }) {
@@ -59,7 +57,7 @@ function AskClientForm({ inquiry, onAsk, onDone }: { inquiry: PrismInquiry; onAs
         <Textarea id={`${id}-note`} rows={2} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
       </div>
       <p className="text-xs text-muted-foreground">We&apos;ll email {inquiry.email} a link to answer, and remind them once after two days.</p>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={busy || empty} onClick={() => void send()}>{busy ? "Sending…" : "Send questions"}</Button>
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onDone}>Cancel</Button>
@@ -93,7 +91,7 @@ function OpenRequest({ request, onCancel }: { request: PrismInquiryInfoRequest; 
       </p>
       {request.fields.length ? <p className="text-foreground">Asked about {fieldList(request.fields)}</p> : null}
       {request.note ? <p className="whitespace-pre-wrap text-foreground">&ldquo;{request.note}&rdquo;</p> : null}
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} />
       <div><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void withdraw()}>Withdraw questions</Button></div>
     </div>
   );

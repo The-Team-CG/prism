@@ -9,6 +9,7 @@ import { formatPortalDate } from "@prism/ui/format-date";
 import { PrismEmptyLine } from "@prism/ui/page-blocks";
 import { usePlanningTemplatesViewModel, type PlanningTemplatesViewModel } from "../view-models/use-planning-templates-view-model";
 import { TemplateEditorDialog } from "./template-editor-dialog";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function TemplateRow({ template, vm }: { template: PrismPlanningTemplateSummary; vm: PlanningTemplatesViewModel }) {
   return (
@@ -52,7 +53,7 @@ export function PlanningTemplatesSettings() {
         </CardAction>
       </CardHeader>
       <CardContent className="p-5">
-        {vm.loadError ? <p role="alert" className="text-sm text-destructive">{vm.loadError}</p> : null}
+        <InlineError message={vm.loadError} />
         {vm.templates.length === 0 && !vm.loadError ? (
           vm.status === "pending" ? <LoadingState label="Loading templates…" shape="list" rows={3} /> : <PrismEmptyLine icon={ListChecks}>No planning templates yet. Create one to reuse a task list across events.</PrismEmptyLine>
         ) : (

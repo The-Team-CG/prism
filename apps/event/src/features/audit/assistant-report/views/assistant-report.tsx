@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
 import { Progress } from "@prism/ui/components/progress";
 import { cx } from "@/features/pmcm-kit";
 import { assistantReport } from "../data/assistant-report-repository";
+import { ErrorState } from "@prism/ui/components/error-state";
+import { errorText } from "@prism/ui/error-text";
 
 const REASON_LABELS: Record<string, string> = {
   already_handled: "Already handled",
@@ -235,7 +237,7 @@ export function currentManilaMonth(now = new Date()) {
 export function AssistantReport({ initialMonth = currentManilaMonth() }: { initialMonth?: string }) {
   const [month, setMonth] = useState(initialMonth);
   const [category, setCategory] = useState<EventCategory | null>(null);
-  const { data, status, error } = useResource(assistantReport, { month, ...(category ? { category } : {}) });
+  const { data, status, error, retry } = useResource(assistantReport, { month, ...(category ? { category } : {}) });
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -254,7 +256,7 @@ export function AssistantReport({ initialMonth = currentManilaMonth() }: { initi
         </div>
       </div>
       {status === "pending" ? <LoadingState label="Loading the assistant report…" shape="cards" /> : null}
-      {status === "error" ? <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">{error.message}</p> : null}
+      {status === "error" ? <ErrorState title="Couldn't load the assistant report" description={errorText(error, "Try again in a moment.")} onRetry={retry} framed /> : null}
       {data ? <AssistantReportView report={data} /> : null}
     </div>
   );

@@ -20,6 +20,7 @@ import {
   quoteSelectLabel,
   submittedBidCopy,
 } from "../model/suppliers-directory-rules";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function QuotePlannerToolbar({
   rangeCopy,
@@ -303,7 +304,7 @@ function QuoteRequestFiles({ eventId, fileIds, onFileIds, confidentialBid }: {
         <p className="text-sm text-muted-foreground">This event has no files yet.</p>
       )}
       {full ? <p className="text-xs text-muted-foreground">That&apos;s the most one request can carry ({QUOTE_REQUEST_FILE_LIMIT} files).</p> : null}
-      {files.error ? <p role="alert" className="text-sm text-destructive">{files.error}</p> : null}
+      <InlineError message={files.error} />
     </section>
   );
 }

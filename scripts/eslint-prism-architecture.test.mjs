@@ -28,6 +28,21 @@ describe("editor-time architecture lint", () => {
     );
   });
 
+  it("asks portal code for errorText instead of a raw error message", async () => {
+    const report = {
+      ruleId: "prism/no-raw-error-message",
+      message: "Show errors with errorText(error, fallback) from @prism/ui/error-text so raw technical messages never reach people.",
+    };
+    const source = [
+      'export const a = (caught: unknown) => caught instanceof Error ? caught.message : "Failed";',
+      "export const b = (list: { error: Error }) => list.error.message;",
+      "export const c = (toast: { message: string }) => toast.message;",
+    ].join("\n");
+    assert.deepEqual(await messages("apps/client/src/features/example/view-models/example.ts", source), [report, report]);
+    assert.deepEqual(await messages("apps/client/src/features/example/data/example.ts", source), []);
+    assert.deepEqual(await messages("apps/client/src/features/example/view-models/example.test.ts", source), []);
+  });
+
   it("reports cross-portal imports while allowing shared packages", async () => {
     assert.deepEqual(
       await messages(

@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@pris
 import { cx } from "@/features/pmcm-kit";
 import { CHECKLIST_SENDERS, type ChecklistRowDraft } from "../model/file-checklist-rules";
 import { useFileChecklistsSettingsViewModel, type FileChecklistsSettingsViewModel } from "../view-models/use-file-checklists-settings-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FIELD = "mt-1 block w-full min-w-0 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm";
 
@@ -83,7 +84,7 @@ export function FileChecklistsSettings() {
         </div>
       </CardHeader>
       <CardContent className="grid gap-5 px-5 py-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-        {vm.loadError ? <p role="alert" className="text-sm text-destructive md:col-span-2">{vm.loadError}</p> : null}
+        <InlineError message={vm.loadError} className="md:col-span-2" />
         {vm.loading ? <LoadingState label="Loading checklists…" shape="list" rows={3} className="md:col-span-2" /> : (
           <>
             <KindList vm={vm} />
@@ -92,7 +93,7 @@ export function FileChecklistsSettings() {
               <ul className="divide-y divide-border">
                 {vm.rows.map((row, index) => <ChecklistRow key={index} row={row} index={index} vm={vm} />)}
               </ul>
-              {vm.error ? <p role="alert" className="mt-2 text-sm text-destructive">{vm.error}</p> : null}
+              <InlineError message={vm.error} className="mt-2" />
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={vm.add}><Plus className="size-4" />Add a file</Button>
                 <Button type="button" size="sm" disabled={vm.busy || !vm.dirty} onClick={() => void vm.save()}>{vm.busy ? "Saving…" : "Save checklist"}</Button>

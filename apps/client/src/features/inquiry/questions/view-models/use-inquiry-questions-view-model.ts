@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PrismApiError } from "@prism/api-client";
 import { answerInquiryQuestionsSchema, parseContract, type InquiryAskableField, type InquiryInfoRequestStatus, type PrismPublicInquiryQuestions } from "@prism/types";
 import { inquiryQuestionsRepository } from "../data/inquiry-questions-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export type InquiryQuestionsClosedReason = Exclude<InquiryInfoRequestStatus, "open"> | "invalid" | "unavailable";
 type Answers = Partial<Record<InquiryAskableField, string>>;
@@ -41,7 +42,7 @@ export function useInquiryQuestionsViewModel(token: string) {
       setQuestions(await inquiryQuestionsRepository.answer(token, parseContract(answerInquiryQuestionsSchema, { answers, message }, "Your answers")));
       setStatus("sent");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not send your answers.");
+      setError(errorText(caught, "Could not send your answers."));
       setStatus("ready");
     }
   }

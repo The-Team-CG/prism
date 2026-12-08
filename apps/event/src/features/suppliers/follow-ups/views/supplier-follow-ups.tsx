@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { parseContract, raiseClientSupplierRiskSchema, SUPPLIER_RESPONSE_WINDOW_HOURS, type PrismClientOwnedSupplier, type PrismUnresponsiveSupplier } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { supplierFollowUpsRepository } from "../data/supplier-follow-ups-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function UnresponsiveSuppliersPanel({ eventId }: { eventId: string }) {
   const [items, setItems] = useState<PrismUnresponsiveSupplier[]>([]);
@@ -47,7 +49,7 @@ export function ClientOwnedSuppliersPanel({ eventId }: { eventId: string }) {
       setWarnings((current) => ({ ...current, [id]: "" }));
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the warning.");
+      setError(errorText(caught, "Could not save the warning."));
     }
   }
 
@@ -55,7 +57,7 @@ export function ClientOwnedSuppliersPanel({ eventId }: { eventId: string }) {
   return (
     <section className="rounded-lg border border-border bg-card p-5 text-sm">
       <h2 className="font-semibold">Client-owned suppliers</h2>
-      {error ? <p role="alert" className="mt-2 text-destructive">{error}</p> : null}
+      <InlineError message={error} className="mt-2" />
       <ul className="mt-3 space-y-2">
         {items.map((item) => (
           <li key={item.id} className="border-t border-border pt-3">

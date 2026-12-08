@@ -5,6 +5,7 @@ import type { PrismDocument, PrismExternalCreativeTicket } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { useExternalCreative } from "../view-models/use-external-creative";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 const STATUS_LABEL: Record<PrismExternalCreativeTicket["status"], string> = { requested: "Requested", in_progress: "In progress", delivered: "Delivered", completed: "Completed" };
@@ -19,7 +20,7 @@ export function PmcmExternalCreativePanel({ eventId, documents }: { eventId: str
     <section className="rounded-lg border border-border bg-card p-5" aria-labelledby="external-creative-heading">
       <h2 id="external-creative-heading" className="font-semibold text-foreground">Outsourced creative</h2>
       <p className="mt-0.5 text-sm text-muted-foreground">Track an external designer's deliverable. Upload the finished file to the event's files, then complete the ticket against it.</p>
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
       <ul className="mt-4 space-y-3">
         {vm.tickets.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} documents={documents} busy={vm.busy} onUpdate={vm.update} onComplete={vm.complete} />)}
       </ul>

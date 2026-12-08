@@ -11,6 +11,7 @@ import { Button } from "@prism/ui/components/button";
 import { Field, FieldLabel } from "@prism/ui/components/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const RISK_STATUS: Record<string, string> = { open: "Open", mitigated: "Mitigated", accepted: "Accepted", closed: "Closed" };
 const RISK_SEVERITY: Record<string, string> = { low: "Low", medium: "Medium", high: "High", critical: "Critical" };
@@ -49,7 +50,7 @@ export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhas
       <h2 id="compliance-history-title" className="text-lg font-semibold">History and risks</h2>
       <p className="mt-1 text-sm text-muted-foreground">{complianceRunSummary(vm.runs)}</p>
       <ComplianceAdvisory eventId={eventId} />
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
 
       <h3 className="mt-5 text-sm font-semibold text-foreground">Readiness</h3>
       <p role="status" className="mt-1 text-sm text-foreground">{readiness.headline}</p>

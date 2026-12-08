@@ -33,6 +33,7 @@ import { supplierBookingHref } from "../../model/supplier-next-step";
 import type { SupplierWorkspace } from "../../model/supplier-workspace-types";
 import type { SupplierFileEvent, SupplierFileFilter, SupplierLibraryFile, SupplierNeededFile } from "../../model/supplier-file-library";
 import { useSupplierFileLibraryViewModel, useSupplierFilePreview, type SupplierFileLibraryViewModel } from "../../view-models/use-supplier-file-library-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FILTERS: ReadonlyArray<{ id: SupplierFileFilter; label: string }> = [
   { id: "all", label: "All files" },
@@ -98,7 +99,7 @@ function Notices({ vm }: { vm: SupplierFileLibraryViewModel }) {
   const error = vm.error ?? vm.saveError;
   return (
     <>
-      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} className="px-3 py-2" />
       {vm.notice ? <p role="status" className="text-sm text-success">{vm.notice}</p> : null}
     </>
   );

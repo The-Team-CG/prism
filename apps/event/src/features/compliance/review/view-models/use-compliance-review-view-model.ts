@@ -5,6 +5,7 @@ import type { CreateComplianceRiskInput, PrismComplianceRisk, PrismComplianceRun
 import { complianceReviewRepository } from "../data/compliance-review-repository";
 import { createComplianceRisk } from "../use-cases/create-compliance-risk";
 import { updateComplianceRisk } from "../use-cases/update-compliance-risk";
+import { errorText } from "@prism/ui/error-text";
 
 export function useComplianceReviewViewModel(eventId: string) {
   const [runs, setRuns] = useState<PrismComplianceRun[]>([]);
@@ -15,19 +16,19 @@ export function useComplianceReviewViewModel(eventId: string) {
     try {
       const [nextRuns, nextRisks] = await Promise.all([complianceReviewRepository.listRuns(eventId), complianceReviewRepository.listRisks(eventId)]);
       setRuns(nextRuns); setRisks(nextRisks); setError(null);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to load compliance history."); }
+    } catch (cause) { setError(errorText(cause, "Unable to load compliance history.")); }
   }, [eventId]);
   useEffect(() => { void reload(); }, [reload]);
   const addRisk = useCallback(async (input: CreateComplianceRiskInput) => {
     setBusy(true);
     try { await createComplianceRisk(eventId, input); await reload(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save compliance risk."); }
+    catch (cause) { setError(errorText(cause, "Unable to save compliance risk.")); }
     finally { setBusy(false); }
   }, [eventId, reload]);
   const updateRisk = useCallback(async (riskId: string, input: UpdateComplianceRiskInput) => {
     setBusy(true);
     try { await updateComplianceRisk(eventId, riskId, input); await reload(); return true; }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update the risk."); return false; }
+    catch (cause) { setError(errorText(cause, "Unable to update the risk.")); return false; }
     finally { setBusy(false); }
   }, [eventId, reload]);
   return { runs, risks, error, busy, reload, addRisk, updateRisk, latestRun: runs[0] ?? null };

@@ -5,6 +5,7 @@ import { parseContract, upsertCoordinatorRoleBriefSchema, type CoordinatorRole, 
 import { roleBriefsRepository } from "../data/role-briefs-repository";
 import { callTimeToIso } from "../model/role-brief-rules";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 export type RoleBriefForm = { callTime: string; attire: string; script: string; instructions: string };
 
@@ -20,7 +21,7 @@ export function useRoleBriefs(eventId: string) {
       setBriefs(await roleBriefsRepository.list(eventId));
       setError(null);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load role briefs.");
+      setError(errorText(caught, "Could not load role briefs."));
     } finally {
       setLoading(false);
     }
@@ -38,12 +39,12 @@ export function useRoleBriefs(eventId: string) {
       await load();
       return true;
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the role brief.");
+      setError(errorText(caught, "Could not save the role brief."));
       return false;
     } finally {
       setSaving(false);
     }
   }
 
-  return { briefs, loading, saving, error, save };
+  return { briefs, loading, saving, error, save, reload: () => void load() };
 }

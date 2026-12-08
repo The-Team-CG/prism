@@ -7,6 +7,7 @@ import type { RecordEventRiskAssessmentInput, RiskLevel } from "@prism/types";
 import { isLoweringRiskLevel, riskLevelLabel, riskLevelOptions } from "../model/risk-assessment-rules";
 import { useRiskAssessmentViewModel } from "../view-models/use-risk-assessment-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
   const vm = useRiskAssessmentViewModel(eventId);
@@ -19,7 +20,7 @@ export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
         <p className="mt-1 text-sm text-muted-foreground">Visible to PMCM only. Clients, suppliers, coordinators, and guests never see this level.</p>
       </div>
       {vm.status === "loading" ? <LoadingState label="Loading risk assessment…" shape="detail" rows={3} /> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {view ? (
         <>
           <dl className="grid gap-3 text-sm sm:grid-cols-3">

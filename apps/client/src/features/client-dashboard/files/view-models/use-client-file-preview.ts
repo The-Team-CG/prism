@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { downloadClientStoredFile } from "../use-cases/client-stored-file-actions";
 import type { ClientLibraryFile } from "../model/client-file-library";
+import { errorText } from "@prism/ui/error-text";
 
 export type ClientFilePreview =
   | { status: "none" }
@@ -35,7 +36,7 @@ export function useClientFilePreview(file: ClientLibraryFile | null): ClientFile
         setPreview({ status: "ready", url, kind });
       })
       .catch((reason) => {
-        if (active) setPreview({ status: "error", message: reason instanceof Error ? reason.message : "This file couldn't be loaded." });
+        if (active) setPreview({ status: "error", message: errorText(reason, "This file couldn't be loaded.") });
       });
     return () => {
       active = false;

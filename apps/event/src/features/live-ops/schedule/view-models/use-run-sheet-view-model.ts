@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PrismEventRunSheet, PrismEventRunSheetResult } from "@prism/types";
 import { loadRunSheet } from "../use-cases/load-run-sheet";
 import { buildRunSheetTimeline } from "../model/run-sheet-timeline";
+import { errorText } from "@prism/ui/error-text";
 
 const NOW_TICK_MS = 30_000;
 
@@ -25,7 +26,7 @@ export function useRunSheetViewModel(eventId: string, initialDayId?: string) {
       const next = await loadRunSheet(eventId, dayId);
       if (request === latestRequest.current) setResult(next);
     } catch (cause) {
-      if (request === latestRequest.current) setError(cause instanceof Error ? cause.message : String(cause));
+      if (request === latestRequest.current) setError(errorText(cause, "Couldn't load the run sheet. Try again."));
     } finally {
       if (request === latestRequest.current) {
         setLoading(false);

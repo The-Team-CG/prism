@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { PrismEventRiskView, RecordEventRiskAssessmentInput } from "@prism/types";
 import { riskAssessmentRepository } from "../data/risk-assessment-repository";
 import { recordRiskAssessmentUseCase } from "../use-cases/risk-assessment-use-cases";
+import { errorText } from "@prism/ui/error-text";
 
 export function useRiskAssessmentViewModel(eventId: string) {
   const [view, setView] = useState<PrismEventRiskView | null>(null);
@@ -18,7 +19,7 @@ export function useRiskAssessmentViewModel(eventId: string) {
       setView(await riskAssessmentRepository.load(eventId));
       setStatus("ready");
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : "Unable to load the risk assessment.");
+      setError(errorText(cause, "Unable to load the risk assessment."));
       setStatus("error");
     }
   }, [eventId]);
@@ -32,7 +33,7 @@ export function useRiskAssessmentViewModel(eventId: string) {
       setView(await recordRiskAssessmentUseCase(eventId, draft, view?.assessment?.level ?? null));
       return true;
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : "The risk level could not be saved.");
+      setError(errorText(cause, "The risk level could not be saved."));
       return false;
     } finally {
       setBusy(false);

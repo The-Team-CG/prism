@@ -14,6 +14,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
 import { usePmcmSupplierWorkflows } from "../view-models/use-pmcm-supplier-workflows";
 import { checkScheduleDraft, summarizeSupplierWorkflow, toDateTimeInputValue, type SummaryCell } from "../model/supplier-workflow-summary";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type WorkflowViewModel = ReturnType<typeof usePmcmSupplierWorkflows>;
 type WorkflowRow = WorkflowViewModel["rows"][number];
@@ -162,7 +163,7 @@ function ScheduleSection({ row, others, vm }: { row: WorkflowRow; others: Workfl
               <label className="grid gap-1 text-xs text-muted-foreground">Leaves (egress)<DateTimePicker value={draft.egressAt} onValueChange={(next) => vm.setValue(key, "egressAt", next)} /></label>
             </div>
             {check.window ? <p className="text-xs text-muted-foreground">{check.window}</p> : null}
-            {check.problem ? <p role="alert" className="text-xs font-semibold text-destructive">{check.problem}</p> : null}
+            <InlineError message={check.problem} className="text-xs" />
             {check.overlaps.length ? (
               <p role="status" className="text-xs font-semibold text-attention">Overlaps {check.overlaps.join(", ")}. You can still publish if both crews can share the venue.</p>
             ) : null}

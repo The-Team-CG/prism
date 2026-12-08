@@ -15,6 +15,7 @@ import { selectCommandInboxTriage } from "../model/command-inbox-selectors";
 import { COMMAND_INBOX_AREA_LABEL, commandInboxActionLabel } from "../model/command-inbox-labels";
 import { SuggestionPanel } from "../../decide-suggestion/views/suggestion-panel";
 import { suggestionTopicLook } from "../../decide-suggestion/model/suggestion-topic";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 const KIND_ICON: Record<PrismCommandInboxKind, LucideIcon> = {
   inquiry: FileSignature, conforme: FileSignature, briefing: ClipboardCheck, billing: ReceiptText, document: FileText, floorplan: MapPinned, approval: BadgeCheck,
@@ -313,13 +314,7 @@ const FILTER_EMPTY: Record<Filter, { title: string; description: string }> = {
 function InboxBody({ inbox, loadFailed, empty, list, doneForYou, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; doneForYou: PrismCommandInboxItem[]; onRefresh: () => void }) {
   if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card px-6 py-3"><LoadingState label="Loading command inbox…" shape="list" rows={5} /></section>;
   if (!inbox) {
-    return (
-      <section role="alert" className="rounded-2xl border border-border bg-card p-6">
-        <p className="text-sm font-semibold text-foreground">Could not load inbox</p>
-        <p className="mt-1 text-sm text-muted-foreground">The command inbox did not respond.</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={onRefresh}>Retry</Button>
-      </section>
-    );
+    return <ErrorState framed className="rounded-2xl" title="Couldn't load the command inbox" description="The inbox didn't respond. Try again in a moment." onRetry={onRefresh} />;
   }
   if (empty) {
     return (

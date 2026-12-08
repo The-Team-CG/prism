@@ -2,6 +2,7 @@
 
 import { useNotificationDeliveryDetails } from "../view-models/use-notification-delivery-details";
 import { useState } from "react";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type DeliveryDetails = ReturnType<typeof useNotificationDeliveryDetails>;
 type DeliveryRow = NonNullable<DeliveryDetails["rows"]>[number];
@@ -52,7 +53,7 @@ export function NotificationDeliveryDetails({ notificationId, status, channel }:
     <button type="button" onClick={() => void vm.load()} disabled={vm.busy} className="font-semibold text-primary">
       {vm.busy ? "Loading…" : "View recipient delivery"}
     </button>
-    {vm.error ? <p role="alert" className="mt-1 text-destructive">{vm.error}</p> : null}
+    <InlineError message={vm.error} className="mt-1" />
     {vm.rows?.length === 0 ? <p className="mt-1 text-muted-foreground">No recipient delivery records yet.</p> : null}
     {vm.rows?.length ? <ul className="mt-1 space-y-1">{vm.rows.map((row) => <RecipientDelivery key={row.id} row={row} channel={channel} vm={vm} />)}</ul> : null}
     {status === "failed" && !vm.queued ? <div className="mt-2 flex flex-wrap gap-2">

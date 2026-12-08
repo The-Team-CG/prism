@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useClientFloorplanAccessViewModel } from "../view-models/use-client-floorplan-access-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function EventClientFloorplanAccessPanel({
   eventId,
@@ -33,7 +34,7 @@ export function EventClientFloorplanAccessPanel({
         </button>
       </div>
 
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
 
       <FloorplanAccessContents vm={vm} eventId={eventId} query={query} setQuery={setQuery} />
     </section>

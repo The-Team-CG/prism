@@ -1,6 +1,7 @@
 "use client";
 
 import { useVenueConfirmations } from "../view-models/use-venue-confirmations";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const STATUS: Record<string, string> = { open: "Waiting for PMCM", confirmed: "Venue confirmed", unavailable: "Venue unavailable" };
 
@@ -11,7 +12,7 @@ export function VenueConfirmationsPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5" aria-labelledby="venue-confirmations-heading">
       <h2 id="venue-confirmations-heading" className="font-semibold text-foreground">Venue confirmation</h2>
       <p className="mt-0.5 text-sm text-muted-foreground">Confirm the venue can host the new date. No cancellation fee applies to a postponement; the downpayment carries over.</p>
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
       <ul className="mt-3 space-y-3">
         {vm.tasks.map((task) => (
           <li key={task.id} className="border-t border-border pt-3 text-sm">

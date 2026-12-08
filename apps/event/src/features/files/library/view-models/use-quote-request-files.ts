@@ -5,6 +5,7 @@ import { useInvalidate, useResource } from "@prism/portal-query";
 import { pmcmDocumentRepository } from "../data/pmcm-document-repository";
 import { pmcmEventStoredFiles } from "../data/pmcm-file-library-resources";
 import { quoteRequestFileChoices } from "../model/pmcm-file-library";
+import { errorText } from "@prism/ui/error-text";
 
 export function useQuoteRequestFiles(eventId: string) {
   const invalidate = useInvalidate();
@@ -20,7 +21,7 @@ export function useQuoteRequestFiles(eventId: string) {
       await invalidate(pmcmEventStoredFiles, eventId);
       return stored.id;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : `Could not upload ${file.name}. Try again.`);
+      setError(errorText(reason, `Couldn't upload ${file.name}. Try again.`));
       return null;
     } finally {
       setUploading(false);

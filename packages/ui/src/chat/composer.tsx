@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import type { ChatStoredFile } from "./chat-display";
 import { AttachButton, AttachmentChips } from "./composer-attachments";
+import { InlineError } from "../components/ui/error-state";
 
 export type ComposerAttachment = { key: string; name: string; status: "uploading" | "attached" | "failed"; error?: string };
 
@@ -57,7 +58,7 @@ export function Composer({ draft, onDraftChange, onSend, busy, error, placeholde
 
   return (
     <div className="border-t border-border bg-card px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
-      {error ? <p role="alert" className="mb-2 text-xs text-danger">{error}</p> : null}
+      <InlineError message={error} className="mb-2 text-xs" />
       {attachments.length ? <AttachmentChips attachments={attachments} onRemove={onRemoveAttachment} /> : null}
       <div className="flex items-end gap-2">
         {attachable(files, attachments.length) ? <AttachButton onAttachFile={onAttachFile!} onAttachStoredFile={onAttachStoredFile!} onListStoredFiles={onListStoredFiles!} remaining={COMMUNICATION_MESSAGE_ATTACHMENT_LIMIT - attachments.length} /> : null}

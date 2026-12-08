@@ -13,6 +13,7 @@ import {
   type SupplierApplicationSubmitStatus,
 } from "../model/supplier-application-types";
 import { submitSupplierApplication } from "../use-cases/submit-supplier-application";
+import { errorText } from "@prism/ui/error-text";
 
 export function useSupplierApplicationViewModel() {
   const [form, setForm] = useState<SupplierApplicationForm>(INITIAL_SUPPLIER_APPLICATION_FORM);
@@ -31,7 +32,7 @@ export function useSupplierApplicationViewModel() {
         setCategoriesError(cats.length === 0 ? "No service categories available" : null);
       })
       .catch((err: unknown) => {
-        setCategoriesError(err instanceof Error ? err.message : "Unable to load service categories");
+        setCategoriesError(errorText(err, "Unable to load service categories"));
       })
       .finally(() => setCategoriesLoading(false));
   }, []);

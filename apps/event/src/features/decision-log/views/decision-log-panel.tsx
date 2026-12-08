@@ -6,6 +6,7 @@ import type { PrismDecisionLogEntry } from "@prism/types";
 import { DECISION_LOG_KIND_LABELS, formatDecisionActor, formatDecisionToken } from "../model/decision-log-kinds";
 import { useDecisionLogViewModel } from "../view-models/use-decision-log-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function formatDecidedAt(iso: string) {
   return formatPortalDateTime(iso);
@@ -47,7 +48,7 @@ function DecisionLogStatus({ vm }: { vm: DecisionLogViewModel }) {
   return (
     <>
       {vm.loading && !vm.log ? <LoadingState label="Loading decision log…" shape="list" /> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {vm.log && vm.entries.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
           {vm.kind ? `No ${DECISION_LOG_KIND_LABELS[vm.kind].toLowerCase()} decisions recorded.` : "No decisions recorded for this event yet."}

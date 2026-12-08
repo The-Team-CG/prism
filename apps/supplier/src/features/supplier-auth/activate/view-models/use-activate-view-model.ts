@@ -11,9 +11,10 @@ import {
   type ActivateView,
 } from "../model/activate-model";
 import { activateSupplierAccount, confirmSupplierInvitation, previewSupplierInvitation, requestSupplierEmailCode } from "../use-cases/activate";
+import { errorText } from "@prism/ui/error-text";
 
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return errorText(error, fallback);
 }
 
 export function useSupplierActivateViewModel() {

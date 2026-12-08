@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PrismClientCloseoutWorkspace, SubmitClientCloseoutResponseInput } from "@prism/types";
 import { acknowledgeClientCloseout, acknowledgeClientDeliverable, loadClientCloseout, revokeClientTestimonialConsent, submitClientCloseoutResponse } from "../use-cases/client-closeout-actions";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientCloseout(eventId: string) {
   const [workspace, setWorkspace] = useState<PrismClientCloseoutWorkspace | null>(null);
@@ -18,7 +19,7 @@ export function useClientCloseout(eventId: string) {
       const loaded = await loadClientCloseout(requestedEventId);
       if (currentEventId.current === requestedEventId) setWorkspace(loaded);
     } catch (caught) {
-      if (currentEventId.current === requestedEventId) setError(caught instanceof Error ? caught.message : "Could not load event closeout.");
+      if (currentEventId.current === requestedEventId) setError(errorText(caught, "Could not load event closeout."));
     }
   }, [eventId]);
   useEffect(() => { setWorkspace(null); setError(null); setNotice(null); void reload(); }, [reload]);
@@ -26,7 +27,7 @@ export function useClientCloseout(eventId: string) {
     const requestedEventId = eventId;
     setBusy(true); setError(null); setNotice(null);
     try { await action(); await reload(); if (currentEventId.current === requestedEventId) setNotice(success); }
-    catch (caught) { if (currentEventId.current === requestedEventId) setError(caught instanceof Error ? caught.message : "The closeout update could not be saved."); }
+    catch (caught) { if (currentEventId.current === requestedEventId) setError(errorText(caught, "The closeout update could not be saved.")); }
     finally { if (currentEventId.current === requestedEventId) setBusy(false); }
   };
   return {

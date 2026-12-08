@@ -18,6 +18,7 @@ import type {
 import { PRISM_EVENT_GAME_BRAND_THEMES } from "@prism/types";
 import { eventGamesHostActions } from "../use-cases/event-games-host-actions";
 import { useBackgroundRefresh } from "@prism/portal-query";
+import { errorText } from "@prism/ui/error-text";
 
 export type EventGamesHostOptions = {
   eventId: string | null;
@@ -42,9 +43,7 @@ function errorMessage(error: unknown): string {
   ) {
     return "You are not authorized to manage games for this event.";
   }
-  return error instanceof Error && error.message
-    ? error.message
-    : "Unable to complete the event games request. Try again.";
+  return errorText(error, "Couldn't complete that for the event games. Try again.");
 }
 
 function replaceGame(

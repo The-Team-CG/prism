@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { PrismCanvaConnection } from "@prism/types";
 import { canvaRepository } from "../data/canva-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function CanvaConnectionCard() {
   const [connection, setConnection] = useState<PrismCanvaConnection | null>(null);
@@ -15,7 +17,7 @@ export function CanvaConnectionCard() {
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
-    try { await action(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Canva request failed."); } finally { setBusy(false); }
+    try { await action(); } catch (caught) { setError(errorText(caught, "Canva request failed.")); } finally { setBusy(false); }
   }
 
   if (!connection) return null;
@@ -23,7 +25,7 @@ export function CanvaConnectionCard() {
     <section className="space-y-2 rounded-lg border border-border bg-card p-5 text-sm">
       <h2 className="text-base font-semibold">Canva</h2>
       {returned === "failed" ? <p role="alert" className="text-destructive">Canva was not connected. Try again.</p> : null}
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
       {!connection.configured ? <p className="text-muted-foreground">Canva is not set up for this deployment.</p> : connection.connected ? (
         <>
           <p>Connected{connection.connectedAt ? ` since ${new Date(connection.connectedAt).toLocaleDateString()}` : ""}. Proposal template: {connection.templates.proposal ? "set" : "not set"}. Testimonial template: {connection.templates.testimonial ? "set" : "not set"}.</p>

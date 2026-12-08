@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { InquiryTriageReview } from '@prism/types';
 import { inquiryTriageRepository } from '../data/inquiry-triage-repository';
+import { errorText } from "@prism/ui/error-text";
 
 export type InquiryTriageStatus = 'loading' | 'idle' | 'running' | 'ready';
 
@@ -27,7 +28,7 @@ export function useInquiryTriageViewModel(inquiryId: string) {
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        setErrorMessage(cause instanceof Error ? cause.message : 'Could not load the triage advice.');
+        setErrorMessage(errorText(cause, 'Could not load the triage advice.'));
         setStatus('idle');
       });
     return () => {
@@ -47,7 +48,7 @@ export function useInquiryTriageViewModel(inquiryId: string) {
       setStatus(next ? 'ready' : 'idle');
     } catch (cause) {
       if (currentInquiryId.current !== requestedId) return;
-      setErrorMessage(cause instanceof Error ? cause.message : 'Could not get triage advice.');
+      setErrorMessage(errorText(cause, 'Could not get triage advice.'));
       setStatus(review ? 'ready' : 'idle');
     }
   }, [inquiryId, review, status]);

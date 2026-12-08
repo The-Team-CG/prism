@@ -3,12 +3,13 @@
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { useRoleBriefs } from "../view-models/use-role-briefs";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 export function CoordinatorScriptPage({ eventId, role }: { eventId: string; role?: string }) {
   const vm = useRoleBriefs(eventId);
   const brief = vm.briefs[0];
   if (vm.loading) return <LoadingState label="Loading your script…" rows={6} />;
-  if (vm.error) return <p role="alert" className="text-sm text-destructive">{vm.error}</p>;
+  if (vm.error) return <ErrorState framed title="Couldn't load your script" description={vm.error} onRetry={vm.reload} />;
   return (
     <section aria-label="Script" className="grid max-w-3xl gap-3 lg:max-w-none">
       <div className="px-1">

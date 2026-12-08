@@ -8,6 +8,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { EVENT_CATEGORY_LABELS, lessonSnippetParts, type EventCategory, type PrismLesson } from "@prism/types";
 import { cx } from "@/features/pmcm-kit";
 import { useLessonsViewModel } from "../view-models/use-lessons-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const CATEGORY_FILTERS: Array<{ id: EventCategory | null; label: string }> = [
   { id: null, label: "All events" },
@@ -72,7 +73,7 @@ export function LessonsView() {
           ))}
         </div>
         {vm.loading ? <LoadingState label="Looking through past events…" shape="list" rows={3} /> : null}
-        {vm.error ? <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">{vm.error}</p> : null}
+        <InlineError message={vm.error} />
         {!vm.loading && !vm.error && vm.lessons.length === 0 ? (
           <p className="text-sm text-muted-foreground">{vm.searched ? `No past events mention "${vm.searched}".` : "Lessons appear here once events are closed and their report is saved."}</p>
         ) : null}

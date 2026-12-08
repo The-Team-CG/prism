@@ -18,6 +18,8 @@ import { financeHeadline, financeStep, payoutState, type FinanceTone, type Payou
 import { useFinanceDeskViewModel } from "../view-models/use-finance-desk-view-model";
 import { AgingChart, CashOutlookChart } from "./finance-charts";
 import { FinanceQueue } from "./finance-queue";
+import { errorText } from "@prism/ui/error-text";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 const TONE_TEXT: Record<FinanceTone, string> = { danger: "text-danger", attention: "text-attention", info: "text-info", success: "text-success", neutral: "text-foreground" };
 
@@ -178,7 +180,7 @@ function FinanceDesk({ desk, todayKey, part, renderTabs }: { desk: PrismFinanceD
 
 export function FinanceDeskView({ part, renderTabs }: { part: FinanceDeskPart; renderTabs: (counts: FinanceTabCounts) => ReactNode }) {
   const desk = useResource(financeDesk, "signed-in");
-  if (desk.status === "error" && !desk.data) return <p role="alert" className="text-sm text-destructive">{desk.error.message}</p>;
+  if (desk.status === "error" && !desk.data) return <ErrorState framed title="Couldn't load the finance desk" description={errorText(desk.error, "Try again in a moment.")} onRetry={desk.retry} />;
   if (!desk.data) return <LoadingState label="Loading finance…" shape="table" columns={5} rows={6} />;
   return <FinanceDesk desk={desk.data} todayKey={manilaDateKey()} part={part} renderTabs={renderTabs} />;
 }

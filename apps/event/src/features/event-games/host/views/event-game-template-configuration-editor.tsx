@@ -15,6 +15,8 @@ import { AudienceGameFields, audienceDraftFrom, buildAudienceConfiguration, empt
 import {
   PresenterDeckFields, buildPresenterDeckConfiguration, emptyPresenterDeckDraft, presenterDeckDraftFrom, type PresenterDeckDraft,
 } from "./presenter-deck-configuration";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type TriviaRoundDraft = {
   key: string;
@@ -417,7 +419,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
     setError(null);
     void onUploadMedia(file)
       .then(({ objectId }) => onUploaded(objectId))
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "The game image could not be uploaded. Try again."))
+      .catch((cause: unknown) => setError(errorText(cause, "The game image could not be uploaded. Try again.")))
       .finally(() => setUploadingMedia(false));
   }
 
@@ -534,7 +536,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
         mediaBusy={busy || uploadingMedia}
       /> : null}
 
-      {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
+      <InlineError message={error} className="mt-3" />
       <Button type="submit" size="sm" className="mt-4" disabled={busy}>Save template configuration</Button>
     </form>
   );

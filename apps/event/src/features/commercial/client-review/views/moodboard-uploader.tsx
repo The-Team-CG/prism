@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PrismStoredObject } from "@prism/types";
 import { moodboardRepository } from "../data/moodboard-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function MoodboardThumbnail({ object }: { object: PrismStoredObject }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -33,7 +35,7 @@ export function MoodboardUploader({ eventId, itemId }: { eventId: string; itemId
       for (const file of Array.from(files)) await moodboardRepository.upload(file, eventId, itemId);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not upload the moodboard image.");
+      setError(errorText(caught, "Could not upload the moodboard image."));
     } finally {
       setBusy(false);
     }
@@ -46,7 +48,7 @@ export function MoodboardUploader({ eventId, itemId }: { eventId: string; itemId
       <label className="block text-xs">Add images (PNG or JPEG)
         <input type="file" multiple accept="image/png,image/jpeg" disabled={busy} onChange={(event) => void upload(event.currentTarget.files)} className="mt-1 block text-xs" />
       </label>
-      {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
+      <InlineError message={error} className="text-xs" />
     </div>
   );
 }

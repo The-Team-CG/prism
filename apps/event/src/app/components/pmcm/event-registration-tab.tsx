@@ -28,6 +28,8 @@ import { RosterImportPanel } from "@/features/registration/roster-import";
 import { QrPassSheet } from "@/features/registration/qr-passes/views/qr-pass-sheet";
 import { GuestEntryQr } from "@/features/registration/qr-passes/views/guest-entry-qr";
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
+import { ErrorState } from "@prism/ui/components/error-state";
+import { errorText } from "@prism/ui/error-text";
 
 const PLATFORM_LABELS: Record<string, string> = {
   xperto: "XPERTO Registration",
@@ -539,13 +541,17 @@ function GuestRosterSection({ eventId, busy, onSearch, onImport, onCheckIn, onVe
   const [checkedIn, setCheckedIn] = useState<AttendanceFilter>("all");
   const [rows, setRows] = useState<PrismGuestRosterEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const filtered = Boolean(query.trim() || eligibility || checkedIn !== "all");
 
   async function search() {
     setLoading(true);
+    setSearchError(null);
     try {
       setRows(await onSearch({ namePrefix: query.trim(), eligibility: eligibility || undefined, checkedIn: checkedIn === "all" ? undefined : checkedIn === "yes" }));
+    } catch (error) {
+      setSearchError(errorText(error, "Try again in a moment."));
     } finally {
       setLoading(false);
     }
@@ -589,7 +595,9 @@ function GuestRosterSection({ eventId, busy, onSearch, onImport, onCheckIn, onVe
             <span role="status">{loading ? "Loading guests…" : `${rows.length} ${rows.length === 1 ? "guest" : "guests"}${filtered ? " match" : ""}`}</span>
             <span className="hidden sm:inline">Walk-ins need verification before check-in</span>
           </div>
-          {rows.length === 0 && !loading ? (
+          {searchError ? (
+            <ErrorState title="Couldn't load the guest roster" description={searchError} onRetry={() => void search()} />
+          ) : rows.length === 0 && !loading ? (
             <RosterEmpty filtered={filtered} />
           ) : (
             <ul className="divide-y divide-border">
@@ -1036,7 +1044,7 @@ export function EventRegistrationTab({
       <div id="registration-platform" className="flex scroll-mt-24 flex-col gap-4">
         {loadError ? (
           <Panel title="Registration Platform" icon={QrCode}>
-            <p className="text-sm text-muted-foreground">{loadError}</p>
+            <ErrorState title="Couldn't load the registration platform" description={loadError} />
           </Panel>
         ) : null}
         <RegistrationPlatformSection

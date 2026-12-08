@@ -5,8 +5,9 @@ import { useInvalidate, useResource } from "@prism/portal-query";
 import { savePrivacyDownload, type PrivacyRequestChoice } from "@prism/ui/privacy-requests";
 import { supplierOwnPrivacyRequestsResource, supplierPrivacyNoticeResource, supplierPrivacyRequestRepository } from "../data/supplier-privacy-repository";
 import { submitSupplierPrivacyRequest } from "../use-cases/submit-supplier-privacy-request";
+import { errorText } from "@prism/ui/error-text";
 
-const messageOf = (cause: unknown, fallback: string) => (cause instanceof Error && cause.message ? cause.message : fallback);
+const messageOf = (cause: unknown, fallback: string) => (errorText(cause, fallback));
 
 export function useSupplierPrivacyRequestsViewModel() {
   const list = useResource(supplierOwnPrivacyRequestsResource, undefined);
@@ -54,7 +55,7 @@ export function useSupplierPrivacyRequestsViewModel() {
   return {
     requests: list.status === "error" ? [] : list.data ?? [],
     status: list.status === "pending" ? ("loading" as const) : list.status,
-    loadError: list.status === "error" ? list.error.message || "Unable to load your privacy requests." : null,
+    loadError: list.status === "error" ? errorText(list.error, "Unable to load your privacy requests.") : null,
     notice: notice.status === "ready" ? notice.data : null,
     requestType,
     details,

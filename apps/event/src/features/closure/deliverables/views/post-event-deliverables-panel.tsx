@@ -4,6 +4,7 @@ import type { PrismPostEventDocument } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { wrapUpDeadlineCountdown } from "../model/wrap-up-deadline";
 import { usePostEventDeliverablesViewModel } from "../view-models/use-post-event-deliverables-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const COUNTDOWN_TONE: Record<string, string> = { open: "text-muted-foreground", soon: "text-attention", overdue: "text-destructive" };
 
@@ -25,7 +26,7 @@ export function PostEventDeliverablesPanel({ eventId, documents, archived = fals
     <h2 className="text-lg font-semibold">Post-event deliverables</h2>
     <p className="text-sm text-muted-foreground">Confirm completion after reviewing each deliverable. The saved status feeds the post-event gates.</p>
     {countdown ? <p role="timer" className={"text-sm font-semibold " + COUNTDOWN_TONE[countdown.tone]}>{countdown.label} · the wrap-up window closes 5 days after the event ended.</p> : null}
-    {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+    <InlineError message={vm.error} />
     {vm.documents.length ? vm.documents.map((document) => {
       const done = document.status === "submitted" || vm.completed.includes(document.id);
       return <div key={document.id} className="flex items-center justify-between gap-3 border-t border-border pt-3"><p className="text-sm font-medium">{document.title}</p>{done ? <p role="status" className="text-sm text-success">Complete</p> : <Button type="button" variant="outline" disabled={archived || Boolean(vm.busy)} onClick={() => void vm.complete(document.id)}>{vm.busy === document.id ? "Saving..." : "Mark complete"}</Button>}</div>;

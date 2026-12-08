@@ -12,6 +12,7 @@ import { cn } from "@/app/components/ui/utils";
 import { money } from "@/features/pmcm-kit";
 import { RECEIPT_FILTERS, RECEIPT_STATUS_LABELS, receiptTitle, type ReceiptFilter } from "../model/receipt-rules";
 import type { PaymentReceiptsViewModel } from "../view-models/use-payment-receipts-view-model";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 function ReceiptRow({ receipt, selected, onSelect }: { receipt: PrismPaymentReceipt; selected: boolean; onSelect: () => void }) {
   return (
@@ -41,7 +42,7 @@ function ReceiptRow({ receipt, selected, onSelect }: { receipt: PrismPaymentRece
 }
 
 function ListBody({ vm }: { vm: PaymentReceiptsViewModel }) {
-  if (vm.loadError) return <p role="alert" className="px-5 py-4 text-sm text-destructive">{vm.loadError}</p>;
+  if (vm.loadError) return <ErrorState title="Couldn't load receipts" description={vm.loadError} onRetry={vm.retry} />;
   if (vm.status === "pending") return <LoadingState label="Loading receipts…" shape="list" className="px-5 py-2" />;
   if (vm.receipts.length === 0) {
     if (vm.filter === "all") return <div className="px-5 py-4"><PrismEmptyLine icon={ReceiptText}>No receipts yet. Record money as it arrives, then apply it to a milestone.</PrismEmptyLine></div>;

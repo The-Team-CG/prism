@@ -16,6 +16,7 @@ import {
   loadClientWorkspace,
   readClientSession,
 } from "../use-cases/client-dashboard-actions";
+import { errorText } from "@prism/ui/error-text";
 
 export type { ClientSession };
 export type ClientDashboardStatus = "idle" | "loading" | "success" | "error";
@@ -169,7 +170,7 @@ export function useClientDashboardViewModel({
     if (!stateIsFresh) loadClientState(current, !cached)
       .then(applyState)
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load client portal");
+        if (!cancelled) setError(errorText(err, "Unable to load client portal"));
       });
 
     if (!actionCenterIsFresh) loadActionCenterCached(current, !cachedActionCenter)

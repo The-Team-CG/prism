@@ -12,6 +12,7 @@ import {
   COORDINATOR_HOME_PATH,
   coordinatorLocationRedirect,
 } from "@/features/coordinators/desk/model/coordinator-portal-routes";
+import { errorText } from "@prism/ui/error-text";
 
 type WorkspaceStatus = "idle" | "loading" | "ready" | "error";
 
@@ -33,7 +34,7 @@ function isCachedFresh<T>(cached: TimedCache<T> | null | undefined) {
 }
 
 function portalLoadError(err: unknown) {
-  return err instanceof Error ? err.message : "Unable to load event portal";
+  return errorText(err, "Unable to load event portal");
 }
 
 function resolveCachedOrLoad<T>(

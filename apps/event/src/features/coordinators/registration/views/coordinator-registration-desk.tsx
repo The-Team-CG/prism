@@ -11,6 +11,7 @@ import type { PrismCoordinatorRegistrationEntry } from "@prism/types";
 import { canCheckInRegistrationEntry, canFlagRegistrationEntry, canRejectRegistrationEntry, canVerifyRegistrationEntry } from "../model/registration-rules";
 import { useCoordinatorRegistrationDeskViewModel } from "../view-models/use-coordinator-registration-desk-view-model";
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const inputClass = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground";
 
@@ -105,7 +106,7 @@ export function CoordinatorRegistrationDesk({
           </Button>
         </form>
 
-        {vm.error ? <p className="rounded-md bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="alert">{vm.error}</p> : null}
+        <InlineError message={vm.error} className="px-3 py-2" />
         {vm.notice ? <p className="rounded-md bg-primary/10 px-3 py-2 text-sm font-semibold text-foreground" role="status">{vm.notice}</p> : null}
       </div>
     </section>

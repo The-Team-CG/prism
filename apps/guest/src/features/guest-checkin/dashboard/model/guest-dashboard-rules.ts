@@ -2,6 +2,7 @@ import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import type { CheckInMode, CheckInPayload, FeedbackPayload } from "./guest-dashboard-types";
 import { PRISM_PRIVACY_NOTICE_VERSION, type PrismGuestProgramme, type PrismGuestProgrammeSegment, type PrismGuestSession } from "@prism/types";
 import { GuestApiError } from "@/features/guest-shared/guest-http";
+import { errorText } from "@prism/ui/error-text";
 
 const GUEST_ACCESS_ENDED_STATUSES: readonly number[] = [401, 403, 404, 410];
 
@@ -83,8 +84,7 @@ export function mapGuestDashboardError(
   error: unknown,
   fallback = "Something went wrong.",
 ): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function formatArrivalTime(value?: string): string | undefined {

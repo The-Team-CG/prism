@@ -1,6 +1,7 @@
 import { portalUrlFor, safeNextPath } from "@prism/types";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import type { SignInDraft } from "./sign-in-types";
+import { errorText } from "@prism/ui/error-text";
 
 export function isSignInDraftValid(draft: SignInDraft): boolean {
   return draft.email.trim().length > 0 && draft.password.length > 0;
@@ -40,6 +41,5 @@ export function mapSignInFailure(input: {
 }
 
 export function mapSignInError(error: unknown, fallback = "Sign in failed"): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return errorText(error, fallback);
 }

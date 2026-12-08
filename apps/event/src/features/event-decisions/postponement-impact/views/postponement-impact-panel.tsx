@@ -3,6 +3,7 @@
 import { usePostponementImpactViewModel } from "../view-models/use-postponement-impact-view-model";
 import { rescheduleDateLabel } from "../model/postponement-impact-rules";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 export function PostponementImpactPanel({ eventId }: { eventId: string }) {
   const vm = usePostponementImpactViewModel(eventId);
@@ -15,12 +16,7 @@ export function PostponementImpactPanel({ eventId }: { eventId: string }) {
       </header>
 
       {vm.status === "loading" ? <LoadingState label="Loading postponement impact…" shape="detail" className="mt-4" /> : null}
-      {vm.status === "error" ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-destructive">{vm.error}</p>
-          <button type="button" onClick={() => void vm.reload()} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold">Retry</button>
-        </div>
-      ) : null}
+      {vm.status === "error" ? <ErrorState className="mt-4" title="Couldn't load the postponement impact" description={vm.error} onRetry={() => void vm.reload()} /> : null}
       <RecordedPostponementImpact vm={vm} />
     </section>
   );

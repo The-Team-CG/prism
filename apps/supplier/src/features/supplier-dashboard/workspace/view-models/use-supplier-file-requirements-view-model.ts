@@ -5,6 +5,7 @@ import type { PrismAuthenticatedSession, PrismFileRequirementsMatrix } from "@pr
 import { buildQuoteByRequest, filterSelectedRequests } from "../model/supplier-workspace-rules";
 import type { SupplierWorkspace } from "../model/supplier-workspace-types";
 import { loadSupplierFileRequirements, uploadSupplierFileRequirement } from "../use-cases/supplier-workspace-actions";
+import { errorText } from "@prism/ui/error-text";
 
 export function useSupplierFileRequirementsViewModel(
   workspace: SupplierWorkspace,
@@ -35,7 +36,7 @@ export function useSupplierFileRequirementsViewModel(
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        setError(cause instanceof Error ? cause.message : "Unable to load file requirements.");
+        setError(errorText(cause, "Unable to load file requirements."));
         setStatus("error");
       });
     return () => { active = false; };

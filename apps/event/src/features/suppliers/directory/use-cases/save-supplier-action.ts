@@ -1,3 +1,4 @@
+import { errorText } from "@prism/ui/error-text";
 export type SupplierActionResult =
   | { saved: true; refreshFailed: boolean }
   | { saved: false; message: string };
@@ -9,7 +10,7 @@ export async function saveSupplierAction(
   try {
     await command();
   } catch (error) {
-    return { saved: false, message: error instanceof Error ? error.message : "Unable to save supplier changes." };
+    return { saved: false, message: errorText(error, "Unable to save supplier changes.") };
   }
 
   try {

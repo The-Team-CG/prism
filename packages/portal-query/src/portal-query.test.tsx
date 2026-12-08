@@ -80,6 +80,17 @@ describe("portal query", () => {
     expect(fetch).toHaveBeenCalledTimes(afterChange);
   });
 
+  it("recovers from a failed read when the reader asks to try again", async () => {
+    const fetch = vi.fn<(id: string) => Promise<string>>().mockRejectedValueOnce(new Error("offline")).mockResolvedValue("loaded");
+    const resource = defineResource({ name: "test.retry", fetch });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useResource(resource, "evt_5"), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.data).toBe("loaded"));
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("refetches mounted readers after invalidation", async () => {
     const { fetch, resource, wrapper } = setup();
     const { result } = renderHook(() => ({ invalidate: useInvalidate(), state: useResource(resource, "evt_1") }), { wrapper });

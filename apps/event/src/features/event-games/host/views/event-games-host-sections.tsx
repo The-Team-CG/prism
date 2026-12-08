@@ -25,6 +25,7 @@ import { EVENT_GAME_OPTIONS, eventGameModeLabel } from "../model/event-game-cata
 import { resolveGuestGameLobbyUrl } from "../model/guest-lobby-url";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const LOBBY_THEME_LABELS: Record<PrismEventGameBrandTheme, string> = {
   prism: "Prism",
@@ -32,11 +33,6 @@ const LOBBY_THEME_LABELS: Record<PrismEventGameBrandTheme, string> = {
   sunset: "Sunset",
   forest: "Forest",
 };
-
-export function InlineError({ message }: { message: string | null | undefined }) {
-  if (!message) return null;
-  return <p role="alert" className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{message}</p>;
-}
 
 export function EventGamesHeaderCard({
   loading,
@@ -63,7 +59,7 @@ export function EventGamesHeaderCard({
           Refresh
         </Button>
       </div>
-      {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p> : null}
+      <InlineError message={error} className="mt-3" />
       {loading ? <LoadingState label="Loading event games…" shape="cards" /> : null}
     </header>
   );
@@ -89,7 +85,7 @@ export function EventGameCreateSheet({
         if (created) onOpenChange(false);
         return created;
       }} />
-      <InlineError message={error} />
+      <InlineError message={error} className="mt-3" />
     </FocusPage>
   );
 }
@@ -325,7 +321,7 @@ export function GuestGameLobbyCard({
               </div>
               {branding ? <LobbyThemePreview branding={branding} /> : null}
             </> : null}
-            <InlineError message={error} />
+            <InlineError message={error} className="mt-3" />
           </CardBody>
         </CollapsibleContent>
       </Collapsible>

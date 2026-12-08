@@ -37,6 +37,8 @@ import { useEventDayTaskTarget } from "../view-models/use-event-day-task-target"
 import type { useLiveOperationsWorkspaceViewModel } from "../view-models/use-live-operations-workspace-view-model";
 import Link from "next/link";
 import { LiveOpsControlSurface, LiveOpsScheduleDesk, eventRunSheetHref } from "@/features/live-ops/schedule";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type LiveOpsVm = ReturnType<typeof useLiveOperationsWorkspaceViewModel>;
 
@@ -451,7 +453,7 @@ export function ReassignmentReviewPanel({
       const input = parseContract(decideEventTaskReassignmentSchema, { decision, reason: reasons[request.id] }, "Task reassignment decision");
       void onDecide(request.id, input);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to record this decision.");
+      setError(errorText(caught, "Unable to record this decision."));
     }
   }
 
@@ -475,7 +477,7 @@ export function ReassignmentReviewPanel({
           </div>
         ))}
       </div>
-      {error ? <p role="alert" className="mt-3 rounded-md bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">{error}</p> : null}
+      <InlineError message={error} className="mt-3 text-xs" />
     </section>
   );
 }
@@ -735,7 +737,7 @@ function CoordinatorReplacement({ vm, busy }: { vm: CoordinatorRowVm; busy: bool
           >
             {vm.suggestionStatus === "loading" ? "Finding replacement matches…" : "Find replacement matches"}
           </button>
-          {vm.suggestionStatus === "error" ? <p role="status" className="text-xs text-destructive">Could not load replacement matches. Try again or select a coordinator manually.</p> : null}
+          <InlineError message={vm.suggestionStatus === "error" ? "Couldn't load replacement matches. Try again or select a coordinator manually." : null} className="text-xs" />
           {vm.suggestionStatus === "empty" ? <p role="status" className="text-xs text-muted-foreground">No available skill matches for this role and event date.</p> : null}
           {vm.replacementSuggestions.map((suggestion) => (
             <div key={suggestion.id} className="border-t border-border pt-2">

@@ -11,6 +11,7 @@ import { supplierWithdrawalSchema } from "@prism/types";
 import { manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
 import type { BookingStep, QuoteFormState, QuoteSubmitInput, SectionMeta, SupplierDashboardSection, SupplierWorkspace, WorkspaceDerived, PrismSupplierQuote, PrismSupplierQuoteRequest } from "./supplier-workspace-types";
 import { supplierWorkTargetHref } from "./supplier-workspace-types";
+import { errorText } from "@prism/ui/error-text";
 
 export const EVENT_STATUS_ACTIONS = [
   { status: "arrived", label: "Arrived", helper: "Onsite at venue" },
@@ -450,8 +451,7 @@ export function mapSupplierWorkspaceError(
   error: unknown,
   fallback = "Unable to load supplier workspace",
 ): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function quoteSubmitSuccessNotice(isRevision: boolean): string {

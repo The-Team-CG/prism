@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { EVENT_FILE_CATEGORIES, eventFileCategoryOf, type PrismStoredObject } from "@prism/types";
 import { PRE_CONFORME_CATEGORIES, preConformeDocumentsRepository, type PreConformeCategory } from "../data/pre-conforme-documents-repository";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId: string; conformeSigned: boolean }) {
   const [eventId, setEventId] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId:
       await preConformeDocumentsRepository.upload(file, id, category);
       await load(id);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not attach the document.");
+      setError(errorText(caught, "Could not attach the document."));
     } finally {
       setBusy(false);
     }
@@ -73,7 +75,7 @@ export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId:
         </div>
         <label>Attach<input type="file" disabled={busy} onChange={(event) => void upload(event.currentTarget.files?.[0])} className="mt-1 block text-xs" /></label>
       </div>
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
     </div>
   );
 }

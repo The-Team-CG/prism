@@ -21,6 +21,7 @@ import {
   type ReceiptDraft,
   type RefundDraft,
 } from "../use-cases/receipt-commands";
+import { errorText } from "@prism/ui/error-text";
 
 export type ReceiptDialog =
   | { kind: "record" }
@@ -93,7 +94,7 @@ export function usePaymentReceiptsViewModel() {
       toast.success(message);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save. Try again.");
+      setError(errorText(cause, "Could not save. Try again."));
       return false;
     } finally {
       setBusy(false);
@@ -106,7 +107,7 @@ export function usePaymentReceiptsViewModel() {
     try {
       saveFile(await receiptsRepository.downloadEvidence(objectId));
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not open the proof. Try again.");
+      toast.error(errorText(cause, "Could not open the proof. Try again."));
     }
   }, [selected]);
 
@@ -120,7 +121,8 @@ export function usePaymentReceiptsViewModel() {
     filter,
     setFilter,
     status: list.status,
-    loadError: list.status === "error" ? list.error.message : null,
+    loadError: list.status === "error" ? errorText(list.error, "Try again in a moment.") : null,
+    retry: list.retry,
     receipts,
     selected,
     unappliedTotal: totals?.unapplied ?? 0,

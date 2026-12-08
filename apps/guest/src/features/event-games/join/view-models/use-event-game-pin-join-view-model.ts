@@ -12,6 +12,7 @@ import {
   leaveEventGamesOnThisDevice,
   readCurrentGameParticipantSession,
 } from "../use-cases/join-active-multiplayer-game";
+import { errorText } from "@prism/ui/error-text";
 
 export function useEventGamePinJoinViewModel(expectedEventSlug?: string) {
   const router = useRouter();
@@ -46,7 +47,7 @@ export function useEventGamePinJoinViewModel(expectedEventSlug?: string) {
       router.replace(`/games/session/${encodeURIComponent(joined.sessionId)}`);
     } catch (cause) {
       setStatus("error");
-      setError(cause instanceof Error ? cause.message : "This game is unavailable. Check the PIN and try again.");
+      setError(errorText(cause, "This game is unavailable. Check the PIN and try again."));
     }
   }
 

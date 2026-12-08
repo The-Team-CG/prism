@@ -13,6 +13,7 @@ import { TwoStepPanel, type AccountTwoStepActions } from "./account-two-step";
 import { EmailDialog, emailValue, type AccountEmailActions } from "./account-email";
 import { formatPortalDate, formatPortalDateTime, manilaCalendarKey } from "./format-date";
 import { cn } from "./utils";
+import { InlineError } from "./components/ui/error-state";
 
 export { accountChange } from "./account-security";
 
@@ -252,7 +253,7 @@ export function AccountScreen({ identity, loading, error, security, notification
   return (
     <div className="w-full space-y-4">
       {loading ? <LoadingState label="Loading your account…" shape="form" rows={4} /> : null}
-      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} className="px-3 py-2" />
       {identity ? (
         <header className="flex items-center gap-3">
           <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl bg-ink text-sm font-semibold text-white">{initialsOf(identity.name)}</span>

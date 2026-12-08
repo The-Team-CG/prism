@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PrismFileRequirementsMatrix } from "@prism/types";
 import { loadFileRequirementsMatrix } from "../use-cases/load-file-requirements-matrix";
+import { errorText } from "@prism/ui/error-text";
 
 export type FileRequirementsMatrixStatus = "idle" | "loading" | "success" | "error";
 
@@ -24,7 +25,7 @@ export function useFileRequirementsMatrixViewModel(eventId?: string) {
       if (!isCurrent()) return;
       setMatrix(null);
       setStatus("error");
-      setError(err instanceof Error ? err.message : "Unable to load file requirements.");
+      setError(errorText(err, "Unable to load file requirements."));
     }
   }, [eventId]);
 

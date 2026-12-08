@@ -22,6 +22,7 @@ import {
   venueDirectionsUrl,
 } from "../../model/guest-dashboard-rules";
 import type { useGuestDashboardViewModel } from "../../view-models/use-guest-dashboard-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
@@ -115,7 +116,7 @@ function LobbyGames({ eventSlug, title, row }: { eventSlug: string; title: strin
         <h2 id="pass-games" className="font-heading text-xl font-semibold tracking-tight text-foreground">{title}</h2>
         {games.length ? <span className="text-sm text-muted-foreground">{games.length} {games.length === 1 ? "game" : "games"}</span> : null}
       </div>
-      {vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {games.length ? (
         <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", !row && "sm:grid-cols-2")}>
           {games.map((game, index) => (

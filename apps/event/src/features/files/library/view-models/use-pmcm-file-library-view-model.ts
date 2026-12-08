@@ -8,6 +8,7 @@ import { pmcmEventFileRequirements, pmcmEventStoredFiles } from "../data/pmcm-fi
 import { buildPmcmFileLibrary, countPmcmFiles, filterPmcmFiles, pmcmReviewQueue, type PmcmFileFilter, type PmcmReviewEntry } from "../model/pmcm-file-library";
 import { approveRequirementFiles, reviewRequirementFile } from "../use-cases/review-requirement-files";
 import { setFileExpiry } from "../use-cases/set-file-expiry";
+import { errorText } from "@prism/ui/error-text";
 
 function saveFile(file: { blob: Blob; fileName: string }) {
   const url = URL.createObjectURL(file.blob);
@@ -18,7 +19,7 @@ function saveFile(file: { blob: Blob; fileName: string }) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const message = (reason: unknown, fallback: string) => (reason instanceof Error ? reason.message : fallback);
+const message = (reason: unknown, fallback: string) => (errorText(reason, fallback));
 
 export function usePmcmFileLibraryViewModel(eventId: string, initialCoverObjectId: string | null = null, onCoverChange?: () => void) {
   const invalidate = useInvalidate();

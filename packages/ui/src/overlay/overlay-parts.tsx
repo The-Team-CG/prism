@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { XIcon, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { InlineError } from "../components/ui/error-state";
 import { cn } from "../utils";
 import { OverlayIcon, type OverlayTone } from "./overlay-visuals";
 
@@ -81,7 +82,7 @@ export function OverlayHeader({ title, description, status, action, icon, iconTo
 }
 
 export function OverlayError({ error }: { error?: string | null }) {
-  return error ? <p role="alert" className="px-5 pb-3 text-sm text-destructive max-sm:px-4">{error}</p> : null;
+  return <InlineError message={error} className="mx-5 mb-3 max-sm:mx-4" />;
 }
 
 export function OverlayScrim() {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { paymentDetailsCommands } from "../data/payment-details-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export type QrImage = { status: "none" } | { status: "loading" } | { status: "ready"; url: string } | { status: "error"; message: string };
 
@@ -22,7 +23,7 @@ export function useQrImage(imageId: string | null): QrImage {
         setImage({ status: "ready", url });
       })
       .catch((reason: unknown) => {
-        if (active) setImage({ status: "error", message: reason instanceof Error ? reason.message : "The QR could not be loaded." });
+        if (active) setImage({ status: "error", message: errorText(reason, "The QR could not be loaded.") });
       });
     return () => {
       active = false;

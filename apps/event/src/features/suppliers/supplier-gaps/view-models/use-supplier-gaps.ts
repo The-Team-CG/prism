@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { acknowledgeSupplierGapSchema, parseContract, type PrismSupplierGap } from "@prism/types";
 import { supplierGapsRepository } from "../data/supplier-gaps-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useSupplierGaps(eventId: string, refreshKey?: string) {
   const [gaps, setGaps] = useState<PrismSupplierGap[]>([]);
@@ -14,7 +15,7 @@ export function useSupplierGaps(eventId: string, refreshKey?: string) {
     try {
       setGaps(await supplierGapsRepository.list(eventId));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load supplier gaps.");
+      setError(errorText(caught, "Could not load supplier gaps."));
     }
   }, [eventId]);
 
@@ -28,7 +29,7 @@ export function useSupplierGaps(eventId: string, refreshKey?: string) {
       await supplierGapsRepository.acknowledge(eventId, categoryId, input);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not acknowledge the gap.");
+      setError(errorText(caught, "Could not acknowledge the gap."));
     } finally {
       setBusy(null);
     }

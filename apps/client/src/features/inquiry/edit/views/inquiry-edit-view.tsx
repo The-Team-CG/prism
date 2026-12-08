@@ -9,6 +9,7 @@ import { Textarea } from "@prism/ui/components/textarea";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { LandingFooter, LandingFormPage, LandingMessagePage, LandingPage, LandingPill } from "@prism/ui/landing";
 import { useInquiryEditViewModel, type InquiryEditClosedReason } from "../view-models/use-inquiry-edit-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 const FOOTER_LINKS = [{ label: "Home", href: "/" }, { label: "Start an inquiry", href: "/inquiry" }, SIGN_IN];
@@ -57,7 +58,7 @@ function EditForm({ vm }: { vm: EditVm }) {
   return (
     <form className="grid gap-6" onSubmit={(event) => { event.preventDefault(); void vm.save(); }}>
       <h2 className="font-serif text-3xl font-normal leading-none md:text-4xl">{vm.form.eventName || "Your inquiry"}</h2>
-      {vm.error ? <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="px-3 py-2" />
       <Field>
         <FieldLabel htmlFor="inquiry-edit-event-name">Event name</FieldLabel>
         <Input id="inquiry-edit-event-name" required value={vm.form.eventName} onChange={(event) => vm.setField("eventName", event.target.value)} className={CONTROL} />

@@ -17,6 +17,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { LandingFooter, LandingFormPage, LandingMessagePage, LandingPage, LandingPill } from "@prism/ui/landing";
 import { InquiryChoiceGroup } from "../../submit/views/sections/inquiry-choice-group";
 import { useInquiryQuestionsViewModel, type InquiryQuestionsClosedReason } from "../view-models/use-inquiry-questions-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 const FOOTER_LINKS = [{ label: "Home", href: "/" }, { label: "Start an inquiry", href: "/inquiry" }, SIGN_IN];
@@ -104,7 +105,7 @@ function QuestionsForm({ vm }: { vm: QuestionsVm }) {
           <footer className="mt-1 text-sm text-muted-foreground">{questions.askedBy}, PMCM</footer>
         </blockquote>
       ) : null}
-      {vm.error ? <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="px-3 py-2" />
       {questions.fields.map((field) => <QuestionField key={field} vm={vm} field={field} />)}
       <Field>
         <FieldLabel htmlFor="inquiry-question-message">{questions.note ? "Your reply" : "Anything else PMCM should know"}</FieldLabel>

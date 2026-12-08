@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MessageSquareText } from "lucide-react";
-import { Button } from "../components/ui/button";
 import { cn } from "../utils";
 import { type ChatThread } from "./chat-display";
 import { Conversation, ConversationSkeleton } from "./conversation";
@@ -11,6 +10,7 @@ import { ConversationList, type ThreadStatusTab } from "./conversation-list";
 import { NewConversation, type ChatCompose } from "./new-conversation";
 import type { AttachmentControls } from "./composer";
 import type { ChatAttachmentDownloader } from "./message-attachments";
+import { ErrorState } from "../components/ui/error-state";
 
 export type ChatWorkspaceProps = {
   ariaLabel: string;
@@ -123,12 +123,7 @@ function chatPaneClass(phonePane: PhonePane) {
 function NoConversation({ error, onRetry, empty }: Pick<ChatWorkspaceProps, "error" | "onRetry" | "empty">) {
   if (error) {
     return (
-      <EmptyState
-        icon={MessageSquareText}
-        title="Couldn't load conversations"
-        description={error}
-        action={onRetry ? <Button type="button" variant="outline" size="sm" onClick={onRetry}>Try again</Button> : null}
-      />
+      <ErrorState title="Couldn't load conversations" description={error} onRetry={onRetry} />
     );
   }
   return <EmptyState icon={MessageSquareText} title={empty?.title ?? "No conversations yet"} description={empty?.body} />;

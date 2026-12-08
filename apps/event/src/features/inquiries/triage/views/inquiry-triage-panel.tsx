@@ -5,6 +5,7 @@ import { Sparkles } from 'lucide-react';
 import { Button } from '@prism/ui/components/button';
 import { actionLabel, fitLabel } from '../model/inquiry-triage';
 import { useInquiryTriageViewModel } from '../view-models/use-inquiry-triage-view-model';
+import { InlineError } from "@prism/ui/components/error-state";
 
 function BulletList({ title, items }: { title: string; items: readonly string[] }) {
   if (items.length === 0) return null;
@@ -35,7 +36,7 @@ export function InquiryTriagePanel({ inquiryId }: { inquiryId: string }) {
         </Button>
       </div>
 
-      {model.errorMessage ? <p role="alert" className="mt-3 text-sm text-destructive">{model.errorMessage}</p> : null}
+      <InlineError message={model.errorMessage} className="mt-3" />
       {running ? <p role="status" className="mt-3 text-sm text-muted-foreground">This can take up to half a minute.</p> : null}
 
       {review ? (

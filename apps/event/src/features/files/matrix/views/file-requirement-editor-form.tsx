@@ -10,6 +10,7 @@ import {
   FILE_REQUIREMENT_ROLE_OPTIONS,
   type FileRequirementDraft,
 } from "../model/file-requirements-matrix-rules";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FIELD_CLASS = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
@@ -180,7 +181,7 @@ export function FileRequirementEditorForm({
         Note for PMCM only (never shown to clients or suppliers)
         <textarea rows={2} maxLength={1000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} className={FIELD_CLASS} />
       </label>
-      {error ? <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p> : null}
+      <InlineError message={error} className="md:col-span-2" />
       <div className="flex gap-2 md:col-span-2">
         <button type="submit" disabled={busy} className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
           {saveLabel(mode, busy)}

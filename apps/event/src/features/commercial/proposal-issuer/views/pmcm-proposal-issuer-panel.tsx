@@ -13,6 +13,7 @@ import { Input } from "@prism/ui/components/input";
 import { ESTIMATE_CATEGORY_SUGGESTIONS, estimateLineTotal, formatPeso, parsePesoAmount } from "../model/proposal-issuer-rules";
 import { useProposalIssuerViewModel } from "../view-models/use-proposal-issuer-view-model";
 import { useProposalConversation } from "../view-models/use-proposal-conversation";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type ProposalIssuerVm = ReturnType<typeof useProposalIssuerViewModel>;
 
@@ -55,7 +56,7 @@ export function PmcmProposalIssuerPanel({ eventId }: { eventId: string }) {
         </div>
       ) : null}
 
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
       {vm.notice ? <p role="status" className="mt-3 text-sm font-medium text-success">{vm.notice}</p> : null}
 
       {approved ? (
@@ -82,7 +83,7 @@ function ProposalConversationButton({ eventId }: { eventId: string }) {
       <Button type="button" variant="outline" size="sm" disabled={conversation.opening} onClick={() => void conversation.open()}>
         <MessageCircle className="size-4" /> {conversation.opening ? "Opening…" : "Message the client"}
       </Button>
-      {conversation.error ? <p role="alert" className="text-xs text-destructive">{conversation.error}</p> : null}
+      <InlineError message={conversation.error} className="text-xs" />
     </>
   );
 }

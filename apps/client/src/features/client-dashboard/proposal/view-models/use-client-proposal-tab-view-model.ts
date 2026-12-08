@@ -12,6 +12,7 @@ import {
   proposalReviewHeadline,
   remainingProposalRevisions,
 } from "../model/proposal-review-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export type ProposalDecisionDialog = "approve" | "revise" | null;
 
@@ -43,7 +44,7 @@ function decisionNotice(action: ReviewEventProposalInput["action"], option: Deci
 }
 
 function decisionError(caught: unknown): string {
-  return caught instanceof Error ? caught.message : "Could not record your decision. Try again.";
+  return errorText(caught, "Could not record your decision. Try again.");
 }
 
 export function useClientProposalTabViewModel() {
@@ -64,7 +65,7 @@ export function useClientProposalTabViewModel() {
       (caught: unknown) => {
         if (current) {
           setProposal(null);
-          setError(caught instanceof Error ? caught.message : "Could not load the issued proposal. Refresh the page to try again.");
+          setError(errorText(caught, "Could not load the issued proposal. Refresh the page to try again."));
         }
       },
     );

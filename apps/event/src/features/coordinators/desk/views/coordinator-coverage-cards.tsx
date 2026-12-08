@@ -18,6 +18,7 @@ import { Button } from "@prism/ui/components/button";
 import { EmptyState } from "@prism/ui/components/empty-state";
 import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { errorText } from "@prism/ui/error-text";
 
 export type CoverageRequirement = PrismCoordinatorRoleRequirement | PrismCoordinatorCoverage;
 
@@ -153,7 +154,7 @@ export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClear
           : "Coverage target saved for " + input.role + "."
         : "Coverage target was not saved. Check the PMCM status message.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to save this coverage target.");
+      setMessage(errorText(error, "Unable to save this coverage target."));
     }
   }
 

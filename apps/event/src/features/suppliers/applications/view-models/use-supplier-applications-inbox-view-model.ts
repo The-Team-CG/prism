@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PrismSupplierApplication, PrismSupplierCategory, ReviewSupplierApplicationInput } from "@prism/types";
 import { supplierApplicationsRepository } from "../data/supplier-applications-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useSupplierApplicationsInboxViewModel() {
   const [items, setItems] = useState<PrismSupplierApplication[]>([]);
@@ -19,7 +20,7 @@ export function useSupplierApplicationsInboxViewModel() {
     try {
       setItems(await supplierApplicationsRepository.listInbox());
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load applications.");
+      setError(errorText(caught, "Could not load applications."));
     } finally {
       setBusy(false);
     }
@@ -46,7 +47,7 @@ export function useSupplierApplicationsInboxViewModel() {
       setDeclineReason("");
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not update application.");
+      setError(errorText(caught, "Could not update application."));
       setBusy(false);
     }
   }

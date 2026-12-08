@@ -9,6 +9,7 @@ import { humanizeToken } from "@/features/pmcm-kit/model/formatters";
 import { concernLabel, orderSupplierSchedule, scheduleConflictItemIds, setupStatusLabel } from "../model/pmcm-supplier-readiness-rules";
 import { usePmcmSupplierReadinessViewModel } from "../view-models/use-pmcm-supplier-readiness-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function formatDateTime(iso: string) {
   return formatPortalDateTime(iso);
@@ -35,7 +36,7 @@ export function PmcmSupplierReadinessBoard({ eventId, refreshKey }: { eventId: s
           </p>
         ) : null}
       </div>
-      {vm.error ? <p role="alert" className="px-6 py-4 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mx-6 my-4" />
       {vm.loading && !vm.board ? <LoadingState label="Loading supplier readiness…" shape="table" columns={5} rows={4} className="px-6 py-4" /> : null}
       {vm.board && items.length === 0 ? (
         <EmptyState icon={ClipboardCheck} title="No supplier requests yet" description="Request quotes to track assignment and readiness for this event." />

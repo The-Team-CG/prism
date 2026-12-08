@@ -8,6 +8,7 @@ import { readStoredEventSession } from "@/app/lib/session";
 import { financeDeskCommands, financeDeskLastSeenStore } from "../data/finance-desk-commands";
 import { financeDesk } from "../data/finance-desk-resource";
 import { filterQueue, isNewSince, queueGroupCounts, receivablesCsv, type QueueGroup } from "../model/finance-desk-analysis";
+import { errorText } from "@prism/ui/error-text";
 
 function useLastVisit() {
   const [lastSeen, setLastSeen] = useState<string | null>(null);
@@ -69,7 +70,7 @@ function useRemind() {
       if (result.alreadySentToday) toast.info("This client was already reminded about this payment today.");
       else toast.success(`Reminder sent to the client${item.eventName ? ` of ${item.eventName}` : ""}.`);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not send the reminder.");
+      toast.error(errorText(cause, "Could not send the reminder."));
     } finally {
       setBusyId(null);
     }

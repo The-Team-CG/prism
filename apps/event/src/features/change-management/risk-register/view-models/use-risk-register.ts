@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createEventRiskSchema, parseContract, updateEventRiskSchema, type CreateEventRiskInput, type PrismEventRisk, type UpdateEventRiskInput } from "@prism/types";
 import { riskRegisterRepository } from "../data/risk-register-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useRiskRegister(eventId: string) {
   const [risks, setRisks] = useState<PrismEventRisk[]>([]);
@@ -11,7 +12,7 @@ export function useRiskRegister(eventId: string) {
 
   const load = useCallback(async () => {
     try { setRisks(await riskRegisterRepository.list(eventId)); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load the risk register."); }
+    catch (caught) { setError(errorText(caught, "Could not load the risk register.")); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -19,7 +20,7 @@ export function useRiskRegister(eventId: string) {
     setBusy(true);
     setError(null);
     try { await action(); await load(); return true; }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save the risk."); return false; }
+    catch (caught) { setError(errorText(caught, "Could not save the risk.")); return false; }
     finally { setBusy(false); }
   }
 

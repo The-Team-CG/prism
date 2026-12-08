@@ -12,6 +12,7 @@ import { cn } from "../utils";
 import { type Notice, type NoticeFilter } from "./notice-model";
 import { NoticeRow, type NoticeLink } from "./notice-row";
 import { useNotificationCenter, type NoticeActions, type NotificationCenterState } from "./use-notification-center";
+import { InlineError } from "../components/ui/error-state";
 
 type RowProps = {
   linkFor: (notice: Notice) => NoticeLink | null;
@@ -126,7 +127,7 @@ export function NotificationCenter({ actions, linkFor, onChange, settingsExtra }
   }, []);
   return (
     <div className="space-y-5">
-      {vm.error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="px-3 py-2" />
       {vm.needsYou.length > 0 ? (
         <PrismSection id="notifications-needs-you" title="Needs you" count={vm.needsYou.length} description="PMCM asked you to confirm you received these." flush>
           <ul className="divide-y divide-border"><Rows notices={vm.needsYou} linkFor={linkFor} vm={vm} /></ul>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { billingDocumentsRepository } from "../data/billing-documents-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export type PaymentQr =
   | { status: "none" }
@@ -26,7 +27,7 @@ export function usePaymentQr(eventId: string, imageId: string | null, enabled: b
         setQr({ status: "ready", url, blob });
       })
       .catch((reason: unknown) => {
-        if (active) setQr({ status: "error", message: reason instanceof Error ? reason.message : "The QR could not be loaded." });
+        if (active) setQr({ status: "error", message: errorText(reason, "The QR could not be loaded.") });
       });
     return () => {
       active = false;

@@ -1,11 +1,11 @@
 "use client";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
-import { AlertTriangle, ListPlus } from "lucide-react";
+import { ListPlus } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "@prism/ui/components/button";
 import { FormDialog } from "@prism/ui/overlay";
-import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
+import { PrismSection } from "@prism/ui/page-blocks";
 import {
   coordinatorAttendanceControlCopy,
   coordinatorAttendanceRecordLine,
@@ -23,6 +23,7 @@ import {
   type CoordinatorReassignmentModel,
   type CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 export type CoordinatorAttendanceFormModel = {
   status: string;
@@ -267,10 +268,13 @@ export function CoordinatorRoleLoading() {
 
 export function CoordinatorRoleError({ message }: { message: string }) {
   return (
-    <PrismEmptyLine icon={AlertTriangle} className="rounded-xl border border-border bg-card px-5 py-4">
-      <p className="font-semibold text-foreground">Your event data could not be loaded</p>
-      <p>{message}. Refresh the page, or ask PMCM to confirm this assignment.</p>
-    </PrismEmptyLine>
+    <ErrorState
+      framed
+      title="Couldn't load your event"
+      description={`${message.replace(/\.$/, "")}. Refresh the page, or ask PMCM to confirm this assignment.`}
+      onRetry={() => window.location.reload()}
+      retryLabel="Refresh"
+    />
   );
 }
 

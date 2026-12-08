@@ -3,13 +3,13 @@
 import { Gamepad2, UserRound } from "lucide-react";
 import { cn } from "@/app/components/ui/utils";
 import { PrismGuestShell } from "@prism/ui";
-import { Button } from "@prism/ui/components/button";
 import { EmptyState } from "@prism/ui/components/empty-state";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { useGuestTabs } from "@/features/guest-shared/guest-tabs";
 import { HostGamePinPanel } from "../../join/views/host-game-pin-panel";
 import { GameTile } from "../../tiles/views/game-tile";
 import { useEventGameLobbyViewModel } from "../view-models/use-event-game-lobby-view-model";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 type LobbyViewModel = ReturnType<typeof useEventGameLobbyViewModel>;
 
@@ -54,11 +54,7 @@ function LobbyGames({ vm }: { vm: LobbyViewModel }) {
   if (vm.status === "loading") return <LoadingState label="Loading games…" shape="list" rows={3} className="rounded-3xl border border-border bg-card p-5" />;
   if (vm.status === "error") {
     return (
-      <section className="rounded-3xl border border-border bg-card p-5">
-        <p className="font-semibold text-foreground">The games could not be opened.</p>
-        <p className="mt-1 text-sm text-muted-foreground">{vm.error ?? "Check the event link and try again."}</p>
-        <Button type="button" variant="outline" className="mt-3 h-11" onClick={() => void vm.reload()}>Try again</Button>
-      </section>
+      <ErrorState framed className="rounded-3xl" title="Couldn't open the games" description={vm.error ?? "Check the event link and try again."} onRetry={() => void vm.reload()} />
     );
   }
   if (!lobby || lobby.games.length === 0) {

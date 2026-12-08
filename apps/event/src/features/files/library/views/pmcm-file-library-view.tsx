@@ -11,6 +11,7 @@ import type { PmcmFileFilter, PmcmLibraryFile } from "../model/pmcm-file-library
 import { usePmcmFileLibraryViewModel, type PmcmFileLibraryViewModel } from "../view-models/use-pmcm-file-library-view-model";
 import { PmcmFilePreviewSheet } from "./pmcm-file-preview-sheet";
 import { PmcmReviewQueue } from "./pmcm-review-queue";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FILTERS: ReadonlyArray<{ id: PmcmFileFilter; label: string }> = [
   { id: "all", label: "All files" },
@@ -114,7 +115,7 @@ function Messages({ vm }: { vm: PmcmFileLibraryViewModel }) {
   const problem = vm.loadError ?? vm.error;
   return (
     <>
-      {problem ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{problem}</p> : null}
+      <InlineError message={problem} className="px-3 py-2" />
       {vm.notice ? <p role="status" className="text-sm text-muted-foreground">{vm.notice}</p> : null}
     </>
   );

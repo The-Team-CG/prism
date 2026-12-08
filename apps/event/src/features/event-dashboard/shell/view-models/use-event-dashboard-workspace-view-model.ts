@@ -28,6 +28,7 @@ import { startDashboardSessionLoad } from "../use-cases/start-dashboard-session-
 import { usePmcmSelectedEventWorkspace } from "@/features/event-workspace/shell/view-models/use-pmcm-selected-event-workspace";
 import { useEventDayLiveUpdates } from "@/features/live-ops/workspace/view-models/use-event-day-live-updates";
 import { sectionNeedsPmcmReference, type DashboardSection, type DetailTab } from "../model/event-dashboard-routing";
+import { errorText } from "@prism/ui/error-text";
 
 type ScreenName = "portal" | "editor";
 type WorkspaceStatus = "idle" | "loading" | "ready" | "error";
@@ -75,7 +76,7 @@ export function useEventDashboardWorkspaceViewModel({
   }
 
   const reportSelectedEventWorkspaceError = useCallback((err: unknown) => {
-    setError(err instanceof Error ? err.message : "Unable to load selected event workspace");
+    setError(errorText(err, "Unable to load selected event workspace"));
   }, []);
   const {
     refresh: refreshSelectedEventWorkspace,
@@ -145,7 +146,7 @@ export function useEventDashboardWorkspaceViewModel({
         if (!cancelled) setReference(next);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load PMCM workspace");
+        if (!cancelled) setError(errorText(err, "Unable to load PMCM workspace"));
       });
     return () => {
       cancelled = true;
@@ -158,7 +159,7 @@ export function useEventDashboardWorkspaceViewModel({
     setCommandReferenceLoading(true);
     loadPmcmReference()
       .then(setReference)
-      .catch((err) => setError(err instanceof Error ? err.message : "Unable to load events and clients"))
+      .catch((err) => setError(errorText(err, "Unable to load events and clients")))
       .finally(() => setCommandReferenceLoading(false));
   }, [reference, session]);
 
@@ -172,7 +173,7 @@ export function useEventDashboardWorkspaceViewModel({
         if (!cancelled) setFloorPlanTemplates(templates);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Unable to load floor plan templates");
+        if (!cancelled) setError(errorText(err, "Unable to load floor plan templates"));
       });
 
     return () => {
@@ -306,7 +307,7 @@ export function useEventDashboardWorkspaceViewModel({
       })
       .catch((err) => {
         if (isCurrentRequest()) {
-          setCommandDataErrors({ liveOps: err instanceof Error ? err.message : String(err) });
+          setCommandDataErrors({ liveOps: errorText(err, "Couldn't load live operations. Try again.") });
         }
       });
 

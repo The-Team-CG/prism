@@ -6,6 +6,7 @@ import type { PrismCoordinatorWorkspace } from "@prism/types";
 import { clearEventSession, readStoredEventSession, type EventSession } from "@/app/lib/session";
 import { coordinatorWorkspaceRepository } from "../data/coordinator-workspace-repository";
 import { COORDINATOR_HOME_PATH } from "../../desk/model/coordinator-portal-routes";
+import { errorText } from "@prism/ui/error-text";
 
 export type CoordinatorPortalState =
   | { status: "loading"; session: EventSession | null; workspace: PrismCoordinatorWorkspace | null; error: null }
@@ -26,7 +27,7 @@ export function useCoordinatorPortalViewModel() {
       const workspace = await coordinatorWorkspaceRepository.load(session, force || Boolean(cached));
       setState({ status: "ready", session, workspace, error: null });
     } catch (cause) {
-      setState((current) => ({ status: "error", session, workspace: current.workspace, error: cause instanceof Error ? cause.message : "Your coordinator desk could not load." }));
+      setState((current) => ({ status: "error", session, workspace: current.workspace, error: errorText(cause, "Your coordinator desk could not load.") }));
     }
   }, []);
 

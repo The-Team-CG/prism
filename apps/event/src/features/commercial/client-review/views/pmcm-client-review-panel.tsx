@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePmcmClientReviewPanel } from "../view-models/use-pmcm-client-review-panel";
 import { ClientReviewHistory } from "./client-review-history";
 import { MoodboardUploader } from "./moodboard-uploader";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function PmcmClientReviewPanel({ eventId }: { eventId: string }) {
   const vm = usePmcmClientReviewPanel(eventId);
@@ -12,7 +13,7 @@ export function PmcmClientReviewPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5">
       <h2 className="text-lg font-semibold">Client venue and styling reviews</h2>
       <p className="mt-1 text-sm text-muted-foreground">Issue a new version when a proposal changes. Each client decision is tied to the version shown.</p>
-      {vm.error && <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p>}
+      <InlineError message={vm.error} className="mt-3" />
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {vm.latestByKind.map((item) => item ? (
           <article key={item.id} className="border-t border-border pt-3">

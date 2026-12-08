@@ -5,6 +5,7 @@ import { COORDINATOR_ROLES, canonicalCoordinatorRole, type CoordinatorRole, coor
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { callTimeToLocalInput } from "../model/role-brief-rules";
 import { useRoleBriefs, type RoleBriefForm } from "../view-models/use-role-briefs";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
@@ -29,7 +30,7 @@ export function PmcmRoleBriefEditor({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5" aria-labelledby="role-brief-heading">
       <h2 id="role-brief-heading" className="text-lg font-semibold">Role briefs</h2>
       <p className="mt-1 text-sm text-muted-foreground">Each assigned coordinator sees only the brief for their own role.</p>
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
       <form className="mt-4 grid gap-3 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void vm.save(role, form); }}>
         <label className="text-sm">Role
           <Select value={role} onValueChange={(value) => { const next = canonicalCoordinatorRole(value); if (next) setRole(next); }}>

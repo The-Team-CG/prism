@@ -8,6 +8,8 @@ import { contextNotesRepository } from "../data/context-notes-repository";
 import { eventPreConformeContext } from "../data/context-notes-resources";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type Kind = (typeof INQUIRY_CONTEXT_NOTE_KINDS)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -47,7 +49,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
       setFollowUpAt("");
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the note.");
+      setError(errorText(caught, "Could not save the note."));
     }
   }
 
@@ -71,7 +73,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
         <label className="grow">Note<input value={body} maxLength={2000} onChange={(event) => setBody(event.target.value)} className={field} /></label>
         <button type="button" disabled={!body.trim()} onClick={() => void add()} className="rounded-md border border-border px-3 py-1.5 font-semibold disabled:opacity-50">Add</button>
       </div>
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
     </div>
   );
 }

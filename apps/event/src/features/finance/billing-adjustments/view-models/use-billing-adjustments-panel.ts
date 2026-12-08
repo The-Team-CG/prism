@@ -24,6 +24,7 @@ import {
   submitDisputeResolution,
 } from "../use-cases/submit-billing-adjustment";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 export function useBillingAdjustmentsPanel({
   eventId,
@@ -74,7 +75,7 @@ export function useBillingAdjustmentsPanel({
       setAdditionalBillings((workspace.additionalBillings ?? []).filter((row) => row.eventId === requestedEventId));
       setError(null);
     } catch (cause) {
-      if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : "Could not load billing adjustments.");
+      if (currentEventId.current === requestedEventId) setError(errorText(cause, "Could not load billing adjustments."));
     }
   }, [eventId]);
 
@@ -92,7 +93,7 @@ export function useBillingAdjustmentsPanel({
       await load();
       return true;
     } catch (cause) {
-      if (currentEventId.current === requestedEventId) setError(cause instanceof Error ? cause.message : `Could not record ${label.toLowerCase()}.`);
+      if (currentEventId.current === requestedEventId) setError(errorText(cause, `Couldn't record ${label.toLowerCase()}. Try again.`));
       return false;
     } finally {
       if (currentEventId.current === requestedEventId) setBusy(false);

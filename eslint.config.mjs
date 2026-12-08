@@ -36,6 +36,7 @@ export default [
       "prism/no-inline-zod": "error",
       "prism/no-production-any": "error",
       "prism/no-text-loading-placeholder": "error",
+      "prism/no-raw-error-message": "error",
       "react-hooks/exhaustive-deps": "off",
     },
   },

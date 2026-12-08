@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { ComplianceAdvisoryResult, EventIntelligenceResult, PrismSupplierReliabilityScore, ThemeSuggestionResult } from "@prism/types";
 import { aiAdvisoryRepository } from "../data/ai-advisory-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function useOnDemand<T>(load: () => Promise<T>) {
   const [result, setResult] = useState<T | null>(null);
@@ -11,7 +13,7 @@ function useOnDemand<T>(load: () => Promise<T>) {
   async function run() {
     setBusy(true);
     setError(null);
-    try { setResult(await load()); } catch (caught) { setError(caught instanceof Error ? caught.message : "The AI request did not complete."); } finally { setBusy(false); }
+    try { setResult(await load()); } catch (caught) { setError(errorText(caught, "The AI request did not complete.")); } finally { setBusy(false); }
   }
   return { result, busy, error, run };
 }
@@ -23,7 +25,7 @@ export function ComplianceAdvisory({ eventId }: { eventId: string }) {
   return (
     <div className="mt-3 space-y-2 rounded-md border border-border p-3 text-sm">
       <button type="button" disabled={vm.busy} onClick={() => void vm.run()} className={button}>{vm.busy ? "Explaining…" : "Explain open items with AI"}</button>
-      {vm.error ? <p role="alert" className="text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {vm.result ? (
         <div className="space-y-2">
           <p className="whitespace-pre-wrap">{vm.result.explanation}</p>
@@ -44,7 +46,7 @@ export function ThemeSuggestionsPanel({ eventId }: { eventId: string }) {
         <button type="button" disabled={vm.busy} onClick={() => void vm.run()} className={button}>{vm.busy ? "Thinking…" : "Suggest themes with AI"}</button>
       </div>
       <p className="mt-1 text-muted-foreground">Built from the briefing&apos;s mood, guest count, venue type and styling budget. A starting point for the stylist, not a design.</p>
-      {vm.error ? <p role="alert" className="mt-2 text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-2" />
       <div className="mt-3 grid gap-3 md:grid-cols-3">
         {vm.result?.concepts.map((concept) => (
           <article key={concept.name} className="border-t border-border pt-3">
@@ -65,7 +67,7 @@ export function EventIntelligencePanel({ eventId, hasInsight }: { eventId: strin
     <div className="space-y-3 text-sm">
       <button type="button" disabled={vm.busy || !hasInsight} onClick={() => void vm.run()} className={button}>{vm.busy ? "Analysing…" : "Write the intelligence report with AI"}</button>
       {!hasInsight ? <p className="text-xs text-muted-foreground">Generate the insights card first; the report is built from it.</p> : null}
-      {vm.error ? <p role="alert" className="text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {vm.result ? (
         <div className="grid gap-3 md:grid-cols-3">
           <section><h3 className="font-semibold">What worked</h3><ul className="mt-1 list-disc space-y-1 pl-5">{vm.result.whatWorked.map((item) => <li key={item}>{item}</li>)}</ul></section>

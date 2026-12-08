@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { parseContract, updateInquiryCompanyNameSchema, type PrismCompanyNameChange } from "@prism/types";
 import { companyNameRepository } from "../data/company-name-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: string; companyName: string }) {
   const [name, setName] = useState(companyName);
@@ -31,7 +33,7 @@ export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: strin
       setReason("");
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not change the company name.");
+      setError(errorText(caught, "Could not change the company name."));
     } finally {
       setBusy(false);
     }
@@ -45,7 +47,7 @@ export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: strin
         <label className="grow">Reason<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Company rebranded" className="mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" /></label>
         <button type="button" onClick={() => void save()} disabled={busy || !name.trim() || !reason.trim() || name.trim() === current.trim()} className="rounded-md border border-border px-3 py-1.5 font-semibold disabled:opacity-50">{busy ? "Saving…" : "Change name"}</button>
       </div>
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
       {history.length ? (
         <ul className="space-y-1 text-muted-foreground">
           {history.map((item) => <li key={item.id}>{formatPortalDateTime(item.changedAt)} · {item.fromName || "(none)"} → {item.toName} · {item.reason} · {item.changedBy}</li>)}

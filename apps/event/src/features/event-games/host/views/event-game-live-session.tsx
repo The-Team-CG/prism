@@ -8,7 +8,7 @@ import { Card, CardBody, CardHeader } from "@/features/event-dashboard/shell/vie
 import type { useEventGamesHostViewModel } from "../view-models/use-event-games-host-view-model";
 import { AwardAssignmentSection } from "./event-game-awards";
 import { FamilyFeudAdjudicationQueue, SplitResponseModerationQueue } from "./event-game-live-moderation";
-import { InlineError } from "./event-games-host-sections";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type HostViewModel = ReturnType<typeof useEventGamesHostViewModel>;
 
@@ -36,7 +36,7 @@ export function RunLivePanel({ vm }: { vm: HostViewModel }) {
           ) : (
             <p className="text-sm text-muted-foreground">No sessions yet. Publish an Active (Multiplayer) game in Set up, then create a host session for it.</p>
           )}
-          <InlineError message={liveError} />
+          <InlineError message={liveError} className="mt-3" />
         </CardBody>
       </Card>
       {vm.hostState ? <GameSessionSection vm={vm} /> : sessions.length ? (

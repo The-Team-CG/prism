@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrismDecisionLog, PrismDecisionLogKind } from "@prism/types";
 import { loadDecisionLog } from "../use-cases/load-decision-log";
 import { decisionLogKindOptions } from "../model/decision-log-kinds";
+import { errorText } from "@prism/ui/error-text";
 
 export const DECISION_LOG_PAGE_SIZE = 25;
 
@@ -19,7 +20,7 @@ export function useDecisionLogViewModel(eventId: string) {
       setLog(await loadDecisionLog(eventId, { kind: kind ?? undefined, page, pageSize: DECISION_LOG_PAGE_SIZE }));
     } catch (cause) {
       setLog(null);
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause, "Couldn't load the decision log. Try again."));
     } finally {
       setLoading(false);
     }

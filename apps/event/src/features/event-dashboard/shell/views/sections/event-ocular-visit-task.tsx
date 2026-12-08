@@ -10,6 +10,7 @@ import type {
   WaiveOcularVisitInput,
 } from "@prism/types";
 import { Card, CardBody } from "./shell-ui";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function formatScheduledAt(scheduledAt: string | null) {
   return formatPortalDateTime(scheduledAt, "Date pending");
@@ -215,7 +216,7 @@ function OcularVisitActions({
 }) {
   return (
     <>
-      {formError ? <p role="alert" className="text-sm text-destructive">{formError}</p> : null}
+      <InlineError message={formError} />
 
       {canSchedule ? (
         <OcularVisitScheduleControl
