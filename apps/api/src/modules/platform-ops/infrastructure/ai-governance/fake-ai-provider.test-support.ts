@@ -58,7 +58,7 @@ function fakeOutput(request: AiProviderRequest): Record<string, unknown> {
     };
   }
   if (request.systemPrompt.includes('prism.chat')) {
-    return { blocks: [{ kind: 'text', text: 'Fake answer from the test provider.' }] };
+    return { program: 'root = Answer([intro])\nintro = Text("Fake answer from the test provider.")' };
   }
   if (request.systemPrompt.includes('proposal.draft')) {
     return {

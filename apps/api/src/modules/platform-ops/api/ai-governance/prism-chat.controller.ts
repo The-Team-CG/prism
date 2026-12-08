@@ -1,7 +1,8 @@
-import { Controller, UseGuards } from '@nestjs/common';
+import { Controller, Res, UseGuards } from '@nestjs/common';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
-import { Endpoint, RouteBody, RouteParam } from '@prism/kernel/shared';
+import { RouteBody, RouteParam, StreamEndpoint, writeEventStream } from '@prism/kernel/shared';
 import { prismChatRoutes as routes, type AskPrismChatInput, type PrismVerifiedEventActor } from '@prism/types';
+import type { Response } from 'express';
 import { PrismChatService } from '../../application/ai-governance/prism-chat/prism-chat.service';
 
 @Controller()
@@ -9,12 +10,17 @@ import { PrismChatService } from '../../application/ai-governance/prism-chat/pri
 export class PrismChatController {
   constructor(private readonly chat: PrismChatService) {}
 
-  @Endpoint(routes.ask)
-  ask(
+  @StreamEndpoint(routes.ask)
+  async ask(
     @RouteParam(routes.ask, 'eventId') eventId: string,
     @RouteBody(routes.ask) body: AskPrismChatInput,
     @VerifiedEventActor() verified: PrismVerifiedEventActor,
+    @Res() response: Response,
   ) {
-    return this.chat.ask(eventId, body, verified);
+    const run = await this.chat.start(eventId, body, verified);
+    await writeEventStream(routes.ask, response, async (send, signal) => {
+      const answer = await run({ signal, onPreview: (program) => send({ type: 'preview', program }) });
+      send({ type: 'answer', answer });
+    });
   }
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { paymentReceiptRoutes } from "@prism/types";
-import { PrismContractError, bindRoutes, createPmcmClient } from "./route-client";
+import { PrismContractError, bindRoutes, createCoordinatorClient, createPmcmClient } from "./route-client";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -52,6 +52,27 @@ describe("route clients", () => {
     expect(failure).toBeInstanceOf(PrismContractError);
     expect((failure as PrismContractError).route).toBe("POST /payment-receipts/:receiptId/reject");
     expect((failure as PrismContractError).issues.map((issue) => issue.path.join("."))).toEqual(["unapplied", "allocations"]);
+  });
+
+  it("streams a stream route's events, checking each against the contract and naming the route on a mismatch", async () => {
+    const answer = { mode: "planning", program: 'root = Answer([Text("Done.")])', summary: "Done.", questionsLeft: 29 };
+    const frames = [{ type: "preview", program: 'root = Answer([Text("Do")])' }, { type: "answer", answer }, { type: "answer", answer: { ...answer, questionsLeft: -1 } }];
+    const fetchMock = vi.fn(async () => new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""), { status: 200, headers: { "Content-Type": "text/event-stream" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const coordinator = createCoordinatorClient({ baseUrl: "http://api.test/api", getAuthToken: () => "token" });
+
+    const seen: unknown[] = [];
+    const failure = await (async () => {
+      for await (const event of coordinator.prismChat.ask({ params: { eventId: "evt 1" }, body: { question: "Who is late?" } })) seen.push(event);
+    })().catch((error: unknown) => error);
+
+    expect(seen).toEqual(frames.slice(0, 2));
+    expect(failure).toBeInstanceOf(PrismContractError);
+    expect((failure as PrismContractError).route).toBe("POST /events/:eventId/prism-chat");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://api.test/api/events/evt%201/prism-chat");
+    expect(JSON.parse(String(init.body))).toEqual({ question: "Who is late?" });
+    expect((init.headers as Record<string, string>).Accept).toBe("text/event-stream");
   });
 
   it("gives a role only the routes its contract lists", () => {

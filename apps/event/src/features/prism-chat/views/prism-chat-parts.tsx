@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, Circle, Clock, Info } from "lucide-react";
-import type { PrismChatBlock, PrismChatSuggestion } from "@prism/types";
+import { createLibrary, defineComponent, Renderer } from "@openuidev/react-lang";
+import { PRISM_CHAT_ROOT, prismChatPartSchemas, prismChatRootSchema, type PrismChatPart, type PrismChatSuggestion } from "@prism/types";
 import { useInvalidate } from "@prism/portal-query";
 import { formatPortalTime } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
@@ -76,12 +77,24 @@ function SuggestionAnswers({ model, onChoose }: { model: ReturnType<typeof useSu
   );
 }
 
-function RecordsBlock({ block }: { block: Extract<PrismChatBlock, { kind: "records" }> }) {
+type ChatParts = { eventId: string; audience: PrismChatAudience; onAsk: (question: string) => void; canAsk: boolean };
+
+const ChatPartsContext = createContext<ChatParts | null>(null);
+
+function useChatParts() {
+  const parts = useContext(ChatPartsContext);
+  if (!parts) throw new Error("P.R.I.S.M chat parts render only inside PrismChatAnswer");
+  return parts;
+}
+
+type Props<K extends PrismChatPart["name"]> = Extract<PrismChatPart, { name: K }>["props"];
+
+function RecordsPart({ props }: { props: Props<"Records"> }) {
   return (
     <section className="rounded-2xl border border-border bg-card">
-      <h4 className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">{block.title}</h4>
+      <h4 className="border-b border-border px-3 py-2 text-xs font-semibold text-muted-foreground">{props.title}</h4>
       <ul className="divide-y divide-border">
-        {block.rows.map((row) => (
+        {props.rows.map((row) => (
           <li key={row.id} className="flex items-start gap-2.5 px-3 py-2">
             <span aria-hidden className={cx("mt-1.5 size-2 shrink-0 rounded-full", row.flagged ? "bg-danger" : "bg-border-strong")} />
             <span className="min-w-0">
@@ -95,75 +108,95 @@ function RecordsBlock({ block }: { block: Extract<PrismChatBlock, { kind: "recor
   );
 }
 
-function ProgressBlock({ block }: { block: Extract<PrismChatBlock, { kind: "progress" }> }) {
-  const percent = block.total ? Math.min(100, Math.round((block.done / block.total) * 100)) : 0;
-  const amount = block.unit === "peso" ? `${pesos(block.done)} of ${pesos(block.total)}` : `${block.done} of ${block.total}`;
+function ProgressPart({ props }: { props: Props<"Progress"> }) {
+  const percent = props.total ? Math.min(100, Math.round((props.done / props.total) * 100)) : 0;
+  const amount = props.unit === "peso" ? `${pesos(props.done)} of ${pesos(props.total)}` : `${props.done} of ${props.total}`;
   return (
     <div className="grid gap-1.5 rounded-2xl border border-border bg-card p-3">
       <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-muted-foreground">{block.label}</span>
+        <span className="text-muted-foreground">{props.label}</span>
         <span className="font-semibold tabular-nums text-foreground">{amount}</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={block.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-        <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={props.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
 }
 
-export function PrismChatBlocks({ blocks, eventId, audience, onAsk, canAsk }: {
-  blocks: PrismChatBlock[];
-  eventId: string;
-  audience: PrismChatAudience;
-  onAsk: (question: string) => void;
-  canAsk: boolean;
-}) {
+function SuggestionPart({ props }: { props: Props<"Suggestion"> }) {
+  const { eventId, audience } = useChatParts();
+  return <SuggestionCard suggestion={props.suggestion} eventId={eventId} audience={audience} />;
+}
+
+function FollowUpsPart({ props }: { props: Props<"FollowUps"> }) {
+  const { onAsk, canAsk } = useChatParts();
   return (
-    <div className="grid gap-3">
-      {blocks.map((block, index) => {
-        switch (block.kind) {
-          case "text":
-            return <p key={index} className="whitespace-pre-line text-sm text-foreground">{block.text}</p>;
-          case "alert":
-            return (
-              <p key={index} className={cx("flex items-start gap-2 rounded-xl p-3 text-sm", block.tone === "urgent" ? "bg-danger-soft text-danger" : "bg-attention-soft text-attention")}>
-                <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />{block.text}
-              </p>
-            );
-          case "limit":
-            return (
-              <p key={index} className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
-                <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />{block.text}
-              </p>
-            );
-          case "records":
-            return <RecordsBlock key={index} block={block} />;
-          case "progress":
-            return <ProgressBlock key={index} block={block} />;
-          case "checklist":
-            return (
-              <section key={index} className="grid gap-1.5">
-                <h4 className="text-xs font-semibold text-muted-foreground">{block.title}</h4>
-                <ul className="grid gap-1.5">
-                  {block.items.map((item) => <li key={item} className="flex items-start gap-2 text-sm text-foreground"><Circle aria-hidden className="mt-1 size-3 shrink-0 text-muted-foreground" />{item}</li>)}
-                </ul>
-              </section>
-            );
-          case "action":
-            return <SuggestionCard key={block.suggestion.id} suggestion={block.suggestion} eventId={eventId} audience={audience} />;
-          case "choices":
-            return (
-              <div key={index} className="flex flex-wrap gap-2">
-                {block.options.map((option) => (
-                  <button key={option} type="button" disabled={!canAsk} onClick={() => onAsk(option)} className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50">
-                    {option}
-                  </button>
-                ))}
-              </div>
-            );
-        }
-      })}
+    <div className="flex flex-wrap gap-2">
+      {props.options.map((option) => (
+        <button key={option} type="button" disabled={!canAsk} onClick={() => onAsk(option)} className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50">
+          {option}
+        </button>
+      ))}
     </div>
+  );
+}
+
+const Text = defineComponent({ name: "Text", description: "Answer text.", props: prismChatPartSchemas.Text, component: ({ props }) => <p className="whitespace-pre-line text-sm text-foreground">{props.text}</p> });
+const Alert = defineComponent({
+  name: "Alert",
+  description: "Something that needs attention now.",
+  props: prismChatPartSchemas.Alert,
+  component: ({ props }) => (
+    <p className={cx("flex items-start gap-2 rounded-xl p-3 text-sm", props.tone === "urgent" ? "bg-danger-soft text-danger" : "bg-attention-soft text-attention")}>
+      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />{props.text}
+    </p>
+  ),
+});
+const Limit = defineComponent({
+  name: "Limit",
+  description: "Why P.R.I.S.M could not answer.",
+  props: prismChatPartSchemas.Limit,
+  component: ({ props }) => (
+    <p className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+      <Clock aria-hidden className="mt-0.5 size-4 shrink-0" />{props.text}
+    </p>
+  ),
+});
+const Records = defineComponent({ name: "Records", description: "Rows from the event records.", props: prismChatPartSchemas.Records, component: RecordsPart });
+const Progress = defineComponent({ name: "Progress", description: "A count or amount out of a total.", props: prismChatPartSchemas.Progress, component: ProgressPart });
+const Checklist = defineComponent({
+  name: "Checklist",
+  description: "Next steps.",
+  props: prismChatPartSchemas.Checklist,
+  component: ({ props }) => (
+    <section className="grid gap-1.5">
+      <h4 className="text-xs font-semibold text-muted-foreground">{props.title}</h4>
+      <ul className="grid gap-1.5">
+        {props.items.map((item) => <li key={item} className="flex items-start gap-2 text-sm text-foreground"><Circle aria-hidden className="mt-1 size-3 shrink-0 text-muted-foreground" />{item}</li>)}
+      </ul>
+    </section>
+  ),
+});
+const Suggestion = defineComponent({ name: "Suggestion", description: "A suggestion waiting for a yes or no.", props: prismChatPartSchemas.Suggestion, component: SuggestionPart });
+const FollowUps = defineComponent({ name: "FollowUps", description: "Follow-up questions.", props: prismChatPartSchemas.FollowUps, component: FollowUpsPart });
+
+const Answer = defineComponent({
+  name: PRISM_CHAT_ROOT,
+  description: "The whole answer.",
+  props: prismChatRootSchema([Text.ref, Alert.ref, Limit.ref, Records.ref, Progress.ref, Checklist.ref, Suggestion.ref, FollowUps.ref]),
+  component: ({ props, renderNode }) => <div className="grid gap-3">{renderNode(props.blocks)}</div>,
+});
+
+const prismChatLibrary = createLibrary({ components: [Answer, Text, Alert, Limit, Records, Progress, Checklist, Suggestion, FollowUps], root: PRISM_CHAT_ROOT });
+
+export function PrismChatAnswer({ program, streaming, ...parts }: ChatParts & { program: string; streaming: boolean }) {
+  return (
+    <ChatPartsContext.Provider value={parts}>
+      <div aria-busy={streaming}>
+        <Renderer response={program} library={prismChatLibrary} isStreaming={streaming} />
+      </div>
+    </ChatPartsContext.Provider>
   );
 }
 

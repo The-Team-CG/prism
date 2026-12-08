@@ -15,6 +15,7 @@
     "test:ci": "vitest run --coverage"
   },
   "dependencies": {
+    "@openuidev/react-lang": "1.2.0",
     "@prism/api-client": "*",
     "@prism/floorplan-canvas": "*",
     "@prism/floorplan-scene": "*",

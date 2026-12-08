@@ -1,10 +1,10 @@
-import { askPrismChatSchema, prismChatAnswerSchema } from "../schemas/prism-chat.js";
-import { defineRoute } from "./define-route.js";
+import { askPrismChatSchema, prismChatStreamEventSchema } from "../schemas/prism-chat.js";
+import { defineStreamRoute } from "./define-route.js";
 
 export const prismChatRoutes = {
-  ask: defineRoute({
+  ask: defineStreamRoute({
     method: "POST", path: "events/:eventId/prism-chat", roles: ["pmcm", "coordinator"],
     body: askPrismChatSchema,
-    response: prismChatAnswerSchema,
+    events: prismChatStreamEventSchema,
   }),
 };

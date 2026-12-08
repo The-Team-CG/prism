@@ -30,11 +30,14 @@ export type AiToolHandler<TInput = unknown> = {
   execute(input: TInput, signal?: AbortSignal): Promise<string>;
 };
 
+export type AiDraftEvent = { type: 'start' } | { type: 'text'; text: string };
+
 export type AiGatewayCallOptions = {
   correlationId?: string;
   tools?: readonly AiToolHandler[];
   syntheticPareChain?: AiSyntheticPareChain;
   signal?: AbortSignal;
+  onDraft?: (event: AiDraftEvent) => void;
 };
 
 export type AiSyntheticPareChainVerification = {

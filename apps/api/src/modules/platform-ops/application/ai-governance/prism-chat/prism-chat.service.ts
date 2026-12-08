@@ -15,9 +15,9 @@ import {
   type AskPrismChatInput,
   type PrismChatAction,
   type PrismChatAnswer,
-  type PrismChatBlock,
-  type PrismChatModelBlock,
+  type PrismChatModelPart,
   type PrismChatPack,
+  type PrismChatPart,
   type PrismChatSuggestion,
   type PrismVerifiedEventActor,
 } from '@prism/types';
@@ -29,7 +29,7 @@ import {
   type PrismChatReadModel,
   type PrismChatSupplierRow,
 } from '@prism/contexts/read-models';
-import { AI_GATEWAY, type AiGateway, type AiToolHandler } from '../../../contracts/ai-governance/ai-gateway.port';
+import { AI_GATEWAY, type AiDraftEvent, type AiGateway, type AiToolHandler } from '../../../contracts/ai-governance/ai-gateway.port';
 import {
   AI_ACTION_RUN_STORE,
   AI_AUTONOMY_SETTINGS,
@@ -46,7 +46,7 @@ import {
   overviewPack,
   paymentsPack,
   problemsPack,
-  progressBlock,
+  progressProps,
   suppliersPack,
   tasksPack,
   type PrismChatPackResult,
@@ -54,11 +54,14 @@ import {
   type PrismChatScope,
 } from './prism-chat-packs';
 import { PrismChatQuota } from './prism-chat-quota';
+import { containsPii } from '../gateway/pii-redaction';
+import { ProgramDraft, displayProgram, programSummary, readProgram } from './prism-chat-program';
 
 const LATE_SUPPLIER_DECIDE_MS = 15 * 60 * 1000;
 const REMINDER_DECIDE_MS = 72 * 60 * 60 * 1000;
 const MAX_ACTIONS_PER_ANSWER = 2;
 const PENDING = 'pending_human_approval';
+const PREVIEW_GAP_MS = 120;
 
 const PACK_DESCRIPTIONS: Record<PrismChatPack, string> = {
   overview: 'Phase, event day, and counts of suppliers, tasks and payments for this event.',
@@ -148,12 +151,72 @@ class ChatSession {
   }
 }
 
-function recordsBlock(block: Extract<PrismChatModelBlock, { kind: 'records' }>, session: ChatSession): PrismChatBlock | null {
-  const records = block.refs.flatMap((ref) => session.record(ref) ?? []);
+function recordsPart(props: Extract<PrismChatModelPart, { name: 'Records' }>['props'], session: ChatSession): PrismChatPart | null {
+  const records = props.refs.flatMap((ref) => session.record(ref) ?? []);
   const pack = records[0]?.pack;
   const rows = records.filter((record) => record.pack === pack).map((record) => record.row);
-  return pack && rows.length ? { kind: 'records', title: block.title, pack, rows } : null;
+  return pack && rows.length ? { name: 'Records', props: { title: props.title, pack, rows } } : null;
 }
+
+function wholeWords(text: string) {
+  return text.slice(0, Math.max(0, text.lastIndexOf(' '))).trimEnd();
+}
+
+function previewPart({ part, partial }: { part: PrismChatModelPart; partial: boolean }): PrismChatModelPart | null {
+  if (!partial) return part;
+  if (part.name === 'Text' || part.name === 'Alert') {
+    const text = wholeWords(part.props.text);
+    return text ? { ...part, props: { ...part.props, text } } as PrismChatModelPart : null;
+  }
+  return null;
+}
+
+class ChatPreview {
+  private readonly draft = new ProgramDraft();
+  private running: Promise<void> | null = null;
+  private dirty = false;
+  private closed = false;
+  private shown = '';
+
+  constructor(
+    private readonly render: (parts: PrismChatModelPart[]) => Promise<string | null>,
+    private readonly show: (program: string) => void,
+  ) {}
+
+  onDraft(event: AiDraftEvent) {
+    if (this.closed) return;
+    if (event.type === 'start') this.draft.restart();
+    else this.draft.append(event.text);
+    this.dirty = true;
+    this.running ??= this.flush().finally(() => {
+      this.running = null;
+    });
+  }
+
+  async close() {
+    this.closed = true;
+    await this.running;
+  }
+
+  private async flush() {
+    while (this.dirty && !this.closed) {
+      this.dirty = false;
+      const parts = containsPii(this.draft.program()) ? null : this.draft.parts();
+      if (!parts) {
+        this.closed = true;
+        return;
+      }
+      const program = await this.render(parts.flatMap((part) => previewPart(part) ?? []));
+      if (!program || program === this.shown || this.closed) continue;
+      this.shown = program;
+      this.show(program);
+      await new Promise((resolve) => setTimeout(resolve, PREVIEW_GAP_MS));
+    }
+  }
+}
+
+export type PrismChatRunOptions = { signal?: AbortSignal; onPreview?: (program: string) => void };
+export type PrismChatRun = (options?: PrismChatRunOptions) => Promise<PrismChatAnswer>;
 
 @Injectable()
 export class PrismChatService {
@@ -166,18 +229,22 @@ export class PrismChatService {
     private readonly quota: PrismChatQuota,
   ) {}
 
-  async ask(eventId: string, ask: AskPrismChatInput, verified: PrismVerifiedEventActor, now = new Date()): Promise<PrismChatAnswer> {
+  async start(eventId: string, ask: AskPrismChatInput, verified: PrismVerifiedEventActor, now = new Date()): Promise<PrismChatRun> {
     const actor = this.access.resolveActor({}, verified);
     const event = await this.requireChatEvent(eventId, actor);
+    return (options = {}) => this.ask(event, askPrismChatSchema.parse(ask), actor, now, options);
+  }
+
+  private async ask(event: PrismChatEventFacts, ask: AskPrismChatInput, actor: ResolvedEventOpsActor, now: Date, options: PrismChatRunOptions): Promise<PrismChatAnswer> {
     const asker = actor.id ?? actor.email ?? actor.name;
-    const paused = (await this.autonomy.read()).pausedEventIds.has(eventId);
+    const paused = (await this.autonomy.read()).pausedEventIds.has(event.id);
     const scope = chatScope(actor.role === OpsUserRole.Coordinator ? 'coordinator' : 'pmcm', isOnsiteWindow(event.eventDate, now), !event.archived && !paused);
     if (!scope) return this.limited('onsite', words.outsideOnsite, asker, now);
 
     const turn = this.quota.begin(asker, now);
     if (!turn.granted) return this.limited(scope.mode, turn.reason === 'busy' ? words.busy : words.spent(turn.nextAt), asker, now);
     try {
-      return await this.answer(new ChatSession(this.reads, event, scope, now), askPrismChatSchema.parse(ask), actor, asker);
+      return await this.answer(new ChatSession(this.reads, event, scope, now), ask, actor, asker, options);
     } finally {
       turn.finish();
     }
@@ -195,7 +262,7 @@ export class PrismChatService {
     return event;
   }
 
-  private async answer(session: ChatSession, ask: AskPrismChatInput, actor: ResolvedEventOpsActor, asker: string): Promise<PrismChatAnswer> {
+  private async answer(session: ChatSession, ask: AskPrismChatInput, actor: ResolvedEventOpsActor, asker: string, options: PrismChatRunOptions): Promise<PrismChatAnswer> {
     const { event, scope, now } = session;
     const input = prismChatInputSchema.parse({
       question: ask.question,
@@ -204,55 +271,77 @@ export class PrismChatService {
       event: { eventType: event.eventType.slice(0, 120), phase: event.phase.slice(0, 40), hoursUntilEvent: hoursUntilEvent(event.eventDate, now) },
       allowed: { measures: [...scope.measures], actions: [...scope.actions] },
     });
-    const result = await this.gateway.run('prism.chat', input, { tools: session.tools() });
-    if (result.outcome !== 'completed') return this.limited(scope.mode, words.unavailable, asker, now);
-    const blocks = await this.render(result.output.blocks, session, actor);
-    return { mode: scope.mode, blocks: blocks.length ? blocks : [{ kind: 'text', text: words.nothing }], questionsLeft: this.quota.left(asker, now) };
+    const preview = options.onPreview
+      ? new ChatPreview(async (parts) => {
+        const shown = await this.render(parts, session, actor, true);
+        return shown.length ? displayProgram(shown) : null;
+      }, options.onPreview)
+      : null;
+    const result = await this.gateway.run('prism.chat', input, {
+      tools: session.tools(),
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(preview ? { onDraft: (draft: AiDraftEvent) => preview.onDraft(draft) } : {}),
+    });
+    await preview?.close();
+    const parts = result.outcome === 'completed' ? readProgram(result.output.program) : null;
+    if (!parts) return this.limited(scope.mode, words.unavailable, asker, now);
+    const shown = await this.render(parts, session, actor, false);
+    return this.answered(scope.mode, shown.length ? shown : [{ name: 'Text', props: { text: words.nothing } }], asker, now);
+  }
+
+  private answered(mode: PrismChatAnswer['mode'], parts: PrismChatPart[], asker: string, now: Date): PrismChatAnswer {
+    return { mode, program: displayProgram(parts), summary: programSummary(parts, PRISM_CHAT_LIMITS.answerChars), questionsLeft: this.quota.left(asker, now) };
   }
 
   private limited(mode: PrismChatAnswer['mode'], text: string, asker: string, now: Date): PrismChatAnswer {
-    return { mode, blocks: [{ kind: 'limit', text }], questionsLeft: this.quota.left(asker, now) };
+    return this.answered(mode, [{ name: 'Limit', props: { text } }], asker, now);
   }
 
-  private async render(blocks: PrismChatModelBlock[], session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatBlock[]> {
-    const rendered: PrismChatBlock[] = [];
-    let actions = 0;
-    let choices: PrismChatBlock | null = null;
-    for (const block of blocks) {
-      if (block.kind === 'choices') {
-        choices = block;
+  private async render(parts: PrismChatModelPart[], session: ChatSession, actor: ResolvedEventOpsActor, preview: boolean): Promise<PrismChatPart[]> {
+    const rendered: PrismChatPart[] = [];
+    let suggestions = 0;
+    let followUps: PrismChatPart | null = null;
+    for (const part of parts) {
+      if (part.name === 'FollowUps') {
+        followUps = part;
         continue;
       }
-      if (block.kind === 'action' && actions >= MAX_ACTIONS_PER_ANSWER) continue;
-      const shown = await this.renderBlock(block, session, actor);
+      if (part.name === 'Suggest' && (preview || suggestions >= MAX_ACTIONS_PER_ANSWER)) continue;
+      const shown = await this.renderPart(part, session, actor);
       if (!shown) continue;
-      if (shown.kind === 'action') actions += 1;
+      if (shown.name === 'Suggestion') suggestions += 1;
       rendered.push(shown);
     }
-    return choices ? [...rendered, choices] : rendered;
+    return followUps ? [...rendered, followUps] : rendered;
   }
 
-  private async renderBlock(block: Exclude<PrismChatModelBlock, { kind: 'choices' }>, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatBlock | null> {
-    switch (block.kind) {
-      case 'text':
-      case 'alert':
-      case 'checklist':
-        return block;
-      case 'records':
-        return recordsBlock(block, session);
-      case 'progress':
-        return session.scope.measures.includes(block.measure) ? progressBlock(block.measure, await session.counts(), await session.guests()) : null;
-      case 'action':
-        return this.actionBlock(block, session, actor);
+  private async renderPart(part: Exclude<PrismChatModelPart, { name: 'FollowUps' }>, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatPart | null> {
+    switch (part.name) {
+      case 'Text':
+      case 'Alert':
+      case 'Checklist':
+        return part;
+      case 'Records':
+        return recordsPart(part.props, session);
+      case 'Progress':
+        return this.progressPart(part.props.measure, session);
+      case 'Suggest':
+        return this.suggestionPart(part.props, session, actor);
     }
   }
 
-  private async actionBlock(block: Extract<PrismChatModelBlock, { kind: 'action' }>, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatBlock | null> {
-    if (!session.scope.actions.includes(block.action)) return null;
-    const record = session.record(block.ref);
+  private async progressPart(measure: Extract<PrismChatModelPart, { name: 'Progress' }>['props']['measure'], session: ChatSession): Promise<PrismChatPart | null> {
+    if (!session.scope.measures.includes(measure)) return null;
+    const props = progressProps(measure, await session.counts(), await session.guests());
+    return props ? { name: 'Progress', props } : null;
+  }
+
+  private async suggestionPart(props: Extract<PrismChatModelPart, { name: 'Suggest' }>['props'], session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatPart | null> {
+    if (!session.scope.actions.includes(props.action)) return null;
+    const record = session.record(props.ref);
     if (record?.pack !== 'suppliers') return null;
-    const suggestion = await this.suggest(block.action, record.supplier, session, actor);
-    return suggestion ? { kind: 'action', suggestion } : null;
+    const suggestion = await this.suggest(props.action, record.supplier, session, actor);
+    return suggestion ? { name: 'Suggestion', props: { suggestion } } : null;
   }
 
   private async suggest(action: PrismChatAction, supplier: PrismChatSupplierRow, session: ChatSession, actor: ResolvedEventOpsActor): Promise<PrismChatSuggestion | null> {

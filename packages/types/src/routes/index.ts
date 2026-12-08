@@ -1,14 +1,17 @@
 export {
   defineRoute,
+  defineStreamRoute,
   prismRoutePath,
   type PrismRoute,
   type PrismRouteBody,
+  type PrismRouteEvent,
   type PrismRouteInput,
   type PrismRouteMethod,
   type PrismRouteParamName,
   type PrismRouteParams,
   type PrismRouteQuery,
   type PrismRouteResponse,
+  type PrismStreamRoute,
 } from "./define-route.js";
 export { paymentReceiptRoutes } from "./payment-receipts.js";
 export { endOfDayRecapRoutes } from "./notification-recaps.js";

@@ -83,6 +83,19 @@ export const paymentReceiptRoutes = {
 - Role apps construct their role client in `lib/prism-api` beside `createEventOpsClient`, and feature `data/`
   modules call it, as the shared-contract rules and ADR-0001 already require.
 
+### Stream routes
+
+- A route that answers with server-sent events is a `defineStreamRoute` with an `events` schema in place of
+  `response` and `status`. It is always `POST`.
+- The API mounts it with `@StreamEndpoint(route)`, takes `@Res()`, and writes through
+  `writeEventStream(route, response, run)`: `run(send, signal)` gets a `send` typed by the events schema and an
+  abort signal for a closed connection. Role and resource checks run before the stream opens, so they still answer
+  with a normal status.
+- `callStreamRoute`, and a bound stream route in a role client, returns an `AsyncIterable` of events and parses each
+  one with the events schema. A mismatch throws `PrismContractError`.
+- The P.R.I.S.M chat (`prismChatRoutes.ask`) is the first stream route: `preview` events carry checked drafts, then
+  one `answer` event carries the final answer.
+
 ### Naming rules for migrated routes
 
 - An action on a resource is `POST <resource>/:id/<verb>` with status 200, such as `.../verify` or `.../approve`.

@@ -20,10 +20,12 @@ import {
   prismRoutePath,
   type PrismRole,
   type PrismRoute,
+  type PrismRouteEvent,
   type PrismRouteInput,
   type PrismRouteResponse,
+  type PrismStreamRoute,
 } from "@prism/types";
-import { prismRequest, toQueryString } from "./http";
+import { prismRequest, prismSse, toQueryString } from "./http";
 import { withBase } from "./event-ops-client/shared";
 import type { EventOpsClientOptions } from "./event-ops-client/contracts";
 
@@ -32,7 +34,7 @@ export class PrismContractError extends Error {
   readonly route: string;
   readonly issues: readonly { path: PropertyKey[]; message: string }[];
 
-  constructor(route: PrismRoute, issues: readonly { path: PropertyKey[]; message: string }[]) {
+  constructor(route: Pick<PrismRoute, "method" | "path">, issues: readonly { path: PropertyKey[]; message: string }[]) {
     super(`The API's answer to ${route.method} /${route.path} does not match its contract`);
     this.name = "PrismContractError";
     this.route = `${route.method} /${route.path}`;
@@ -44,7 +46,7 @@ export interface PrismRouteCallInit {
   signal?: AbortSignal;
 }
 
-type RouteArgs<R extends PrismRoute> = keyof PrismRouteInput<R> extends never
+type RouteArgs<R extends PrismRoute | PrismStreamRoute> = keyof PrismRouteInput<R> extends never
   ? [input?: PrismRouteInput<R>, init?: PrismRouteCallInit]
   : [input: PrismRouteInput<R>, init?: PrismRouteCallInit];
 
@@ -66,17 +68,40 @@ export async function callRoute<R extends PrismRoute>(
   return parsed.data as PrismRouteResponse<R>;
 }
 
-type RouteGroup = Record<string, PrismRoute>;
+export function callStreamRoute<R extends PrismStreamRoute>(
+  route: R,
+  options: EventOpsClientOptions,
+  ...[input, init = {}]: RouteArgs<R>
+): AsyncIterable<PrismRouteEvent<R>> {
+  const values = (input ?? {}) as { params?: Record<string, string>; body?: unknown };
+  return prismSse(`/${prismRoutePath(route, values.params)}`, withBase(options, {
+    method: route.method,
+    ...(route.body ? { body: values.body } : {}),
+    ...(init.signal ? { signal: init.signal } : {}),
+  }), (raw) => {
+    const parsed = route.events.safeParse(raw);
+    if (!parsed.success) throw new PrismContractError(route, parsed.error.issues);
+    return parsed.data as PrismRouteEvent<R>;
+  });
+}
+
+type RouteGroup = Record<string, PrismRoute | PrismStreamRoute>;
+
+type RouteCall<R extends PrismRoute | PrismStreamRoute> = R extends PrismStreamRoute
+  ? (...args: RouteArgs<R>) => AsyncIterable<PrismRouteEvent<R>>
+  : R extends PrismRoute ? (...args: RouteArgs<R>) => Promise<PrismRouteResponse<R>> : never;
 
 type RoleRoutes<G extends RouteGroup, Role extends PrismRole> = {
-  [K in keyof G as Role extends G[K]["roles"][number] ? K : never]: (...args: RouteArgs<G[K]>) => Promise<PrismRouteResponse<G[K]>>;
+  [K in keyof G as Role extends G[K]["roles"][number] ? K : never]: RouteCall<G[K]>;
 };
 
 export function bindRoutes<G extends RouteGroup, Role extends PrismRole>(role: Role, group: G, options: EventOpsClientOptions): RoleRoutes<G, Role> {
   const bound: Record<string, unknown> = {};
   for (const [name, route] of Object.entries(group)) {
     if (!route.roles.includes(role)) continue;
-    bound[name] = (...args: RouteArgs<typeof route>) => callRoute(route, options, ...args);
+    bound[name] = "events" in route
+      ? (...args: RouteArgs<typeof route>) => callStreamRoute(route, options, ...args)
+      : (...args: RouteArgs<typeof route>) => callRoute(route, options, ...args);
   }
   return bound as RoleRoutes<G, Role>;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { Loader2, Send } from "lucide-react";
+import { Loader2, Send, Square } from "lucide-react";
 import { COMMUNICATION_MESSAGE_ATTACHMENT_LIMIT } from "@prism/types";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
@@ -26,6 +26,7 @@ export type ComposerProps = {
   error?: string | null;
   placeholder: string;
   enterSends: boolean;
+  onStop?: () => void;
 } & Partial<AttachmentControls>;
 
 function sendable(draft: string, busy: boolean, attachments: ComposerAttachment[]) {
@@ -37,7 +38,22 @@ function attachable(props: Partial<AttachmentControls>, count: number) {
   return Boolean(props.canAttach && props.onAttachFile && props.onAttachStoredFile && props.onListStoredFiles) && count < COMMUNICATION_MESSAGE_ATTACHMENT_LIMIT;
 }
 
-export function Composer({ draft, onDraftChange, onSend, busy, error, placeholder, enterSends, attachments = [], ...files }: ComposerProps) {
+function SendButton({ busy, canSend, onSend, onStop }: { busy: boolean; canSend: boolean; onSend: () => void; onStop?: () => void }) {
+  if (busy && onStop) {
+    return (
+      <Button type="button" size="icon" variant="outline" onClick={onStop} className="rounded-full" aria-label="Stop answering">
+        <Square className="fill-current" />
+      </Button>
+    );
+  }
+  return (
+    <Button type="button" size="icon" disabled={!canSend} onClick={onSend} className="rounded-full" aria-label="Send message">
+      {busy ? <Loader2 className="animate-spin" /> : <Send />}
+    </Button>
+  );
+}
+
+export function Composer({ draft, onDraftChange, onSend, busy, error, placeholder, enterSends, onStop, attachments = [], ...files }: ComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const canSend = sendable(draft, busy, attachments);
   const { onAttachFile, onAttachStoredFile, onListStoredFiles, onRemoveAttachment } = files;
@@ -72,9 +88,7 @@ export function Composer({ draft, onDraftChange, onSend, busy, error, placeholde
           aria-label="Message"
           className="max-h-40 min-h-10 flex-1 rounded-2xl leading-5 shadow-none"
         />
-        <Button type="button" size="icon" disabled={!canSend} onClick={onSend} className="rounded-full" aria-label="Send message">
-          {busy ? <Loader2 className="animate-spin" /> : <Send />}
-        </Button>
+        <SendButton busy={busy} canSend={canSend} onSend={onSend} onStop={onStop} />
       </div>
       {enterSends ? <p className="mt-1.5 px-1 text-2xs text-muted-foreground">Enter to send · Shift + Enter for a new line</p> : null}
     </div>
