@@ -21,6 +21,8 @@ describe("suppliers-directory-rules", () => {
 
   it("reads the directory filters from the URL, dropping malformed values to their defaults", () => {
     expect(normalizeSupplierDirectoryQuery(new URLSearchParams("q=  catering  &tier=tier_1"))).toMatchObject({ q: "catering", tier: "tier_1", page: 0, pageSize: 25 });
+    expect(normalizeSupplierDirectoryQuery(new URLSearchParams("view=attention")).view).toBe("attention");
+    expect(normalizeSupplierDirectoryQuery(new URLSearchParams("view=everything")).view).toBe("all");
     const malformed = normalizeSupplierDirectoryQuery(new URLSearchParams("categoryId=cat-tech&page=bad&rating=invalid"));
     expect(malformed).toMatchObject({ categoryId: "cat-tech", page: 0, rating: "all" });
   });

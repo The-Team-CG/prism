@@ -12,11 +12,11 @@ describe("supplierDirectoryRepository", () => {
 
   it("uses the scoped PMCM directory endpoint and forwards cancellation", async () => {
     const controller = new AbortController();
-    const query = { q: "cater", categoryId: "cat-1", rating: "all", sort: "name", direction: "asc", page: 2, pageSize: 25 } as const;
+    const query = { q: "cater", categoryId: "cat-1", rating: "all", view: "attention", sort: "name", direction: "asc", page: 2, pageSize: 25 } as const;
 
     await supplierDirectoryRepository.listDirectory(query, controller.signal);
 
-    expect(sentPaths()).toEqual(["/suppliers/directory?q=cater&categoryId=cat-1&rating=all&sort=name&direction=asc&page=2&pageSize=25"]);
+    expect(sentPaths()).toEqual(["/suppliers/directory?q=cater&categoryId=cat-1&rating=all&view=attention&sort=name&direction=asc&page=2&pageSize=25"]);
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal).toBe(controller.signal);
   });
 

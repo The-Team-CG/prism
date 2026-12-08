@@ -11,6 +11,7 @@ describe("PMCM supplier read query schemas", () => {
     expect(pmcmSupplierDirectoryQuerySchema.parse({})).toEqual({
       q: "",
       rating: "all",
+      view: "all",
       sort: "name",
       direction: "asc",
       page: 0,
@@ -28,6 +29,7 @@ describe("PMCM supplier read query schemas", () => {
     })).toEqual({
       q: "Acme AV",
       rating: "all",
+      view: "all",
       sort: "rating",
       direction: "desc",
       page: 2,

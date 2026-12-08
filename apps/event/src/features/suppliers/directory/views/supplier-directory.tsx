@@ -13,7 +13,7 @@ import { SupplierApplicationsInboxView, supplierApplicationsInbox } from "@/feat
 import { pmcmSupplierNextBookings } from "@/features/pmcm-overview";
 import { useSupplierDirectoryViewModel } from "../view-models/use-supplier-directory-view-model";
 import type { SupplierActionResult } from "../use-cases/save-supplier-action";
-import { SupplierDirectoryCards } from "./supplier-directory-table";
+import { SupplierDirectoryTable } from "./supplier-directory-table";
 import styles from "./supplier-workspace.module.css";
 
 function useSupplierNextBookings() {
@@ -58,7 +58,7 @@ export function SupplierDirectory({ session }: { session: EventSession | null })
       {applicationsOpen ? <SupplierApplicationsPanel /> : null}
       {directory.categoriesError ? <SupplierCategoryNotice message={directory.categoriesError} loaded={directory.categoriesLoaded} /> : null}
 
-      <SupplierDirectoryCards
+      <SupplierDirectoryTable
         directory={directory.directory}
         categories={directory.categories}
         query={directory.query}
