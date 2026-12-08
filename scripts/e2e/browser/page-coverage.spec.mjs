@@ -259,7 +259,7 @@ for (const app of pageCoverageApps) test(`all registered pages render: ${app}`, 
     if (app === 'event') {
       try {
         await page.goto(`${origins.event}/dashboard/suppliers?q=${encodeURIComponent(supplierPrefix)}`);
-        const rows = page.locator('[data-testid="supplier-row"]:visible');
+        const rows = page.locator('[data-testid="supplier-row"]:visible, [data-testid="supplier-list-item"]:visible');
         await expect(rows).toHaveCount(25);
         const names = () => rows.getByRole('link').allTextContents();
         const firstPage = await names();
