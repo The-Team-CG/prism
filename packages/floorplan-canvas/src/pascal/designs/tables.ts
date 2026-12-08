@@ -12,7 +12,6 @@ import {
   cylinder,
   designOf,
   div,
-  ellipsoid,
   flag,
   mul,
   param,
@@ -20,6 +19,7 @@ import {
   revolve,
   ringAngle,
   roundedBox,
+  spheroid,
   sin,
   sub,
   type EventDesign,
@@ -54,11 +54,11 @@ const DOME: Array<[number, number, number, number]> = [
 
 function lowFloral(): Shape[] {
   return [
-    revolve("low_bowl", "vase", [[0, 0.002], [0.08, 0.002], [0.11, 0.07], [0.105, 0.075], [0, 0.03]], [0, TABLE_TOP_M, 0], { segments: 24 }),
-    ...DOME.map(([dx, dz, lift, size], index) => ellipsoid(`bloom_${index}`, "florals", [size, size * 0.8, size], [dx, TABLE_TOP_M + lift, dz])),
+    revolve("low_bowl", "vase", [[0, 0.002], [0.08, 0.002], [0.11, 0.07], [0.105, 0.075], [0, 0.03]], [0, TABLE_TOP_M, 0], { segments: 16 }),
+    ...DOME.map(([dx, dz, lift, size], index) => spheroid(`bloom_${index}`, "florals", size, size * 0.8, [dx, TABLE_TOP_M + lift, dz])),
     ...[0, 1, 2, 3, 4, 5].map((index) => {
       const angle = (index / 6) * 2 * PI + 0.3;
-      return ellipsoid(`leaf_${index}`, "greenery", [0.16, 0.035, 0.07], [Math.cos(angle) * 0.14, TABLE_TOP_M + 0.07, Math.sin(angle) * 0.14]);
+      return spheroid(`leaf_${index}`, "greenery", 0.05, 0.16, [Math.cos(angle) * 0.14, TABLE_TOP_M + 0.07, Math.sin(angle) * 0.14], { rotation: [0, 0, HALF_PI] });
     }),
   ];
 }
@@ -66,13 +66,13 @@ function lowFloral(): Shape[] {
 function tallFloral(): Shape[] {
   const crown = TABLE_TOP_M + 0.68;
   return [
-    cylinder("tall_vase", "vase", [0.1, 0.58, 0.1], [0, TABLE_TOP_M + 0.29, 0], { segments: 20 }),
+    cylinder("tall_vase", "vase", [0.1, 0.58, 0.1], [0, TABLE_TOP_M + 0.29, 0], { segments: 16 }),
     ...DOME.map(([dx, dz, lift, size], index) =>
-      ellipsoid(`crown_${index}`, "florals", [size * 1.3, size, size * 1.3], [dx * 1.6, crown + lift * 0.7, dz * 1.6]),
+      spheroid(`crown_${index}`, "florals", size * 1.3, size, [dx * 1.6, crown + lift * 0.7, dz * 1.6]),
     ),
     ...[0, 1, 2, 3, 4].map((index) => {
       const angle = (index / 5) * 2 * PI;
-      return ellipsoid(`trail_${index}`, "greenery", [0.07, 0.24, 0.05], [Math.cos(angle) * 0.2, crown - 0.06, Math.sin(angle) * 0.2]);
+      return spheroid(`trail_${index}`, "greenery", 0.06, 0.24, [Math.cos(angle) * 0.2, crown - 0.06, Math.sin(angle) * 0.2]);
     }),
   ];
 }
@@ -82,10 +82,10 @@ function candles(): Shape[] {
     const dx = (index - 1) * 0.12;
     const height = 0.14 + index * 0.06;
     return [
-      cylinder(`pillar_${index}`, "candle", [0.07, height, 0.07], [dx, TABLE_TOP_M + height / 2, 0], { segments: 16 }),
-      ellipsoid(`flame_${index}`, "flame", [0.018, 0.04, 0.018], [dx, TABLE_TOP_M + height + 0.024, 0]),
-      cylinder(`hurricane_${index}`, "vase", [0.11, height + 0.08, 0.11], [dx, TABLE_TOP_M + (height + 0.08) / 2, 0], { segments: 20 }),
-      ellipsoid(`sprig_${index}`, "greenery", [0.14, 0.03, 0.06], [dx, TABLE_TOP_M + 0.015, 0.08]),
+      cylinder(`pillar_${index}`, "candle", [0.07, height, 0.07], [dx, TABLE_TOP_M + height / 2, 0], { segments: 12 }),
+      spheroid(`flame_${index}`, "flame", 0.018, 0.04, [dx, TABLE_TOP_M + height + 0.024, 0]),
+      cylinder(`hurricane_${index}`, "vase", [0.11, height + 0.08, 0.11], [dx, TABLE_TOP_M + (height + 0.08) / 2, 0], { segments: 16 }),
+      spheroid(`sprig_${index}`, "greenery", 0.045, 0.14, [dx, TABLE_TOP_M + 0.015, 0.08], { rotation: [0, 0, HALF_PI] }),
     ];
   });
 }

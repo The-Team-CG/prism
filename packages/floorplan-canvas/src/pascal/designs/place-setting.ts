@@ -21,15 +21,15 @@ function glass(id: string, x: number, z: number, bowl: number, height: number, w
       [bowl * 0.92, TOP + height],
     ],
     [x, 0, z],
-    { segments: 20, ...(when ? { when } : {}) },
+    { segments: 12, ...(when ? { when } : {}) },
   );
 }
 
 function cover(): Shape[] {
   return [
-    revolve("charger", "charger", [[0, TOP], [0.15, TOP], [0.155, TOP + 0.008], [0.14, TOP + 0.012], [0, TOP + 0.01]], [0, 0, PLATE_Z], { segments: 40 }),
+    revolve("charger", "charger", [[0, TOP], [0.15, TOP], [0.155, TOP + 0.008], [0.14, TOP + 0.012], [0, TOP + 0.01]], [0, 0, PLATE_Z], { segments: 24 }),
     revolve("plate", "china", [[0, TOP + 0.013], [0.1, TOP + 0.013], [0.13, TOP + 0.022], [0.125, TOP + 0.025], [0.095, TOP + 0.017], [0, TOP + 0.017]], [0, 0, PLATE_Z], {
-      segments: 40,
+      segments: 24,
     }),
     roundedBox("napkin", "napkin", [0.11, 0.022, 0.19], [0, TOP + 0.03, PLATE_Z - 0.01], 0.009),
     box("fork", "cutlery", [0.018, 0.004, 0.19], [-0.185, TOP + 0.003, PLATE_Z]),

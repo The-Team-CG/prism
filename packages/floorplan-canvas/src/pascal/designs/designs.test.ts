@@ -70,6 +70,32 @@ describe("event designs", () => {
     expect(lookOf(buildEventPiece(piece("prism-table", { shape: "round", seats: 8, overlay: "none" })))).not.toContain(satin(FABRICS.gold.dye));
   });
 
+  it("draws a dressed table once per material and shadow role, sharing what it draws with identical tables", () => {
+    const dressed = { shape: "round", seats: 10, linen: "ivory", chairStyle: "chiavari", sash: "gold", centerpiece: "low floral" };
+    const [first, second] = [buildEventPiece(piece("prism-table", dressed)), buildEventPiece(piece("prism-table", dressed))];
+    const draws = meshesOf(first).map((mesh) => `${(mesh.material as MeshStandardMaterial).uuid}|${mesh.receiveShadow}`);
+    expect(new Set(draws).size).toBe(draws.length);
+    expect(meshesOf(first).filter((mesh) => mesh.receiveShadow).map((mesh) => (mesh.material as MeshStandardMaterial).name)).toContain(linen(FABRICS.ivory.dye));
+    expect(meshesOf(first).filter((mesh) => mesh instanceof InstancedMesh).every((mesh) => !mesh.receiveShadow)).toBe(true);
+    expect(lookOf(first)).toContain(GOLD);
+    expect(chairCount(first)).toBe(10);
+    expect(meshesOf(second).map((mesh) => mesh.geometry)).toEqual(meshesOf(first).map((mesh) => mesh.geometry));
+  });
+
+  it("keeps the pieces repeated at every seat and table cheap to draw: no fixed-detail spheres, at most 24 segments a curve", () => {
+    const repeated = [
+      ...CHAIR_STYLES.map((style) => chairDesign(style, true)),
+      placeSettingDesign(),
+      ...CENTERPIECES.flatMap((centerpiece) => centrepieceDesign(piece("prism-table", { centerpiece }) as never) ?? []),
+    ];
+    for (const { recipe } of repeated) {
+      for (const shape of recipe.parts.flatMap((part) => part.shapes)) {
+        expect(shape.primitive, `${recipe.name} ${shape.id}`).not.toBe("ellipsoid");
+        expect((shape as { segments?: number }).segments ?? 24, `${recipe.name} ${shape.id}`).toBeLessThanOrEqual(24);
+      }
+    }
+  });
+
   it("draws a 300-seat block as one instanced chair per material", () => {
     const block = buildEventPiece(piece("prism-seating-block", { style: "theater", rows: 15, columns: 20, width: 10, depth: 13.5 }));
     const instanced = block.children.filter((child): child is InstancedMesh => child instanceof InstancedMesh);
