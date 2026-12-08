@@ -7,6 +7,8 @@ import { chooseSelectOption } from "../../../../test-utils/radix-select";
 
 const corrections = vi.hoisted(() => ({ history: vi.fn(), correct: vi.fn() }));
 vi.mock("@/features/inquiries/detail-corrections/data/inquiry-detail-corrections-repository", () => ({ inquiryDetailCorrectionsRepository: corrections }));
+const questions = vi.hoisted(() => ({ list: vi.fn(), ask: vi.fn(), cancel: vi.fn() }));
+vi.mock("@/features/inquiries/info-requests/data/inquiry-info-requests-repository", () => ({ inquiryInfoRequestsRepository: questions }));
 
 afterEach(cleanup);
 
@@ -31,6 +33,7 @@ const inquiry = {
 
 function renderLog(onDecline = vi.fn(async () => {}), inquiries = [inquiry], onDetailsChanged = vi.fn()) {
   corrections.history.mockResolvedValue([]);
+  questions.list.mockResolvedValue([]);
   render(
     <InquiryIntakeLog
       inquiries={inquiries}
@@ -139,6 +142,47 @@ describe("InquiryIntakeLog review panel", () => {
 
     await waitFor(() => expect(onDetailsChanged).toHaveBeenCalled());
     expect(corrections.correct).toHaveBeenCalledWith("inq_1", { field: "expectedGuests", value: "250", reason: "Client added a team" });
+  });
+
+  it("asks the client for what is missing, then shows PMCM is waiting and can withdraw", async () => {
+    const onDetailsChanged = vi.fn();
+    const open = { id: "iqr_1", inquiryId: "inq_1", fields: ["phone", "budgetRange"], note: "Which hall?", status: "open", askedBy: "Mara PMCM", askedAt: "2026-10-02T02:00:00.000Z", remindedAt: null, answeredAt: null, answerMessage: "", expiresAt: "2026-10-16T02:00:00.000Z" };
+    questions.ask.mockResolvedValue(open);
+    questions.cancel.mockResolvedValue({ ...open, status: "cancelled" });
+    renderLog(undefined, [{ ...structured, phone: null, budgetRange: "TBD / Flexible" } as unknown as PrismInquiry], onDetailsChanged);
+    fireEvent.click(screen.getByRole("button", { name: /Ayala Summit/ }));
+    const section = screen.getByRole("heading", { name: "Ask the client" }).closest("section")!;
+    fireEvent.click(within(section).getByRole("button", { name: "Ask the client" }));
+
+    expect(within(section).getByRole("checkbox", { name: "Phone" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(section).getByRole("checkbox", { name: "Budget" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(section).getByRole("checkbox", { name: "Guests" }).getAttribute("aria-checked")).toBe("false");
+    expect(within(section).getByRole("checkbox", { name: "Event date" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(section).getByRole("checkbox", { name: "Event date" }));
+    fireEvent.change(within(section).getByLabelText("Anything else to ask"), { target: { value: "Which hall?" } });
+    questions.list.mockResolvedValue([open]);
+    fireEvent.click(within(section).getByRole("button", { name: "Send questions" }));
+
+    await waitFor(() => expect(within(section).getByText("Waiting for the client")).toBeTruthy());
+    expect(questions.ask).toHaveBeenCalledWith("inq_1", { fields: ["phone", "budgetRange"], note: "Which hall?" });
+    expect(onDetailsChanged).toHaveBeenCalled();
+    expect(within(section).getByText("Asked about phone, budget")).toBeTruthy();
+
+    questions.list.mockResolvedValue([{ ...open, status: "cancelled" }]);
+    fireEvent.click(within(section).getByRole("button", { name: "Withdraw questions" }));
+    await waitFor(() => expect(within(section).getByRole("button", { name: "Ask the client" })).toBeTruthy());
+    expect(questions.cancel).toHaveBeenCalledWith("inq_1", "iqr_1");
+  });
+
+  it("shows the client's answer and says the list is waiting on the client", async () => {
+    questions.list.mockResolvedValue([{ id: "iqr_2", inquiryId: "inq_1", fields: ["expectedGuests"], note: "", status: "answered", askedBy: "Mara PMCM", askedAt: "2026-10-02T02:00:00.000Z", remindedAt: null, answeredAt: "2026-10-03T02:00:00.000Z", answerMessage: "Closer to 250 now.", expiresAt: "2026-10-16T02:00:00.000Z" }]);
+    render(
+      <InquiryIntakeLog inquiries={[{ ...structured, waitingForClientSince: "2026-10-02T02:00:00.000Z" } as PrismInquiry]} onDetailsChanged={vi.fn()} onAccept={vi.fn(async () => {})} onPend={vi.fn(async () => {})} onDecline={vi.fn(async () => {})} onMerge={vi.fn(async () => {})} onLogOnBehalf={vi.fn(async () => {})} busy={false} />,
+    );
+    expect(screen.getAllByText(/^Waiting for client since/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: /Ayala Summit/ }));
+    expect(screen.getByText(/^Waiting for the client since/)).toBeTruthy();
+    expect(await screen.findByText(/Closer to 250 now\./)).toBeTruthy();
   });
 });
 

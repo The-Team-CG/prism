@@ -19,6 +19,8 @@ import { BiddingPathEditor } from "@/features/inquiries/bidding-path/views/biddi
 import { ContextNotesLog } from "@/features/inquiries/context-notes/views/context-notes-log";
 import { PreConformeDocuments } from "@/features/inquiries/pre-conforme-documents/views/pre-conforme-documents";
 import { useInquiryDetailCorrections } from "@/features/inquiries/detail-corrections/view-models/use-inquiry-detail-corrections";
+import { useInquiryInfoRequests } from "@/features/inquiries/info-requests/view-models/use-inquiry-info-requests";
+import { InquiryAskClientSection } from "@/features/inquiries/info-requests/views/inquiry-ask-client-section";
 import { InquiryAskSection, InquiryChecksList, InquiryContactSection, InquiryCorrectionsSection, InquiryMetaLine, InquiryReplyByLine } from "./inquiry-review-sections";
 import { compactTimestamp, label } from "@/features/pmcm-kit";
 import {
@@ -287,7 +289,9 @@ function InquiryIntakeRow({
       </TableCell>
       <TableCell className="p-0 whitespace-normal col-start-1 row-start-3 min-w-0 align-top lg:px-3 lg:py-2.5">
         <StatusBadge status={inquiry.status} label={label(inquiry.status)} />
-        {waiting ? (
+        {inquiry.waitingForClientSince ? (
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">Waiting for client since {compactTimestamp(inquiry.waitingForClientSince)}</p>
+        ) : waiting ? (
           <p className={`mt-1 text-xs leading-5 ${WAITING_TONE[waiting.tone]}`} title={`Received ${formatPortalDateTime(inquiry.createdAt)}`}>
             Waiting {waiting.label === "Today" ? "since today" : waiting.label}
           </p>
@@ -331,6 +335,7 @@ export function InquiryDetailDrawer({
 }) {
   const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
   const corrections = useInquiryDetailCorrections(inquiry.id, onDetailsChanged);
+  const infoRequests = useInquiryInfoRequests(inquiry.id, onDetailsChanged);
   return (
     <DetailsPanel icon={Inbox}
       open
@@ -359,6 +364,7 @@ export function InquiryDetailDrawer({
       <InquiryChecksList inquiry={inquiry} />
       <InquiryAskSection inquiry={inquiry} history={corrections.history} />
       <InquiryContactSection inquiry={inquiry} history={corrections.history} />
+      <InquiryAskClientSection inquiry={inquiry} requests={infoRequests.requests} onAsk={infoRequests.ask} onCancel={infoRequests.cancel} />
       <InquiryCorrectionsSection inquiry={inquiry} history={corrections.history} onCorrect={corrections.correct} />
       <InquiryTriagePanel inquiryId={inquiry.id} />
       <details className="group rounded-lg border border-border">

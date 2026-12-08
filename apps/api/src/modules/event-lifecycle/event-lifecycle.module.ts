@@ -89,6 +89,10 @@ import { TestimonialCanvaService } from './application/closure/testimonial-canva
 import { ConformeSigningController } from './api/onboarding/conforme-signing.controller';
 import { InquiryDetailCorrectionsController } from './api/onboarding/inquiry-detail-corrections.controller';
 import { InquiryDetailCorrectionsService } from './application/onboarding/inquiry-detail-corrections.service';
+import { InquiryInfoRequestsController } from './api/onboarding/inquiry-info-requests.controller';
+import { PublicInquiryQuestionsController } from './api/onboarding/public-inquiry-questions.controller';
+import { InquiryInfoRequestsService } from './application/onboarding/inquiry-info-requests.service';
+import { InquiryInfoRequestScheduler } from './application/onboarding/inquiry-info-request.scheduler';
 import { ClientInquiriesController } from './api/onboarding/client-inquiries.controller';
 import { ConformeSigningService } from './application/onboarding/conforme-signing.service';
 import { ClientInquiriesService } from './application/onboarding/client-inquiries.service';
@@ -147,6 +151,8 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     ClientCloseoutController,
     ConformeSigningController,
     InquiryDetailCorrectionsController,
+    InquiryInfoRequestsController,
+    PublicInquiryQuestionsController,
     ClientInquiriesController,
     EventDayStartController,
   ],
@@ -204,6 +210,8 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     ConformeSigningService,
     ClientInquiriesService,
     InquiryDetailCorrectionsService,
+    InquiryInfoRequestsService,
+    InquiryInfoRequestScheduler,
   ],
   exports: [
     InquiriesService,

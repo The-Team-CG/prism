@@ -72,19 +72,19 @@ const FIELD_VALUE_SCHEMAS: Partial<Record<InquiryCorrectableField, z.ZodType>> =
   budgetRange: z.enum(INQUIRY_BUDGET_RANGES),
 };
 
+export function inquiryFieldValueError(field: InquiryCorrectableField, value: string): string | null {
+  if (!value) return REQUIRED_FIELDS.has(field) ? `${INQUIRY_FIELD_LABELS[field]} cannot be blank` : null;
+  const valueSchema = FIELD_VALUE_SCHEMAS[field];
+  return valueSchema && !valueSchema.safeParse(value).success ? `That is not a valid ${INQUIRY_FIELD_LABELS[field].toLowerCase()}` : null;
+}
+
 export const correctInquiryDetailSchema = z.object({
   field: z.enum(INQUIRY_CORRECTABLE_FIELDS),
   value: z.string().trim().max(200),
   reason: z.string().trim().min(1, "Give a reason").max(500),
 }).strict().superRefine((input, ctx) => {
-  if (!input.value) {
-    if (REQUIRED_FIELDS.has(input.field)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: `${INQUIRY_FIELD_LABELS[input.field]} cannot be blank` });
-    return;
-  }
-  const valueSchema = FIELD_VALUE_SCHEMAS[input.field];
-  if (valueSchema && !valueSchema.safeParse(input.value).success) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: `That is not a valid ${INQUIRY_FIELD_LABELS[input.field].toLowerCase()}` });
-  }
+  const error = inquiryFieldValueError(input.field, input.value);
+  if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: error });
 });
 export type CorrectInquiryDetailInput = z.infer<typeof correctInquiryDetailSchema>;
 

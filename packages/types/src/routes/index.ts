@@ -22,5 +22,6 @@ export { prismChatRoutes } from "./prism-chat.js";
 export { conformeRoutes } from "./conforme.js";
 export { clientInquiryRoutes } from "./client-inquiries.js";
 export { inquiryDetailRoutes } from "./inquiry-details.js";
+export { inquiryInfoRequestRoutes } from "./inquiry-info-requests.js";
 export { addendumConformeRoutes, postEventAddendumRoutes } from "./addenda.js";
 export { fileRequestRoutes, fileRequestRemovedSchema, fileRequestRemindedSchema, type PrismFileRequestRemoved, type PrismFileRequestReminded } from "./file-requests.js";

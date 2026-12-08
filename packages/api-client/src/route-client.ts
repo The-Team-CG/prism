@@ -11,6 +11,7 @@ import {
   conformeRoutes,
   clientInquiryRoutes,
   inquiryDetailRoutes,
+  inquiryInfoRequestRoutes,
   addendumConformeRoutes,
   postEventAddendumRoutes,
   fileRequestRoutes,
@@ -93,6 +94,7 @@ export function createPmcmClient(options: EventOpsClientOptions = {}) {
     prismChat: bindRoutes("pmcm", prismChatRoutes, options),
     conforme: bindRoutes("pmcm", conformeRoutes, options),
     inquiryDetails: bindRoutes("pmcm", inquiryDetailRoutes, options),
+    inquiryInfoRequests: bindRoutes("pmcm", inquiryInfoRequestRoutes, options),
     addendumConforme: bindRoutes("pmcm", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("pmcm", postEventAddendumRoutes, options),
     fileRequests: bindRoutes("pmcm", fileRequestRoutes, options),
@@ -116,6 +118,7 @@ export function createClientClient(options: EventOpsClientOptions = {}) {
     proposals: bindRoutes("client", proposalRoutes, options),
     conforme: bindRoutes("client", conformeRoutes, options),
     inquiries: bindRoutes("client", clientInquiryRoutes, options),
+    inquiryQuestions: bindRoutes("client", inquiryInfoRequestRoutes, options),
     addendumConforme: bindRoutes("client", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("client", postEventAddendumRoutes, options),
   };

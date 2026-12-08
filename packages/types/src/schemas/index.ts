@@ -630,3 +630,4 @@ export * from "./quote-request-files.js";
 export * from "./quote-revisions.js";
 export * from "./conforme-document.js";
 export * from "./inquiry-details.js";
+export * from "./inquiry-info-requests.js";
