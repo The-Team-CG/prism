@@ -1155,14 +1155,16 @@ model OpsSupplierQuoteVersion {
 }
 
 model OpsSupplierCategory {
-  id            String   @id
-  slug          String   @unique(map: "supplier_categories_slug_key")
-  name          String
-  sortOrder     Int      @default(0) @map("sort_order")
-  active        Boolean  @default(true)
-  acceptableMin Int?     @map("acceptable_min")
-  acceptableMax Int?     @map("acceptable_max")
-  createdAt     DateTime @default(now()) @map("created_at")
+  id                 String   @id
+  slug               String   @unique(map: "supplier_categories_slug_key")
+  name               String
+  sortOrder          Int      @default(0) @map("sort_order")
+  active             Boolean  @default(true)
+  groupKey           String?  @map("group_key")
+  openToApplications Boolean  @default(true) @map("open_to_applications")
+  acceptableMin      Int?     @map("acceptable_min")
+  acceptableMax      Int?     @map("acceptable_max")
+  createdAt          DateTime @default(now()) @map("created_at")
 
   suppliers            OpsSupplier[]
   quoteRequests        OpsSupplierQuoteRequest[]

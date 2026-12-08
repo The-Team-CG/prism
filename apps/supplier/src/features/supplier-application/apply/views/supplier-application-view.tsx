@@ -11,7 +11,7 @@ export function SupplierApplicationView() {
     applicationId,
     busy,
     error,
-    categories,
+    categoryGroups,
     categoriesError,
     categoriesLoading,
     update,
@@ -32,7 +32,7 @@ export function SupplierApplicationView() {
     <SupplierApplicationScreen
       form={form}
       update={update}
-      categories={categories}
+      categoryGroups={categoryGroups}
       categoriesError={categoriesError}
       categoriesLoading={categoriesLoading}
       error={error}

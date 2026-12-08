@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@prism/ui/components/alert"
 import { Button } from "@prism/ui/components/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
+import { Combobox } from "@prism/ui/components/combobox";
 import {
   Select,
   SelectContent,
@@ -19,6 +20,7 @@ import {
 import { Textarea } from "@prism/ui/components/textarea";
 import { cn } from "@/app/components/ui/utils";
 import { APPLICATION_PRICE_RANGES, OTHER_SUPPLIER_CATEGORY, type SupplierApplicationForm } from "../../model/supplier-application-types";
+import type { CategoryChoiceGroup } from "../../model/supplier-application-rules";
 import { Card } from "@prism/ui/components/card";
 
 const priceRanges = APPLICATION_PRICE_RANGES;
@@ -96,13 +98,13 @@ function CompanyFields({ form, update }: { form: SupplierApplicationForm; update
 function ServicesFields({
   form,
   update,
-  categories,
+  categoryGroups,
   categoriesError,
   categoriesLoading,
 }: {
   form: SupplierApplicationForm;
   update: UpdateFn;
-  categories: { id: string; name: string }[];
+  categoryGroups: CategoryChoiceGroup[];
   categoriesError?: string | null;
   categoriesLoading?: boolean;
 }) {
@@ -110,19 +112,18 @@ function ServicesFields({
     <FieldGroup className="gap-5">
       <Field>
         <FieldLabel htmlFor="categoryId" requirement="required">Service category</FieldLabel>
-        <Select value={form.categoryId} onValueChange={(value) => update("categoryId", value)} disabled={categoriesLoading || categories.length === 0}>
-          <SelectTrigger id="categoryId" aria-describedby={categoriesError ? "categoryId-error" : undefined} className={cn(controlClass, "w-full")}>
-            <SelectValue placeholder={categoriesLoading ? "Loading categories…" : "Select a category"} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-              ))}
-              <SelectItem value={OTHER_SUPPLIER_CATEGORY}>Other</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <Combobox
+          id="categoryId"
+          value={form.categoryId}
+          onValueChange={(value) => update("categoryId", value)}
+          groups={categoryGroups}
+          placeholder={categoriesLoading ? "Loading categories…" : "Search or pick a category"}
+          searchPlaceholder="Search, e.g. catering or lights"
+          emptyText="No category matches. Pick Other under Not listed and type your service."
+          disabled={categoriesLoading || Boolean(categoriesError)}
+          aria-describedby={categoriesError ? "categoryId-error" : undefined}
+          className={controlClass}
+        />
         {categoriesError ? (
           <FieldDescription id="categoryId-error" className="text-danger">
             Couldn&apos;t load service categories ({categoriesError}). Reload the page or contact PMCM.
@@ -202,7 +203,7 @@ function CertificationsFields({ form, update }: { form: SupplierApplicationForm;
 export function SupplierApplicationScreen({
   form,
   update,
-  categories,
+  categoryGroups,
   categoriesError,
   categoriesLoading,
   error,
@@ -213,7 +214,7 @@ export function SupplierApplicationScreen({
 }: {
   form: SupplierApplicationForm;
   update: UpdateFn;
-  categories: { id: string; name: string }[];
+  categoryGroups: CategoryChoiceGroup[];
   categoriesError?: string | null;
   categoriesLoading?: boolean;
   error: string | null;
@@ -228,7 +229,7 @@ export function SupplierApplicationScreen({
       portalName="Supplier portal"
       statement={APPLY_STATEMENT}
       title="Apply to become a PMCM supplier"
-      description="Fields marked * are required."
+      description="Tell PMCM what you offer. They review every application and reply within 5 business days."
       homeHref={portalHref("/")}
       wide
       footer={
@@ -243,7 +244,7 @@ export function SupplierApplicationScreen({
           <CompanyFields form={form} update={update} />
         </FormSection>
         <FormSection legend="Services and portfolio">
-          <ServicesFields form={form} update={update} categories={categories} categoriesError={categoriesError} categoriesLoading={categoriesLoading} />
+          <ServicesFields form={form} update={update} categoryGroups={categoryGroups} categoriesError={categoriesError} categoriesLoading={categoriesLoading} />
         </FormSection>
         <FormSection legend="Certifications and notes">
           <CertificationsFields form={form} update={update} />

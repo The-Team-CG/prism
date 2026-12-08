@@ -49,9 +49,21 @@ function createPrisma() {
       category: null,
     },
   ];
+  const categories: Array<Record<string, unknown>> = [
+    { id: 'supcat_florist', name: 'Florist', active: true, openToApplications: true, groupKey: 'styling-decor' },
+    { id: 'supcat_hospitals', name: 'Hospital Contacts', active: true, openToApplications: false, groupKey: null },
+    { id: 'supcat_kites', name: 'Kites', active: false, openToApplications: true, groupKey: 'styling-decor' },
+    { id: 'supcat_magic', name: 'Magic Acts', active: true, openToApplications: true, groupKey: 'unknown-group' },
+  ];
+  const matches = (row: Record<string, unknown>, where: Record<string, unknown> = {}) =>
+    Object.entries(where).every(([key, value]) => row[key] === value);
   return {
     applications,
     prisma: {
+      opsSupplierCategory: {
+        findMany: async ({ where }: { where?: Record<string, unknown> }) => categories.filter((row) => matches(row, where)),
+        findUnique: async ({ where }: { where: { id: string } }) => categories.find((row) => row.id === where.id) ?? null,
+      },
       opsSupplierApplication: {
         findMany: async () => applications,
         findUnique: async ({ where }: { where: { id: string } }) =>
@@ -99,6 +111,28 @@ function createPrisma() {
     },
   };
 }
+
+describe('SupplierApplicationService public categories', () => {
+  const newService = (fake: ReturnType<typeof createPrisma>) => new SupplierApplicationService(fake.prisma as never, createAccessPolicy() as never, { write: async () => ({}) }, { write: async () => ({}) }, portalUrls, accountProvisioning as never);
+  const application = { companyName: 'Northstar Events', contactName: 'Ava', email: 'new@northstar.test', privacyConsentAccepted: true, privacyNoticeVersion: '2026-05-01' } as const;
+
+  it('offers applicants only active categories open to applications, each under its group', async () => {
+    expect(await newService(createPrisma()).listPublicCategories()).toEqual([
+      { id: 'supcat_florist', name: 'Florist', group: 'styling-decor' },
+      { id: 'supcat_magic', name: 'Magic Acts', group: null },
+    ]);
+  });
+
+  it('refuses an application filed under a category PMCM keeps closed, retired or unknown', async () => {
+    const fake = createPrisma();
+    fake.applications.length = 0;
+    for (const categoryId of ['supcat_hospitals', 'supcat_kites', 'supcat_missing']) {
+      await expect(newService(fake).createSupplierApplication({ ...application, categoryId })).rejects.toBeInstanceOf(BadRequestException);
+    }
+    expect(fake.applications).toHaveLength(0);
+    await expect(newService(fake).createSupplierApplication({ ...application, categoryId: 'supcat_florist' })).resolves.toMatchObject({ categoryId: 'supcat_florist' });
+  });
+});
 
 describe('SupplierApplicationService inbox', () => {
   it('rejects a client from listing or reviewing applications', async () => {
