@@ -255,7 +255,7 @@ function PageSearch({
   actionsLabel,
   groups = [],
   groupsLoading = false,
-  emptyLabel = "Nothing matches.",
+  emptyLabel = "No pages or actions match. Try another word.",
   placeholder,
   onOpen,
   onSelect,

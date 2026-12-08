@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, MessageSquareText, Users } from "lucide-react";
 import { MessageReceipt } from './message-receipt';
 import { Button } from "../components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../components/ui/empty";
+import { EmptyState } from "../components/ui/empty-state";
 import { Skeleton } from "../components/ui/skeleton";
 import { formatPortalTime } from "../format-date";
 import { cn } from "../utils";
@@ -10,19 +10,6 @@ import { ChatAvatar, ThreadAvatar } from "./chat-avatar";
 import { daySeparatorLabel, lastMessage, messageRuns, roleName, senderName, threadMembers, type ChatThread } from "./chat-display";
 import { Composer, type ComposerProps } from "./composer";
 import { MessageAttachments, type ChatAttachmentDownloader } from "./message-attachments";
-
-export function PaneState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: ReactNode }) {
-  return (
-    <Empty className="p-6">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">{icon}</EmptyMedia>
-        <EmptyTitle className="text-sm">{title}</EmptyTitle>
-        {body ? <EmptyDescription>{body}</EmptyDescription> : null}
-      </EmptyHeader>
-      {action}
-    </Empty>
-  );
-}
 
 export function BackButton({ onBack }: { onBack: () => void }) {
   return (
@@ -113,7 +100,7 @@ function MessageScroller({ thread, historyLoading, onLoadOlder, showReadReceipts
           <HistorySkeleton />
         ) : thread.messages.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
-            <PaneState icon={<MessageSquareText />} title="No messages yet" body="Say hello to start the conversation." />
+            <EmptyState icon={MessageSquareText} title="No messages yet" description="Send the first message to start the conversation." />
           </div>
         ) : (
           <>

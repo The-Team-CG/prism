@@ -23,7 +23,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { cn } from "@/app/components/ui/utils";
 import { formatStatusLabel } from "../../workspace/shared";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { clientRequirementReviewLabel, type ClientDocumentChecklistRow } from "../model/client-document-checklist";
 import { CLIENT_FILE_CATEGORIES, type ClientFileFilter, type ClientLibraryFile } from "../model/client-file-library";
 import { fileRequirementDueSummary } from "../model/file-requirement-due-summary";
@@ -202,7 +202,7 @@ export function ClientEventFileLibrary({ eventId, openEvent }: { eventId: string
   const vm = useClientFileLibraryViewModel(eventId, openEvent);
   const drop = useFileDrop((files) => void vm.uploadFiles(files), vm.canUpload && !vm.busy);
   const event = vm.event;
-  if (!event) return <ClientListEmpty icon={FileText} title="No files for this event" description="This event isn't one of yours, or it is no longer available." />;
+  if (!event) return <EmptyState framed icon={FileText} title="No files for this event" description="This event isn't one of yours, or it is no longer available." />;
   const searchingAll = vm.searchAll && vm.query.trim().length > 0;
   return (
     <>
@@ -243,7 +243,7 @@ export function ClientFilesView() {
   const events = useClientFileEvents();
   const { eventId, choose } = useFileEventChoice();
   if (events.length === 0) {
-    return <ClientListEmpty icon={FileText} title="No event files yet" description="Files appear here once your event workspace is open." />;
+    return <EmptyState framed icon={FileText} title="No event files yet" description="Files appear here once your event workspace is open." />;
   }
   const chosen = events.find((event) => event.id === eventId) ?? (events.length === 1 ? events[0] : undefined);
   if (!chosen) return <ClientFilesStart events={events} onOpen={choose} />;

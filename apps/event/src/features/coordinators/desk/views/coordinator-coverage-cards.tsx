@@ -15,7 +15,7 @@ import {
   coordinatorRoleLabel,
 } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
@@ -73,13 +73,7 @@ export function StaffingSummary({ roleRequirements, assignmentCounts, eventEnded
       </CardHeader>
       <CardContent>
         {roleRequirements.length === 0 ? (
-          <Empty className="border-0 p-4">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><UsersRound aria-hidden /></EmptyMedia>
-              <EmptyTitle>No role requirements</EmptyTitle>
-              <EmptyDescription>Add role requirements to start tracking staffing coverage.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={UsersRound} title="No role requirements" description="Add role requirements to start tracking staffing coverage." />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {roleRequirements.map((requirement) => (

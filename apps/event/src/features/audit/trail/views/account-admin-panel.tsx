@@ -71,7 +71,7 @@ export function AccountAdminPanel({
 
         <div className="border-t border-border pt-3">
           {visible.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-muted-foreground">{users.length === 0 ? "No accounts loaded." : "No account matches these filters."}</p>
+            <p className="px-4 py-5 text-sm text-muted-foreground">{users.length === 0 ? "No portal accounts yet. Accounts appear here once a sign-up request is approved." : "No account matches these filters."}</p>
           ) : (
             <Table>
               <caption className="sr-only">Accounts with their role, sign-in status and available actions</caption>

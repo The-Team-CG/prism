@@ -129,7 +129,18 @@ export function InquiryIntakeLog({
         onClientType={setClientType}
         onDateRange={setDateRange}
       />
-      <InquiryIntakeList inquiries={filtered} onOpen={(inquiry) => setOpenedId(inquiry.id)} />
+      <InquiryIntakeList
+        inquiries={filtered}
+        hasInquiries={inquiries.length > 0}
+        onOpen={(inquiry) => setOpenedId(inquiry.id)}
+        onClearFilters={() => {
+          setQuery("");
+          setStatus("all");
+          setSource("all");
+          setClientType("all");
+          setDateRange("all");
+        }}
+      />
       {opened && (
         <InquiryDetailDrawer
           inquiry={opened}

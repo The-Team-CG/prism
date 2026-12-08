@@ -11,7 +11,7 @@ import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { formatPeso } from "@prism/ui/payment-track";
 import { cn } from "@/app/components/ui/utils";
 import { dashboardHref, useClientWorkspace } from "../../workspace/shared";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { clientStatementsOfAccount, statementsKey } from "../data/statement-of-account-resource";
 import { accountGroups, accountRows, accountTotals, amountToSend, type AccountRow } from "../model/client-money-rules";
 import { useReportPaymentViewModel } from "../view-models/use-report-payment-view-model";
@@ -145,7 +145,7 @@ export function ClientPortalBillingView() {
   const todayKey = manilaDateKey();
 
   if (events.length === 0 || (result.status !== "pending" && statements.length === 0)) {
-    return <ClientListEmpty icon={WalletCards} title="No billing yet" description="Billing appears here once PMCM sends the billing statement for one of your events." />;
+    return <EmptyState framed icon={WalletCards} title="No billing yet" description="Billing appears here once PMCM sends the billing statement for one of your events." />;
   }
   if (!result.data) return <LoadingState label="Loading your billing…" shape="table" columns={4} rows={4} />;
 

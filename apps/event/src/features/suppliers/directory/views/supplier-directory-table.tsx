@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Search, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, CheckCircle2, Search, SearchX, Star, Store } from "lucide-react";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@prism/ui/components/tooltip";
 import {
@@ -96,7 +97,7 @@ export function SupplierDirectoryTable(props: SupplierDirectoryTableProps) {
             <DirectoryList items={items} nextBookings={props.nextBookings} />
           </>
         ) : (
-          <DirectoryEmpty loading={props.loading} view={props.query.view} />
+          <DirectoryEmpty loading={props.loading} query={props.query} onSearch={props.onSearch} onQueryChange={props.onQueryChange} />
         )}
         <DirectoryPagination directory={props.directory} query={props.query} loading={props.loading} onQueryChange={props.onQueryChange} />
       </section>
@@ -310,17 +311,35 @@ function DirectoryError({ message, onRetry }: { message: string; onRetry: () => 
   );
 }
 
-function DirectoryEmpty({ loading, view }: { loading: boolean; view: PmcmSupplierDirectoryView }) {
-  const title = loading ? "Loading supplier directory" : view === "attention" ? "Nothing needs attention" : "No suppliers match these filters";
-  const description = view === "attention" ? "Every supplier here has a contact and no certificate waiting on PMCM." : "Clear a filter or search term to widen the directory.";
-  return (
-    <Empty className="rounded-xl border border-border bg-card p-10">
-      <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        {loading ? null : <EmptyDescription>{description}</EmptyDescription>}
-      </EmptyHeader>
-    </Empty>
-  );
+function directoryFiltered(query: PmcmSupplierDirectoryQuery) {
+  return Boolean(query.q || query.categoryId || query.tier || query.rating !== "all");
+}
+
+function DirectoryEmpty({ loading, query, onSearch, onQueryChange }: Pick<SupplierDirectoryTableProps, "loading" | "query" | "onSearch" | "onQueryChange">) {
+  if (loading) return <LoadingState label="Loading supplier directory…" shape="table" columns={6} className="rounded-xl border border-border bg-card px-4 py-3" />;
+  const filtered = directoryFiltered(query);
+  const clear = () => {
+    onSearch("");
+    onQueryChange({ q: "", categoryId: undefined, tier: undefined, rating: "all", page: 0 });
+  };
+  if (filtered) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        framed
+        title="No suppliers match these filters"
+        description="Clear the search and filters to see the whole directory."
+        action={<Button type="button" variant="outline" size="sm" onClick={clear}>Clear filters</Button>}
+      />
+    );
+  }
+  if (query.view === "attention") {
+    return <EmptyState icon={CheckCircle2} framed title="Nothing needs attention" description="Every supplier has a contact and no certificate is waiting on PMCM." />;
+  }
+  if (query.view === "new") {
+    return <EmptyState icon={Store} framed title="No new suppliers" description="Approved suppliers who haven't worked their first event appear here." />;
+  }
+  return <EmptyState icon={Store} framed title="No suppliers yet" description="Approved supplier applications join the directory." />;
 }
 
 function DirectoryPagination({ directory, query, loading, onQueryChange }: {

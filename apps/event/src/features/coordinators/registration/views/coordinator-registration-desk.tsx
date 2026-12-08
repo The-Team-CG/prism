@@ -1,7 +1,9 @@
 "use client";
 import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
+import { LoadingState } from "@prism/ui/components/loading-state";
+import { CheckCircle2, SearchX } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
 
 import type { FormEvent } from "react";
@@ -112,13 +114,12 @@ export function CoordinatorRegistrationDesk({
 
 type RegistrationDeskViewModel = ReturnType<typeof useCoordinatorRegistrationDeskViewModel>;
 function RegistrationRoster({ vm }: { vm: RegistrationDeskViewModel }) {
-  if (vm.status !== "ready") return <p className="text-sm text-muted-foreground">{vm.pendingQueue ? "Loading pending reviews." : "Enter at least two letters, then search the roster."}</p>;
+  if (vm.status === "loading") return <LoadingState label={vm.pendingQueue ? "Loading pending reviews…" : "Searching the roster…"} shape="table" columns={5} rows={4} />;
+  if (vm.status !== "ready") return <p className="text-sm text-muted-foreground">Enter at least two letters of a guest's name, then search the roster.</p>;
   if (!vm.entries.length) return (
-    <Empty className="border-0 p-4">
-      <EmptyHeader>
-        <EmptyDescription>{vm.pendingQueue ? "No pending reviews." : "No guests match this search."}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    vm.pendingQueue
+      ? <EmptyState icon={CheckCircle2} title="No pending reviews" description="Guest registrations waiting for a coordinator to verify them appear here." />
+      : <EmptyState icon={SearchX} title="No guests match this search" description="Check the spelling, or search by part of the guest's name." />
   );
   return (
     <Table className="min-w-[760px] text-left">

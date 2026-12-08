@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import { ShieldCheck } from "lucide-react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import type { PrismAuthenticatedSession } from "@prism/types";
 import type { PrismSupplierWorkflowWorkspace } from "@prism/types";
 import type {
@@ -155,13 +155,7 @@ export function SupplierWorkspaceSection(props: SupplierWorkspaceSectionProps) {
     return props.error ? (
       <Card>
         <CardBody>
-          <Empty className="border-0 p-6 md:p-8">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia>
-              <EmptyTitle>Unable to load workspace</EmptyTitle>
-              <EmptyDescription>{props.error}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={ShieldCheck} title="Unable to load workspace" description={props.error} />
         </CardBody>
       </Card>
     ) : null;

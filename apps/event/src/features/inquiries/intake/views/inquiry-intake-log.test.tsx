@@ -197,4 +197,18 @@ describe("InquiryIntakeLog log-on-behalf form", () => {
     expect((within(dialog).getByRole("button", { name: "Save inquiry" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(dialog).getByText(/Fill in Client name, Email, Event name/)).toBeTruthy();
   });
+
+  it("tells an empty log from a filtered one and clears the filters back to every inquiry", () => {
+    renderLog(undefined, []);
+    expect(screen.getByText("No inquiries yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    cleanup();
+
+    renderLog();
+    fireEvent.change(screen.getByPlaceholderText("Search event, client or email…"), { target: { value: "no such event" } });
+    expect(screen.getByText("No inquiries match these filters")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: /Ayala Summit/ })).toBeTruthy();
+    expect((screen.getByPlaceholderText("Search event, client or email…") as HTMLInputElement).value).toBe("");
+  });
 });

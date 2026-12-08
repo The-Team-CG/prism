@@ -156,7 +156,7 @@ export function FinanceQueue({ total, vm }: { total: number; vm: FinanceDeskView
           <Filters vm={vm} />
           <SelectionBar vm={vm} />
           {vm.items.length === 0
-            ? <div className="px-5 py-4"><PrismEmptyLine icon={Search}>Nothing matches. Try another word or kind of work.</PrismEmptyLine></div>
+            ? <div className="px-5 py-4"><PrismEmptyLine icon={Search} action={<Button type="button" variant="outline" size="sm" onClick={() => { vm.setQuery(""); vm.setGroup("all"); }}>Clear filters</Button>}>No work matches this search or filter.</PrismEmptyLine></div>
             : <ul className="divide-y divide-border">{shown.map((item) => <QueueRow key={item.id} item={item} vm={vm} />)}</ul>}
           {hidden > 0 ? (
             <button type="button" onClick={() => setExpanded(true)} className="flex min-h-11 w-full items-center gap-1 border-t border-border px-5 text-sm font-medium text-primary hover:bg-surface-raised">

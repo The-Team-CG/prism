@@ -11,7 +11,7 @@ import { formatPeso } from "@prism/ui/payment-track";
 import { PortalCalendar, type PortalCalendarCoverSize, type PortalCalendarFact } from "@prism/ui/portal-calendar";
 import { dashboardHref, formatStatusLabel, useClientWorkspace } from "../../workspace/shared";
 import type { ClientDashboardRoute } from "../../workspace/model/client-dashboard-types";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { useEventCoverUrl } from "../../events/view-models/use-event-cover-url";
 import { buildClientCalendarItems, type ClientCalendarItem, type ClientCalendarItemKind } from "../model/client-calendar-items";
 
@@ -54,7 +54,7 @@ export function ClientCalendarView() {
   const byId = useMemo(() => new Map(events.map((event) => [event.id, event])), [events]);
   if (!state) return null;
   if (items.length === 0) {
-    return <ClientListEmpty icon={CalendarDays} title="Nothing scheduled yet" description="Event dates, payment due dates, change deadlines and site visits appear here once they're set." />;
+    return <EmptyState framed icon={CalendarDays} title="Nothing scheduled yet" description="Event dates, payment due dates, change deadlines and site visits appear here once they're set." />;
   }
 
   const upcoming = items.filter((item) => item.date >= today);

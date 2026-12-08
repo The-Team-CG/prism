@@ -44,7 +44,14 @@ function ListBody({ vm }: { vm: PaymentReceiptsViewModel }) {
   if (vm.loadError) return <p role="alert" className="px-5 py-4 text-sm text-destructive">{vm.loadError}</p>;
   if (vm.status === "pending") return <LoadingState label="Loading receipts…" shape="list" className="px-5 py-2" />;
   if (vm.receipts.length === 0) {
-    return <div className="px-5 py-4"><PrismEmptyLine icon={ReceiptText}>No receipts match this filter. Record money as it arrives, then apply it to a milestone.</PrismEmptyLine></div>;
+    if (vm.filter === "all") return <div className="px-5 py-4"><PrismEmptyLine icon={ReceiptText}>No receipts yet. Record money as it arrives, then apply it to a milestone.</PrismEmptyLine></div>;
+    return (
+      <div className="px-5 py-4">
+        <PrismEmptyLine icon={ReceiptText} action={<Button type="button" variant="outline" size="sm" onClick={() => vm.setFilter("all")}>Show all receipts</Button>}>
+          No receipts match this filter.
+        </PrismEmptyLine>
+      </div>
+    );
   }
   return (
     <ul className="divide-y divide-border">

@@ -8,6 +8,7 @@ import type { PrismCommandInboxItem, PrismCommandInboxKind, PrismPmcmCommandInbo
 import { daysUntil, dueLabel, formatPortalDate, formatPortalDateTime, formatPortalTime, manilaCalendarKey, manilaDateKey } from "@prism/ui/format-date";
 import { BesideDetailsPanel, DetailsPanel, FactGrid, OverlayIcon, type OverlayTone } from "@prism/ui/overlay";
 import { Button } from "@prism/ui/components/button";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
 import { selectCommandInboxTriage } from "../model/command-inbox-selectors";
@@ -297,6 +298,16 @@ type InboxList = {
   todayKey: string;
   selectedId: string | null;
   onSelect: (item: PrismCommandInboxItem) => void;
+  filter: Filter;
+  onShowAll: () => void;
+};
+
+const FILTER_EMPTY: Record<Filter, { title: string; description: string }> = {
+  all: { title: "Nothing to act on", description: "Everything open is reference only. New inquiries, approvals and blockers appear here." },
+  suggestions: { title: "Nothing needs your OK", description: "Drafts PRISM prepares for PMCM approval appear here." },
+  blockers: { title: "No blockers", description: "Urgent issues that stop an event moving forward appear here." },
+  money: { title: "Nothing on money", description: "Billing, receipts and payments that need PMCM appear here." },
+  event: { title: "Nothing to act on", description: "Open work, grouped by event, appears here." },
 };
 
 function InboxBody({ inbox, loadFailed, empty, list, doneForYou, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; doneForYou: PrismCommandInboxItem[]; onRefresh: () => void }) {
@@ -312,18 +323,20 @@ function InboxBody({ inbox, loadFailed, empty, list, doneForYou, onRefresh }: { 
   }
   if (empty) {
     return (
-      <section className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card px-6 py-10 text-center">
-        <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success"><BadgeCheck className="size-5" aria-hidden /></span>
-        <p className="text-sm font-semibold text-foreground">No pending actions</p>
-        <p className="max-w-md text-sm text-muted-foreground">Nothing needs PMCM right now. New inquiries, approvals and event blockers will appear here.</p>
-      </section>
+      <EmptyState icon={BadgeCheck} framed className="rounded-2xl" title="No pending actions" description="Nothing needs PMCM right now. New inquiries, approvals and event blockers appear here." />
     );
   }
-  const { groups, reference, todayKey, selectedId, onSelect } = list;
+  const { groups, reference, todayKey, selectedId, onSelect, filter, onShowAll } = list;
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card">
       {groups.map((group) => <InboxGroup key={group.id} id={group.id} title={group.title} items={group.items} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} />)}
-      {groups.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Nothing here right now.</p> : null}
+      {groups.length === 0 ? (
+        <EmptyState
+          title={FILTER_EMPTY[filter].title}
+          description={FILTER_EMPTY[filter].description}
+          action={filter === "all" ? null : <Button type="button" variant="outline" size="sm" onClick={onShowAll}>Show everything</Button>}
+        />
+      ) : null}
       {doneForYou.length > 0 ? (
         <InboxGroup id="command-inbox-done-for-you" title="Done for you today" items={doneForYou} todayKey={todayKey} selectedId={selectedId} onSelect={onSelect} folded />
       ) : null}
@@ -352,7 +365,7 @@ export function EventCommandInbox({ inbox, onRefresh, onPageChange, loadFailed, 
   const select = (item: PrismCommandInboxItem) => setSelectedId(item.id);
   const groups = inboxGroups(filter, { urgent: triage.urgent, money, actionable, suggestions }, todayKey);
   const doneForYou = filter === "all" ? triage.reference.filter((item) => item.kind === "done_for_you") : [];
-  const list = { groups, reference: filter === "all" ? triage.reference.filter((item) => item.kind !== "done_for_you") : [], todayKey, selectedId, onSelect: select };
+  const list = { groups, reference: filter === "all" ? triage.reference.filter((item) => item.kind !== "done_for_you") : [], todayKey, selectedId, onSelect: select, filter, onShowAll: () => setFilter("all") };
 
   return (
     <BesideDetailsPanel open={selected !== null} className="space-y-4">

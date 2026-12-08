@@ -18,7 +18,7 @@ import type {
   UpdateGuestVerificationInput,
 } from "@prism/types";
 import { GUEST_VERIFICATION_REQUIRED_ROSTER_SOURCES, REGISTRATION_SUPPLIER_CATEGORY_SLUG, createRegistrationPlatformSchema, importHeadcountSchema, prismCalendarDateKey } from "@prism/types";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Panel } from "@/features/pmcm-kit/primitives";
 import { cx, label } from "@/features/pmcm-kit";
 import { Button } from "@prism/ui/components/button";
@@ -67,22 +67,7 @@ function getNextStatusLabel(status: string): string {
 function PlatformEmptyState({ onEdit }: { onEdit: () => void }) {
   return (
     <Panel title="Registration Platform" icon={QrCode}>
-      <Empty className="border-0 p-4 md:p-6">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <QrCode aria-hidden />
-          </EmptyMedia>
-          <EmptyTitle>No registration platform configured</EmptyTitle>
-          <EmptyDescription>
-            Configure the digital registration platform for large events (200-250+ pax). PRISM does not process ticket sales.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button type="button" variant="outline" onClick={onEdit}>
-            Configure platform
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <EmptyState icon={QrCode} title="No registration platform configured" description="Configure the digital registration platform for large events (200-250+ pax). PRISM does not process ticket sales." action={<Button type="button" variant="outline" onClick={onEdit}>Configure platform</Button>} />
     </Panel>
   );
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, CircleSlash, ClipboardList, FileText } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { DateTile, DetailsPanel, FocusPage, OverlayIcon, OverlaySection } from "@prism/ui/overlay";
 import { cn } from "@/app/components/ui/utils";
 import { formatMoney, initialForm, requestsForQuoting } from "../../model/supplier-workspace-rules";
@@ -78,13 +78,7 @@ function RequestFacts({ card }: { card: RequestCardFacts }) {
 
 function NoRequests() {
   return (
-    <Empty className="rounded-2xl border border-border bg-card p-8">
-      <EmptyHeader>
-        <EmptyMedia variant="icon"><ClipboardList /></EmptyMedia>
-        <EmptyTitle>No quote requests yet.</EmptyTitle>
-        <EmptyDescription>PMCM will send scoped quote requests when events are ready.</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <EmptyState icon={ClipboardList} title="No quote requests yet" description="When an event needs your service, PMCM sends a quote request here with its scope and deadline." framed />
   );
 }
 

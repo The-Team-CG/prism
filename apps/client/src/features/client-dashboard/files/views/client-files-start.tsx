@@ -151,7 +151,7 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
         onQuery={setQuery}
         searchLabel="Search what PMCM sent"
         loading={stored.status === "pending"}
-        empty={query || filter !== "all" ? "Nothing matches." : "PMCM hasn't sent you any files yet."}
+        empty={query || filter !== "all" ? "No files match this search or filter." : "PMCM hasn't sent you any files yet. Files they share for your events appear here."}
         rows={shown.map((file) => (
           <FileTableRow
             key={`${file.eventId}:${file.id}`}

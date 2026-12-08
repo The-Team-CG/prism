@@ -1,7 +1,7 @@
 "use client";
 
 import { LockKeyhole } from "lucide-react";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { useClientWorkspace } from "../../workspace/shared";
 import { ClientEventRouteBody } from "./client-event-route-body";
 
@@ -10,7 +10,8 @@ export function ClientEventWorkspaceView() {
 
   if (!selectedEvent) {
     return (
-      <ClientListEmpty
+      <EmptyState
+        framed
         icon={LockKeyhole}
         title="No active event portal"
         description="The client event workspace opens after PMCM accepts your inquiry and both you and PMCM acknowledge the conforme."

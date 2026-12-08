@@ -22,6 +22,7 @@ export function PortalErrorPage({ error, retry }: { error: unknown; retry: () =>
   return (
     <CenteredPage>
       <EmptyState
+        framed
         icon={AlertTriangle}
         title="Something went wrong"
         description="Try again in a moment. If this keeps happening, contact your administrator."
@@ -35,6 +36,7 @@ export function PortalNotFoundPage({ homeHref, homeLabel }: { homeHref: string; 
   return (
     <CenteredPage>
       <EmptyState
+        framed
         icon={SearchX}
         title="Page not found"
         description="This page doesn't exist or has moved. Check the address or go back to the start."

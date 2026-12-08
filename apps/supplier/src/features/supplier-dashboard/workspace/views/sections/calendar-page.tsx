@@ -10,7 +10,7 @@ import { EventCover } from "@prism/ui/event-cards";
 import { formatPeso } from "@prism/ui/payment-track";
 import { PortalCalendar, type PortalCalendarCoverSize, type PortalCalendarFact, type PortalCalendarKind } from "@prism/ui/portal-calendar";
 import { Card, CardContent } from "@prism/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { buildSupplierCalendarItems, type SupplierCalendarItem, type SupplierCalendarItemKind } from "../../model/supplier-calendar-items";
 import type { PrismSupplierReadinessBoard, SupplierWorkspace } from "../../model/supplier-workspace-types";
 import { useEventCoverUrl } from "../../view-models/use-event-cover-url";
@@ -65,13 +65,7 @@ export function CalendarPage({ workspace, readinessBoard, workflowWorkspace }: {
     return (
       <Card>
         <CardContent>
-          <Empty className="border-0 p-6 md:p-8">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><CalendarDays /></EmptyMedia>
-              <EmptyTitle>Nothing scheduled yet</EmptyTitle>
-              <EmptyDescription>Event days, quote deadlines, arrivals, deliverables and payments appear here once they&apos;re set.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={CalendarDays} title="Nothing scheduled yet" description="Event days, quote deadlines, arrivals, deliverables and payments appear here once they're set." />
         </CardContent>
       </Card>
     );

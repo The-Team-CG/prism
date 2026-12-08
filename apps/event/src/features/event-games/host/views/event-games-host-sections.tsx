@@ -14,7 +14,7 @@ import type {
 import { portalUrlFor } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@prism/ui/components/collapsible";
-import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Input } from "@prism/ui/components/input";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
@@ -200,11 +200,7 @@ export function EventGameCatalogCard({
       </CardHeader>
       <CardBody>
         {games.length ? <ul className="border-t border-border pt-3 divide-y divide-border">{games.map(renderGame)}</ul> : (
-          <Empty className="border-0 p-4 md:p-4">
-            <EmptyHeader>
-              <EmptyDescription>No games exist for this event yet.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={Gamepad2} title="No games yet" description="Create a quiz or puzzle for guests to play during the event." />
         )}
       </CardBody>
     </Card>

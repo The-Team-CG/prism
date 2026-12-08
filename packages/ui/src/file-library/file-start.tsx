@@ -3,6 +3,7 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { formatPortalDate } from "../format-date";
+import { Button } from "../components/ui/button";
 import { LoadingState } from "../components/ui/loading-state";
 import { FileFilterBar, FileTable, type FileFilterOption } from "./file-library";
 import { fileEventHref } from "./file-library-panel";
@@ -81,11 +82,20 @@ export function FileStartList<Id extends string>({ id, title, aside, fromLabel =
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <FileStartFilters title={title} filters={filters} filter={filter} onFilter={onFilter} query={query} onQuery={onQuery} searchLabel={searchLabel} />
         {loading ? <LoadingState label="Loading files…" shape="table" columns={4} rows={4} className="px-4 py-4" /> : null}
-        {!loading && rows.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p> : null}
+        {!loading && rows.length === 0 ? <FileStartEmpty empty={empty} narrowed={Boolean(query) || (filters !== undefined && filter !== filters[0]?.id)} onClear={() => { onQuery?.(""); if (filters?.[0]) onFilter?.(filters[0].id); }} /> : null}
         {rows.length > 0 ? <FileTable fromLabel={fromLabel}>{all ? rows : rows.slice(0, shown)}</FileTable> : null}
         <ShowMore hidden={rows.length - shown} open={all} onToggle={() => setAll((value) => !value)} noun="files" />
       </div>
     </section>
+  );
+}
+
+function FileStartEmpty({ empty, narrowed, onClear }: { empty: string; narrowed: boolean; onClear: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground">
+      <p>{empty}</p>
+      {narrowed ? <Button type="button" variant="outline" size="sm" onClick={onClear}>Clear search</Button> : null}
+    </div>
   );
 }
 

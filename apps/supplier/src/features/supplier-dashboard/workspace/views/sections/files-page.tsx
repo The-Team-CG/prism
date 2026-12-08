@@ -179,7 +179,7 @@ function StartPage({ vm, onOpen, onDownloadObject }: { vm: SupplierFileLibraryVi
         query={vm.query}
         onQuery={vm.setQuery}
         searchLabel="Search what you sent"
-        empty={vm.query || vm.filter !== "all" ? "No files match." : "Files you send PMCM for your bookings are kept here."}
+        empty={vm.query || vm.filter !== "all" ? "No files match this search or filter." : "Files you send PMCM for your bookings are kept here."}
         rows={vm.files.map((file) => <FileRow key={`${file.group}:${file.id}`} file={file} vm={vm} inEvent={false} onDownloadObject={onDownloadObject} />)}
       />
       <FileEventList

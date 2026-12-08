@@ -6,7 +6,7 @@ import { CheckCircle2, ChevronDown, FileCheck2, MessageSquareText, Upload, Walle
 import type { PrismSupplierPayableMilestone, PrismSupplierPayoutRecord, PrismSupplierWorkflowWorkspace } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Card } from "@prism/ui/components/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { formatPeso, PaymentTimeline, type PaymentStep } from "@prism/ui/payment-track";
 import { payoutReceiptState, payoutRows, payoutStep, supplierBookings, supplierPaymentTotals, unscheduledBookings, type PayoutRow, type SupplierBooking } from "../../model/supplier-payments";
@@ -181,13 +181,7 @@ export function PaymentsPage({ workspace, workflowWorkspace, selectedQuotes, rea
   if (bookings.length === 0) {
     return (
       <Card>
-        <Empty className="border-0 p-6 md:p-8">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><Wallet /></EmptyMedia>
-            <EmptyTitle>No payments yet</EmptyTitle>
-            <EmptyDescription>Once PMCM selects your quote, the agreed amount and its payment schedule appear here.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState icon={Wallet} title="No payments yet" description="Once PMCM selects your quote, the agreed amount and its payment schedule appear here." />
       </Card>
     );
   }

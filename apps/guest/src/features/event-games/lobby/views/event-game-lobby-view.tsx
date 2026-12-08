@@ -1,9 +1,10 @@
 "use client";
 
-import { UserRound } from "lucide-react";
+import { Gamepad2, UserRound } from "lucide-react";
 import { cn } from "@/app/components/ui/utils";
 import { PrismGuestShell } from "@prism/ui";
 import { Button } from "@prism/ui/components/button";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { useGuestTabs } from "@/features/guest-shared/guest-tabs";
 import { HostGamePinPanel } from "../../join/views/host-game-pin-panel";
@@ -62,9 +63,7 @@ function LobbyGames({ vm }: { vm: LobbyViewModel }) {
   }
   if (!lobby || lobby.games.length === 0) {
     return (
-      <p className="rounded-3xl border border-border bg-card p-5 text-sm leading-6 text-muted-foreground">
-        No games to play on your own right now. Join the host&apos;s game when a PIN is on the screen.
-      </p>
+      <EmptyState icon={Gamepad2} framed className="rounded-3xl" title="No games to play on your own yet" description="Join the host's game when a PIN shows on the screen." />
     );
   }
   return (

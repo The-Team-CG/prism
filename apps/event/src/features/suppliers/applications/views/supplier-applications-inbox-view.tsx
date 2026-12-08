@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Inbox } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { StatusBadge } from "@prism/ui/components/status-badge";
@@ -30,13 +30,7 @@ export function SupplierApplicationsInboxView() {
       <div className="space-y-3 px-6 py-5">
         {error ? <p className="text-sm font-semibold text-attention">{error}</p> : null}
         {items.length === 0 ? (
-          <Empty className="border-0 p-6">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><Inbox /></EmptyMedia>
-              <EmptyTitle>No applications yet</EmptyTitle>
-              <EmptyDescription>Public supplier applications appear here for PMCM review.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={Inbox} title="No applications yet" description="Public supplier applications appear here for PMCM review." />
         ) : (
           items.map((item) => (
             <div key={item.id} className="border-t border-border pt-4">

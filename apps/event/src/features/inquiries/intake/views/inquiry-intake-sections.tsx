@@ -5,14 +5,14 @@ import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { ConfirmDialog, DetailsPanel, FormDialog } from "@prism/ui/overlay";
 import { InquiryTriagePanel } from "@/features/inquiries/triage";
-import { ChevronRight, CircleX, ClipboardList, Inbox, PhoneCall, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, CircleX, ClipboardList, Inbox, PhoneCall, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
 
 import { Input } from "@prism/ui/components/input";
 import { Button } from "@prism/ui/components/button";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import type { PrismInquiry } from "@prism/types";
 import { CompanyNameEditor } from "@/features/inquiries/company-name/views/company-name-editor";
 import { BiddingPathEditor } from "@/features/inquiries/bidding-path/views/bidding-path-editor";
@@ -205,22 +205,26 @@ export function InquiryIntakeFilters({
 
 export function InquiryIntakeList({
   inquiries,
+  hasInquiries,
   onOpen,
+  onClearFilters,
 }: {
   inquiries: PrismInquiry[];
+  hasInquiries: boolean;
   onOpen: (inquiry: PrismInquiry) => void;
+  onClearFilters: () => void;
 }) {
+  if (inquiries.length === 0 && !hasInquiries) {
+    return <EmptyState icon={ClipboardList} title="No inquiries yet" description="Inquiries from the public form, and the ones PMCM logs for a client, appear here for review." />;
+  }
   if (inquiries.length === 0) {
     return (
-      <div className="px-6 py-8">
-        <Empty className="border-0 p-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
-            <EmptyTitle>No inquiries match</EmptyTitle>
-            <EmptyDescription>Adjust the filters above to see more inquiries.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </div>
+      <EmptyState
+        icon={SearchX}
+        title="No inquiries match these filters"
+        description="Clear the search and filters to see every inquiry."
+        action={<Button type="button" variant="outline" size="sm" onClick={onClearFilters}>Clear filters</Button>}
+      />
     );
   }
 

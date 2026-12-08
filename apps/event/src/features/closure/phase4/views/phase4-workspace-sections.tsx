@@ -1,9 +1,9 @@
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 import { Input } from "@prism/ui/components/input";
 import { formatPortalDateTime } from "@prism/ui/format-date";
-import { AlertTriangle, Archive, BadgeCheck, CheckCircle2, Lightbulb, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, Archive, BadgeCheck, CheckCircle2, Lightbulb, ShieldCheck, Sparkles, XCircle } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import type {
@@ -223,15 +223,11 @@ function ComplianceCheckList({
 }) {
   if (phaseChecks.length === 0) {
     return (
-      <Empty className="border-0 p-4 md:p-4">
-        <EmptyHeader>
-          <EmptyDescription>
-            {checks.length === 0
-              ? "No compliance checks generated yet. Pick the phase and run checks for the event record."
-              : `No ${phaseLabel} checks yet. Run checks to evaluate this phase's rules.`}
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState
+        icon={ShieldCheck}
+        title={checks.length === 0 ? "No compliance checks yet" : `No ${phaseLabel} checks yet`}
+        description={checks.length === 0 ? "Pick a phase, then select Run checks to test the event record against its rules." : "Select Run checks to test this phase's rules against the event record."}
+      />
     );
   }
   const settled = phaseChecks.filter((check) => check.status !== "open");
@@ -505,11 +501,7 @@ export function Phase4InsightsSection({
           </div>
         </div>
       ) : (
-        <Empty className="mt-5 border-0 p-4 md:p-4">
-          <EmptyHeader>
-            <EmptyDescription>Generate the first insights summary after close data is ready.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState icon={Sparkles} className="mt-5" title="No insights summary yet" description="Generate the first summary once the event's close data is in." />
       )}
     </section>
   );

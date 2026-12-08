@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { CalendarDays, Search, SearchX } from "lucide-react";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { EventCardGrid, EventCover } from "@prism/ui/event-cards";
 import { FileEventCard, type FileTally } from "@prism/ui/file-library";
 import { PRISM_LIFECYCLE_STAGES, PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, type PrismEvent, type PrismLifecycleStage } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Input } from "@prism/ui/components/input";
 import { SegmentedControl, type SegmentedOption } from "@/features/pmcm-kit";
 import { useEventCoverUrl } from "@/features/pmcm-overview";
@@ -125,14 +125,16 @@ export function EventDestinationPicker({
       ) : null}
 
       {!hasEvents || rows.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{hasEvents ? "No event matches" : "No active events yet"}</EmptyTitle>
-            <EmptyDescription>
-              {hasEvents ? "Try another name, client or stage." : "Events appear here after an accepted inquiry has a signed conforme."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        hasEvents ? (
+          <EmptyState
+            icon={SearchX}
+            title="No events match"
+            description="Search by event or client name, or show every stage."
+            action={<Button type="button" variant="outline" size="sm" onClick={() => { setQuery(""); setStage("all"); setVisible(PAGE_SIZE); }}>Clear filters</Button>}
+          />
+        ) : (
+          <EmptyState icon={CalendarDays} title="No active events yet" description="An event opens here once PMCM accepts its inquiry and the client signs the conforme." />
+        )
       ) : (
         <>
           <p role="status" className="text-xs text-muted-foreground">

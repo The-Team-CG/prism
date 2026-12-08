@@ -1,5 +1,4 @@
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
-import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { BellRing, Check, ChevronRight, Ellipsis, Plus, RefreshCw, UserPlus, X } from "lucide-react";
 import { PrismHero } from "@prism/ui/page-blocks";
@@ -95,13 +94,7 @@ function Disclosure({ title, summary, children }: { title: string; summary?: str
 const NO_REPLACEMENT = "none";
 
 function LiveOpsEmpty({ label: emptyLabel }: { label: string }) {
-  return (
-    <Empty className="border-0 p-4 md:p-4">
-      <EmptyHeader>
-        <EmptyDescription>{emptyLabel}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
+  return <p className="py-2 text-sm text-muted-foreground">{emptyLabel}</p>;
 }
 
 export type LiveDeskStage = "before" | "day" | "after";
@@ -219,7 +212,7 @@ function LiveOpsStatusFeed({ feed }: { feed: PrismEventDayStatusFeed }) {
             ) : null}
           </div>
         ))}
-        {feed.items.length === 0 ? <LiveOpsEmpty label="No role-safe live signals yet." /> : null}
+        {feed.items.length === 0 ? <LiveOpsEmpty label="Arrivals, setup and check-in updates appear here as suppliers, coordinators and guests report them." /> : null}
       </div>
     </div>
   );
@@ -312,7 +305,7 @@ export function LiveOpsDesk({
 
       <Disclosure title="Onsite log" summary={`${liveOps.eventDayLogs.length} entries`}>
         <div className="grid gap-3 md:grid-cols-2">
-          {liveOps.eventDayLogs.length === 0 ? <LiveOpsEmpty label="No onsite log entries yet." /> : null}
+          {liveOps.eventDayLogs.length === 0 ? <LiveOpsEmpty label="No onsite log entries yet. Entries record what happened onsite, in order." /> : null}
           {liveOps.eventDayLogs.map((entry) => (
             <div key={entry.id} className="rounded-md border border-border bg-background p-3 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -372,7 +365,7 @@ function LiveOpsSetupDisclosure({
           <h3 className="text-base font-semibold">Supplier setup</h3>
           <p className="text-xs text-muted-foreground">Self-reported status and PMCM verification.</p>
           <div className="mt-3 space-y-3">
-            {liveOps.supplierStatuses.length === 0 ? <LiveOpsEmpty label="No supplier onsite statuses yet." /> : null}
+            {liveOps.supplierStatuses.length === 0 ? <LiveOpsEmpty label="Each supplier's arrival and setup status appears here once they check in onsite." /> : null}
             {liveOps.supplierStatuses.map((request) => (
               <SupplierRow
                 key={request.id}
@@ -389,7 +382,7 @@ function LiveOpsSetupDisclosure({
           <h3 className="text-base font-semibold">Coordinator attendance</h3>
           <p className="text-xs text-muted-foreground">Present, late, absent, or replaced.</p>
           <div className="mt-3 space-y-3">
-            {liveOps.coordinatorAssignments.length === 0 ? <LiveOpsEmpty label="No coordinator assignments yet." /> : null}
+            {liveOps.coordinatorAssignments.length === 0 ? <LiveOpsEmpty label="No coordinators are assigned to this event yet. Assign them from the coordinators desk." /> : null}
             {liveOps.coordinatorAssignments.map((assignment) => (
               <CoordinatorRow
                 key={assignment.id}
@@ -420,7 +413,7 @@ function ClearanceLogList({ logs }: { logs: PrismEventClearanceLog[] }) {
       <h3 className="text-base font-semibold">Asset returns and venue clearance</h3>
       <p className="text-xs text-muted-foreground">Logged at egress by the ingress and egress staff or the operator.</p>
       <div className="mt-3 space-y-2">
-        {logs.length === 0 ? <LiveOpsEmpty label="Nothing logged yet." /> : null}
+        {logs.length === 0 ? <LiveOpsEmpty label="Asset returns and venue clearance checks appear here once they are logged." /> : null}
         {logs.map((log) => (
           <div key={log.id} className="rounded-md border border-border bg-background p-3 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -512,7 +505,7 @@ function LiveOpsIssuesPanel({
         action={readOnly ? null : <FormToggle open={vm.issueFormOpen} controls="live-ops-issue-form" label="Log issue" onToggle={vm.toggleIssueForm} />}
       />
       <div className="mt-3 space-y-3">
-        {issues.length === 0 ? <LiveOpsEmpty label="No urgent issues open." /> : null}
+        {issues.length === 0 ? <LiveOpsEmpty label="No urgent issues open. Log one when something onsite needs PMCM right away." /> : null}
         {issues.map((issue) => (
           <IssueRow
             key={issue.id}
@@ -609,7 +602,7 @@ function LiveOpsTasksPanel({
         action={readOnly ? null : <FormToggle open={vm.taskFormOpen} controls="live-ops-task-form" label="Add task" onToggle={vm.toggleTaskForm} quiet />}
       />
       <div className="mt-3 space-y-3">
-        {liveOps.tasks.length === 0 ? <LiveOpsEmpty label="No onsite tasks yet." /> : null}
+        {liveOps.tasks.length === 0 ? <LiveOpsEmpty label="No onsite tasks yet. Add one to hand work to the onsite team." /> : null}
         {liveOps.tasks.map((task) => (
           <div key={task.id} id={`event-day-task-${task.id}`} className="scroll-mt-6">
             <TaskRow
