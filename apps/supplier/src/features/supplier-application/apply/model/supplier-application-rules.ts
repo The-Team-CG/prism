@@ -5,6 +5,11 @@ function choseOtherCategory(form: SupplierApplicationForm) {
   return form.categoryId === OTHER_SUPPLIER_CATEGORY;
 }
 
+function applicationCategory(form: SupplierApplicationForm): Pick<CreateSupplierApplicationInput, "categoryId" | "requestedCategory"> {
+  if (choseOtherCategory(form)) return { categoryId: undefined, requestedCategory: form.requestedCategory.trim() };
+  return { categoryId: form.categoryId || undefined, requestedCategory: undefined };
+}
+
 export function missingSupplierApplicationItems(form: SupplierApplicationForm): string[] {
   const missing: string[] = [];
   if (!form.companyName.trim()) missing.push("company name");
@@ -29,8 +34,7 @@ export function buildSupplierApplicationPayload(form: SupplierApplicationForm): 
     contactName: form.contactName.trim(),
     email: form.email.trim(),
     phone: form.phone.trim() || undefined,
-    categoryId: choseOtherCategory(form) ? undefined : form.categoryId || undefined,
-    requestedCategory: choseOtherCategory(form) ? form.requestedCategory.trim() : undefined,
+    ...applicationCategory(form),
     pastEvents: form.pastEvents.trim() || undefined,
     serviceInclusions: form.serviceInclusions.trim() || undefined,
     priceRange: form.priceRange || undefined,
