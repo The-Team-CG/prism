@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { localProject, renderConfig, developmentEnv, excludedServices, excludedServicesFor, localStorageServiceRoleKey } from './local-supabase.mjs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { localProject, renderConfig, developmentEnv, excludedServices, excludedServicesFor, localStorageServiceRoleKey, localIntegrationEnv, readApiEnvFile } from './local-supabase.mjs';
 
 const ports = { api: 4000, client: 3001, supplier: 3002, guest: 3003, event: 3004 };
 const project = localProject({ worktreeRoot: 'C:/Codes/prism', ports });
@@ -87,4 +90,31 @@ test('Mailpit is explicit and generated host/container environments point to the
   assert.equal(env.PRISM_MAIL_TRANSPORT, 'mailpit');
   assert.equal(env.PRISM_MAILPIT_URL, 'http://127.0.0.1:54324');
   assert.equal(env.RESEND_API_KEY, undefined);
+});
+
+test('local runs take AI settings from apps/api/.env and send real mail only when PRISM_LOCAL_RESEND=1', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'prism-api-env-'));
+  const apiEnvPath = join(directory, '.env');
+  writeFileSync(apiEnvPath, [
+    'DATABASE_URL="postgresql://postgres:secret@prod.example.com:5432/postgres"',
+    'PRISM_SESSION_SECRET="hosted-session-secret-that-must-stay-hosted"',
+    'AI_PROVIDER=anthropic', 'ANTHROPIC_API_KEY="sk-ant-local"', 'OPENROUTER_API_KEY=', 'AI_LIVE_USE_CASES=', 'PARE_MODE=live',
+    'PRISM_MAIL_TRANSPORT="resend"', 'RESEND_API_KEY="re_local"', 'PRISM_MAIL_FROM="P.R.I.S.M <no-reply@example.test>"', '',
+  ].join(LF));
+  const apiEnv = readApiEnvFile(apiEnvPath);
+  const args = ['postgresql://postgres:postgres@127.0.0.1:54322/postgres', project, ports, 'local-secret'];
+
+  const aiOnly = developmentEnv(...args, { integrations: localIntegrationEnv(apiEnv) });
+  assert.deepEqual([aiOnly.AI_PROVIDER, aiOnly.ANTHROPIC_API_KEY, aiOnly.PARE_MODE], ['anthropic', 'sk-ant-local', 'live']);
+  assert.equal('OPENROUTER_API_KEY' in aiOnly, false);
+  assert.equal('AI_LIVE_USE_CASES' in aiOnly, false);
+  assert.deepEqual([aiOnly.DATABASE_URL, aiOnly.PRISM_SESSION_SECRET], ['postgresql://postgres:postgres@127.0.0.1:54322/postgres', 'local-secret']);
+  assert.deepEqual([aiOnly.PRISM_MAIL_TRANSPORT, aiOnly.RESEND_API_KEY], ['log', undefined]);
+  assert.equal(developmentEnv(...args, { integrations: localIntegrationEnv({}) }).PARE_MODE, 'mock');
+
+  const resend = developmentEnv(...args, { integrations: localIntegrationEnv(apiEnv, { resend: true }) });
+  assert.deepEqual([resend.PRISM_MAIL_TRANSPORT, resend.RESEND_API_KEY, resend.PRISM_MAIL_FROM, resend.PRISM_MAILPIT_URL], ['resend', 're_local', 'P.R.I.S.M <no-reply@example.test>', '']);
+  assert.throws(() => localIntegrationEnv({ ...apiEnv, RESEND_API_KEY: '' }, { resend: true }), /RESEND_API_KEY and PRISM_MAIL_FROM/);
+  assert.throws(() => localIntegrationEnv(apiEnv, { resend: true, mailpit: true }), /Choose one local mail target/);
+  assert.deepEqual(readApiEnvFile(join(directory, 'missing.env')), {});
 });
