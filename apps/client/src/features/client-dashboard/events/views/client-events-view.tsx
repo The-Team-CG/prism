@@ -39,7 +39,7 @@ function activeFilterId(portalView: string | undefined): ClientEventsFilterId {
 }
 
 export function ClientEventsView() {
-  const { portalView, state, session, actionCenter, setSelectedEventId, eventSearch, setEventSearch } = useClientWorkspace();
+  const { portalView, state, session, actionCenter, eventSearch, setEventSearch } = useClientWorkspace();
   if (!state) return null;
   const historyEvents = selectClientEventHistoryEvents(state, session);
 
@@ -93,7 +93,7 @@ export function ClientEventsView() {
             {activeEventFilter.label === "All" ? "All events" : activeEventFilter.label}
             <span className="text-sm font-normal tabular-nums text-muted-foreground">{visibleEvents.length}</span>
           </h2>
-          <ClientEventCards events={orderClientEvents(visibleEvents)} actions={actionCenter?.items ?? []} todayKey={todayKey} onOpen={setSelectedEventId} featureFirst={!searching} />
+          <ClientEventCards events={orderClientEvents(visibleEvents)} actions={actionCenter?.items ?? []} todayKey={todayKey} featureFirst={!searching} />
         </section>
       ) : (
         <ClientListEmpty

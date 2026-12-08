@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 import { createElement, type ReactElement } from "react";
-import { cleanup, fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
+import { cleanup, render as renderPlain, screen, within } from "@testing-library/react";
 import { PortalQueryProvider } from "@prism/portal-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { PrismClientActionItem, PrismEvent } from "@prism/types";
 import { ClientEventCards } from "./client-event-cards";
 
@@ -24,8 +24,7 @@ const actions = [
 
 describe("client events as cards", () => {
   it("shows the nearest event large with days to go and the client's next step, and the rest as cards", () => {
-    const onOpen = vi.fn();
-    render(createElement(ClientEventCards, { events, actions, todayKey: "2026-11-16", onOpen, featureFirst: true }));
+    render(createElement(ClientEventCards, { events, actions, todayKey: "2026-11-16", featureFirst: true }));
 
     const hero = screen.getByText(/^Your next event/).closest("article") as HTMLElement;
     expect(within(hero).getByText("7")).toBeTruthy();
@@ -34,10 +33,12 @@ describe("client events as cards", () => {
     expect(within(hero).getByRole("link", { name: "Open" }).getAttribute("href")).toBe("/dashboard/events/next/proposal");
     const comingUp = within(hero).getByRole("region", { name: "Coming up" });
     expect(within(comingUp).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Nov 18Downpayment due", "Nov 20Confirm the walk-through"]);
-    fireEvent.click(within(hero).getByRole("link", { name: "Event next" }));
-    expect(onOpen).toHaveBeenCalledWith("next");
+    const open = within(hero).getByRole("link", { name: "Event next" });
+    expect(open.getAttribute("href")).toBe("/dashboard/events/next/overview");
 
-    const later = screen.getByRole("link", { name: "Event later" }).closest("article") as HTMLElement;
+    const laterLink = screen.getByRole("link", { name: "Event later" });
+    expect(laterLink.getAttribute("href")).toBe("/dashboard/events/later/overview");
+    const later = laterLink.closest("article") as HTMLElement;
     expect(within(later).getByText("in 26 days")).toBeTruthy();
     expect(within(later).getByText("Nothing waiting on you")).toBeTruthy();
     expect(within(screen.getByRole("link", { name: "Event done" }).closest("article") as HTMLElement).getByText(/View summary/)).toBeTruthy();
@@ -47,7 +48,7 @@ describe("client events as cards", () => {
     const overdue = event("overdue", "2026-10-26");
     const finished = event("finished", "2026-10-01", "completed");
     render(createElement(ClientEventCards, {
-      events: [overdue, events[0], finished], actions: [action("finished", "critical", "Share your feedback")], todayKey: "2026-11-16", onOpen: () => undefined, featureFirst: true,
+      events: [overdue, events[0], finished], actions: [action("finished", "critical", "Share your feedback")], todayKey: "2026-11-16", featureFirst: true,
     }));
     const hero = screen.getByText(/^Your next event/).closest("article") as HTMLElement;
     expect(within(hero).getByRole("link", { name: "Event next" })).toBeTruthy();
@@ -56,7 +57,7 @@ describe("client events as cards", () => {
   });
 
   it("keeps every result the same size while searching", () => {
-    render(createElement(ClientEventCards, { events, actions, todayKey: "2026-11-16", onOpen: () => undefined, featureFirst: false }));
+    render(createElement(ClientEventCards, { events, actions, todayKey: "2026-11-16", featureFirst: false }));
     expect(screen.queryByText("Your next event")).toBeNull();
     expect(screen.getAllByRole("article")).toHaveLength(3);
   });
