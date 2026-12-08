@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuditService, SecurityOperationsService } from '@prism/contexts/platform-ops';
 import { AuditWriterAdapter } from '@prism/contexts/platform-ops';
 import { ComplianceWorkflowService } from './compliance-workflow.service';
@@ -102,6 +102,8 @@ function createService() {
 }
 
 describe('ComplianceWorkflowService', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
   it('composes owner-scoped cross-domain facts into the compliance evaluation context', async () => {
     const { service, commercialFactsReader, lifecycleFactsReader } = createService();
 
@@ -209,6 +211,9 @@ describe('ComplianceWorkflowService', () => {
   });
 
   it('re-evaluates each event in the phase it is in, treating an ended or completed event as post-event', async () => {
+    const now = new Date('2026-09-08T00:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
     const { service } = createService();
     const events = [
       { id: 'evt_planning', status: 'planning', archived: false, actualEndedAt: null },
@@ -222,7 +227,7 @@ describe('ComplianceWorkflowService', () => {
     prisma.opsComplianceRun = { findFirst: vi.fn(async () => null) };
     const run = vi.spyOn(service, 'runCompliance').mockResolvedValue([]);
 
-    await service.runScheduledReevaluations(new Date('2026-09-08T00:00:00.000Z'));
+    await service.runScheduledReevaluations(now);
 
     expect(Object.fromEntries(run.mock.calls.map(([eventId, input]) => [eventId, input?.phase]))).toEqual({
       evt_planning: 'planning', evt_pre: 'pre_event', evt_live: 'event_day', evt_ended: 'closure', evt_completed: 'closure',

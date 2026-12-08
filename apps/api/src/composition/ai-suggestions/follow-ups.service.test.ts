@@ -48,7 +48,8 @@ describe('P.R.I.S.M follow-ups', () => {
 
   it('checks at the promised reply time whether PMCM answered the client after a still-reviewing email', async () => {
     const tell: AiAction = { kind: 'tell_client_still_reviewing', inquiryId: 'inq_1', clientName: 'Anthony Torres', eventName: 'Northwind Summit', replyBy: '2026-12-06T02:00:00.000Z' };
-    vi.useFakeTimers({ now, toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
     const run = async (inquiryAt: Date | null) => {
       const { store, suggestions, followUps } = setup({ inquiryAt });
       const id = (await store.createSuggestion({

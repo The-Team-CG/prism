@@ -111,9 +111,9 @@ export class ComplianceWorkflowService {
           title: rule.title, status: 'open', evaluationStatus: 'not_applicable', evidence: ['No evaluator is registered for this custom condition key.'], definitionStatus: 'PROVISIONAL', remediation: rule.note, note: rule.note,
         }))];
         if (data.length) await tx.opsComplianceCheck.createMany({ data });
-        // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: evaluations come from the fixed compliance rule registry.
         const ruleRiskId = (ruleId: string) => `crisk_rule_${eventId}_${phase}_${ruleId}`;
         const openRuleRisks = new Set((await tx.opsComplianceRisk.findMany({ where: { eventId, phase, source: 'rule', status: 'open' }, select: { id: true } })).map((risk) => risk.id));
+        // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: evaluations come from the fixed compliance rule registry.
         for (const item of evaluations.filter(({ evaluation }) => evaluation.status === 'not_satisfied')) {
           const riskId = ruleRiskId(item.rule.id);
           const risk = await tx.opsComplianceRisk.upsert({
@@ -123,6 +123,7 @@ export class ComplianceWorkflowService {
           });
           if (!openRuleRisks.has(riskId)) await tx.opsComplianceRiskHistory.create({ data: { id: `criskh_${randomUUID()}`, riskId: risk.id, action: 'raised', phase: risk.phase, severity: risk.severity, owner: risk.owner, mitigation: risk.mitigation, status: risk.status, actor: 'Compliance Engine', reason: item.evaluation.evidence.join(' ') } });
         }
+        // QUERY_AUDIT_ALLOW_BOUNDED_LOOP: evaluations come from the fixed compliance rule registry.
         for (const item of evaluations.filter(({ evaluation, rule }) => evaluation.status === 'satisfied' && openRuleRisks.has(ruleRiskId(rule.id)))) {
           const risk = await tx.opsComplianceRisk.update({ where: { id: ruleRiskId(item.rule.id) }, data: { status: 'closed', closedAt: now, closedBy: 'Compliance Engine' } });
           await tx.opsComplianceRiskHistory.create({ data: { id: `criskh_${randomUUID()}`, riskId: risk.id, action: 'closed', phase: risk.phase, severity: risk.severity, owner: risk.owner, mitigation: risk.mitigation, status: risk.status, actor: 'Compliance Engine', reason: item.evaluation.evidence.join(' ') } });
