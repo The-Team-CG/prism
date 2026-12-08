@@ -1007,6 +1007,7 @@ describe('AuthOperationsService account recovery and sessions', () => {
       role: 'client',
       organization: 'Ana Events',
       twoFactorEnabled: true,
+      twoFactorRequired: false,
       privacyNoticeRequired: true,
       privacyNotice: { version: null, acknowledgedAt: null },
       lastSignInAt: null,
