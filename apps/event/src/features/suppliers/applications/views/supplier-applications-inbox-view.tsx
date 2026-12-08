@@ -5,13 +5,16 @@ import { Inbox } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { Input } from "@prism/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { StatusBadge } from "@prism/ui/components/status-badge";
-import { applicationActionLabel, applicationReviewActions } from "../model/supplier-applications-rules";
+import { applicationActionLabel, applicationReviewActions, applicationServiceLabel, needsApprovalCategory } from "../model/supplier-applications-rules";
 import { useSupplierApplicationsInboxViewModel } from "../view-models/use-supplier-applications-inbox-view-model";
 
 export function SupplierApplicationsInboxView() {
-  const { items, busy, error, decliningId, declineReason, setDeclineReason, review, startDecline, cancelDecline } =
-    useSupplierApplicationsInboxViewModel();
+  const {
+    items, busy, error, decliningId, declineReason, setDeclineReason, review, startDecline, cancelDecline,
+    categories, approvalCategories, chooseApprovalCategory,
+  } = useSupplierApplicationsInboxViewModel();
 
   return (
     <section className="rounded-lg border border-border bg-card">
@@ -43,9 +46,20 @@ export function SupplierApplicationsInboxView() {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {item.contactName} · {item.email}
                   </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{applicationServiceLabel(item)}</p>
                 </div>
                 <StatusBadge status={item.status} />
               </div>
+              {needsApprovalCategory(item) ? (
+                <Select value={approvalCategories[item.id] ?? ""} onValueChange={(categoryId) => chooseApprovalCategory(item.id, categoryId)}>
+                  <SelectTrigger aria-label={`Category to approve ${item.companyName} under`} className="mt-3 h-9 w-64 max-w-full rounded-lg bg-background text-sm">
+                    <SelectValue placeholder="Choose a category to approve" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 {applicationReviewActions()
                   .filter((action) => action !== "decline")
@@ -53,7 +67,7 @@ export function SupplierApplicationsInboxView() {
                     <Button
                       key={action}
                       size="sm"
-                      disabled={busy || item.status === "declined"}
+                      disabled={busy || item.status === "declined" || (action === "approve" && needsApprovalCategory(item) && !approvalCategories[item.id])}
                       className="rounded-lg font-semibold"
                       onClick={() => void review(item.id, action)}
                     >

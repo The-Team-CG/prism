@@ -1007,7 +1007,7 @@ function notificationRows(contexts, people) {
     ['client', 'himap-year-end', `Your statement ${statementNumber(byKey['himap-year-end'].event)} is ready. The balance is due 7 days before HIMAP Year End Party.`, 'billing', 30, false, true],
     ['client', 'brf-proposal-sent', 'PMCM sent the proposal for Solaris Energy Investor Forum. Review Option A and Option B.', 'proposal', 180, false, false],
     ['client', 'cnf-sent', 'Your conforme for Bayview Hotels Travel Trade Night is ready to sign.', 'overview', 60 * 26, true, false],
-    ['supplier', 'brf-proposal-draft', 'New quote request: Lights and Sound for Lim and Partners Client Appreciation Night. Submit your quote by the due date.', 'overview', 45, false, true],
+    ['supplier', 'brf-proposal-draft', 'New quote request: Production for Lim and Partners Client Appreciation Night. Submit your quote by the due date.', 'overview', 45, false, true],
     ['supplier', 'himap-year-end', 'PMCM asked you to confirm readiness for HIMAP Year End Party.', 'overview', 60 * 20, true, false],
     ['supplier', 'pst-archived', 'PMCM released your balance payment for Ateneo Grand Alumni Homecoming.', 'billing', 60 * 24 * 3, true, false],
     ['coordinator', 'ons-late', 'Urgent: the lights and sound crew is not on site at DLSU Alumni Homecoming.', 'live_ops', 25, false, false],

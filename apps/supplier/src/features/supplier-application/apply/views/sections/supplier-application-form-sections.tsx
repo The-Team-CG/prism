@@ -18,7 +18,7 @@ import {
 } from "@prism/ui/components/select";
 import { Textarea } from "@prism/ui/components/textarea";
 import { cn } from "@/app/components/ui/utils";
-import { APPLICATION_PRICE_RANGES, type SupplierApplicationForm } from "../../model/supplier-application-types";
+import { APPLICATION_PRICE_RANGES, OTHER_SUPPLIER_CATEGORY, type SupplierApplicationForm } from "../../model/supplier-application-types";
 import { Card } from "@prism/ui/components/card";
 
 const priceRanges = APPLICATION_PRICE_RANGES;
@@ -119,6 +119,7 @@ function ServicesFields({
               {categories.map((cat) => (
                 <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
               ))}
+              <SelectItem value={OTHER_SUPPLIER_CATEGORY}>Other</SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>
@@ -128,6 +129,13 @@ function ServicesFields({
           </FieldDescription>
         ) : null}
       </Field>
+      {form.categoryId === OTHER_SUPPLIER_CATEGORY ? (
+        <Field>
+          <FieldLabel htmlFor="requestedCategory">Your service category</FieldLabel>
+          <Input id="requestedCategory" value={form.requestedCategory} maxLength={80} onChange={(event) => update("requestedCategory", event.target.value)} required aria-describedby="requestedCategory-hint" className={controlClass} />
+          <FieldDescription id="requestedCategory-hint">PMCM files you under the closest category when they approve you.</FieldDescription>
+        </Field>
+      ) : null}
       <Field>
         <FieldLabel htmlFor="priceRange">
           Typical price range <span className="font-normal text-muted-foreground">(optional)</span>

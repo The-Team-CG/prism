@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INITIAL_SUPPLIER_APPLICATION_FORM } from "./supplier-application-types";
-import { isSupplierApplicationReady, missingSupplierApplicationItems } from "./supplier-application-rules";
+import { buildSupplierApplicationPayload, isSupplierApplicationReady, missingSupplierApplicationItems } from "./supplier-application-rules";
 
 const COMPLETE_FORM = {
   ...INITIAL_SUPPLIER_APPLICATION_FORM,
@@ -32,6 +32,16 @@ describe("single-screen application readiness", () => {
   it("is ready once company, contact, email, category and privacy consent are all present", () => {
     expect(missingSupplierApplicationItems(COMPLETE_FORM)).toEqual([]);
     expect(isSupplierApplicationReady(COMPLETE_FORM)).toBe(true);
+  });
+
+  it("asks for the applicant's own category when they pick Other, and sends it instead of a category id", () => {
+    const other = { ...COMPLETE_FORM, categoryId: "other", requestedCategory: "  " };
+    expect(missingSupplierApplicationItems(other)).toEqual(["your service category"]);
+
+    const typed = { ...other, requestedCategory: " Ice sculptures " };
+    expect(isSupplierApplicationReady(typed)).toBe(true);
+    expect(buildSupplierApplicationPayload(typed)).toMatchObject({ categoryId: undefined, requestedCategory: "Ice sculptures" });
+    expect(buildSupplierApplicationPayload(COMPLETE_FORM)).toMatchObject({ categoryId: "cat-lights", requestedCategory: undefined });
   });
 
   it("requires privacy consent even when every other field is complete", () => {

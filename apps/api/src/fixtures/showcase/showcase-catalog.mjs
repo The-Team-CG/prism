@@ -7,11 +7,11 @@ export const SHOWCASE_ACCOUNTS = {
 };
 
 export const SHOWCASE_CATEGORIES = [
-  { key: 'lights', slug: 'lights-and-sound', name: 'Lights and Sound' },
+  { key: 'lights', slug: 'production', name: 'Production' },
   { key: 'catering', slug: 'catering', name: 'Catering' },
-  { key: 'styling', slug: 'styling-and-florals', name: 'Styling and Florals' },
-  { key: 'photo', slug: 'photo-and-video', name: 'Photo and Video' },
-  { key: 'registration', slug: 'digital-registration', name: 'Digital Registration' },
+  { key: 'styling', slug: 'venue-styling', name: 'Venue Styling' },
+  { key: 'photo', slug: 'photo-video', name: 'Photo & Video' },
+  { key: 'registration', slug: 'digital-registration', name: 'Registration & Kiosks' },
 ];
 
 export const SHOWCASE_SUPPLIERS = [

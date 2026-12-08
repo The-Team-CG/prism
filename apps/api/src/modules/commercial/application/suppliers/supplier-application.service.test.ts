@@ -180,11 +180,13 @@ describe('SupplierApplicationService inbox', () => {
       companyName: 'Northstar Events',
       contactName: 'Ava',
       email: 'ava@northstar.test',
+      requestedCategory: 'Ice sculptures',
       privacyConsentAccepted: true,
       privacyNoticeVersion: '2026-05-01',
     });
 
     expect(application.id).toMatch(/^sap_/);
+    expect(application).toMatchObject({ categoryId: null, requestedCategory: 'Ice sculptures' });
     expect(notifications).toHaveLength(1);
     expect(notifications[0]?.input).toMatchObject({
       recipient: 'ava@northstar.test',
@@ -199,14 +201,17 @@ describe('SupplierApplicationService inbox', () => {
 describe('SupplierApplicationService approval conversion', () => {
   const supplierActor = { id: 'sup_user_1', role: OpsUserRole.Supplier, name: 'Supplier', explicit: true };
 
-  function createConversionFake(options: { existingSupplierEmail?: string } = {}) {
+  function createConversionFake(options: { existingSupplierEmail?: string; requestedCategory?: string } = {}) {
     const applications: Array<Record<string, any>> = [{
       id: 'sap_1', companyName: 'Northstar', contactName: 'Ava', email: 'Ava@Northstar.test', normalizedEmail: 'ava@northstar.test',
       phone: '+63 900', categoryId: 'cat_prod', category: { id: 'cat_prod', name: 'Production', active: true },
       pastEvents: '', serviceInclusions: 'LED walls', certifications: '', priceRange: '', portfolioUrl: '',
       additionalNotes: 'Strong references', status: 'pending', declineReason: null, reviewedAt: null, approvedAt: null,
       convertedSupplierId: null, conversionIdempotencyKey: null, conversionPayloadHash: null, createdAt: new Date('2026-09-01T00:00:00.000Z'),
+      requestedCategory: '',
+      ...(options.requestedCategory ? { categoryId: null, category: null, requestedCategory: options.requestedCategory } : {}),
     }];
+    const categories = [{ id: 'cat_prod', name: 'Production', active: true }, { id: 'cat_retired', name: 'Technicals', active: false }];
     const suppliers: Array<Record<string, any>> = options.existingSupplierEmail
       ? [{ id: 'sup_existing', email: options.existingSupplierEmail }]
       : [];
@@ -237,6 +242,7 @@ describe('SupplierApplicationService approval conversion', () => {
     };
     const prisma = {
       opsSupplierApplication: { findUnique: async ({ where }: { where: { id: string } }) => findApplication(where.id) },
+      opsSupplierCategory: { findUnique: async ({ where }: { where: { id: string } }) => categories.find((row) => row.id === where.id) ?? null },
       $transaction: async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
     };
     const auditWriter = { write: async (input: Record<string, any>) => { audits.push(input); return {}; } };
@@ -257,6 +263,19 @@ describe('SupplierApplicationService approval conversion', () => {
     expect(fake.audits.filter((audit) => audit.affectedType === 'supplier')).toEqual([expect.objectContaining({
       affectedId: 'sup_application_sap_1', actionType: 'create', category: 'suppliers',
     })]);
+  });
+
+  it('approves an application filed under Other only once PMCM picks an active listed category for it', async () => {
+    const fake = createConversionFake({ requestedCategory: 'Ice sculptures' });
+
+    await expect(fake.service.reviewApplication('sap_1', { action: 'approve' }, pmcmAdminActor)).rejects.toThrow('A supplier category is required before approval');
+    await expect(fake.service.reviewApplication('sap_1', { action: 'approve', categoryId: 'cat_retired' }, pmcmAdminActor)).rejects.toThrow('A supplier category is required before approval');
+    expect(fake.applications[0]).toMatchObject({ status: 'pending', categoryId: null });
+
+    const approved = await fake.service.reviewApplication('sap_1', { action: 'approve', categoryId: 'cat_prod' }, pmcmAdminActor);
+
+    expect(approved).toMatchObject({ status: 'approved', categoryId: 'cat_prod', requestedCategory: 'Ice sculptures' });
+    expect(fake.suppliers).toEqual([expect.objectContaining({ categoryId: 'cat_prod', name: 'Northstar' })]);
   });
 
   it('replays the same approval without a second supplier or conversion audit', async () => {

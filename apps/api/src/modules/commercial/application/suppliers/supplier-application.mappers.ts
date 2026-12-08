@@ -16,6 +16,7 @@ export function mapSupplierApplication(
     phone: row.phone,
     categoryId: row.categoryId ?? null,
     categoryName: row.category?.name ?? null,
+    requestedCategory: row.requestedCategory,
     pastEvents: row.pastEvents,
     serviceInclusions: row.serviceInclusions,
     certifications: row.certifications,
