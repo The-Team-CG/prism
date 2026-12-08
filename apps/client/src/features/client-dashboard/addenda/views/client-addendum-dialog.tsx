@@ -62,7 +62,7 @@ export function ClientAddendumDialog({ eventId, addendumId, onClose }: { eventId
     return (
       <FocusPage icon={FileSignature} open onClose={onClose} title={vm.status === "loading" ? "Addendum" : "This addendum is no longer available"} primaryAction={download}>
         {vm.status === "loading"
-          ? <LoadingState label="Loading addendum…" />
+          ? <LoadingState label="Loading addendum…" shape="detail" rows={5} />
           : <p className="text-sm text-muted-foreground">PMCM may have withdrawn or replaced it. Your Actions list shows what still needs you.</p>}
       </FocusPage>
     );

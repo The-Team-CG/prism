@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatPortalDate } from "@prism/ui/format-date";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { formatMoney } from "../../model/supplier-workspace-rules";
 import { useQuoteVersions } from "../../view-models/use-quote-versions";
 
@@ -12,7 +13,7 @@ export function QuoteVersionHistory({ requestId, versionCount }: { requestId: st
   return (
     <details className="text-sm" onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer font-semibold text-foreground">All {versionCount} versions</summary>
-      {loading ? <p className="mt-2 text-muted-foreground">Loading versions…</p> : (
+      {loading ? <LoadingState label="Loading versions…" shape="list" rows={2} className="mt-2" /> : (
         <ol className="mt-2 divide-y divide-border border-y border-border">
           {[...versions].reverse().map((version) => (
             <li key={version.versionNumber} className="grid gap-0.5 py-2">

@@ -15,7 +15,7 @@ function displayTimestamp(value: string | null | undefined) {
 type DraftModel = ReturnType<typeof useConformeDraftReviewViewModel>;
 
 function DraftStatus({ model, currentWindowDraft }: { model: DraftModel; currentWindowDraft: boolean }) {
-  if (model.status === 'loading') return <LoadingState label="Loading draft status…" />;
+  if (model.status === 'loading') return <LoadingState label="Loading draft status…" shape="detail" rows={3} />;
   if (model.status === 'starting' || model.status === 'generating') {
     return (
       <div className="flex items-center gap-3" role="status" aria-live="polite">

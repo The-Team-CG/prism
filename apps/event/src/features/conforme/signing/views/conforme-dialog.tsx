@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Download, FileSignature, FileUp, Plus, X } from "lucide-react";
 import type { PrismInquiry } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { FocusPage } from "@prism/ui/overlay";
 import { Switch } from "@prism/ui/components/switch";
 import { ConformeDocument } from "@prism/ui/conforme-document";
@@ -36,7 +37,7 @@ function ConformeStatusPage({ vm, frame, pdf }: { vm: ConformeDialogViewModel; f
   return (
     <FocusPage icon={FileSignature} open onClose={frame.onClose} title="Conforme" context={frame.context} primaryAction={vm.signed ? pdf : undefined}>
       {vm.error ? <ErrorLine message={vm.error} /> : null}
-      {vm.loading ? <p className="py-10 text-center text-sm text-muted-foreground">Loading the conforme…</p> : null}
+      {vm.loading ? <LoadingState label="Loading the conforme…" shape="detail" rows={6} className="py-4" /> : null}
       {!vm.loading && vm.signed && vm.latest ? <SignedConforme latest={vm.latest} /> : null}
       {!vm.loading && !vm.signed ? <p className="text-sm text-foreground">{vm.draftError ?? "The conforme can't be prepared yet."}</p> : null}
     </FocusPage>

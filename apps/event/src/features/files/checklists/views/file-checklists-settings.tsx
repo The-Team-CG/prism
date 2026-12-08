@@ -3,6 +3,7 @@
 import { FileCheck2, Plus, Trash2 } from "lucide-react";
 import type { FileRequirementRole } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prism/ui/components/card";
 import { cx } from "@/features/pmcm-kit";
 import { CHECKLIST_SENDERS, type ChecklistRowDraft } from "../model/file-checklist-rules";
@@ -83,7 +84,7 @@ export function FileChecklistsSettings() {
       </CardHeader>
       <CardContent className="grid gap-5 px-5 py-4 md:grid-cols-[14rem_minmax(0,1fr)]">
         {vm.loadError ? <p role="alert" className="text-sm text-destructive md:col-span-2">{vm.loadError}</p> : null}
-        {vm.loading ? <p role="status" className="text-sm text-muted-foreground md:col-span-2">Loading checklists…</p> : (
+        {vm.loading ? <LoadingState label="Loading checklists…" shape="list" rows={3} className="md:col-span-2" /> : (
           <>
             <KindList vm={vm} />
             <section aria-labelledby="file-checklist-editor" className="min-w-0">

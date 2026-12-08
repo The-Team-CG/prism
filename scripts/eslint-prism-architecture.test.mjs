@@ -13,6 +13,21 @@ async function messages(filePath, source) {
 }
 
 describe("editor-time architecture lint", () => {
+  it("asks portal views for a skeleton instead of 'Loading…' text", async () => {
+    assert.deepEqual(
+      await messages(
+        "apps/event/src/features/example/views/example.tsx",
+        'export const A = () => <p>Loading receipts…</p>;\nexport const B = () => <span>Loading bay</span>;\nexport const C = () => <button>{busy ? "Loading…" : "Load more"}</button>;\nexport const D = () => <span className="sr-only">Loading receipts…</span>;',
+      ),
+      [
+        {
+          ruleId: "prism/no-text-loading-placeholder",
+          message: "Show a skeleton while data loads: use <LoadingState shape=…> from @prism/ui/components/loading-state instead of 'Loading…' text.",
+        },
+      ],
+    );
+  });
+
   it("reports cross-portal imports while allowing shared packages", async () => {
     assert.deepEqual(
       await messages(

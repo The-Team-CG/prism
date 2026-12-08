@@ -29,7 +29,7 @@ export function InquiryEditView({ token }: { token: string }) {
               : "You can change your inquiry for 24 hours, until PMCM reviews it."}
             action={SIGN_IN}
           >
-            {vm.inquiry ? <EditForm vm={vm} /> : <LoadingState label="Opening your inquiry…" />}
+            {vm.inquiry ? <EditForm vm={vm} /> : <LoadingState label="Opening your inquiry…" shape="form" rows={5} />}
           </LandingFormPage>
         )}
       </main>

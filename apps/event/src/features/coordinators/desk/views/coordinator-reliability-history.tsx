@@ -78,7 +78,7 @@ export function CoordinatorReliabilityHistory({
             {status === "loading" ? "Loading history…" : "Load history"}
           </Button>
         </div>
-        {status === "loading" && <LoadingState label="Loading coordinator history…" />}
+        {status === "loading" && <LoadingState label="Loading coordinator history…" shape="list" rows={3} />}
         {status === "error" && <p role="status" className="text-sm text-destructive">Could not load coordinator history. Try again.</p>}
         {status === "loaded" && entries.length === 0 && (
           <p role="status" className="text-sm text-muted-foreground">No reliability history recorded.</p>

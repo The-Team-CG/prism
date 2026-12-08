@@ -22,7 +22,7 @@ const EMPTY_INBOX: PrismPmcmCommandInbox = {
 describe("EventCommandInbox — render states", () => {
   it("shows the loading panel while inbox is null and load has not failed", () => {
     render(<EventCommandInbox inbox={null} onRefresh={() => {}} onPageChange={() => {}} loadFailed={false} />);
-    expect(screen.getByText("Loading command inbox...")).toBeTruthy();
+    expect(screen.getByText("Loading command inbox…")).toBeTruthy();
     expect(screen.queryByText("No pending actions")).toBeNull();
     expect(screen.queryByText("Could not load inbox")).toBeNull();
   });
@@ -30,13 +30,13 @@ describe("EventCommandInbox — render states", () => {
   it("shows the error panel when load has failed", () => {
     render(<EventCommandInbox inbox={null} onRefresh={() => {}} onPageChange={() => {}} loadFailed={true} />);
     expect(screen.getByText("Could not load inbox")).toBeTruthy();
-    expect(screen.queryByText("Loading command inbox...")).toBeNull();
+    expect(screen.queryByText("Loading command inbox…")).toBeNull();
   });
 
   it("shows the true empty-state panel once inbox has loaded with no items", () => {
     render(<EventCommandInbox inbox={EMPTY_INBOX} onRefresh={() => {}} onPageChange={() => {}} loadFailed={false} />);
     expect(screen.getByText("No pending actions")).toBeTruthy();
-    expect(screen.queryByText("Loading command inbox...")).toBeNull();
+    expect(screen.queryByText("Loading command inbox…")).toBeNull();
   });
 
   it("opens an item beside the list with its owning area and the one action that does it", () => {

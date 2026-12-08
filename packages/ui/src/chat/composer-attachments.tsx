@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { LoadingState } from "../components/ui/loading-state";
 import { FormDialog } from "../overlay";
 import { cn } from "../utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
@@ -94,7 +95,7 @@ function StoredFilePicker({ open, onOpenChange, onList, onPick }: { open: boolea
         onOpenChange(false);
       }}
     >
-      {state.status === "loading" ? <p className="text-sm text-muted-foreground">Loading files…</p> : null}
+      {state.status === "loading" ? <LoadingState label="Loading files…" shape="list" rows={3} /> : null}
       {state.status === "error" ? <p role="alert" className="text-sm text-danger">Unable to load the event's files</p> : null}
       {state.status === "ready" && state.files.length === 0 ? <p className="text-sm text-muted-foreground">No files for this event yet.</p> : null}
       {state.status === "ready" && state.files.length ? (

@@ -338,7 +338,7 @@ export function PrivacyRequestsScreen({ requests, loading, loadError, draft, can
   const newRequest = <Button type="button" onClick={() => { setSent(null); setSending(true); }}><Plus aria-hidden className="size-4" />New request</Button>;
   return (
     <div className="space-y-4">
-      {loading ? <LoadingState label="Loading your privacy requests…" /> : null}
+      {loading ? <LoadingState label="Loading your privacy requests…" shape="list" rows={3} /> : null}
       {loadError ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{loadError}</p> : null}
       <Panel title="Your requests" count={requests.length || undefined} action={newRequest}>
         {sent ? <p role="status" className="mb-2 rounded-md bg-success-soft px-3 py-2 text-sm text-success">{isDownload(sent) ? "Downloaded. The file is in your downloads, and the download is listed below." : "Sent. PMCM finishes each request within 30 days, and you get a notification as it moves on."}</p> : null}

@@ -64,7 +64,7 @@ export function EventGamesHeaderCard({
         </Button>
       </div>
       {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p> : null}
-      {loading ? <LoadingState label="Loading event games…" /> : null}
+      {loading ? <LoadingState label="Loading event games…" shape="cards" /> : null}
     </header>
   );
 }

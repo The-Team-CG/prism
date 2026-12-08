@@ -139,7 +139,7 @@ export function CoordinatorTimelineCard({ roleView, readOnly = false, onCheckAga
         ) : roleView ? (
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5"><RunSheetNotPublished onCheckAgain={onCheckAgain} /></div>
         ) : (
-          <LoadingState label="Loading the run sheet." />
+          <LoadingState label="Loading the run sheet." shape="list" rows={5} />
         )}
       </fieldset>
       {roleView ? <fieldset disabled={readOnly} hidden={view !== "brief"} className="min-w-0"><HandoffBriefPanel eventId={roleView.event.id} defaultOpen /></fieldset> : null}

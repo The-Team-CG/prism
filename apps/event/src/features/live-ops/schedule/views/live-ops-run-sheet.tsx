@@ -124,7 +124,7 @@ function RunSheetControls({ props }: { props: LiveOpsRunSheetViewProps }) {
 function RunSheetMessages({ props }: { props: LiveOpsRunSheetViewProps }) {
   return (
     <>
-      {props.loading && !props.runSheet && !props.unavailable ? <LoadingState label="Loading run sheet…" /> : null}
+      {props.loading && !props.runSheet && !props.unavailable ? <LoadingState label="Loading run sheet…" shape="list" rows={6} /> : null}
       {props.error ? <p role="alert" className="text-sm text-destructive">{props.error}</p> : null}
       {props.unavailable ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border p-4">

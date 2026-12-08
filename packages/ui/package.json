@@ -35,6 +35,7 @@
     "./event-page": "./src/event-page/index.tsx",
     "./event-games": "./src/event-games/index.ts",
     "./landing": "./src/landing/index.ts",
+    "./portal-shell-skeleton": "./src/shell/portal-shell-skeleton.tsx",
     "./format-date": "./src/format-date.ts",
     "./calendar-grid": "./src/calendar-grid.ts",
     "./portal-calendar": "./src/portal-calendar.tsx",

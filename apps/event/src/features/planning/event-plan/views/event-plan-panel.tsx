@@ -2,6 +2,7 @@
 
 import { ListChecks } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { PrismEmptyLine, PrismStatRow } from "@prism/ui/page-blocks";
 import { useEventPlanViewModel } from "../view-models/use-event-plan-view-model";
 import { ApplyTemplateDialog } from "./apply-template-dialog";
@@ -28,7 +29,7 @@ export function EventPlanPanel({ eventId, archived = false }: { eventId: string;
       {vm.loadError ? <p role="alert" className="text-sm text-destructive">{vm.loadError}</p> : null}
       {!vm.dialog && vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
       {vm.groups.length === 0 && !vm.loadError ? (
-        <PrismEmptyLine icon={ListChecks}>{vm.status === "pending" ? "Loading the plan…" : "No planning tasks yet. Apply a template to date and assign them from the event date."}</PrismEmptyLine>
+        vm.status === "pending" ? <LoadingState label="Loading the plan…" shape="list" rows={4} /> : <PrismEmptyLine icon={ListChecks}>No planning tasks yet. Apply a template to date and assign them from the event date.</PrismEmptyLine>
       ) : null}
       {vm.groups.map((group) => (
         <section key={group.templateId} aria-label={`${group.templateName} tasks`} className="rounded-lg border border-border bg-card p-4">

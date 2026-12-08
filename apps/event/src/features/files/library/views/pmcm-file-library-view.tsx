@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { LoaderCircle, Upload } from "lucide-react";
 import { EVENT_FILE_CATEGORIES, type EventFileCategory, type PrismStoredObject } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { FileDownloadButton, FileFilterBar, FileLibraryPanel, FileTable as SharedFileTable, FileTableRow } from "@prism/ui/file-library";
 import type { PmcmFileFilter, PmcmLibraryFile } from "../model/pmcm-file-library";
@@ -83,7 +84,7 @@ function emptyMessage(vm: PmcmFileLibraryViewModel) {
 }
 
 function FileTable({ vm }: { vm: PmcmFileLibraryViewModel }) {
-  if (vm.loading) return <p role="status" className="px-4 py-6 text-sm text-muted-foreground">Loading files…</p>;
+  if (vm.loading) return <LoadingState label="Loading files…" shape="table" columns={4} rows={5} className="px-4 py-3" />;
   if (!vm.files.length) return <p className="px-4 py-6 text-sm text-muted-foreground">{emptyMessage(vm)}</p>;
   return (
     <SharedFileTable>

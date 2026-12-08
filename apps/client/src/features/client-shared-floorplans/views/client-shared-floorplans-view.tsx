@@ -3,6 +3,7 @@
 import { MapPinned } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Card } from "@prism/ui/components/card";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { ClientListEmpty, ClientListRow } from "@/features/client-dashboard/shared/client-list-ui";
 import { clientSharedFloorplanSnapshotHref } from "../model/client-shared-floorplans";
 import { useClientSharedFloorplansViewModel } from "../view-models/use-client-shared-floorplans-view-model";
@@ -20,7 +21,7 @@ export function ClientSharedFloorplansView() {
     <div className="space-y-4">
       {vm.error ? <p role="alert" className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{vm.error}</p> : null}
       {vm.loading && vm.entries.length === 0 ? (
-        <Card role="status" className="gap-0 px-4 py-5 text-sm text-muted-foreground">Loading shared floorplans…</Card>
+        <Card className="gap-0 px-4 py-2"><LoadingState label="Loading shared floorplans…" shape="list" rows={3} /></Card>
       ) : vm.entries.length === 0 ? (
         <ClientListEmpty icon={MapPinned} title="No floorplans shared yet" description="When PMCM shares an official layout for one of your events, it appears here to view." />
       ) : (

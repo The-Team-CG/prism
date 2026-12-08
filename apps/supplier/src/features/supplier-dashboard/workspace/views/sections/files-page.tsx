@@ -295,7 +295,7 @@ export function FilesPage({
   const vm = useSupplierFileLibraryViewModel({ workspace, session, workflowWorkspace, readinessBoard, eventId });
   return (
     <PrismPageColumn>
-      {vm.status === "loading" ? <LoadingState label="Loading your files…" /> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading your files…" shape="table" columns={4} rows={5} /> : null}
       {vm.status !== "loading" && vm.event ? <EventLibrary vm={vm} event={vm.event} onBack={() => choose(null)} onDownloadObject={onDownloadObject} /> : null}
       {vm.status !== "loading" && !vm.event ? <StartPage vm={vm} onOpen={choose} onDownloadObject={onDownloadObject} /> : null}
       <PreviewSheet vm={vm} session={session} onDownloadObject={onDownloadObject} />

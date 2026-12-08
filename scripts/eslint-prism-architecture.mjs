@@ -218,6 +218,35 @@ const noProductionAny = {
   },
 };
 
+const LOADING_TEXT = /^(?:Loading|Opening)\b.*(?:…|\.\.\.)$/;
+
+function screenReaderOnly(element) {
+  const className = element?.openingElement?.attributes?.find((attribute) => attribute.name?.name === "className");
+  return typeof className?.value?.value === "string" && className.value.value.split(/\s+/).includes("sr-only");
+}
+
+const noTextLoadingPlaceholder = {
+  meta: {
+    type: "problem",
+    docs: { description: "show a skeleton shaped like the content while data loads" },
+    schema: [],
+  },
+  create(context) {
+    const normalized = normalizedRelative(context.filename);
+    const portalOrUi = /^(?:apps\/(?:client|event|supplier|guest)|packages\/ui)\/src\//.test(normalized);
+    if (!portalOrUi || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(normalized)) return {};
+    return {
+      JSXText(node) {
+        if (!LOADING_TEXT.test(node.value.trim()) || screenReaderOnly(node.parent)) return;
+        context.report({
+          node,
+          message: "Show a skeleton while data loads: use <LoadingState shape=…> from @prism/ui/components/loading-state instead of 'Loading…' text.",
+        });
+      },
+    };
+  },
+};
+
 export default {
   parser: tsParser,
   plugin: {
@@ -227,6 +256,7 @@ export default {
       "no-local-contract-definitions": noLocalContractDefinitions,
       "no-inline-zod": noInlineZod,
       "no-production-any": noProductionAny,
+      "no-text-loading-placeholder": noTextLoadingPlaceholder,
     },
   },
 };

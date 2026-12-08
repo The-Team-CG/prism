@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useResource } from "@prism/portal-query";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { toast } from "@prism/ui/components/sonner";
 import { fileChecklists, fileChecklistsRepository } from "../data/file-checklists-repository";
 import { checklistEventType, checklistItemSummary, checklistLabel } from "../model/file-checklist-rules";
@@ -38,7 +39,7 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
     }
   }
 
-  if (templates.status === "pending") return <p role="status" className="text-sm text-muted-foreground">Loading checklists…</p>;
+  if (templates.status === "pending") return <LoadingState label="Loading checklists…" shape="list" rows={2} />;
   if (!available.length) {
     return (
       <p className="text-sm text-muted-foreground">

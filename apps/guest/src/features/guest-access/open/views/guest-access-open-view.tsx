@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Label } from "@prism/ui/components/label";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { useGuestAccessOpenViewModel } from "../view-models/use-guest-access-open-view-model";
 
 type OpenVm = ReturnType<typeof useGuestAccessOpenViewModel>;
@@ -15,10 +16,9 @@ type OpenVm = ReturnType<typeof useGuestAccessOpenViewModel>;
 
 function OpeningPass() {
   return (
-    <section role="status" aria-live="polite" className="grid justify-items-center gap-3 rounded-lg border border-border bg-card px-5 py-8 text-center">
-      <span aria-hidden="true" className="size-7 animate-spin rounded-full border-[3px] border-primary/20 border-t-primary" />
-      <p className="font-semibold text-foreground">Opening your pass…</p>
-      <p className="text-sm text-muted-foreground">No code to type.</p>
+    <section className="grid gap-3 rounded-lg border border-border bg-card p-5">
+      <LoadingState label="Opening your pass…" shape="block" className="h-32" />
+      <p className="text-center text-sm text-muted-foreground">Opening your pass. No code to type.</p>
     </section>
   );
 }

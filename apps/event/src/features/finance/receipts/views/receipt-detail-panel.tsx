@@ -3,6 +3,7 @@
 import { ReceiptText } from "lucide-react";
 import type { PrismPaymentReceipt } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { PrismEmptyLine } from "@prism/ui/page-blocks";
@@ -62,7 +63,7 @@ function Notes({ receipt }: { receipt: PrismPaymentReceipt }) {
 }
 
 function ProofFrame({ preview, fileName }: { preview: ProofPreview; fileName: string }) {
-  if (preview.status === "loading") return <div className="grid h-48 place-items-center rounded-md bg-muted/50 text-xs text-muted-foreground">Loading the proof…</div>;
+  if (preview.status === "loading") return <LoadingState label="Loading the proof…" shape="block" className="h-48" />;
   if (preview.status === "error") return <p className="rounded-md bg-danger-soft px-3 py-2 text-xs text-danger">{preview.message}</p>;
   if (preview.status !== "ready") return null;
   return preview.kind === "pdf"

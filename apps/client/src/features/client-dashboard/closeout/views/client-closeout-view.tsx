@@ -43,7 +43,7 @@ export function ClientCloseoutView({ eventId, archived }: { eventId: string; arc
     void vm.submitResponse({ rating, feedback, testimonial, testimonialConsent: consent });
   };
   if (!workspace) {
-    return vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : <LoadingState label="Loading closeout…" />;
+    return vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : <LoadingState label="Loading closeout…" shape="detail" />;
   }
   return (
     <div className="space-y-6">

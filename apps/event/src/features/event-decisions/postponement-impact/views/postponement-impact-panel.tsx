@@ -14,7 +14,7 @@ export function PostponementImpactPanel({ eventId }: { eventId: string }) {
         <p className="mt-1 text-sm text-muted-foreground">Review the recorded coordinator conflict check for the latest event date change.</p>
       </header>
 
-      {vm.status === "loading" ? <LoadingState label="Loading postponement impact…" className="mt-4" /> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading postponement impact…" shape="detail" className="mt-4" /> : null}
       {vm.status === "error" ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p role="alert" className="text-sm text-destructive">{vm.error}</p>

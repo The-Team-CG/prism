@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { impactHeadline } from "../model/impact-rules";
 import { useDateImpactViewModel } from "../view-models/use-date-impact-view-model";
@@ -33,7 +34,7 @@ export function DateImpactPanel({ eventId }: { eventId: string }) {
           <PaymentsSection impact={impact} />
           <ApprovedSection impact={impact} />
         </div>
-      ) : vm.loadError ? null : <p className="text-sm text-muted-foreground">Loading…</p>}
+      ) : vm.loadError ? null : <LoadingState label="Working out what the new date affects…" shape="detail" rows={3} />}
     </div>
   );
 }

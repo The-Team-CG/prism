@@ -434,7 +434,7 @@ function CoordinatorSkillResults({ status, suggestions, busy, onAssign }: {
   onAssign: (coordinator: CoordinatorIdentity, role: CoordinatorRole) => Promise<void>;
 }) {
   return <>
-              {status === "loading" && <LoadingState label="Loading skill matches…" />}
+              {status === "loading" && <LoadingState label="Loading skill matches…" shape="list" rows={3} />}
               {status === "error" && <p role="status" className="text-sm text-destructive">Could not load skill matches. Try again.</p>}
               {status === "empty" && <p role="status" className="text-sm text-muted-foreground">No coordinators match this role and skill selection.</p>}
               {status === "loaded" && (

@@ -7,7 +7,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 export function CoordinatorScriptPage({ eventId, role }: { eventId: string; role?: string }) {
   const vm = useRoleBriefs(eventId);
   const brief = vm.briefs[0];
-  if (vm.loading) return <LoadingState label="Loading your script…" />;
+  if (vm.loading) return <LoadingState label="Loading your script…" rows={6} />;
   if (vm.error) return <p role="alert" className="text-sm text-destructive">{vm.error}</p>;
   return (
     <section aria-label="Script" className="grid max-w-3xl gap-3 lg:max-w-none">
@@ -35,7 +35,7 @@ export function CoordinatorScriptPage({ eventId, role }: { eventId: string; role
 export function CoordinatorRoleBriefCard({ eventId }: { eventId: string }) {
   const vm = useRoleBriefs(eventId);
   const brief = vm.briefs[0];
-  if (vm.loading) return <LoadingState label="Loading your role brief…" />;
+  if (vm.loading) return <LoadingState label="Loading your role brief…" shape="detail" rows={3} />;
   if (vm.error) return <p role="alert" className="text-sm text-destructive">{vm.error}</p>;
   if (!brief) return <p className="text-sm text-muted-foreground">PMCM has not shared a brief for your role yet.</p>;
   return (

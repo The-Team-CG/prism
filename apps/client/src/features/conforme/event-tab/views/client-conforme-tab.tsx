@@ -12,7 +12,7 @@ import { ConformeSidePanel } from "./conforme-side-panel";
 
 export function ClientConformeTab({ eventId, messagesHref, onSigned }: { eventId: string; messagesHref: string; onSigned: () => Promise<void> }) {
   const vm = useClientEventConformeViewModel(eventId, onSigned);
-  if (vm.status === "loading") return <LoadingState label="Loading the conforme…" />;
+  if (vm.status === "loading") return <LoadingState label="Loading the conforme…" shape="detail" rows={5} />;
   if (vm.status === "error") return <p role="alert" className="text-sm text-destructive">{vm.loadError}</p>;
   if (!vm.execution) {
     return (

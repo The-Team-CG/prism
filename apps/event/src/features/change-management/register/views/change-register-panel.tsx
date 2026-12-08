@@ -27,7 +27,7 @@ export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = nu
         </p>
       </header>
 
-      {vm.status === "loading" ? <LoadingState label="Loading register…" /> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading register…" shape="list" /> : null}
       {vm.status === "error" ? (
         <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-sm text-destructive">{vm.error}</p>

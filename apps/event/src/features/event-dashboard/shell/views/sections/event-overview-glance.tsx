@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import type { PrismPmcmCalendarItem } from "@prism/types";
 import { AgendaList } from "@prism/ui/event-cards";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { PrismPanel } from "@prism/ui/page-blocks";
 import { PMCM_CALENDAR_KINDS, toCalendarEntries } from "@/features/pmcm-overview";
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
@@ -22,7 +23,7 @@ export function OverviewComingUp({ eventId, items, todayKey }: { eventId: string
   });
   return (
     <PrismPanel id="overview-coming-up" title="Coming up" icon={CalendarClock} aside={<Link href="/dashboard/calendar" className="font-medium text-primary hover:underline">Calendar</Link>}>
-      {items === undefined ? <p className="text-sm text-muted-foreground">Loading the next 30 days…</p> : null}
+      {items === undefined ? <LoadingState label="Loading the next 30 days…" shape="list" rows={3} /> : null}
       {items?.length === 0 ? <p className="text-sm text-muted-foreground">Nothing dated in the next 30 days.</p> : null}
       {agenda.length > 0 ? <AgendaList items={agenda} link={Link} /> : null}
     </PrismPanel>

@@ -253,7 +253,7 @@ export function AssistantReport({ initialMonth = currentManilaMonth() }: { initi
           ))}
         </div>
       </div>
-      {status === "pending" ? <LoadingState label="Loading the assistant report..." /> : null}
+      {status === "pending" ? <LoadingState label="Loading the assistant report…" shape="cards" /> : null}
       {status === "error" ? <p role="alert" className="rounded-lg bg-attention-soft p-3 text-sm text-attention">{error.message}</p> : null}
       {data ? <AssistantReportView report={data} /> : null}
     </div>

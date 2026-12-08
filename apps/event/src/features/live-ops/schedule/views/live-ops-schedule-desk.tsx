@@ -43,7 +43,7 @@ export function LiveOpsScheduleDesk({
     <section aria-labelledby="event-day-records-heading" className="space-y-5 rounded-lg border border-border bg-card p-5">
       <ScheduleDeskHeader vm={vm} canStartEventDay={canStartEventDay} />
 
-      {vm.status === "loading" && !vm.schedule ? <LoadingState label="Loading schedule and reports…" /> : null}
+      {vm.status === "loading" && !vm.schedule ? <LoadingState label="Loading schedule and reports…" shape="list" rows={5} /> : null}
       {vm.error ? (
         <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-sm text-destructive">{vm.error}</p>

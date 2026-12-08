@@ -46,7 +46,7 @@ export function DecisionLogPanel({ eventId }: { eventId: string }) {
 function DecisionLogStatus({ vm }: { vm: DecisionLogViewModel }) {
   return (
     <>
-      {vm.loading && !vm.log ? <LoadingState label="Loading decision log…" /> : null}
+      {vm.loading && !vm.log ? <LoadingState label="Loading decision log…" shape="list" /> : null}
       {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
       {vm.log && vm.entries.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">

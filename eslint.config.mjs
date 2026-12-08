@@ -35,6 +35,7 @@ export default [
       "prism/no-local-contract-definitions": "error",
       "prism/no-inline-zod": "error",
       "prism/no-production-any": "error",
+      "prism/no-text-loading-placeholder": "error",
       "react-hooks/exhaustive-deps": "off",
     },
   },

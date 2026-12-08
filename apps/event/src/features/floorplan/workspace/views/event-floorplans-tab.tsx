@@ -259,7 +259,7 @@ function FloorplanSnapshotHistory({ eventId, draftId }: { eventId: string; draft
       </button>
       {open ? (
         <div className="mt-1 space-y-2" aria-live="polite">
-          {vm.loading ? <LoadingState label="Loading snapshots…" /> : null}
+          {vm.loading ? <LoadingState label="Loading snapshots…" shape="cards" /> : null}
           {vm.error ? (
             <p role="alert" className="text-xs text-danger">
               {vm.error} <button type="button" className="font-semibold underline" onClick={() => void vm.load()}>Retry</button>

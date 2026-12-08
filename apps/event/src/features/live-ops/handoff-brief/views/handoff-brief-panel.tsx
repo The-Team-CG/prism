@@ -50,7 +50,7 @@ export function HandoffBriefPanel({ eventId, defaultOpen = false }: { eventId: s
         </div>
       </header>
 
-      {vm.loading && !brief ? <LoadingState label="Loading handoff brief…" /> : null}
+      {vm.loading && !brief ? <LoadingState label="Loading handoff brief…" rows={5} /> : null}
       {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
 
       <div id="handoff-brief-body" hidden={!open} className="space-y-4">

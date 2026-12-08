@@ -56,7 +56,7 @@ function BookedSupplierRow({ row, lookup, onOpen }: { row: WorkflowRow; lookup: 
 }
 
 function BookedSuppliers({ loading, rows, lookup, onOpen }: { loading: boolean; rows: WorkflowRow[]; lookup: BookingLookup; onOpen: (requestId: string) => void }) {
-  if (loading) return <LoadingState label="Loading supplier bookings…" />;
+  if (loading) return <LoadingState label="Loading supplier bookings…" shape="table" columns={6} rows={3} />;
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No supplier is booked yet. Select a quote above and the booking appears here.</p>;
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">

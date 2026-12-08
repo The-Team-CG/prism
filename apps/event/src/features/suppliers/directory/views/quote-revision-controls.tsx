@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MessageSquareReply, RefreshCw } from "lucide-react";
 import type { AskQuoteRevisionInput } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { FormDialog } from "@prism/ui/overlay";
 import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
@@ -29,7 +30,7 @@ export function QuoteVersionHistory({ eventId, quoteId, versionCount }: { eventI
   return (
     <details className="mt-3 text-sm" onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-xs font-semibold text-foreground">All {versionCount} versions</summary>
-      {loading ? <p className="mt-2 text-xs text-muted-foreground">Loading versions…</p> : (
+      {loading ? <LoadingState label="Loading versions…" shape="list" rows={2} className="mt-2" /> : (
         <ol className="mt-2 divide-y divide-border border-y border-border">
           {[...versions].reverse().map((version) => (
             <li key={version.versionNumber} className="grid gap-0.5 py-2">

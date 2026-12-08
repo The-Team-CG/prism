@@ -121,7 +121,7 @@ export function CoordinatorAvailabilityCard({ eventId, eventDate, coordinators, 
             {coordinators.filter((coordinator) => coordinator.active).map((coordinator) => <SelectItem key={coordinator.id} value={coordinator.id}>{coordinator.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        {loading && <LoadingState label="Loading dates…" />}
+        {loading && <LoadingState label="Loading dates…" shape="list" rows={3} />}
         {coordinatorId && hasUnavailableAssignmentConflict(eventId, eventDate, coordinatorId, assignments, entries) && (
           <p role="alert" className="border-t border-border pt-2 border-attention/25 bg-attention/8 text-xs font-semibold text-attention">
             An unavailable date overlaps this event assignment. Review coordinator coverage for {eventDate}.

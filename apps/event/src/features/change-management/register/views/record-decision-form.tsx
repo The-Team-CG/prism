@@ -1,6 +1,7 @@
 "use client";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { useState, type FormEvent } from "react";
 import type { PrismCancellationSummary, RecordEventDecisionInput, PrismEventFreezeException } from "@prism/types";
 import { useCancellationSummary } from "../view-models/use-cancellation-summary";
@@ -15,7 +16,7 @@ function CancellationSummaryNote({ summary, error, onUseSuggested }: {
   onUseSuggested: (fee: number) => void;
 }) {
   if (error) return <span role="alert" className="mt-1 block text-xs text-destructive">{error}</span>;
-  if (!summary) return <span className="mt-1 block text-xs text-muted-foreground">Loading the cancellation summary…</span>;
+  if (!summary) return <LoadingState label="Loading the cancellation summary…" rows={2} className="mt-2" />;
   const peso = (amount: number) => `PHP ${amount.toLocaleString("en-PH")}`;
   return (
     <span className="mt-2 block rounded-md border border-border bg-background p-2 text-xs text-muted-foreground">

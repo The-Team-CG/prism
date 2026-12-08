@@ -1,7 +1,7 @@
 "use client";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
-import { AlertTriangle, ListPlus, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ListPlus } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "@prism/ui/components/button";
 import { FormDialog } from "@prism/ui/overlay";
@@ -259,9 +259,9 @@ export function CoordinatorRoleData({ roleViewLoading, roleViewError, roleView, 
 
 export function CoordinatorRoleLoading() {
   return (
-    <PrismEmptyLine icon={ShieldCheck} className="rounded-xl border border-border bg-card px-5 py-4">
-      <LoadingState label="Loading your tasks, issues and check-ins" />
-    </PrismEmptyLine>
+    <div className="rounded-xl border border-border bg-card px-5 py-2">
+      <LoadingState label="Loading your tasks, issues and check-ins…" shape="list" rows={3} />
+    </div>
   );
 }
 

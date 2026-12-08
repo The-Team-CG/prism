@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useResource } from "@prism/portal-query";
 import type { PrismPlanningTemplate } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { FocusPage } from "@prism/ui/overlay";
 import { Input } from "@prism/ui/components/input";
 import { planningTemplate } from "../data/templates-repository";
@@ -88,8 +89,10 @@ function EditForm({ vm, template }: { vm: PlanningTemplatesViewModel; template: 
 function EditTemplate({ vm, templateId }: { vm: PlanningTemplatesViewModel; templateId: string }) {
   const loaded = useResource(planningTemplate, templateId);
   if (loaded.status === "ready") return <EditForm vm={vm} template={loaded.data} />;
-  const message = loaded.status === "error" ? loaded.error.message : "Loading the template…";
-  return <Frame vm={vm} context="Planning template" title="Edit template"><p className="text-sm text-muted-foreground">{message}</p></Frame>;
+  const body = loaded.status === "error"
+    ? <p role="alert" className="text-sm text-destructive">{loaded.error.message}</p>
+    : <LoadingState label="Loading the template…" shape="form" rows={3} />;
+  return <Frame vm={vm} context="Planning template" title="Edit template">{body}</Frame>;
 }
 
 export function TemplateEditorDialog({ vm }: { vm: PlanningTemplatesViewModel }) {

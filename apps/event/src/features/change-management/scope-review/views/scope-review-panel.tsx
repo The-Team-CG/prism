@@ -21,7 +21,7 @@ export function ScopeChangeReviewPanel({ eventId, frozen }: { eventId: string; f
           Approval requires the impact review{frozen ? " and an approved freeze exception, because the scope is frozen" : ""}. A rejection needs a reason, which stays internal.
         </p>
       </div>
-      {vm.status === "loading" ? <LoadingState label="Loading scope change requests…" /> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading scope change requests…" shape="list" rows={3} /> : null}
       {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
       {vm.status === "ready" && vm.requests.length === 0 ? <p className="text-sm text-muted-foreground">No scope change requests for this event.</p> : null}
       {vm.status === "ready" && vm.requests.length > 0 ? (

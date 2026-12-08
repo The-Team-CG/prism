@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronDown, Download, Hourglass, Scale, Truck, WalletCa
 import { useResource } from "@prism/portal-query";
 import type { PrismFinanceDesk, PrismFinanceDeskEvent, PrismFinanceDeskPayout } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Card } from "@prism/ui/components/card";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
@@ -178,6 +179,6 @@ function FinanceDesk({ desk, todayKey, part, renderTabs }: { desk: PrismFinanceD
 export function FinanceDeskView({ part, renderTabs }: { part: FinanceDeskPart; renderTabs: (counts: FinanceTabCounts) => ReactNode }) {
   const desk = useResource(financeDesk, "signed-in");
   if (desk.status === "error" && !desk.data) return <p role="alert" className="text-sm text-destructive">{desk.error.message}</p>;
-  if (!desk.data) return <p className="text-sm text-muted-foreground">Loading finance…</p>;
+  if (!desk.data) return <LoadingState label="Loading finance…" shape="table" columns={5} rows={6} />;
   return <FinanceDesk desk={desk.data} todayKey={manilaDateKey()} part={part} renderTabs={renderTabs} />;
 }

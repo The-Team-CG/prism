@@ -1,16 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { PrismEditorSkeleton } from "@prism/ui/portal-shell-skeleton";
 import type { EventSession } from "@/app/lib/session";
 import { draftStatusLabel } from "@/features/floorplan/editor/model/editor-access";
 import type { EventDashboardShellViewModel } from "../../view-models/use-event-dashboard-shell-view-model";
 
 function EditorLoading() {
-  return (
-    <div className="grid size-full place-items-center bg-background text-sm text-muted-foreground">
-      Loading PMCM editor...
-    </div>
-  );
+  return <PrismEditorSkeleton label="Opening the floor plan editor…" />;
 }
 
 const PascalEditorShell = dynamic(() => import("@/features/floorplan/editor/PascalEditorShell").then((mod) => mod.PascalEditorShell), {

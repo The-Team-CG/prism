@@ -2,6 +2,7 @@
 
 import { Landmark, Plus, WalletCards } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { ConfirmDialog } from "@prism/ui/overlay";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@prism/ui/components/dropdown-menu";
 import { PrismEmptyLine } from "@prism/ui/page-blocks";
@@ -85,7 +86,7 @@ function Methods({ vm }: { vm: PaymentDetailsViewModel }) {
 export function PaymentDetailsView() {
   const vm = usePaymentDetailsViewModel();
   if (vm.loadError) return <p role="alert" className="text-sm text-destructive">{vm.loadError}</p>;
-  if (!vm.ready) return <p className="text-sm text-muted-foreground">Loading payment details…</p>;
+  if (!vm.ready) return <LoadingState label="Loading payment details…" shape="form" rows={4} />;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

@@ -300,7 +300,7 @@ type InboxList = {
 };
 
 function InboxBody({ inbox, loadFailed, empty, list, doneForYou, onRefresh }: { inbox: PrismPmcmCommandInbox | null; loadFailed: boolean; empty: boolean; list: InboxList; doneForYou: PrismCommandInboxItem[]; onRefresh: () => void }) {
-  if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card p-6 text-center"><LoadingState label="Loading command inbox..." /></section>;
+  if (!inbox && !loadFailed) return <section className="rounded-2xl border border-border bg-card px-6 py-3"><LoadingState label="Loading command inbox…" shape="list" rows={5} /></section>;
   if (!inbox) {
     return (
       <section role="alert" className="rounded-2xl border border-border bg-card p-6">

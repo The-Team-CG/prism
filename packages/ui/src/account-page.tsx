@@ -251,7 +251,7 @@ export function AccountScreen({ identity, loading, error, security, notification
   const [note, setNote] = useState<string | null>(null);
   return (
     <div className="w-full space-y-4">
-      {loading ? <LoadingState label="Loading your account…" /> : null}
+      {loading ? <LoadingState label="Loading your account…" shape="form" rows={4} /> : null}
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       {identity ? (
         <header className="flex items-center gap-3">

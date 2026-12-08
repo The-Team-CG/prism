@@ -130,6 +130,20 @@ function MessageScroller({ thread, historyLoading, onLoadOlder, showReadReceipts
   );
 }
 
+export function ConversationSkeleton() {
+  return (
+    <div role="status" aria-live="polite" className="flex h-full min-h-0 flex-col gap-4 p-4 sm:p-6">
+      <span className="sr-only">Loading conversations…</span>
+      <div aria-hidden="true" className="grid gap-2 border-b border-border pb-4">
+        <Skeleton className="h-5 w-1/3" />
+        <Skeleton className="h-3.5 w-1/4" />
+      </div>
+      <div aria-hidden="true" className="flex-1"><HistorySkeleton /></div>
+      <Skeleton aria-hidden="true" className="h-12 w-full rounded-xl" />
+    </div>
+  );
+}
+
 function HistorySkeleton() {
   return (
     <div aria-label="Loading messages" className="space-y-3">

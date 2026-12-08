@@ -3,6 +3,7 @@
 import { ListChecks, Plus } from "lucide-react";
 import type { PrismPlanningTemplateSummary } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@prism/ui/components/card";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { PrismEmptyLine } from "@prism/ui/page-blocks";
@@ -53,7 +54,7 @@ export function PlanningTemplatesSettings() {
       <CardContent className="p-5">
         {vm.loadError ? <p role="alert" className="text-sm text-destructive">{vm.loadError}</p> : null}
         {vm.templates.length === 0 && !vm.loadError ? (
-          <PrismEmptyLine icon={ListChecks}>{vm.status === "pending" ? "Loading templates…" : "No planning templates yet. Create one to reuse a task list across events."}</PrismEmptyLine>
+          vm.status === "pending" ? <LoadingState label="Loading templates…" shape="list" rows={3} /> : <PrismEmptyLine icon={ListChecks}>No planning templates yet. Create one to reuse a task list across events.</PrismEmptyLine>
         ) : (
           <ul className="divide-y divide-border">{vm.templates.map((template) => <TemplateRow key={template.id} template={template} vm={vm} />)}</ul>
         )}

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Loader2, MessageSquareText } from "lucide-react";
+import { MessageSquareText } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { cn } from "../utils";
 import { type ChatThread } from "./chat-display";
-import { Conversation, PaneState } from "./conversation";
+import { Conversation, ConversationSkeleton, PaneState } from "./conversation";
 import { ConversationList, type ThreadStatusTab } from "./conversation-list";
 import { NewConversation, type ChatCompose } from "./new-conversation";
 import type { AttachmentControls } from "./composer";
@@ -135,7 +135,7 @@ function EmptyState({ error, onRetry, empty }: Pick<ChatWorkspaceProps, "error" 
 
 function ChatDetail({ props, twoPanes, active, composing, back }: { props: ChatWorkspaceProps; twoPanes?: boolean; active?: ChatThread; composing: boolean; back: () => void }) {
   const { compose, loading } = props;
-  if (loading) return <PaneState icon={<Loader2 className="animate-spin" />} title="Loading conversations…" />;
+  if (loading) return <ConversationSkeleton />;
   if (composing && compose) {
     return <NewConversation compose={compose} canCancel={props.threads.length > 0} busy={props.busy} error={props.error} onBack={back} />;
   }

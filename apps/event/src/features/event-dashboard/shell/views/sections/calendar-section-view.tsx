@@ -31,7 +31,7 @@ export function EventDashboardCalendarSectionView() {
           <button type="button" onClick={() => void invalidate(pmcmCalendar, window)} className="mt-1 min-h-11 text-sm font-semibold text-primary">Try again</button>
         </Card>
       ) : null}
-      {calendar.status === "pending" ? <LoadingState label="Loading dates…" /> : null}
+      {calendar.status === "pending" ? <LoadingState label="Loading dates…" shape="list" /> : null}
       <EventCalendarWorkspace
         items={items}
         events={events}

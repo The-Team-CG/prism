@@ -20,7 +20,7 @@ export function AuditTrailPanel({
   const users = usersProp ?? vm.users;
 
   if (!session) {
-    return <LoadingState label="Loading audit trail..." className="p-6" />;
+    return <LoadingState label="Loading audit trail…" shape="table" columns={4} rows={6} className="p-6" />;
   }
 
   return (

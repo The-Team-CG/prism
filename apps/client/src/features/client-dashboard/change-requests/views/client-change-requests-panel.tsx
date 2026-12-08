@@ -72,7 +72,7 @@ export function ClientChangeRequestsPanel({ eventId, notice, canRequest = true }
 type ChangeRequestsVm = ReturnType<typeof useClientChangeRequestsViewModel>;
 
 function ChangeRequestList({ vm, onOpen }: { vm: ChangeRequestsVm; onOpen: (id: string) => void }) {
-  if (vm.status === "loading") return <LoadingState label="Loading change requests…" />;
+  if (vm.status === "loading") return <LoadingState label="Loading change requests…" shape="list" rows={3} />;
   if (vm.status === "error") return <p role="alert" className="text-sm text-destructive">{vm.error}</p>;
   if (vm.requests.length === 0) {
     return <PrismEmptyLine icon={FilePen}>You haven&apos;t asked for any changes. Ask PMCM here when something about the event should change.</PrismEmptyLine>;

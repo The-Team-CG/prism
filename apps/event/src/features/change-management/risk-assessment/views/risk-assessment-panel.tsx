@@ -18,7 +18,7 @@ export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
         <h3 id="risk-assessment-heading" className="text-sm font-semibold text-foreground">Event risk level</h3>
         <p className="mt-1 text-sm text-muted-foreground">Visible to PMCM only. Clients, suppliers, coordinators, and guests never see this level.</p>
       </div>
-      {vm.status === "loading" ? <LoadingState label="Loading risk assessment…" /> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading risk assessment…" shape="detail" rows={3} /> : null}
       {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
       {view ? (
         <>

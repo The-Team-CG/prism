@@ -56,7 +56,7 @@ export function InquiryQuestionsView({ token }: { token: string }) {
               : "PMCM needs a few details before replying to your inquiry."}
             action={SIGN_IN}
           >
-            {vm.questions ? <QuestionsForm vm={vm} /> : <LoadingState label="Opening the questions…" />}
+            {vm.questions ? <QuestionsForm vm={vm} /> : <LoadingState label="Opening the questions…" shape="form" rows={4} />}
           </LandingFormPage>
         )}
       </main>

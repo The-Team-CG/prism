@@ -96,7 +96,7 @@ export function FileRequirementsMatrixPanel({ eventId, eventType, suppliers = []
         </div>
       );
     }
-    if (status === "loading" || status === "idle") return <LoadingState label="Loading requested files…" className="px-6 py-6" />;
+    if (status === "loading" || status === "idle") return <LoadingState label="Loading requested files…" shape="table" columns={4} rows={5} className="px-6 py-6" />;
     if (items.length === 0) {
       return editable && eventId && editor.target === null ? (
         <div className="grid gap-3 px-6 py-5">

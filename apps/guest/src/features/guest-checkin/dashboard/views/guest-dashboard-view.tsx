@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { PrismGuestShell, PrismNoticeBanner, type PrismGuestArt } from "@prism/ui";
-import { LoadingState } from "@prism/ui/components/loading-state";
+import { GuestPassSkeleton } from "./sections/guest-pass-skeleton";
 import type { PrismGuestSession } from "@prism/types";
 import { guestTabs } from "@/features/guest-shared/guest-tabs";
 import { useGuestDashboardViewModel } from "../view-models/use-guest-dashboard-view-model";
@@ -18,14 +18,6 @@ import {
   GuestWhatsOn,
   GuestYoureIn,
 } from "./sections/guest-dashboard-panels";
-
-function GuestDashboardLoading() {
-  return (
-    <main className="grid min-h-screen place-items-center bg-background">
-      <LoadingState label="Loading your pass…" />
-    </main>
-  );
-}
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
@@ -81,7 +73,7 @@ export function GuestDashboardView() {
   const vm = useGuestDashboardViewModel();
   const session = vm.session;
 
-  if (!session) return <GuestDashboardLoading />;
+  if (!session) return <GuestPassSkeleton />;
   const moment = guestPassMoment(session);
   const tabs = guestTabs(session, "pass");
   const actions = <LeaveButton onLeave={vm.leave} />;

@@ -50,7 +50,7 @@ export function EventGameLobbyView({ eventSlug }: { eventSlug: string }) {
 
 function LobbyGames({ vm }: { vm: LobbyViewModel }) {
   const lobby = vm.lobby;
-  if (vm.status === "loading") return <LoadingState label="Loading games…" className="rounded-3xl border border-border bg-card p-5" />;
+  if (vm.status === "loading") return <LoadingState label="Loading games…" shape="list" rows={3} className="rounded-3xl border border-border bg-card p-5" />;
   if (vm.status === "error") {
     return (
       <section className="rounded-3xl border border-border bg-card p-5">

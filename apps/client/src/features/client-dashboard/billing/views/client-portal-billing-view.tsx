@@ -6,6 +6,7 @@ import { CircleCheck, Send, WalletCards } from "lucide-react";
 import { useResource } from "@prism/portal-query";
 import type { PrismStatementOfAccount } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { formatPeso } from "@prism/ui/payment-track";
 import { cn } from "@/app/components/ui/utils";
@@ -146,7 +147,7 @@ export function ClientPortalBillingView() {
   if (events.length === 0 || (result.status !== "pending" && statements.length === 0)) {
     return <ClientListEmpty icon={WalletCards} title="No billing yet" description="Billing appears here once PMCM sends the billing statement for one of your events." />;
   }
-  if (!result.data) return <p className="text-sm text-muted-foreground">Loading your billing…</p>;
+  if (!result.data) return <LoadingState label="Loading your billing…" shape="table" columns={4} rows={4} />;
 
   const rows = accountRows(statements, todayKey);
   const eventDates = new Map(events.map((event) => [event.id, event.eventDate]));

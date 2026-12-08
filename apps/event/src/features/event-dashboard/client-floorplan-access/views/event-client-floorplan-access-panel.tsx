@@ -43,7 +43,7 @@ export function EventClientFloorplanAccessPanel({
 type AccessViewModel = ReturnType<typeof useClientFloorplanAccessViewModel>;
 type AccessContact = NonNullable<AccessViewModel["access"]>["secondaryContacts"][number];
 function FloorplanAccessContents({ vm, eventId, query, setQuery }: { vm: AccessViewModel; eventId: string; query: string; setQuery: (value: string) => void }) {
-  if (vm.loading && !vm.access) return <LoadingState label="Loading floorplan access…" className="mt-4" />;
+  if (vm.loading && !vm.access) return <LoadingState label="Loading floorplan access…" shape="list" rows={3} className="mt-4" />;
   if (!vm.access) return <p className="mt-4 text-sm text-muted-foreground">Floorplan access is unavailable.</p>;
   return <>
     <PrimaryContactCard name={vm.access.primaryContact.name} email={vm.access.primaryContact.email} />

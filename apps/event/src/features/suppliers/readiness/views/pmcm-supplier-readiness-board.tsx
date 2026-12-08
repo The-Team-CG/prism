@@ -36,7 +36,7 @@ export function PmcmSupplierReadinessBoard({ eventId, refreshKey }: { eventId: s
         ) : null}
       </div>
       {vm.error ? <p role="alert" className="px-6 py-4 text-sm text-destructive">{vm.error}</p> : null}
-      {vm.loading && !vm.board ? <LoadingState label="Loading supplier readiness…" className="px-6 py-4" /> : null}
+      {vm.loading && !vm.board ? <LoadingState label="Loading supplier readiness…" shape="table" columns={5} rows={4} className="px-6 py-4" /> : null}
       {vm.board && items.length === 0 ? (
         <div className="px-6 py-6">
           <Empty className="border-0 p-6">

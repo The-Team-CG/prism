@@ -15,7 +15,7 @@ export function ClientFloorplanReviewPanel({ eventId, draftId, details, onDecide
   return <Card className="gap-4 p-5">
     <div><h2 className="text-lg font-semibold">Review this version</h2><p className="mt-1 text-sm text-muted-foreground">Approve it, or pin notes on the plan and ask PMCM for changes. Your answer applies to this version only.</p></div>
     {vm.error && <div className="border-t border-border pt-3 flex flex-wrap items-center justify-between gap-3 bg-destructive/5"><p role="alert" className="text-sm text-danger">{vm.error}</p><button type="button" onClick={() => void vm.load()} disabled={vm.loading} className="rounded-md border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">Retry loading floorplan</button></div>}
-    {vm.loading ? <LoadingState label="Loading current floorplan…" /> : vm.review ? <>
+    {vm.loading ? <LoadingState label="Loading current floorplan…" shape="detail" rows={3} /> : vm.review ? <>
       <div>{vm.room ? <div><FloorplanReviewCanvas room={vm.room} details={details} annotations={vm.review.annotations} pending={vm.anchor} canPlace={!vm.decision} onPlace={vm.setAnchor} /></div> : <p className="mt-1 text-sm text-muted-foreground">The submitted layout contains no placed objects.</p>}</div>
       <AnnotationList annotations={vm.review.annotations} room={vm.room} />
       {!vm.decision && <ReviewActions vm={vm} />}

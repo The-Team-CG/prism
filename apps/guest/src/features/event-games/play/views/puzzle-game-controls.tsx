@@ -4,6 +4,7 @@ import { useState, type FormEvent, type MouseEvent, type ReactNode } from "react
 import { RotateCcw } from "lucide-react";
 import type { PrismSubmitEventGameActionInput } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { cn } from "@/app/components/ui/utils";
 import { GAME_INPUT, GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
 
@@ -102,6 +103,11 @@ export function WordScrambleControls({ state, roundKey, canSubmit, busy, onSubmi
   );
 }
 
+function MediaPending({ error, label }: { error: string | null; label: string }) {
+  if (error) return <p role="alert" className="rounded-2xl bg-secondary px-3 py-10 text-center text-sm text-muted-foreground">{error}</p>;
+  return <LoadingState label={label} shape="block" className="h-56 [&_[data-slot=skeleton]]:rounded-2xl" />;
+}
+
 function PictureReveal({ mediaUrl, mediaError, stage, totalStages, label }: {
   mediaUrl: string | null; mediaError: string | null; stage: number; totalStages: number; label: string;
 }) {
@@ -113,7 +119,7 @@ function PictureReveal({ mediaUrl, mediaError, stage, totalStages, label }: {
         <div className="overflow-hidden rounded-2xl bg-[repeating-linear-gradient(45deg,var(--prism-tint),var(--prism-tint)_10px,var(--prism-page-strong)_10px,var(--prism-page-strong)_20px)]" aria-label={`Picture reveal stage ${stage} of ${stages}`}>
           <img src={mediaUrl} alt="Progressively revealed event game picture" data-reveal-stage={stage} style={{ clipPath: `inset(0 ${100 - visibleWidth}% 0 0)` }} className="block max-h-96 w-full object-contain transition-[clip-path] duration-700" />
         </div>
-      ) : <p role={mediaError ? "alert" : "status"} className="rounded-2xl bg-secondary px-3 py-10 text-center text-sm text-muted-foreground">{mediaError ?? "Loading the picture…"}</p>}
+      ) : <MediaPending error={mediaError} label="Loading the picture…" />}
       <figcaption className="flex items-center gap-3 text-sm font-semibold">
         <span className="shrink-0">{label} {stage} of {stages}</span>
         <span className="flex flex-1 gap-1" aria-hidden="true">
@@ -228,7 +234,7 @@ function ImagePair({ mediaUrl, comparisonMediaUrl, mediaError, marks, marking, o
   marks: readonly DifferenceMark[]; marking: boolean; onMark: (mark: DifferenceMark) => void;
 }) {
   if (!mediaUrl || !comparisonMediaUrl) {
-    return <p role={mediaError ? "alert" : "status"} className="rounded-2xl bg-secondary px-3 py-10 text-center text-sm text-muted-foreground">{mediaError ?? "Loading the image pair…"}</p>;
+    return <MediaPending error={mediaError} label="Loading the image pair…" />;
   }
   return (
     <div className="grid gap-3 sm:grid-cols-2">

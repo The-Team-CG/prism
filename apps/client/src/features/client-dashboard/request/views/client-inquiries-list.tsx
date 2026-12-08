@@ -21,7 +21,7 @@ export function ClientInquiriesList() {
       <h2 className="mb-2 flex items-baseline gap-2 text-base font-semibold text-foreground">
         Your requests{rows.length ? <span className="text-sm font-normal tabular-nums text-muted-foreground">{rows.length}</span> : null}
       </h2>
-      {loading ? <LoadingState label="Loading your requests…" /> : null}
+      {loading ? <LoadingState label="Loading your requests…" shape="list" rows={3} /> : null}
       {loadError ? <p role="alert" className="text-sm text-danger">{loadError}</p> : null}
       {!loading && !loadError && !rows.length ? (
         <p className="py-2 text-sm text-muted-foreground">No requests yet. Requests you send to PMCM, here or from the inquiry page, are listed here with PMCM&apos;s answer.</p>

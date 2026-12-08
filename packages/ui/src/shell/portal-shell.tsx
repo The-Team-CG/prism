@@ -33,6 +33,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
+import { LoadingState } from "../components/ui/loading-state";
 import { Separator } from "../components/ui/separator";
 import {
   Sidebar,
@@ -324,7 +325,7 @@ function PageSearch({
       >
         <CommandInput placeholder={placeholder} value={query} onValueChange={setQuery} />
         <CommandList>
-          {groupsLoading ? <p role="status" className="px-2 py-6 text-center text-sm text-muted-foreground">Loading events and clients…</p> : <CommandEmpty>{emptyLabel}</CommandEmpty>}
+          {groupsLoading ? <LoadingState label="Loading events and clients…" shape="list" rows={3} className="px-3 py-1" /> : <CommandEmpty>{emptyLabel}</CommandEmpty>}
           {groupNav(navItems).map((group) => (
             <CommandGroup key={group.label} heading={group.label}>
               {group.items.flatMap((item) => [

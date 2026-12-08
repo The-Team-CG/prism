@@ -168,7 +168,7 @@ export function CoordinatorRunSheet({ roleView }: { roleView: PrismCoordinatorRo
         </div>
       </div>
       <div className="rounded-2xl border border-border bg-card px-3 py-2 sm:px-5">
-        {vm.loading && !runSheet ? <LoadingState label="Loading the run sheet…" className="py-3" /> : null}
+        {vm.loading && !runSheet ? <LoadingState label="Loading the run sheet…" shape="list" rows={5} className="py-3" /> : null}
         {vm.error ? <p role="alert" className="py-3 text-sm text-danger">{vm.error}</p> : null}
         {runSheet && shown.length === 0 ? <p className="py-4 text-sm text-muted-foreground">{filter === "mine" ? "Nothing on the run sheet names you or your role." : "Nothing here for this day."}</p> : null}
         {shown.length ? <Timeline shown={shown} nowIndex={runSheetNowIndex(shown, vm.now)} now={vm.now} /> : null}

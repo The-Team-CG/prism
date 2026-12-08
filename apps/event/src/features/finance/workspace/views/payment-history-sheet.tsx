@@ -5,6 +5,7 @@ import { ArrowDownToLine, BadgeCheck, BellRing, CalendarPlus, CheckCircle2, Circ
 import { useResource } from "@prism/portal-query";
 import type { PrismPaymentHistoryEntry, PrismPaymentHistoryKind } from "@prism/types";
 import { DetailsPanel } from "@prism/ui/overlay";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { formatPeso } from "@prism/ui/payment-track";
 import { cn } from "@/app/components/ui/utils";
@@ -46,7 +47,7 @@ function Entry({ entry, last }: { entry: PrismPaymentHistoryEntry; last: boolean
 function Body({ eventId, milestoneId }: { eventId: string; milestoneId: string }) {
   const history = useResource(paymentHistory, { eventId, milestoneId });
   if (history.status === "error" && !history.data) return <p role="alert" className="px-4 text-sm text-destructive">{history.error.message}</p>;
-  if (!history.data) return <p className="px-4 text-sm text-muted-foreground">Loading history…</p>;
+  if (!history.data) return <LoadingState label="Loading history…" shape="list" rows={3} className="px-4" />;
   const { entries, amount, paid, remaining, dueDate } = history.data;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">

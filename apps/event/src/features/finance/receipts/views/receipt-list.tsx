@@ -3,6 +3,7 @@
 import { Plus, ReceiptText } from "lucide-react";
 import type { PrismPaymentReceipt } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { formatPortalDate } from "@prism/ui/format-date";
@@ -41,7 +42,7 @@ function ReceiptRow({ receipt, selected, onSelect }: { receipt: PrismPaymentRece
 
 function ListBody({ vm }: { vm: PaymentReceiptsViewModel }) {
   if (vm.loadError) return <p role="alert" className="px-5 py-4 text-sm text-destructive">{vm.loadError}</p>;
-  if (vm.status === "pending") return <p className="px-5 py-4 text-sm text-muted-foreground">Loading receipts…</p>;
+  if (vm.status === "pending") return <LoadingState label="Loading receipts…" shape="list" className="px-5 py-2" />;
   if (vm.receipts.length === 0) {
     return <div className="px-5 py-4"><PrismEmptyLine icon={ReceiptText}>No receipts match this filter. Record money as it arrives, then apply it to a milestone.</PrismEmptyLine></div>;
   }

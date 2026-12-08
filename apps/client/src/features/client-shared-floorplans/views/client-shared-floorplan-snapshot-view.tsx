@@ -22,7 +22,7 @@ import { useClientSharedFloorplanSnapshotViewModel } from "../view-models/use-cl
 
 const OfficialLayoutViewer = dynamic(
   () => import("@/features/floorplan/official-layout-viewer").then((mod) => mod.OfficialLayoutViewer),
-  { ssr: false, loading: () => <div className="grid size-full place-items-center bg-background text-sm text-muted-foreground">Loading layout view...</div> },
+  { ssr: false, loading: () => <LoadingState label="Opening the layout…" shape="block" className="size-full p-4" /> },
 );
 
 const SNAPSHOT_LABEL: Record<PrismClientFloorplanSnapshotType, string> = {

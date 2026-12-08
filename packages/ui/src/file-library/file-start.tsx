@@ -30,7 +30,7 @@ export function FileStartNeeded({ id = "files-needed", title = "PMCM needs from 
   return (
     <section aria-labelledby={id} className="grid gap-3">
       <h2 id={id} className="flex items-baseline gap-2 text-base font-semibold text-foreground">{title}{count > 0 ? <span className="text-sm font-normal tabular-nums text-muted-foreground">{count}</span> : null}</h2>
-      {loading ? <LoadingState label="Checking what PMCM asked for…" /> : null}
+      {loading ? <LoadingState label="Checking what PMCM asked for…" shape="list" rows={3} /> : null}
       {!loading && count === 0 ? <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden="true" />Nothing needed from you right now.</p> : null}
       {all ? groups : groups.slice(0, shown)}
       {hidden > 0 ? (
@@ -80,7 +80,7 @@ export function FileStartList<Id extends string>({ id, title, aside, fromLabel =
       </div>
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <FileStartFilters title={title} filters={filters} filter={filter} onFilter={onFilter} query={query} onQuery={onQuery} searchLabel={searchLabel} />
-        {loading ? <LoadingState label="Loading files…" className="px-4 py-4" /> : null}
+        {loading ? <LoadingState label="Loading files…" shape="table" columns={4} rows={4} className="px-4 py-4" /> : null}
         {!loading && rows.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">{empty}</p> : null}
         {rows.length > 0 ? <FileTable fromLabel={fromLabel}>{all ? rows : rows.slice(0, shown)}</FileTable> : null}
         <ShowMore hidden={rows.length - shown} open={all} onToggle={() => setAll((value) => !value)} noun="files" />
