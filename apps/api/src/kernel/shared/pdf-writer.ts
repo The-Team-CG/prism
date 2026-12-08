@@ -4,6 +4,27 @@ export const A4 = { width: 595.28, height: 841.89 } as const;
 export type Rgb = readonly [number, number, number];
 export type TextAlign = 'left' | 'right' | 'center';
 export type TextOptions = { size?: number; bold?: boolean; color?: Rgb; align?: TextAlign };
+export type PdfImage = { readonly width: number; readonly height: number; readonly data: Buffer };
+
+const PNG_SIGNATURE_BYTES = 8;
+const PNG_CHUNK_OVERHEAD = 12;
+
+export function pngImage(base64: string): PdfImage {
+  const png = Buffer.from(base64, 'base64');
+  const rgb8 = png.toString('latin1', 12, 16) === 'IHDR' && png[24] === 8 && png[25] === 2 && png[28] === 0;
+  if (!rgb8) throw new Error('A PDF image must be an 8-bit RGB PNG without interlacing');
+  const chunks: Buffer[] = [];
+  for (let offset = PNG_SIGNATURE_BYTES; offset < png.length; offset += PNG_CHUNK_OVERHEAD + png.readUInt32BE(offset)) {
+    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') chunks.push(png.subarray(offset + 8, offset + 8 + png.readUInt32BE(offset)));
+  }
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20), data: Buffer.concat(chunks) };
+}
+
+function imageObject(image: PdfImage): Buffer {
+  const parameters = `/DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${image.width} >>`;
+  const header = `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode ${parameters} /Length ${image.data.length} >>\nstream\n`;
+  return Buffer.concat([Buffer.from(header, 'latin1'), image.data, Buffer.from('\nendstream', 'latin1')]);
+}
 
 const REGULAR = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
 const BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
@@ -68,6 +89,7 @@ export function wrap(text: string, width: number, size: number, bold = false): s
 
 export class PdfDocument {
   private readonly pages: string[][] = [[]];
+  private readonly images: PdfImage[] = [];
 
   private get ops(): string[] {
     return this.pages[this.pages.length - 1];
@@ -104,6 +126,12 @@ export class PdfDocument {
     this.ops.push(`q ${colour(color)} RG ${num(width)} w 1 J 1 j ${path} S Q`);
   }
 
+  image(image: PdfImage, x: number, y: number, width: number, height: number) {
+    const known = this.images.indexOf(image);
+    const index = known >= 0 ? known : this.images.push(image) - 1;
+    this.ops.push(`q ${num(width)} 0 0 ${num(height)} ${num(x)} ${num(A4.height - y - height)} cm /Im${index + 1} Do Q`);
+  }
+
   stamp(centerX: number, centerY: number, text: string, color: Rgb, size = 44, degrees = 18) {
     const radians = (degrees * Math.PI) / 180;
     const cos = Math.cos(radians);
@@ -123,11 +151,14 @@ export class PdfDocument {
       Buffer.from(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>`, 'latin1'),
       ...fonts.map((font) => Buffer.from(font, 'latin1')),
     ];
+    const firstImageId = 5 + pageCount * 2;
+    const xObjects = this.images.length ? ` /XObject << ${this.images.map((_, index) => `/Im${index + 1} ${firstImageId + index} 0 R`).join(' ')} >>` : '';
     for (const [index, ops] of this.pages.entries()) {
       const content = Buffer.from(ops.join('\n'), 'latin1');
-      objects.push(Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.width} ${A4.height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageIds[index] + 1} 0 R >>`, 'latin1'));
+      objects.push(Buffer.from(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.width} ${A4.height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} >> /Contents ${pageIds[index] + 1} 0 R >>`, 'latin1'));
       objects.push(Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`, 'latin1'), content, Buffer.from('\nendstream', 'latin1')]));
     }
+    objects.push(...this.images.map(imageObject));
     const parts: Buffer[] = [Buffer.from('%PDF-1.4\n', 'latin1')];
     const offsets: number[] = [];
     let length = parts[0].length;

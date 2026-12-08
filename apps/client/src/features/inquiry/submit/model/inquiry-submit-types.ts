@@ -12,6 +12,7 @@ export type InquiryForm = {
   eventDate: string;
   dateFlexibility: string;
   expectedGuests: string;
+  venueArea: string;
   venueCity: string;
   venueStatus: string;
   budgetRange: string;
@@ -40,23 +41,22 @@ export const INQUIRY_DATE_OPTIONS = [
   "Still deciding",
 ] as const;
 export const INQUIRY_OTHER_OPTION = "Other";
-export const INQUIRY_CITY_SUGGESTIONS = [
-  "Makati",
-  "Taguig (BGC)",
-  "Pasay",
-  "Manila",
-  "Quezon City",
-  "Pasig (Ortigas)",
-  "Mandaluyong",
-  "Parañaque",
-  "Muntinlupa (Alabang)",
-  "Tagaytay",
-  "Clark, Pampanga",
-  "Baguio",
-  "Cebu City",
-  "Iloilo City",
-  "Davao City",
-] as const;
+export const INQUIRY_VENUE_AREAS = {
+  "Metro Manila": [
+    "Makati",
+    "Taguig (BGC)",
+    "Pasay",
+    "Manila",
+    "Quezon City",
+    "Pasig (Ortigas)",
+    "Mandaluyong",
+    "Parañaque",
+    "Muntinlupa (Alabang)",
+  ],
+  "Out of town": ["Tagaytay", "Clark, Pampanga", "Baguio", "Cebu City", "Iloilo City", "Davao City"],
+} as const satisfies Record<string, readonly string[]>;
+export type InquiryVenueArea = keyof typeof INQUIRY_VENUE_AREAS;
+export const INQUIRY_VENUE_AREA_OPTIONS = Object.keys(INQUIRY_VENUE_AREAS) as InquiryVenueArea[];
 export const INQUIRY_VENUE_OPTIONS = ["Confirmed", "Shortlisted", "Still looking", "Not applicable yet"] as const;
 export const INQUIRY_BUDGET_RANGES = [
   "Below PHP 50k",
@@ -88,6 +88,7 @@ export const INITIAL_INQUIRY_FORM: InquiryForm = {
   eventDate: "",
   dateFlexibility: "",
   expectedGuests: "",
+  venueArea: "",
   venueCity: "",
   venueStatus: "",
   budgetRange: "",

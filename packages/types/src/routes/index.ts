@@ -20,5 +20,6 @@ export { aiAutonomyRoutes, aiScorecardRoutes, aiSuggestionRoutes } from "./ai-su
 export { lessonsRoutes } from "./lessons.js";
 export { prismChatRoutes } from "./prism-chat.js";
 export { conformeRoutes } from "./conforme.js";
+export { clientInquiryRoutes } from "./client-inquiries.js";
 export { addendumConformeRoutes, postEventAddendumRoutes } from "./addenda.js";
 export { fileRequestRoutes, fileRequestRemovedSchema, fileRequestRemindedSchema, type PrismFileRequestRemoved, type PrismFileRequestReminded } from "./file-requests.js";

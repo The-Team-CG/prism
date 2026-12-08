@@ -32,6 +32,7 @@ import { AuthSessionService, type VerifiedTwoFactorToken } from '@prism/kernel/e
 import type { AuthenticationFailureDetails } from '@prism/contexts/platform-ops';
 import { AuthSecurityService } from './auth-security.service';
 import { TotpService } from './totp.service';
+import { twoFactorRequired } from './two-factor-policy';
 import { clearTwoFactorRecovery, consumeBackupCode, isBackupCodeAttempt, issueBackupCodes, issueTrustedDevice, isTrustedDevice } from './two-factor-recovery';
 import { LOGIN_LOCKOUT_THRESHOLD, loginFailureUpdate, nextLoginFailureState } from './login-lockout.policy';
 import { canonicalAccountEmail } from './account-email';
@@ -56,8 +57,8 @@ function isPrismaSerializationFailure(error: unknown) {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2034';
 }
 
-function needsSecondStep(user: Pick<OpsUser, 'role' | 'twoFactorSecret'>) {
-  return user.role === OpsUserRole.PmcmAdmin || Boolean(user.twoFactorSecret);
+function needsSecondStep(user: Pick<OpsUser, 'role' | 'twoFactorSecret' | 'twoFactorOptional'>) {
+  return twoFactorRequired(user) || Boolean(user.twoFactorSecret);
 }
 
 function hashTwoFactorChallenge(challengeId: string) {
@@ -868,6 +869,7 @@ export class AuthOperationsService {
       role: user.role as PrismUser['role'],
       organization: user.organization,
       twoFactorEnabled: Boolean(user.twoFactorSecret),
+      twoFactorRequired: twoFactorRequired(user),
       privacyNoticeRequired: privacyNoticeRequired(user.privacyNoticeVersion),
       privacyNotice: { version: user.privacyNoticeVersion ?? null, acknowledgedAt: user.privacyNoticeAcknowledgedAt?.toISOString() ?? null },
       lastSignInAt: user.lastLoginAt?.toISOString() ?? null,

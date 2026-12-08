@@ -12,21 +12,21 @@ const upcoming = [
 const labels = (items: { label: string; shortLabel?: string }[]) => items.map((item) => item.shortLabel ?? item.label);
 
 describe("client phone bars", () => {
-  it("outside an event keeps Home, Events, Calendar and Billing, with files and upcoming events under More", () => {
+  it("outside an event keeps Home, Events, Calendar and Billing, with requests, files and upcoming events under More", () => {
     const nav = [...clientPortalSidebarItems(2), ...clientOpenEventSidebarItems(upcoming)];
     const bar = resolveMobileBar(CLIENT_PORTAL_MOBILE_BAR, nav);
 
     expect(labels(bar.tabs)).toEqual(["Home", "Events", "Calendar", "Billing"]);
     expect(bar.header.map((item) => item.id)).toEqual(["messages", "notifications"]);
-    expect(bar.more.map((item) => item.label)).toEqual(["Files", "Ayala Gala", "Bonifacio Launch"]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Requests", "Files", "Ayala Gala", "Bonifacio Launch"]);
   });
 
-  it("with one event drops the pages that event carries, so no tab or icon points nowhere", () => {
+  it("with one event drops the pages that event carries, so no tab or icon points nowhere, and keeps Requests under More", () => {
     const bar = resolveMobileBar(CLIENT_PORTAL_MOBILE_BAR, clientPortalSidebarItems(1));
 
     expect(labels(bar.tabs)).toEqual(["Home", "Events", "Calendar"]);
     expect(bar.header.map((item) => item.id)).toEqual(["notifications"]);
-    expect(bar.more).toEqual([]);
+    expect(bar.more.map((item) => item.label)).toEqual(["Requests"]);
   });
 
   it("inside an event keeps Overview, Proposal, Payments and Floor plan, with the rest of the workspace under More", () => {

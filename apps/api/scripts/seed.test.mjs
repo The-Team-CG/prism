@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { parseSeedOptions } from './seed.mjs';
 import { assertSeedTarget, describeSeedTarget, loadSeedEnvironment, scenarioAnchor } from './seed-target.mjs';
 import { compareMigrationHistory, migrationChecksums } from './db-migration-history.mjs';
+import { SUPPLIER_PROBLEM_THRESHOLD } from '@prism/types';
 
 test('migration doctor reports proven historical fixtures separately and rejects edited or unrelated SQL', () => {
   const name = '20261021104500_event-lifecycle_uat_portal_data';
@@ -99,11 +100,11 @@ test('history profile: five deterministic years covering every lifecycle stage, 
   assert.equal(parseSeedOptions(['--profile', 'history', '--scenario-date', '2026-11-11']).profile, 'history');
 });
 
-test('showcase profile: five events in each lifecycle stage, deterministic showcase-only ids, and the CLI profile', async () => {
+test('showcase profile: two events in each lifecycle stage, deterministic showcase-only ids, and the CLI profile', async () => {
   const { buildShowcaseRows, showcaseEventStages, SHOWCASE_ID_PREFIX } = await import('../src/fixtures/showcase/showcase-rows.mjs');
   const stages = {};
   for (const { stage } of showcaseEventStages()) stages[stage] = (stages[stage] ?? 0) + 1;
-  assert.deepEqual(stages, { inquiry: 5, briefing_proposal: 5, conforme: 5, planning: 5, event_day: 5, closure_archive: 5 });
+  assert.deepEqual(stages, { inquiry: 2, briefing_proposal: 2, conforme: 2, planning: 2, event_day: 2, closure_archive: 2 });
   const ids = { users: { pmcm: 'u_p', coordinator: 'u_c', supplier: 'u_s', client: 'u_cl' }, categories: {}, suppliers: {}, coordinators: {} };
   const people = Object.fromEntries(['pmcm', 'coordinator', 'supplier', 'client'].map((key) => [key, { name: key, email: `${key}@example.test` }]));
   const { rows, files } = await buildShowcaseRows({ scenarioDate: '2026-12-01', ids, people, providerName: 'local-filesystem-development' });
@@ -132,4 +133,13 @@ test('showcase profile: five events in each lifecycle stage, deterministic showc
     assert.equal(text(object, 'checksum_sha256'), createHash('sha256').update(file.bytes).digest('hex'));
   }
   assert.ok(rows.filter((row) => row.table === 'commercial.billing_statements').every((row) => text(row, 'storage_state') === 'stored'), 'every statement has its PDF');
+
+  const problems = rows.filter((row) => row.table === 'commercial.supplier_reliability_notes');
+  const bySupplier = Object.groupBy(problems, (row) => text(row, 'supplier_id'));
+  assert.ok(Object.values(bySupplier).some((notes) => notes.length >= SUPPLIER_PROBLEM_THRESHOLD), 'one supplier has enough recent problems for P.R.I.S.M to flag');
+  assert.ok(problems.every((row) => /^supplier-(ingress-late|contract-mismatch)-note:/.test(text(row, 'idempotency_key'))), 'problems use the keys the app writes');
+  const openChanges = rows.filter((row) => row.table === 'event_lifecycle.scope_change_requests' && text(row, 'status') === 'submitted' && text(row, 'requested_by_role') === 'client');
+  assert.equal(openChanges.length, 1, 'one client change request waits for PMCM, so P.R.I.S.M drafts its likely impact');
+  const unanswered = rows.filter((row) => row.table === 'commercial.quote_requests' && text(row, 'status') === 'open');
+  assert.ok(unanswered.length > 0 && unanswered.every((row) => value(row, 'due_date').includes('now() +')), 'unanswered quote requests fall due within a day, so P.R.I.S.M offers a reminder');
 });

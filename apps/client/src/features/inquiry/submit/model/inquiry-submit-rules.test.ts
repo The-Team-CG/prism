@@ -3,7 +3,10 @@ import {
   applyInquiryPrefill,
   buildInquiryPayload,
   canAdvanceInquiryStep,
+  chooseInquiryVenueArea,
+  chooseInquiryVenueCity,
   formatInquiryPhone,
+  inquiryCitySuggestions,
   inquiryMinDate,
   isInquiryStepValid,
   mapInquirySubmitError,
@@ -70,6 +73,8 @@ describe("inquiry-submit-rules", () => {
         eventType: "Conference",
         eventDate: "2026-08-01",
         expectedGuests: "200",
+        venueArea: "Out of town",
+        venueCity: "Tagaytay",
         source: "PMCM Facebook",
         message: "Need staging",
         privacyConsentAccepted: true,
@@ -79,11 +84,27 @@ describe("inquiry-submit-rules", () => {
     expect(payload.email).toBe("ana@ayala.test");
     expect(payload.eventDate).toBe("2026-08-01");
     expect(payload.message).toContain("Phone: 0917");
+    expect(payload.message).toContain("Venue area: Out of town\nVenue or city: Tagaytay");
     expect(payload.message).toContain("Need staging");
     expect(payload.privacyConsentAccepted).toBe(true);
     expect(payload.seatingArrangement).toBeUndefined();
     expect(payload.stagePosition).toBeUndefined();
     expect(payload.setupNotes).toBeUndefined();
+  });
+
+  it("narrows city suggestions to the chosen venue area and keeps the area and city consistent", () => {
+    expect(inquiryCitySuggestions("", "")).toEqual(expect.arrayContaining(["Makati", "Tagaytay"]));
+    expect(inquiryCitySuggestions("Metro Manila", "")).toContain("Makati");
+    expect(inquiryCitySuggestions("Metro Manila", "")).not.toContain("Tagaytay");
+    expect(inquiryCitySuggestions("Out of town", "CE")).toEqual(["Cebu City"]);
+    expect(inquiryCitySuggestions("Out of town", "maka")).toEqual(["Makati"]);
+    expect(inquiryCitySuggestions("Out of town", "city")).toEqual(["Cebu City", "Iloilo City", "Davao City", "Quezon City"]);
+
+    const none = { venueArea: "", venueCity: "" };
+    expect(chooseInquiryVenueCity(none, "Tagaytay")).toEqual({ venueArea: "Out of town", venueCity: "Tagaytay" });
+    expect(chooseInquiryVenueCity({ venueArea: "Metro Manila", venueCity: "" }, "Manila Hotel")).toEqual({ venueArea: "Metro Manila", venueCity: "Manila Hotel" });
+    expect(chooseInquiryVenueArea({ venueArea: "Metro Manila", venueCity: "Makati" }, "Out of town")).toEqual({ venueArea: "Out of town", venueCity: "" });
+    expect(chooseInquiryVenueArea({ venueArea: "", venueCity: "Manila Hotel" }, "Out of town")).toEqual({ venueArea: "Out of town", venueCity: "Manila Hotel" });
   });
 
   it("sends the optional spatial preference as typed, and omits it when the client skips it", () => {

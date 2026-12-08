@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseContract, saveInquiryDraftSchema } from "@prism/types";
 import { inquiryRepository } from "../data/inquiry-repository";
 import { clearLocalDraft, draftPayload, formFromPayload, hasDraftContent, newDraftToken, readLocalDraft, saveLocalDraft, serverDraftAllowed } from "../model/inquiry-draft";
-import { toast } from "sonner";
 import {
   applyInquiryPrefill,
   isInquiryStepValid,
@@ -104,18 +103,10 @@ export function useInquirySubmitViewModel() {
       setStatus("submitted");
       setForm(INITIAL_INQUIRY_FORM);
       setCurrentStep(0);
-      toast.success("Inquiry received", {
-        description: "PMCM will review the details and contact you with next steps.",
-      });
     } catch (err) {
       setStatus("error");
       setError(mapInquirySubmitError(err));
     }
-  }
-
-  function resetSubmitted() {
-    setStatus("idle");
-    setError(null);
   }
 
   const missing = attempted ? missingInquiryFields(form, currentStep) : [];
@@ -136,6 +127,5 @@ export function useInquirySubmitViewModel() {
     previousStep,
     goToStep,
     submit,
-    resetSubmitted,
   };
 }

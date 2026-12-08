@@ -5,8 +5,8 @@ import {
   prismCalendarDateKey,
   type CreatePrismInquiryInput,
 } from "@prism/types";
-import type { InquiryForm } from "./inquiry-submit-types";
-import { INQUIRY_OTHER_OPTION, INQUIRY_REFERRAL_SOURCES, INQUIRY_WIZARD_STEPS } from "./inquiry-submit-types";
+import type { InquiryForm, InquiryVenueArea } from "./inquiry-submit-types";
+import { INQUIRY_OTHER_OPTION, INQUIRY_REFERRAL_SOURCES, INQUIRY_VENUE_AREA_OPTIONS, INQUIRY_VENUE_AREAS, INQUIRY_WIZARD_STEPS } from "./inquiry-submit-types";
 
 function hasText(value: string) {
   return Boolean(value.trim());
@@ -101,6 +101,28 @@ export function previousInquiryStep(step: number): number {
   return Math.max(step - 1, 0);
 }
 
+type InquiryVenue = Pick<InquiryForm, "venueArea" | "venueCity">;
+
+export function inquiryVenueAreaOf(city: string): InquiryVenueArea | undefined {
+  return INQUIRY_VENUE_AREA_OPTIONS.find((area) => (INQUIRY_VENUE_AREAS[area] as readonly string[]).includes(city));
+}
+
+export function inquiryCitySuggestions(area: string, query: string): readonly string[] {
+  const typed = query.trim().toLowerCase();
+  const chosen = INQUIRY_VENUE_AREA_OPTIONS.filter((option) => !area || option === area);
+  const areas = typed ? [...chosen, ...INQUIRY_VENUE_AREA_OPTIONS.filter((option) => !chosen.includes(option))] : chosen;
+  return areas.flatMap((option) => INQUIRY_VENUE_AREAS[option]).filter((city) => city.toLowerCase().includes(typed));
+}
+
+export function chooseInquiryVenueArea(venue: InquiryVenue, area: string): InquiryVenue {
+  const cityArea = inquiryVenueAreaOf(venue.venueCity);
+  return { venueArea: area, venueCity: cityArea && cityArea !== area ? "" : venue.venueCity };
+}
+
+export function chooseInquiryVenueCity(venue: InquiryVenue, city: string): InquiryVenue {
+  return { venueArea: inquiryVenueAreaOf(city) ?? venue.venueArea, venueCity: city };
+}
+
 function noteOrFallback(value: string, fallback = "Not provided") {
   return value || fallback;
 }
@@ -109,6 +131,7 @@ function buildInquiryReviewNotes(form: InquiryForm) {
   return [
     `Phone: ${noteOrFallback(form.phoneNumber)}`,
     `Expected guests: ${noteOrFallback(form.expectedGuests)}`,
+    `Venue area: ${noteOrFallback(form.venueArea)}`,
     `Venue or city: ${noteOrFallback(form.venueCity)}`,
     `Venue status: ${noteOrFallback(form.venueStatus)}`,
     `Date flexibility: ${noteOrFallback(form.dateFlexibility)}`,

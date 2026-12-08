@@ -2,11 +2,12 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import type { Prisma } from '@prisma/client';
 import type { PrismOwnTwoFactorSetup, PrismVerifiedEventActor } from '@prism/types';
 import { PrismaService } from '@prism/kernel/database';
-import { AuditActionType, AuditCategory, OpsUserRole } from '@prism/kernel/event-core';
+import { AuditActionType, AuditCategory } from '@prism/kernel/event-core';
 import { writeAudit } from '@prism/kernel/access-control';
 import { AUTH_AUDIT, type AuthAuditPort } from '../../contracts/auth-audit.port';
 import { ACCOUNT_PASSWORD_CONFIRMATION, type AccountPasswordConfirmation } from '../../contracts/account-password-confirmation.port';
 import { TotpService } from './totp.service';
+import { twoFactorRequired } from './two-factor-policy';
 import { clearTwoFactorRecovery, issueBackupCodes } from './two-factor-recovery';
 
 const SESSION_REVOKED = 'Session has been revoked or account access is no longer eligible';
@@ -70,7 +71,9 @@ export class OwnTwoFactorService {
   }
 
   async disable(actor: PrismVerifiedEventActor, password: string): Promise<void> {
-    if (actor.role === OpsUserRole.PmcmAdmin) throw new ForbiddenException('Two-step sign-in is required for PMCM staff.');
+    const account = await this.prisma.opsUser.findUnique({ where: { id: actor.id }, select: { role: true, twoFactorOptional: true } });
+    if (!account) throw new UnauthorizedException(SESSION_REVOKED);
+    if (twoFactorRequired(account)) throw new ForbiddenException('Two-step sign-in is required for PMCM staff.');
     await this.passwords.confirmPassword(actor.id, password);
     await this.prisma.$transaction(async (tx) => {
       const saved = await tx.opsUser.updateMany({

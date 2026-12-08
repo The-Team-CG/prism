@@ -26,7 +26,7 @@ import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { INQUIRY_SEATING_ARRANGEMENTS, INQUIRY_STAGE_POSITIONS } from "@prism/types";
-import { formatInquiryDate, formatInquiryPhone, inquiryEventTypeLabel, inquirySourceLabel } from "../../model/inquiry-submit-rules";
+import { chooseInquiryVenueArea, chooseInquiryVenueCity, formatInquiryDate, formatInquiryPhone, inquiryEventTypeLabel, inquirySourceLabel } from "../../model/inquiry-submit-rules";
 import { cn } from "@/app/components/ui/utils";
 import type { InquiryForm } from "../../model/inquiry-submit-types";
 import {
@@ -36,6 +36,7 @@ import {
   INQUIRY_OTHER_OPTION,
   INQUIRY_PRIORITY_OPTIONS,
   INQUIRY_REFERRAL_SOURCES,
+  INQUIRY_VENUE_AREA_OPTIONS,
   INQUIRY_VENUE_OPTIONS,
   INQUIRY_WIZARD_STEPS,
 } from "../../model/inquiry-submit-types";
@@ -152,9 +153,19 @@ function EventStep({ form, update, minDate }: InquiryStepProps & { minDate: stri
 }
 
 function VenueBudgetStep({ form, update }: InquiryStepProps) {
+  function updateVenue(venue: Pick<InquiryForm, "venueArea" | "venueCity">) {
+    update("venueArea", venue.venueArea);
+    update("venueCity", venue.venueCity);
+  }
   return (
     <div className="grid gap-7">
-      <InquiryVenueField value={form.venueCity} onChange={(value) => update("venueCity", value)} />
+      <InquiryChoiceGroup
+        label="Venue area"
+        options={INQUIRY_VENUE_AREA_OPTIONS}
+        value={form.venueArea}
+        onChange={(area) => updateVenue(chooseInquiryVenueArea(form, area))}
+      />
+      <InquiryVenueField area={form.venueArea} value={form.venueCity} onChange={(city) => updateVenue(chooseInquiryVenueCity(form, city))} />
       <InquiryChoiceGroup label="Venue status" options={INQUIRY_VENUE_OPTIONS} value={form.venueStatus} onChange={(value) => update("venueStatus", value)} />
       <InquiryChoiceGroup label="Budget range" options={INQUIRY_BUDGET_RANGES} value={form.budgetRange} onChange={(value) => update("budgetRange", value)} required />
       <InquiryChoiceGroup label="How soon do you need a reply?" options={INQUIRY_PRIORITY_OPTIONS} value={form.inquiryPriority} onChange={(value) => update("inquiryPriority", value)} required />
@@ -227,7 +238,7 @@ function ReviewStep({
 }: InquiryStepProps & { error: string | null; onEdit: (step: number) => void; consentInvalid: boolean }) {
   const groups = [
     { step: 0, title: "Event", rows: [["Name", form.eventName], ["Type", inquiryEventTypeLabel(form)], ["Date", formatInquiryDate(form.eventDate)], ["Date flexibility", form.dateFlexibility], ["Guests", form.expectedGuests]] },
-    { step: 1, title: "Venue and budget", rows: [["Venue or city", form.venueCity], ["Venue status", form.venueStatus], ["Budget", form.budgetRange], ["Reply needed", form.inquiryPriority], ["Seating", form.seatingArrangement], ["Stage", form.stagePosition], ["Set-up notes", form.setupNotes], ["Notes", form.message]] },
+    { step: 1, title: "Venue and budget", rows: [["Venue area", form.venueArea], ["Venue or city", form.venueCity], ["Venue status", form.venueStatus], ["Budget", form.budgetRange], ["Reply needed", form.inquiryPriority], ["Seating", form.seatingArrangement], ["Stage", form.stagePosition], ["Set-up notes", form.setupNotes], ["Notes", form.message]] },
     { step: 2, title: "Your details", rows: [["Name", form.clientName], ["Organisation", form.companyName], ["Email", form.email], ["Mobile", form.phoneNumber], ["Booking as", form.clientType], ["Heard via", inquirySourceLabel(form)]] },
   ] as const;
   return (

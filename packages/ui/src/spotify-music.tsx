@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Music2 } from "lucide-react";
+import { ExternalLink, Music2 } from "lucide-react";
 import { spotifyPlaylistLinks } from "@prism/types";
 import { Button } from "./components/ui/button";
 
@@ -43,12 +43,14 @@ export function SpotifyMusic({ playlistUrl, children }: { playlistUrl?: string; 
           <aside aria-label="Music" id="spotify-playlist" hidden={state === "hidden"} className="order-2 border-b border-border bg-card p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-b-0 lg:border-l">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-semibold">Music</h2>
-              <Button type="button" variant="ghost" size="sm" onClick={stop}>Stop</Button>
+              <div className="flex items-center gap-1">
+                <Button asChild variant="ghost" size="sm">
+                  <a href={links.playlist} target="_blank" rel="noopener noreferrer">Open in Spotify<ExternalLink aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span></a>
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={stop}>Stop</Button>
+              </div>
             </div>
-            <div className="mt-3 flex flex-col gap-3">
-              <iframe title="Spotify playlist" src={links.embed} width="100%" height="352" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" className="rounded-md border-0" />
-              <a href={links.playlist} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Open in Spotify <span className="sr-only">(opens in a new tab)</span></a>
-            </div>
+            <iframe title="Spotify playlist" src={links.embed} width="100%" height="352" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" className="mt-3 rounded-xl border-0" />
           </aside>
         ) : null}
         <div className="min-w-0 lg:order-1">{children}</div>

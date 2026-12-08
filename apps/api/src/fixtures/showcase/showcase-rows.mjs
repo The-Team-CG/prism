@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { buildConformeQuotation, conformeNumber, derivePrismLifecycleStage, paymentReceiptEvidenceTarget, proposalPackage } from '@prism/types';
+import { SUPPLIER_PROBLEM_WINDOW_DAYS, buildConformeQuotation, conformeNumber, derivePrismLifecycleStage, paymentReceiptEvidenceTarget, proposalPackage } from '@prism/types';
 import { canonicalJson, sha256 } from '../../modules/event-lifecycle/domain/conforme-document.policy.ts';
 import { OPTION_B_LINES, SHOWCASE_CATEGORIES, SHOWCASE_COORDINATORS, SHOWCASE_EVENTS, SHOWCASE_GUESTS, SHOWCASE_SUPPLIERS, SHOWCASE_TEAMS } from './showcase-catalog.mjs';
 import { officialLayout, planSnapshot, preferenceLayout, snapshotHash } from './showcase-floorplans.mjs';
@@ -430,7 +430,7 @@ function supplierRows(ctx) {
         message: confidential
           ? `Please quote ${CATEGORY[entry.category].name.toLowerCase()} for a ${event.guests}-guest ${event.type.toLowerCase()}. Program runs ${ctx.start}–${ctx.end}. PMCM shares the client and venue with the selected supplier.`
           : `Please quote ${CATEGORY[entry.category].name.toLowerCase()} for ${event.name}, ${event.guests} guests at ${event.venue}. Program runs ${ctx.start}–${ctx.end}.`,
-        due_date: at(state.quotesSelected ? t.quotes + 5 : Math.max(t.quotes + 5, 3), 17), confidential_bid: confidential,
+        due_date: quoted ? at(state.quotesSelected ? t.quotes + 5 : Math.max(t.quotes + 5, 3), 17) : sql(`(now() + interval '${UNANSWERED_QUOTE_DUE_HOURS} hours')`), confidential_bid: confidential,
         status: selected ? 'selected' : lost ? 'closed' : quoted ? 'submitted' : 'open',
         assignment_status: booking ? (confirmed ? 'confirmed' : 'pending_confirmation') : null, assignment_confirmed_at: confirmed ? at(t.signed + 2, 10) : null,
         readiness_status: readiness ? 'confirmed' : 'not_requested',
@@ -456,6 +456,7 @@ function supplierRows(ctx) {
   return { rows, booked };
 }
 
+const UNANSWERED_QUOTE_DUE_HOURS = 20;
 const LATE_CREW_MINUTES = 40;
 const lateCrew = (ctx, supplier) => ctx.event.step === 'supplier_late' && supplier.key === 'torres';
 
@@ -581,7 +582,7 @@ function billingRows(ctx) {
   const sourceId = `${ctx.prefix}_billing_source`;
   const statementId = `${ctx.prefix}_statement`;
   const paymentSchedule = schedule.map((item) => ({ label: item.label, percentage: 50, amount: item.amount, dueDate: isoDay(ctx.scenarioDate, item.due) }));
-  const number = `SHW-${String(ctx.event.index + 1).padStart(3, '0')}`;
+  const number = statementNumber(ctx.event);
   const pdf = ctx.pdf.statement({
     number, issuedOn: isoAt(ctx.scenarioDate, t.signed, 16), clientName: ctx.client.name, clientContact: ctx.client.email, eventName: event.name,
     eventDate: isoDay(ctx.scenarioDate, event.days), lineItems, schedule: paymentSchedule, methods, total: state.total,
@@ -737,7 +738,7 @@ function coordinatorRows(ctx) {
   return rows;
 }
 
-const ONSITE_TEAMS = { 'ons-issue': 'A', 'ons-late': 'B', 'ons-program': 'C', 'ons-registration': 'D', 'ons-wrapping': 'E' };
+const ONSITE_TEAMS = { 'ons-late': 'B', 'ons-registration': 'D' };
 function crewFor(event) {
   const team = ONSITE_TEAMS[event.key] ?? (event.featured ? 'A' : ['A', 'B', 'C'][event.index % 3]);
   return SHOWCASE_TEAMS[team].map(([key, role]) => ({ key, role, name: SHOWCASE_COORDINATORS.find((item) => item.key === key).name }));
@@ -876,9 +877,19 @@ const CHANGE_REQUESTS = [
   { title: 'Change the centerpieces to white orchids', description: 'Our chairman prefers white orchids to the mixed florals in the mood board.', category: 'styling', decision: 'Approved; Petal & Stem swaps the florals at a small added cost.' },
 ];
 
+const OPEN_CHANGE_REQUEST = {
+  title: 'Thirty more guests from our provincial branches',
+  description: 'Our Cebu and Davao teams confirmed this week. Can we add three tables and their dinner, and keep them near the stage?',
+  category: 'guest_count',
+};
+
 function changeRows(ctx) {
   const { event, t, state, ids } = ctx;
   const rows = [];
+  if (event.featured && state.planning >= 2) rows.push(row('event_lifecycle.scope_change_requests', {
+    id: `${ctx.prefix}_change_open`, event_id: ctx.eventId, requested_by_role: 'client', requested_by: ctx.client.name, requested_by_id: ids.users.client,
+    ...OPEN_CHANGE_REQUEST, status: 'submitted', submitted_at: ago(180), created_at: ago(180), updated_at: ago(180),
+  }));
   const change = CHANGE_REQUESTS[event.index % CHANGE_REQUESTS.length];
   if (state.planning >= 2) rows.push(row('event_lifecycle.scope_change_requests', {
     id: `${ctx.prefix}_change`, event_id: ctx.eventId, requested_by_role: 'client', requested_by: ctx.client.name, requested_by_id: ids.users.client,
@@ -988,25 +999,21 @@ function closureRows(ctx) {
 }
 
 
+const statementNumber = (event) => `SHW-${String(event.index + 1).padStart(3, '0')}`;
+
 function notificationRows(contexts, people) {
   const byKey = Object.fromEntries(contexts.map((ctx) => [ctx.event.key, ctx]));
   const notices = [
-    ['client', 'himap-year-end', 'Your statement SHW-019 is ready. The balance is due 7 days before HIMAP Year End Party.', 'billing', 30, false, true],
+    ['client', 'himap-year-end', `Your statement ${statementNumber(byKey['himap-year-end'].event)} is ready. The balance is due 7 days before HIMAP Year End Party.`, 'billing', 30, false, true],
     ['client', 'brf-proposal-sent', 'PMCM sent the proposal for Solaris Energy Investor Forum. Review Option A and Option B.', 'proposal', 180, false, false],
     ['client', 'cnf-sent', 'Your conforme for Bayview Hotels Travel Trade Night is ready to sign.', 'overview', 60 * 26, true, false],
-    ['client', 'brf-not-started', 'Welcome to P.R.I.S.M. Answer the briefing for Go Holdings Leadership Offsite so PMCM can start planning.', 'briefing', 60 * 50, true, false],
-    ['client', 'pst-overdue', 'PMCM received your dispute about the balance for Cebu Pacific Pilots Ball and will reply within two business days.', 'billing', 60 * 24 * 6, true, false],
-    ['supplier', 'brf-submitted', 'New quote request: Lights and Sound for Aurora Foods Product Launch. Submit your quote by the due date.', 'overview', 45, false, true],
-    ['supplier', 'pln-deposit', 'You were selected for Ayala Land Brokers Summit. Confirm the booking.', 'overview', 60 * 5, false, false],
+    ['supplier', 'brf-proposal-draft', 'New quote request: Lights and Sound for Lim and Partners Client Appreciation Night. Submit your quote by the due date.', 'overview', 45, false, true],
     ['supplier', 'himap-year-end', 'PMCM asked you to confirm readiness for HIMAP Year End Party.', 'overview', 60 * 20, true, false],
-    ['supplier', 'pst-closeout', 'PMCM released your balance payment for San Miguel Brewery Oktoberfest Kickoff.', 'billing', 60 * 24 * 3, true, false],
-    ['coordinator', 'pln-deposit', 'You were assigned as General Coordinator for Ayala Land Brokers Summit. Acknowledge the assignment.', 'overview', 90, false, true],
-    ['coordinator', 'ons-issue', 'Urgent: Main stage audio dropping out at Robinsons Retail Excellence Awards.', 'live_ops', 15, false, false],
+    ['supplier', 'pst-archived', 'PMCM released your balance payment for Ateneo Grand Alumni Homecoming.', 'billing', 60 * 24 * 3, true, false],
+    ['coordinator', 'ons-late', 'Urgent: the lights and sound crew is not on site at DLSU Alumni Homecoming.', 'live_ops', 25, false, false],
     ['coordinator', 'himap-year-end', 'The run of show for HIMAP Year End Party was updated.', 'live_ops', 60 * 30, true, false],
     ['pmcm', 'pln-payment-check', 'Mabuhay Airlines reported a payment of the downpayment. Check it against the bank statement.', 'billing', 20, false, true],
-    ['pmcm', 'brf-revision', 'Vertex Logistics asked for a revision of the proposal for Vertex Logistics Safety Awards.', 'proposal', 60 * 4, false, false],
-    ['pmcm', 'pst-overdue', 'Cebu Pacific disputed ₱45,000 of the balance for Cebu Pacific Pilots Ball.', 'billing', 60 * 24 * 2, true, false],
-    ['pmcm', 'pln-suppliers', `Orion Tech asked for a change: ${CHANGE_REQUESTS[byKey['pln-suppliers'].event.index % CHANGE_REQUESTS.length].title.toLowerCase()}.`, 'changes', 60 * 24 * 4, true, false],
+    ['pmcm', 'ons-late', 'Torres Lights and Sound has not checked in at DLSU Alumni Homecoming.', 'live_ops', 30, false, false],
   ];
   return notices.flatMap(([who, key, message, section, minutes, read, needsAck], index) => {
     const ctx = byKey[key];
@@ -1083,7 +1090,26 @@ export async function buildShowcaseRows({ scenarioDate, ids, people, providerNam
   }
   rows.push(...notificationRows(contexts.filter((ctx) => ctx.event.stage !== 'inquiry'), people));
   rows.push(...certificationRows(ids));
+  rows.push(...supplierProblemRows(contexts, ids));
   return { rows, files };
+}
+
+const PROBLEM_SUPPLIER = 'luzon';
+
+function supplierProblemRows(contexts, ids) {
+  return contexts.flatMap((ctx) => ctx.booked
+    .filter((booking) => booking.supplier.key === PROBLEM_SUPPLIER && ctx.event.days <= 0 && ctx.event.days > -SUPPLIER_PROBLEM_WINDOW_DAYS)
+    .flatMap((booking) => {
+      const note = (kind, keyPrefix, text, createdBy, createdAt) => row('commercial.supplier_reliability_notes', {
+        id: `${ctx.prefix}_problem_${kind}`, supplier_id: ids.suppliers[PROBLEM_SUPPLIER], event_id: ctx.eventId, note: text,
+        created_by: createdBy, idempotency_key: `${keyPrefix}${booking.requestId}`, created_at: createdAt,
+      });
+      const category = CATEGORY[booking.category].name;
+      const late = note('late', 'supplier-ingress-late-note:', `Ingress late at ${ctx.event.name} (${category}): crew checked in 35 minutes after the ingress window opened`, 'P.R.I.S.M',
+        ctx.state.ended ? at(ctx.event.days, 7, 10) : ago(150));
+      if (!ctx.state.ended) return [late];
+      return [late, note('mismatch', 'supplier-contract-mismatch-note:', 'Contract mismatch: two LED wall panels on site instead of the four in the contract', 'System', at(ctx.event.days, 9))];
+    }));
 }
 
 export function showcaseGuestCodes() {

@@ -1,31 +1,9 @@
 import { A4, PdfDocument, wrap, type Rgb } from './pdf-writer';
+import { C, CONTENT, MARGIN, PmcmDocumentWriter as Writer, longDate, pesos, tableHead } from './pmcm-letterhead';
 import { renderTextPdf, wrapPdfText } from './text-pdf';
 import type { PrismAddendumConformeDocument, PrismConformeExecution, PrismConformeSignature, PrismSignatureMark } from '@prism/types';
 
 type Signature = PrismConformeExecution['signatures'][number];
-
-const C = {
-  magenta: [192, 24, 103] as Rgb,
-  ink: [23, 18, 22] as Rgb,
-  muted: [98, 83, 92] as Rgb,
-  line: [220, 214, 220] as Rgb,
-  tint: [234, 238, 247] as Rgb,
-  head: [210, 222, 238] as Rgb,
-  free: [200, 30, 30] as Rgb,
-  pen: [24, 32, 84] as Rgb,
-};
-
-const MARGIN = 56;
-const CONTENT = A4.width - MARGIN * 2;
-const AMOUNT_WIDTH = 120;
-const SCOPE_WIDTH = CONTENT - AMOUNT_WIDTH;
-const BOTTOM = A4.height - 64;
-
-const pesos = (amount: number) => `PHP ${amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-function longDate(value: string) {
-  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value);
-  return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'UTC' : 'Asia/Manila' }).format(date);
-}
 
 function drawMark(doc: PdfDocument, mark: PrismSignatureMark, x: number, y: number, width: number) {
   const height = width / 3;
@@ -36,61 +14,6 @@ function drawMark(doc: PdfDocument, mark: PrismSignatureMark, x: number, y: numb
   for (const stroke of mark.strokes) doc.polyline(stroke.map(([px, py]) => [x + px * width, y + py * height] as const), C.pen, 1.1);
 }
 
-class Writer {
-  readonly doc = new PdfDocument();
-  y = 64;
-
-  constructor(private readonly footer: string) {
-    this.brand();
-  }
-
-  private brand() {
-    this.doc.text(A4.width - MARGIN, 50, 'pmcm', { size: 30, bold: true, color: C.magenta, align: 'right' });
-    this.doc.text(A4.width - MARGIN, 64, 'EVENTS MANAGEMENT', { size: 6.5, color: C.muted, align: 'right' });
-    this.doc.text(MARGIN, A4.height - 36, this.footer, { size: 7.5, color: C.muted });
-    this.doc.text(A4.width - MARGIN, A4.height - 36, `Page ${this.doc.pageCount}`, { size: 7.5, color: C.muted, align: 'right' });
-  }
-
-  newPage() {
-    this.doc.newPage();
-    this.brand();
-  }
-
-  room(needed: number, tableRow = false) {
-    if (this.y + needed <= BOTTOM) return;
-    this.newPage();
-    this.y = 90;
-    if (tableRow) this.doc.rect(MARGIN, this.y - 14, CONTENT, 1, C.line);
-  }
-
-  paragraph(text: string, options: { size?: number; bold?: boolean; color?: Rgb; x?: number; width?: number; gap?: number } = {}) {
-    const size = options.size ?? 10;
-    for (const line of wrap(text, options.width ?? CONTENT, size, options.bold)) {
-      this.room(size + 4);
-      this.doc.text(options.x ?? MARGIN, this.y, line, { size, bold: options.bold, color: options.color });
-      this.y += size + 4;
-    }
-    this.y += options.gap ?? 0;
-  }
-
-  row(lines: Array<{ text: string; bold?: boolean; color?: Rgb }>, amount?: { text: string; bold?: boolean; color?: Rgb }) {
-    const wrapped = lines.flatMap((line) => wrap(line.text, SCOPE_WIDTH - 20, 9.5, line.bold).map((text) => ({ ...line, text })));
-    wrapped.forEach((line, index) => {
-      this.room(14, true);
-      this.doc.rect(MARGIN, this.y - 11, CONTENT, 14, C.tint);
-      this.doc.text(MARGIN + 10, this.y, line.text, { size: 9.5, bold: line.bold, color: line.color });
-      if (index === 0 && amount) this.doc.text(A4.width - MARGIN - 10, this.y, amount.text, { size: 9.5, bold: amount.bold, color: amount.color, align: 'right' });
-      this.y += 14;
-    });
-  }
-
-  spacer(height = 8) {
-    this.room(height, true);
-    this.doc.rect(MARGIN, this.y - 11, CONTENT, height, C.tint);
-    this.y += height;
-  }
-}
-
 type LetterClient = { companyName: string; contactName: string };
 
 function letterHead(w: Writer, issuedOn: string, client: LetterClient) {
@@ -99,14 +22,6 @@ function letterHead(w: Writer, issuedOn: string, client: LetterClient) {
   w.paragraph(client.companyName || client.contactName, { gap: 2 });
   if (client.companyName) w.paragraph(`Attention: ${client.contactName}`, { color: C.muted, gap: 10 });
   else w.y += 10;
-}
-
-function tableHead(w: Writer, title: string) {
-  w.room(40);
-  w.doc.rect(MARGIN, w.y - 4, CONTENT, 22, C.head);
-  w.doc.text(MARGIN + 10, w.y + 11, title, { size: 8.5, bold: true });
-  w.doc.text(A4.width - MARGIN - 10, w.y + 11, 'AMOUNT', { size: 8.5, bold: true, align: 'right' });
-  w.y += 34;
 }
 
 function paymentTermRows(w: Writer, terms: Array<{ label: string; dueOn?: string | null; amount: number }>, preposition: 'on' | 'by') {
@@ -145,8 +60,8 @@ export function renderConformePdf(execution: Pick<PrismConformeExecution, 'docum
   }
   const w = new Writer(`Conforme ${document.number} · version ${document.version}`);
   letterHead(w, document.issuedOn, document.client);
-  w.paragraph(`Event: ${document.event.name.toUpperCase()} on ${longDate(document.event.date)}`, { bold: true, gap: 4 });
-  w.paragraph(document.event.description + (document.proposal.option ? ` (Option ${document.proposal.option})` : ''), { color: C.muted, gap: 14 });
+  const option = document.proposal.option ? ` · Option ${document.proposal.option}` : '';
+  w.paragraph(`Event: ${document.event.name.toUpperCase()} on ${longDate(document.event.date)}${option}`, { bold: true, gap: 14 });
 
   tableHead(w, 'SCOPE OF WORK');
   scopeRows(w, document);

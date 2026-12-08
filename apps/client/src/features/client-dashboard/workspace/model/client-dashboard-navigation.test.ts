@@ -29,14 +29,14 @@ describe("client-dashboard navigation", () => {
     expect(activeNavItemId("home", false)).toBe("client-dashboard");
     expect(activeNavItemId("events", false)).toBe("my-events");
     expect(activeNavItemId("shared-floorplans", false)).toBe("my-events");
-    expect(activeNavItemId("request", false)).toBe("my-events");
+    expect(activeNavItemId("request", false)).toBe("requests");
     expect(activeNavItemId("floorplan", true)).toBe("event-floorplan");
     expect(sidebarActiveItemId("floorplan", true)).toBe("my-events");
     expect(activeNavItemId("proposal", true)).toBe("event-proposal");
   });
 
   it("keeps event-owned sections inside the event when the client has one event", () => {
-    expect(clientPortalSidebarItems(1).map((item) => item.label)).toEqual(["Home", "Events", "Calendar", "Notifications"]);
+    expect(clientPortalSidebarItems(1).map((item) => item.label)).toEqual(["Home", "Events", "Requests", "Calendar", "Notifications"]);
     expect(clientPortalSidebarItems(2).map((item) => item.id)).toContain("billing-payments");
   });
 

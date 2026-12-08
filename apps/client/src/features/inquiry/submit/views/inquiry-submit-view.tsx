@@ -51,7 +51,7 @@ function InquiryProgress({ currentStep, onGoTo }: { currentStep: number; onGoTo:
   );
 }
 
-function InquirySent({ onReset, editToken }: { onReset: () => void; editToken?: string }) {
+function InquirySent({ editToken }: { editToken?: string }) {
   return (
     <LandingMessagePage
       action={SIGN_IN}
@@ -66,18 +66,18 @@ function InquirySent({ onReset, editToken }: { onReset: () => void; editToken?: 
       actions={(
         <>
           {editToken ? <LandingPill quiet href={`/inquiry/edit?token=${encodeURIComponent(editToken)}`}>Edit your inquiry</LandingPill> : null}
+          <LandingPill quiet href="/inquiry">Send another inquiry</LandingPill>
           <LandingPill href="/" arrow>Back to home</LandingPill>
         </>
       )}
     >
-      <button type="button" onClick={onReset} className="mt-4 min-h-11 text-sm font-semibold text-primary hover:text-primary-strong">Send another inquiry</button>
       <LandingStages steps={STAGES} className="mt-12 md:mt-14" />
     </LandingMessagePage>
   );
 }
 
 export function InquirySubmitView() {
-  const { form, missing, currentStep, submitted, busy, error, minDate, update, nextStep, previousStep, goToStep, submit, resetSubmitted, receipt } =
+  const { form, missing, currentStep, submitted, busy, error, minDate, update, nextStep, previousStep, goToStep, submit, receipt } =
     useInquirySubmitViewModel();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -88,7 +88,7 @@ export function InquirySubmitView() {
   return (
     <LandingPage portal="client">
       <main>
-        {submitted ? <InquirySent onReset={resetSubmitted} editToken={receipt?.editToken} /> : (
+        {submitted ? <InquirySent editToken={receipt?.editToken} /> : (
           <LandingFormPage
             title={["Tell PMCM about", "your event."]}
             lede="Four short steps. PMCM reviews every inquiry and replies by email."

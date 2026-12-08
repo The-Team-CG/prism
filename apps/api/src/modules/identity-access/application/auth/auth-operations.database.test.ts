@@ -336,7 +336,7 @@ describe.skipIf(!enabled)('account approval PostgreSQL integrity', () => {
     await expect(signIn.logout(onLaptop)).rejects.toThrow(/already been revoked/i);
   });
 
-  it('lets a supplier turn two-step sign-in on with a confirmed code, then asks for a code at sign-in until they turn it off', async () => {
+  it('lets a supplier turn two-step sign-in on with a confirmed code, asks for a code until they turn it off, and requires it of PMCM staff unless the account is marked optional', async () => {
     const quietAudit: AuthAuditPort = {
       write: async () => undefined,
       recordAuthenticationAudit: async () => undefined,
@@ -382,7 +382,12 @@ describe.skipIf(!enabled)('account approval PostgreSQL integrity', () => {
 
     await twoStep.disable(actor, password);
     await expect(signIn.login(twoStepEmail, password)).resolves.toMatchObject({ accessToken: expect.any(String) });
-    await expect(twoStep.disable({ ...actor, role: 'pmcm-admin', actorRole: 'pmcm-admin' }, password)).rejects.toThrow(/required for PMCM staff/i);
+    await prisma.opsUser.update({ where: { id: twoStepUserId }, data: { role: 'pmcm-admin' } });
+    await expect(signIn.login(twoStepEmail, password)).resolves.toMatchObject({ kind: 'two_factor_setup_required' });
+    await expect(twoStep.disable(actor, password)).rejects.toThrow(/required for PMCM staff/i);
+    await prisma.opsUser.update({ where: { id: twoStepUserId }, data: { twoFactorOptional: true } });
+    await expect(signIn.login(twoStepEmail, password)).resolves.toMatchObject({ accessToken: expect.any(String), role: 'pmcm-admin' });
+    await expect(twoStep.disable(actor, password)).resolves.toBeUndefined();
   });
 
   it('rejects non-canonical and case-variant account emails in direct SQL', async () => {

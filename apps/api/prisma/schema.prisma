@@ -66,6 +66,7 @@ model OpsUser {
   permanentLockout             Boolean   @default(false) @map("permanent_lockout")
   lastLoginAt                  DateTime? @map("last_login_at")
   twoFactorSecret              String?   @map("two_factor_secret")
+  twoFactorOptional            Boolean   @default(false) @map("two_factor_optional")
   /// An authenticator being added (from the account page, or at a PMCM admin's first sign-in); moves to twoFactorSecret once a code from it is confirmed.
   twoFactorPendingSecret       String?   @map("two_factor_pending_secret")
   /// The time step of the last authenticator code accepted, so the same code cannot be used twice.

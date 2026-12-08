@@ -225,6 +225,7 @@ export interface PrismCurrentUser {
   role: PrismUser["role"];
   organization: string;
   twoFactorEnabled: boolean;
+  twoFactorRequired: boolean;
   privacyNoticeRequired: boolean;
   privacyNotice: { version: string | null; acknowledgedAt: string | null };
   lastSignInAt: string | null;

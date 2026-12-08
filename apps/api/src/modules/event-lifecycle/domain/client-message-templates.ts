@@ -7,6 +7,10 @@ const DISCLOSED_DECLINE_REASONS = new Map([
   ['Outside Service Scope', 'The event is outside the services we currently offer.'],
 ]);
 
+export function disclosedDeclineReason(declineReason: string | null | undefined): string | null {
+  return (declineReason ? DISCLOSED_DECLINE_REASONS.get(declineReason) : undefined) ?? null;
+}
+
 export function inquiryReceivedText(eventName: string, editLink?: { hours: number; link: string }) {
   const received = `We received your inquiry for ${eventName}. PMCM will review it and reply by email.`;
   return editLink ? `${received} You can change the details for ${editLink.hours} hours, until PMCM reviews it: ${editLink.link}` : received;
@@ -20,7 +24,7 @@ export function inquiryAcceptedText(eventName: string, invitation: Exclude<Invit
 }
 
 export function inquiryDeclinedText(eventName: string, declineReason?: string | null) {
-  const disclosure = declineReason ? DISCLOSED_DECLINE_REASONS.get(declineReason) : undefined;
+  const disclosure = disclosedDeclineReason(declineReason);
   return [
     `About your inquiry for ${eventName}.`,
     'Thank you for thinking of PMCM.',

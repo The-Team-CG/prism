@@ -26,10 +26,6 @@ function shellHeading(bookingName: string | null, meta: NonNullable<SupplierVm["
   return { title: meta.title, description: meta.description, titleClassName: undefined, breadcrumb: ACCOUNT_MENU_SECTIONS.has(section) ? [meta.title] : undefined };
 }
 
-function contentWidth(section: SupplierDashboardSection, booking: boolean): string {
-  return section === "calendar" || section === "messages" || booking ? "space-y-5" : "max-w-5xl space-y-5";
-}
-
 export function SupplierWorkspaceView({ section: routeSection, bookingId }: { section: SupplierDashboardSection; bookingId?: string }) {
   const vm = useSupplierWorkspaceViewModel(routeSection);
   const { session, workspace, readinessBoard, section, setSection, error, notice, busy, derived, meta } = vm;
@@ -97,7 +93,7 @@ export function SupplierWorkspaceView({ section: routeSection, bookingId }: { se
       {loading ? (
         <SupplierWorkspaceSkeleton />
       ) : (
-      <div className={contentWidth(section, bookingName !== null)}>
+      <div className="space-y-5">
         <SupplierWorkspaceBanners error={error} notice={notice} />
         <SupplierWorkspaceSection
           section={section}

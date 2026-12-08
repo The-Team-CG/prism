@@ -1,15 +1,15 @@
 import type { PrismStatementOfAccount } from '@prism/types';
 import { documentMethodLine } from './document-method-line';
-import { A4, PdfDocument, fit, measure, wrap, type Rgb } from '@prism/kernel/shared';
+import { A4, PdfDocument, drawPmcmLetterhead, fit, measure, wrap, type Rgb } from '@prism/kernel/shared';
 
 const C = {
-  magenta: [192, 24, 103] as Rgb,
-  magentaSoft: [253, 240, 246] as Rgb,
+  pen: [24, 32, 84] as Rgb,
   ink: [23, 18, 22] as Rgb,
   muted: [98, 83, 92] as Rgb,
-  line: [234, 213, 206] as Rgb,
-  tint: [250, 245, 247] as Rgb,
-  white: [255, 255, 255] as Rgb,
+  line: [220, 214, 220] as Rgb,
+  tint: [234, 238, 247] as Rgb,
+  head: [210, 222, 238] as Rgb,
+  zebra: [247, 249, 252] as Rgb,
   success: [31, 122, 75] as Rgb,
   successSoft: [232, 245, 238] as Rgb,
   danger: [180, 35, 58] as Rgb,
@@ -32,16 +32,14 @@ export function longDate(value: string | Date | null | undefined): string {
 }
 
 function header(doc: PdfDocument, title: string, number: string | null) {
-  doc.rect(0, 0, A4.width, 92, C.magenta);
-  doc.text(MARGIN, 44, 'P.R.I.S.M', { size: 22, bold: true, color: C.white });
-  doc.text(MARGIN, 62, 'PMCM Events · Event operations', { size: 9, color: C.magentaSoft });
-  doc.text(A4.width - MARGIN, 42, title, { size: 15, bold: true, color: C.white, align: 'right' });
-  if (number) doc.text(A4.width - MARGIN, 60, number, { size: 10, color: C.magentaSoft, align: 'right' });
+  drawPmcmLetterhead(doc, MARGIN);
+  doc.text(MARGIN, 52, title, { size: 15, bold: true });
+  if (number) doc.text(MARGIN, 70, number, { size: 10, color: C.muted });
 }
 
 function footer(doc: PdfDocument, generatedOn: string) {
   doc.line(MARGIN, A4.height - 46, A4.width - MARGIN, A4.height - 46, C.line);
-  doc.text(MARGIN, A4.height - 30, `Prepared by P.R.I.S.M on ${longDate(generatedOn)}. Questions? Message PMCM from your portal.`, { size: 8, color: C.muted });
+  doc.text(MARGIN, A4.height - 30, `Prepared by PMCM Events Management on ${longDate(generatedOn)}. Questions? Message PMCM from your portal.`, { size: 8, color: C.muted });
   doc.text(A4.width - MARGIN, A4.height - 30, `Page ${doc.pageCount}`, { size: 8, color: C.muted, align: 'right' });
 }
 
@@ -49,7 +47,8 @@ function room(doc: PdfDocument, y: number, needed: number, generatedOn: string):
   if (y + needed <= BOTTOM) return y;
   footer(doc, generatedOn);
   doc.newPage();
-  return 56;
+  drawPmcmLetterhead(doc, MARGIN);
+  return 90;
 }
 
 type Fact = [label: string, value: string, span?: number];
@@ -69,13 +68,13 @@ function facts(doc: PdfDocument, y: number, items: Fact[], columns = 3): number 
   return y + (row + 1) * 38 + 6;
 }
 
-function figures(doc: PdfDocument, y: number, items: Array<{ label: string; value: string; tone?: 'magenta' | 'success' | 'danger' }>): number {
+function figures(doc: PdfDocument, y: number, items: Array<{ label: string; value: string; tone?: 'owed' | 'success' | 'danger' }>): number {
   const gap = 10;
   const width = (CONTENT - gap * (items.length - 1)) / items.length;
   items.forEach((item, index) => {
     const x = MARGIN + index * (width + gap);
-    const fill = item.tone === 'success' ? C.successSoft : item.tone === 'danger' ? C.dangerSoft : item.tone === 'magenta' ? C.magentaSoft : C.tint;
-    const ink = item.tone === 'success' ? C.success : item.tone === 'danger' ? C.danger : item.tone === 'magenta' ? C.magenta : C.ink;
+    const fill = item.tone === 'success' ? C.successSoft : item.tone === 'danger' ? C.dangerSoft : item.tone === 'owed' ? C.head : C.tint;
+    const ink = item.tone === 'success' ? C.success : item.tone === 'danger' ? C.danger : item.tone === 'owed' ? C.pen : C.ink;
     doc.rect(x, y, width, 52, fill);
     doc.text(x + 12, y + 18, item.label, { size: 8, color: C.muted });
     doc.text(x + 12, y + 38, item.value, { size: 14, bold: true, color: ink });
@@ -117,10 +116,10 @@ function drawCell(doc: PdfDocument, x: number, y: number, column: Column, cell: 
 
 export function table(doc: PdfDocument, y: number, columns: Column[], rows: Cell[][], generatedOn: string): number {
   const drawHeader = (top: number) => {
-    doc.rect(MARGIN, top, CONTENT, 20, C.tint);
+    doc.rect(MARGIN, top, CONTENT, 20, C.head);
     let x = MARGIN;
     for (const column of columns) {
-      doc.text(column.align === 'right' ? x + column.width - 6 : x + 6, top + 13.5, column.label.toUpperCase(), { size: 7, bold: true, color: C.muted, align: column.align === 'right' ? 'right' : 'left' });
+      doc.text(column.align === 'right' ? x + column.width - 6 : x + 6, top + 13.5, column.label.toUpperCase(), { size: 7, bold: true, align: column.align === 'right' ? 'right' : 'left' });
       x += column.width;
     }
     return top + 20;
@@ -129,7 +128,7 @@ export function table(doc: PdfDocument, y: number, columns: Column[], rows: Cell
   rows.forEach((row, index) => {
     const next = room(doc, top, 22, generatedOn);
     if (next !== top) top = drawHeader(next);
-    if (index % 2 === 1) doc.rect(MARGIN, top, CONTENT, 22, [253, 251, 252]);
+    if (index % 2 === 1) doc.rect(MARGIN, top, CONTENT, 22, C.zebra);
     let x = MARGIN;
     row.forEach((cell, column) => {
       drawCell(doc, x, top + 14.5, columns[column], cell);
@@ -146,8 +145,8 @@ function howToPay(doc: PdfDocument, y: number, methods: Array<{ label: string; d
   const lines = methods.flatMap((method) => wrap(`${method.label}${method.details ? ` — ${method.details}` : ''}`, CONTENT - 32, 9.5));
   const height = 34 + lines.length * 14 + (reference ? 18 : 0);
   y = room(doc, y, height + 8, generatedOn);
-  doc.rect(MARGIN, y, CONTENT, height, C.magentaSoft, C.line);
-  doc.text(MARGIN + 16, y + 20, 'How to pay', { size: 10, bold: true, color: C.magenta });
+  doc.rect(MARGIN, y, CONTENT, height, C.tint, C.line);
+  doc.text(MARGIN + 16, y + 20, 'How to pay', { size: 10, bold: true, color: C.pen });
   lines.forEach((line, index) => doc.text(MARGIN + 16, y + 38 + index * 14, line, { size: 9.5 }));
   if (reference) doc.text(MARGIN + 16, y + 38 + lines.length * 14 + 4, `Write ${reference} as the payment reference so PMCM can match it.`, { size: 8.5, color: C.muted });
   return y + height + 16;
@@ -209,7 +208,7 @@ export function renderStatementOfAccountPdf({ statement, clientName, eventDate, 
     { label: 'Billed', value: pesos(statement.billed) },
     { label: 'Received', value: pesos(statement.received) },
     ...(statement.creditHeld > 0 ? [{ label: 'Credit held for you', value: pesos(statement.creditHeld) }] : []),
-    { label: paidInFull ? 'Balance' : 'Balance due', value: pesos(statement.balance), tone: paidInFull ? 'success' as const : 'magenta' as const },
+    { label: paidInFull ? 'Balance' : 'Balance due', value: pesos(statement.balance), tone: paidInFull ? 'success' as const : 'owed' as const },
   ]);
   y = sectionTitle(doc, y, 'Payment schedule');
   y = table(doc, y, [{ label: 'Payment', width: CONTENT - 360 }, { label: 'Due', width: 90, align: 'right' }, { label: 'Amount', width: 90, align: 'right' }, { label: 'Paid', width: 80, align: 'right' }, { label: 'Status', width: 100, align: 'right' }],
@@ -248,9 +247,9 @@ export function renderPaymentReceiptPdf(input: PaymentReceiptDocument): Buffer {
   header(doc, 'PAYMENT RECEIPT', input.receiptNumber);
   doc.text(MARGIN, 136, 'Received from', { size: 9, color: C.muted });
   doc.text(MARGIN, 158, input.clientName || 'The client', { size: 16, bold: true });
-  doc.rect(MARGIN, 178, CONTENT, 70, C.magentaSoft);
+  doc.rect(MARGIN, 178, CONTENT, 70, C.tint);
   doc.text(MARGIN + 18, 202, 'Amount received', { size: 9, color: C.muted });
-  doc.text(MARGIN + 18, 232, pesos(input.amount), { size: 26, bold: true, color: C.magenta });
+  doc.text(MARGIN + 18, 232, pesos(input.amount), { size: 26, bold: true, color: C.pen });
   doc.text(A4.width - MARGIN - 18, 202, 'For', { size: 9, color: C.muted, align: 'right' });
   doc.text(A4.width - MARGIN - 18, 224, fit(input.paymentLabel, 220, 13, true), { size: 13, bold: true, align: 'right' });
   doc.text(A4.width - MARGIN - 18, 240, fit(input.eventName, 220, 9.5), { size: 9.5, color: C.muted, align: 'right' });

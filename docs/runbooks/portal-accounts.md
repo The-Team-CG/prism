@@ -69,11 +69,11 @@ to the full fixture seed's event, not the UAT scenarios.
 
 ### Showcase accounts
 
-The [`showcase` profile](environments-and-fixtures.md#showcase) seeds 30 events for four real accounts:
+The [`showcase` profile](environments-and-fixtures.md#showcase) seeds 12 events for four real accounts:
 `antoneeeeetorres@gmail.com` (PMCM admin), `anthony.torres.cics@ust.edu.ph` (coordinator),
 `torres.antoneeeee@gmail.com` (supplier) and `t.anthony.playz@gmail.com` (client). Their passwords come from the
 private env file when the profile first creates them; an account that already exists keeps its own. Each accepts the
-privacy notice at first sign-in, and the PMCM account enrolls its authenticator then. The guest pass codes for the
+privacy notice at first sign-in. Accounts the profile creates sign in without an authenticator (`two_factor_optional`); an account can still turn one on from its account page. The guest pass codes for the
 showcase events are listed in that section.
 
 ### Hosted account scope

@@ -41,6 +41,13 @@ export const CLIENT_SIDEBAR_ITEMS: ClientSidebarNavItem[] = [
     route: "events",
   },
   {
+    id: "requests",
+    label: "Requests",
+    icon: PRISM_NAV_ICONS.Requests,
+    section: "Client Portal",
+    route: "request",
+  },
+  {
     id: "calendar",
     label: "Calendar",
     icon: CalendarDays,
@@ -195,7 +202,7 @@ export function findClientEventNavItem(id: string) {
 export const PORTAL_ROUTE_TO_NAV_ITEM: Partial<Record<ClientDashboardRoute, string>> = {
   home: "client-dashboard",
   "shared-floorplans": "my-events",
-  request: "my-events",
+  request: "requests",
   events: "my-events",
   calendar: "calendar",
   files: "files",

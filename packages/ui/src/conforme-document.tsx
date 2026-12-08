@@ -1,6 +1,7 @@
 "use client";
 
 import type { PrismAddendumConformeDocument, PrismAddendumDocument, PrismConformeDocument, PrismConformeSignature } from "@prism/types";
+import { PMCM_TABLE_HEAD_CLASS, PmcmLetterhead } from "./pmcm-letterhead";
 import { SignatureMark } from "./signature";
 import { cn } from "./utils";
 
@@ -36,6 +37,7 @@ export function ConformeDocument({ document, approver, client, className }: {
   }
   return (
     <article aria-label="Conforme" className={cn("space-y-6", className)}>
+      <PmcmLetterhead />
       <header className="space-y-3">
         <p className="text-sm text-muted-foreground">{longDate(document.issuedOn)} · {document.number} · version {document.version}</p>
         <div>
@@ -43,15 +45,14 @@ export function ConformeDocument({ document, approver, client, className }: {
           {document.client.companyName ? <p className="text-sm text-muted-foreground">Attention: {document.client.contactName}</p> : null}
         </div>
         <div>
-          <h2 className="text-xl font-semibold text-foreground">{document.event.name} on {longDate(document.event.date)}</h2>
-          <p className="text-sm text-muted-foreground">
-            {document.event.description}{document.proposal.option ? ` (Option ${document.proposal.option})` : ""}
-          </p>
+          <h2 className="text-xl font-semibold text-foreground">
+            {document.event.name} on {longDate(document.event.date)}{document.proposal.option ? ` · Option ${document.proposal.option}` : ""}
+          </h2>
         </div>
       </header>
 
       <section aria-label="Scope of work">
-        <div className="flex justify-between border-b-2 border-foreground pb-2 text-xs font-semibold text-muted-foreground">
+        <div className={cn("flex justify-between", PMCM_TABLE_HEAD_CLASS)}>
           <span>Scope of work</span>
           <span>Amount</span>
         </div>
@@ -220,9 +221,10 @@ function AddendumBody({ document, approver, client, className }: {
 }) {
   return (
     <article aria-label="Addendum" className={cn("space-y-6", className)}>
+      <PmcmLetterhead />
       <AddendumHeader document={document} />
       <section aria-label="What changes">
-        <div className="flex justify-between border-b-2 border-foreground pb-2 text-xs font-semibold text-muted-foreground">
+        <div className={cn("flex justify-between", PMCM_TABLE_HEAD_CLASS)}>
           <span>{document.purpose === "post_event" ? "Charges and waivers" : "What changes"}</span>
           <span>Amount</span>
         </div>

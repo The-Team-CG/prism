@@ -1,6 +1,7 @@
 "use client";
 
 import { proposalTextSections, type PrismProposalPackage } from "@prism/types";
+import { PMCM_BRAND_GRADIENT, PMCM_LOGO_ALT, PMCM_LOGO_SRC, PMCM_TABLE_HEAD_CLASS, PmcmLetterhead } from "./pmcm-letterhead";
 import { cn } from "./utils";
 
 export interface ProposalDocumentContent {
@@ -31,13 +32,18 @@ function quantityLabel(quantity: number) {
 function PackageCard({ pkg, label }: { pkg: PrismProposalPackage; label: string }) {
   return (
     <section aria-label={label}>
-      <h3 className="pb-2 text-base font-semibold text-foreground">{label}</h3>
-      <ul className="divide-y divide-border border-t border-border">
+      <div className={cn("flex justify-between gap-3", PMCM_TABLE_HEAD_CLASS)}>
+        <h3>{label}</h3>
+        <span>Amount</span>
+      </div>
+      <ul className="divide-y divide-border">
         {pkg.categories.map((category) => (
           <li key={category.category} className="py-3">
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-sm font-semibold text-foreground">{category.category}</p>
-              <p className="text-sm font-semibold tabular-nums text-foreground">{peso.format(category.subtotal)}</p>
+              {category.subtotal === 0
+                ? <p className="text-sm font-semibold text-destructive">FREE</p>
+                : <p className="text-sm font-semibold tabular-nums text-foreground">{peso.format(category.subtotal)}</p>}
             </div>
             <ul className="mt-1.5 space-y-1">
               {category.items.map((item, index) => (
@@ -62,6 +68,7 @@ export function ProposalDocument({ content, className }: { content: ProposalDocu
   const sections = proposalTextSections(content.summary);
   return (
     <article aria-label="Proposal" className={cn("space-y-6", className)}>
+      <PmcmLetterhead />
       <header className="space-y-1">
         <p className="text-sm text-muted-foreground">{issuedLabel(content)}</p>
         <h2 className="text-2xl font-semibold text-foreground">{content.title}</h2>
@@ -94,24 +101,28 @@ export function proposalPrintHtml(content: ProposalDocumentContent, eventName: s
     ...section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`),
   ].join("")).join("");
   const packages = content.packages.map((pkg, index) => [
-    `<section class="package"><h3>${escapeHtml(packageLabel(index, content.packages.length))}</h3><table>`,
+    `<section class="package"><h3><span>${escapeHtml(packageLabel(index, content.packages.length))}</span><span>Amount</span></h3><table>`,
     ...pkg.categories.map((category) => [
-      `<tr class="category"><td>${escapeHtml(category.category)}</td><td class="amount">${peso.format(category.subtotal)}</td></tr>`,
+      `<tr class="category"><td>${escapeHtml(category.category)}</td><td class="amount">${category.subtotal === 0 ? '<span class="free">FREE</span>' : peso.format(category.subtotal)}</td></tr>`,
       ...category.items.map((item) => `<tr class="item"><td>${escapeHtml(item.description)}</td><td class="amount">${escapeHtml(quantityLabel(item.quantity) ?? "")}</td></tr>`),
     ].join("")),
     `<tr class="total"><td>Total</td><td class="amount">${peso.format(pkg.total)}</td></tr></table></section>`,
   ].join("")).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(`${eventName} proposal`)}</title><style>
     body{font-family:Manrope,'Segoe UI',Helvetica,Arial,sans-serif;color:#171216;margin:32px;font-size:13px;line-height:1.55}
-    .brand{display:flex;justify-content:space-between;border-bottom:3px solid #c01867;padding-bottom:10px;margin-bottom:22px;font-weight:800;letter-spacing:.5px}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .strip{height:4px;border-radius:2px;background:${PMCM_BRAND_GRADIENT};margin-bottom:14px}
+    .brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand img{height:40px;width:auto}
     .meta{color:#62535c}h2{font-size:24px;margin:4px 0 16px}h3{font-size:15px;margin:18px 0 6px}p{margin:0 0 10px;white-space:pre-wrap}
     .changed{border:1px solid #ead5ce;background:#fff4ec;padding:10px 12px;border-radius:6px}
     .packages{display:grid;grid-template-columns:repeat(${Math.min(content.packages.length, 2) || 1},1fr);gap:18px;margin-top:18px}
     table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}.amount{text-align:right;white-space:nowrap;padding-left:12px}
-    .category td{font-weight:700;padding-top:10px;border-top:1px solid #ead5ce}.item td{color:#62535c}.total td{font-weight:800;font-size:15px;border-top:2px solid #171216;padding-top:8px}
+    .package h3{display:flex;justify-content:space-between;background:#d2deee;border-radius:4px;padding:6px 8px;font-size:12px}
+    .category td{font-weight:700;padding-top:10px;border-top:1px solid #dcd6dc}.free{color:#c81e1e}.item td{color:#62535c}.total td{font-weight:800;font-size:15px;border-top:2px solid #171216;padding-top:8px}
     @page{margin:16mm}
   </style></head><body>
-    <div class="brand"><span>P.R.I.S.M. · PMCM Events Management</span><span class="meta">${escapeHtml(eventName)}</span></div>
+    <div class="strip"></div>
+    <div class="brand"><span class="meta">${escapeHtml(eventName)}</span><img src="${PMCM_LOGO_SRC}" alt="${PMCM_LOGO_ALT}"></div>
     <p class="meta">${escapeHtml(issuedLabel(content))}</p><h2>${escapeHtml(content.title)}</h2>
     ${content.revisionNote?.trim() ? `<p class="changed"><strong>What changed in this version:</strong> ${escapeHtml(content.revisionNote)}</p>` : ""}
     ${sections}<div class="packages">${packages}</div>
@@ -128,7 +139,15 @@ export function printProposal(content: ProposalDocumentContent, eventName: strin
   doc.open();
   doc.write(proposalPrintHtml(content, eventName));
   doc.close();
-  frame.contentWindow?.focus();
-  frame.contentWindow?.print();
-  setTimeout(() => frame.remove(), 60_000);
+  const print = () => {
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+    setTimeout(() => frame.remove(), 60_000);
+  };
+  const logo = doc.querySelector("img");
+  if (!logo || logo.complete) print();
+  else {
+    logo.addEventListener("load", print, { once: true });
+    logo.addEventListener("error", print, { once: true });
+  }
 }
