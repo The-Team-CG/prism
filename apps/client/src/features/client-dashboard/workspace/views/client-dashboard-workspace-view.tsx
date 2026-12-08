@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PRISM_PRIVACY_NOTICE_VERSION, type CreatePrismInquiryInput, type FloorplanSceneDocument, type PrismEvent, type PrismFloorPlanDraft, type SubmitBriefingInput } from "@prism/types";
 import { PrismDashboardShell } from "@prism/ui";
+import { useInvalidate } from "@prism/portal-query";
+import { clientOwnInquiriesResource } from "../../request/data/client-inquiries-resource";
 import { loadPreferencePlan, savePreferenceScene, type PreferencePlan } from "@/features/floorplan/preference-editor/data/preference-plan-repository";
 import { createSceneSaver, type SceneSaver } from "@/features/floorplan/preference-editor/use-cases/scene-saver";
 import { hasPreferenceLayout } from "@/features/floorplan/preference-editor/use-cases/open-preference-scene";
@@ -229,6 +231,7 @@ export function ClientDashboardWorkspaceView({
   portalView?: ClientPortalView;
 }) {
   const router = useRouter();
+  const invalidate = useInvalidate();
   const pathname = usePathname();
   const { actionCenter, actionCenterLoadFailed, error, refresh, selectedEventId, session, setError, setSelectedEventId, state } = useClientDashboardViewModel({
     route,
@@ -485,6 +488,7 @@ export function ClientDashboardWorkspaceView({
         marketingConsentAccepted: false,
       };
       await submitClientInquiry(payload);
+      void invalidate(clientOwnInquiriesResource);
       setRequestForm(initialRequestForm);
       setNotice("New event request submitted. PMCM will review it before conforme and portal activation.");
     } catch (err) {

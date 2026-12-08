@@ -44,7 +44,7 @@ export function useEventAccountViewModel() {
     loading: me.status === "pending",
     error: me.status === "error" ? me.error.message || "We could not load your account." : null,
     identity: user ? ({ name: user.name, email: user.email, pendingEmail: user.pendingEmail, organization: user.organization, roleLabel: roleLabel(user.role) } satisfies AccountIdentity) : null,
-    security: user ? ({ signedInAt: user.lastSignInAt, twoFactorEnabled: user.twoFactorEnabled, twoFactorRequired: isAdmin } satisfies AccountSecuritySummary) : null,
+    security: user ? ({ signedInAt: user.lastSignInAt, twoFactorEnabled: user.twoFactorEnabled, twoFactorRequired: user.twoFactorRequired } satisfies AccountSecuritySummary) : null,
     links: isAdmin ? ADMIN_LINKS : [],
     today: manilaDateKey(),
   };

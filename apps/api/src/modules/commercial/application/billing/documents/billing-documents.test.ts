@@ -39,6 +39,9 @@ describe('billing documents', () => {
     for (const piece of ['BILLING STATEMENT', 'BS-2026-0004', 'Registration and badging', 'PHP 485,000', 'PHP 865,000', 'Nov 18, 2026', 'How to pay', 'Write BS-2026-0004 as the payment reference']) expect(text).toContain(piece);
     expect(text).toContain(String.raw`Operations \(Booking\)`);
     expect(text).not.toContain('₱');
+    expect(text).toContain('/Im1 Do');
+    expect(text).toContain('Prepared by PMCM Events Management');
+    expect(text).not.toContain('P.R.I.S.M');
   });
 
   it('marks each payment on the statement of account, leaves undone payments out of the totals, and asks how to pay while money is owed', () => {

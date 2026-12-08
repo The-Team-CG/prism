@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Input } from "@prism/ui/components/input";
 import { cn } from "@/app/components/ui/utils";
-import { INQUIRY_CITY_SUGGESTIONS } from "../../model/inquiry-submit-types";
+import { inquiryCitySuggestions } from "../../model/inquiry-submit-rules";
 
-export function InquiryVenueField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function InquiryVenueField({ area, value, onChange }: { area: string; value: string; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const activeOptionRef = useRef<HTMLButtonElement>(null);
-  const cities = INQUIRY_CITY_SUGGESTIONS.filter((city) => city.toLowerCase().includes(value.trim().toLowerCase()));
+  const cities = inquiryCitySuggestions(area, value);
   const expanded = open && cities.length > 0;
   const activeCity = expanded ? cities[activeIndex] : undefined;
 
@@ -69,7 +69,7 @@ export function InquiryVenueField({ value, onChange }: { value: string; onChange
           aria-describedby="venueCity-hint"
           autoComplete="off"
           value={value}
-          placeholder="For example, Makati"
+          placeholder={`For example, ${inquiryCitySuggestions(area, "")[0]}`}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onChange={(event) => {

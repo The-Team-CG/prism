@@ -6,7 +6,7 @@ import type { ClientDashboardRoute, ClientPortalView } from "./client-dashboard-
 import { clientEventDateLabel } from "./client-dashboard-view-rules";
 
 const PORTAL_TITLES: Partial<Record<ClientDashboardRoute, string>> = {
-  request: "New event request",
+  request: "Requests",
   "shared-floorplans": "Shared floorplans",
   events: "My events",
   calendar: "Calendar",
@@ -19,7 +19,7 @@ const PORTAL_TITLES: Partial<Record<ClientDashboardRoute, string>> = {
 };
 
 const PORTAL_DESCRIPTIONS: Partial<Record<ClientDashboardRoute, string>> = {
-  request: "Start another event request using your client account details.",
+  request: "The event requests you sent PMCM, its answers, and a form to send a new one.",
   events: "Your confirmed PMCM events.",
   "shared-floorplans": "Official layouts PMCM has shared with you, read-only.",
   calendar: "Event dates, payment due dates, change deadlines and site visits.",
@@ -32,12 +32,12 @@ const PORTAL_DESCRIPTIONS: Partial<Record<ClientDashboardRoute, string>> = {
 };
 
 const LOADING_TITLES: Partial<Record<ClientDashboardRoute, string>> = {
-  request: "New event request",
+  request: "Requests",
   events: "My events",
 };
 
 const LOADING_DESCRIPTIONS: Partial<Record<ClientDashboardRoute, string>> = {
-  request: "Loading event request details…",
+  request: "Loading your requests…",
   events: "Loading events…",
 };
 
@@ -62,7 +62,7 @@ const EVENT_SECTION_LABELS: Partial<Record<ClientDashboardRoute, string>> = {
 const PORTAL_TRAIL_PARENT: Partial<Record<ClientDashboardRoute, string>> = {
   home: "Home",
   "shared-floorplans": "Shared floorplans",
-  request: "New event request",
+  request: "Requests",
   events: "Events",
   calendar: "Calendar",
   messages: "Messages",

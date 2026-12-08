@@ -79,15 +79,17 @@ export function LandingMessagePage({ title, lede, icon, action, actions, childre
 
 export function LandingStages({ steps, reached = 1, className }: { steps: [string, string][]; reached?: number; className?: string }) {
   return (
-    <ol className={cn("relative mx-auto grid w-[min(980px,100%)] grid-cols-2 gap-x-3 gap-y-[22px] text-left md:grid-cols-6 md:gap-y-0", className)}>
-      <span aria-hidden className="absolute left-[15px] right-[calc(100%/6-15px)] top-[15px] hidden h-0.5 bg-ink/15 md:block" />
-      {steps.map(([label, detail], index) => (
-        <li key={label} className="relative pr-3">
-          <i aria-hidden className={cn("mb-[18px] block size-8 rounded-full", index < reached ? "bg-[var(--landing-accent)] shadow-[0_0_0_6px_var(--landing-accent-soft)]" : "bg-background shadow-[inset_0_0_0_2px_#d9d5cf]")} />
-          <b className="block font-serif text-2xl font-normal leading-none">{label}</b>
-          <span className="text-sm text-muted-foreground">{detail}</span>
-        </li>
-      ))}
-    </ol>
+    <div className={cn("mx-auto w-[min(1028px,100%)] rounded-2xl bg-white/90 p-5 shadow-[0_18px_40px_-24px_rgba(23,18,22,.35)] backdrop-blur-sm md:p-6", className)}>
+      <ol className="relative grid grid-cols-2 gap-x-3 gap-y-[22px] text-left md:grid-cols-6 md:gap-y-0">
+        <span aria-hidden className="absolute left-[15px] right-[calc(100%/6-15px)] top-[15px] hidden h-0.5 bg-ink/15 md:block" />
+        {steps.map(([label, detail], index) => (
+          <li key={label} className="relative pr-3">
+            <i aria-hidden className={cn("mb-[18px] block size-8 rounded-full", index < reached ? "bg-[var(--landing-accent)] shadow-[0_0_0_6px_var(--landing-accent-soft)]" : "bg-background shadow-[inset_0_0_0_2px_#d9d5cf]")} />
+            <b className="block font-serif text-2xl font-normal leading-none">{label}</b>
+            <span className="text-sm text-muted-foreground">{detail}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

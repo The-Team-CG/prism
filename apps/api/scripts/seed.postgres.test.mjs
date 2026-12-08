@@ -101,8 +101,8 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         assert.equal(first.created.filter((label) => label.startsWith('identity_access.users/')).length, 4);
         await client.query("UPDATE identity_access.users SET two_factor_secret='tester-2fa' WHERE email='antoneeeeetorres@gmail.com'");
         await client.query("UPDATE live_ops.event_day_tasks SET status='done' WHERE id='shw_ons_late_task_2'");
-        await client.query("INSERT INTO operations.check_ins (id, event_id, guest_name) VALUES ('app_checkin', 'shw_evt_ons_program', 'Walk-in')");
-        await client.query("INSERT INTO commercial.payment_refunds (id, receipt_id, amount, refunded_date, method, reference_number, reason, recorded_by) SELECT 'app_refund', id, 1000, now(), 'Bank Transfer', 'REF-1', 'Overpaid', 'PMCM' FROM commercial.payment_receipts WHERE id='shw_pst_closeout_receipt_balance'");
+        await client.query("INSERT INTO operations.check_ins (id, event_id, guest_name) VALUES ('app_checkin', 'shw_evt_ons_registration', 'Walk-in')");
+        await client.query("INSERT INTO commercial.payment_refunds (id, receipt_id, amount, refunded_date, method, reference_number, reason, recorded_by) SELECT 'app_refund', id, 1000, now(), 'Bank Transfer', 'REF-1', 'Overpaid', 'PMCM' FROM commercial.payment_receipts WHERE id='shw_pst_archived_receipt_balance'");
         const again = await showcase({});
         assert.deepEqual(again.created, []);
         assert.equal(again.inserted, first.inserted);
@@ -116,13 +116,14 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         assert.equal((await client.query("SELECT status FROM live_ops.event_day_tasks WHERE id='shw_ons_late_task_2'")).rows[0].status, 'blocked');
         assert.equal(await count("operations.check_ins WHERE id='app_checkin'"), 0);
         assert.equal(await count("commercial.payment_refunds WHERE id='app_refund'"), 0);
-        const pmcm = (await client.query("SELECT password, two_factor_secret FROM identity_access.users WHERE email='antoneeeeetorres@gmail.com'")).rows[0];
+        const pmcm = (await client.query("SELECT password, two_factor_secret, two_factor_optional FROM identity_access.users WHERE email='antoneeeeetorres@gmail.com'")).rows[0];
         assert.equal(pmcm.two_factor_secret, 'tester-2fa');
+        assert.equal(pmcm.two_factor_optional, true, 'the seeded PMCM admin can sign in without an authenticator');
         assert.equal(await AuthSecurityService.verifyPassword(pmcm.password, 'test-only-password'), true);
         assert.equal(await count("event_lifecycle.events WHERE id NOT LIKE 'shw\_%'"), otherEvents, 'other fixtures are untouched');
         const signed = (await client.query(`SELECT x.document, e.contract_total, s.total_amount FROM event_lifecycle.conforme_executions x
           JOIN event_lifecycle.events e ON e.id = x.event_id JOIN commercial.billing_statements s ON s.event_id = e.id WHERE x.status = 'completed' AND e.id LIKE 'shw\_%'`)).rows;
-        assert.equal(signed.length, 15, 'pre-planning, onsite and post-event events have signed conformes');
+        assert.equal(signed.length, 6, 'pre-planning, onsite and post-event events have signed conformes');
         for (const item of signed) {
           assert.equal(conformeDocumentSchema.parse(item.document).total, item.contract_total);
           assert.equal(item.total_amount, item.contract_total);

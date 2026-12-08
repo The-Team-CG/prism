@@ -146,7 +146,7 @@ It can share a database with `portal-uat`; their records do not overlap.
 
 ### Showcase
 
-`showcase` fills every portal for four real accounts with 30 events, five at each lifecycle stage. Unlike the other
+`showcase` fills every portal for four real accounts with 12 events, two at each lifecycle stage. Unlike the other
 profiles it is meant to be edited and rerun: the catalog is
 [`showcase-catalog.mjs`](../../apps/api/src/fixtures/showcase/showcase-catalog.mjs) (accounts, suppliers,
 coordinators, and each event's stage, step, company, venue, guests and package lines), and
@@ -158,16 +158,16 @@ stage and step would have. Change the catalog and run the command again.
 | `antoneeeeetorres@gmail.com` | PMCM admin | event (3004) |
 | `anthony.torres.cics@ust.edu.ph` | Coordinator, leads every event from pre-planning on | event (3004) |
 | `torres.antoneeeee@gmail.com` | Supplier (Torres Lights and Sound), quotes on every event from briefing on | supplier (3002) |
-| `t.anthony.playz@gmail.com` | Client, owns all 30 events | client (3001) |
+| `t.anthony.playz@gmail.com` | Client, owns all 12 events | client (3001) |
 
-| Stage | The five events |
+| Stage | The two events |
 | --- | --- |
-| Inquiry | new web inquiry; logged by phone and pending; bid being prepared; bid submitted; declined |
-| Briefing & proposal | briefing not started; briefing submitted (ocular visit requested); proposal in draft (the supplier account still has to quote); proposal sent with Options A and B; revision requested |
-| Conforme | approved, conforme not prepared; approved Option B; conforme sent; resent as version 2; sent 12 days ago with a reminder |
-| Pre-planning | downpayment due, booking and coordinator assignment to confirm; client reported a payment to check; suppliers confirmed with a creative task and a scope change to review; HIMAP Year End Party with guests, run of show and games; final week, frozen |
-| Onsite (the scenario date) | registration open; program running; urgent audio issue; lights and sound crew late; wrapping up |
-| Post-event | wrap-up pending; collecting guest feedback; balance overdue and disputed, one supplier payout late; closeout complete; archived |
+| Inquiry | new web inquiry; bid submitted |
+| Briefing & proposal | proposal in draft (the supplier account still has to quote); proposal sent with Options A and B |
+| Conforme | approved, conforme not prepared; conforme sent |
+| Pre-planning | client reported a payment to check; HIMAP Year End Party with guests, run of show and games |
+| Onsite (the scenario date) | registration open; lights and sound crew late |
+| Post-event | collecting guest feedback; archived |
 
 Each event carries what its stage would have: briefing, ocular visit, competing supplier quotes, cost estimates and
 the issued proposal, a conforme built and hashed by the app's own `buildConformeQuotation` (contract amounts on the
@@ -227,20 +227,11 @@ Guest pass codes (guest portal `/open`):
 
 | Event | Code |
 | --- | --- |
-| Ayala Land Brokers Summit | `AYALA-LAND-OSIT` |
 | Mabuhay Airlines Cabin Crew Graduation | `MABUHAY-AIRLINES-HECK` |
-| Orion Tech Hackathon Finals | `ORION-TECH-IERS` |
 | HIMAP Year End Party | `HIMAP-YEAR-REND` |
-| Sterling Bank Christmas Gala | `STERLING-BANK-OZEN` |
 | Philippine Fintech Forum | `PHILIPPINE-FINTECH-TION` |
-| Unilab Wellness Fair | `UNILAB-WELLNESS-GRAM` |
-| Robinsons Retail Excellence Awards | `ROBINSONS-RETAIL-SSUE` |
 | DLSU Alumni Homecoming | `DLSU-ALUMNI-LATE` |
-| Jollibee Foods Team Builder | `JOLLIBEE-FOODS-PING` |
-| Megaworld Lifestyle Malls Tenant Night | `MEGAWORLD-LIFESTYLE-APUP` |
 | Globe Business Innovation Day | `GLOBE-BUSINESS-BACK` |
-| Cebu Pacific Pilots Ball | `CEBU-PACIFIC-RDUE` |
-| San Miguel Brewery Oktoberfest Kickoff | `SAN-MIGUEL-EOUT` |
 
 Scenarios cover conforme/briefing, supplier workflows, guest/coordinator operations,
 live schedules, games, and privacy review. Seeded notices are written straight into

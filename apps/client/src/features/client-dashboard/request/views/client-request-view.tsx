@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field"
 import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { useClientWorkspace } from "../../workspace/shared";
+import { ClientInquiriesList } from "./client-inquiries-list";
 
 export function ClientRequestView() {
   const { session, requestForm, setRequestForm, submitNewEventRequest, busy } = useClientWorkspace();
@@ -16,7 +17,8 @@ export function ClientRequestView() {
   const consentMissing = !requestForm.privacyConsentAccepted;
 
   return (
-    <div className="max-w-2xl">
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      <ClientInquiriesList />
       <Card>
         <CardContent className="py-6">
           <form className="space-y-5" onSubmit={submitNewEventRequest}>

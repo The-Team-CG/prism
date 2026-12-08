@@ -87,7 +87,9 @@ import { ClientCloseoutController } from './api/closure/client-closeout.controll
 import { ClientCloseoutService } from './application/closure/client-closeout.service';
 import { TestimonialCanvaService } from './application/closure/testimonial-canva.service';
 import { ConformeSigningController } from './api/onboarding/conforme-signing.controller';
+import { ClientInquiriesController } from './api/onboarding/client-inquiries.controller';
 import { ConformeSigningService } from './application/onboarding/conforme-signing.service';
+import { ClientInquiriesService } from './application/onboarding/client-inquiries.service';
 import { EventDayStartController } from './api/onboarding/event-day-start.controller';
 import { EventDayStartService } from './application/onboarding/event-day-start.service';
 
@@ -142,6 +144,7 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     EventClientFloorplanAccessController,
     ClientCloseoutController,
     ConformeSigningController,
+    ClientInquiriesController,
     EventDayStartController,
   ],
   providers: [
@@ -196,6 +199,7 @@ import { EventDayStartService } from './application/onboarding/event-day-start.s
     ClientCloseoutService,
     TestimonialCanvaService,
     ConformeSigningService,
+    ClientInquiriesService,
   ],
   exports: [
     InquiriesService,

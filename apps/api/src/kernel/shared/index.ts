@@ -8,6 +8,7 @@ export * from './portal-urls';
 export * from './text-pdf';
 export * from './pdf-writer';
 export * from './conforme-pdf';
+export { PmcmDocumentWriter, drawPmcmLetterhead, tableHead as pmcmTableHead, pesos as pmcmPesos, longDate as pmcmLongDate, C as PMCM_DOCUMENT_COLORS } from './pmcm-letterhead';
 export { resolveViberConfig, viberConfigProblems, VIBER_AUTH_TOKEN_ENV, VIBER_BOT_URI_ENV, type ViberConfig } from './viber-config';
 export { CANVA_CONNECTION_ENV, CANVA_TEMPLATE_ENV, canvaConfigProblems, resolveCanvaConfig, type CanvaConfig, type CanvaTemplateKey } from './canva-config';
 export * from './count-noun';

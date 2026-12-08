@@ -56,8 +56,8 @@ async function resolveDirectory(client, { apply, passwordFor }) {
     const id = found?.id ?? `${SHOWCASE_ID_PREFIX}usr_${key}`;
     if (!found) {
       const password = apply ? await passwordFor(account.passwordKey) : '';
-      await create(`identity_access.users/${account.email}`, `INSERT INTO identity_access.users (id, name, email, role, organization, password, approval_status)
-        VALUES ($1, $2, $3, $4, $5, $6, 'approved')`, [id, account.name, account.email, account.role, account.organization, password]);
+      await create(`identity_access.users/${account.email}`, `INSERT INTO identity_access.users (id, name, email, role, organization, password, approval_status, two_factor_optional)
+        VALUES ($1, $2, $3, $4, $5, $6, 'approved', true)`, [id, account.name, account.email, account.role, account.organization, password]);
     }
     ids.users[key] = id;
     people[key] = { name: found?.name ?? account.name, email: account.email };

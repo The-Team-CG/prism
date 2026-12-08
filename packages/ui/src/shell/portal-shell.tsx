@@ -68,7 +68,7 @@ function SidebarBrand({ href, title, detail }: { href: string; title: string; de
       detail={detail}
       compact={collapsed}
       className={cn("min-h-12 px-1", collapsed && "justify-center px-0")}
-      markClassName="size-8 rounded-md bg-card ring-1 ring-border"
+      markClassName="size-8"
     />
   );
 }

@@ -1,37 +1,45 @@
-import { renderTextPdf, wrapPdfText } from '@prism/kernel/shared';
-import type { PrismProposalPackage } from '@prism/types';
+import { PMCM_DOCUMENT_COLORS as C, PmcmDocumentWriter, pmcmLongDate, pmcmPesos, pmcmTableHead } from '@prism/kernel/shared';
+import { proposalTextSections, type PrismProposalPackage } from '@prism/types';
 
-const PAGE_LINES = 44;
+type ProposalPdfInput = { eventName: string; versionNumber: number; title: string; summary: string; revisionNote: string; packages: PrismProposalPackage[]; issuedAt: Date };
 
-function formatPhp(amount: number) {
-  return `PHP ${new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 }).format(amount)}`;
+function itemLine(item: PrismProposalPackage['categories'][number]['items'][number]) {
+  return item.quantity === 1 ? item.description : `${item.description} x ${item.quantity}`;
 }
 
-function packageLines(heading: string | null, pkg: PrismProposalPackage) {
-  return [
-    ...(heading ? [heading] : []),
-    ...pkg.categories.flatMap((category) => [
-      `${category.category}: ${formatPhp(category.subtotal)}`,
-      ...category.items.flatMap((item) => wrapPdfText(`  - ${item.description}${item.quantity === 1 ? '' : ` x ${item.quantity}`}`)),
-    ]),
-    `Total: ${formatPhp(pkg.total)}`,
-    '',
-  ];
+function summarySections(w: PmcmDocumentWriter, summary: string) {
+  for (const section of proposalTextSections(summary)) {
+    if (section.heading) w.paragraph(section.heading, { bold: true, gap: 2 });
+    for (const paragraph of section.paragraphs) {
+      for (const line of paragraph.split('\n')) w.paragraph(line);
+      w.y += 8;
+    }
+  }
+  w.y += 6;
 }
 
-export function renderProposalPdf(input: { eventName: string; versionNumber: number; title: string; summary: string; revisionNote: string; packages: PrismProposalPackage[]; issuedAt: Date }) {
-  const twoPackages = input.packages.length > 1;
-  const lines = [
-    'P.R.I.S.M PROPOSAL',
-    ...wrapPdfText(`${input.eventName} - version ${input.versionNumber}`),
-    `Issued ${input.issuedAt.toISOString().slice(0, 10)}`,
-    '',
-    ...wrapPdfText(input.title),
-    '',
-    ...(input.revisionNote.trim() ? [...wrapPdfText(`Changed in this version: ${input.revisionNote}`), ''] : []),
-    ...(input.summary.trim() ? [...input.summary.split('\n').flatMap((line) => (line.trim() ? wrapPdfText(line) : [''])), ''] : []),
-    'WHAT IS INCLUDED',
-    ...input.packages.flatMap((pkg, index) => packageLines(twoPackages ? `Option ${index === 0 ? 'A' : 'B'}` : null, pkg)),
-  ];
-  return renderTextPdf(lines, PAGE_LINES);
+function packageTable(w: PmcmDocumentWriter, pkg: PrismProposalPackage, heading: string) {
+  pmcmTableHead(w, heading);
+  for (const category of pkg.categories) {
+    w.row(
+      [{ text: category.category, bold: true }, ...category.items.map((item) => ({ text: itemLine(item) }))],
+      category.subtotal === 0 ? { text: 'FREE', bold: true, color: C.free } : { text: pmcmPesos(category.subtotal) },
+    );
+    w.spacer();
+  }
+  w.row([{ text: 'TOTAL', bold: true }], { text: pmcmPesos(pkg.total), bold: true });
+  w.spacer(12);
+}
+
+export function renderProposalPdf(input: ProposalPdfInput) {
+  const w = new PmcmDocumentWriter(`Proposal for ${input.eventName} · version ${input.versionNumber}`);
+  w.y = 104;
+  w.paragraph(pmcmLongDate(input.issuedAt.toISOString()), { gap: 12 });
+  w.paragraph(`Proposal: ${input.eventName.toUpperCase()}`, { bold: true, gap: 4 });
+  w.paragraph(`${input.title} · version ${input.versionNumber}`, { color: C.muted, gap: 14 });
+  if (input.revisionNote.trim()) w.paragraph(`Changed in this version: ${input.revisionNote.trim()}`, { color: C.muted, gap: 12 });
+  summarySections(w, input.summary);
+  const options = input.packages.length > 1;
+  input.packages.forEach((pkg, index) => packageTable(w, pkg, options ? `OPTION ${String.fromCharCode(65 + index)}: WHAT IS INCLUDED` : 'WHAT IS INCLUDED'));
+  return w.doc.toBuffer();
 }

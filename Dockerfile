@@ -47,6 +47,7 @@ COPY --from=api-builder --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --from=api-prod-deps --chown=node:node /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=api-builder --chown=node:node /app/apps/api/package.json ./apps/api/package.json
 COPY --from=api-builder --chown=node:node /app/apps/api/prisma/migrations ./apps/api/prisma/migrations
+COPY --from=api-builder --chown=node:node /app/apps/api/certs ./apps/api/certs
 COPY --from=api-builder --chown=node:node /app/packages/types ./packages/types
 COPY --from=api-builder --chown=node:node /app/packages/floorplan-scene/package.json ./packages/floorplan-scene/package.json
 COPY --from=api-builder --chown=node:node /app/packages/floorplan-scene/dist ./packages/floorplan-scene/dist

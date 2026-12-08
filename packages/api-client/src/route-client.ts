@@ -9,6 +9,7 @@ import {
   aiSuggestionRoutes,
   prismChatRoutes,
   conformeRoutes,
+  clientInquiryRoutes,
   addendumConformeRoutes,
   postEventAddendumRoutes,
   fileRequestRoutes,
@@ -112,6 +113,7 @@ export function createClientClient(options: EventOpsClientOptions = {}) {
   return {
     proposals: bindRoutes("client", proposalRoutes, options),
     conforme: bindRoutes("client", conformeRoutes, options),
+    inquiries: bindRoutes("client", clientInquiryRoutes, options),
     addendumConforme: bindRoutes("client", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("client", postEventAddendumRoutes, options),
   };

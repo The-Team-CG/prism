@@ -10,6 +10,7 @@
 * [Portal file storage](portal-storage.md) - local/private bucket configuration, verified attachments, and activation checks.
 * [Portal accounts](portal-accounts.md) - local fixture accounts and role-boundary notes.
 * [Deployment secrets](deployment-secrets.md) - GitHub Actions secrets, variables, provider targets, and deployment verification.
+* [Production environment](production-environment.md) - itsandbox.site domain plan, paste-ready API and portal env files, and post-deploy checks.
 * [Vercel services](vercel-services.md) - proposed single-project service routes, API bindings, builds and operational limits.
 * [AI provider routing](ai-provider-routing.md) - provider/model selection, data-policy gates, and qualification evidence.
 * [External integrations](external-integrations.md) - Viber bot and Canva templates: variables, provider setup and verification.
