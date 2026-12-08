@@ -97,6 +97,8 @@ describe("inquiry-submit-rules", () => {
     expect(inquiryCitySuggestions("Metro Manila", "")).toContain("Makati");
     expect(inquiryCitySuggestions("Metro Manila", "")).not.toContain("Tagaytay");
     expect(inquiryCitySuggestions("Out of town", "CE")).toEqual(["Cebu City"]);
+    expect(inquiryCitySuggestions("Out of town", "maka")).toEqual(["Makati"]);
+    expect(inquiryCitySuggestions("Out of town", "city")).toEqual(["Cebu City", "Iloilo City", "Davao City", "Quezon City"]);
 
     const none = { venueArea: "", venueCity: "" };
     expect(chooseInquiryVenueCity(none, "Tagaytay")).toEqual({ venueArea: "Out of town", venueCity: "Tagaytay" });

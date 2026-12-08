@@ -108,9 +108,10 @@ export function inquiryVenueAreaOf(city: string): InquiryVenueArea | undefined {
 }
 
 export function inquiryCitySuggestions(area: string, query: string): readonly string[] {
-  const cities = INQUIRY_VENUE_AREA_OPTIONS.filter((option) => !area || option === area).flatMap((option) => INQUIRY_VENUE_AREAS[option]);
   const typed = query.trim().toLowerCase();
-  return cities.filter((city) => city.toLowerCase().includes(typed));
+  const chosen = INQUIRY_VENUE_AREA_OPTIONS.filter((option) => !area || option === area);
+  const areas = typed ? [...chosen, ...INQUIRY_VENUE_AREA_OPTIONS.filter((option) => !chosen.includes(option))] : chosen;
+  return areas.flatMap((option) => INQUIRY_VENUE_AREAS[option]).filter((city) => city.toLowerCase().includes(typed));
 }
 
 export function chooseInquiryVenueArea(venue: InquiryVenue, area: string): InquiryVenue {
