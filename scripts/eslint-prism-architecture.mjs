@@ -410,6 +410,48 @@ const fieldRequirement = {
   },
 };
 
+const NATIVE_INPUT_REPLACEMENTS = {
+  date: "<DatePicker> from @prism/ui/components/date-picker",
+  time: "<TimePicker> from @prism/ui/components/time-picker",
+  "datetime-local": "<DateTimePicker> from @prism/ui/components/date-time-picker",
+  month: "<MonthPicker> from @prism/ui/components/month-picker",
+  week: "<DatePicker> from @prism/ui/components/date-picker",
+  color: "<ColorPicker> from @prism/ui/components/color-picker",
+  checkbox: "<Checkbox> from @prism/ui/components/checkbox",
+  radio: "<RadioGroup> from @prism/ui/components/radio-group",
+};
+const NATIVE_ELEMENT_REPLACEMENTS = {
+  select: "<Select> from @prism/ui/components/select, or <Combobox> from @prism/ui/components/combobox for a long list",
+  datalist: "<Autocomplete> from @prism/ui/components/autocomplete",
+};
+
+function nativeControlReplacement(opening) {
+  const name = jsxName(opening);
+  if (NATIVE_ELEMENT_REPLACEMENTS[name] && opening.name.type === "JSXIdentifier") return NATIVE_ELEMENT_REPLACEMENTS[name];
+  if (name !== "input" && name !== "Input") return undefined;
+  if (inertControl(opening)) return undefined;
+  return NATIVE_INPUT_REPLACEMENTS[staticValue(jsxAttribute(opening, "type"))];
+}
+
+const noNativeControl = {
+  meta: {
+    type: "problem",
+    docs: { description: "use the shared P.R.I.S.M pickers instead of the browser's native controls" },
+    schema: [],
+  },
+  create(context) {
+    const normalized = normalizedRelative(context.filename);
+    const portalOrUi = /^(?:apps\/(?:client|event|supplier|guest)|packages\/ui)\/src\//.test(normalized);
+    if (!portalOrUi || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(normalized)) return {};
+    return {
+      JSXOpeningElement(node) {
+        const replacement = nativeControlReplacement(node);
+        if (replacement) context.report({ node, message: `Use ${replacement} instead of the browser's native control, so it looks and works the same in every browser.` });
+      },
+    };
+  },
+};
+
 export default {
   parser: tsParser,
   plugin: {
@@ -422,6 +464,7 @@ export default {
       "no-text-loading-placeholder": noTextLoadingPlaceholder,
       "no-raw-error-message": noRawErrorMessage,
       "field-requirement": fieldRequirement,
+      "no-native-control": noNativeControl,
     },
   },
 };

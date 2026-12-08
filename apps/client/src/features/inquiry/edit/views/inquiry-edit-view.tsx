@@ -10,6 +10,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { LandingFooter, LandingFormPage, LandingMessagePage, LandingPage, LandingPill } from "@prism/ui/landing";
 import { useInquiryEditViewModel, type InquiryEditClosedReason } from "../view-models/use-inquiry-edit-view-model";
 import { InlineError } from "@prism/ui/components/error-state";
+import { DatePicker } from "@prism/ui/components/date-picker";
 
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 const FOOTER_LINKS = [{ label: "Home", href: "/" }, { label: "Start an inquiry", href: "/inquiry" }, SIGN_IN];
@@ -70,7 +71,7 @@ function EditForm({ vm }: { vm: EditVm }) {
         </Field>
         <Field>
           <FieldLabel htmlFor="inquiry-edit-event-date" requirement="required">Event date</FieldLabel>
-          <Input id="inquiry-edit-event-date" required type="date" value={vm.form.eventDate} onChange={(event) => vm.setField("eventDate", event.target.value)} className={CONTROL} />
+          <DatePicker id="inquiry-edit-event-date" required value={vm.form.eventDate} onValueChange={(value) => vm.setField("eventDate", value)} className={CONTROL} />
         </Field>
       </div>
       <Field>

@@ -9,6 +9,7 @@ import { useScopeReviewViewModel, type ApprovalDraft } from "../view-models/use-
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const NO_ADDENDUM = "__no_addendum__";
 
@@ -155,12 +156,12 @@ function ApproveForm({
         <legend className="text-sm font-semibold text-foreground">Impact review</legend>
         {(["billing", "supplier", "coordinator", "floorplan"] as const).map((key) => (
           <label key={key} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={impacts[key]} onChange={(event) => setImpacts({ ...impacts, [key]: event.target.checked })} />
+            <Checkbox checked={impacts[key]} onCheckedChange={(checked) => setImpacts({ ...impacts, [key]: checked === true })} />
             <span className="capitalize text-foreground">{key} affected</span>
           </label>
         ))}
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1" />
+          <Checkbox checked={confirmed} onCheckedChange={(checked) => setConfirmed(checked === true)} className="mt-1" />
           <span className="text-foreground">I have reviewed billing, supplier, coordinator, and floorplan impact for this change.</span>
         </label>
       </fieldset>

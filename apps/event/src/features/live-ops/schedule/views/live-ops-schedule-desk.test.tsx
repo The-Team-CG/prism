@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { chooseSelectOption } from "@/test-support/select-test-utils";
 import type { PrismCoordinatorAssignment, PrismEventEodReport, PrismEventSchedule } from "@prism/types";
 import { LiveOpsScheduleDesk } from "./live-ops-schedule-desk";
+import { PICKER_TEST_TIMEOUT_MS, pickDateTime } from "@/test-support/picker-test-utils";
 
 const { repository } = vi.hoisted(() => ({
   repository: {
@@ -93,20 +94,6 @@ beforeEach(() => {
   repository.submitEodReport.mockResolvedValue(report);
   repository.replyEodReport.mockResolvedValue({ id: "reply_1" });
 });
-
-const PICKER_TEST_TIMEOUT_MS = 20_000;
-
-function pickDateTime(trigger: HTMLElement, day: number, time: string) {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-10-01T12:00:00"));
-  try {
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`October ${day}(st|nd|rd|th)?, 2026`) }));
-    fireEvent.click(screen.getByRole("option", { name: time }));
-  } finally {
-    vi.useRealTimers();
-  }
-}
 
 describe("LiveOpsScheduleDesk", () => {
   it("lets PMCM start event day and reflects the saved event status", async () => {

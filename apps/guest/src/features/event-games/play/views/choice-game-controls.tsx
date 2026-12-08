@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { PrismGamePublicState, PrismSubmitEventGameActionInput } from "@prism/types";
 import { GameChoiceGrid, type GameChoiceCount } from "@prism/ui/event-games";
 import { gameDataOf, type GameControlProps } from "./game-control-types";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 function useOneTapChoice(onSubmit: GameControlProps["onSubmit"]) {
   const [chosen, setChosen] = useState<string | null>(null);
@@ -103,7 +104,7 @@ export function ThisOrThatSoloControls({ state, roundKey, canSubmit, busy, onSub
     <ChoiceSection label="Your private choice" note="Your answer is private unless you share it. No points in this game.">
       {done ? null : (
         <label className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
-          <input type="checkbox" checked={shareWithPoll} onChange={(event) => setShareWithPoll(event.target.checked)} className="mt-0.5 size-4" disabled={!canSubmit} />
+          <Checkbox checked={shareWithPoll} onCheckedChange={(checked) => setShareWithPoll(checked === true)} className="mt-0.5 size-4" disabled={!canSubmit} />
           <span>Share my answer in the anonymous event poll</span>
         </label>
       )}

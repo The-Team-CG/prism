@@ -4,6 +4,7 @@ import { useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } 
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, File, FileImage, FileSpreadsheet, FileText, FileUp, FileVideo, LoaderCircle, Search, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { DatePicker } from "../components/ui/date-picker";
 import { DetailsPanel } from "../overlay";
 import { formatPortalDate } from "../format-date";
 import { cn } from "../utils";
@@ -217,7 +218,7 @@ export function FileValidUntil({ fileName, expiresAt, editable, busy, onSave }: 
   return (
     <FileDetail label="Valid until">
       <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(event) => { event.preventDefault(); onSave(value || null); }}>
-        <input type="date" aria-label={`Valid until for ${fileName}`} value={value} onChange={(event) => setValue(event.currentTarget.value)} className="h-8 rounded-md border border-border bg-background px-2 text-sm" />
+        <div className="w-40"><DatePicker aria-label={`Valid until for ${fileName}`} value={value} onValueChange={setValue} className="h-8 text-sm" /></div>
         <Button type="submit" size="sm" variant="outline" disabled={busy || value === saved}>Save</Button>
         {expiresAt ? <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setValue(""); onSave(null); }}>Clear</Button> : null}
         {expiry && expiry.tone !== "neutral" ? <span className={cn("text-xs", FILE_TONE[expiry.tone])}>{expiry.label}</span> : null}

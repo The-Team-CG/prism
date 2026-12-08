@@ -38,6 +38,7 @@ export default [
       "prism/no-text-loading-placeholder": "error",
       "prism/no-raw-error-message": "error",
       "prism/field-requirement": "error",
+      "prism/no-native-control": "error",
       "react-hooks/exhaustive-deps": "off",
     },
   },

@@ -10,11 +10,12 @@ import { FocusPage } from "@prism/ui/overlay";
 import { ProposalDocument } from "@prism/ui/proposal-document";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
-import { ESTIMATE_CATEGORY_SUGGESTIONS, estimateLineTotal, formatPeso, parsePesoAmount } from "../model/proposal-issuer-rules";
+import { estimateCategorySuggestions, estimateLineTotal, formatPeso, parsePesoAmount } from "../model/proposal-issuer-rules";
 import { useProposalIssuerViewModel } from "../view-models/use-proposal-issuer-view-model";
 import { useProposalConversation } from "../view-models/use-proposal-conversation";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Autocomplete } from "@prism/ui/components/autocomplete";
 
 type ProposalIssuerVm = ReturnType<typeof useProposalIssuerViewModel>;
 
@@ -131,12 +132,9 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
 
       <fieldset className="grid gap-2">
         <legend className="text-sm font-medium">Estimate lines</legend>
-        <datalist id="proposal-estimate-categories">
-          {ESTIMATE_CATEGORY_SUGGESTIONS.map((category) => <option key={category} value={category} />)}
-        </datalist>
         {vm.lines.map((line, index) => (
           <div key={line.key} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 border-b border-border pb-2 @3xl:grid-cols-[9rem_minmax(0,1fr)_5rem_8rem_7rem_2.25rem] @3xl:items-center @3xl:border-b-0 @3xl:pb-0">
-            <Input required list="proposal-estimate-categories" aria-label={`Line ${index + 1} category`} placeholder="Category" value={line.category} onChange={(event) => vm.updateLine(line.key, { category: event.target.value })} />
+            <Autocomplete id={`proposal-line-${line.key}-category`} required aria-label={`Line ${index + 1} category`} placeholder="Category" value={line.category} onValueChange={(category) => vm.updateLine(line.key, { category })} suggestions={estimateCategorySuggestions(line.category)} suggestionsLabel="Categories" />
             <Input required aria-label={`Line ${index + 1} description`} placeholder="Description" value={line.description} onChange={(event) => vm.updateLine(line.key, { description: event.target.value })} />
             <div className="col-span-2 grid grid-cols-[5rem_8rem_minmax(0,1fr)_2.25rem] items-center gap-2 @3xl:contents">
               <Input required type="number" inputMode="decimal" min={0.01} step="any" aria-label={`Line ${index + 1} quantity`} placeholder="Qty" value={line.quantity} onChange={(event) => vm.updateLine(line.key, { quantity: event.target.value })} />

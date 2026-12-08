@@ -25,6 +25,7 @@ import {
 } from "./coordinator-operator-sections";
 import { ErrorState } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 export type CoordinatorAttendanceFormModel = {
   status: string;
@@ -192,7 +193,7 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
         <DateTimePicker value={taskForm.dueAt} onValueChange={(next) => taskForm.setDueAt(next)} />
       </label>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={taskForm.assignToMe} onChange={(e) => taskForm.setAssignToMe(e.target.checked)} className="size-4" />
+        <Checkbox checked={taskForm.assignToMe} onCheckedChange={(checked) => taskForm.setAssignToMe(checked === true)} className="size-4" />
         <span className={FIELD_LABEL}>Assign to me</span>
       </label>
       {copy.routesAwayNotice ? <p className="rounded-md bg-attention/10 px-3 py-2 text-xs text-attention">{copy.routesAwayNotice}</p> : null}
@@ -235,7 +236,7 @@ export function CoordinatorIssueFormFields({ issueForm }: { issueForm: Coordinat
         <DateTimePicker value={issueForm.slaDueAt} onValueChange={(next) => issueForm.setSlaDueAt(next)} />
       </label>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={issueForm.assignToMe} onChange={(e) => issueForm.setAssignToMe(e.target.checked)} className="size-4" />
+        <Checkbox checked={issueForm.assignToMe} onCheckedChange={(checked) => issueForm.setAssignToMe(checked === true)} className="size-4" />
         <span className={FIELD_LABEL}>I&apos;ll handle it</span>
       </label>
     </div>

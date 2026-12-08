@@ -7,6 +7,7 @@ import { callTimeToLocalInput } from "../model/role-brief-rules";
 import { useRoleBriefs, type RoleBriefForm } from "../view-models/use-role-briefs";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
@@ -44,7 +45,7 @@ export function PmcmRoleBriefEditor({ eventId }: { eventId: string }) {
           </Select>
         </label>
         <label className="text-sm"><span>Call time<RequirementMark requirement="optional" /></span>
-          <input type="datetime-local" value={form.callTime} onChange={(event) => set("callTime")(event.target.value)} className={FIELD} />
+          <DateTimePicker value={form.callTime} onValueChange={set("callTime")} className="mt-1" />
         </label>
         <label className="text-sm md:col-span-2"><span>Attire<RequirementMark requirement="optional" /></span>
           <input value={form.attire} maxLength={500} onChange={(event) => set("attire")(event.target.value)} className={FIELD} />

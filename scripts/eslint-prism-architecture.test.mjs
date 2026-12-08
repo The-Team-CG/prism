@@ -57,13 +57,31 @@ describe("editor-time architecture lint", () => {
       'export const Marked = () => <><FieldLabel htmlFor="note" requirement="optional">Note</FieldLabel><Input id="note" /></>;',
       'export const Wrapped = () => <label><span>Venue<RequirementMark requirement="required" /></span><input required /></label>;',
       'export const Spelled = () => <label>Phone (optional)<RequirementMark requirement="optional" /><input /></label>;',
-      'export const Choice = () => <label><input type="checkbox" />Send me updates</label>;',
+      'export const Choice = () => <label><Checkbox />Send me updates</label>;',
       'export const Filter = () => <div role="search"><label>Venue<input /></label></div>;',
       'export const Find = () => <label><Input type="search" aria-label="Search files" /></label>;',
       'export const Shown = () => <label>Reference<input readOnly value="R-1" /></label>;',
     ].join("\n");
     assert.deepEqual(await messages("apps/event/src/features/example/views/example.tsx", source), [unmarked, text]);
     assert.deepEqual(await messages("packages/ui/src/example.tsx", source), [unmarked, text]);
+    assert.deepEqual(await messages("apps/event/src/features/example/views/example.test.tsx", source), []);
+  });
+
+  it("asks portals for the shared pickers instead of the browser's native date, time, color, choice and dropdown controls", async () => {
+    const source = [
+      'export const Due = () => <input type="date" />;',
+      'export const Start = () => <Input type="datetime-local" />;',
+      'export const Agree = () => <input type="checkbox" />;',
+      'export const Platform = () => <select><option>Zoom</option></select>;',
+      'export const Hint = () => <datalist id="hints" />;',
+      'export const Brand = () => <input type="color" />;',
+      'export const Picked = () => <><DatePicker value="" onValueChange={() => {}} /><Checkbox /><Input type="text" /></>;',
+      'export const Hidden = () => <input type="checkbox" className="peer sr-only" />;',
+    ].join("\n");
+    const reported = (await messages("apps/event/src/features/example/views/example.tsx", source))
+      .filter(({ ruleId }) => ruleId === "prism/no-native-control")
+      .map(({ message }) => message.match(/^Use (<\w+>)/)[1]);
+    assert.deepEqual(reported, ["<DatePicker>", "<DateTimePicker>", "<Checkbox>", "<Select>", "<Autocomplete>", "<ColorPicker>"]);
     assert.deepEqual(await messages("apps/event/src/features/example/views/example.test.tsx", source), []);
   });
 

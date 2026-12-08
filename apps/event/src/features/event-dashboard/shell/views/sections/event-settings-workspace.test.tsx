@@ -55,11 +55,11 @@ describe("EventSettingsWorkspace event privacy", () => {
   it("defaults to private and saves PMCM's choice of public", async () => {
     const onSetEventPrivacy = vi.fn(async () => true);
     renderSettings({ onSetEventPrivacy });
-    const privateOption = screen.getByRole("radio", { name: "Private" }) as HTMLInputElement;
-    const publicOption = screen.getByRole("radio", { name: "Public" }) as HTMLInputElement;
-    expect(privateOption.checked).toBe(true);
+    const privateOption = screen.getByRole("radio", { name: "Private" });
+    const publicOption = screen.getByRole("radio", { name: "Public" });
+    expect(privateOption.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(publicOption);
-    await waitFor(() => expect(publicOption.checked).toBe(true));
+    await waitFor(() => expect(publicOption.getAttribute("aria-checked")).toBe("true"));
     expect(onSetEventPrivacy).toHaveBeenCalledWith("public");
   });
 });

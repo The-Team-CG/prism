@@ -20,6 +20,7 @@ import {
 } from "./quote-planner-sections";
 import { errorText } from "@prism/ui/error-text";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const NONE = "none";
 
@@ -257,7 +258,7 @@ function SupplierAvailabilityForm({ suppliers, busy, onSetAvailability }: {
             <label className="grid gap-1 text-xs font-semibold"><span>Capacity<RequirementMark requirement="required" /></span><input aria-label="Availability capacity" type="number" min="0" max="1000" step="1" value={availabilityCapacity} onChange={(event) => setAvailabilityCapacity(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm" /></label>
           </div>
           <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={availabilityBlocked} onChange={(event) => setAvailabilityBlocked(event.target.checked)} />Blocked</label>
+            <label className="flex items-center gap-2 text-xs font-semibold"><Checkbox checked={availabilityBlocked} onCheckedChange={(checked) => setAvailabilityBlocked(checked === true)} />Blocked</label>
             <Button type="button" disabled={busy || !availabilitySupplierId || !availabilityDate || !Number.isInteger(Number(availabilityCapacity)) || Number(availabilityCapacity) < 0} onClick={() => {
               setAvailabilityNotice(null);
               void onSetAvailability(availabilitySupplierId, { availableOn: availabilityDate, capacity: Number(availabilityCapacity), blocked: availabilityBlocked })

@@ -22,6 +22,7 @@ import { cn } from "@/app/components/ui/utils";
 import { APPLICATION_PRICE_RANGES, OTHER_SUPPLIER_CATEGORY, type SupplierApplicationForm } from "../../model/supplier-application-types";
 import type { CategoryChoiceGroup } from "../../model/supplier-application-rules";
 import { Card } from "@prism/ui/components/card";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const priceRanges = APPLICATION_PRICE_RANGES;
 
@@ -252,7 +253,7 @@ export function SupplierApplicationScreen({
         <FieldSet className="min-w-0 gap-5">
           <FieldLegend className="sr-only">Consent and submission</FieldLegend>
           <label htmlFor="privacyConsentAccepted" className="flex items-start gap-3 text-sm leading-6 text-foreground">
-            <input id="privacyConsentAccepted" type="checkbox" checked={form.privacyConsentAccepted} onChange={(event) => update("privacyConsentAccepted", event.target.checked)} required className="mt-1 size-5 shrink-0 accent-primary" />
+            <Checkbox id="privacyConsentAccepted" checked={form.privacyConsentAccepted} onCheckedChange={(checked) => update("privacyConsentAccepted", checked === true)} required className="mt-1 size-5 shrink-0" />
             <span>
               These details are accurate, and PMCM may use them only to evaluate this supplier application.{" "}
               <a href={portalHref("/privacy")} className="text-primary hover:text-primary/80">Privacy notice</a>

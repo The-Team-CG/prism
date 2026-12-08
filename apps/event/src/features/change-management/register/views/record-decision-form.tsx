@@ -8,6 +8,7 @@ import { useCancellationSummary } from "../view-models/use-cancellation-summary"
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { canRecordDecision, depositTreatmentOptions, decisionOptions, supplierImpactOptions, type RecordDecisionDraft } from "../model/change-register-rules";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type DecisionValue = RecordEventDecisionInput["decision"];
 
@@ -162,7 +163,7 @@ export function RecordDecisionForm({
             </Select>
           </div>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={impactReviewed} onChange={(event) => setImpactReviewed(event.target.checked)} className="mt-1" />
+            <Checkbox checked={impactReviewed} onCheckedChange={(checked) => setImpactReviewed(checked === true)} className="mt-1" />
             <span>I have reviewed the coordinator, supplier, and billing impact for this decision.</span>
           </label>
         </fieldset>

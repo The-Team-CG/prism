@@ -3,6 +3,7 @@
 import { useNotificationDeliveryDetails } from "../view-models/use-notification-delivery-details";
 import { useState } from "react";
 import { InlineError } from "@prism/ui/components/error-state";
+import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
 type DeliveryDetails = ReturnType<typeof useNotificationDeliveryDetails>;
 type DeliveryRow = NonNullable<DeliveryDetails["rows"]>[number];
@@ -38,7 +39,7 @@ function RecipientDelivery({ row, channel, vm }: { row: DeliveryRow; channel: st
     {channel === "email" && row.status === "accepted" ? <button type="button" className="ml-2 text-primary" disabled={vm.busy} onClick={() => void vm.refresh(row.id)}>Refresh email outcome</button> : null}
     {!row.acknowledgedAt && row.status !== "skipped" ? <button type="button" className="ml-2 text-primary" disabled={vm.busy} onClick={() => setDeadlineOpen(true)}>Set acknowledgment deadline</button> : null}
     {deadlineOpen ? <form className="mt-2 flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void vm.requestAcknowledgment(row.id, dueAt, deadlineReason); }}>
-      <input aria-label="Acknowledgment deadline" type="datetime-local" required value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="rounded border border-border bg-background p-1" />
+      <DateTimePicker aria-label="Acknowledgment deadline" required value={dueAt} onValueChange={setDueAt} className="w-60" />
       <input aria-label="Reason for acknowledgment deadline" required maxLength={500} value={deadlineReason} onChange={(event) => setDeadlineReason(event.target.value)} className="rounded border border-border bg-background p-1" />
       <button type="submit" disabled={vm.busy} className="text-primary">Save deadline</button>
       <button type="button" onClick={() => setDeadlineOpen(false)}>Close</button>

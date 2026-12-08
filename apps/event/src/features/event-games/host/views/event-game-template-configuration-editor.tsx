@@ -17,6 +17,7 @@ import {
 } from "./presenter-deck-configuration";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type TriviaRoundDraft = {
   key: string;
@@ -523,7 +524,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
           <label className="grid gap-1 text-xs font-semibold"><span>Label<RequirementMark requirement="required" /></span><Input value={outcome.label} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) })} /></label>
           <label className="grid gap-1 text-xs font-semibold"><span>Selection weight<RequirementMark requirement="required" /></span><Input type="number" min={1} max={100000} value={outcome.weight} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, weight: event.target.value } : item) })} /></label>
           <label className="grid gap-1 text-xs font-semibold"><span>Points<RequirementMark requirement="required" /></span><Input type="number" min={0} max={100000} value={outcome.points} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
-          <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2"><input type="checkbox" checked={outcome.eligible} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, eligible: event.target.checked } : item) })} />Eligible for selection</label>
+          <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2"><Checkbox checked={outcome.eligible} onCheckedChange={(checked) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, eligible: checked === true } : item) })} />Eligible for selection</label>
           {draft.outcomes.length > 2 ? <Button type="button" size="sm" variant="outline" className="sm:col-span-2 sm:justify-self-start" onClick={() => setDraft({ ...draft, outcomes: draft.outcomes.filter((_, itemIndex) => itemIndex !== index) })}>Remove outcome</Button> : null}
         </fieldset>)}
         <Button type="button" size="sm" variant="outline" onClick={() => setDraft({ ...draft, outcomes: [...draft.outcomes, { id: `outcome-${draft.outcomes.length + 1}`, label: "", weight: "1", points: "0", eligible: true }] })}>Add outcome</Button>
@@ -637,7 +638,7 @@ function WouldYouRatherFields({ draft, onChange }: { draft: WouldYouRatherDraft;
         <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
       </label>
       <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2">
-        <input type="checkbox" checked={round.aggregateResults} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, aggregateResults: event.target.checked } : item) })} />
+        <Checkbox checked={round.aggregateResults} onCheckedChange={(checked) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, aggregateResults: checked === true } : item) })} />
         Allow anonymous event poll totals
       </label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button> : null}

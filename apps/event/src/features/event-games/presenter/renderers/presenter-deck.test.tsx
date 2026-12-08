@@ -1,10 +1,14 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
 import type { PrismGameHostState } from "@prism/types";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PresenterDeckRenderer from "./presenter-deck";
 
-afterEach(cleanup);
+beforeEach(() => vi.stubGlobal("ResizeObserver", undefined));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function hostState(overrides: Partial<PrismGameHostState> = {}, round: Partial<NonNullable<PrismGameHostState["currentRound"]>> = {}): PrismGameHostState {
   return {

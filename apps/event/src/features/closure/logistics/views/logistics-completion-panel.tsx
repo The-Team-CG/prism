@@ -4,6 +4,7 @@ import { formatPortalDateTime } from "@prism/ui/format-date";
 import { useState } from "react";
 import { useLogisticsCompletionViewModel } from "../view-models/use-logistics-completion-view-model";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const emptyDraft = { assetReturnsVerified: false, completionSummary: "", privateNotes: "", correctionReason: "" };
 
@@ -38,7 +39,7 @@ export function LogisticsCompletionPanel({ eventId }: { eventId: string }) {
           }}
         >
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.assetReturnsVerified} onChange={(event) => setDraft((current) => ({ ...current, assetReturnsVerified: event.target.checked }))} />
+            <Checkbox checked={draft.assetReturnsVerified} onCheckedChange={(checked) => setDraft((current) => ({ ...current, assetReturnsVerified: checked === true }))} />
             All assets and equipment returns verified
           </label>
           <label className="grid gap-1 text-sm font-semibold">

@@ -16,6 +16,8 @@ import { presentationMeetingsRepository } from "../data/presentation-meetings-re
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
@@ -76,13 +78,16 @@ export function PresentationMeetingsPanel({ eventId }: { eventId: string }) {
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <label><span>Title<RequirementMark requirement="required" /></span><input value={title} onChange={(event) => setTitle(event.target.value)} className={field} /></label>
         <label><span>Platform<RequirementMark requirement="required" /></span>
-          <select value={platform} onChange={(event) => setPlatform(event.target.value as PresentationMeetingPlatform)} className={field}>
-            {PRESENTATION_MEETING_PLATFORMS.map((value) => <option key={value} value={value}>{PRESENTATION_MEETING_PLATFORM_LABELS[value]}</option>)}
-          </select>
+          <Select value={platform} onValueChange={(value) => setPlatform(value as PresentationMeetingPlatform)}>
+            <SelectTrigger className="mt-1 h-9 bg-background"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {PRESENTATION_MEETING_PLATFORMS.map((value) => <SelectItem key={value} value={value}>{PRESENTATION_MEETING_PLATFORM_LABELS[value]}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </label>
         <label><span>{PRESENTATION_MEETING_PLATFORM_LABELS[platform]} meeting link<RequirementMark requirement="optional" /></span><input value={link} onChange={(event) => setLink(event.target.value)} placeholder={LINK_PLACEHOLDERS[platform]} className={field} /></label>
         {slots.map((slot, index) => (
-          <label key={index}><span>Time option {index + 1}<RequirementMark requirement="required" /></span><input type="datetime-local" value={slot} onChange={(event) => setSlots(slots.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} className={field} /></label>
+          <label key={index}><span>Time option {index + 1}<RequirementMark requirement="required" /></span><DateTimePicker value={slot} onValueChange={(value) => setSlots(slots.map((item, itemIndex) => itemIndex === index ? value : item))} className="mt-1" /></label>
         ))}
         <label><span>Length (minutes)<RequirementMark requirement="required" /></span><input type="number" min={15} max={240} value={minutes} onChange={(event) => setMinutes(event.target.value)} className={field} /></label>
       </div>

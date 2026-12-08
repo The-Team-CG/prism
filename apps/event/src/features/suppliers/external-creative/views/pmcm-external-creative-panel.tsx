@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useExternalCreative } from "../view-models/use-external-creative";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { DatePicker } from "@prism/ui/components/date-picker";
 
 const FIELD = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 const STATUS_LABEL: Record<PrismExternalCreativeTicket["status"], string> = { requested: "Requested", in_progress: "In progress", delivered: "Delivered", completed: "Completed" };
@@ -29,7 +30,7 @@ export function PmcmExternalCreativePanel({ eventId, documents }: { eventId: str
         <label className="text-sm"><span>Designer<RequirementMark requirement="required" /></span><input value={form.designerName} onChange={(event) => set("designerName")(event.target.value)} className={FIELD} /></label>
         <label className="text-sm"><span>Contact<RequirementMark requirement="optional" /></span><input value={form.designerContact} onChange={(event) => set("designerContact")(event.target.value)} className={FIELD} /></label>
         <label className="text-sm md:col-span-2"><span>Deliverable<RequirementMark requirement="required" /></span><textarea rows={2} value={form.deliverable} onChange={(event) => set("deliverable")(event.target.value)} className={FIELD} /></label>
-        <label className="text-sm"><span>Due date<RequirementMark requirement="optional" /></span><input type="date" value={form.dueDate} onChange={(event) => set("dueDate")(event.target.value)} className={FIELD} /></label>
+        <label className="text-sm"><span>Due date<RequirementMark requirement="optional" /></span><DatePicker value={form.dueDate} onValueChange={set("dueDate")} className={FIELD} /></label>
         <div className="self-end">
           <Button type="submit" size="sm" disabled={vm.busy || !form.designerName.trim() || !form.deliverable.trim()}>Open ticket</Button>
           {!form.designerName.trim() || !form.deliverable.trim() ? <p className="mt-2 text-xs text-muted-foreground">Add a designer and deliverable to open the ticket.</p> : null}

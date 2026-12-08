@@ -8,6 +8,7 @@ import { WRAP_UP_LOGISTICS_KEY, wrapUpLogisticsMirror, wrapUpWritableRequiredIte
 import { BillingDraftItems, SupplierEgressSummary } from "./wrap-up-extras";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { ErrorState, InlineError } from "@prism/ui/components/error-state";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type SectionDraft = Pick<PrismWrapUpSection, "status" | "evidence" | "completedAt">;
 type WrapUpSectionsDraft = Record<"issues" | "feedback" | "supplierEgress", SectionDraft> & { billingDraft: SectionDraft & Pick<PrismWrapUpBillingDraftSection, "items"> };
@@ -46,7 +47,7 @@ export function EventWrapUpView({ eventId }: { eventId: string }) {
         <span className="mt-0.5 size-4 shrink-0 rounded-sm border border-border text-center leading-4" aria-hidden="true">{logistics.complete ? "✓" : ""}</span>
         <span><span className="block font-semibold">Logistics</span><span className="text-muted-foreground">{logistics.label}</span></span>
       </div>
-      {editableItems.map(([key, checked]) => <label key={key} className="border-t border-border pt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={checked} onChange={(event) => setRequiredItems((current) => ({ ...current, [key]: event.target.checked }))} /> <span className="capitalize">{key.replaceAll("_", " ")}</span></label>)}
+      {editableItems.map(([key, checked]) => <label key={key} className="border-t border-border pt-3 flex items-center gap-2 text-sm"><Checkbox checked={checked} onCheckedChange={(checked) => setRequiredItems((current) => ({ ...current, [key]: checked === true }))} /> <span className="capitalize">{key.replaceAll("_", " ")}</span></label>)}
     </div>
     <div className="mt-4 grid gap-2 sm:grid-cols-2">{Object.entries(sections).map(([key, section]) => <div key={key} className="border-t border-border pt-3 text-sm"><p className="font-semibold">{SECTION_LABELS[key] ?? key}</p><div className="mt-2"><Select value={section.status} onValueChange={(value) => setSections((current) => ({ ...current, [key]: { ...section, status: value as typeof section.status } }))}><SelectTrigger aria-label={`${SECTION_LABELS[key] ?? key} status`} className="w-full min-w-0 bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending">Pending</SelectItem><SelectItem value="complete">Complete</SelectItem><SelectItem value="blocked">Blocked</SelectItem></SelectContent></Select></div><textarea value={section.evidence} onChange={(event) => setSections((current) => ({ ...current, [key]: { ...section, evidence: event.target.value } }))} placeholder="Close evidence" className="mt-2 min-h-20 w-full rounded-md border border-border bg-background p-2 text-xs" />{key === "supplierEgress" ? <SupplierEgressSummary summary={vm.record?.supplierEgressSummary} /> : null}{key === "billingDraft" ? <BillingDraftItems items={sections.billingDraft.items} onChange={(items) => setSections((current) => ({ ...current, billingDraft: { ...current.billingDraft, items } }))} /> : null}</div>)}</div>
     <InlineError message={vm.actionError} className="mt-4" />

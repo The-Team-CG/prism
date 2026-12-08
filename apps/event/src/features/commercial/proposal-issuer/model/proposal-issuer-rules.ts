@@ -2,7 +2,12 @@ import { createCostEstimateSchema, issueProposalVersionSchema, parseContract, pr
 
 export type EstimateLineDraft = { key: string; category: string; description: string; quantity: string; unitAmount: string };
 
-export const ESTIMATE_CATEGORY_SUGGESTIONS = ["Venues", "Catering", "Venue Styling", "Production", "Talents", "Logistics & Delivery", "Management fee"] as const;
+const ESTIMATE_CATEGORY_SUGGESTIONS = ["Venues", "Catering", "Venue Styling", "Production", "Talents", "Logistics & Delivery", "Management fee"] as const;
+
+export function estimateCategorySuggestions(typed: string): string[] {
+  const search = typed.trim().toLowerCase();
+  return ESTIMATE_CATEGORY_SUGGESTIONS.filter((category) => category.toLowerCase().includes(search));
+}
 
 export function appendEstimateLines(current: EstimateLineDraft[], incoming: Array<{ category: string; description: string; quantity: number; unitAmount: number }>, nextKey: () => string): EstimateLineDraft[] {
   const kept = current.filter((line) => line.category.trim() || line.description.trim() || line.unitAmount.trim());

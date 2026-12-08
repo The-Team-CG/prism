@@ -5,6 +5,7 @@ import type { PrismCoordinatorReplacementRecommendation } from "@prism/types";
 import { coordinatorRoleLabel } from "@prism/types";
 import { useCoordinatorReplacements } from "../view-models/use-coordinator-replacements";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RadioGroup, RadioGroupItem } from "@prism/ui/components/radio-group";
 
 export function CoordinatorReplacementPanel({ eventId }: { eventId: string }) {
   const vm = useCoordinatorReplacements(eventId);
@@ -35,14 +36,16 @@ function RecommendationCard({ item, busy, onDecide }: {
       {item.candidates.length ? (
         <fieldset className="mt-3 space-y-1" disabled={!pending || busy}>
           <legend className="text-xs font-semibold">Recommended replacements</legend>
-          {item.candidates.map((candidate) => (
-            <label key={candidate.coordinatorId} className="flex items-center gap-2">
-              <input type="radio" name={`pare-${item.id}`} checked={choice === candidate.coordinatorId} onChange={() => setChoice(candidate.coordinatorId)} />
-              {candidate.name}
-              {candidate.matchedSkills.length ? ` · has ${candidate.matchedSkills.join(", ")}` : ""}
-              {candidate.missingSkills.length ? ` · missing ${candidate.missingSkills.join(", ")}` : " · all skills"}
-            </label>
-          ))}
+          <RadioGroup name={`pare-${item.id}`} aria-label="Recommended replacements" value={choice} onValueChange={setChoice} className="gap-1">
+            {item.candidates.map((candidate) => (
+              <label key={candidate.coordinatorId} className="flex items-center gap-2">
+                <RadioGroupItem value={candidate.coordinatorId} />
+                {candidate.name}
+                {candidate.matchedSkills.length ? ` · has ${candidate.matchedSkills.join(", ")}` : ""}
+                {candidate.missingSkills.length ? ` · missing ${candidate.missingSkills.join(", ")}` : " · all skills"}
+              </label>
+            ))}
+          </RadioGroup>
         </fieldset>
       ) : null}
       <p className="border-t border-border pt-2 mt-3 text-xs"><span className="font-semibold">Draft message:</span> {item.draftMessage}</p>

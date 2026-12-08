@@ -24,6 +24,7 @@ import {
 import type { useGuestDashboardViewModel } from "../../view-models/use-guest-dashboard-view-model";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
@@ -145,7 +146,7 @@ export function GuestPassGames({ session, title = "Play while you wait", row = f
 function CheckInConsent({ vm }: { vm: GuestDashboardVm }) {
   return (
     <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
-      <input type="checkbox" checked={vm.checkInConsentAccepted} onChange={(event) => vm.setCheckInConsentAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <Checkbox checked={vm.checkInConsentAccepted} onCheckedChange={(checked) => vm.setCheckInConsentAccepted(checked === true)} className="mt-0.5 size-5 shrink-0" />
       <span>
         {vm.checkInMode === "headcount" ? "PMCM may count me for the event headcount." : "PMCM may record my name and check-in time for registration."}{" "}
         <a href="/privacy" className="font-semibold text-foreground underline underline-offset-2">Privacy</a>
@@ -313,7 +314,7 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
         </label>
       ) : null}
       <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
-        <input type="checkbox" checked={vm.feedbackConsentAccepted} onChange={(event) => vm.setFeedbackConsentAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+        <Checkbox checked={vm.feedbackConsentAccepted} onCheckedChange={(checked) => vm.setFeedbackConsentAccepted(checked === true)} className="mt-0.5 size-5 shrink-0" />
         <span>
           {editingName ? null : <>As <b className="text-foreground">{vm.feedbackGuestName}</b> (<button type="button" onClick={() => setEditingName(true)} className="font-semibold text-primary">change</button>). </>}
           PMCM may keep my rating, comment and photo for review. Nothing is published without it.

@@ -115,10 +115,10 @@ describe("CoordinatorAssignmentDesk skill suggestions", () => {
 
     await waitFor(() => expect(props.onLoadOperator).toHaveBeenCalled());
     chooseSelectOption(screen.getByRole("combobox", { name: "Coordinator role filter" }), "Usher");
-    const availableOnly = screen.getByRole("checkbox", { name: "Available only" }) as HTMLInputElement;
-    expect(availableOnly.checked).toBe(true);
+    const availableOnly = screen.getByRole("checkbox", { name: "Available only" });
+    expect(availableOnly.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(availableOnly);
-    expect(availableOnly.checked).toBe(false);
+    expect(availableOnly.getAttribute("aria-checked")).toBe("false");
     const ana = within(screen.getByRole("group", { name: "Ana Reyes" }));
     expect(ana.getByText("On another event")).toBeTruthy();
     fireEvent.click(ana.getByLabelText("Field Ana Reyes"));

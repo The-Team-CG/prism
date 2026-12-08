@@ -7,6 +7,7 @@ import { FormDialog } from "@prism/ui/overlay";
 import { supplierWithdrawalInput, type SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
 import type { PrismSupplierQuoteRequest } from "../../model/supplier-workspace-types";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const EMPTY: SupplierWithdrawalForm = { reason: "", referralName: "", referralContact: "", sameRate: true };
 const FIELD = "rounded-md border border-border bg-card px-3 py-2 text-sm";
@@ -69,7 +70,7 @@ export function WithdrawBookingDialog({ req, eventName, open, onOpenChange, busy
         </div>
         {form.referralName.trim() ? (
           <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" checked={form.sameRate} onChange={(e) => setForm((c) => ({ ...c, sameRate: e.target.checked }))} className="size-4" />
+            <Checkbox checked={form.sameRate} onCheckedChange={(checked) => setForm((c) => ({ ...c, sameRate: checked === true }))} className="size-4" />
             They will serve at the rate I agreed with PMCM
           </label>
         ) : null}

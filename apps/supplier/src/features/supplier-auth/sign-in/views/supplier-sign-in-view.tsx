@@ -11,6 +11,7 @@ import { SUPPLIER_PORTAL_STATEMENT } from "../model/supplier-portal-copy";
 import { pmcmSupportContactFromEnvironment, portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { portalUrlFor } from "@prism/types";
 import { useSupplierSignInViewModel } from "../view-models/use-supplier-sign-in-view-model";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 function ExistingSessionBanner({ name, organization }: { name: string; organization: string }) {
   return (
@@ -38,7 +39,7 @@ function AccessRequest({ busy, consentAccepted, onConsentChange, onRequest }: {
       <p className="text-sm font-medium text-foreground">Ask PMCM for supplier access</p>
       <p className="text-sm text-muted-foreground">Enter your email above. A coordinator reviews the request and turns your access on.</p>
       <label className="flex items-start gap-3 text-sm text-muted-foreground">
-        <input type="checkbox" checked={consentAccepted} onChange={(e) => onConsentChange(e.target.checked)} className="mt-1 size-4 accent-primary" />
+        <Checkbox checked={consentAccepted} onCheckedChange={(checked) => onConsentChange(checked === true)} className="mt-1 size-4" />
         <span>PMCM may use my details to review this request.</span>
       </label>
       <Button type="button" variant="outline" disabled={busy || !consentAccepted} onClick={onRequest} className="h-10 w-full rounded-lg text-sm font-semibold">

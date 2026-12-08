@@ -11,6 +11,7 @@ import { checklistEventType, checklistItemSummary, checklistLabel } from "../mod
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
 const SETTINGS_HREF = "/dashboard/settings?tab=templates#file-checklists";
 
@@ -54,9 +55,12 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
     <div className="grid gap-3">
       <label className="grid max-w-sm gap-1 text-xs font-medium text-muted-foreground">
         <span>Checklist<RequirementMark requirement="required" /></span>
-        <select value={current ?? ""} onChange={(event) => setPicked(event.target.value)} className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground">
-          {available.map((template) => <option key={template.eventType} value={template.eventType}>{checklistLabel(template.eventType)}{template.eventType === own ? " (this kind of event)" : ""}</option>)}
-        </select>
+        <Select value={current ?? ""} onValueChange={setPicked}>
+          <SelectTrigger className="h-9 bg-background text-foreground"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {available.map((template) => <SelectItem key={template.eventType} value={template.eventType}>{checklistLabel(template.eventType)}{template.eventType === own ? " (this kind of event)" : ""}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </label>
       {checklist ? (
         <ul className="list-disc space-y-0.5 pl-5 text-sm text-foreground">

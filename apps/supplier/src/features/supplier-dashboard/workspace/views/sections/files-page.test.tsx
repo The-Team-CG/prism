@@ -57,8 +57,8 @@ describe("supplier Files page", () => {
     renderPage();
 
     const field = screen.getByLabelText("Valid until for permit.pdf") as HTMLInputElement;
-    expect(field.value).toBe("2026-11-30");
-    fireEvent.change(field, { target: { value: "2027-11-30" } });
+    expect(field.value).toBe("11/30/2026");
+    fireEvent.change(field, { target: { value: "11/30/2027" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(vm.setExpiry).toHaveBeenCalledWith(permit, "2027-11-30");
   });

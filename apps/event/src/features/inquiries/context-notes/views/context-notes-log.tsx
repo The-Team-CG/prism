@@ -11,6 +11,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { DatePicker } from "@prism/ui/components/date-picker";
 
 type Kind = (typeof INQUIRY_CONTEXT_NOTE_KINDS)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -70,7 +71,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
             </SelectContent>
           </Select>
         </div>
-        {kind === "follow_up" ? <label><span>Follow up on<RequirementMark requirement="optional" /></span><input type="date" value={followUpAt} onChange={(event) => setFollowUpAt(event.target.value)} className={field} /></label> : null}
+        {kind === "follow_up" ? <label><span>Follow up on<RequirementMark requirement="optional" /></span><DatePicker value={followUpAt} onValueChange={setFollowUpAt} className={field} /></label> : null}
         <label className="grow"><span>Note<RequirementMark requirement="required" /></span><input value={body} maxLength={2000} onChange={(event) => setBody(event.target.value)} className={field} /></label>
         <button type="button" disabled={!body.trim()} onClick={() => void add()} className="rounded-md border border-border px-3 py-1.5 font-semibold disabled:opacity-50">Add</button>
       </div>

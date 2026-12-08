@@ -13,6 +13,7 @@ import { useCoordinatorRegistrationDeskViewModel } from "../view-models/use-coor
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const inputClass = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground";
 
@@ -94,11 +95,10 @@ export function CoordinatorRegistrationDesk({
             <input id="coordinator-walk-in-name" className={inputClass} value={vm.walkInName} onChange={(event) => vm.setWalkInName(event.target.value)} autoComplete="name" />
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              className="mt-1 size-4 accent-primary"
+            <Checkbox
+              className="mt-1 size-4"
               checked={vm.privacyConsentAccepted}
-              onChange={(event) => vm.setPrivacyConsentAccepted(event.target.checked)}
+              onCheckedChange={(checked) => vm.setPrivacyConsentAccepted(checked === true)}
             />
             <span>The guest received the privacy notice and confirmed consent to event registration.</span>
           </label>

@@ -32,6 +32,7 @@ import {
 } from "../model/pare-panel-rules";
 import { Card } from "@prism/ui/components/card";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 
 function riskIcon(level: PARERisk["level"]) {
@@ -308,7 +309,7 @@ function WithdrawConfirm({ supplierName, busy, onCancel, onConfirm }: {
           <input value={referralContact} onChange={(event) => setReferralContact(event.target.value)} placeholder="Mobile or email" className={inputClass} />
         </label>
         <label className="flex items-center gap-2 sm:col-span-2">
-          <input type="checkbox" checked={sameRate} onChange={(event) => setSameRate(event.target.checked)} />
+          <Checkbox checked={sameRate} onCheckedChange={(checked) => setSameRate(checked === true)} />
           The replacement keeps the same rate
         </label>
         <p className="text-muted-foreground sm:col-span-2">

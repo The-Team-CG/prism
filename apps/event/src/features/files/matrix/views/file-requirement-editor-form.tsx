@@ -12,6 +12,7 @@ import {
 } from "../model/file-requirements-matrix-rules";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const FIELD_CLASS = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
@@ -37,22 +38,25 @@ function AssignedSuppliersField({
     <fieldset className="text-sm md:col-span-2">
       <legend>Assigned suppliers</legend>
       <label className="mt-1 flex items-center gap-2">
-        <input type="checkbox" checked={Boolean(draft.targetSpecific)} onChange={(event) => update("targetSpecific", event.target.checked)} />
+        <Checkbox checked={Boolean(draft.targetSpecific)} onCheckedChange={(checked) => update("targetSpecific", checked === true)} />
         Choose specific suppliers
       </label>
       {draft.targetSpecific ? (
         <div className="mt-2 flex flex-wrap gap-4">
           {suppliers.map((supplier) => (
             <label key={supplier.supplierId} className="flex items-center gap-2">
-              <input type="checkbox" checked={targetIds.includes(supplier.supplierId)} onChange={(event) => {
-                update("targetSupplierIds", event.target.checked ? [...targetIds, supplier.supplierId] : targetIds.filter((id) => id !== supplier.supplierId));
-              }} />
+              <Checkbox
+                checked={targetIds.includes(supplier.supplierId)}
+                onCheckedChange={(checked) => {
+                  update("targetSupplierIds", checked === true ? [...targetIds, supplier.supplierId] : targetIds.filter((id) => id !== supplier.supplierId));
+                }}
+              />
               {supplier.supplierName}
             </label>
           ))}
           {noLongerListed.map((id) => (
             <label key={id} className="flex items-center gap-2">
-              <input type="checkbox" checked onChange={() => update("targetSupplierIds", targetIds.filter((target) => target !== id))} />
+              <Checkbox checked onCheckedChange={() => update("targetSupplierIds", targetIds.filter((target) => target !== id))} />
               Previously assigned supplier ({id}); no longer selected
             </label>
           ))}
@@ -162,11 +166,10 @@ export function FileRequirementEditorForm({
         <div className="mt-1 flex flex-wrap gap-4">
           {FILE_REQUIREMENT_ROLE_OPTIONS.map((option) => (
             <label key={option.value} className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={option.value === "pmcm-admin" || draft.visibleToRoles.includes(option.value)}
                 disabled={option.value === "pmcm-admin"}
-                onChange={(event) => toggleRole(option.value, event.target.checked)}
+                onCheckedChange={(checked) => toggleRole(option.value, checked === true)}
               />
               {option.label}
             </label>
@@ -174,7 +177,7 @@ export function FileRequirementEditorForm({
         </div>
       </fieldset>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={draft.required} onChange={(event) => update("required", event.target.checked)} />
+        <Checkbox checked={draft.required} onCheckedChange={(checked) => update("required", checked === true)} />
         Required (the sender is reminded until it arrives)
       </label>
       {draft.ownerRole === "supplier" && canEditLabel ? <AssignedSuppliersField draft={draft} suppliers={suppliers} update={update} /> : null}

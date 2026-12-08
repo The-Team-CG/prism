@@ -27,6 +27,7 @@ import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { ColorPicker } from "@prism/ui/components/color-picker";
 
 const LOBBY_THEME_LABELS: Record<PrismEventGameBrandTheme, string> = {
   prism: "Prism",
@@ -293,11 +294,11 @@ export function GuestGameLobbyCard({
                 </div>
                 <label className="grid gap-1 text-sm font-semibold text-foreground" htmlFor="event-game-lobby-primary-color">
                   <span>Primary brand color<RequirementMark requirement="required" /></span>
-                  <Input id="event-game-lobby-primary-color" aria-label="Primary brand color" type="color" value={primaryColor} onChange={(event) => setPrimaryColor(event.target.value.toUpperCase())} disabled={busy} className="p-1" />
+                  <ColorPicker id="event-game-lobby-primary-color" aria-label="Primary brand color" value={primaryColor} onValueChange={setPrimaryColor} disabled={busy} />
                 </label>
                 <label className="grid gap-1 text-sm font-semibold text-foreground" htmlFor="event-game-lobby-secondary-color">
                   <span>Secondary brand color<RequirementMark requirement="required" /></span>
-                  <Input id="event-game-lobby-secondary-color" aria-label="Secondary brand color" type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value.toUpperCase())} disabled={busy} className="p-1" />
+                  <ColorPicker id="event-game-lobby-secondary-color" aria-label="Secondary brand color" value={secondaryColor} onValueChange={setSecondaryColor} disabled={busy} />
                 </label>
                 <div className="flex flex-wrap items-end gap-2">
                   <Button type="button" variant="outline" disabled={busy} onClick={() => onSaveBranding({ theme, primaryColor, secondaryColor, logoObjectId: branding?.logoObjectId ?? null })}>Save branding</Button>

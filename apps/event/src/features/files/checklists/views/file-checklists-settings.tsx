@@ -10,6 +10,8 @@ import { CHECKLIST_SENDERS, type ChecklistRowDraft } from "../model/file-checkli
 import { useFileChecklistsSettingsViewModel, type FileChecklistsSettingsViewModel } from "../view-models/use-file-checklists-settings-view-model";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
 const FIELD = "mt-1 block w-full min-w-0 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm";
 
@@ -45,9 +47,12 @@ function ChecklistRow({ row, index, vm }: { row: ChecklistRowDraft; index: numbe
       </label>
       <label className="text-xs font-medium text-muted-foreground">
         <span>Who sends it<RequirementMark requirement="required" /></span>
-        <select value={row.ownerRole} onChange={(event) => vm.change(index, { ownerRole: event.target.value as FileRequirementRole })} className={FIELD}>
-          {CHECKLIST_SENDERS.map((sender) => <option key={sender.value} value={sender.value}>{sender.label}</option>)}
-        </select>
+        <Select value={row.ownerRole} onValueChange={(value) => vm.change(index, { ownerRole: value as FileRequirementRole })}>
+          <SelectTrigger className="mt-1 h-9 min-w-0 bg-background"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {CHECKLIST_SENDERS.map((sender) => <SelectItem key={sender.value} value={sender.value}>{sender.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </label>
       <label className="text-xs font-medium text-muted-foreground">
         <span>Days before the event<RequirementMark requirement="required" /></span>
@@ -61,7 +66,7 @@ function ChecklistRow({ row, index, vm }: { row: ChecklistRowDraft; index: numbe
         <input value={row.instructions} maxLength={1000} onChange={(event) => vm.change(index, { instructions: event.target.value })} placeholder="For example: signed by the venue manager, as a PDF" className={FIELD} />
       </label>
       <label className="flex items-center gap-2 text-xs text-foreground sm:pb-2">
-        <input type="checkbox" checked={row.required} onChange={(event) => vm.change(index, { required: event.target.checked })} />
+        <Checkbox checked={row.required} onCheckedChange={(checked) => vm.change(index, { required: checked === true })} />
         Required
       </label>
     </li>

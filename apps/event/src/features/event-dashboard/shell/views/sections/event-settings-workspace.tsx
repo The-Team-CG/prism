@@ -8,6 +8,7 @@ import type { EventSession } from "@/app/lib/session";
 import type { PrismEvent } from "@prism/types";
 import { Card, CardBody, CardHeader } from "./shell-ui";
 import { isPmcmAdmin } from "@/app/lib/role-guards";
+import { RadioGroup, RadioGroupItem } from "@prism/ui/components/radio-group";
 
 function EventPrivacyControl({ selectedEvent, onSetEventPrivacy }: {
   selectedEvent?: PrismEvent;
@@ -43,14 +44,21 @@ function EventPrivacyControl({ selectedEvent, onSetEventPrivacy }: {
       <p id="event-privacy-description" className="mt-1 text-xs text-muted-foreground">
         Private events under 200 guests can use table assignment and the seating list.
       </p>
-      <div className="mt-3 flex gap-4 text-sm" aria-describedby="event-privacy-description">
+      <RadioGroup
+        name="event-privacy"
+        aria-label="Event privacy"
+        aria-describedby="event-privacy-description"
+        value={privacy}
+        onValueChange={(value) => void choose(value === "public" ? "public" : "private")}
+        className="mt-3 flex gap-4 text-sm"
+      >
         {(["private", "public"] as const).map((option) => (
           <label key={option} className="flex items-center gap-2">
-            <input type="radio" name="event-privacy" value={option} checked={privacy === option} onChange={() => void choose(option)} />
+            <RadioGroupItem value={option} />
             {option === "private" ? "Private" : "Public"}
           </label>
         ))}
-      </div>
+      </RadioGroup>
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">{saving ? "Saving…" : null}</p>
       {failed ? <p role="alert" className="mt-2 text-xs text-destructive">Could not save the event privacy. Try again.</p> : null}
     </fieldset>
