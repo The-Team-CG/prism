@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { StorageObjectService } from './storage-object.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 5 * 60 * 1000;
@@ -14,7 +15,7 @@ export class AbandonedUploadCleanupScheduler implements OnModuleInit, OnModuleDe
   constructor(private readonly storage: StorageObjectService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_ABANDONED_UPLOAD_CLEANUP_JOB === '1') return;
+    if (isBackgroundJobDisabled('abandoned-upload-cleanup')) return;
     this.startTimer = setTimeout(() => { void this.sweep(); }, FIRST_RUN_DELAY_MS);
     this.startTimer.unref?.();
     this.timer = setInterval(() => { void this.sweep(); }, SWEEP_INTERVAL_MS);

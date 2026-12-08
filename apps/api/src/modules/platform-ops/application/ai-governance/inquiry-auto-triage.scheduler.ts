@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InquiryTriageService } from './inquiry-triage.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const SWEEP_INTERVAL_MS = 10_000;
 
@@ -12,7 +13,7 @@ export class InquiryAutoTriageScheduler implements OnModuleInit, OnModuleDestroy
   constructor(private readonly triage: InquiryTriageService) {}
 
   onModuleInit() {
-    if (['1', 'true'].includes(process.env.PRISM_DISABLE_INQUIRY_AUTO_TRIAGE_JOB ?? '')) return;
+    if (isBackgroundJobDisabled('inquiry-auto-triage')) return;
     this.timer = setInterval(() => void this.tick(), SWEEP_INTERVAL_MS);
     this.timer.unref?.();
   }

@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuditService, SecurityOperationsService } from '@prism/contexts/platform-ops';
 import { AuditWriterAdapter } from '@prism/contexts/platform-ops';
 import { ComplianceWorkflowService } from './compliance-workflow.service';
@@ -102,6 +102,8 @@ function createService() {
 }
 
 describe('ComplianceWorkflowService', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
   it('composes owner-scoped cross-domain facts into the compliance evaluation context', async () => {
     const { service, commercialFactsReader, lifecycleFactsReader } = createService();
 
@@ -172,6 +174,63 @@ describe('ComplianceWorkflowService', () => {
       const risk = await service.createComplianceRisk('evt_sample', base, admin);
 
       await expect(service.updateComplianceRisk('evt_other', risk.id, { impact: 'high' }, admin)).rejects.toThrow('Risk not found');
+    });
+  });
+
+  it('raises a rule risk once while its check keeps failing and closes it when the check passes', async () => {
+    const { service, state } = createService();
+    const prisma = (service as any).prisma;
+    prisma.opsComplianceRun = { create: vi.fn(async ({ data }) => data) };
+    prisma.opsComplianceRisk.findMany = vi.fn(async ({ where }) => state.risks.filter((risk) => risk.eventId === where.eventId && risk.phase === where.phase && risk.source === where.source && risk.status === where.status));
+    prisma.opsComplianceRisk.upsert = vi.fn(async ({ where, create, update }) => {
+      const existing = state.risks.find((risk) => risk.id === where.id);
+      if (existing) return Object.assign(existing, update);
+      const risk = { ...create };
+      state.risks.push(risk);
+      return risk;
+    });
+    const conforme = { status: 'missing' };
+    vi.spyOn(service as any, 'loadContext').mockImplementation(async () => ({
+      event: { id: 'evt_sample', status: 'planning', eventDate: new Date('2099-01-01T00:00:00.000Z'), walkInPolicy: 'closed', walkInThreshold: 200 },
+      inquiry: { eventType: 'corporate' }, briefings: [{ id: 'briefing_1' }], documents: [], suppliers: [], coverageRequirements: [], coordinatorAssignments: [],
+      billingSources: [{ id: 'source_1', status: 'approved' }], fileRequirements: [{ key: 'signed_conforme', status: conforme.status, detail: 'Signed by the client and PMCM' }], guestRosterCount: 10,
+    }));
+    const actor = { role: OpsUserRole.System, name: 'Compliance Scheduler', explicit: true };
+    const conformeRisk = () => state.risks.find((risk) => risk.title === 'Signed conforme is recorded');
+    const conformeHistory = () => state.riskHistory.filter((entry) => entry.riskId === conformeRisk()?.id).map((entry) => entry.action);
+
+    await service.runCompliance('evt_sample', { phase: 'planning' }, actor);
+    await service.runCompliance('evt_sample', { phase: 'planning' }, actor);
+    expect(conformeRisk()).toMatchObject({ status: 'open', source: 'rule' });
+    expect(conformeHistory()).toEqual(['raised']);
+
+    conforme.status = 'approved';
+    await service.runCompliance('evt_sample', { phase: 'planning' }, actor);
+    expect(conformeRisk()).toMatchObject({ status: 'closed', closedBy: 'Compliance Engine' });
+    expect(conformeHistory()).toEqual(['raised', 'closed']);
+  });
+
+  it('re-evaluates each event in the phase it is in, treating an ended or completed event as post-event', async () => {
+    const now = new Date('2026-09-08T00:00:00.000Z');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+    const { service } = createService();
+    const events = [
+      { id: 'evt_planning', status: 'planning', archived: false, actualEndedAt: null },
+      { id: 'evt_pre', status: 'pre_event', archived: false, actualEndedAt: null },
+      { id: 'evt_live', status: 'event_day', archived: false, actualEndedAt: null },
+      { id: 'evt_ended', status: 'event_day', archived: false, actualEndedAt: new Date('2026-09-07T13:00:00.000Z') },
+      { id: 'evt_completed', status: 'completed', archived: false, actualEndedAt: null },
+    ];
+    const prisma = (service as any).prisma;
+    prisma.opsEvent.findMany = vi.fn(async () => events);
+    prisma.opsComplianceRun = { findFirst: vi.fn(async () => null) };
+    const run = vi.spyOn(service, 'runCompliance').mockResolvedValue([]);
+
+    await service.runScheduledReevaluations(now);
+
+    expect(Object.fromEntries(run.mock.calls.map(([eventId, input]) => [eventId, input?.phase]))).toEqual({
+      evt_planning: 'planning', evt_pre: 'pre_event', evt_live: 'event_day', evt_ended: 'closure', evt_completed: 'closure',
     });
   });
 

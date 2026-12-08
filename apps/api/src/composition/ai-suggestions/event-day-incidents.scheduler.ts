@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { EventDayIncidentsService } from './event-day-incidents.service';
 import { runEachJob } from './scheduled-jobs';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const EVERY_MINUTE_MS = 60_000;
 
@@ -13,7 +14,7 @@ export class EventDayIncidentsScheduler implements OnModuleInit, OnModuleDestroy
   constructor(private readonly incidents: EventDayIncidentsService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_AI_EVENT_DAY_JOB === '1') return;
+    if (isBackgroundJobDisabled('ai-event-day')) return;
     this.timer = setInterval(() => {
       void this.tick();
     }, EVERY_MINUTE_MS);

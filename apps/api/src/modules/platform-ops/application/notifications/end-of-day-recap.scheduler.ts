@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { EndOfDayRecapService, manilaDayKey } from './end-of-day-recap.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class EndOfDayRecapScheduler implements OnModuleInit, OnModuleDestroy {
@@ -10,7 +11,7 @@ export class EndOfDayRecapScheduler implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly recap: EndOfDayRecapService) {}
 
   onModuleInit() {
-    if (['1', 'true'].includes(process.env.PRISM_DISABLE_END_OF_DAY_RECAP_JOB ?? '')) return;
+    if (isBackgroundJobDisabled('end-of-day-recap')) return;
     this.timer = setInterval(() => void this.tick(), 60_000);
     this.timer.unref?.();
   }

@@ -4,6 +4,7 @@ import { RiskCheckService } from './risk-check.service';
 import { StageTargetsService } from './stage-targets.service';
 import { ChangeImpactService } from './change-impact.service';
 import { runEachJob } from './scheduled-jobs';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const EVERY_HOUR_MS = 60 * 60_000;
 export const FIRST_CHECK_AFTER_START_MS = 60_000;
@@ -23,7 +24,7 @@ export class ItilPracticesScheduler implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_AI_PRACTICES === '1') return;
+    if (isBackgroundJobDisabled('ai-practices')) return;
     this.firstRun = setTimeout(() => {
       void this.tick();
     }, FIRST_CHECK_AFTER_START_MS);

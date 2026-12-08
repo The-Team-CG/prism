@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/commo
 import { OpsUserRole } from "@prism/kernel/event-core";
 import type { ResolvedEventOpsActor } from "@prism/kernel/access-control";
 import { CoordinatorsService } from "./coordinators.service";
+import { isBackgroundJobDisabled } from "@prism/kernel/shared";
 
 const SYSTEM_ACTOR: ResolvedEventOpsActor = {
   id: "system:coordinator-acknowledgement-reminder",
@@ -21,7 +22,7 @@ export class CoordinatorAcknowledgementReminderScheduler implements OnModuleInit
   constructor(private readonly coordinatorsService: CoordinatorsService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_COORDINATOR_ACKNOWLEDGEMENT_JOB === "1") return;
+    if (isBackgroundJobDisabled("coordinator-acknowledgement")) return;
     this.timer = setInterval(() => {
       void this.runSweep();
     }, 60_000);

@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { FileRequirementCommandsService } from './file-requirement-commands.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 
@@ -12,7 +13,7 @@ export class FileRequirementReminderScheduler implements OnModuleInit, OnModuleD
   constructor(private readonly commands: FileRequirementCommandsService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_FILE_REQUIREMENT_REMINDER_JOB === '1') return;
+    if (isBackgroundJobDisabled('file-requirement-reminder')) return;
     this.timer = setInterval(() => { void this.sweep(); }, SWEEP_INTERVAL_MS);
     this.timer.unref?.();
   }

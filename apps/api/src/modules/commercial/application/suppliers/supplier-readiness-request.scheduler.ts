@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { SupplierReadinessRequestService } from './supplier-readiness-request.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class SupplierReadinessRequestScheduler implements OnModuleInit, OnModuleDestroy {
@@ -10,7 +11,7 @@ export class SupplierReadinessRequestScheduler implements OnModuleInit, OnModule
   constructor(private readonly requestService: SupplierReadinessRequestService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_SUPPLIER_READINESS_REQUEST_JOB === '1') return;
+    if (isBackgroundJobDisabled('supplier-readiness-request')) return;
     this.timer = setInterval(() => {
       void this.runSweep();
     }, 60_000);

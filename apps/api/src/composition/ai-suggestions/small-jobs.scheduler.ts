@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { runEachJob } from './scheduled-jobs';
 import { FollowUpsService } from './follow-ups.service';
 import { SmallJobsService } from './small-jobs.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const EVERY_FIVE_MINUTES_MS = 5 * 60_000;
 
@@ -17,7 +18,7 @@ export class SmallJobsScheduler implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_AI_SMALL_JOBS === '1') return;
+    if (isBackgroundJobDisabled('ai-small-jobs')) return;
     this.timer = setInterval(() => {
       void this.tick();
     }, EVERY_FIVE_MINUTES_MS);

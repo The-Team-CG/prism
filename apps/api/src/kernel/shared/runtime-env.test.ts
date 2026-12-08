@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BACKGROUND_JOB_SWITCHES } from './background-jobs';
 import { validateRuntimeEnv } from './runtime-env';
 
 const sessionSecret = randomBytes(32).toString('hex');
@@ -63,6 +65,22 @@ describe('validateRuntimeEnv', () => {
   it('accepts any SMTP server in production without Resend credentials', () => {
     const smtp = { ...without(deployment, 'RESEND_API_KEY'), PRISM_MAIL_TRANSPORT: 'smtp', PRISM_SMTP_URL: 'smtps://apikey:secret@smtp.example.test:465' };
     expect(validateRuntimeEnv(smtp)).toBe(smtp);
+  });
+
+  it('accepts 1, true, 0, false or blank for a job switch and refuses anything else at startup', () => {
+    for (const value of ['1', 'true', 'TRUE', '0', 'false', '']) {
+      const env = { ...deployment, PRISM_DISABLE_CONFORME_REMINDER_JOB: value };
+      expect(validateRuntimeEnv(env)).toBe(env);
+    }
+    for (const value of ['yes', 'on', 'disabled']) {
+      expect(() => validateRuntimeEnv({ ...deployment, PRISM_DISABLE_PAYMENT_RISK_JOB: value })).toThrow('- PRISM_DISABLE_PAYMENT_RISK_JOB:');
+    }
+  });
+
+  it('documents every background job switch in apps/api/.env.example', () => {
+    const example = readFileSync(resolve(__dirname, '../../../.env.example'), 'utf8');
+    const undocumented = Object.values(BACKGROUND_JOB_SWITCHES).filter((name) => !new RegExp(`^#? ?${name}=`, 'm').test(example));
+    expect(undocumented).toEqual([]);
   });
 
   it('accepts local Mailpit without provider credentials and refuses production or remote inboxes', () => {

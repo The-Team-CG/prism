@@ -6,6 +6,7 @@ import { AuditActionType, AuditCategory } from '@prism/kernel/event-core';
 import { eventSectionAction } from '../../contracts/notifications/notification-outbox-writer.port';
 import { NotificationOutboxService } from './notification-outbox.service';
 import { secondEscalationWindowMs } from './notification-escalation.policy';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class NotificationEscalationService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -14,7 +15,7 @@ export class NotificationEscalationService implements OnApplicationBootstrap, On
   private readonly logger = new Logger(NotificationEscalationService.name);
   constructor(private readonly prisma: PrismaService, private readonly outbox: NotificationOutboxService, @Inject(AUDIT_WRITER) private readonly audit: AuditWriter) {}
   onApplicationBootstrap() {
-    if (process.env.PRISM_DISABLE_NOTIFICATION_ESCALATION_JOB === '1' || process.env.NODE_ENV === 'test') return;
+    if (isBackgroundJobDisabled('notification-escalation') || process.env.NODE_ENV === 'test') return;
     this.timer = setInterval(() => { void this.sweep(); }, 60_000); this.timer.unref();
     void this.sweep();
   }

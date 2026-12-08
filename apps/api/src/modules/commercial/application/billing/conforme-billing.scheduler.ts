@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConformeBillingService } from './conforme-billing.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 @Injectable()
 export class ConformeBillingScheduler implements OnModuleInit, OnModuleDestroy {
@@ -10,7 +11,7 @@ export class ConformeBillingScheduler implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly conformeBilling: ConformeBillingService) {}
 
   onModuleInit() {
-    if (['1', 'true'].includes(process.env.PRISM_DISABLE_CONFORME_BILLING_JOB ?? '')) return;
+    if (isBackgroundJobDisabled('conforme-billing')) return;
     this.timer = setInterval(() => void this.tick(), 60_000);
     this.timer.unref?.();
   }

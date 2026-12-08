@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ChangeManagementService } from './change-management.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -11,7 +12,7 @@ export class EventAutoFreezeScheduler implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly changeManagementService: ChangeManagementService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_AUTO_FREEZE_JOB === '1') return;
+    if (isBackgroundJobDisabled('auto-freeze')) return;
     this.timer = setInterval(() => {
       this.changeManagementService.freezeEventsDue().catch((error: unknown) => {
         this.logger.warn(`Automatic freeze sweep skipped: ${error instanceof Error ? error.message : String(error)}`);

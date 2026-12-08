@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { OpsUserRole } from '@prism/kernel/event-core';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { SupplierIngressLateMonitorService } from './supplier-ingress-late-monitor.service';
+import { isBackgroundJobDisabled } from '@prism/kernel/shared';
 
 const SYSTEM_ACTOR: ResolvedEventOpsActor = {
   id: 'system:supplier-ingress-late-monitor',
@@ -21,7 +22,7 @@ export class SupplierIngressLateScheduler implements OnModuleInit, OnModuleDestr
   constructor(private readonly monitorService: SupplierIngressLateMonitorService) {}
 
   onModuleInit() {
-    if (process.env.PRISM_DISABLE_SUPPLIER_INGRESS_LATE_JOB === '1') return;
+    if (isBackgroundJobDisabled('supplier-ingress-late')) return;
     this.timer = setInterval(() => {
       void this.runSweep();
     }, 60_000);
