@@ -76,19 +76,19 @@ function LogQuoteSheet({ request, busy, onClose, onLogQuote }: { request: Suppli
       onSubmit={(event) => { event.preventDefault(); void save(); }}
     >
       <Field>
-        <FieldLabel htmlFor="logged-quote-amount">Amount (PHP)</FieldLabel>
+        <FieldLabel htmlFor="logged-quote-amount" requirement="required">Amount (PHP)</FieldLabel>
         <Input id="logged-quote-amount" inputMode="numeric" value={draft.amount} onChange={(event) => set("amount", event.target.value)} placeholder="45,000" />
       </Field>
       <Field>
-        <FieldLabel htmlFor="logged-quote-inclusions">Inclusions, one per line</FieldLabel>
+        <FieldLabel htmlFor="logged-quote-inclusions" requirement="optional">Inclusions, one per line</FieldLabel>
         <Textarea id="logged-quote-inclusions" rows={3} value={draft.inclusions} onChange={(event) => set("inclusions", event.target.value)} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="logged-quote-terms">Payment terms</FieldLabel>
+        <FieldLabel htmlFor="logged-quote-terms" requirement="optional">Payment terms</FieldLabel>
         <Input id="logged-quote-terms" value={draft.paymentTerms} onChange={(event) => set("paymentTerms", event.target.value)} placeholder="50% down payment" />
       </Field>
       <Field>
-        <FieldLabel htmlFor="logged-quote-notes">How it arrived (optional)</FieldLabel>
+        <FieldLabel htmlFor="logged-quote-notes" requirement="optional">How it arrived</FieldLabel>
         <Input id="logged-quote-notes" value={draft.notes} onChange={(event) => set("notes", event.target.value)} placeholder="Emailed by the supplier on Nov 20" />
         <FieldDescription>Kept with the quote so the comparison shows where it came from.</FieldDescription>
       </Field>

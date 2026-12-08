@@ -7,6 +7,7 @@ import { impactHeadline } from "../model/impact-rules";
 import { useDateImpactViewModel } from "../view-models/use-date-impact-view-model";
 import { ApprovedSection, PaymentsSection, PlanSection, SuppliersSection } from "./impact-sections";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function DateImpactPanel({ eventId }: { eventId: string }) {
   const vm = useDateImpactViewModel(eventId);
@@ -15,7 +16,7 @@ export function DateImpactPanel({ eventId }: { eventId: string }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-          New date to check (optional)
+          <span>New date to check<RequirementMark requirement="optional" /></span>
           <span className="font-normal"><DatePicker value={vm.draftDate} onValueChange={vm.setDraftDate} aria-label="New date to check" className="h-10 w-56" /></span>
         </label>
         <Button variant="outline" className="rounded-lg font-semibold" onClick={vm.check}>{vm.draftDate ? "Check this date" : "Review the current date"}</Button>

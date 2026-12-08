@@ -24,7 +24,7 @@ export function PrismAuthEmailField({ value, onChange, placeholder = "name@compa
 }) {
   return (
     <Field>
-      <Label htmlFor="email">Email address</Label>
+      <Label htmlFor="email" requirement={required ? "required" : "optional"}>Email address</Label>
       <Input
         id="email"
         type="email"
@@ -57,7 +57,7 @@ export function PrismAuthPasswordField({ value, onChange, shown, onToggleShown, 
 }) {
   return (
     <Field>
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} requirement={required ? "required" : "optional"}>{label}</Label>
       <div className="relative">
         <Input
           id={id}

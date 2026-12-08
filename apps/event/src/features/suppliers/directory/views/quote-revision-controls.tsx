@@ -11,6 +11,7 @@ import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { money, type SupplierQuoteRequestRow, type SupplierQuoteRow } from "@/features/pmcm-kit";
 import { defaultRevisionDueDate, quoteRevisionState } from "../model/suppliers-directory-rules";
 import { useQuoteVersions } from "../view-models/use-quote-versions";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function QuoteRevisionLine({ quote, request }: { quote: SupplierQuoteRow; request?: SupplierQuoteRequestRow }) {
   const { asked } = quoteRevisionState(quote, request);
@@ -85,7 +86,7 @@ export function AskRevisionButton({ quote, request, busy, onAsk }: {
         onSubmit={(event) => { event.preventDefault(); void send(); }}
       >
         <label className="grid gap-1.5 text-sm">
-          <span className="font-semibold text-foreground">What should change</span>
+          <span className="font-semibold text-foreground">What should change<RequirementMark requirement="required" /></span>
           <textarea value={note} maxLength={1000} rows={4} onChange={(event) => setNote(event.target.value)} className="w-full rounded-lg border border-border bg-white px-3 py-2 max-sm:text-base" placeholder="For example: drop the LED wall and bring the price under ₱400,000." />
         </label>
         <div className="grid gap-1.5 text-sm">

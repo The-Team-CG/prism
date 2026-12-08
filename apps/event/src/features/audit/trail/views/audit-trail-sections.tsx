@@ -139,7 +139,7 @@ function AuditAdvancedFilters({
   users: PrismUser[];
 }) {
   return (
-    <div className="mt-4 grid gap-3 rounded-lg border border-border bg-muted p-4 md:grid-cols-4">
+    <div role="search" aria-label="Filter the audit trail" className="mt-4 grid gap-3 rounded-lg border border-border bg-muted p-4 md:grid-cols-4">
       <Field>
         <FieldLabel htmlFor="audit-filter-event">Event</FieldLabel>
         <Select value={vm.eventId} onValueChange={vm.setEventId}>

@@ -72,20 +72,20 @@ function CompanyFields({ form, update }: { form: SupplierApplicationForm; update
   return (
     <FieldGroup className="gap-5">
       <Field>
-        <FieldLabel htmlFor="companyName">Company name</FieldLabel>
+        <FieldLabel htmlFor="companyName" requirement="required">Company name</FieldLabel>
         <Input id="companyName" autoComplete="organization" value={form.companyName} onChange={(event) => update("companyName", event.target.value)} required className={controlClass} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="contactName">Contact person</FieldLabel>
+        <FieldLabel htmlFor="contactName" requirement="required">Contact person</FieldLabel>
         <Input id="contactName" autoComplete="name" value={form.contactName} onChange={(event) => update("contactName", event.target.value)} required className={controlClass} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="email">Email address</FieldLabel>
+        <FieldLabel htmlFor="email" requirement="required">Email address</FieldLabel>
         <Input id="email" type="email" autoComplete="email" value={form.email} onChange={(event) => update("email", event.target.value)} required className={controlClass} />
       </Field>
       <Field>
-        <FieldLabel htmlFor="phone">
-          Phone number <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="phone" requirement="optional">
+          Phone number
         </FieldLabel>
         <Input id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} className={controlClass} />
       </Field>
@@ -109,7 +109,7 @@ function ServicesFields({
   return (
     <FieldGroup className="gap-5">
       <Field>
-        <FieldLabel htmlFor="categoryId">Service category</FieldLabel>
+        <FieldLabel htmlFor="categoryId" requirement="required">Service category</FieldLabel>
         <Select value={form.categoryId} onValueChange={(value) => update("categoryId", value)} disabled={categoriesLoading || categories.length === 0}>
           <SelectTrigger id="categoryId" aria-describedby={categoriesError ? "categoryId-error" : undefined} className={cn(controlClass, "w-full")}>
             <SelectValue placeholder={categoriesLoading ? "Loading categories…" : "Select a category"} />
@@ -131,14 +131,14 @@ function ServicesFields({
       </Field>
       {form.categoryId === OTHER_SUPPLIER_CATEGORY ? (
         <Field>
-          <FieldLabel htmlFor="requestedCategory">Your service category</FieldLabel>
+          <FieldLabel htmlFor="requestedCategory" requirement="required">Your service category</FieldLabel>
           <Input id="requestedCategory" value={form.requestedCategory} maxLength={80} onChange={(event) => update("requestedCategory", event.target.value)} required aria-describedby="requestedCategory-hint" className={controlClass} />
           <FieldDescription id="requestedCategory-hint">PMCM files you under the closest category when they approve you.</FieldDescription>
         </Field>
       ) : null}
       <Field>
-        <FieldLabel htmlFor="priceRange">
-          Typical price range <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="priceRange" requirement="optional">
+          Typical price range
         </FieldLabel>
         <Select value={form.priceRange} onValueChange={(value) => update("priceRange", value)}>
           <SelectTrigger id="priceRange" className={cn(controlClass, "w-full")}>
@@ -154,15 +154,15 @@ function ServicesFields({
         </Select>
       </Field>
       <Field>
-        <FieldLabel htmlFor="pastEvents">
-          Past events <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="pastEvents" requirement="optional">
+          Past events
         </FieldLabel>
         <Textarea id="pastEvents" value={form.pastEvents} onChange={(event) => update("pastEvents", event.target.value)} aria-describedby="pastEvents-help" rows={4} className={textareaClass} />
         <FieldDescription id="pastEvents-help">Event type, client (if permitted) and scale, e.g. a 300-guest corporate gala.</FieldDescription>
       </Field>
       <Field>
-        <FieldLabel htmlFor="serviceInclusions">
-          Service inclusions <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="serviceInclusions" requirement="optional">
+          Service inclusions
         </FieldLabel>
         <Textarea id="serviceInclusions" value={form.serviceInclusions} onChange={(event) => update("serviceInclusions", event.target.value)} aria-describedby="serviceInclusions-help" rows={4} className={textareaClass} />
         <FieldDescription id="serviceInclusions-help">What your package covers: setup, teardown, equipment, staffing.</FieldDescription>
@@ -175,22 +175,22 @@ function CertificationsFields({ form, update }: { form: SupplierApplicationForm;
   return (
     <FieldGroup className="gap-5">
       <Field>
-        <FieldLabel htmlFor="certifications">
-          Certifications <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="certifications" requirement="optional">
+          Certifications
         </FieldLabel>
         <Textarea id="certifications" value={form.certifications} onChange={(event) => update("certifications", event.target.value)} aria-describedby="certifications-help" rows={4} className={textareaClass} />
         <FieldDescription id="certifications-help">Licences or accreditations, e.g. DOLE, food safety, ISO.</FieldDescription>
       </Field>
       <Field>
-        <FieldLabel htmlFor="portfolioUrl">
-          Portfolio link <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="portfolioUrl" requirement="optional">
+          Portfolio link
         </FieldLabel>
         <Input id="portfolioUrl" type="url" inputMode="url" value={form.portfolioUrl} onChange={(event) => update("portfolioUrl", event.target.value)} placeholder="https://" aria-describedby="portfolioUrl-help" className={controlClass} />
         <FieldDescription id="portfolioUrl-help">Your website, Instagram or portfolio page.</FieldDescription>
       </Field>
       <Field>
-        <FieldLabel htmlFor="additionalNotes">
-          Additional notes <span className="font-normal text-muted-foreground">(optional)</span>
+        <FieldLabel htmlFor="additionalNotes" requirement="optional">
+          Additional notes
         </FieldLabel>
         <Textarea id="additionalNotes" value={form.additionalNotes} onChange={(event) => update("additionalNotes", event.target.value)} aria-describedby="additionalNotes-count" rows={4} maxLength={1000} className={textareaClass} />
         <FieldDescription id="additionalNotes-count" className="text-right tabular-nums">{form.additionalNotes.length} / 1000</FieldDescription>
@@ -228,7 +228,7 @@ export function SupplierApplicationScreen({
       portalName="Supplier portal"
       statement={APPLY_STATEMENT}
       title="Apply to become a PMCM supplier"
-      description="Everything without “(optional)” is required."
+      description="Fields marked * are required."
       homeHref={portalHref("/")}
       wide
       footer={

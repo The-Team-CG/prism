@@ -11,6 +11,7 @@ import {
   type FileRequirementDraft,
 } from "../model/file-requirements-matrix-rules";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const FIELD_CLASS = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
@@ -124,7 +125,7 @@ export function FileRequirementEditorForm({
     <form onSubmit={submit} className="grid gap-3 rounded-md border border-border bg-background p-4 md:grid-cols-2">
       {canEditLabel ? (
         <label className="text-sm">
-          File
+          <span>File<RequirementMark requirement="required" /></span>
           <input required maxLength={120} value={draft.label} onChange={(event) => update("label", event.target.value)} className={FIELD_CLASS} placeholder="Venue permit" />
         </label>
       ) : null}
@@ -141,18 +142,18 @@ export function FileRequirementEditorForm({
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_7rem] items-end gap-2 text-sm">
         <div>
-          <label className="text-sm" htmlFor="file-requirement-due-date">Due date</label>
+          <label className="text-sm" htmlFor="file-requirement-due-date">Due date<RequirementMark requirement="optional" /></label>
           <DatePicker id="file-requirement-due-date" value={draft.dueOffsetDays ? "" : draft.dueDate} onValueChange={(value) => setDraft((current) => ({ ...current, dueDate: value, dueOffsetDays: "" }))} aria-label="Due date" className={FIELD_CLASS} />
         </div>
         <span className="pb-2 text-xs text-muted-foreground">or</span>
         <label className="text-sm">
-          Days before the event
+          <span>Days before the event<RequirementMark requirement="optional" /></span>
           <input type="number" min={0} max={3650} inputMode="numeric" value={draft.dueOffsetDays} onChange={(event) => update("dueOffsetDays", event.target.value)} className={FIELD_CLASS} />
         </label>
       </div>
       {canEditLabel ? (
         <label className="text-sm md:col-span-2">
-          What to send (the sender sees this)
+          <span>What to send (the sender sees this)<RequirementMark requirement="optional" /></span>
           <input maxLength={1000} value={draft.instructions} onChange={(event) => update("instructions", event.target.value)} className={FIELD_CLASS} placeholder="For example: signed by the venue manager, as a PDF" />
         </label>
       ) : null}
@@ -178,7 +179,7 @@ export function FileRequirementEditorForm({
       </label>
       {draft.ownerRole === "supplier" && canEditLabel ? <AssignedSuppliersField draft={draft} suppliers={suppliers} update={update} /> : null}
       <label className="text-sm md:col-span-2">
-        Note for PMCM only (never shown to clients or suppliers)
+        <span>Note for PMCM only (never shown to clients or suppliers)<RequirementMark requirement="optional" /></span>
         <textarea rows={2} maxLength={1000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} className={FIELD_CLASS} />
       </label>
       <InlineError message={error} className="md:col-span-2" />

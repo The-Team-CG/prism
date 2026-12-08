@@ -18,6 +18,7 @@ export type {
   CoordinatorReassignmentModel,
   CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, eventDate, busy, onSubmit }: {
   kind: "decline" | "withdraw";
@@ -49,7 +50,7 @@ export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, ev
       <div className="grid gap-3">
         {late ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">This is within 48 hours of the event: PMCM has to find a replacement fast, so call them as well.</p> : null}
         <label className="grid gap-1.5">
-          <span className={FIELD_LABEL}>Why</span>
+          <span className={FIELD_LABEL}>Why<RequirementMark requirement="required" /></span>
           <textarea aria-label={decline ? "Why you are declining" : "Why you are withdrawing"} required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className={FIELD_AREA} />
         </label>
       </div>

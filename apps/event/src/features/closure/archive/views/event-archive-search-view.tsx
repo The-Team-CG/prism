@@ -22,7 +22,7 @@ export function EventArchiveSearchView() {
       </div>
       <div className="space-y-4 px-6 py-5">
         {vm.error ? <p className="text-sm font-semibold text-attention">{vm.error}</p> : null}
-        <div className="grid gap-3 md:grid-cols-6">
+        <div role="search" aria-label="Search closed events" className="grid gap-3 md:grid-cols-6">
           <label className="text-xs font-semibold text-muted-foreground">
             Venue
             <input

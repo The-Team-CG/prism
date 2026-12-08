@@ -8,6 +8,7 @@ import { formatPortalDateTime } from "./format-date";
 import { FormDialog } from "./overlay";
 import { cn } from "./utils";
 import { errorText } from "./error-text";
+import { RequirementMark } from "./components/ui/field";
 
 export type AccountChange<Input> = (input: Input) => Promise<string | null>;
 
@@ -27,7 +28,7 @@ function Field({ label, type = "text", value, onChange, autoComplete, hint }: { 
   const id = useId();
   return (
     <div className="space-y-1.5 text-sm">
-      <label htmlFor={id} className="block font-medium text-foreground">{label}</label>
+      <label htmlFor={id} className="block font-medium text-foreground">{label}<RequirementMark requirement="required" /></label>
       <Input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} maxLength={200} className="h-11 max-sm:text-base" />
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>

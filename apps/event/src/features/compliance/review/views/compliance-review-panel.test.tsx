@@ -79,7 +79,7 @@ describe("ComplianceReviewPanel risks", () => {
     const editor = screen.getByRole("dialog", { name: "Update risk" });
     fireEvent.click(within(editor).getByRole("radio", { name: "Mitigated" }));
     fireEvent.change(within(editor).getByLabelText("Owner"), { target: { value: "Site lead" } });
-    fireEvent.change(within(editor).getByLabelText("Why it changed (optional)"), { target: { value: "Backup generator on site" } });
+    fireEvent.change(within(editor).getByLabelText("Why it changed"), { target: { value: "Backup generator on site" } });
     fireEvent.click(within(editor).getByRole("button", { name: "Save risk" }));
 
     await waitFor(() => expect(updateRisk).toHaveBeenCalledWith("r1", { status: "mitigated", owner: "Site lead", mitigation: "Rent a backup", reason: "Backup generator on site" }));

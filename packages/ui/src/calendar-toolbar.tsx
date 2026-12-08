@@ -31,7 +31,7 @@ export function CalendarToolbar({ headingId, rangeLabel, anchor, view, dayLayout
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <Popover>
           <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Choose calendar date" className="h-auto max-w-full justify-start gap-2 px-0 py-1 text-base font-semibold shadow-none hover:bg-transparent has-[>svg]:px-0"><span className="truncate">{rangeLabel}</span><ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /></Button></PopoverTrigger>
-          <PopoverContent align="start" className="w-64 space-y-2"><label htmlFor={`${headingId}-date`} className="text-sm font-medium">Jump to date</label><input id={`${headingId}-date`} type="date" min="1000-01-01" max="9998-12-31" value={anchor} onChange={(event) => { if (event.target.value && event.target.validity.valid) onDateChange(event.target.value); }} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm" /></PopoverContent>
+          <PopoverContent align="start" className="w-64 space-y-2"><p id={`${headingId}-date`} className="text-sm font-medium">Jump to date</p><input aria-labelledby={`${headingId}-date`} type="date" min="1000-01-01" max="9998-12-31" value={anchor} onChange={(event) => { if (event.target.value && event.target.validity.valid) onDateChange(event.target.value); }} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm" /></PopoverContent>
         </Popover>
         <div className="flex items-center gap-2">
           <div className="flex items-center" role="group" aria-label="Change period">

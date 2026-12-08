@@ -64,7 +64,7 @@ export function ClientWalkInPolicyCard({ eventId }: { eventId: string }) {
         </RadioGroup>
         {policy === "threshold" ? (
           <Field className="max-w-40">
-            <FieldLabel htmlFor="walk-in-limit">Walk-in limit</FieldLabel>
+            <FieldLabel htmlFor="walk-in-limit" requirement="required">Walk-in limit</FieldLabel>
             <Input id="walk-in-limit" type="number" min={1} value={threshold} onChange={(event) => setThreshold(event.target.value)} disabled={saving} />
           </Field>
         ) : null}

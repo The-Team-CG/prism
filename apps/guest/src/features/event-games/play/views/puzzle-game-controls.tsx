@@ -7,6 +7,7 @@ import { Button } from "@prism/ui/components/button";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { cn } from "@/app/components/ui/utils";
 import { GAME_INPUT, GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const INPUT_CLASS = `min-h-14 text-xl ${GAME_INPUT}`;
 
@@ -32,10 +33,7 @@ export function TypedAnswerForm({ label, submitLabel, canSubmit, busy, onAnswer,
   if (!canSubmit && !busy) return null;
   return (
     <form className="grid gap-4" onSubmit={submit}>
-      <label className="grid gap-1.5">
-        <span className="sr-only">{label}</span>
-        <input value={answer} onChange={(event) => setAnswer(event.target.value)} maxLength={120} autoComplete="off" placeholder={label} className={INPUT_CLASS} disabled={!canSubmit || busy} />
-      </label>
+      <input aria-label={label} value={answer} onChange={(event) => setAnswer(event.target.value)} maxLength={120} autoComplete="off" placeholder={label} className={INPUT_CLASS} disabled={!canSubmit || busy} />
       {after}
       <Button type="submit" className="h-14 w-full rounded-2xl text-lg font-semibold shadow-[0_5px_0_#6e0f3d]" disabled={!answer.trim() || !canSubmit || busy}>{busy ? "Sending…" : submitLabel}</Button>
     </form>
@@ -190,10 +188,10 @@ function KeyboardMarkForm({ disabled, onAdd }: { disabled: boolean; onAdd: (mark
       <summary className="cursor-pointer font-semibold">Mark by position instead</summary>
       <fieldset disabled={disabled} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <legend className="sr-only">Keyboard selection</legend>
-        <label className="grid gap-1">Horizontal position (%)
+        <label className="grid gap-1"><span>Horizontal position (%)<RequirementMark requirement="required" /></span>
           <input aria-label="Horizontal position (%)" type="number" min={0} max={100} step={1} value={x} onChange={(event) => setX(clampPercent(event.target.value))} className={inputClass} />
         </label>
-        <label className="grid gap-1">Vertical position (%)
+        <label className="grid gap-1"><span>Vertical position (%)<RequirementMark requirement="required" /></span>
           <input aria-label="Vertical position (%)" type="number" min={0} max={100} step={1} value={y} onChange={(event) => setY(clampPercent(event.target.value))} className={inputClass} />
         </label>
         <Button type="button" variant="outline" onClick={() => onAdd({ x: x / 100, y: y / 100 })}>Add selected location</Button>

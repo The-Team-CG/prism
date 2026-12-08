@@ -22,6 +22,7 @@ import { FORM_ALERT } from "./coordinator-view-primitives";
 import { EventDaySuggestionCards } from "@/features/live-ops/event-day-suggestions/views/event-day-suggestion-cards";
 import { PrismChatButton } from "@/features/prism-chat/views/prism-chat-panel";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type CoordinatorNowView = "tasks" | "messages" | "run-sheet";
 
@@ -331,7 +332,7 @@ export function CoordinatorSuppliersOnSite({ roleView, actions }: { roleView: Pr
     >
       {noting ? (
         <label className="mx-4 mb-3 grid gap-1 text-xs font-semibold text-muted-foreground sm:mx-5">
-          Goes with your next update
+          <span>Goes with your next update<RequirementMark requirement="optional" /></span>
           <input value={note} onChange={(event) => setNote(event.target.value)} autoFocus placeholder="What you saw at the setup" className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
         </label>
       ) : null}

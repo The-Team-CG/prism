@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { Check, type LucideIcon } from "lucide-react";
 import { cn } from "@/app/components/ui/utils";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function InquiryChoiceGroup({
   label,
@@ -28,7 +29,7 @@ export function InquiryChoiceGroup({
     <fieldset className="min-w-0">
       <legend className="text-sm font-semibold text-foreground">
         {label}
-        {required ? null : <span className="font-normal text-muted-foreground"> (optional)</span>}
+        <RequirementMark requirement={required ? "required" : "optional"} />
       </legend>
       {hint ? <p className="mt-1 text-sm text-muted-foreground">{hint}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">

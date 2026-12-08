@@ -166,7 +166,7 @@ function BriefingForm({ briefing, busy, values, onChange, onSubmit, onCancel }: 
         <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
           <BriefingField label="Venue preferences" required value={values.venue} onChange={(venue) => onChange({ venue })} />
           <Field>
-            <FieldLabel htmlFor="briefing-venue-type">Venue type</FieldLabel>
+            <FieldLabel htmlFor="briefing-venue-type" requirement="optional">Venue type</FieldLabel>
             <Select value={values.venueType || NOT_DECIDED} onValueChange={(value) => onChange({ venueType: value === NOT_DECIDED ? "" : value })}>
               <SelectTrigger id="briefing-venue-type" className="w-full min-w-0">
                 <SelectValue />
@@ -180,29 +180,29 @@ function BriefingForm({ briefing, busy, values, onChange, onSubmit, onCancel }: 
           <BriefingField label="Expected guest count" required type="number" min={1} value={values.guestCount} onChange={(guestCount) => onChange({ guestCount })} />
           <BriefingField label="Budget range" required value={values.budgetRange} onChange={(budgetRange) => onChange({ budgetRange })} />
           <Field>
-            <FieldLabel htmlFor="confirmed-date">Confirmed date</FieldLabel>
+            <FieldLabel htmlFor="confirmed-date" requirement="optional">Confirmed date</FieldLabel>
             <DatePicker id="confirmed-date" aria-label="Confirmed date" value={values.confirmedDate} onValueChange={(confirmedDate) => onChange({ confirmedDate })} />
           </Field>
           <BriefingField label="Styling budget" type="number" min={0} value={values.stylingBudget} onChange={(stylingBudget) => onChange({ stylingBudget })} />
           <Field>
-            <FieldLabel htmlFor="confirmed-start-time">Program start time</FieldLabel>
+            <FieldLabel htmlFor="confirmed-start-time" requirement="optional">Program start time</FieldLabel>
             <TimePicker id="confirmed-start-time" aria-label="Program start time" value={values.confirmedStartTime} onValueChange={(confirmedStartTime) => onChange({ confirmedStartTime })} scrollTo="18:00" />
           </Field>
           <Field>
-            <FieldLabel htmlFor="confirmed-end-time">Program end time</FieldLabel>
+            <FieldLabel htmlFor="confirmed-end-time" requirement="optional">Program end time</FieldLabel>
             <TimePicker id="confirmed-end-time" aria-label="Program end time" value={values.confirmedEndTime} onValueChange={(confirmedEndTime) => onChange({ confirmedEndTime })} min={values.confirmedStartTime || undefined} scrollTo={values.confirmedStartTime || "22:00"} />
           </Field>
         </div>
         <Field>
-          <FieldLabel htmlFor="briefing-service-requirements">Services you need *</FieldLabel>
+          <FieldLabel htmlFor="briefing-service-requirements" requirement="required">Services you need</FieldLabel>
           <Textarea id="briefing-service-requirements" required value={values.serviceRequirements} onChange={(event) => onChange({ serviceRequirements: event.target.value })} placeholder="One per line, such as catering or lights and sound" />
         </Field>
         <Field>
-          <FieldLabel htmlFor="briefing-mood">Event theme</FieldLabel>
+          <FieldLabel htmlFor="briefing-mood" requirement="optional">Event theme</FieldLabel>
           <Textarea id="briefing-mood" value={values.moodAndStyling} onChange={(event) => onChange({ moodAndStyling: event.target.value })} placeholder="The theme, look or atmosphere you have in mind" />
         </Field>
         <Field>
-          <FieldLabel htmlFor="briefing-notes">Notes for PMCM *</FieldLabel>
+          <FieldLabel htmlFor="briefing-notes" requirement="required">Notes for PMCM</FieldLabel>
           <Textarea id="briefing-notes" required value={values.notes} onChange={(event) => onChange({ notes: event.target.value })} placeholder="Constraints, priorities, or questions for your event team" />
         </Field>
         <div className="flex flex-wrap justify-end gap-2">
@@ -232,7 +232,7 @@ function BriefingField({
   const id = `briefing-${label.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{label}{required ? " *" : ""}</FieldLabel>
+      <FieldLabel htmlFor={id} requirement={required ? "required" : "optional"}>{label}</FieldLabel>
       <Input id={id} required={required} type={type} min={min} value={value} onChange={(event) => onChange(event.target.value)} />
     </Field>
   );

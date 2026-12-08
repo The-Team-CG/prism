@@ -2,7 +2,7 @@
 
 import { INQUIRY_EVENT_TYPES } from "@prism/types";
 import { Checkbox } from "@prism/ui/components/checkbox";
-import { FieldLabel } from "@prism/ui/components/field";
+import { FieldLabel, RequirementMark } from "@prism/ui/components/field";
 import {
   ArrowLeft,
   ArrowRight,
@@ -106,7 +106,7 @@ function TextField({
     <div className="grid content-start gap-2">
       <label htmlFor={id} className="text-sm font-semibold text-foreground">
         {label}
-        {required ? null : <span className="font-normal text-muted-foreground"> (optional)</span>}
+        <RequirementMark requirement={required ? "required" : "optional"} />
       </label>
       <Input
         id={id}
@@ -142,7 +142,7 @@ function EventStep({ form, update, minDate }: InquiryStepProps & { minDate: stri
       <TextField id="eventName" label="Event name" value={form.eventName} onChange={(value) => update("eventName", value)} placeholder="For example, Annual sales kickoff" required />
       <div className="grid gap-7 md:grid-cols-2">
         <div className="grid content-start gap-2">
-          <label htmlFor="eventDate" className="text-sm font-semibold text-foreground">Preferred date</label>
+          <label htmlFor="eventDate" className="text-sm font-semibold text-foreground">Preferred date<RequirementMark requirement="required" /></label>
           <DatePicker id="eventDate" value={form.eventDate} onValueChange={(value) => update("eventDate", value)} min={minDate} required aria-describedby="eventDate-hint" className={controlClass} />
           <p id="eventDate-hint" className={cn("text-sm", form.eventDate ? "font-medium text-foreground" : "text-muted-foreground")}>
             {form.eventDate ? formatInquiryDate(form.eventDate) : "Month, day, year. Or pick it from the calendar."}
@@ -174,7 +174,7 @@ function VenueBudgetStep({ form, update }: InquiryStepProps) {
       <InquiryChoiceGroup label="How soon do you need a reply?" options={INQUIRY_REPLY_PRIORITIES} value={form.inquiryPriority} onChange={(value) => update("inquiryPriority", value)} required />
       <div className="grid gap-2">
         <label htmlFor="message" className="text-sm font-semibold text-foreground">
-          Anything else PMCM should know <span className="font-normal text-muted-foreground">(optional)</span>
+          Anything else PMCM should know<RequirementMark requirement="optional" />
         </label>
         <Textarea
           id="message"
@@ -189,13 +189,13 @@ function VenueBudgetStep({ form, update }: InquiryStepProps) {
       </div>
       <fieldset className="grid gap-7 border-t border-border pt-7">
         <legend className="text-sm font-semibold text-foreground">
-          Room set-up <span className="font-normal text-muted-foreground">(optional, a preference only)</span>
+          Room set-up preferences
         </legend>
         <InquiryChoiceGroup label="Seating arrangement" options={INQUIRY_SEATING_ARRANGEMENTS} value={form.seatingArrangement} onChange={(value) => update("seatingArrangement", value)} />
         <InquiryChoiceGroup label="Stage position" options={INQUIRY_STAGE_POSITIONS} value={form.stagePosition} onChange={(value) => update("stagePosition", value)} />
         <div className="grid gap-2">
           <label htmlFor="setupNotes" className="text-sm font-semibold text-foreground">
-            Setup notes <span className="font-normal text-muted-foreground">(optional)</span>
+            Setup notes<RequirementMark requirement="optional" />
           </label>
           <Textarea
             id="setupNotes"

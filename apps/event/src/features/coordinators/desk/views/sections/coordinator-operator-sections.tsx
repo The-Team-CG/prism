@@ -20,6 +20,7 @@ import {
   type CoordinatorAttendanceChoice,
 } from "../../model/coordinators-desk-rules";
 import { FIELD_AREA, FIELD_LABEL, FORM_ALERT } from "./coordinator-view-primitives";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type CoordinatorReassignmentModel = {
   busy: boolean;
@@ -80,7 +81,7 @@ export function CoordinatorBlockForm({ task, taskActions, onClose }: { task: Rol
       {other ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={confirmOther}>
           <label className="grid min-w-0 flex-1 gap-1 text-xs font-medium text-muted-foreground">
-            What is stopping this task?
+            <span>What is stopping this task?<RequirementMark requirement="required" /></span>
             <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} autoFocus className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
           </label>
           <Button type="submit" className="min-h-11" disabled={taskActions.busy || !reason.trim()}>Confirm blocked</Button>
@@ -134,7 +135,7 @@ export function ReassignTaskDialog({ task, roleView, reassignment, onClose }: {
       <div className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5">
-            <span className={FIELD_LABEL}>New owner role</span>
+            <span className={FIELD_LABEL}>New owner role<RequirementMark requirement="required" /></span>
             <Select required value={toOwnerRole} onValueChange={(role) => { setToOwnerRole(role); setToOwnerName(""); }}>
               <SelectTrigger aria-label="New owner role" className="w-full min-w-0"><SelectValue placeholder="Choose a role" /></SelectTrigger>
               <SelectContent>
@@ -143,7 +144,7 @@ export function ReassignTaskDialog({ task, roleView, reassignment, onClose }: {
             </Select>
           </label>
           <label className="grid gap-1.5">
-            <span className={FIELD_LABEL}>Coordinator</span>
+            <span className={FIELD_LABEL}>Coordinator<RequirementMark requirement="optional" /></span>
             <Select value={toOwnerName || ANY_OWNER_COORDINATOR} onValueChange={(name) => setToOwnerName(name === ANY_OWNER_COORDINATOR ? "" : name)}>
               <SelectTrigger aria-label="New owner coordinator" className="w-full min-w-0"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -154,7 +155,7 @@ export function ReassignTaskDialog({ task, roleView, reassignment, onClose }: {
           </label>
         </div>
         <label className="grid gap-1.5">
-          <span className={FIELD_LABEL}>Why</span>
+          <span className={FIELD_LABEL}>Why<RequirementMark requirement="required" /></span>
           <textarea aria-label="Reassignment reason" required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className={FIELD_AREA} />
         </label>
       </div>
@@ -284,12 +285,12 @@ export function CoordinatorClearanceLog({ roleView, actions }: { roleView: Prism
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            {kind === "asset_return" ? "Item" : "Area"}
+            <span>{kind === "asset_return" ? "Item" : "Area"}<RequirementMark requirement="required" /></span>
             <input required value={item} onChange={(event) => setItem(event.target.value)} maxLength={160} placeholder={kind === "asset_return" ? "Raffle prizes, client banner, LED wall" : "Main hall, holding room, loading bay"} className={CLEARANCE_FIELD} />
           </label>
           {kind === "asset_return" ? (
             <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-              Belongs to
+              <span>Belongs to<RequirementMark requirement="optional" /></span>
               <input value={belongsTo} onChange={(event) => setBelongsTo(event.target.value)} maxLength={120} placeholder="Client, PMCM, venue or a supplier" className={CLEARANCE_FIELD} />
             </label>
           ) : null}
@@ -300,7 +301,7 @@ export function CoordinatorClearanceLog({ roleView, actions }: { roleView: Prism
           ))}
         </div>
         <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-          Note (optional)
+          <span>Note<RequirementMark requirement="optional" /></span>
           <input value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={500} placeholder="Who received it, what is missing" className={CLEARANCE_FIELD} />
         </label>
         <Button type="submit" variant="outline" className="min-h-11 w-fit" disabled={actions.busy || !item.trim()}>Log it</Button>

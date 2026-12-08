@@ -8,7 +8,7 @@ import { useComplianceReviewViewModel } from "../view-models/use-compliance-revi
 import { ComplianceRiskUpdate } from "./compliance-risk-editor";
 import { ComplianceAdvisory } from "@/features/ai-advisory/views/ai-advisory-panels";
 import { Button } from "@prism/ui/components/button";
-import { Field, FieldLabel } from "@prism/ui/components/field";
+import { Field, FieldLabel, RequirementMark } from "@prism/ui/components/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
 import { InlineError } from "@prism/ui/components/error-state";
@@ -91,13 +91,13 @@ export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhas
       <details className="border-t border-border pt-4 mt-3">
         <summary className="cursor-pointer text-sm font-semibold">Record a risk</summary>
         <div className="mt-3 grid gap-2">
-          <label htmlFor="compliance-risk-title" className="text-sm font-medium">Risk</label>
+          <label htmlFor="compliance-risk-title" className="text-sm font-medium">Risk<RequirementMark requirement="required" /></label>
           <input id="compliance-risk-title" value={riskTitle} onChange={(event) => setRiskTitle(event.target.value)} className="h-10 rounded-md border border-border bg-card px-3 text-sm" />
-          <label htmlFor="compliance-risk-mitigation" className="text-sm font-medium">Mitigation</label>
+          <label htmlFor="compliance-risk-mitigation" className="text-sm font-medium">Mitigation<RequirementMark requirement="required" /></label>
           <textarea id="compliance-risk-mitigation" value={riskMitigation} onChange={(event) => setRiskMitigation(event.target.value)} className="min-h-16 rounded-md border border-border bg-card p-3 text-sm" />
           <div className="grid grid-cols-2 gap-2">
             <Field>
-              <FieldLabel htmlFor="compliance-risk-likelihood">Likelihood</FieldLabel>
+              <FieldLabel htmlFor="compliance-risk-likelihood" requirement="required">Likelihood</FieldLabel>
               <Select value={likelihood} onValueChange={(value) => setLikelihood(value as RiskRating)}>
                 <SelectTrigger id="compliance-risk-likelihood" className="w-full min-w-0 bg-card">
                   <SelectValue />
@@ -108,7 +108,7 @@ export function ComplianceReviewPanel({ eventId, phase = "closure", risksForPhas
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="compliance-risk-impact">Impact</FieldLabel>
+              <FieldLabel htmlFor="compliance-risk-impact" requirement="required">Impact</FieldLabel>
               <Select value={impact} onValueChange={(value) => setImpact(value as RiskRating)}>
                 <SelectTrigger id="compliance-risk-impact" className="w-full min-w-0 bg-card">
                   <SelectValue />

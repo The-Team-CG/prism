@@ -12,6 +12,7 @@ import { canCheckInRegistrationEntry, canFlagRegistrationEntry, canRejectRegistr
 import { useCoordinatorRegistrationDeskViewModel } from "../view-models/use-coordinator-registration-desk-view-model";
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const inputClass = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground";
 
@@ -89,7 +90,7 @@ export function CoordinatorRegistrationDesk({
             <p className="mt-1 text-xs text-muted-foreground">Walk-ins follow event policy and join the roster pending verification. Verify them before check-in.</p>
           </div>
           <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground" htmlFor="coordinator-walk-in-name">
-            Guest name
+            <span>Guest name<RequirementMark requirement="required" /></span>
             <input id="coordinator-walk-in-name" className={inputClass} value={vm.walkInName} onChange={(event) => vm.setWalkInName(event.target.value)} autoComplete="name" />
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">

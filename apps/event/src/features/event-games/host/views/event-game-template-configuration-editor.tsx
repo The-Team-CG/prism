@@ -7,7 +7,7 @@ import {
   type PrismEventGameTemplateConfiguration,
 } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Field, FieldLabel } from "@prism/ui/components/field";
+import { Field, FieldLabel, RequirementMark } from "@prism/ui/components/field";
 import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
@@ -446,22 +446,22 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
           {draft.rounds.map((round, index) => (
             <fieldset key={round.key} className="border-t border-border pt-3 grid gap-3 md:grid-cols-2">
               <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
-              <label className="grid gap-1 text-xs font-semibold md:col-span-2">Prompt
+              <label className="grid gap-1 text-xs font-semibold md:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
                 <Input value={round.prompt} maxLength={500} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
               </label>
-              <label className="grid gap-1 text-xs font-semibold">Answer choices (one per line)
+              <label className="grid gap-1 text-xs font-semibold"><span>Answer choices (one per line)<RequirementMark requirement="required" /></span>
                 <Textarea rows={3} value={round.options} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, options: event.target.value } : item) })} />
               </label>
-              <label className="grid gap-1 text-xs font-semibold">Correct answer
+              <label className="grid gap-1 text-xs font-semibold"><span>Correct answer<RequirementMark requirement="required" /></span>
                 <Input value={round.correctAnswer} maxLength={120} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, correctAnswer: event.target.value } : item) })} />
               </label>
-              <label className="grid gap-1 text-xs font-semibold">Points
+              <label className="grid gap-1 text-xs font-semibold"><span>Points<RequirementMark requirement="required" /></span>
                 <Input type="number" min={0} max={100000} value={round.points} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} />
               </label>
-              <label className="grid gap-1 text-xs font-semibold">Seconds per question
+              <label className="grid gap-1 text-xs font-semibold"><span>Seconds per question<RequirementMark requirement="required" /></span>
                 <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
               </label>
-              <label className="grid gap-1 text-xs font-semibold">Optional maximum speed bonus
+              <label className="grid gap-1 text-xs font-semibold"><span>Maximum speed bonus<RequirementMark requirement="optional" /></span>
                 <Input type="number" min={0} max={100000} value={round.speedBonusPoints} onChange={(event) => setDraft({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, speedBonusPoints: event.target.value } : item) })} />
               </label>
               {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" className="md:col-span-2 md:justify-self-start" onClick={() => setDraft({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button> : null}
@@ -472,14 +472,14 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
       ) : null}
 
       {draft.kind === "bingo" ? <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Call sequence (24–75 unique numbers, comma-separated)
+        <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Call sequence (24–75 unique numbers, comma-separated)<RequirementMark requirement="required" /></span>
           <Input value={draft.callSequence} onChange={(event) => setDraft({ ...draft, callSequence: event.target.value })} />
         </label>
-        <label className="grid gap-1 text-xs font-semibold">Seconds between calls
+        <label className="grid gap-1 text-xs font-semibold"><span>Seconds between calls<RequirementMark requirement="required" /></span>
           <Input type="number" min={5} max={120} value={draft.callIntervalSeconds} onChange={(event) => setDraft({ ...draft, callIntervalSeconds: event.target.value })} />
         </label>
         <Field>
-          <FieldLabel htmlFor="event-game-winning-pattern" className="text-xs">Winning pattern</FieldLabel>
+          <FieldLabel htmlFor="event-game-winning-pattern" className="text-xs" requirement="required">Winning pattern</FieldLabel>
           <Select value={draft.winPattern} onValueChange={(value) => setDraft({ ...draft, winPattern: value as "line" | "full-card" })}>
             <SelectTrigger id="event-game-winning-pattern" className="w-full min-w-0 bg-background">
               <SelectValue />
@@ -490,7 +490,7 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
             </SelectContent>
           </Select>
         </Field>
-        <label className="grid gap-1 text-xs font-semibold">Points for a verified win
+        <label className="grid gap-1 text-xs font-semibold"><span>Points for a verified win<RequirementMark requirement="required" /></span>
           <Input type="number" min={0} max={100000} value={draft.points} onChange={(event) => setDraft({ ...draft, points: event.target.value })} />
         </label>
       </div> : null}
@@ -503,14 +503,14 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
           onFile={(file) => uploadMedia(file, (mediaObjectId) => setDraft((current) =>
             current?.kind === "guess-picture" ? { ...current, mediaObjectId } : current))}
         />
-        <label className="grid gap-1 text-xs font-semibold">Accepted answers (comma-separated)
+        <label className="grid gap-1 text-xs font-semibold"><span>Accepted answers (comma-separated)<RequirementMark requirement="required" /></span>
           <Input value={draft.acceptedAnswers} onChange={(event) => setDraft({ ...draft, acceptedAnswers: event.target.value })} />
         </label>
         {draft.stages.map((stage, index) => <fieldset key={index} className="border-t border-border pt-3 grid gap-3 sm:grid-cols-3">
           <legend className="px-1 text-xs font-semibold">Reveal stage {index + 1}</legend>
-          <label className="grid gap-1 text-xs font-semibold">After seconds<Input type="number" min={0} max={3600} value={stage.afterSeconds} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, afterSeconds: event.target.value } : item) })} /></label>
-          <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Hint<Input value={stage.hint} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, hint: event.target.value } : item) })} /></label>
-          <label className="grid gap-1 text-xs font-semibold">Points<Input type="number" min={0} max={100000} value={stage.points} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold"><span>After seconds<RequirementMark requirement="required" /></span><Input type="number" min={0} max={3600} value={stage.afterSeconds} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, afterSeconds: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Hint<RequirementMark requirement="required" /></span><Input value={stage.hint} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, hint: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold"><span>Points<RequirementMark requirement="required" /></span><Input type="number" min={0} max={100000} value={stage.points} onChange={(event) => setDraft({ ...draft, stages: draft.stages.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
           {draft.stages.length > 1 ? <Button type="button" size="sm" variant="outline" className="sm:col-span-3 sm:justify-self-start" onClick={() => setDraft({ ...draft, stages: draft.stages.filter((_, itemIndex) => itemIndex !== index) })}>Remove stage</Button> : null}
         </fieldset>)}
         <Button type="button" size="sm" variant="outline" onClick={() => setDraft({ ...draft, stages: [...draft.stages, { afterSeconds: "30", hint: "", points: "50" }] })}>Add reveal stage</Button>
@@ -519,10 +519,10 @@ export function EventGameTemplateConfigurationEditor({ game, busy, onSave, onUpl
       {draft.kind === "spin-wheel" ? <div className="mt-3 space-y-3">
         {draft.outcomes.map((outcome, index) => <fieldset key={outcome.id} className="border-t border-border pt-3 grid gap-3 sm:grid-cols-2">
           <legend className="px-1 text-xs font-semibold">Outcome {index + 1}</legend>
-          <label className="grid gap-1 text-xs font-semibold">Outcome ID<Input value={outcome.id} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, id: event.target.value } : item) })} /></label>
-          <label className="grid gap-1 text-xs font-semibold">Label<Input value={outcome.label} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) })} /></label>
-          <label className="grid gap-1 text-xs font-semibold">Selection weight<Input type="number" min={1} max={100000} value={outcome.weight} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, weight: event.target.value } : item) })} /></label>
-          <label className="grid gap-1 text-xs font-semibold">Points<Input type="number" min={0} max={100000} value={outcome.points} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold"><span>Outcome ID<RequirementMark requirement="required" /></span><Input value={outcome.id} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, id: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold"><span>Label<RequirementMark requirement="required" /></span><Input value={outcome.label} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold"><span>Selection weight<RequirementMark requirement="required" /></span><Input type="number" min={1} max={100000} value={outcome.weight} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, weight: event.target.value } : item) })} /></label>
+          <label className="grid gap-1 text-xs font-semibold"><span>Points<RequirementMark requirement="required" /></span><Input type="number" min={0} max={100000} value={outcome.points} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
           <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2"><input type="checkbox" checked={outcome.eligible} onChange={(event) => setDraft({ ...draft, outcomes: draft.outcomes.map((item, itemIndex) => itemIndex === index ? { ...item, eligible: event.target.checked } : item) })} />Eligible for selection</label>
           {draft.outcomes.length > 2 ? <Button type="button" size="sm" variant="outline" className="sm:col-span-2 sm:justify-self-start" onClick={() => setDraft({ ...draft, outcomes: draft.outcomes.filter((_, itemIndex) => itemIndex !== index) })}>Remove outcome</Button> : null}
         </fieldset>)}
@@ -606,7 +606,7 @@ function GameMediaUploadField({ label, attached, busy, onFile }: {
   onFile: (file: File) => void;
 }) {
   return <label className="grid gap-1 text-xs font-semibold">
-    {label} (PNG or JPEG, up to 8 MB)
+    <span>{label} (PNG or JPEG, up to 8 MB)<RequirementMark requirement="required" /></span>
     <input
       type="file"
       accept="image/png,image/jpeg"
@@ -627,13 +627,13 @@ function WouldYouRatherFields({ draft, onChange }: { draft: WouldYouRatherDraft;
     <p className="text-xs leading-5 text-muted-foreground">Would You Rather is private by default. Organizers can allow anonymous event poll totals for a question.</p>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Would you rather question {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Prompt
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
         <Input value={round.prompt} maxLength={500} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Choices (exactly two, one per line)
+      <label className="grid gap-1 text-xs font-semibold"><span>Choices (exactly two, one per line)<RequirementMark requirement="required" /></span>
         <Textarea rows={2} value={round.options} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, options: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds to choose
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds to choose<RequirementMark requirement="required" /></span>
         <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
       </label>
       <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2">
@@ -651,13 +651,13 @@ function ThisOrThatSoloFields({ draft, onChange }: { draft: ThisOrThatSoloDraft;
     <p className="text-xs leading-5 text-muted-foreground">Private This or That (Solo). Guests choose whether to share each answer in the event poll.</p>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Prompt
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
         <Input value={round.prompt} maxLength={500} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Choices (exactly two, one per line)
+      <label className="grid gap-1 text-xs font-semibold"><span>Choices (exactly two, one per line)<RequirementMark requirement="required" /></span>
         <Textarea rows={2} value={round.options} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, options: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds to choose
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds to choose<RequirementMark requirement="required" /></span>
         <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
       </label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button> : null}
@@ -671,10 +671,10 @@ function WordScrambleFields({ draft, onChange }: { draft: WordScrambleDraft; onC
     <p className="text-xs leading-5 text-muted-foreground">Guests see the scrambled word. Answers are checked and scored by the server.</p>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Puzzle {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold">Scrambled word<Input value={round.scrambledWord} maxLength={120} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, scrambledWord: event.target.value } : item) })} /></label>
-      <label className="grid gap-1 text-xs font-semibold">Answer key (not shown to guests)<Input value={round.answer} maxLength={120} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} /></label>
-      <label className="grid gap-1 text-xs font-semibold">Points<Input type="number" min={0} max={100000} value={round.points} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds to solve<Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold"><span>Scrambled word<RequirementMark requirement="required" /></span><Input value={round.scrambledWord} maxLength={120} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, scrambledWord: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold"><span>Answer key (not shown to guests)<RequirementMark requirement="required" /></span><Input value={round.answer} maxLength={120} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold"><span>Points<RequirementMark requirement="required" /></span><Input type="number" min={0} max={100000} value={round.points} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, points: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds to solve<RequirementMark requirement="required" /></span><Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} /></label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove puzzle</Button> : null}
     </fieldset>)}
     {draft.rounds.length < 30 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: [...draft.rounds, { key: `word-${draft.rounds.length + 1}`, scrambledWord: "", answer: "", points: "10", durationSeconds: "45" }] })}>Add puzzle</Button> : null}
@@ -703,9 +703,9 @@ function PictureSoloFields({ draft, onChange, onUploadMedia, mediaBusy }: {
             } : current))}
         />
       </div>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Accepted answers (comma-separated)<Input value={round.acceptedAnswers} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, acceptedAnswers: event.target.value } : item) })} /></label>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Reveal hint schedule (seconds | hint | points, one per line)<Textarea rows={3} value={round.stages} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, stages: event.target.value } : item) })} /></label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds to solve<Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Accepted answers (comma-separated)<RequirementMark requirement="required" /></span><Input value={round.acceptedAnswers} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, acceptedAnswers: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Reveal hint schedule (seconds | hint | points, one per line)<RequirementMark requirement="optional" /></span><Textarea rows={3} value={round.stages} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, stages: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds to solve<RequirementMark requirement="required" /></span><Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} /></label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove picture puzzle</Button> : null}
     </fieldset>)}
     {draft.rounds.length < 20 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: [...draft.rounds, { key: `picture-${draft.rounds.length + 1}`, mediaObjectId: "", acceptedAnswers: "", stages: "0 | First hint | 20", durationSeconds: "60" }] })}>Add picture puzzle</Button> : null}
@@ -742,8 +742,8 @@ function SpotTheDifferenceFields({ draft, onChange, onUploadMedia, mediaBusy }: 
             rounds: current.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, comparisonMediaObjectId } : item),
           } : current))}
       />
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Target regions (x, y, width, height, points)<Textarea rows={4} value={round.differences} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, differences: event.target.value } : item) })} /></label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds to find them<Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Target regions (x, y, width, height, points)<RequirementMark requirement="required" /></span><Textarea rows={4} value={round.differences} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, differences: event.target.value } : item) })} /></label>
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds to find them<RequirementMark requirement="required" /></span><Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} /></label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove image pair</Button> : null}
     </fieldset>)}
     {draft.rounds.length < 20 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: [...draft.rounds, { key: `difference-${draft.rounds.length + 1}`, originalMediaObjectId: "", comparisonMediaObjectId: "", differences: "0.2, 0.2, 0.1, 0.1, 10", durationSeconds: "90" }] })}>Add image pair</Button> : null}
@@ -755,13 +755,13 @@ function ThisOrThatFields({ draft, onChange }: { draft: ThisOrThatDraft; onChang
     <p className="text-xs leading-5 text-muted-foreground">Each round has two choices. Guests vote once; only combined totals are shown.</p>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Prompt
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
         <Input value={round.prompt} maxLength={500} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Choices (exactly two, one per line)
+      <label className="grid gap-1 text-xs font-semibold"><span>Choices (exactly two, one per line)<RequirementMark requirement="required" /></span>
         <Textarea rows={2} value={round.options} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, options: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds for voting
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds for voting<RequirementMark requirement="required" /></span>
         <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
       </label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button> : null}
@@ -775,20 +775,20 @@ function FamilyFeudFields({ draft, onChange }: { draft: FamilyFeudDraft; onChang
     <p className="text-xs leading-5 text-muted-foreground">Guests are assigned to a team by the server. Add host-accepted answer alternatives with their scores.</p>
     <fieldset className="grid gap-2 rounded-md border border-border p-3">
       <legend className="px-1 text-sm font-semibold">Teams</legend>
-      {draft.teams.map((team, index) => <label key={team.id} className="grid gap-1 text-xs font-semibold">Team {index + 1}
+      {draft.teams.map((team, index) => <label key={team.id} className="grid gap-1 text-xs font-semibold"><span>Team {index + 1}<RequirementMark requirement="required" /></span>
         <Input value={team.label} maxLength={80} onChange={(event) => onChange({ ...draft, teams: draft.teams.map((item) => item.id === team.id ? { ...item, label: event.target.value } : item) })} />
       </label>)}
       {draft.teams.length < 8 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, teams: [...draft.teams, { id: globalThis.crypto.randomUUID(), label: `Team ${draft.teams.length + 1}` }] })}>Add team</Button> : null}
     </fieldset>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Question {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Prompt
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
         <Input value={round.prompt} maxLength={500} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Answer board: answer | accepted alternatives | points (one per line)
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Answer board: answer | accepted alternatives | points (one per line)<RequirementMark requirement="required" /></span>
         <Textarea rows={5} value={round.answers} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, answers: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds per question
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds per question<RequirementMark requirement="required" /></span>
         <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
       </label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove question</Button> : null}
@@ -802,19 +802,19 @@ function SplitTheRoomFields({ draft, onChange }: { draft: SplitTheRoomDraft; onC
     <p className="text-xs leading-5 text-muted-foreground">Guest text stays private pending host moderation. The host pauses a round to reveal the combined vote totals.</p>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Prompt {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Prompt
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
         <Input value={round.prompt} maxLength={500} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, prompt: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Left choice
+      <label className="grid gap-1 text-xs font-semibold"><span>Left choice<RequirementMark requirement="required" /></span>
         <Input value={round.leftLabel} maxLength={80} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, leftLabel: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Right choice
+      <label className="grid gap-1 text-xs font-semibold"><span>Right choice<RequirementMark requirement="required" /></span>
         <Input value={round.rightLabel} maxLength={80} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, rightLabel: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Maximum response length
+      <label className="grid gap-1 text-xs font-semibold"><span>Maximum response length<RequirementMark requirement="required" /></span>
         <Input type="number" min={20} max={500} value={round.maxResponseLength} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, maxResponseLength: event.target.value } : item) })} />
       </label>
-      <label className="grid gap-1 text-xs font-semibold">Seconds for this round
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds for this round<RequirementMark requirement="required" /></span>
         <Input type="number" min={5} max={600} value={round.durationSeconds} onChange={(event) => onChange({ ...draft, rounds: draft.rounds.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds: event.target.value } : item) })} />
       </label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove prompt</Button> : null}

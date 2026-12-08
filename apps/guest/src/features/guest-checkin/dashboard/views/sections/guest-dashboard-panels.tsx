@@ -23,6 +23,7 @@ import {
 } from "../../model/guest-dashboard-rules";
 import type { useGuestDashboardViewModel } from "../../view-models/use-guest-dashboard-view-model";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
@@ -170,7 +171,7 @@ export function GuestCheckInForm({ vm }: { vm: GuestDashboardVm }) {
       </div>
       {named ? (
         <label htmlFor="guest-check-in-name" className="grid gap-1.5 text-sm font-semibold">
-          Your name
+          <span>Your name<RequirementMark requirement="required" /></span>
           <Input id="guest-check-in-name" className="h-14 rounded-2xl text-lg" value={vm.checkInGuestName} onChange={(event) => vm.setCheckInGuestName(event.target.value)} autoComplete="name" placeholder="As on your invitation" />
         </label>
       ) : null}
@@ -288,9 +289,9 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
         </div>
         {rating ? <p className="text-sm font-semibold text-primary">{RATING_WORDS[rating]}</p> : null}
       </fieldset>
-      <label className="grid gap-1.5">
-        <span className="sr-only">What stood out?</span>
-        <Textarea value={vm.feedbackComment} maxLength={500} onChange={(event) => vm.setFeedbackComment(event.target.value)} placeholder="What stood out? (optional)" className="min-h-28 rounded-2xl text-base" />
+      <label className="grid gap-1.5 text-sm font-semibold">
+        <span>What stood out?<RequirementMark requirement="optional" /></span>
+        <Textarea value={vm.feedbackComment} maxLength={500} onChange={(event) => vm.setFeedbackComment(event.target.value)} className="min-h-28 rounded-2xl text-base" />
       </label>
       <div>
         <input ref={fileInput} type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" onChange={(event) => vm.setFeedbackMedia(event.target.files?.[0] ?? null)} className="sr-only" aria-label="Add a photo or video" />
@@ -307,7 +308,7 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
       </div>
       {editingName ? (
         <label className="grid gap-1.5 text-sm font-semibold">
-          Your name
+          <span>Your name<RequirementMark requirement="required" /></span>
           <Input value={vm.feedbackGuestName} onChange={(event) => vm.setFeedbackGuestName(event.target.value)} autoComplete="name" placeholder="Your name" className="h-12 rounded-xl text-base" />
         </label>
       ) : null}

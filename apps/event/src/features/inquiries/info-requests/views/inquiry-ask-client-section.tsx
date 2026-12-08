@@ -11,6 +11,7 @@ import { canCorrectInquiry } from "@/features/inquiries/detail-corrections/model
 import { answeredInquiryRequests, openInquiryRequest, suggestedInquiryQuestions } from "../model/inquiry-info-request-rules";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function fieldList(fields: InquiryAskableField[]) {
   return fields.map((field) => INQUIRY_FIELD_LABELS[field].toLowerCase()).join(", ");
@@ -53,7 +54,7 @@ function AskClientForm({ inquiry, onAsk, onDone }: { inquiry: PrismInquiry; onAs
         ))}
       </fieldset>
       <div className="grid gap-1">
-        <label htmlFor={`${id}-note`} className="text-xs font-medium text-muted-foreground">Anything else to ask</label>
+        <label htmlFor={`${id}-note`} className="text-xs font-medium text-muted-foreground">Anything else to ask<RequirementMark requirement="optional" /></label>
         <Textarea id={`${id}-note`} rows={2} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
       </div>
       <p className="text-xs text-muted-foreground">We&apos;ll email {inquiry.email} a link to answer, and remind them once after two days.</p>

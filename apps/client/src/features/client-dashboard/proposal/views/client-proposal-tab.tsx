@@ -227,7 +227,7 @@ function RequestChangesDialog({ vm }: { vm: ClientProposalTabViewModel }) {
         </div>
       </fieldset>
       <div className="space-y-1.5">
-        <Label htmlFor="revision-note">Tell PMCM what to change</Label>
+        <Label htmlFor="revision-note" requirement="required">Tell PMCM what to change</Label>
         <Textarea
           id="revision-note"
           rows={4}

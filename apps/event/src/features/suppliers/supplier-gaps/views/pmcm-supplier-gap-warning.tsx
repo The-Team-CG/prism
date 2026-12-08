@@ -3,6 +3,7 @@
 import { Button } from "@prism/ui/components/button";
 import { formatPortalDateTime } from "@prism/ui/format-date";
 import { useSupplierGaps } from "../view-models/use-supplier-gaps";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function PmcmSupplierGapWarning({ eventId, refreshKey }: { eventId: string; refreshKey?: string }) {
   const vm = useSupplierGaps(eventId, refreshKey);
@@ -20,7 +21,7 @@ export function PmcmSupplierGapWarning({ eventId, refreshKey }: { eventId: strin
               <p className="mt-1 text-xs text-muted-foreground">Risk acknowledged by {gap.acknowledgement.acknowledgedBy} on {formatPortalDateTime(gap.acknowledgement.acknowledgedAt)}: {gap.acknowledgement.reason}</p>
             ) : (
               <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void vm.acknowledge(gap.categoryId); }}>
-                <label className="grow text-xs font-semibold text-muted-foreground">Reason for proceeding
+                <label className="grow text-xs font-semibold text-muted-foreground"><span>Reason for proceeding<RequirementMark requirement="required" /></span>
                   <input value={vm.reasons[gap.categoryId] ?? ""} maxLength={500} onChange={(event) => vm.setReason(gap.categoryId, event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-normal text-foreground" />
                 </label>
                 <Button type="submit" variant="outline" disabled={vm.busy === gap.categoryId || !(vm.reasons[gap.categoryId] ?? "").trim()}>{vm.busy === gap.categoryId ? "Saving…" : "Acknowledge risk"}</Button>

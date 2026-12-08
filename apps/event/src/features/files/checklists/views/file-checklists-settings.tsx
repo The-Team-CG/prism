@@ -9,6 +9,7 @@ import { cx } from "@/features/pmcm-kit";
 import { CHECKLIST_SENDERS, type ChecklistRowDraft } from "../model/file-checklist-rules";
 import { useFileChecklistsSettingsViewModel, type FileChecklistsSettingsViewModel } from "../view-models/use-file-checklists-settings-view-model";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const FIELD = "mt-1 block w-full min-w-0 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm";
 
@@ -39,24 +40,24 @@ function ChecklistRow({ row, index, vm }: { row: ChecklistRowDraft; index: numbe
   return (
     <li className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_8rem_auto] sm:items-end">
       <label className="text-xs font-medium text-muted-foreground">
-        File
+        <span>File<RequirementMark requirement="required" /></span>
         <input value={row.label} maxLength={120} onChange={(event) => vm.change(index, { label: event.target.value })} placeholder="Venue permit" className={FIELD} />
       </label>
       <label className="text-xs font-medium text-muted-foreground">
-        Who sends it
+        <span>Who sends it<RequirementMark requirement="required" /></span>
         <select value={row.ownerRole} onChange={(event) => vm.change(index, { ownerRole: event.target.value as FileRequirementRole })} className={FIELD}>
           {CHECKLIST_SENDERS.map((sender) => <option key={sender.value} value={sender.value}>{sender.label}</option>)}
         </select>
       </label>
       <label className="text-xs font-medium text-muted-foreground">
-        Days before the event
+        <span>Days before the event<RequirementMark requirement="required" /></span>
         <input type="number" min={0} max={3650} inputMode="numeric" value={row.dueOffsetDays} onChange={(event) => vm.change(index, { dueOffsetDays: event.target.value })} placeholder="No due date" className={FIELD} />
       </label>
       <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${name}`} onClick={() => vm.remove(index)}>
         <Trash2 className="size-4" />
       </Button>
       <label className="text-xs font-medium text-muted-foreground sm:col-span-3">
-        What to send (the sender sees this)
+        <span>What to send (the sender sees this)<RequirementMark requirement="optional" /></span>
         <input value={row.instructions} maxLength={1000} onChange={(event) => vm.change(index, { instructions: event.target.value })} placeholder="For example: signed by the venue manager, as a PDF" className={FIELD} />
       </label>
       <label className="flex items-center gap-2 text-xs text-foreground sm:pb-2">

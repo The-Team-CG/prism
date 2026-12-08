@@ -5,6 +5,7 @@ import type { PrismGamePublicState } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { GameChoiceGrid } from "@prism/ui/event-games";
 import { GAME_INPUT, GAME_PANEL, type GameControlProps, type GameDataOf } from "./game-control-types";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type TextMode = "word-cloud" | "open-qa";
 type TextSpec = { templateId: "word-cloud" | "open-qa" | "presenter-deck"; mode: TextMode; maxResponseLength: number };
@@ -110,7 +111,7 @@ function AudienceTextForm({ state, roundKey, text, busy, onSubmit }: ControlsInp
   }
   return (
     <form className="grid gap-3" onSubmit={submit}>
-      <label className="grid gap-1.5 text-sm font-semibold">{TEXT_COPY[text.mode].label}
+      <label className="grid gap-1.5 text-sm font-semibold"><span>{TEXT_COPY[text.mode].label}<RequirementMark requirement="required" /></span>
         {text.mode === "open-qa"
           ? <textarea {...field} rows={3} className={`${fieldClass} py-3`} />
           : <input {...field} autoComplete="off" className={`${fieldClass} min-h-14`} />}

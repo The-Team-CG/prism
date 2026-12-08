@@ -43,6 +43,30 @@ describe("editor-time architecture lint", () => {
     assert.deepEqual(await messages("apps/client/src/features/example/view-models/example.test.ts", source), []);
   });
 
+  it("asks every form field label to say whether the field is required, without '(optional)' text", async () => {
+    const unmarked = {
+      ruleId: "prism/field-requirement",
+      message: "Show whether this field is required: give its label requirement=\"required\" or \"optional\" (or add <RequirementMark>) from @prism/ui/components/field.",
+    };
+    const text = {
+      ruleId: "prism/field-requirement",
+      message: "Mark a field with requirement=\"required\" or \"optional\" on its label (or <RequirementMark>) from @prism/ui/components/field, not \"(optional)\", \"(required)\" or \" *\" text.",
+    };
+    const source = [
+      'export const Unmarked = () => <><FieldLabel htmlFor="title">Title</FieldLabel><Input id="title" /></>;',
+      'export const Marked = () => <><FieldLabel htmlFor="note" requirement="optional">Note</FieldLabel><Input id="note" /></>;',
+      'export const Wrapped = () => <label><span>Venue<RequirementMark requirement="required" /></span><input required /></label>;',
+      'export const Spelled = () => <label>Phone (optional)<RequirementMark requirement="optional" /><input /></label>;',
+      'export const Choice = () => <label><input type="checkbox" />Send me updates</label>;',
+      'export const Filter = () => <div role="search"><label>Venue<input /></label></div>;',
+      'export const Find = () => <label><Input type="search" aria-label="Search files" /></label>;',
+      'export const Shown = () => <label>Reference<input readOnly value="R-1" /></label>;',
+    ].join("\n");
+    assert.deepEqual(await messages("apps/event/src/features/example/views/example.tsx", source), [unmarked, text]);
+    assert.deepEqual(await messages("packages/ui/src/example.tsx", source), [unmarked, text]);
+    assert.deepEqual(await messages("apps/event/src/features/example/views/example.test.tsx", source), []);
+  });
+
   it("reports cross-portal imports while allowing shared packages", async () => {
     assert.deepEqual(
       await messages(

@@ -6,6 +6,7 @@ import { parseContract, updateInquiryCompanyNameSchema, type PrismCompanyNameCha
 import { companyNameRepository } from "../data/company-name-repository";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: string; companyName: string }) {
   const [name, setName] = useState(companyName);
@@ -43,8 +44,8 @@ export function CompanyNameEditor({ inquiryId, companyName }: { inquiryId: strin
     <div className="space-y-2 py-3 text-xs">
       <p className="font-semibold text-foreground">Company name</p>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="grow">Name<input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" /></label>
-        <label className="grow">Reason<input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Company rebranded" className="mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" /></label>
+        <label className="grow"><span>Name<RequirementMark requirement="required" /></span><input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" /></label>
+        <label className="grow"><span>Reason<RequirementMark requirement="required" /></span><input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Company rebranded" className="mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm" /></label>
         <button type="button" onClick={() => void save()} disabled={busy || !name.trim() || !reason.trim() || name.trim() === current.trim()} className="rounded-md border border-border px-3 py-1.5 font-semibold disabled:opacity-50">{busy ? "Saving…" : "Change name"}</button>
       </div>
       <InlineError message={error} />

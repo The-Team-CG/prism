@@ -5,6 +5,7 @@ import { Button } from "@prism/ui/components/button";
 import { GameChoiceGrid, PrizeWheel } from "@prism/ui/event-games";
 import { GAME_INPUT, GAME_PANEL, gameDataOf, type GameControlProps } from "./game-control-types";
 import { TypedAnswerForm } from "./puzzle-game-controls";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function FamilyFeudControls({ state, roundKey, canSubmit, busy, onSubmit }: GameControlProps) {
   const data = gameDataOf(state, "family-feud");
@@ -64,7 +65,7 @@ function SplitResponseForm({ canSubmit, busy, maxLength, onSend }: { canSubmit: 
   }
   return (
     <form className="grid gap-3" onSubmit={submit}>
-      <label className="grid gap-1.5 text-sm font-semibold">Your response
+      <label className="grid gap-1.5 text-sm font-semibold"><span>Your response<RequirementMark requirement="required" /></span>
         <textarea value={response} onChange={(event) => setResponse(event.target.value)} maxLength={maxLength} rows={3} autoComplete="off" className={`py-3 ${GAME_INPUT}`} disabled={!canSubmit || busy} />
       </label>
       <p className="text-xs text-muted-foreground">Only the host sees your words unless they approve them for the room.</p>

@@ -30,7 +30,7 @@ function AnnotationList({ annotations, room }: { annotations: ReviewAnnotation[]
 }
 
 function pinStatus(vm: ReviewViewModel) {
-  if (!vm.anchor) return "Click the plan to pin your note (optional).";
+  if (!vm.anchor) return "You can click the plan to pin your note to a spot.";
   return vm.pinnedObject ? `Pinned to ${vm.pinnedObject.name || "this element"}.` : "Pinned to a spot on the plan.";
 }
 

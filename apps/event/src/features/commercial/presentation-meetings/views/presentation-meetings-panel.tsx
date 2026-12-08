@@ -15,6 +15,7 @@ import {
 import { presentationMeetingsRepository } from "../data/presentation-meetings-repository";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
@@ -73,17 +74,17 @@ export function PresentationMeetingsPanel({ eventId }: { eventId: string }) {
         ))}
       </ul>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} className={field} /></label>
-        <label>Platform
+        <label><span>Title<RequirementMark requirement="required" /></span><input value={title} onChange={(event) => setTitle(event.target.value)} className={field} /></label>
+        <label><span>Platform<RequirementMark requirement="required" /></span>
           <select value={platform} onChange={(event) => setPlatform(event.target.value as PresentationMeetingPlatform)} className={field}>
             {PRESENTATION_MEETING_PLATFORMS.map((value) => <option key={value} value={value}>{PRESENTATION_MEETING_PLATFORM_LABELS[value]}</option>)}
           </select>
         </label>
-        <label>{PRESENTATION_MEETING_PLATFORM_LABELS[platform]} meeting link<input value={link} onChange={(event) => setLink(event.target.value)} placeholder={LINK_PLACEHOLDERS[platform]} className={field} /></label>
+        <label><span>{PRESENTATION_MEETING_PLATFORM_LABELS[platform]} meeting link<RequirementMark requirement="optional" /></span><input value={link} onChange={(event) => setLink(event.target.value)} placeholder={LINK_PLACEHOLDERS[platform]} className={field} /></label>
         {slots.map((slot, index) => (
-          <label key={index}>Time option {index + 1}<input type="datetime-local" value={slot} onChange={(event) => setSlots(slots.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} className={field} /></label>
+          <label key={index}><span>Time option {index + 1}<RequirementMark requirement="required" /></span><input type="datetime-local" value={slot} onChange={(event) => setSlots(slots.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} className={field} /></label>
         ))}
-        <label>Length (minutes)<input type="number" min={15} max={240} value={minutes} onChange={(event) => setMinutes(event.target.value)} className={field} /></label>
+        <label><span>Length (minutes)<RequirementMark requirement="required" /></span><input type="number" min={15} max={240} value={minutes} onChange={(event) => setMinutes(event.target.value)} className={field} /></label>
       </div>
       <div className="mt-3 flex gap-2">
         {slots.length < 4 ? <button type="button" onClick={() => setSlots([...slots, ""])} className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold">Add a time</button> : null}

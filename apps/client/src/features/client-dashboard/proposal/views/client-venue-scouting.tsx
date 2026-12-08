@@ -7,6 +7,7 @@ import { Button } from "@prism/ui/components/button";
 import { Card, CardBody, CardHeader } from "../../shared/tab-ui";
 import { useVenueScouting } from "../view-models/use-venue-scouting";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function ClientVenueScouting({ eventId }: { eventId: string }) {
   const vm = useVenueScouting(eventId);
@@ -25,7 +26,7 @@ export function ClientVenueScouting({ eventId }: { eventId: string }) {
             <VenueOptionCard key={option.id} option={option} preferred={vm.preferredOptionId === option.id} busy={vm.busy} onChoose={() => void vm.choose(option.id, note)} />
           ))}
         </div>
-        <label className="mt-4 block text-xs font-semibold text-muted-foreground">Note for PMCM (optional)
+        <label className="mt-4 block text-xs font-semibold text-muted-foreground"><span>Note for PMCM<RequirementMark requirement="optional" /></span>
           <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} className="mt-1.5 min-h-16 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal text-foreground" placeholder="Why this venue, or anything PMCM should check." />
         </label>
       </CardBody>

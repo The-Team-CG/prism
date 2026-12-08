@@ -57,6 +57,6 @@ describe("quick issue report", () => {
 
     expect(form.setTitle).toHaveBeenCalledWith("Guest issue · Stage");
     expect(form.setAffectedArea).toHaveBeenCalledWith("Stage");
-    expect(screen.getByText("Issue title (required)")).toBeTruthy();
+    expect(screen.getByText("Issue title")).toBeTruthy();
   });
 });

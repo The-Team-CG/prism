@@ -6,6 +6,7 @@ import { INQUIRY_BID_STATUSES, parseContract, setInquiryIntakePathSchema, type P
 import { biddingPathRepository } from "../data/bidding-path-repository";
 import { portalHref } from "@prism/ui/portal-path";
 import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type BidStatus = (typeof INQUIRY_BID_STATUSES)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -69,7 +70,7 @@ export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
               </SelectContent>
             </Select>
           </div>
-          <label>Bid due<input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className={field} /></label>
+          <label><span>Bid due<RequirementMark requirement="required" /></span><input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className={field} /></label>
           <button type="button" disabled={busy} onClick={() => void save(true)} className="rounded-md border border-border px-3 py-1.5 font-semibold">{busy ? "Saving…" : "Save bid"}</button>
           {!inquiry.conformeSignedAt && inquiry.status !== "declined" ? (
             <button type="button" disabled={busy} onClick={() => void openWorkspace()} className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground">Open bid workspace</button>

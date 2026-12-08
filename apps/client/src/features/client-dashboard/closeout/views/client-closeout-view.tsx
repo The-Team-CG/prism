@@ -138,7 +138,7 @@ function AcknowledgeDialog({ target, busy, onClose, onConfirm }: { target: AckTa
       onSubmit={(event) => { event.preventDefault(); void onConfirm(note); }}
     >
       <Field>
-        <FieldLabel htmlFor="closeout-note">Note for PMCM (optional)</FieldLabel>
+        <FieldLabel htmlFor="closeout-note" requirement="optional">Note for PMCM</FieldLabel>
         <Input id="closeout-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} />
       </Field>
     </FormDialog>
@@ -187,11 +187,11 @@ function FeedbackForm({ response, rating, feedback, testimonial, consent, busy, 
           </div>
         </fieldset>
         <Field>
-          <FieldLabel htmlFor="closeout-feedback">Feedback</FieldLabel>
+          <FieldLabel htmlFor="closeout-feedback" requirement="optional">Feedback</FieldLabel>
           <Textarea id="closeout-feedback" disabled={readOnly} value={feedback} onChange={(event) => onFeedback(event.target.value)} maxLength={4000} rows={4} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="closeout-testimonial">Optional testimonial</FieldLabel>
+          <FieldLabel htmlFor="closeout-testimonial" requirement="optional">Optional testimonial</FieldLabel>
           <Textarea id="closeout-testimonial" disabled={readOnly} value={testimonial} onChange={(event) => onTestimonial(event.target.value)} maxLength={2000} rows={3} />
         </Field>
         <div className="flex items-start gap-3">

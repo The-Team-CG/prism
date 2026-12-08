@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { sourcesWaitingToBill } from "@/features/finance/workspace/model/event-statements";
 import { money } from "@/features/pmcm-kit";
 import { DEFAULT_MILESTONES, MAX_PAYMENT_MILESTONES, MIN_DOWNPAYMENT_PERCENT, checkPaymentTerms, type MilestoneDraft, type PaymentTermsCheck } from "../model/payment-terms-form";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const fieldClass = "h-10 rounded-md border border-border bg-white px-3 text-sm font-normal text-foreground";
 const NO_DOCUMENT = "none";
@@ -66,11 +67,11 @@ function PaymentTermsFields({
       {milestones.map((row, index) => (
         <div key={index} className="grid grid-cols-[minmax(0,1fr)_110px_auto] items-end gap-2">
           <label className={labelClass}>
-            {"Milestone " + (index + 1) + " name"}
+            <span>{"Milestone " + (index + 1) + " name"}<RequirementMark requirement="required" /></span>
             <input value={row.label} onChange={(event) => updateMilestone(index, { label: event.target.value })} className={fieldClass} />
           </label>
           <label className={labelClass}>
-            {"Milestone " + (index + 1) + " percent"}
+            <span>{"Milestone " + (index + 1) + " percent"}<RequirementMark requirement="required" /></span>
             <input value={row.percentage} onChange={(event) => updateMilestone(index, { percentage: event.target.value })} inputMode="decimal" className={fieldClass} />
           </label>
           <Button type="button" variant="outline" size="sm" disabled={milestones.length <= 1} onClick={() => onChange((current) => current.filter((_, position) => position !== index))} aria-label={"Remove milestone " + (index + 1)}>Remove</Button>
@@ -82,7 +83,7 @@ function PaymentTermsFields({
       </div>
       {terms.needsOverride ? (
         <label className={labelClass}>
-          Repeat-client reason for a downpayment under {MIN_DOWNPAYMENT_PERCENT}%
+          <span>Repeat-client reason for a downpayment under {MIN_DOWNPAYMENT_PERCENT}%<RequirementMark requirement="required" /></span>
           <input value={overrideReason} onChange={(event) => onOverrideReasonChange(event.target.value)} className={fieldClass} />
         </label>
       ) : null}
@@ -103,11 +104,11 @@ function LineItemFields({ lines, onChange, invalid }: { lines: LineDraft[]; onCh
         return (
           <div key={index} className="grid grid-cols-[minmax(0,1fr)_160px_auto] items-end gap-2">
             <label className={labelClass}>
-              {`Line item${suffix}`}
+              <span>{`Line item${suffix}`}<RequirementMark requirement="required" /></span>
               <input value={line.label} onChange={(event) => update(index, { label: event.target.value })} className={fieldClass} />
             </label>
             <label className={labelClass}>
-              {`Amount${suffix} (PHP)`}
+              <span>{`Amount${suffix} (PHP)`}<RequirementMark requirement="required" /></span>
               <input value={line.amount} onChange={(event) => update(index, { amount: event.target.value })} type="number" inputMode="numeric" min={1} step={1} aria-invalid={invalid} className={fieldClass} />
             </label>
             <Button type="button" variant="ghost" size="icon" disabled={lines.length <= 1} aria-label={`Remove line item ${index + 1}`} onClick={() => onChange((current) => current.filter((_, position) => position !== index))}><X className="size-4" /></Button>
@@ -220,7 +221,7 @@ export function BillingSourcePanel({
         <p className="mt-1 text-xs text-muted-foreground">For anything not on a signed conforme or post-event addendum: list what to bill, approve it, then issue its statement.</p>
       <div className="mt-3 grid gap-3">
         <label className={labelClass}>
-          Name
+          <span>Name<RequirementMark requirement="required" /></span>
           <input value={sourceLabel} onChange={(event) => setSourceLabel(event.target.value)} className={fieldClass} />
         </label>
         <LineItemFields lines={lines} onChange={setLines} invalid={amountInvalid} />
@@ -251,11 +252,11 @@ export function BillingSourcePanel({
           </p>
           <div className="mt-2 grid gap-3">
             <label className={labelClass}>
-              Reason for citing an older proposal version
+              <span>Reason for citing an older proposal version<RequirementMark requirement="optional" /></span>
               <input value={evidenceOverrideReason} onChange={(event) => setEvidenceOverrideReason(event.target.value)} className={fieldClass} />
             </label>
             <label className={labelClass}>
-              Reason the total differs from the proposal
+              <span>Reason the total differs from the proposal<RequirementMark requirement="optional" /></span>
               <input value={totalOverrideReason} onChange={(event) => setTotalOverrideReason(event.target.value)} className={fieldClass} />
             </label>
           </div>

@@ -9,6 +9,7 @@ import { money } from "@/features/pmcm-kit";
 import { SignAndSendDialog } from "@/features/conforme/approval/views/sign-and-send-dialog";
 import { chargeStatusLabel, postEventAddendumStatusLabel } from "../model/billing-adjustment-rules";
 import type { useBillingAdjustmentsPanel } from "../view-models/use-billing-adjustments-panel";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type Vm = ReturnType<typeof useBillingAdjustmentsPanel>;
 const NO_ISSUE = "__none__";
@@ -141,14 +142,14 @@ function AddChargeForm({ vm, urgentIssues, onDone }: { vm: Vm; urgentIssues: Pri
       className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2"
       onSubmit={(event) => { event.preventDefault(); void vm.submitAdditionalBilling().then((saved) => { if (saved) onDone(); }); }}
     >
-      <label className="block text-xs font-semibold sm:col-span-2">What the charge is for
+      <label className="block text-xs font-semibold sm:col-span-2"><span>What the charge is for<RequirementMark requirement="required" /></span>
         <input className={fieldClass} value={vm.additionalDraft.description} onChange={(event) => vm.setAdditionalDraft({ ...vm.additionalDraft, description: event.target.value })} placeholder="Extra hour of lights and sound" />
       </label>
-      <label className="block text-xs font-semibold">Amount (PHP, before VAT)
+      <label className="block text-xs font-semibold"><span>Amount (PHP, before VAT)<RequirementMark requirement="required" /></span>
         <input className={fieldClass} inputMode="numeric" value={vm.additionalDraft.amount} onChange={(event) => vm.setAdditionalDraft({ ...vm.additionalDraft, amount: event.target.value })} />
       </label>
       <div className="block text-xs font-semibold">
-        <span>Urgent issue behind it (optional)</span>
+        <span>Urgent issue behind it<RequirementMark requirement="optional" /></span>
         <Select value={vm.additionalDraft.urgentIssueId || NO_ISSUE} onValueChange={(next) => vm.setAdditionalDraft({ ...vm.additionalDraft, urgentIssueId: next === NO_ISSUE ? "" : next })}>
           <SelectTrigger aria-label="Urgent issue behind it" className="mt-1 h-9 w-full text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>

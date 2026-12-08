@@ -119,7 +119,7 @@ export function SupplierApplicationStatusView() {
     >
       <form className="flex flex-col gap-5" onSubmit={submit}>
         <Field>
-          <FieldLabel htmlFor="applicationId">Application reference</FieldLabel>
+          <FieldLabel htmlFor="applicationId" requirement="required">Application reference</FieldLabel>
           <Input
             id="applicationId"
             required
@@ -131,7 +131,7 @@ export function SupplierApplicationStatusView() {
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="applicationEmail">Submitting email</FieldLabel>
+          <FieldLabel htmlFor="applicationEmail" requirement="required">Submitting email</FieldLabel>
           <Input
             id="applicationEmail"
             required

@@ -4,6 +4,7 @@ import type { ClientMessageTrigger } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { useClientFollowUps } from "../view-models/use-client-follow-ups";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const TITLES: Record<ClientMessageTrigger, string> = {
   proposal_unanswered: "Proposal waiting for the client",
@@ -31,8 +32,8 @@ export function PmcmClientFollowUps({ eventId }: { eventId: string }) {
               <p className="text-sm text-muted-foreground">{item.detail}</p>
               {draft ? (
                 <form className="mt-3 grid gap-2" onSubmit={(event) => { event.preventDefault(); void vm.send(item.trigger); }}>
-                  <label className="text-sm">Subject<input value={draft.subject} maxLength={150} onChange={(event) => vm.edit(item.trigger, { subject: event.target.value })} className={FIELD} /></label>
-                  <label className="text-sm">Message<textarea rows={5} maxLength={2000} value={draft.body} onChange={(event) => vm.edit(item.trigger, { body: event.target.value })} className={FIELD} /></label>
+                  <label className="text-sm"><span>Subject<RequirementMark requirement="required" /></span><input value={draft.subject} maxLength={150} onChange={(event) => vm.edit(item.trigger, { subject: event.target.value })} className={FIELD} /></label>
+                  <label className="text-sm"><span>Message<RequirementMark requirement="required" /></span><textarea rows={5} maxLength={2000} value={draft.body} onChange={(event) => vm.edit(item.trigger, { body: event.target.value })} className={FIELD} /></label>
                   <div><Button type="submit" disabled={busy || !draft.subject.trim() || !draft.body.trim()}>{busy ? "Sending…" : "Send to client"}</Button></div>
                 </form>
               ) : (

@@ -31,7 +31,7 @@ function OpenForm({ vm }: { vm: OpenVm }) {
   return (
     <form className="grid gap-5" onSubmit={onSubmit}>
       <div className="grid gap-1.5">
-        <Label htmlFor="event-code">Event code</Label>
+        <Label htmlFor="event-code" requirement="required">Event code</Label>
         <Input
           id="event-code"
           value={vm.draft.accessCode}

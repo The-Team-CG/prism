@@ -7,6 +7,7 @@ import type { PrismCancellationSummary, RecordEventDecisionInput, PrismEventFree
 import { useCancellationSummary } from "../view-models/use-cancellation-summary";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { canRecordDecision, depositTreatmentOptions, decisionOptions, supplierImpactOptions, type RecordDecisionDraft } from "../model/change-register-rules";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type DecisionValue = RecordEventDecisionInput["decision"];
 
@@ -100,7 +101,7 @@ export function RecordDecisionForm({
         </div>
 
         <label className="block text-sm">
-          <span className="text-muted-foreground">Reason</span>
+          <span className="text-muted-foreground">Reason<RequirementMark requirement="required" /></span>
           <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         </label>
 
@@ -142,7 +143,7 @@ export function RecordDecisionForm({
           </div>
           {cancelling ? (
             <label className="block text-sm">
-              <span className="text-muted-foreground">Cancellation fee (PHP)</span>
+              <span className="text-muted-foreground">Cancellation fee (PHP)<RequirementMark requirement="required" /></span>
               <input inputMode="numeric" value={cancellationFeePesos} onChange={(event) => setCancellationFeePesos(event.target.value)} placeholder="0" className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
               <CancellationSummaryNote summary={cancellation.summary} error={cancellation.error} onUseSuggested={(fee) => setCancellationFeePesos(String(fee))} />
             </label>

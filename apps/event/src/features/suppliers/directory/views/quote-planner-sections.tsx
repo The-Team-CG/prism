@@ -21,6 +21,7 @@ import {
   submittedBidCopy,
 } from "../model/suppliers-directory-rules";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function QuotePlannerToolbar({
   rangeCopy,
@@ -401,13 +402,13 @@ export function QuoteRequestModal({
       </div>
       {tier2Selected ? (
         <label className="border-t border-border pt-3 block text-sm">
-          <span className="block font-semibold">Reason for asking a BNI / Non-BNI Preferred supplier</span>
+          <span className="block font-semibold">Reason for asking a BNI / Non-BNI Preferred supplier<RequirementMark requirement="required" /></span>
           <span className="text-xs text-muted-foreground">Needed when a free Preferred supplier is rated for this event&apos;s size. Recorded in the audit trail.</span>
           <input value={tierOverrideReason} maxLength={500} onChange={(event) => onTierOverrideReason(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-border bg-white px-3 max-sm:text-base" />
         </label>
       ) : null}
       <label className="block border-t border-border pt-3 text-sm">
-        <span className="block font-semibold">Note for the suppliers</span>
+        <span className="block font-semibold">Note for the suppliers<RequirementMark requirement="optional" /></span>
         <span className="text-xs text-muted-foreground">Optional. What to include, quantities, timing. Every supplier in this request reads it.</span>
         <textarea value={note} maxLength={2000} rows={3} onChange={(event) => onNote(event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-white px-3 py-2 max-sm:text-base" placeholder="For example: two stage options, setup by 2 PM." />
       </label>

@@ -11,6 +11,7 @@ import { StatusBadge } from "@prism/ui/components/status-badge";
 import { eventGameModeLabel, eventGameOption } from "../model/event-game-catalog";
 import { EventGameTemplateConfigurationEditor, hasPublishableTemplateConfiguration } from "./event-game-template-configuration-editor";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function isoDateTime(value: string): string | undefined {
   if (!value) return undefined;
@@ -157,7 +158,7 @@ function GameEditSheet({
           if (title) void onUpdate(game.id, { title });
         }}>
           <label className="grid min-w-48 flex-1 gap-1.5 text-sm font-semibold text-foreground" htmlFor={titleId}>
-            Game title
+            <span>Game title<RequirementMark requirement="required" /></span>
             <Input id={titleId} value={editedTitle} maxLength={120} onChange={(event) => setEditedTitle(event.target.value)} />
           </label>
           <Button type="submit" disabled={!editedTitle.trim() || editedTitle.trim() === game.title || busy}>Save title</Button>

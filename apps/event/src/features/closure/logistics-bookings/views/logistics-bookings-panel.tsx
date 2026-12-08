@@ -73,7 +73,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
         <CardContent>
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="logistics-courier">Courier</FieldLabel>
+              <FieldLabel htmlFor="logistics-courier" requirement="required">Courier</FieldLabel>
               <Select value={form.provider} onValueChange={(value) => setForm({ ...form, provider: value as Provider })}>
                 <SelectTrigger id="logistics-courier" className="w-full min-w-0">
                   <SelectValue />
@@ -86,15 +86,15 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="logistics-reference">Booking reference</FieldLabel>
+              <FieldLabel htmlFor="logistics-reference" requirement="required">Booking reference</FieldLabel>
               <Input id="logistics-reference" value={form.bookingReference} onChange={(event) => setForm({ ...form, bookingReference: event.target.value })} />
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="logistics-items">Items being returned</FieldLabel>
+              <FieldLabel htmlFor="logistics-items" requirement="required">Items being returned</FieldLabel>
               <Input id="logistics-items" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="logistics-amount">Cost to bill (PHP)</FieldLabel>
+              <FieldLabel htmlFor="logistics-amount" requirement="optional">Cost to bill (PHP)</FieldLabel>
               <Input id="logistics-amount" type="number" min={0} value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} />
               <FieldDescription>Enter 0 when the courier cost is not billed.</FieldDescription>
             </Field>

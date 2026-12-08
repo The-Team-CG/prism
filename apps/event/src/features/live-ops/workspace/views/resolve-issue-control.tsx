@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function ResolveIssueControl({
   busy,
@@ -31,7 +32,7 @@ export function ResolveIssueControl({
         void onResolve(resolution).then(() => { setOpen(false); setNote(""); });
       }}
     >
-      <label htmlFor={noteId} className="text-xs font-semibold text-foreground">Resolution note</label>
+      <label htmlFor={noteId} className="text-xs font-semibold text-foreground">Resolution note<RequirementMark requirement="required" /></label>
       <textarea
         id={noteId}
         required

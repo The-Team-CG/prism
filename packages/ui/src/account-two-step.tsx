@@ -8,6 +8,7 @@ import { AuthenticatorCodeInput } from "./authenticator-code-input";
 import { AuthenticatorSetupKey, BackupCodesSheet } from "./authenticator-setup";
 import type { AccountChange } from "./account-security";
 import { errorText } from "./error-text";
+import { RequirementMark } from "./components/ui/field";
 
 export type AccountTwoStepActions = {
   start: (password: string) => Promise<{ setup: PrismOwnTwoFactorSetup } | { error: string }>;
@@ -40,7 +41,7 @@ function PasswordField({ value, onChange }: { value: string; onChange: (value: s
   const id = useId();
   return (
     <div className="space-y-1 text-sm">
-      <label htmlFor={id} className="block font-medium text-foreground">Your password</label>
+      <label htmlFor={id} className="block font-medium text-foreground">Your password<RequirementMark requirement="required" /></label>
       <Input id={id} type="password" autoComplete="current-password" value={value} onChange={(event) => onChange(event.target.value)} maxLength={200} />
     </div>
   );

@@ -13,6 +13,7 @@ import type { PaymentReceiptsViewModel } from "../view-models/use-payment-receip
 import type { ReceiptDraft, RefundDraft } from "../use-cases/receipt-commands";
 import { EventField, Field, INPUT_CLASS, MethodField, MilestoneField } from "./receipt-form-fields";
 import { paymentAllocationTargets } from "../data/receipts-repository";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function DialogFrame({
   description,
@@ -73,7 +74,7 @@ function RecordReceiptDialog({ vm, events }: { vm: PaymentReceiptsViewModel; eve
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-foreground">
-          Date it arrived
+          <span>Date it arrived<RequirementMark requirement="required" /></span>
           <span className="mt-1.5 block font-normal"><DatePicker value={draft.receivedDate} onValueChange={(value) => set("receivedDate", value)} aria-label="Date it arrived" className="h-10" /></span>
         </label>
         <MethodField label="How it arrived" value={draft.method} onChange={(method) => set("method", method)} />
@@ -130,7 +131,7 @@ function EvidenceDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt
       onClose={vm.closeDialog}
       onSubmit={() => void vm.attachEvidence(file)}
     >
-      <FileDrop label="File" accept={EVIDENCE_ACCEPT} file={file} onFile={setFile} hint={receipt.evidence ? `${EVIDENCE_HINT} The earlier file stays in storage.` : EVIDENCE_HINT} />
+      <FileDrop label="File" required accept={EVIDENCE_ACCEPT} file={file} onFile={setFile} hint={receipt.evidence ? `${EVIDENCE_HINT} The earlier file stays in storage.` : EVIDENCE_HINT} />
     </DialogFrame>
   );
 }
@@ -176,7 +177,7 @@ function RefundDialog({ vm, receipt }: { vm: PaymentReceiptsViewModel; receipt: 
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-foreground">
-          Date paid back
+          <span>Date paid back<RequirementMark requirement="required" /></span>
           <span className="mt-1.5 block font-normal"><DatePicker value={draft.refundedDate} onValueChange={(value) => set("refundedDate", value)} aria-label="Date paid back" className="h-10" /></span>
         </label>
         <MethodField label="How it was paid back" value={draft.method} onChange={(method) => set("method", method)} />

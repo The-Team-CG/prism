@@ -7,6 +7,7 @@ import { canOfferConformeDraft, CONFORME_DRAFT_DELAY_MS, isCurrentConformeDraftW
 import { useConformeDraftReviewViewModel } from '../view-models/use-conforme-draft-review-view-model';
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function displayTimestamp(value: string | null | undefined) {
   if (!value) return 'No reminder recorded';
@@ -46,7 +47,7 @@ function DraftEditor({ model }: { model: DraftModel }) {
   return (
     <div className="mt-4 grid gap-3">
       <label className="grid gap-1 text-sm font-medium">
-        Subject
+        <span>Subject<RequirementMark requirement="required" /></span>
         <input
           value={model.subject}
           onChange={(event) => model.setSubject(event.target.value)}
@@ -55,7 +56,7 @@ function DraftEditor({ model }: { model: DraftModel }) {
         />
       </label>
       <label className="grid gap-1 text-sm font-medium">
-        Message
+        <span>Message<RequirementMark requirement="required" /></span>
         <textarea
           value={model.body}
           onChange={(event) => model.setBody(event.target.value)}

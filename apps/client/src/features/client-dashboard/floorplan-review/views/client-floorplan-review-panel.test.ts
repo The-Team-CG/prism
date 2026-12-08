@@ -64,14 +64,14 @@ describe("ClientFloorplanReviewPanel", () => {
     const canvas = await screen.findByTestId("floorplan-review-canvas");
     canvas.getBoundingClientRect = sheetBox;
 
-    expect(screen.getByText("Click the plan to pin your note (optional).")).toBeTruthy();
+    expect(screen.getByText("You can click the plan to pin your note to a spot.")).toBeTruthy();
     fireEvent.click(canvas, screenPoint(3, 3));
     expect(screen.getByText("Pinned to Head table.")).toBeTruthy();
     expect(screen.getByTestId("pending-pin")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Floorplan annotation"), { target: { value: "Move this closer to the stage" } });
     fireEvent.click(screen.getByRole("button", { name: "Add annotation" }));
-    await screen.findByText("Click the plan to pin your note (optional).");
+    await screen.findByText("You can click the plan to pin your note to a spot.");
 
     expect(annotate).toHaveBeenCalledWith("event-1", "draft-1", expect.objectContaining({ comment: "Move this closer to the stage", objectId: "table-1", anchorX: expect.closeTo(0.15, 6), anchorY: expect.closeTo(0.3, 6) }));
   });

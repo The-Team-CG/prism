@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { FileText, Upload, type LucideIcon } from "lucide-react";
 import { cn } from "../utils";
+import { RequirementMark } from "../components/ui/field";
 
 export type OverlayTone = "primary" | "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -119,7 +120,7 @@ export function FileDrop({ label, file, accept, hint, onFile, required, id }: {
   const [over, setOver] = useState(false);
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-foreground">{label}</label>
+      <label htmlFor={inputId} className="text-sm font-medium text-foreground">{label}<RequirementMark requirement={required ? "required" : "optional"} /></label>
       <label
         htmlFor={inputId}
         onDragOver={(event) => { event.preventDefault(); setOver(true); }}

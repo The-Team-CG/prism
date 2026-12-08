@@ -14,6 +14,7 @@ import type { PlanningTemplatesViewModel } from "../view-models/use-planning-tem
 import { TemplateItemRows } from "./template-item-rows";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError, ErrorState } from "@prism/ui/components/error-state";
+import { RequirementMark, type FieldRequirement } from "@prism/ui/components/field";
 
 function Frame({ vm, context, title, submitLabel, onSubmit, children }: {
   vm: PlanningTemplatesViewModel;
@@ -37,10 +38,10 @@ function Frame({ vm, context, title, submitLabel, onSubmit, children }: {
   );
 }
 
-function Labelled({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Labelled({ label, requirement, hint, children }: { label: string; requirement: FieldRequirement; hint?: string; children: ReactNode }) {
   return (
     <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-      {label}
+      <span>{label}<RequirementMark requirement={requirement} /></span>
       {children}
       {hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
     </label>
@@ -53,10 +54,10 @@ function NewTemplate({ vm }: { vm: PlanningTemplatesViewModel }) {
   const [draft, setDraft] = useState<TemplateDraft>(emptyDraft);
   return (
     <Frame vm={vm} context="Tasks, dates and owners" title="New planning template" submitLabel="Create template" onSubmit={() => void vm.create(draft)}>
-      <Labelled label="Name">
+      <Labelled label="Name" requirement="required">
         <Input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Corporate event" />
       </Labelled>
-      <Labelled label="Description (optional)">
+      <Labelled label="Description" requirement="optional">
         <Input value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
       </Labelled>
       <p className="text-xs text-muted-foreground">{TASKS_HINT}</p>
@@ -80,7 +81,7 @@ function EditForm({ vm, template }: { vm: PlanningTemplatesViewModel; template: 
         Earlier versions stay exactly as published. An event keeps the tasks it already has until you apply the new version to it, and
         finished or edited tasks are never rewritten. {TASKS_HINT}
       </p>
-      <Labelled label="What changed (optional)">
+      <Labelled label="What changed" requirement="optional">
         <Input value={draft.changeNote} onChange={(event) => setDraft({ ...draft, changeNote: event.target.value })} placeholder="Confirm the venue earlier" />
       </Labelled>
       <TemplateItemRows items={draft.items} onChange={(items) => setDraft({ ...draft, items })} />

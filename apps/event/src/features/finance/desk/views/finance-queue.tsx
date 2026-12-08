@@ -131,7 +131,7 @@ function VerifyDialog({ vm }: { vm: FinanceDeskViewModel }) {
         ))}
       </ul>
       <Field>
-        <FieldLabel htmlFor="desk-verify-note">What you checked</FieldLabel>
+        <FieldLabel htmlFor="desk-verify-note" requirement="optional">What you checked</FieldLabel>
         <Textarea id="desk-verify-note" rows={2} maxLength={1000} value={verify.note} onChange={(event) => verify.setNote(event.target.value)} placeholder="Matched against the BPI statement for 14 Nov" />
         <FieldDescription>{many ? "The same note is saved on every payment." : "Saved with the payment for the audit trail."}</FieldDescription>
       </Field>

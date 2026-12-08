@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { accreditationRepository } from "../data/accreditation-repository";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type Status = (typeof ACCREDITATION_STATUSES)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -53,8 +54,8 @@ export function AccreditationPanel({ eventId }: { eventId: string }) {
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="grow">Document<input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Business permit, SEC registration" className={field} /></label>
-        <label>Days to submit<input type="number" min={1} max={90} value={days} onChange={(event) => setDays(event.target.value)} className={field} /></label>
+        <label className="grow"><span>Document<RequirementMark requirement="required" /></span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Business permit, SEC registration" className={field} /></label>
+        <label><span>Days to submit<RequirementMark requirement="required" /></span><input type="number" min={1} max={90} value={days} onChange={(event) => setDays(event.target.value)} className={field} /></label>
         <button type="button" disabled={!name.trim()} onClick={() => void add()} className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Request document</button>
       </div>
     </section>

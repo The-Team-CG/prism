@@ -94,8 +94,8 @@ function RunSheetControls({ props }: { props: LiveOpsRunSheetViewProps }) {
         </Link>
       ) : null}
       {runSheet && runSheet.days.length > 1 ? (
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Day</span>
+        <div className="flex items-center gap-2 text-sm">
+          <span aria-hidden className="text-muted-foreground">Day</span>
           <Select value={props.selectedDayId ?? runSheet.day.id} onValueChange={props.onSelectDay}>
             <SelectTrigger aria-label="Run sheet day" className="h-auto min-w-48 bg-background px-2 py-1.5 text-sm">
               <SelectValue />
@@ -106,7 +106,7 @@ function RunSheetControls({ props }: { props: LiveOpsRunSheetViewProps }) {
               ))}
             </SelectContent>
           </Select>
-        </label>
+        </div>
       ) : null}
       {runSheet || props.error ? (
         <button type="button" onClick={props.onReload} disabled={props.loading} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold">

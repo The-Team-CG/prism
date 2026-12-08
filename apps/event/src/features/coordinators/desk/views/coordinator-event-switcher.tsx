@@ -49,9 +49,9 @@ export function CoordinatorEventSwitcher({
   }
   return (
     <Card className="gap-0 grid gap-1 rounded-lg border border-border bg-card px-3 py-2">
-      <label htmlFor="coordinator-assigned-event" className="text-xs text-muted-foreground">Assigned event</label>
+      <span aria-hidden className="text-xs text-muted-foreground">Assigned event</span>
       <Select value={selectedEventId ?? ""} onValueChange={onSelect}>
-        <SelectTrigger id="coordinator-assigned-event" aria-label="Assigned event" className="h-auto w-full min-w-0 border-0 bg-transparent px-0 py-0 text-sm font-semibold shadow-none">
+        <SelectTrigger aria-label="Assigned event" className="h-auto w-full min-w-0 border-0 bg-transparent px-0 py-0 text-sm font-semibold shadow-none">
           <SelectValue placeholder="Choose an event" />
         </SelectTrigger>
         <SelectContent>

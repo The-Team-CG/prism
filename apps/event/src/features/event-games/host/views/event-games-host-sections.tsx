@@ -26,6 +26,7 @@ import { resolveGuestGameLobbyUrl } from "../model/guest-lobby-url";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const LOBBY_THEME_LABELS: Record<PrismEventGameBrandTheme, string> = {
   prism: "Prism",
@@ -136,7 +137,7 @@ function EventGameDraftForm({
   return (
     <form className="grid gap-4" onSubmit={submit}>
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-        Game template
+        <span>Game template<RequirementMark requirement="required" /></span>
         <Select value={kind} onValueChange={(value) => setKind(value as PrismCreateEventGameInput["kind"])}>
           <SelectTrigger aria-label="Game template" className="min-h-10 w-full min-w-0 bg-background">
             <SelectValue />
@@ -147,23 +148,23 @@ function EventGameDraftForm({
         </Select>
       </label>
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-        Game title
+        <span>Game title<RequirementMark requirement="required" /></span>
         <Input aria-label="Game title" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={120} />
       </label>
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-        Description
+        <span>Description<RequirementMark requirement="optional" /></span>
         <Textarea aria-label="Game description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={2} />
       </label>
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-        Instructions
+        <span>Instructions<RequirementMark requirement="optional" /></span>
         <Textarea aria-label="Game instructions" value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={2000} rows={3} />
       </label>
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-        Available from
+        <span>Available from<RequirementMark requirement="optional" /></span>
         <DateTimePicker value={availableFrom} onValueChange={(next) => setAvailableFrom(next)} aria-label="Available from" />
       </label>
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-        Available until
+        <span>Available until<RequirementMark requirement="optional" /></span>
         <DateTimePicker value={availableUntil} onValueChange={(next) => setAvailableUntil(next)} aria-label="Available until" />
       </label>
       <div>
@@ -279,7 +280,7 @@ export function GuestGameLobbyCard({
             {canBrand ? <>
               <div className="mt-5 grid gap-4 border-t border-border pt-4 md:grid-cols-2">
                 <div>
-                  <label htmlFor="event-game-lobby-theme" className="mb-1 block text-sm font-semibold text-foreground">Guest lobby theme</label>
+                  <label htmlFor="event-game-lobby-theme" className="mb-1 block text-sm font-semibold text-foreground">Guest lobby theme<RequirementMark requirement="required" /></label>
                   <Select value={theme} onValueChange={(value) => setTheme(value as PrismEventGameBrandTheme)}>
                     <SelectTrigger id="event-game-lobby-theme" aria-label="Guest lobby theme" className="w-full min-w-0 bg-background text-foreground">
                       <SelectValue />
@@ -291,11 +292,11 @@ export function GuestGameLobbyCard({
                   <p className="mt-1 text-xs text-muted-foreground">Choose an event-wide theme, then adjust its colors.</p>
                 </div>
                 <label className="grid gap-1 text-sm font-semibold text-foreground" htmlFor="event-game-lobby-primary-color">
-                  Primary brand color
+                  <span>Primary brand color<RequirementMark requirement="required" /></span>
                   <Input id="event-game-lobby-primary-color" aria-label="Primary brand color" type="color" value={primaryColor} onChange={(event) => setPrimaryColor(event.target.value.toUpperCase())} disabled={busy} className="p-1" />
                 </label>
                 <label className="grid gap-1 text-sm font-semibold text-foreground" htmlFor="event-game-lobby-secondary-color">
-                  Secondary brand color
+                  <span>Secondary brand color<RequirementMark requirement="required" /></span>
                   <Input id="event-game-lobby-secondary-color" aria-label="Secondary brand color" type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value.toUpperCase())} disabled={busy} className="p-1" />
                 </label>
                 <div className="flex flex-wrap items-end gap-2">
@@ -303,7 +304,7 @@ export function GuestGameLobbyCard({
                 </div>
               </div>
               <div className="mt-4 border-t border-border pt-4">
-                <label htmlFor="event-game-lobby-logo" className="block text-sm font-semibold text-foreground">Guest lobby logo</label>
+                <label htmlFor="event-game-lobby-logo" className="block text-sm font-semibold text-foreground">Guest lobby logo<RequirementMark requirement="optional" /></label>
                 <Input
                   id="event-game-lobby-logo"
                   aria-label="Guest lobby logo"

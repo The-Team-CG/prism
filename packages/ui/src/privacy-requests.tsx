@@ -12,6 +12,7 @@ import { eventCountdown } from "./event-cards/event-card-model";
 import { formatPortalDate, manilaCalendarKey } from "./format-date";
 import { cn } from "./utils";
 import { InlineError } from "./components/ui/error-state";
+import { RequirementMark } from "./components/ui/field";
 
 export type PrivacyRequestChoice = "access" | "export" | "correction" | "deletion";
 
@@ -209,7 +210,7 @@ function DetailsStep({ draft }: { draft: PrivacyDraft }) {
   const required = draft.type === "correction";
   return (
     <div className="space-y-1 text-sm">
-      <label htmlFor={id} className="block font-medium text-foreground">{required ? "What is wrong, and what should it say?" : "Anything PMCM should know (optional)"}</label>
+      <label htmlFor={id} className="block font-medium text-foreground">{required ? "What is wrong, and what should it say?" : "Anything PMCM should know"}<RequirementMark requirement={required ? "required" : "optional"} /></label>
       <Textarea id={id} value={draft.details} onChange={(event) => draft.setDetails(event.target.value)} maxLength={1000} rows={4} />
     </div>
   );
@@ -232,7 +233,7 @@ function PasswordField({ value, onChange }: { value: string; onChange: (value: s
   const id = useId();
   return (
     <div className="space-y-1 text-sm">
-      <label htmlFor={id} className="block font-medium text-foreground">Your password</label>
+      <label htmlFor={id} className="block font-medium text-foreground">Your password<RequirementMark requirement="required" /></label>
       <Input id={id} type="password" autoComplete="current-password" value={value} onChange={(event) => onChange(event.target.value)} maxLength={200} aria-describedby={`${id}-hint`} />
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">Confirms it is you, so PMCM can start without asking for an ID. It is never stored.</p>
     </div>

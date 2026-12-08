@@ -11,6 +11,7 @@ import { Input } from "@prism/ui/components/input";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { EVENT_STATUS_ACTIONS, buildBookingSteps, canReportSupplierEventDayStatus, isEventStatusStepAllowed, statusLabel, type SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
 import type { PrismSupplierQuoteRequest } from "../../model/supplier-workspace-types";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type PanelState = "current" | "done" | "locked";
 type Contract = PrismSupplierWorkflowWorkspace["contracts"][number];
@@ -93,11 +94,11 @@ function ContractStep({ req, contracts, busy, onSaveContract, onDownloadObject }
     <BookingStepPanel title="Signed contract" state={state} summary={assignmentConfirmed ? buildBookingSteps(req)[2].meta : ASSIGNMENT_FIRST}>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <label className="grid gap-1.5 text-sm font-medium text-foreground">
-          Signed contract file
+          <span>Signed contract file<RequirementMark requirement="required" /></span>
           <Input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="h-11 rounded-md py-2" />
         </label>
         <label className="grid gap-1.5 text-sm font-medium text-foreground">
-          Contract total (PHP)
+          <span>Contract total (PHP)<RequirementMark requirement="required" /></span>
           <Input type="number" min={1} step={1} inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value)} className="h-11 rounded-md" />
         </label>
         <Button type="button" size="sm" variant="outline" disabled={!file || !totalValid || busy === `${req.id}:contract`} onClick={() => { if (file && totalValid) onSaveContract(req, file, contractTotal); }} className="h-11 rounded-md font-semibold">
@@ -170,7 +171,7 @@ function ReadinessStep({ req, note, busy, onReadinessNoteChange, onConfirmReadin
       {state === "done" ? null : (
         <div className="grid gap-3">
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Readiness notes
+            <span>Readiness notes<RequirementMark requirement="optional" /></span>
             <Input value={note ?? req.readinessNotes ?? ""} onChange={(e) => onReadinessNoteChange(req.id, e.target.value)} className="h-11 rounded-md" placeholder="Setup constraints or no concerns" />
           </label>
           <div>
@@ -196,11 +197,11 @@ function EventDayStep({ req, note, busy, onStatusNoteChange, onUpdateStatus }: {
       ) : null}
       <BookingStepPanel title="Onsite status" state={canReport ? "current" : "locked"} summary={canReport ? "Report each stage as it happens onsite." : "Confirm your assignment and readiness first."}>
         <label className="grid gap-1.5 text-sm font-medium text-foreground">
-          Status note
-          <Input value={note ?? req.eventDayNotes ?? ""} onChange={(e) => onStatusNoteChange(req.id, e.target.value)} className="h-11 rounded-md" placeholder="Optional note for PMCM" />
+          <span>Status note<RequirementMark requirement="optional" /></span>
+          <Input value={note ?? req.eventDayNotes ?? ""} onChange={(e) => onStatusNoteChange(req.id, e.target.value)} className="h-11 rounded-md" placeholder="Anything PMCM should know" />
         </label>
         <label className="mt-3 grid gap-1.5 text-sm font-medium text-foreground">
-          Photo for this update (optional)
+          <span>Photo for this update<RequirementMark requirement="optional" /></span>
           <Input type="file" accept="image/jpeg,image/png" disabled={!canReport || busy !== null} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="h-11 rounded-md pt-2.5" />
         </label>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">

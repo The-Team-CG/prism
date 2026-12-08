@@ -6,6 +6,7 @@ import { PRE_CONFORME_CATEGORIES, preConformeDocumentsRepository, type PreConfor
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId: string; conformeSigned: boolean }) {
   const [eventId, setEventId] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function PreConformeDocuments({ inquiryId, conformeSigned }: { inquiryId:
             </SelectContent>
           </Select>
         </div>
-        <label>Attach<input type="file" disabled={busy} onChange={(event) => void upload(event.currentTarget.files?.[0])} className="mt-1 block text-xs" /></label>
+        <label><span>Attach<RequirementMark requirement="required" /></span><input type="file" disabled={busy} onChange={(event) => void upload(event.currentTarget.files?.[0])} className="mt-1 block text-xs" /></label>
       </div>
       <InlineError message={error} />
     </div>

@@ -6,6 +6,7 @@ import { Input } from "@prism/ui/components/input";
 import { FormDialog } from "@prism/ui/overlay";
 import { supplierWithdrawalInput, type SupplierWithdrawalForm } from "../../model/supplier-workspace-rules";
 import type { PrismSupplierQuoteRequest } from "../../model/supplier-workspace-types";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const EMPTY: SupplierWithdrawalForm = { reason: "", referralName: "", referralContact: "", sameRate: true };
 const FIELD = "rounded-md border border-border bg-card px-3 py-2 text-sm";
@@ -53,16 +54,16 @@ export function WithdrawBookingDialog({ req, eventName, open, onOpenChange, busy
       <div className="grid gap-3">
         <p className="text-sm text-muted-foreground">PMCM is alerted right away. If you can, refer a supplier who can serve the event at the same rate.</p>
         <label className="grid gap-1.5 text-sm font-medium text-foreground">
-          Reason for withdrawing
+          <span>Reason for withdrawing<RequirementMark requirement="required" /></span>
           <textarea required value={form.reason} onChange={(e) => setForm((c) => ({ ...c, reason: e.target.value }))} rows={3} maxLength={500} className={FIELD} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Replacement supplier (optional)
+            <span>Replacement supplier<RequirementMark requirement="optional" /></span>
             <Input value={form.referralName} onChange={(e) => setForm((c) => ({ ...c, referralName: e.target.value }))} maxLength={160} className="h-10 rounded-md" />
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Their contact number or email
+            <span>Their contact number or email<RequirementMark requirement="optional" /></span>
             <Input value={form.referralContact} onChange={(e) => setForm((c) => ({ ...c, referralContact: e.target.value }))} maxLength={200} className="h-10 rounded-md" />
           </label>
         </div>

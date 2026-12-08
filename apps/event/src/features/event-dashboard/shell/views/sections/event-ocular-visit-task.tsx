@@ -11,6 +11,7 @@ import type {
 } from "@prism/types";
 import { Card, CardBody } from "./shell-ui";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function formatScheduledAt(scheduledAt: string | null) {
   return formatPortalDateTime(scheduledAt, "Date pending");
@@ -88,14 +89,14 @@ function OcularVisitScheduleForm({
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
           <label htmlFor="ocular-visit-scheduled-at" className="mb-1 block text-sm font-medium text-foreground">
-            Scheduled date and time
+            Scheduled date and time<RequirementMark requirement="required" />
           </label>
           <DateTimePicker value={scheduledAtLocal} onValueChange={(next) => setScheduledAtLocal(next)} id="ocular-visit-scheduled-at" required disabled={busy} />
         </div>
       </div>
       <div className="space-y-1">
         <label htmlFor="ocular-visit-schedule-note" className="block text-sm font-medium text-foreground">
-          Note for the client <span className="font-normal text-muted-foreground">(optional)</span>
+          Note for the client<RequirementMark requirement="optional" />
         </label>
         <textarea
           id="ocular-visit-schedule-note"
@@ -247,7 +248,7 @@ function OcularVisitActions({
       {canWaive ? (
         <form className="space-y-2 border-t border-border pt-4" onSubmit={onWaive}>
           <label htmlFor="ocular-visit-waiver-reason" className="block text-sm font-medium text-foreground">
-            Waiver reason
+            Waiver reason<RequirementMark requirement="required" />
           </label>
           <textarea
             id="ocular-visit-waiver-reason"

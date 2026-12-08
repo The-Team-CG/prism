@@ -30,6 +30,7 @@ import { GuestEntryQr } from "@/features/registration/qr-passes/views/guest-entr
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
 import { ErrorState } from "@prism/ui/components/error-state";
 import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const PLATFORM_LABELS: Record<string, string> = {
   xperto: "XPERTO Registration",
@@ -260,7 +261,7 @@ function PlatformForm({
             </Select>
           </div>
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Min guests</span>
+            <span className="text-xs font-medium text-muted-foreground">Min guests<RequirementMark requirement="optional" /></span>
             <input
               type="number"
               value={paxMin}
@@ -270,7 +271,7 @@ function PlatformForm({
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Max guests</span>
+            <span className="text-xs font-medium text-muted-foreground">Max guests<RequirementMark requirement="optional" /></span>
             <input
               type="number"
               value={paxMax}
@@ -281,7 +282,7 @@ function PlatformForm({
           </label>
         </div>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Setup notes</span>
+          <span className="text-xs font-medium text-muted-foreground">Setup notes<RequirementMark requirement="optional" /></span>
           <textarea
             value={setupNotes}
             onChange={(ev) => setSetupNotes(ev.target.value)}
@@ -425,7 +426,7 @@ function HeadcountImportForm({
     <form onSubmit={handleImport} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Source</span>
+          <span className="text-xs font-medium text-muted-foreground">Source<RequirementMark requirement="optional" /></span>
           <input
             type="text"
             value={importSource}
@@ -435,7 +436,7 @@ function HeadcountImportForm({
           />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Headcount</span>
+          <span className="text-xs font-medium text-muted-foreground">Headcount<RequirementMark requirement="required" /></span>
           <input
             type="number"
             value={importCount}
@@ -447,7 +448,7 @@ function HeadcountImportForm({
           />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">File name (optional)</span>
+          <span className="text-xs font-medium text-muted-foreground">File name<RequirementMark requirement="optional" /></span>
           <input
             type="text"
             value={importFileName}
@@ -826,7 +827,7 @@ function admissionChanges(saved: { classification: GuestPrivacyClassification; p
 function WalkInLimitField({ limit, invalid, onChange }: { limit: string; invalid: boolean; onChange: (value: string) => void }) {
   return (
     <label className="mt-3 flex w-fit items-center gap-2 text-sm text-foreground">
-      Stop walk-ins at
+      <span>Stop walk-ins at<RequirementMark requirement="required" /></span>
       <input
         type="number"
         min={1}

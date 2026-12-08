@@ -72,7 +72,7 @@ function CodeField({ vm }: { vm: SignInVm }) {
   if (vm.usingBackupCode) {
     return (
       <Field>
-        <Label htmlFor="backup-code">Backup code</Label>
+        <Label htmlFor="backup-code" requirement="required">Backup code</Label>
         <Input
           id="backup-code"
           autoComplete="one-time-code"

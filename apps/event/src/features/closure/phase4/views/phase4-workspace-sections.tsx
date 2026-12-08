@@ -29,6 +29,7 @@ import {
   type CompliancePhase,
 } from "../model/phase4-workspace-rules";
 import { Card } from "@prism/ui/components/card";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const money = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -353,9 +354,9 @@ export function ActualEventEndSection({ event, busy, onRecord }: { event: PrismE
     <div className="flex items-start justify-between gap-3"><h3 className="text-lg font-semibold">Record actual end</h3><span className="text-xs text-muted-foreground">{event.actualEndedAt ? formatPortalDateTime(event.actualEndedAt) : "Not recorded"}</span></div>
     <p className="mt-2 text-sm text-muted-foreground">This timestamp opens the seven-day guest feedback window and supports final registration imports.</p>
     <div className="mt-4 flex flex-wrap items-end gap-3">
-      <label className="grid gap-1 text-sm font-semibold">Actual ended at<DateTimePicker value={endedAt} onValueChange={(next) => setEndedAt(next)} className="w-64" /></label>
+      <label className="grid gap-1 text-sm font-semibold"><span>Actual ended at<RequirementMark requirement="required" /></span><DateTimePicker value={endedAt} onValueChange={(next) => setEndedAt(next)} className="w-64" /></label>
       {hasRecorded ? (
-        <label className="grid gap-1 text-sm font-semibold">Correction reason<Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is the end changing?" className="w-64 font-normal" /></label>
+        <label className="grid gap-1 text-sm font-semibold"><span>Correction reason<RequirementMark requirement="required" /></span><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is the end changing?" className="w-64 font-normal" /></label>
       ) : null}
       <Button disabled={busy || !endedAt || (hasRecorded && !reason.trim())} onClick={() => void submit()}>
         {hasRecorded ? "Correct actual end" : "Record actual end"}

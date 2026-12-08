@@ -10,6 +10,7 @@ import { fileChecklists, fileChecklistsRepository } from "../data/file-checklist
 import { checklistEventType, checklistItemSummary, checklistLabel } from "../model/file-checklist-rules";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const SETTINGS_HREF = "/dashboard/settings?tab=templates#file-checklists";
 
@@ -52,7 +53,7 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
   return (
     <div className="grid gap-3">
       <label className="grid max-w-sm gap-1 text-xs font-medium text-muted-foreground">
-        Checklist
+        <span>Checklist<RequirementMark requirement="required" /></span>
         <select value={current ?? ""} onChange={(event) => setPicked(event.target.value)} className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground">
           {available.map((template) => <option key={template.eventType} value={template.eventType}>{checklistLabel(template.eventType)}{template.eventType === own ? " (this kind of event)" : ""}</option>)}
         </select>

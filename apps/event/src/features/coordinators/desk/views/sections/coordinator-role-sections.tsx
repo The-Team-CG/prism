@@ -24,6 +24,7 @@ import {
   type CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
 import { ErrorState } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type CoordinatorAttendanceFormModel = {
   status: string;
@@ -157,12 +158,12 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
   return (
     <div className="space-y-3">
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Task title (required)</span>
+        <span className={FIELD_LABEL}>Task title<RequirementMark requirement="required" /></span>
         <input value={taskForm.title} onChange={(e) => taskForm.setTitle(e.target.value)} required placeholder="Stage cue check, ingress sweep" className={FIELD_INPUT} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <label htmlFor={`${fieldId}-role`} className={FIELD_LABEL}>Assigned role (required)</label>
+          <label htmlFor={`${fieldId}-role`} className={FIELD_LABEL}>Assigned role<RequirementMark requirement="required" /></label>
           <Select value={taskForm.role} onValueChange={taskForm.setRole} required>
             <SelectTrigger id={`${fieldId}-role`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -171,7 +172,7 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
           </Select>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor={`${fieldId}-priority`} className={FIELD_LABEL}>Priority</label>
+          <label htmlFor={`${fieldId}-priority`} className={FIELD_LABEL}>Priority<RequirementMark requirement="required" /></label>
           <Select value={taskForm.priority} onValueChange={taskForm.setPriority}>
             <SelectTrigger id={`${fieldId}-priority`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -183,11 +184,11 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
         </div>
       </div>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Notes</span>
+        <span className={FIELD_LABEL}>Notes<RequirementMark requirement="optional" /></span>
         <textarea value={taskForm.notes} onChange={(e) => taskForm.setNotes(e.target.value)} rows={3} className={FIELD_AREA} />
       </label>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Due time</span>
+        <span className={FIELD_LABEL}>Due time<RequirementMark requirement="optional" /></span>
         <DateTimePicker value={taskForm.dueAt} onValueChange={(next) => taskForm.setDueAt(next)} />
       </label>
       <label className="flex items-center gap-2">
@@ -204,12 +205,12 @@ export function CoordinatorIssueFormFields({ issueForm }: { issueForm: Coordinat
   return (
     <div className="space-y-3">
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Issue title (required)</span>
+        <span className={FIELD_LABEL}>Issue title<RequirementMark requirement="required" /></span>
         <input value={issueForm.title} onChange={(e) => issueForm.setTitle(e.target.value)} required placeholder="Supplier late, walk-in queue overflow" className={FIELD_INPUT} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <label htmlFor={`${fieldId}-severity`} className={FIELD_LABEL}>Severity</label>
+          <label htmlFor={`${fieldId}-severity`} className={FIELD_LABEL}>Severity<RequirementMark requirement="required" /></label>
           <Select value={issueForm.severity} onValueChange={issueForm.setSeverity}>
             <SelectTrigger id={`${fieldId}-severity`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -221,16 +222,16 @@ export function CoordinatorIssueFormFields({ issueForm }: { issueForm: Coordinat
           </Select>
         </div>
         <label className="grid gap-1.5">
-          <span className={FIELD_LABEL}>Affected area</span>
+          <span className={FIELD_LABEL}>Affected area<RequirementMark requirement="optional" /></span>
           <input value={issueForm.affectedArea} onChange={(e) => issueForm.setAffectedArea(e.target.value)} placeholder="e.g. Main Hall, Registration Desk" className={FIELD_INPUT} />
         </label>
       </div>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>What happened</span>
+        <span className={FIELD_LABEL}>What happened<RequirementMark requirement="optional" /></span>
         <textarea value={issueForm.description} onChange={(e) => issueForm.setDescription(e.target.value)} rows={3} className={FIELD_AREA} />
       </label>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Needs fixing by</span>
+        <span className={FIELD_LABEL}>Needs fixing by<RequirementMark requirement="optional" /></span>
         <DateTimePicker value={issueForm.slaDueAt} onValueChange={(next) => issueForm.setSlaDueAt(next)} />
       </label>
       <label className="flex items-center gap-2">

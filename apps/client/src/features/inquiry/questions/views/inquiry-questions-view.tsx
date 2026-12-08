@@ -88,7 +88,7 @@ function QuestionField({ vm, field }: { vm: QuestionsVm; field: InquiryAskableFi
   const input = INPUT_TYPES[field] ?? { type: "text" };
   return (
     <Field>
-      <FieldLabel htmlFor={`inquiry-question-${field}`}>{label}</FieldLabel>
+      <FieldLabel htmlFor={`inquiry-question-${field}`} requirement="optional">{label}</FieldLabel>
       <Input id={`inquiry-question-${field}`} type={input.type} inputMode={input.inputMode} maxLength={200} value={value} onChange={(event) => vm.setAnswer(field, event.target.value)} className={CONTROL} />
     </Field>
   );
@@ -108,7 +108,7 @@ function QuestionsForm({ vm }: { vm: QuestionsVm }) {
       <InlineError message={vm.error} className="px-3 py-2" />
       {questions.fields.map((field) => <QuestionField key={field} vm={vm} field={field} />)}
       <Field>
-        <FieldLabel htmlFor="inquiry-question-message">{questions.note ? "Your reply" : "Anything else PMCM should know"}</FieldLabel>
+        <FieldLabel htmlFor="inquiry-question-message" requirement="optional">{questions.note ? "Your reply" : "Anything else PMCM should know"}</FieldLabel>
         <Textarea id="inquiry-question-message" rows={4} maxLength={2000} value={vm.message} onChange={(event) => vm.setMessage(event.target.value)} className="rounded-xl border-border-strong bg-white px-3.5 py-3 text-base md:text-base" />
       </Field>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">

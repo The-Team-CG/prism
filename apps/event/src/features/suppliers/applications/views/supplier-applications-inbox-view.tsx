@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { applicationActionLabel, applicationReviewActions, applicationServiceLabel, needsApprovalCategory } from "../model/supplier-applications-rules";
 import { useSupplierApplicationsInboxViewModel } from "../view-models/use-supplier-applications-inbox-view-model";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function SupplierApplicationsInboxView() {
   const {
@@ -115,7 +116,7 @@ function DeclineForm({
   return (
     <div className="mt-3 space-y-2 rounded-lg border border-border bg-background p-3">
       <label htmlFor={reasonId} className="block text-xs font-semibold text-muted-foreground">
-        Decline reason for {companyName}
+        Decline reason for {companyName}<RequirementMark requirement="required" />
       </label>
       <Input id={reasonId} value={reason} onChange={(event) => onReason(event.target.value)} className="h-9 text-sm" aria-describedby={`${reasonId}-hint`} />
       <p id={`${reasonId}-hint`} className="text-xs text-muted-foreground">The applicant sees this reason in their decline email and on the status page.</p>

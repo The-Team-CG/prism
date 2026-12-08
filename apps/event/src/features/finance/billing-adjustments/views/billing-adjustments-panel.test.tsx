@@ -56,7 +56,7 @@ describe("BillingAdjustmentsPanel correction approval", () => {
     await screen.findByText(/You requested this correction/);
     expect(buttonFor("Approve").disabled).toBe(true);
 
-    fireEvent.change(screen.getByPlaceholderText("Rejection reason (required to reject)"), { target: { value: "Withdrawing the request" } });
+    fireEvent.change(screen.getByPlaceholderText("Rejection reason, needed to reject"), { target: { value: "Withdrawing the request" } });
     expect(buttonFor("Reject").disabled).toBe(false);
     fireEvent.click(buttonFor("Reject"));
 

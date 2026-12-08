@@ -8,6 +8,7 @@ import { isLoweringRiskLevel, riskLevelLabel, riskLevelOptions } from "../model/
 import { useRiskAssessmentViewModel } from "../view-models/use-risk-assessment-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
   const vm = useRiskAssessmentViewModel(eventId);
@@ -109,17 +110,17 @@ function RiskAssessmentForm({
           </Select>
         </div>
         <label className="block text-sm">
-          <span className="text-muted-foreground">Summary</span>
+          <span className="text-muted-foreground">Summary<RequirementMark requirement="required" /></span>
           <input required value={summary} onChange={(event) => setSummary(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         </label>
       </div>
       <label className="block text-sm">
-        <span className="text-muted-foreground">Mitigations (optional)</span>
+        <span className="text-muted-foreground">Mitigations<RequirementMark requirement="optional" /></span>
         <input value={mitigations} onChange={(event) => setMitigations(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       {lowering ? (
         <label className="block text-sm">
-          <span className="text-muted-foreground">Reason for lowering the level</span>
+          <span className="text-muted-foreground">Reason for lowering the level<RequirementMark requirement="required" /></span>
           <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         </label>
       ) : null}

@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Input } from "@prism/ui/components/input";
 import { cn } from "@/app/components/ui/utils";
 import { inquiryCitySuggestions } from "../../model/inquiry-submit-rules";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function InquiryVenueField({ area, value, onChange }: { area: string; value: string; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -53,7 +54,7 @@ export function InquiryVenueField({ area, value, onChange }: { area: string; val
   return (
     <div className="grid content-start gap-2">
       <label htmlFor="venueCity" className="text-sm font-semibold text-foreground">
-        Venue or city <span className="font-normal text-muted-foreground">(optional)</span>
+        Venue or city<RequirementMark requirement="optional" />
       </label>
       <div className="relative" onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) close();

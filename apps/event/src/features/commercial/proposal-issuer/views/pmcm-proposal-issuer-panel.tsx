@@ -14,6 +14,7 @@ import { ESTIMATE_CATEGORY_SUGGESTIONS, estimateLineTotal, formatPeso, parsePeso
 import { useProposalIssuerViewModel } from "../view-models/use-proposal-issuer-view-model";
 import { useProposalConversation } from "../view-models/use-proposal-conversation";
 import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type ProposalIssuerVm = ReturnType<typeof useProposalIssuerViewModel>;
 
@@ -95,7 +96,7 @@ function PackageOptions({ vm }: { vm: ProposalIssuerVm }) {
       {vm.optionB ? (
         <>
           <p>Option B is saved ({formatPeso(vm.optionB.total)}). The lines above are Option A. <button type="button" onClick={vm.clearOptionB} className="font-semibold text-primary">Remove Option B</button></p>
-          <label className="block">Reason for two packages <span className="text-muted-foreground">(needed when the briefing names one fixed budget)</span>
+          <label className="block"><span>Reason for two packages <span className="text-muted-foreground">(needed when the briefing names one fixed budget)</span><RequirementMark requirement="required" /></span>
             <input value={vm.packageOverrideReason} maxLength={500} onChange={(event) => vm.setPackageOverrideReason(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-input-background px-2 py-1.5 text-sm" />
           </label>
         </>
@@ -160,7 +161,7 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
       </fieldset>
 
       <label className={fieldLabel}>
-        Internal estimate notes <span className="font-normal text-muted-foreground">(PMCM only, optional)</span>
+        <span>Internal estimate notes <span className="font-normal text-muted-foreground">(PMCM only)</span><RequirementMark requirement="optional" /></span>
         <textarea rows={2} value={vm.notes} onChange={(event) => vm.setNotes(event.target.value)} className="rounded-md border border-border bg-input-background px-3 py-2 text-sm" />
       </label>
 
@@ -180,16 +181,16 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <label className={`${fieldLabel} md:col-span-2`}>
-          Proposal title
+          <span>Proposal title<RequirementMark requirement="required" /></span>
           <Input required value={vm.title} onChange={(event) => vm.setTitle(event.target.value)} placeholder="e.g. Venue and catering package" />
         </label>
         <label className={`${fieldLabel} md:col-span-2`}>
-          What the client sees <span className="font-normal text-muted-foreground">(optional)</span>
+          <span>What the client sees<RequirementMark requirement="optional" /></span>
           <textarea rows={8} value={vm.summary} onChange={(event) => vm.setSummary(event.target.value)} className="rounded-md border border-border bg-input-background px-3 py-2 text-sm" />
         </label>
         {vm.latest ? (
           <label className={`${fieldLabel} md:col-span-2`}>
-            What changed since version {vm.latest.versionNumber} <span className="font-normal text-muted-foreground">(optional)</span>
+            <span>What changed since version {vm.latest.versionNumber}<RequirementMark requirement="optional" /></span>
             <Input value={vm.revisionNote} onChange={(event) => vm.setRevisionNote(event.target.value)} />
           </label>
         ) : null}
@@ -243,7 +244,7 @@ function BudgetField({ vm }: { vm: ProposalIssuerVm }) {
   return (
     <div className="grid max-w-xs gap-1.5">
       <label className={fieldLabel}>
-        Client budget (PHP)
+        <span>Client budget (PHP)<RequirementMark requirement="required" /></span>
         <Input required inputMode="numeric" value={vm.budgetAmount} onChange={(event) => vm.setBudgetAmount(event.target.value)} placeholder="e.g. 500,000" />
       </label>
       <p className="text-xs text-muted-foreground">{Number.isFinite(budget) && budget > 0 ? `Budget ${formatPeso(budget)}` : "Enter the budget in pesos."}</p>

@@ -92,7 +92,7 @@ function BudgetExpectationField({ budget, onChange }: { budget: BudgetExpectatio
 function ReviewNoteField({ itemId, asking, comment, onChange }: { itemId: string; asking: boolean; comment: string; onChange: (comment: string) => void }) {
   return (
     <Field>
-      <FieldLabel htmlFor={`review-note-${itemId}`}>{asking ? "What should change?" : "Note for PMCM (optional)"}</FieldLabel>
+      <FieldLabel htmlFor={`review-note-${itemId}`} requirement={asking ? "required" : "optional"}>{asking ? "What should change?" : "Note for PMCM"}</FieldLabel>
       <Textarea id={`review-note-${itemId}`} value={comment} onChange={(event) => onChange(event.target.value)} maxLength={4000} rows={3} />
     </Field>
   );

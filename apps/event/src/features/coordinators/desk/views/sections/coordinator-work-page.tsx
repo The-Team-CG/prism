@@ -13,6 +13,7 @@ import { canTakeIssue, coordinatorWork, isMyIssue, isOpenIssue, issueTone, lateL
 import { canCoordinatorUpdateTask, isCoordinatorsOwnTask } from "../../model/coordinators-desk-rules";
 import { canCheckSuppliers, CoordinatorBlockForm, CoordinatorClearanceLog, ReassignTaskDialog, TeamAttendance, type CoordinatorOperatorActionsModel, type CoordinatorReassignmentModel, type CoordinatorTaskActionsModel } from "./coordinator-operator-sections";
 import { FORM_ALERT } from "./coordinator-view-primitives";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type Task = PrismCoordinatorRoleView["tasks"][number];
 type Issue = PrismCoordinatorRoleView["urgentIssues"][number];
@@ -197,7 +198,7 @@ function ResolveIssueForm({ issue, actions, onClose }: { issue: Issue; actions: 
       }}
     >
       <label className="grid gap-1 text-xs font-semibold text-foreground">
-        Resolution note
+        <span>Resolution note<RequirementMark requirement="required" /></span>
         <textarea required autoFocus rows={2} maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was done, and by whom" className="rounded-md border border-border bg-card px-3 py-2 text-sm font-normal" />
       </label>
       <div className="flex flex-wrap gap-2">

@@ -31,6 +31,7 @@ import {
   pareRiskColor,
 } from "../model/pare-panel-rules";
 import { Card } from "@prism/ui/components/card";
+import { RequirementMark } from "@prism/ui/components/field";
 
 
 function riskIcon(level: PARERisk["level"]) {
@@ -297,13 +298,13 @@ function WithdrawConfirm({ supplierName, busy, onCancel, onConfirm }: {
         Nothing is confirmed until you approve it below.
       </p>
       <div className="mt-3 grid gap-2 text-foreground sm:grid-cols-2">
-        <label className="font-semibold sm:col-span-2">Reason for the withdrawal *
+        <label className="font-semibold sm:col-span-2"><span>Reason for the withdrawal<RequirementMark requirement="required" /></span>
           <textarea required value={reason} onChange={(event) => setReason(event.target.value)} className={inputClass} rows={2} />
         </label>
-        <label className="font-semibold">Replacement they referred
+        <label className="font-semibold"><span>Replacement they referred<RequirementMark requirement="optional" /></span>
           <input value={referralName} onChange={(event) => setReferralName(event.target.value)} placeholder="Supplier name" className={inputClass} />
         </label>
-        <label className="font-semibold">Replacement contact
+        <label className="font-semibold"><span>Replacement contact<RequirementMark requirement="optional" /></span>
           <input value={referralContact} onChange={(event) => setReferralContact(event.target.value)} placeholder="Mobile or email" className={inputClass} />
         </label>
         <label className="flex items-center gap-2 sm:col-span-2">

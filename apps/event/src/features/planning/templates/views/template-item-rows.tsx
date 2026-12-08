@@ -48,7 +48,7 @@ function ItemRow({
         </Select>
       </div>
       <div className="flex items-center gap-2">
-        <Input aria-label={`${label} notes`} placeholder="Notes (optional)" value={item.notes} onChange={(event) => onChange({ notes: event.target.value })} />
+        <Input aria-label={`${label} notes`} placeholder="Notes" value={item.notes} onChange={(event) => onChange({ notes: event.target.value })} />
         <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${label}`} disabled={!removable} onClick={onRemove}><Trash2 className="size-4" /></Button>
       </div>
     </li>

@@ -144,7 +144,7 @@ function ReviewItemRow({ item, vm }: { item: PrismRetentionReviewItem; vm: Priva
                 value={vm.notesDrafts[item.id] ?? ""}
                 onChange={(event) => vm.setNotesDraft(item.id, event.target.value)}
                 className="h-9 bg-white"
-                placeholder="Execution note (optional)"
+                placeholder="Execution note"
               />
               <Button type="button" disabled={vm.busy} onClick={() => vm.executeItem(item)}>
                 Execute redaction
@@ -158,7 +158,8 @@ function ReviewItemRow({ item, vm }: { item: PrismRetentionReviewItem; vm: Priva
                 value={vm.reasonDrafts[item.id] ?? ""}
                 onChange={(event) => vm.setReasonDraft(item.id, event.target.value)}
                 className="h-9 bg-white"
-                placeholder="Dismissal reason (required)"
+                placeholder="Dismissal reason"
+                required
               />
               <Button type="button" variant="outline" disabled={vm.busy} onClick={() => vm.dismissItem(item)}>
                 Dismiss

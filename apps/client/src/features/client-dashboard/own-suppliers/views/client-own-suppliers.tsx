@@ -76,10 +76,10 @@ export function ClientOwnSuppliers({ eventId }: { eventId: string }) {
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field><FieldLabel htmlFor="own-supplier-service">Service</FieldLabel><Input id="own-supplier-service" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} placeholder="Photography" /></Field>
-          <Field><FieldLabel htmlFor="own-supplier-name">Supplier</FieldLabel><Input id="own-supplier-name" value={form.supplierName} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></Field>
-          <Field><FieldLabel htmlFor="own-supplier-contact">Contact (optional)</FieldLabel><Input id="own-supplier-contact" value={form.contact} onChange={(event) => setForm({ ...form, contact: event.target.value })} /></Field>
-          <Field><FieldLabel htmlFor="own-supplier-notes">Arrival and set-up notes</FieldLabel><Input id="own-supplier-notes" value={form.operationalNotes} onChange={(event) => setForm({ ...form, operationalNotes: event.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-service" requirement="required">Service</FieldLabel><Input id="own-supplier-service" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })} placeholder="Photography" /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-name" requirement="required">Supplier</FieldLabel><Input id="own-supplier-name" value={form.supplierName} onChange={(event) => setForm({ ...form, supplierName: event.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-contact" requirement="optional">Contact</FieldLabel><Input id="own-supplier-contact" value={form.contact} onChange={(event) => setForm({ ...form, contact: event.target.value })} /></Field>
+          <Field><FieldLabel htmlFor="own-supplier-notes" requirement="optional">Arrival and set-up notes</FieldLabel><Input id="own-supplier-notes" value={form.operationalNotes} onChange={(event) => setForm({ ...form, operationalNotes: event.target.value })} /></Field>
         </div>
       </FormDialog>
     </PrismSection>

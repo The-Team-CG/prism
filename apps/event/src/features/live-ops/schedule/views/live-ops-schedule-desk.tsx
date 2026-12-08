@@ -16,6 +16,7 @@ import {
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { useLiveOpsScheduleDeskViewModel } from "../view-models/use-live-ops-schedule-desk-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { RequirementMark, type FieldRequirement } from "@prism/ui/components/field";
 
 type LiveOpsScheduleDeskProps = {
   eventId: string;
@@ -137,10 +138,10 @@ function ScheduleDayForm({ busy, onCreate }: { busy: boolean; onCreate: (value: 
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-lg border border-border bg-background p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] sm:items-end">
       <div className="grid gap-1.5">
-        <span className="text-sm font-semibold text-foreground">Day date</span>
+        <span className="text-sm font-semibold text-foreground">Day date<RequirementMark requirement="required" /></span>
         <DatePicker aria-label="Day date" required value={dayDate} onValueChange={setDayDate} className={inputClass} />
       </div>
-      <Field label="Day label (optional)">
+      <Field label="Day label" requirement="optional">
         <input value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Setup, event day, strike…" className={inputClass} />
       </Field>
       <button type="submit" disabled={busy} className={primaryButtonClass}>Add day</button>
@@ -223,10 +224,10 @@ function ScheduleSegmentForm({ day, busy, onCreate }: {
 
   return (
     <form onSubmit={submit} className="grid gap-3 border-t border-border pt-3 sm:grid-cols-2 xl:grid-cols-5">
-      <Field label="Segment title"><input required value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} /></Field>
-      <Field label="Starts"><DateTimePicker aria-label="Starts" value={start} onValueChange={setStart} required /></Field>
-      <Field label="Ends"><DateTimePicker aria-label="Ends" value={end} onValueChange={setEnd} required /></Field>
-      <Field label="Owner role">
+      <Field label="Segment title" requirement="required"><input required value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} /></Field>
+      <Field label="Starts" requirement="required"><DateTimePicker aria-label="Starts" value={start} onValueChange={setStart} required /></Field>
+      <Field label="Ends" requirement="required"><DateTimePicker aria-label="Ends" value={end} onValueChange={setEnd} required /></Field>
+      <Field label="Owner role" requirement="required">
         <Select value={ownerRole} onValueChange={(value) => setOwnerRole(value as CoordinatorRole)}>
           <SelectTrigger aria-label="Owner role" className="w-full min-w-0 bg-background">
             <SelectValue />
@@ -237,7 +238,7 @@ function ScheduleSegmentForm({ day, busy, onCreate }: {
         </Select>
       </Field>
       <div className="flex items-end gap-2">
-        <Field label="Location" className="min-w-0 flex-1"><input value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass} /></Field>
+        <Field label="Location" requirement="optional" className="min-w-0 flex-1"><input value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass} /></Field>
         <button type="submit" disabled={busy} className={primaryButtonClass}>Add</button>
       </div>
     </form>
@@ -278,7 +279,7 @@ function HandoffForm({ days, assignments, busy, onCreate }: {
 
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-lg border border-border bg-background p-4 sm:grid-cols-2 xl:grid-cols-5">
-      <Field label="Schedule day">
+      <Field label="Schedule day" requirement="required">
         <Select value={selectedDayId} onValueChange={setDayId}>
           <SelectTrigger className="w-full min-w-0 bg-background">
             <SelectValue />
@@ -288,7 +289,7 @@ function HandoffForm({ days, assignments, busy, onCreate }: {
           </SelectContent>
         </Select>
       </Field>
-      <Field label="Role">
+      <Field label="Role" requirement="required">
         <Select value={role} onValueChange={(value) => { setRole(value as CoordinatorRole); setFromId(""); setToId(""); }}>
           <SelectTrigger className="w-full min-w-0 bg-background">
             <SelectValue />
@@ -298,7 +299,7 @@ function HandoffForm({ days, assignments, busy, onCreate }: {
           </SelectContent>
         </Select>
       </Field>
-      <Field label="From coordinator">
+      <Field label="From coordinator" requirement="required">
         <Select value={selectedFromId} onValueChange={setFromId}>
           <SelectTrigger className="w-full min-w-0 bg-background" aria-required="true">
             <SelectValue />
@@ -308,7 +309,7 @@ function HandoffForm({ days, assignments, busy, onCreate }: {
           </SelectContent>
         </Select>
       </Field>
-      <Field label="To coordinator">
+      <Field label="To coordinator" requirement="required">
         <Select value={selectedToId} onValueChange={setToId}>
           <SelectTrigger className="w-full min-w-0 bg-background" aria-required="true">
             <SelectValue />
@@ -318,7 +319,7 @@ function HandoffForm({ days, assignments, busy, onCreate }: {
           </SelectContent>
         </Select>
       </Field>
-      <Field label="Outstanding items (one per line)" className="sm:col-span-2 xl:col-span-4">
+      <Field label="Outstanding items (one per line)" requirement="optional" className="sm:col-span-2 xl:col-span-4">
         <textarea rows={2} value={items} onChange={(event) => setItems(event.target.value)} className={inputClass} />
       </Field>
       <div className="flex items-end">
@@ -349,7 +350,7 @@ function EodReportForm({ days, reports, busy, onSubmit }: {
 
   return (
     <div className="space-y-3">
-      <Field label="Schedule day">
+      <Field label="Schedule day" requirement="required">
         <Select value={selectedDayId} onValueChange={setDayId}>
           <SelectTrigger className="w-full min-w-0 bg-background">
             <SelectValue />
@@ -396,9 +397,9 @@ function EodReportFields({ dayId, report, busy, onSubmit }: {
 
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-lg border border-border bg-background p-4 sm:grid-cols-2">
-      <Field label="Progress (one item per line)"><textarea rows={3} value={progress} onChange={(event) => setProgress(event.target.value)} className={inputClass} /></Field>
-      <Field label="Issues (one item per line)"><textarea rows={3} value={issues} onChange={(event) => setIssues(event.target.value)} className={inputClass} /></Field>
-      <Field label="Risks for tomorrow (one item per line)" className="sm:col-span-2"><textarea rows={3} value={risks} onChange={(event) => setRisks(event.target.value)} className={inputClass} /></Field>
+      <Field label="Progress (one item per line)" requirement="optional"><textarea rows={3} value={progress} onChange={(event) => setProgress(event.target.value)} className={inputClass} /></Field>
+      <Field label="Issues (one item per line)" requirement="optional"><textarea rows={3} value={issues} onChange={(event) => setIssues(event.target.value)} className={inputClass} /></Field>
+      <Field label="Risks for tomorrow (one item per line)" requirement="optional" className="sm:col-span-2"><textarea rows={3} value={risks} onChange={(event) => setRisks(event.target.value)} className={inputClass} /></Field>
       <div className="sm:col-span-2">
         <p className="mb-2 text-xs text-muted-foreground">Include at least one progress item, issue, or risk.</p>
         <button type="submit" disabled={busy || !dayId || !hasContent} className={primaryButtonClass}>{report ? "Update end-of-day report" : "Submit end-of-day report"}</button>
@@ -484,8 +485,8 @@ function EodReportCard({ report, day, busy, canReply, onReply, onSetIncompleteTa
   );
 }
 
-function Field({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  return <label className={`grid gap-1.5 ${className ?? ""}`}><span className="text-sm font-semibold text-foreground">{label}</span>{children}</label>;
+function Field({ label, requirement, className, children }: { label: string; requirement: FieldRequirement; className?: string; children: ReactNode }) {
+  return <label className={`grid gap-1.5 ${className ?? ""}`}><span className="text-sm font-semibold text-foreground">{label}<RequirementMark requirement={requirement} /></span>{children}</label>;
 }
 
 function splitLines(value: string): string[] {

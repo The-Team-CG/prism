@@ -129,7 +129,7 @@ describe("LiveOpsScheduleDesk", () => {
 
     await screen.findByText("Doors open");
     fireEvent.change(screen.getByLabelText("Day date"), { target: { value: "10/03/2026" } });
-    fireEvent.change(screen.getByLabelText("Day label (optional)"), { target: { value: "Strike" } });
+    fireEvent.change(screen.getByLabelText("Day label"), { target: { value: "Strike" } });
     fireEvent.click(screen.getByRole("button", { name: "Add day" }));
     await waitFor(() => expect(repository.createDay).toHaveBeenCalledWith("evt_1", { dayDate: "2026-10-03", label: "Strike" }));
 

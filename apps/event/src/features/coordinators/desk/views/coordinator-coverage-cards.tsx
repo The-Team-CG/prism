@@ -19,6 +19,7 @@ import { EmptyState } from "@prism/ui/components/empty-state";
 import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type CoverageRequirement = PrismCoordinatorRoleRequirement | PrismCoordinatorCoverage;
 
@@ -169,7 +170,7 @@ export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClear
       <CardContent className="space-y-3">
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
           <label className={LABEL_CLASS}>
-            Role
+            <span>Role<RequirementMark requirement="required" /></span>
             <Select required value={role} onValueChange={setRole}>
               <SelectTrigger aria-label="Role" className="w-full min-w-0">
                 <SelectValue placeholder="Choose a coordinator role" />
@@ -185,11 +186,11 @@ export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClear
             </p>
           )}
           <label className={LABEL_CLASS}>
-            Required coordinators
+            <span>Required coordinators<RequirementMark requirement="required" /></span>
             <input type="number" min="0" step="1" required value={required} onChange={(event) => setRequired(event.target.value)} className={INPUT_CLASS} />
           </label>
           <label className={LABEL_CLASS}>
-            Required skills, comma separated
+            <span>Required skills, comma separated<RequirementMark requirement="optional" /></span>
             <input value={skills} onChange={(event) => setSkills(event.target.value)} className={INPUT_CLASS} placeholder="first aid, registration" />
           </label>
           <Button type="submit" size="sm" disabled={busy || !role.trim()}>Save target</Button>

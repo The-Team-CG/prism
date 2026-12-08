@@ -162,15 +162,15 @@ function ScopeChangeDialog({ open, busy, error, onSubmit, onClose }: {
       onSubmit={(event) => void submit(event)}
     >
       <Field>
-        <FieldLabel htmlFor={`${ids}-title`}>What would you like to change?</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-title`} requirement="required">What would you like to change?</FieldLabel>
         <Input id={`${ids}-title`} value={title} onChange={(event) => setTitle(event.target.value)} />
       </Field>
       <Field>
-        <FieldLabel htmlFor={`${ids}-details`}>Details</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-details`} requirement="required">Details</FieldLabel>
         <Textarea id={`${ids}-details`} value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
       </Field>
       <Field>
-        <FieldLabel htmlFor={`${ids}-area`}>Area</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-area`} requirement="required">Area</FieldLabel>
         <Select
           value={category}
           onValueChange={(value) => {
