@@ -11,12 +11,16 @@ const optionalQueryValue = z.preprocess(
   nonEmptyStringSchema,
 ).optional();
 
+export const PMCM_SUPPLIER_DIRECTORY_VIEWS = ["all", "attention", "new"] as const;
+export type PmcmSupplierDirectoryView = (typeof PMCM_SUPPLIER_DIRECTORY_VIEWS)[number];
+
 export const pmcmSupplierDirectoryQuerySchema = z.object({
   q: z.string().trim().max(120).default(""),
   categoryId: optionalQueryValue,
   tier: z.enum(["tier_1", "tier_2", "pending_first_event"]).optional(),
   rating: z.enum(["all", "unrated", "4.0", "4.5"]).default("all"),
-  sort: z.enum(["name", "rating", "last_review", "certifications"]).default("name"),
+  view: z.enum(PMCM_SUPPLIER_DIRECTORY_VIEWS).default("all"),
+  sort: z.enum(["name", "category", "rating", "booked", "last_review", "certifications"]).default("name"),
   direction: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(0).max(1000).default(0),
   pageSize: z.coerce.number().pipe(z.union([z.literal(25), z.literal(50)])).default(25),

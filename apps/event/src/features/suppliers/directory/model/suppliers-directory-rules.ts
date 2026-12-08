@@ -11,7 +11,7 @@ function parseOrDefault<T>(schema: { safeParse(value: unknown): { success: true;
 }
 
 export function normalizeSupplierDirectoryQuery(search: URLSearchParams): PmcmSupplierDirectoryQuery {
-  const queryFields = ["q", "categoryId", "tier", "rating", "sort", "direction", "page", "pageSize"];
+  const queryFields = ["q", "categoryId", "tier", "rating", "view", "sort", "direction", "page", "pageSize"];
   const input = Object.fromEntries(queryFields.flatMap((field) => {
     const value = search.get(field);
     return value === null ? [] : [[field, value]];
@@ -22,6 +22,7 @@ export function normalizeSupplierDirectoryQuery(search: URLSearchParams): PmcmSu
     categoryId: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.categoryId, input.categoryId, undefined),
     tier: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.tier, input.tier, undefined),
     rating: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.rating, input.rating, defaults.rating),
+    view: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.view, input.view, defaults.view),
     sort: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.sort, input.sort, defaults.sort),
     direction: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.direction, input.direction, defaults.direction),
     page: parseOrDefault(pmcmSupplierDirectoryQuerySchema.shape.page, input.page, defaults.page),

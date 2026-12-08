@@ -543,11 +543,13 @@ export {
   type ArchiveEventInput,
 } from "./session-commercial-inputs.js";
 export {
+  PMCM_SUPPLIER_DIRECTORY_VIEWS,
   pmcmSupplierDirectoryQuerySchema,
   pmcmSupplierHistoryQuerySchema,
   pmcmSupplierProfileQuerySchema,
   pmcmSupplierRecordsQuerySchema,
   type PmcmSupplierDirectoryQuery,
+  type PmcmSupplierDirectoryView,
   type PmcmSupplierHistoryQuery,
   type PmcmSupplierProfileQuery,
   type PmcmSupplierRecordsQuery,

@@ -6,6 +6,7 @@ import type {
 } from "./commercial.js";
 import type {
   PmcmSupplierDirectoryQuery,
+  PmcmSupplierDirectoryView,
   PmcmSupplierProfileQuery,
   PmcmSupplierRecordsQuery,
 } from "../schemas/commercial-supplier-read-inputs.js";
@@ -56,6 +57,7 @@ export interface PrismPmcmSupplierDirectoryRow {
 
 export interface PrismPmcmSupplierDirectoryPage extends PrismPmcmSupplierPage<PrismPmcmSupplierDirectoryRow> {
   query: PmcmSupplierDirectoryQuery;
+  viewCounts: Record<PmcmSupplierDirectoryView, number>;
   asOf: string;
 }
 

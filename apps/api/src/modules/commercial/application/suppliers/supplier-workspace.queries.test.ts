@@ -32,7 +32,7 @@ describe('SupplierWorkspaceQueries', () => {
     const prisma = { $queryRaw: queryRaw } as unknown as PrismaService;
     const queries = new SupplierWorkspaceQueries(prisma);
     const query = {
-      q: 'northstar', categoryId: undefined, tier: undefined, rating: '4.0',
+      q: 'northstar', categoryId: undefined, tier: undefined, rating: '4.0', view: 'all',
       sort: 'rating', direction: 'desc', page: 28, pageSize: 25,
     } as const;
 
@@ -63,7 +63,7 @@ describe('SupplierWorkspaceQueries', () => {
     const queries = new SupplierWorkspaceQueries(prisma);
 
     await queries.listDirectory({
-      q: '', categoryId: undefined, tier: undefined, rating: 'all',
+      q: '', categoryId: undefined, tier: undefined, rating: 'all', view: 'all',
       sort: 'certifications', direction: 'asc', page: 0, pageSize: 25,
     }, new Date('2026-10-07T12:00:00.000Z'));
 

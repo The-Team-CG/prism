@@ -21,6 +21,7 @@ function routeQueryString(query: PmcmSupplierDirectoryQuery) {
   if (query.categoryId) params.set("categoryId", query.categoryId);
   if (query.tier) params.set("tier", query.tier);
   params.set("rating", query.rating);
+  if (query.view !== "all") params.set("view", query.view);
   params.set("sort", query.sort);
   params.set("direction", query.direction);
   params.set("page", String(query.page));

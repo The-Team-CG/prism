@@ -7,11 +7,14 @@ import type {
   PrismPmcmSupplierRecord,
   PrismPmcmSupplierScorecard,
 } from '@prism/types';
-import type { PmcmSupplierDirectoryQuery, PmcmSupplierHistoryQuery, PmcmSupplierProfileQuery, PmcmSupplierRecordsQuery } from '@prism/types';
+import type { PmcmSupplierDirectoryQuery, PmcmSupplierDirectoryView, PmcmSupplierHistoryQuery, PmcmSupplierProfileQuery, PmcmSupplierRecordsQuery } from '@prism/types';
 import { PrismaService } from '@prism/kernel/database';
 
 interface DirectoryRow {
   totalCount: number;
+  allCount: number;
+  attentionCount: number;
+  newCount: number;
   id: string | null;
   name: string | null;
   categoryId: string | null;
@@ -134,9 +137,12 @@ export class SupplierWorkspaceQueries {
   async listDirectory(query: PmcmSupplierDirectoryQuery, asOf: Date): Promise<{
     rows: PrismPmcmSupplierDirectoryRow[];
     totalCount: number;
+    viewCounts: Record<PmcmSupplierDirectoryView, number>;
   }> {
     const orderColumn = {
       name: Prisma.raw('filtered.name'),
+      category: Prisma.raw('filtered."categoryName"'),
+      booked: Prisma.raw('filtered.booked_events'),
       rating: Prisma.raw('filtered.average_rating'),
       last_review: Prisma.raw('filtered.last_reviewed_at'),
       certifications: Prisma.raw('filtered.attention_rank'),
@@ -160,7 +166,7 @@ export class SupplierWorkspaceQueries {
         WHERE assignment_status = 'confirmed'
         GROUP BY supplier_id
       ),
-      filtered AS (
+      matching AS (
         SELECT supplier.id, supplier.name, supplier.category_id AS "categoryId",
           category.name AS "categoryName", category.slug AS "categorySlug", supplier.tier,
           supplier.bni_member AS "bniMember", supplier.contact_name AS "contactName",
@@ -174,7 +180,10 @@ export class SupplierWorkspaceQueries {
           COALESCE(cert.unknown, 0)::int AS unknown,
           COALESCE(cert.attention_rank, 6) AS attention_rank,
           ${certificationAttentionSql} AS attention,
-          COALESCE(booking.booked_events, 0)::int AS booked_events
+          COALESCE(booking.booked_events, 0)::int AS booked_events,
+          (btrim(COALESCE(supplier.contact_name, '')) = ''
+            OR (btrim(COALESCE(supplier.email, '')) = '' AND btrim(COALESCE(supplier.phone, '')) = '')
+            OR COALESCE(cert.attention_rank, 6) <= 3) AS needs_attention
         FROM commercial.suppliers supplier
         JOIN commercial.supplier_categories category ON category.id = supplier.category_id
         LEFT JOIN review_summary review ON review.supplier_id = supplier.id
@@ -188,8 +197,21 @@ export class SupplierWorkspaceQueries {
             OR (${query.rating} = '4.0' AND review.average_rating >= 4.0)
             OR (${query.rating} = '4.5' AND review.average_rating >= 4.5))
       ),
-      totals AS (SELECT count(*)::int AS total_count FROM filtered)
-      SELECT totals.total_count AS "totalCount", page.id, page.name, page."categoryId",
+      filtered AS (
+        SELECT * FROM matching
+        WHERE ${query.view} = 'all'
+          OR (${query.view} = 'attention' AND needs_attention)
+          OR (${query.view} = 'new' AND tier = 'pending_first_event')
+      ),
+      totals AS (
+        SELECT (SELECT count(*)::int FROM filtered) AS total_count,
+          count(*)::int AS all_count,
+          count(*) FILTER (WHERE needs_attention)::int AS attention_count,
+          count(*) FILTER (WHERE tier = 'pending_first_event')::int AS new_count
+        FROM matching
+      )
+      SELECT totals.total_count AS "totalCount", totals.all_count AS "allCount",
+        totals.attention_count AS "attentionCount", totals.new_count AS "newCount", page.id, page.name, page."categoryId",
         page."categoryName", page."categorySlug", page.tier, page."bniMember",
         page."contactName", page.email, page.phone, page.average_rating AS "averageRating",
         page.review_count AS "reviewCount", page.last_reviewed_at AS "lastReviewedAt",
@@ -207,6 +229,7 @@ export class SupplierWorkspaceQueries {
     const totalCount = Number(rows[0]?.totalCount ?? 0);
     return {
       totalCount,
+      viewCounts: { all: Number(rows[0]?.allCount ?? 0), attention: Number(rows[0]?.attentionCount ?? 0), new: Number(rows[0]?.newCount ?? 0) },
       rows: rows.filter((row): row is DirectoryRow & { id: string } => row.id !== null).map((row) => ({
         id: row.id,
         name: row.name ?? '',

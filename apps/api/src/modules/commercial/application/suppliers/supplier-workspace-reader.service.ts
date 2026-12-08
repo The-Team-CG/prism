@@ -39,7 +39,7 @@ export class SupplierWorkspaceReaderService implements SupplierWorkspaceReader {
   async listDirectory(query: PmcmSupplierDirectoryQuery): Promise<PrismPmcmSupplierDirectoryPage> {
     const asOf = new Date();
     const result = await this.queries.listDirectory(query, asOf);
-    return { ...page(result.rows, result.totalCount, query.page, query.pageSize), query, asOf: asOf.toISOString() };
+    return { ...page(result.rows, result.totalCount, query.page, query.pageSize), query, viewCounts: result.viewCounts, asOf: asOf.toISOString() };
   }
 
   async getProfile(supplierId: string, query: PmcmSupplierProfileQuery): Promise<PrismPmcmSupplierProfile> {
