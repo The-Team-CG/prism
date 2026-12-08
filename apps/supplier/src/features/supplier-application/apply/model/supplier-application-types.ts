@@ -6,6 +6,7 @@ export type SupplierApplicationForm = {
   email: string;
   phone: string;
   categoryId: string;
+  requestedCategory: string;
   pastEvents: string;
   serviceInclusions: string;
   priceRange: string;
@@ -15,6 +16,8 @@ export type SupplierApplicationForm = {
   privacyConsentAccepted: boolean;
   privacyNoticeVersion: string;
 };
+
+export const OTHER_SUPPLIER_CATEGORY = "other";
 
 export type SupplierApplicationSubmitStatus = "idle" | "loading" | "submitted" | "error";
 
@@ -33,6 +36,7 @@ export const INITIAL_SUPPLIER_APPLICATION_FORM: SupplierApplicationForm = {
   email: "",
   phone: "",
   categoryId: "",
+  requestedCategory: "",
   pastEvents: "",
   serviceInclusions: "",
   priceRange: "",

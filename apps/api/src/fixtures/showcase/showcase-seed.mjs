@@ -21,6 +21,7 @@ export async function runShowcase(client, { scenarioDate, anchor, mode, password
   for (const file of files) await storage.put(file.key, file.bytes, file.contentType);
   const seededKeys = new Set(files.map((file) => file.key));
   const deleted = await removeShowcase(client, removal);
+  await client.query('DELETE FROM commercial.supplier_categories WHERE id LIKE $1 AND NOT (id = ANY($2))', [LIKE_PREFIX, Object.values(directory.ids.categories)]);
   for (const item of rows) {
     try {
       await client.query(insertStatement(item).replaceAll('$1', textLiteral(anchor)));
@@ -76,6 +77,11 @@ async function resolveDirectory(client, { apply, passwordFor }) {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [ids.suppliers[supplier.key], ids.categories[supplier.category], supplier.name, supplier.contact, supplier.email, supplier.phone, supplier.tier, supplier.inclusions]);
   }
   if (apply) await client.query("UPDATE commercial.suppliers SET created_at = now() - interval '18 months' WHERE id LIKE 'shw\\_sup\\_%' AND created_at > now() - interval '18 months'");
+  if (apply) {
+    for (const supplier of SHOWCASE_SUPPLIERS) {
+      await client.query("UPDATE commercial.suppliers SET category_id = $2 WHERE id = $1 AND id LIKE 'shw\\_sup\\_%' AND category_id IS DISTINCT FROM $2", [ids.suppliers[supplier.key], ids.categories[supplier.category]]);
+    }
+  }
 
   for (const coordinator of SHOWCASE_COORDINATORS) {
     const userId = coordinator.account ? ids.users[coordinator.account] : null;

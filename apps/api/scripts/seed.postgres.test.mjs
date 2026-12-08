@@ -103,7 +103,11 @@ test('migrated PostgreSQL: prerequisites, atomic failure, reruns, edits, collisi
         await client.query("UPDATE live_ops.event_day_tasks SET status='done' WHERE id='shw_ons_late_task_2'");
         await client.query("INSERT INTO operations.check_ins (id, event_id, guest_name) VALUES ('app_checkin', 'shw_evt_ons_registration', 'Walk-in')");
         await client.query("INSERT INTO commercial.payment_refunds (id, receipt_id, amount, refunded_date, method, reference_number, reason, recorded_by) SELECT 'app_refund', id, 1000, now(), 'Bank Transfer', 'REF-1', 'Overpaid', 'PMCM' FROM commercial.payment_receipts WHERE id='shw_pst_archived_receipt_balance'");
+        await client.query("INSERT INTO commercial.supplier_categories (id, slug, name) VALUES ('shw_cat_lights', 'lights-and-sound', 'Lights and Sound')");
+        await client.query("UPDATE commercial.suppliers SET category_id = 'shw_cat_lights' WHERE id = 'shw_sup_luzon'");
         const again = await showcase({});
+        assert.equal(await count("commercial.supplier_categories WHERE id LIKE 'shw\\_%'"), 0, 'showcase files suppliers under PMCM categories and drops the ones an older seed added');
+        assert.equal((await client.query("SELECT c.slug FROM commercial.suppliers s JOIN commercial.supplier_categories c ON c.id = s.category_id WHERE s.id = 'shw_sup_luzon'")).rows[0].slug, 'production');
         assert.deepEqual(again.created, []);
         assert.equal(again.inserted, first.inserted);
         assert.equal((await showcase({ mode: 'verify' })).missing.length, 0);

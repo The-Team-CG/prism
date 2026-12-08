@@ -1,8 +1,11 @@
 import { defineResource } from "@prism/portal-query";
 import { eventApi } from "@/lib/prism-api";
-import type { PrismSupplierApplication, ReviewSupplierApplicationInput } from "@prism/types";
+import type { PrismSupplierApplication, PrismSupplierCategory, ReviewSupplierApplicationInput } from "@prism/types";
 
 export const supplierApplicationsRepository = {
+  listCategories(): Promise<PrismSupplierCategory[]> {
+    return eventApi.commercial.supplierCategories();
+  },
   listInbox(): Promise<PrismSupplierApplication[]> {
     return eventApi.supplierApplications.listInbox();
   },

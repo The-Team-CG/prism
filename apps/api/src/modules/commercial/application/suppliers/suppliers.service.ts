@@ -97,7 +97,7 @@ export class SuppliersService {
   async listSupplierCategories() {
     const categories = await this.prisma.opsSupplierCategory.findMany({
       where: { active: true },
-      orderBy: { sortOrder: 'asc' },
+      orderBy: { name: 'asc' },
       include: {
         reviewDimensions: {
           where: { active: true },

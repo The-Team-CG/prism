@@ -1,5 +1,9 @@
 import type { CreateSupplierApplicationInput } from "@prism/types";
-import type { SupplierApplicationForm } from "./supplier-application-types";
+import { OTHER_SUPPLIER_CATEGORY, type SupplierApplicationForm } from "./supplier-application-types";
+
+function choseOtherCategory(form: SupplierApplicationForm) {
+  return form.categoryId === OTHER_SUPPLIER_CATEGORY;
+}
 
 export function missingSupplierApplicationItems(form: SupplierApplicationForm): string[] {
   const missing: string[] = [];
@@ -7,6 +11,7 @@ export function missingSupplierApplicationItems(form: SupplierApplicationForm): 
   if (!form.contactName.trim()) missing.push("contact person");
   if (!form.email.trim()) missing.push("email address");
   if (!form.categoryId) missing.push("service category");
+  if (choseOtherCategory(form) && !form.requestedCategory.trim()) missing.push("your service category");
   if (!form.privacyConsentAccepted) missing.push("privacy notice consent");
   return missing;
 }
@@ -24,7 +29,8 @@ export function buildSupplierApplicationPayload(form: SupplierApplicationForm): 
     contactName: form.contactName.trim(),
     email: form.email.trim(),
     phone: form.phone.trim() || undefined,
-    categoryId: form.categoryId || undefined,
+    categoryId: choseOtherCategory(form) ? undefined : form.categoryId || undefined,
+    requestedCategory: choseOtherCategory(form) ? form.requestedCategory.trim() : undefined,
     pastEvents: form.pastEvents.trim() || undefined,
     serviceInclusions: form.serviceInclusions.trim() || undefined,
     priceRange: form.priceRange || undefined,

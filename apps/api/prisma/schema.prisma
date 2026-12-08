@@ -1800,6 +1800,7 @@ model OpsSupplierApplication {
   normalizedEmail          String    @default("") @map("normalized_email")
   phone                    String    @default("")
   categoryId               String?   @map("category_id")
+  requestedCategory        String    @default("") @map("requested_category")
   pastEvents               String    @default("") @map("past_events")
   serviceInclusions        String    @default("") @map("service_inclusions")
   certifications           String    @default("")

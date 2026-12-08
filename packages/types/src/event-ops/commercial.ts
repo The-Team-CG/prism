@@ -229,6 +229,7 @@ export interface PrismSupplierApplication {
   phone: string;
   categoryId: string | null;
   categoryName: string | null;
+  requestedCategory: string;
   pastEvents: string;
   serviceInclusions: string;
   certifications: string;

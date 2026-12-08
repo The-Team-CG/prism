@@ -86,6 +86,7 @@ export class SupplierApplicationService {
           normalizedEmail,
           phone: input.phone ?? '',
           categoryId: input.categoryId ?? null,
+          requestedCategory: input.categoryId ? '' : input.requestedCategory ?? '',
           pastEvents: input.pastEvents ?? '',
           serviceInclusions: input.serviceInclusions ?? '',
           certifications: input.certifications ?? '',
@@ -117,7 +118,7 @@ export class SupplierApplicationService {
   async listPublicCategories() {
     const categories = await this.prisma.opsSupplierCategory.findMany({
       where: { active: true },
-      orderBy: { sortOrder: 'asc' },
+      orderBy: { name: 'asc' },
     });
 
     return categories.map((cat) => ({
@@ -164,9 +165,7 @@ export class SupplierApplicationService {
     const approver = input.action === 'approve' ? this.invitationActorFor(actor) : null;
 
     const nextStatus = applicationStatusForReviewAction(input.action);
-    if (input.action === 'approve' && (!existing.categoryId || !existing.category?.active)) {
-      throw new BadRequestException('A supplier category is required before approval');
-    }
+    const approvedCategory = input.action === 'approve' ? await this.approvalCategory(existing, input.categoryId) : null;
     const now = new Date();
     const conversion: { approved?: SupplierApplicationWithCategory } = {};
     const row = await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
@@ -174,6 +173,7 @@ export class SupplierApplicationService {
         where: { id: applicationId, status: existing.status },
         data: {
         status: nextStatus,
+        ...(approvedCategory ? { categoryId: approvedCategory.id } : {}),
         declineReason: input.action === 'decline' ? input.declineReason?.trim() ?? null : existing.declineReason,
         reviewedAt: now,
         approvedAt: input.action === 'approve' ? now : existing.approvedAt,
@@ -251,6 +251,14 @@ export class SupplierApplicationService {
       affectedLabel: application.companyName,
       severity: 'warning',
     });
+  }
+
+  private async approvalCategory(existing: SupplierApplicationWithCategory, chosenCategoryId: string | undefined) {
+    const category = chosenCategoryId
+      ? await this.prisma.opsSupplierCategory.findUnique({ where: { id: chosenCategoryId } })
+      : existing.category;
+    if (!category?.active) throw new BadRequestException('A supplier category is required before approval');
+    return category;
   }
 
   private approvalReplay(existing: SupplierApplicationWithCategory, applicationId: string, input: ReviewSupplierApplicationInput): SupplierApplicationWithCategory | null {

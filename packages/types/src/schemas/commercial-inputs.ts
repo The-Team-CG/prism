@@ -66,6 +66,7 @@ export function proposalPackageLimit(budgetRange: string | null | undefined): 1 
 
 export const reviewSupplierApplicationSchema = z.object({
   action: z.enum(["request_proposal", "schedule", "approve", "decline"]),
+  categoryId: optionalTrimmedStringSchema,
   declineReason: optionalTrimmedStringSchema,
   notes: optionalTrimmedStringSchema,
   idempotencyKey: optionalTrimmedStringSchema,
@@ -86,6 +87,7 @@ export const createSupplierApplicationSchema = z.object({
   email: z.string().trim().email(),
   phone: optionalTrimmedStringSchema,
   categoryId: optionalTrimmedStringSchema,
+  requestedCategory: z.string().trim().max(80).optional(),
   pastEvents: optionalTrimmedStringSchema,
   serviceInclusions: optionalTrimmedStringSchema,
   certifications: optionalTrimmedStringSchema,
