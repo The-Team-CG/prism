@@ -25,17 +25,17 @@ const deployment = {
   ...mailAndPortals,
 };
 
-function generatedLocalDevEnv(): Record<string, string> {
+function generatedLocalDevEnv(integrations: Record<string, string> = {}): Record<string, string> {
   const script = [
     "import('./scripts/local-supabase.mjs').then(({ developmentEnv }) => {",
     "  const env = developmentEnv('postgresql://postgres:postgres@127.0.0.1:54322/postgres', { dbPort: 54322 },",
-    "    { api: 4000, client: 3001, supplier: 3002, guest: 3003, event: 3004 }, process.env.SESSION_SECRET);",
+    "    { api: 4000, client: 3001, supplier: 3002, guest: 3003, event: 3004 }, process.env.SESSION_SECRET, { integrations: JSON.parse(process.env.INTEGRATIONS) });",
     "  process.stdout.write(JSON.stringify(env));",
     "});",
   ].join('\n');
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
     cwd: resolve(__dirname, '../../../../..'),
-    env: { ...process.env, SESSION_SECRET: sessionSecret },
+    env: { ...process.env, SESSION_SECRET: sessionSecret, INTEGRATIONS: JSON.stringify(integrations) },
     encoding: 'utf8',
   });
   if (result.status !== 0) throw new Error(result.stderr);
@@ -56,6 +56,16 @@ describe('validateRuntimeEnv', () => {
       PRISM_CLIENT_PORTAL_URL: 'http://localhost:3001',
       PRISM_EVENT_PORTAL_URL: 'http://localhost:3004',
     });
+  });
+
+  it('accepts the local environment with AI and Resend copied from apps/api/.env', () => {
+    const generated = generatedLocalDevEnv({
+      AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test-only', PARE_MODE: 'live',
+      PRISM_MAIL_TRANSPORT: 'resend', RESEND_API_KEY: 're_test_only_key', PRISM_MAIL_FROM: 'P.R.I.S.M <no-reply@example.test>', PRISM_MAILPIT_URL: '',
+    });
+
+    expect(validateRuntimeEnv(generated)).toBe(generated);
+    expect(generated).toMatchObject({ PRISM_MAIL_TRANSPORT: 'resend', AI_PROVIDER: 'anthropic', PRISM_SESSION_SECRET: sessionSecret });
   });
 
   it('accepts a deployment env with a database URL, session settings, mail and the four portal origins', () => {

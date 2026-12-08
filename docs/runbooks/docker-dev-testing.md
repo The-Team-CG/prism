@@ -33,6 +33,16 @@ Set `PRISM_LOCAL_MAILPIT=1` before startup to capture local mail in a
 checkout-specific Mailpit inbox instead of the API log (see the
 [browser acceptance guide](../../scripts/e2e/browser/README.md#local-test-inbox-for-manual-development)).
 
+AI runs locally with the provider settings in the checkout's `apps/api/.env`:
+startup copies `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, the
+`AI_MODEL*` overrides, `AI_LIVE_USE_CASES`, `AI_ZDR_CONFIRMED` and `PARE_MODE`
+when they have a value. Without them AI stays blocked and PARE uses its rules.
+Set `PRISM_LOCAL_RESEND=1` (in the shell or in `apps/api/.env`) to send local
+mail through Resend with that file's `RESEND_API_KEY`, `PRISM_MAIL_FROM` and
+`RESEND_WEBHOOK_SECRET`. This sends real email to the addresses in local data,
+so use it only to test delivery. Startup stops when either value is missing or
+`PRISM_LOCAL_MAILPIT=1` is also set.
+
 The first start downloads images. Every start verifies the local target, waits
 for database readiness, applies pending Prisma migrations, and launches the
 apps only after success. A readiness timeout exits with failure.
@@ -61,12 +71,12 @@ hosting setup. No CLI login, project link or hosted push is part of startup.
 
 Development wrappers generate these ignored files:
 
-- `.local-dev/api.env`: host connection, local API/portal URLs, local flags, CORS, mock AI and local session secret.
+- `.local-dev/api.env`: host connection, local API/portal URLs, local flags, CORS, local session secret, and the AI and opt-in Resend settings copied from `apps/api/.env`.
 - `.local-dev/docker.env`: container connection via `host.docker.internal`.
 - `.local-dev/database.json`: project ID, ports and Studio URL (`null` when Studio is off); no database password.
 - `.local-dev/supabase/supabase/config.toml`: checkout-specific infrastructure.
 
-They do not read `apps/api/.env` or `.env.docker`. API and Prisma respect
+They take only the AI settings, and the Resend settings with `PRISM_LOCAL_RESEND=1`, from `apps/api/.env`, never its database or session values, and never read `.env.docker`. API and Prisma respect
 `PRISM_ENV_FILE`. Local mode validates host, port and database name and rejects
 remote migration/shadow overrides before opening a connection.
 

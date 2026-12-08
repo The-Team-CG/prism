@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { parseEnv } from 'node:util';
 import { resolveLivePortSet, normalizeWorktreePath, corsOriginFor, portalUrlsFor, apiUrlFor, publicHostFor } from './prism-ports.mjs';
 import { resolveDatabaseUrl } from '../apps/api/src/kernel/database/database-target.ts';
 import { startMailpit, stopMailpit } from './local-mailpit.mjs';
@@ -59,7 +60,24 @@ export function localStorageServiceRoleKey(projectId, inspect = spawnSync) {
   } catch { return ''; }
 }
 
-export function developmentEnv(url, project, ports, sessionSecret, { storage, mailpit } = {}) {
+export const LOCAL_AI_ENV_KEYS = ['AI_PROVIDER', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY', 'AI_MODEL', 'AI_MODEL_FAST', 'AI_MODEL_STRONG', 'AI_LIVE_USE_CASES', 'AI_ZDR_CONFIRMED', 'PARE_MODE'];
+export const LOCAL_RESEND_ENV_KEYS = ['RESEND_API_KEY', 'PRISM_MAIL_FROM', 'RESEND_WEBHOOK_SECRET'];
+
+export function readApiEnvFile(path = join(root, 'apps/api/.env')) {
+  return existsSync(path) ? parseEnv(readFileSync(path, 'utf8')) : {};
+}
+
+export function localIntegrationEnv(apiEnv, { resend = false, mailpit = false } = {}) {
+  const pick = (keys) => Object.fromEntries(keys.filter((key) => apiEnv[key]?.trim()).map((key) => [key, apiEnv[key].trim()]));
+  const ai = pick(LOCAL_AI_ENV_KEYS);
+  if (!resend) return ai;
+  if (mailpit) throw new Error('Choose one local mail target: PRISM_LOCAL_RESEND=1 or PRISM_LOCAL_MAILPIT=1.');
+  const mail = pick(LOCAL_RESEND_ENV_KEYS);
+  if (!mail.RESEND_API_KEY || !mail.PRISM_MAIL_FROM) throw new Error('PRISM_LOCAL_RESEND=1 needs RESEND_API_KEY and PRISM_MAIL_FROM in apps/api/.env.');
+  return { ...ai, ...mail, PRISM_MAIL_TRANSPORT: 'resend', PRISM_MAILPIT_URL: '' };
+}
+
+export function developmentEnv(url, project, ports, sessionSecret, { storage, mailpit, integrations = {} } = {}) {
   const parsed = new URL(url);
   const env = {
     DATABASE_URL: parsed.href,
@@ -76,6 +94,7 @@ export function developmentEnv(url, project, ports, sessionSecret, { storage, ma
     ...Object.fromEntries(['client', 'supplier', 'event'].map((app) => [`PRISM_${app.toUpperCase()}_PORTAL_URL`, `http://localhost:${ports[app]}`])),
     PRISM_SESSION_SECRET: sessionSecret, PRISM_SESSION_TTL_SECONDS: '28800', PRISM_TRUST_PROXY: 'false', PARE_MODE: 'mock',
     PRISM_DISABLE_CONFORME_REMINDER_JOB: '1',
+    ...integrations,
     ...(storage ? {
       PRISM_STORAGE_PROVIDER: 'supabase',
       PRISM_STORAGE_SUPABASE_URL: storage.url,
@@ -131,6 +150,9 @@ export async function runLocalSupabase(command = 'start') {
   mkdirSync(dirname(configPath), { recursive: true });
   const storageRequested = process.env.PRISM_LOCAL_SUPABASE_STORAGE === '1';
   const studioRequested = process.env.PRISM_LOCAL_SUPABASE_STUDIO === '1';
+  const mailRequested = process.env.PRISM_LOCAL_MAILPIT === '1';
+  const apiEnv = readApiEnvFile();
+  const integrations = localIntegrationEnv(apiEnv, { resend: [process.env.PRISM_LOCAL_RESEND, apiEnv.PRISM_LOCAL_RESEND].includes('1'), mailpit: mailRequested });
   writeFileSync(configPath, renderConfig(readFileSync(join(root, 'supabase/config.toml'), 'utf8'), project, { storage: storageRequested }));
   if (command === 'start') cli(['start', '--workdir', workdir, '--exclude', excludedServicesFor({ storage: storageRequested, studio: studioRequested })]);
   const status = JSON.parse(cli(['status', '--workdir', workdir, '--output', 'json'], true));
@@ -141,16 +163,15 @@ export async function runLocalSupabase(command = 'start') {
   const storage = storageRequested && status.API_URL && serviceRoleKey ? { url: status.API_URL, serviceRoleKey } : undefined;
   if (storageRequested && !storage) throw new Error('PRISM_LOCAL_SUPABASE_STORAGE=1 needs the local Supabase API URL and a service role key. Run db:local:start with Docker running, or set PRISM_LOCAL_SUPABASE_SERVICE_ROLE_KEY.');
   if (storage && command === 'start') await ensureStorageBucket(storage);
-  const mailRequested = process.env.PRISM_LOCAL_MAILPIT === '1';
   const mailpit = mailRequested ? `http://127.0.0.1:${project.smtpPort}` : undefined;
   if (mailpit && command === 'start') await startMailpit({ name: `prism-mailpit-${project.id}`, port: project.smtpPort });
-  const env = developmentEnv(databaseUrl, project, appPorts, readFileSync(secretFile, 'utf8').trim(), { storage, mailpit });
+  const env = developmentEnv(databaseUrl, project, appPorts, readFileSync(secretFile, 'utf8').trim(), { storage, mailpit, integrations });
   const hostEnvFile = join(localRoot, 'api.env');
   writeEnv(hostEnvFile, env);
   const dockerUrl = new URL(databaseUrl);
   dockerUrl.hostname = 'host.docker.internal';
   const dockerStorage = storage && { ...storage, url: storage.url.replace(/\/\/(?:127\.0\.0\.1|localhost)/, '//host.docker.internal') };
-  writeEnv(join(localRoot, 'docker.env'), developmentEnv(dockerUrl.href, project, appPorts, env.PRISM_SESSION_SECRET, { storage: dockerStorage, mailpit: mailpit?.replace('127.0.0.1', 'host.docker.internal') }));
+  writeEnv(join(localRoot, 'docker.env'), developmentEnv(dockerUrl.href, project, appPorts, env.PRISM_SESSION_SECRET, { storage: dockerStorage, mailpit: mailpit?.replace('127.0.0.1', 'host.docker.internal'), integrations }));
   const studioUrl = studioRequested ? `http://127.0.0.1:${project.studioPort}` : null;
   writeFileSync(join(localRoot, 'database.json'), JSON.stringify({ projectId: project.id, dbPort: project.dbPort, studioUrl, hostEnvFile }, null, 2));
   if (command === 'start') {
