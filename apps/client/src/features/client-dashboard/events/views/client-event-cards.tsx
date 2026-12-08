@@ -11,7 +11,7 @@ import { clientEventCardOpenRoute, dashboardHref } from "../../workspace/shared"
 import { formatStatusLabel, clientEventDateLabel } from "../../workspace/model/client-dashboard-view-rules";
 import { isPastClientEvent } from "../../home/model/client-home-summary";
 
-type CardProps = { event: PrismEvent; action?: PrismClientActionItem; todayKey: string; onOpen: (id: string) => void };
+type CardProps = { event: PrismEvent; action?: PrismClientActionItem; todayKey: string };
 
 const eventHref = (event: PrismEvent) => dashboardHref(clientEventCardOpenRoute(event), event.id);
 
@@ -63,7 +63,7 @@ function NextStep({ event, action }: { event: PrismEvent; action?: PrismClientAc
   );
 }
 
-export function NextEventHero({ event, action, todayKey, onOpen, comingUp = [] }: CardProps & { comingUp?: PrismClientActionItem[] }) {
+export function NextEventHero({ event, action, todayKey, comingUp = [] }: CardProps & { comingUp?: PrismClientActionItem[] }) {
   const countdown = isPrismEventDateConfirmed(event) ? eventCountdown(event.eventDate, todayKey) : null;
   const days = countdown && countdown.days >= 0 ? countdown.days : null;
   const coverUrl = useEventCoverUrl(event.id, event.coverObjectId);
@@ -71,7 +71,7 @@ export function NextEventHero({ event, action, todayKey, onOpen, comingUp = [] }
     <EventCard urgent={action?.priority === "critical"} className="gap-4" cover={<EventCover eventType={event.eventType} imageUrl={coverUrl} className="h-32" />}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
         <div className="min-w-0">
-          <EventCardHeader onCover date={event.eventDate} title={event.eventName} href={eventHref(event)} onNavigate={() => onOpen(event.id)}
+          <EventCardHeader onCover date={event.eventDate} title={event.eventName} href={eventHref(event)} link={Link}
             details={<>Your next event · {[clientEventDateLabel(event), event.venue || "Venue to be confirmed"].join(" · ")}</>} />
         </div>
         {days !== null ? (
@@ -88,12 +88,12 @@ export function NextEventHero({ event, action, todayKey, onOpen, comingUp = [] }
   );
 }
 
-export function ClientEventCard({ event, action, todayKey, onOpen }: CardProps) {
+export function ClientEventCard({ event, action, todayKey }: CardProps) {
   const past = isPastClientEvent(event);
   const coverUrl = useEventCoverUrl(event.id, event.coverObjectId);
   return (
     <EventCard urgent={action?.priority === "critical"} compact={past} cover={<EventCover eventType={event.eventType} imageUrl={coverUrl} small={past} />}>
-      <EventCardHeader onCover date={event.eventDate} title={event.eventName} href={eventHref(event)} onNavigate={() => onOpen(event.id)} muted={past}
+      <EventCardHeader onCover date={event.eventDate} title={event.eventName} href={eventHref(event)} link={Link} muted={past}
         details={past ? `${formatStatusLabel(event.status)} · View summary` : event.venue || "Venue to be confirmed"}
         aside={past ? null : <CountdownPill date={event.eventDate} todayKey={todayKey} label={isPrismEventDateConfirmed(event) ? undefined : "Date to be confirmed"} />} />
       {past ? null : <StageTrack stage={derivePrismLifecycleStage(event)} />}
@@ -107,21 +107,20 @@ export function featuredClientEvent(events: PrismEvent[], todayKey: string): Pri
   return events.find((event) => !isPastClientEvent(event) && isPrismEventDateConfirmed(event) && (eventCountdown(event.eventDate, todayKey)?.days ?? -1) >= 0);
 }
 
-export function ClientEventCards({ events, actions, todayKey, onOpen, featureFirst }: {
+export function ClientEventCards({ events, actions, todayKey, featureFirst }: {
   events: PrismEvent[];
   actions: PrismClientActionItem[];
   todayKey: string;
-  onOpen: (id: string) => void;
   featureFirst: boolean;
 }) {
   const feature = featureFirst ? featuredClientEvent(events, todayKey) : undefined;
   const grid = events.filter((event) => event !== feature);
   return (
     <div className="grid gap-4">
-      {feature ? <NextEventHero event={feature} action={nextClientAction(feature, actions)} todayKey={todayKey} onOpen={onOpen} comingUp={comingUpForEvent(feature, actions)} /> : null}
+      {feature ? <NextEventHero event={feature} action={nextClientAction(feature, actions)} todayKey={todayKey} comingUp={comingUpForEvent(feature, actions)} /> : null}
       {grid.length ? (
         <EventCardGrid>
-          {grid.map((event) => <ClientEventCard key={event.id} event={event} action={nextClientAction(event, actions)} todayKey={todayKey} onOpen={onOpen} />)}
+          {grid.map((event) => <ClientEventCard key={event.id} event={event} action={nextClientAction(event, actions)} todayKey={todayKey} />)}
         </EventCardGrid>
       ) : null}
     </div>
