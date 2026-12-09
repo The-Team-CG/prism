@@ -101,7 +101,7 @@ test('history profile: five deterministic years covering every lifecycle stage, 
 });
 
 test('showcase profile: two events in each lifecycle stage, deterministic showcase-only ids, and the CLI profile', async () => {
-  const { buildShowcaseRows, showcaseEventStages, SHOWCASE_ID_PREFIX } = await import('../src/fixtures/showcase/showcase-rows.mjs');
+  const { buildShowcaseRows, insertStatement, showcaseEventStages, SHOWCASE_ID_PREFIX } = await import('../src/fixtures/showcase/showcase-rows.mjs');
   const stages = {};
   for (const { stage } of showcaseEventStages()) stages[stage] = (stages[stage] ?? 0) + 1;
   assert.deepEqual(stages, { inquiry: 2, briefing_proposal: 2, conforme: 2, planning: 2, event_day: 2, closure_archive: 2 });
@@ -131,6 +131,15 @@ test('showcase profile: two events in each lifecycle stage, deterministic showca
     assert.ok(types.includes('door') && types.includes('window'), `${text(template, 'name')} has doors and glass`);
     assert.equal(text(template, 'owner_id'), 'u_p');
   }
+  const { createPlanningTemplateSchema } = await import('@prism/types');
+  const planning = rows.filter((row) => row.table === 'event_lifecycle.planning_templates');
+  assert.equal(planning.length, 5, 'five planning templates');
+  for (const template of planning) {
+    const version = rows.find((row) => row.table === 'event_lifecycle.planning_template_versions' && text(row, 'template_id') === template.id);
+    const parsed = createPlanningTemplateSchema.safeParse({ name: text(template, 'name'), description: text(template, 'description'), items: jsonValue(version, 'items') });
+    assert.ok(parsed.success, `${template.id} is a template PMCM could have saved: ${parsed.error?.issues.map((issue) => issue.message).join('; ')}`);
+  }
+  for (const template of [...templates, ...planning]) assert.match(insertStatement(template), /ON CONFLICT DO NOTHING$/, `${template.id} is created once and kept across refreshes`);
   const byKey = new Map(files.map((file) => [file.key, file]));
   const objects = rows.filter((row) => row.table === 'platform_ops.stored_objects');
   assert.equal(objects.length, files.length);
@@ -150,4 +159,10 @@ test('showcase profile: two events in each lifecycle stage, deterministic showca
   assert.equal(openChanges.length, 1, 'one client change request waits for PMCM, so P.R.I.S.M drafts its likely impact');
   const unanswered = rows.filter((row) => row.table === 'commercial.quote_requests' && text(row, 'status') === 'open');
   assert.ok(unanswered.length > 0 && unanswered.every((row) => value(row, 'due_date').includes('now() +')), 'unanswered quote requests fall due within a day, so P.R.I.S.M offers a reminder');
+  const quotes = rows.filter((row) => row.table === 'commercial.quotes');
+  for (const selected of quotes.filter((row) => text(row, 'status') === 'selected')) {
+    const rivals = quotes.filter((row) => text(row, 'event_id') === text(selected, 'event_id') && text(row, 'category') === text(selected, 'category'));
+    assert.ok(rivals.length >= 2, `${selected.id} was chosen over at least one other bid`);
+    assert.equal(new Set(rivals.map((row) => text(row, 'amount'))).size, rivals.length, `${selected.id} competes on price`);
+  }
 });

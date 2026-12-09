@@ -159,6 +159,16 @@ a hotel ballroom, a function room with a glass corner, an octagonal rooftop pavi
 pillared exhibition hall. Each has its walls, doors (glass entrances, service doors and outward fire exits), glass and
 pillars; the guest count is what the floor holds in banquet rounds. They appear under "Start a PMCM draft" on every event.
 
+Five planning templates (corporate conference, year-end party or gala, wedding reception, product launch, exhibition)
+come from [`showcase-planning-templates.mjs`](../../apps/api/src/fixtures/showcase/showcase-planning-templates.mjs) and
+appear under Planning & decisions → Plan → "Apply a template". The venue and planning templates have ids starting
+`shw_tpl_`: the seed creates them once and a rerun leaves them, and any PMCM edits to them, alone, because events
+outside the showcase may already use them.
+
+Every service has two or three competing bids from the catalog's suppliers, at different prices and with different
+notes, so the quote comparison shows real choices. The catalog's `bid` on a supplier sets its price against the
+package and its note.
+
 | Account | Role | Portal |
 | --- | --- | --- |
 | `antoneeeeetorres@gmail.com` | PMCM admin | event (3004) |
