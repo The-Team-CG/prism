@@ -5,7 +5,7 @@ import { PmcmProposalIssuerPanel } from "./pmcm-proposal-issuer-panel";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-const repo = vi.hoisted(() => ({ latest: vi.fn(), draftSource: vi.fn(), openConversation: vi.fn(), createEstimate: vi.fn(), issue: vi.fn(), draftWording: vi.fn(), selectedQuoteLines: vi.fn(async (): Promise<unknown[]> => []), previousEstimates: vi.fn(async (): Promise<unknown[]> => []) }));
+const repo = vi.hoisted(() => ({ latest: vi.fn(), draftSource: vi.fn(), openConversation: vi.fn(), createEstimate: vi.fn(), issue: vi.fn(), draftWording: vi.fn(), selectedQuoteLines: vi.fn(async (): Promise<unknown[]> => []), previousEstimates: vi.fn(async (): Promise<unknown[]> => []), downloadPdf: vi.fn(), canvaConnection: vi.fn(), canvaDesign: vi.fn() }));
 vi.mock("../data/proposal-issuer-repository", () => ({ proposalIssuerRepository: repo }));
 
 afterEach(cleanup);
@@ -15,7 +15,10 @@ beforeEach(() => {
   repo.draftSource.mockResolvedValue({ draft: null });
   repo.createEstimate.mockResolvedValue({ id: "est_1" });
   repo.issue.mockResolvedValue({ versionNumber: 1 });
+  repo.canvaConnection.mockResolvedValue({ configured: true, connected: false, connectedAt: null, templates: { proposal: true, testimonial: false } });
 });
+
+const issued = { id: "p1", eventId: "evt_1", versionNumber: 1, title: "Gala package", summary: "", totalAmount: 100000, alternativeTotalAmount: null, revisionNote: "", issuedAt: "2026-11-20T00:00:00.000Z", clientStatus: "pending", decider: { name: "Ana", isYou: false }, packages: [], pdfObjectId: "obj_proposal_v1" };
 
 describe("PmcmProposalIssuerPanel", () => {
   it("starts the next version from the last one, and previews it as the client reads it, without item prices", async () => {
@@ -40,8 +43,26 @@ describe("PmcmProposalIssuerPanel", () => {
     expect(within(preview).queryByText(/1,500/)).toBeNull();
   });
 
+  it("downloads the issued version's PDF, and offers Canva only when Canva is connected", async () => {
+    repo.latest.mockResolvedValue({ proposal: issued });
+    repo.downloadPdf.mockResolvedValue({ blob: new Blob(["%PDF-"]), fileName: "proposal-v1.pdf", contentType: "application/pdf" });
+    URL.createObjectURL = vi.fn(() => "blob:proposal");
+    URL.revokeObjectURL = vi.fn();
+    const { unmount } = render(<PmcmProposalIssuerPanel eventId="evt_1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
+    await waitFor(() => expect(repo.downloadPdf).toHaveBeenCalledWith("obj_proposal_v1"));
+    expect(screen.queryByRole("button", { name: /PowerPoint/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open in Canva" })).toBeNull();
+    unmount();
+
+    repo.canvaConnection.mockResolvedValue({ configured: true, connected: true, connectedAt: "2026-11-01T00:00:00.000Z", templates: { proposal: true, testimonial: false } });
+    render(<PmcmProposalIssuerPanel eventId="evt_1" />);
+    expect(await screen.findByRole("button", { name: "Open in Canva" })).toBeTruthy();
+  });
+
   it("opens the event's proposal conversation with the client in Messages", async () => {
-    repo.latest.mockResolvedValue({ proposal: { id: "p1", eventId: "evt_1", versionNumber: 1, title: "Gala package", summary: "", totalAmount: 100000, alternativeTotalAmount: null, revisionNote: "", issuedAt: "2026-11-20T00:00:00.000Z", clientStatus: "pending", decider: { name: "Ana", isYou: false }, packages: [] } });
+    repo.latest.mockResolvedValue({ proposal: issued });
     repo.openConversation.mockResolvedValue({ threadId: "thread_proposal" });
     render(<PmcmProposalIssuerPanel eventId="evt_1" />);
 

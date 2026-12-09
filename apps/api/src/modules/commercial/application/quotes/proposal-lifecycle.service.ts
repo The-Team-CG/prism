@@ -127,8 +127,11 @@ export class ProposalLifecycleService {
     const version = await this.prisma.opsProposalVersion.findFirst({ where: { eventId, status: 'issued' }, orderBy: { versionNumber: 'desc' } });
     if (!version?.issuedAt) return { proposal: null };
     const decider = { name: event.clientName, isYou: isPrimaryClientContact(actor.email, event.inquiry.email) };
-    const packages = await this.proposalPackages(version.costEstimateId, version.alternativeCostEstimateId);
-    return { proposal: { id: version.id, eventId, versionNumber: version.versionNumber, title: version.title, summary: version.summary, totalAmount: version.totalAmount, alternativeTotalAmount: version.alternativeTotalAmount ?? null, revisionNote: version.revisionNote, issuedAt: version.issuedAt.toISOString(), clientStatus: parseClientProposalStatus(event.proposalClientStatus), decider, packages } };
+    const [packages, pdfObjectId] = await Promise.all([
+      this.proposalPackages(version.costEstimateId, version.alternativeCostEstimateId),
+      this.storageObjectService?.findStoredProposalPdf({ eventId, versionId: version.id }) ?? null,
+    ]);
+    return { proposal: { id: version.id, eventId, versionNumber: version.versionNumber, title: version.title, summary: version.summary, totalAmount: version.totalAmount, alternativeTotalAmount: version.alternativeTotalAmount ?? null, revisionNote: version.revisionNote, issuedAt: version.issuedAt.toISOString(), clientStatus: parseClientProposalStatus(event.proposalClientStatus), decider, packages, pdfObjectId } };
   }
 
   async issueProposalVersion(eventId: string, input: IssueProposalVersionInput, actor: ResolvedEventOpsActor, verified: PrismVerifiedEventActor): Promise<PrismProposalVersion> {

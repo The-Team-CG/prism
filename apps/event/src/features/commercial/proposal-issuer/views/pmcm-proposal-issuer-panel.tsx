@@ -1,11 +1,9 @@
 "use client";
 
-import { canvaRepository } from "@/features/event-settings/canva/data/canva-repository";
 import { OpenInCanvaButton } from "@/features/event-settings/canva/views/open-in-canva-button";
 import { useState } from "react";
-import { downloadProposalDeck } from "../model/proposal-deck";
-import type { PrismPreviousCostEstimate } from "@prism/types";
-import { Eye, MessageCircle, Plus, Trash2 } from "lucide-react";
+import type { PrismIssuedProposalSummary, PrismPreviousCostEstimate } from "@prism/types";
+import { Download, Eye, MessageCircle, Plus, Trash2 } from "lucide-react";
 import { FocusPage } from "@prism/ui/overlay";
 import { ProposalDocument } from "@prism/ui/proposal-document";
 import { Button } from "@prism/ui/components/button";
@@ -13,6 +11,7 @@ import { Input } from "@prism/ui/components/input";
 import { estimateCategorySuggestions, estimateLineTotal, formatPeso, parsePesoAmount } from "../model/proposal-issuer-rules";
 import { useProposalIssuerViewModel } from "../view-models/use-proposal-issuer-view-model";
 import { useProposalConversation } from "../view-models/use-proposal-conversation";
+import { useIssuedProposalFiles } from "../view-models/use-issued-proposal-files";
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
 import { Autocomplete } from "@prism/ui/components/autocomplete";
@@ -50,13 +49,7 @@ export function PmcmProposalIssuerPanel({ eventId }: { eventId: string }) {
       </p>
 
       <IssuedProposal proposal={vm.latest} />
-      {vm.latest ? (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <ProposalConversationButton eventId={eventId} />
-          <button type="button" onClick={() => { const latest = vm.latest; if (latest) void downloadProposalDeck(latest); }} className="text-xs font-semibold text-primary">Download as PowerPoint</button>
-          <OpenInCanvaButton label="Open in Canva" fill={() => canvaRepository.proposal(eventId)} />
-        </div>
-      ) : null}
+      {vm.latest ? <IssuedProposalActions eventId={eventId} proposal={vm.latest} /> : null}
 
       <InlineError message={vm.error} className="mt-3" />
       {vm.notice ? <p role="status" className="mt-3 text-sm font-medium text-success">{vm.notice}</p> : null}
@@ -75,6 +68,22 @@ export function PmcmProposalIssuerPanel({ eventId }: { eventId: string }) {
         </div>
       )}
     </section>
+  );
+}
+
+function IssuedProposalActions({ eventId, proposal }: { eventId: string; proposal: PrismIssuedProposalSummary }) {
+  const files = useIssuedProposalFiles(eventId, proposal);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <ProposalConversationButton eventId={eventId} />
+      {files.canDownload ? (
+        <Button type="button" variant="outline" size="sm" disabled={files.downloading} onClick={() => void files.downloadPdf()}>
+          <Download className="size-4" aria-hidden /> {files.downloading ? "Preparing…" : "Download PDF"}
+        </Button>
+      ) : null}
+      {files.canvaReady ? <OpenInCanvaButton label="Open in Canva" fill={files.openCanva} /> : null}
+      <InlineError message={files.error} className="text-xs" />
+    </div>
   );
 }
 

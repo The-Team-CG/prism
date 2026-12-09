@@ -170,6 +170,15 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     };
   }
 
+  async findStoredProposalPdf(input: { eventId: string; versionId: string }): Promise<string | null> {
+    const object = await this.prisma.opsStoredObject.findFirst({
+      where: { eventId: input.eventId, usage: 'event_deliverable', ownerRecordType: 'proposal_version', ownerRecordId: input.versionId, lifecycleState: 'stored', deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+    return object?.id ?? null;
+  }
+
   async findStoredFileExpiries(input: { eventId: string; objectIds: string[] }): Promise<Map<string, Date>> {
     if (input.objectIds.length === 0) return new Map();
     const objects = await this.prisma.opsStoredObject.findMany({
