@@ -110,18 +110,35 @@ function RequirementTile({ requirement, assignedFallback, eventEnded, onEdit }: 
   const assigned = "assigned" in requirement ? requirement.assigned : assignedFallback;
   const acknowledged = "acknowledged" in requirement ? requirement.acknowledged : 0;
   const complete = "satisfied" in requirement ? requirement.satisfied : assigned >= requirement.required;
+  const acknowledgedNote = "acknowledged" in requirement ? `${acknowledged} acknowledged · ` : "";
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground">{coordinatorRoleLabel(requirement.role)}</p>
-        <span className={"rounded-full px-2 py-0.5 text-xs font-semibold " + (complete ? "bg-success/10 text-success" : "bg-attention/10 text-attention")}>
-          {assigned} of {requirement.required} assigned{"acknowledged" in requirement ? ` · ${acknowledged} acknowledged` : ""}
-        </span>
+    <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-sm font-semibold text-foreground">{coordinatorRoleLabel(requirement.role)}</p>
+        <CoverageCount assigned={assigned} required={requirement.required} complete={complete} />
       </div>
-      <p className="mt-1.5 text-xs text-muted-foreground">
-        {coverageTileStatus({ assigned, required: requirement.required, acknowledged, complete, eventEnded })}
+      <CoverageBar assigned={assigned} required={requirement.required} complete={complete} />
+      <p className="text-xs text-muted-foreground">
+        {acknowledgedNote ? <span>{acknowledgedNote}</span> : null}<span>{coverageTileStatus({ assigned, required: requirement.required, acknowledged, complete, eventEnded })}</span>
       </p>
-      <Button type="button" size="sm" variant="ghost" className="-ml-2 mt-2" onClick={() => onEdit(requirement)}>Edit target</Button>
+      <Button type="button" size="sm" variant="ghost" className="-ml-2 justify-self-start" onClick={() => onEdit(requirement)}>Edit target</Button>
+    </div>
+  );
+}
+
+function CoverageCount({ assigned, required, complete }: { assigned: number; required: number; complete: boolean }) {
+  return (
+    <p className={"shrink-0 text-sm font-semibold tabular-nums " + (complete ? "text-success" : "text-attention")}>
+      {assigned}<span className="font-medium text-muted-foreground">/{required}</span><span className="sr-only"> assigned</span>
+    </p>
+  );
+}
+
+function CoverageBar({ assigned, required, complete }: { assigned: number; required: number; complete: boolean }) {
+  const filled = required > 0 ? Math.min(assigned / required, 1) : 1;
+  return (
+    <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
+      <div className={"h-full rounded-full " + (complete ? "bg-success" : "bg-attention")} style={{ width: `${Math.round(filled * 100)}%` }} />
     </div>
   );
 }
