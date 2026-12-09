@@ -302,7 +302,7 @@ function Certificates({ attention }: { attention: PrismPmcmSupplierCertification
 
 function DirectoryError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <Alert variant="destructive" role="alert" className="rounded-none border-x-0 border-t-0">
+    <Alert variant="destructive" role="alert">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <span>{message}</span>
         <Button type="button" variant="outline" size="sm" onClick={onRetry}>Retry</Button>

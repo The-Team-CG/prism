@@ -278,6 +278,7 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The PMCM supplier directory no longer sits inside a second frame with no inner spacing. Its tabs, filters and table sit on the page like the other lists, and the New supplier form and supplier applications open as their own cards.
 - Clients can open an event from Events again. Clicking a card only marked the event as selected and stayed on the list; it now goes to the event's overview, or its summary once the event is archived.
 - Dropdowns now take the height a screen gives them, so they line up with the search box and buttons beside them (for example "Awaiting review" next to "More filters" on the inquiry list). The shared select set its height in a way that overrode every screen's own height.
 - Supplier categories are listed alphabetically on the application form and in PMCM's supplier screens. The showcase seed used to add its own Lights and Sound, Photo and Video and Styling and Florals categories, which sorted above PMCM's list; it now files its suppliers under PMCM's categories and removes the ones it added before.

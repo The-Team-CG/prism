@@ -118,7 +118,7 @@ function SupplierCreateForm({ form, categories, actionSaving, actionResult, onCh
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border-b border-border bg-card p-5 md:grid-cols-2">
+    <form onSubmit={onSubmit} className="grid gap-3 rounded-xl border border-border bg-card p-5 md:grid-cols-2">
       <label className="grid gap-1 text-xs text-muted-foreground"><span>Supplier name<RequirementMark requirement="required" /></span><input required value={form.name} onChange={(event) => onChange({ name: event.target.value })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
       <div className="grid gap-1 text-xs text-muted-foreground"><span id="create-supplier-category-label">Category</span><Select value={form.categoryId} onValueChange={(categoryId) => onChange({ categoryId })}><SelectTrigger aria-labelledby="create-supplier-category-label" className="h-9 min-w-0 bg-input-background text-sm text-foreground"><SelectValue placeholder="Choose category" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select></div>
       <label className="grid gap-1 text-xs text-muted-foreground"><span>Contact name<RequirementMark requirement="optional" /></span><input value={form.contactName ?? ""} onChange={(event) => onChange({ contactName: event.target.value })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
@@ -135,7 +135,7 @@ function SavedRefreshWarning({ onRetry }: { onRetry: () => void }) {
 }
 
 function SupplierApplicationsPanel() {
-  return <div id="supplier-applications-panel" className="border-b border-border bg-card p-5"><SupplierApplicationsInboxView /></div>;
+  return <div id="supplier-applications-panel" className="rounded-xl border border-border bg-card p-5"><SupplierApplicationsInboxView /></div>;
 }
 
 function SupplierCategoryNotice({ message, loaded }: { message: string; loaded: boolean }) {
