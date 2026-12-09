@@ -93,7 +93,7 @@ export class PortalChatReadModelsService implements PortalChatReadModel {
     if (!eventIds.length) return [];
     const [rows, events] = await Promise.all([
       this.prisma.opsPaymentMilestone.findMany({
-        where: { eventId: { in: eventIds }, supersededAt: null, ...CLIENT_VISIBLE_MILESTONE },
+        where: { ...CLIENT_VISIBLE_MILESTONE, eventId: { in: eventIds }, supersededAt: null },
         select: { id: true, eventId: true, label: true, amount: true, remainingBalance: true, dueDate: true, status: true },
         orderBy: [{ dueDate: 'asc' }, { id: 'asc' }],
         take: limit,

@@ -1,6 +1,6 @@
 -- prism-owner: commercial
--- prism-kind: schema
--- prism-risk: low
+-- prism-kind: mixed
+-- prism-risk: medium
 
 -- AlterTable: the supplier application form groups PMCM's categories under a heading and lists only the ones
 -- a business can apply for. PMCM's directory still shows every active category.
