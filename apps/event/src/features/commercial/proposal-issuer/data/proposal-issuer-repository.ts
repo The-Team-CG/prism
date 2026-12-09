@@ -1,4 +1,6 @@
 import type { CreateCostEstimateInput, IssueProposalVersionInput, ProposalDraftRequest } from "@prism/types";
+import { getStorageObjectDownload } from "@prism/api-client";
+import { canvaRepository } from "@/features/event-settings/canva/data/canva-repository";
 import { eventApi, pmcmApi } from "@/lib/prism-api";
 
 export const proposalIssuerRepository = {
@@ -10,4 +12,7 @@ export const proposalIssuerRepository = {
   selectedQuoteLines: (eventId: string) => eventApi.commercial.selectedQuoteLines(eventId),
   previousEstimates: (eventId: string) => eventApi.commercial.previousCostEstimates(eventId),
   draftWording: (input: ProposalDraftRequest) => eventApi.commercial.draftProposalWording(input),
+  downloadPdf: (objectId: string) => getStorageObjectDownload(objectId, {}),
+  canvaConnection: () => canvaRepository.status(),
+  canvaDesign: (eventId: string) => canvaRepository.proposal(eventId),
 };

@@ -66,6 +66,7 @@ export interface PrismIssuedProposalSummary {
   clientStatus: "pending" | "approved" | "revision_requested";
   decider: PrismProposalDecider;
   packages: PrismProposalPackage[];
+  pdfObjectId: string | null;
 }
 
 
