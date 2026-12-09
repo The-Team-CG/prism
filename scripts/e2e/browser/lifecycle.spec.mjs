@@ -262,8 +262,8 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await coordinator.page.goto(`${origins.event}/coordinator?event=${eventId}&view=tasks`);
       await coordinator.page.getByRole('button', { name: 'Add a task', exact: true }).click();
       const logTask = coordinator.page.getByRole('dialog', { name: 'Log a task' });
-      await logTask.getByLabel('Task title (required)', { exact: true }).fill('Browser lifecycle venue sweep');
-      await logTask.getByLabel('Assigned role (required)', { exact: true }).click();
+      await logTask.getByLabel('Task title', { exact: true }).fill('Browser lifecycle venue sweep');
+      await logTask.getByLabel('Assigned role', { exact: true }).click();
       await coordinator.page.getByRole('option', { name: 'General Coordinator', exact: true }).click();
       await logTask.getByRole('checkbox', { name: /Assign to me|Assign to my queue/ }).check();
       await logTask.getByRole('button', { name: 'Log task', exact: true }).click();

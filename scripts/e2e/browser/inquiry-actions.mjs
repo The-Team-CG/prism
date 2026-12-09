@@ -8,7 +8,7 @@ async function choose(page, label) {
 }
 
 export async function chooseInquiryCity(page) {
-  const venue = page.getByRole('combobox', { name: 'Venue or city (optional)', exact: true });
+  const venue = page.getByRole('combobox', { name: 'Venue or city', exact: true });
   const suggestions = page.getByRole('listbox', { name: 'City suggestions' });
   await venue.click();
   await expect(suggestions).toBeVisible();

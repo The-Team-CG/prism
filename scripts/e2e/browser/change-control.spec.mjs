@@ -28,7 +28,7 @@ test('client requests a scope change and reads PMCM approval and response', asyn
     await item.getByRole('button', { name: 'Approve', exact: true }).click();
     const approve = item.getByRole('form', { name: 'Approve scope change' });
     await approve.getByRole('checkbox', { name: /I have reviewed billing, supplier, coordinator, and floorplan impact/ }).check();
-    await approve.getByLabel('Response for the client (optional)').fill('Approved; the booth fits the current budget.');
+    await approve.getByLabel('Response for the client').fill('Approved; the booth fits the current budget.');
     await approve.getByRole('button', { name: 'Confirm approval', exact: true }).click();
     await expect.poll(async () => (await api('GET', `/events/${event.eventId}/scope-changes`)).find(request => request.title === change)?.status).toBe('approved');
 

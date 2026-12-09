@@ -12,7 +12,7 @@ test('client asks for a venue visit, PMCM schedules it and marks it complete', a
   const visitStatus = async () => (await api('GET', `/pmcm/events/${event.eventId}/workspace`)).ocularVisit?.status;
   try {
     await client.page.goto(`${origins.client}/dashboard/events/${event.eventId}/overview`);
-    await client.page.getByLabel('Note for PMCM (optional)').fill('Weekday mornings suit us best.');
+    await client.page.getByLabel('Note for PMCM').fill('Weekday mornings suit us best.');
     await client.page.getByRole('button', { name: 'Ask for a venue visit', exact: true }).click();
     await expect.poll(visitStatus).toBe('requested');
 
