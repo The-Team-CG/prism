@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PrismFloorPlanDraft } from "@prism/types";
+import { venueRoomScene } from "@prism/floorplan-scene";
 import { EventFloorplansTab } from "./event-floorplans-tab";
 
 vi.mock("../view-models/use-floorplan-snapshot-history-view-model", () => ({
@@ -108,5 +109,32 @@ describe("EventFloorplansTab", () => {
     fireEvent.click(screen.getByRole("button", { name: /Blank layout/ }));
     expect(onCreateBlankDraft).toHaveBeenCalledTimes(1);
     expect(onCreateTemplateDraft).not.toHaveBeenCalled();
+  });
+  it("offers every saved template with its room drawn, size and guest count, and starts a draft from the one picked", () => {
+    const onCreateTemplateDraft = vi.fn();
+    const pavilion = venueRoomScene({ name: "Pavilion", outline: [[4, 0], [12, 0], [16, 4], [16, 12], [12, 16], [4, 16], [0, 12], [0, 4]], wallHeightM: 4, openings: [{ kind: "glass", wall: 1, at: 0.5, width: 4 }] });
+    const templates = ["Ballroom", "Function room", "Garden hall", "Exhibition hall"].map((name, index) => ({ id: `tpl_${index}`, name, description: `${name} notes`, widthM: 20, heightM: 12, pax: 150, scene: null, createdAt: 0 }));
+    const rooftop = { id: "tpl_rooftop", name: "Rooftop pavilion", description: "Glass on six sides", widthM: 16, heightM: 16, pax: 192, scene: pavilion, createdAt: 0 };
+    render(
+      <EventFloorplansTab
+        event={{ id: "evt_1" } as never}
+        drafts={[]}
+        floorPlanTemplates={[...templates, rooftop]}
+        onCreateTemplateDraft={onCreateTemplateDraft}
+        onCreateBlankDraft={vi.fn()}
+        onOpenDraft={vi.fn()}
+        onSubmitDraft={vi.fn()}
+        onApproveDraft={vi.fn()}
+        ocularVisit={{ cleared: true, onOpenOverview: vi.fn() }}
+      />,
+    );
+
+    for (const template of templates) expect(screen.getByRole("button", { name: new RegExp(template.name) })).toBeTruthy();
+    const pick = screen.getByRole("button", { name: /Rooftop pavilion/ });
+    expect(pick.textContent).toContain("16 × 16 m · up to 192 guests");
+    expect(pick.querySelector("svg polygon")?.getAttribute("points")?.split(" ")).toHaveLength(8);
+    expect(screen.queryByText(/No saved templates yet/)).toBeNull();
+    fireEvent.click(pick);
+    expect(onCreateTemplateDraft).toHaveBeenCalledWith(rooftop);
   });
 });

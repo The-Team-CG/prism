@@ -4,6 +4,7 @@ import { canonicalJson, sha256 } from '../../modules/event-lifecycle/domain/conf
 import { OPTION_B_LINES, SHOWCASE_CATEGORIES, SHOWCASE_COORDINATORS, SHOWCASE_EVENTS, SHOWCASE_GUESTS, SHOWCASE_SUPPLIERS, SHOWCASE_TEAMS } from './showcase-catalog.mjs';
 import { officialLayout, planSnapshot, preferenceLayout, snapshotHash } from './showcase-floorplans.mjs';
 import { documentRenderers } from './showcase-documents.mjs';
+import { SHOWCASE_VENUE_ROOMS, venueRoomTemplate } from './showcase-venue-rooms.mjs';
 
 
 export const SHOWCASE_ID_PREFIX = 'shw_';
@@ -1105,7 +1106,21 @@ export async function buildShowcaseRows({ scenarioDate, ids, people, providerNam
   rows.push(...notificationRows(contexts.filter((ctx) => ctx.event.stage !== 'inquiry'), people));
   rows.push(...certificationRows(ids));
   rows.push(...supplierProblemRows(contexts, ids));
+  rows.push(...venueTemplateRows(ids));
   return { rows, files };
+}
+
+function venueTemplateRows(ids) {
+  return SHOWCASE_VENUE_ROOMS.flatMap((entry, index) => {
+    const id = `${SHOWCASE_ID_PREFIX}tpl_${entry.key}`;
+    const planId = `${id}_plan`;
+    const { scene, width, height, pax } = venueRoomTemplate(entry);
+    const created = at(-90 - index, 10);
+    return [
+      row('floorplan.floor_plans', { id: planId, name: `${entry.name} Base Layout`, venue: entry.venue, width, height, grid_size: 1, pax, owner_id: ids.users.pmcm, template_id: id, scene: json(scene), scene_format: scene.format, updated_at: created }),
+      row('floorplan.venue_templates', { id, owner_id: ids.users.pmcm, name: entry.name, description: entry.description, venue: entry.venue, venue_rules: entry.venueRules, floor_plan_id: planId, pax, source_type: 'venue_room', created_at: created, updated_at: created }),
+    ];
+  });
 }
 
 const PROBLEM_SUPPLIER = 'luzon';

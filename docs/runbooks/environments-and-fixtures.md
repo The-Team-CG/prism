@@ -153,6 +153,12 @@ coordinators, and each event's stage, step, company, venue, guests and package l
 [`showcase-rows.mjs`](../../apps/api/src/fixtures/showcase/showcase-rows.mjs) turns every entry into the records its
 stage and step would have. Change the catalog and run the command again.
 
+It also adds six PMCM floor plan templates, one per venue room in
+[`showcase-venue-rooms.mjs`](../../apps/api/src/fixtures/showcase/showcase-venue-rooms.mjs): an L-shaped mall hall,
+a hotel ballroom, a function room with a glass corner, an octagonal rooftop pavilion, a T-shaped garden hall and a
+pillared exhibition hall. Each has its walls, doors (glass entrances, service doors and outward fire exits), glass and
+pillars; the guest count is what the floor holds in banquet rounds. They appear under "Start a PMCM draft" on every event.
+
 | Account | Role | Portal |
 | --- | --- | --- |
 | `antoneeeeetorres@gmail.com` | PMCM admin | event (3004) |

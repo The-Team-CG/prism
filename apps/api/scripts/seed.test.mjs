@@ -123,6 +123,14 @@ test('showcase profile: two events in each lifecycle stage, deterministic showca
     assert.equal(validateFloorplanScene(scene).ok, true, `${plan.id} is a valid scene`);
     assert.deepEqual(layoutChecks(scene), [], `${plan.id} passes the layout checks`);
   }
+  const plans = new Map(rows.filter((row) => row.table === 'floorplan.floor_plans').map((row) => [row.id, row]));
+  const templates = rows.filter((row) => row.table === 'floorplan.venue_templates');
+  assert.equal(templates.length, 6, 'six venue room templates');
+  for (const template of templates) {
+    const types = Object.values(jsonValue(plans.get(text(template, 'floor_plan_id')), 'scene').nodes).map((node) => node.type);
+    assert.ok(types.includes('door') && types.includes('window'), `${text(template, 'name')} has doors and glass`);
+    assert.equal(text(template, 'owner_id'), 'u_p');
+  }
   const byKey = new Map(files.map((file) => [file.key, file]));
   const objects = rows.filter((row) => row.table === 'platform_ops.stored_objects');
   assert.equal(objects.length, files.length);
