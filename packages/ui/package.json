@@ -35,28 +35,34 @@
     "./event-page": "./src/event-page/index.tsx",
     "./event-games": "./src/event-games/index.ts",
     "./landing": "./src/landing/index.ts",
+    "./portal-shell-skeleton": "./src/shell/portal-shell-skeleton.tsx",
     "./format-date": "./src/format-date.ts",
     "./calendar-grid": "./src/calendar-grid.ts",
     "./portal-calendar": "./src/portal-calendar.tsx",
     "./calendar-views": "./src/calendar-views.ts",
     "./chat": "./src/chat/index.ts",
+    "./prism-assistant": "./src/prism-assistant/index.ts",
     "./payment-track": "./src/payment-track.tsx",
     "./nav-badge": "./src/nav-badge.ts",
     "./nav-icons": "./src/nav-icons.ts",
     "./components/*": "./src/components/ui/*.tsx",
     "./proposal-document": "./src/proposal-document.tsx",
     "./conforme-document": "./src/conforme-document.tsx",
-    "./signature": "./src/signature.tsx"
+    "./signature": "./src/signature.tsx",
+    "./error-text": "./src/error-text.ts"
   },
   "scripts": {
     "typecheck": "node ../../scripts/typescript.mjs -p tsconfig.json --noEmit",
-    "lint": "node ../../scripts/lint.mjs"
+    "lint": "node ../../scripts/lint.mjs",
+    "test": "vitest run",
+    "test:ci": "vitest run"
   },
   "peerDependencies": {
     "lucide-react": "^1.85.0",
     "react": "^19.3.1"
   },
   "dependencies": {
+    "@openuidev/react-lang": "1.2.0",
     "@prism/types": "*",
     "@radix-ui/react-accordion": "^1.3.1",
     "@radix-ui/react-checkbox": "^1.4.1",
@@ -91,6 +97,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@prism/api-client": "*"
   }
 }

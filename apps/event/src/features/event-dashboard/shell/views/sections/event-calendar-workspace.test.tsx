@@ -76,7 +76,9 @@ describe("EventCalendarWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Today" }));
     expect(onRangeChange).toHaveBeenLastCalledWith({ from: "2026-11-12", to: "2026-11-12" });
     fireEvent.click(screen.getByRole("button", { name: "Choose calendar date" }));
-    fireEvent.change(screen.getByLabelText("Jump to date"), { target: { value: "2027-01-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    fireEvent.click(screen.getByRole("button", { name: /January 1st, 2027/ }));
     expect(onRangeChange).toHaveBeenLastCalledWith({ from: "2027-01-01", to: "2027-01-01" });
   });
 
@@ -214,17 +216,6 @@ describe("EventCalendarWorkspace", () => {
     expect(dateButton().textContent).toBe("Nov 19 – Dec 18, 2026");
   });
 
-  it("rejects unsupported jump dates and navigates to a supported date", () => {
-    renderCalendar();
-    fireEvent.click(screen.getByRole("button", { name: "Choose calendar date" }));
-    const dateInput = screen.getByLabelText("Jump to date");
-    for (const value of ["0099-11-12", "0999-11-12", "9999-01-01"]) {
-      fireEvent.change(dateInput, { target: { value } });
-      expect(screen.getByRole("grid", { name: "November 2026" })).toBeTruthy();
-    }
-    fireEvent.change(dateInput, { target: { value: "2027-01-20" } });
-    expect(screen.getByRole("grid", { name: "January 2027" })).toBeTruthy();
-  });
 
   it("colours a payment by its own state instead of its kind's colour", () => {
     render(<EventCalendarWorkspace items={[{ ...items[3], chipLabel: "Payment late", look: { chip: "bg-danger-soft text-danger" } }, items[2]]} onRangeChange={vi.fn()} onOpenItem={vi.fn()} />);

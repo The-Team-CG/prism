@@ -7,6 +7,7 @@ import { PAYMENT_METHODS_MAX, PAYMENT_QR_CONTENT_TYPES, PAYMENT_QR_MAX_BYTES, ty
 import { toast } from "@prism/ui/components/sonner";
 import { financePaymentDetails, paymentDetailsCommands } from "../data/payment-details-repository";
 import { changedAccountNumbers, isDirty, moveMethod, newMethod, removeMethod, saveProblem, setField, type MethodField } from "../model/payment-details-draft";
+import { errorText } from "@prism/ui/error-text";
 
 type Base = { revision: number; methods: PaymentMethod[] };
 
@@ -68,7 +69,7 @@ export function usePaymentDetailsViewModel() {
       const image = await paymentDetailsCommands.uploadQr(file);
       set(id, "qrImageId", image.id);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "The QR image could not be uploaded.");
+      toast.error(errorText(cause, "The QR image could not be uploaded."));
     } finally {
       setUploadingId(null);
     }
@@ -91,7 +92,7 @@ export function usePaymentDetailsViewModel() {
       void invalidate(financePaymentDetails);
     } catch (cause) {
       setConflict(cause instanceof PrismApiError && cause.status === 409);
-      setError(cause instanceof Error ? cause.message : "The payment details could not be saved.");
+      setError(errorText(cause, "The payment details could not be saved."));
     } finally {
       setBusy(false);
     }
@@ -107,7 +108,8 @@ export function usePaymentDetailsViewModel() {
   }
 
   return {
-    loadError: loaded.status === "error" && !loaded.data ? loaded.error.message : null,
+    loadError: loaded.status === "error" && !loaded.data ? errorText(loaded.error, "Try again in a moment.") : null,
+    retry: loaded.retry,
     ready: base !== null,
     draft, dirty, openId, setOpenId, busy, uploadingId, error, conflict, confirmNumbers,
     add, set, move, remove, discard, uploadQr, save, reload,

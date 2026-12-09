@@ -10,6 +10,9 @@ import {
   FILE_REQUIREMENT_ROLE_OPTIONS,
   type FileRequirementDraft,
 } from "../model/file-requirements-matrix-rules";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const FIELD_CLASS = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
@@ -35,22 +38,25 @@ function AssignedSuppliersField({
     <fieldset className="text-sm md:col-span-2">
       <legend>Assigned suppliers</legend>
       <label className="mt-1 flex items-center gap-2">
-        <input type="checkbox" checked={Boolean(draft.targetSpecific)} onChange={(event) => update("targetSpecific", event.target.checked)} />
+        <Checkbox checked={Boolean(draft.targetSpecific)} onCheckedChange={(checked) => update("targetSpecific", checked === true)} />
         Choose specific suppliers
       </label>
       {draft.targetSpecific ? (
         <div className="mt-2 flex flex-wrap gap-4">
           {suppliers.map((supplier) => (
             <label key={supplier.supplierId} className="flex items-center gap-2">
-              <input type="checkbox" checked={targetIds.includes(supplier.supplierId)} onChange={(event) => {
-                update("targetSupplierIds", event.target.checked ? [...targetIds, supplier.supplierId] : targetIds.filter((id) => id !== supplier.supplierId));
-              }} />
+              <Checkbox
+                checked={targetIds.includes(supplier.supplierId)}
+                onCheckedChange={(checked) => {
+                  update("targetSupplierIds", checked === true ? [...targetIds, supplier.supplierId] : targetIds.filter((id) => id !== supplier.supplierId));
+                }}
+              />
               {supplier.supplierName}
             </label>
           ))}
           {noLongerListed.map((id) => (
             <label key={id} className="flex items-center gap-2">
-              <input type="checkbox" checked onChange={() => update("targetSupplierIds", targetIds.filter((target) => target !== id))} />
+              <Checkbox checked onCheckedChange={() => update("targetSupplierIds", targetIds.filter((target) => target !== id))} />
               Previously assigned supplier ({id}); no longer selected
             </label>
           ))}
@@ -123,7 +129,7 @@ export function FileRequirementEditorForm({
     <form onSubmit={submit} className="grid gap-3 rounded-md border border-border bg-background p-4 md:grid-cols-2">
       {canEditLabel ? (
         <label className="text-sm">
-          File
+          <span>File<RequirementMark requirement="required" /></span>
           <input required maxLength={120} value={draft.label} onChange={(event) => update("label", event.target.value)} className={FIELD_CLASS} placeholder="Venue permit" />
         </label>
       ) : null}
@@ -140,18 +146,18 @@ export function FileRequirementEditorForm({
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_7rem] items-end gap-2 text-sm">
         <div>
-          <label className="text-sm" htmlFor="file-requirement-due-date">Due date</label>
+          <label className="text-sm" htmlFor="file-requirement-due-date">Due date<RequirementMark requirement="optional" /></label>
           <DatePicker id="file-requirement-due-date" value={draft.dueOffsetDays ? "" : draft.dueDate} onValueChange={(value) => setDraft((current) => ({ ...current, dueDate: value, dueOffsetDays: "" }))} aria-label="Due date" className={FIELD_CLASS} />
         </div>
         <span className="pb-2 text-xs text-muted-foreground">or</span>
         <label className="text-sm">
-          Days before the event
+          <span>Days before the event<RequirementMark requirement="optional" /></span>
           <input type="number" min={0} max={3650} inputMode="numeric" value={draft.dueOffsetDays} onChange={(event) => update("dueOffsetDays", event.target.value)} className={FIELD_CLASS} />
         </label>
       </div>
       {canEditLabel ? (
         <label className="text-sm md:col-span-2">
-          What to send (the sender sees this)
+          <span>What to send (the sender sees this)<RequirementMark requirement="optional" /></span>
           <input maxLength={1000} value={draft.instructions} onChange={(event) => update("instructions", event.target.value)} className={FIELD_CLASS} placeholder="For example: signed by the venue manager, as a PDF" />
         </label>
       ) : null}
@@ -160,11 +166,10 @@ export function FileRequirementEditorForm({
         <div className="mt-1 flex flex-wrap gap-4">
           {FILE_REQUIREMENT_ROLE_OPTIONS.map((option) => (
             <label key={option.value} className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={option.value === "pmcm-admin" || draft.visibleToRoles.includes(option.value)}
                 disabled={option.value === "pmcm-admin"}
-                onChange={(event) => toggleRole(option.value, event.target.checked)}
+                onCheckedChange={(checked) => toggleRole(option.value, checked === true)}
               />
               {option.label}
             </label>
@@ -172,15 +177,15 @@ export function FileRequirementEditorForm({
         </div>
       </fieldset>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={draft.required} onChange={(event) => update("required", event.target.checked)} />
+        <Checkbox checked={draft.required} onCheckedChange={(checked) => update("required", checked === true)} />
         Required (the sender is reminded until it arrives)
       </label>
       {draft.ownerRole === "supplier" && canEditLabel ? <AssignedSuppliersField draft={draft} suppliers={suppliers} update={update} /> : null}
       <label className="text-sm md:col-span-2">
-        Note for PMCM only (never shown to clients or suppliers)
+        <span>Note for PMCM only (never shown to clients or suppliers)<RequirementMark requirement="optional" /></span>
         <textarea rows={2} maxLength={1000} value={draft.notes} onChange={(event) => update("notes", event.target.value)} className={FIELD_CLASS} />
       </label>
-      {error ? <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p> : null}
+      <InlineError message={error} className="md:col-span-2" />
       <div className="flex gap-2 md:col-span-2">
         <button type="submit" disabled={busy} className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">
           {saveLabel(mode, busy)}

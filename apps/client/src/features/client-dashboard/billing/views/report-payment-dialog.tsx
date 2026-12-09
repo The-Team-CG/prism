@@ -45,7 +45,7 @@ export function ReportPaymentDialog({ vm, milestones }: { vm: ReportPaymentViewM
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field className="sm:col-span-2">
-          <FieldLabel htmlFor="report-payment-for">Payment</FieldLabel>
+          <FieldLabel htmlFor="report-payment-for" requirement="optional">Payment</FieldLabel>
           <Select value={draft.milestoneId || ANY_PAYMENT} onValueChange={(value) => update("milestoneId", value === ANY_PAYMENT ? "" : value)}>
             <SelectTrigger id="report-payment-for" className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -55,15 +55,15 @@ export function ReportPaymentDialog({ vm, milestones }: { vm: ReportPaymentViewM
           </Select>
         </Field>
         <Field>
-          <FieldLabel htmlFor="report-payment-amount">Amount sent (₱)</FieldLabel>
+          <FieldLabel htmlFor="report-payment-amount" requirement="required">Amount sent (₱)</FieldLabel>
           <Input id="report-payment-amount" inputMode="numeric" value={draft.amount} onChange={(event) => update("amount", event.target.value)} required />
         </Field>
         <Field>
-          <FieldLabel htmlFor="report-payment-date">Date sent</FieldLabel>
+          <FieldLabel htmlFor="report-payment-date" requirement="required">Date sent</FieldLabel>
           <DatePicker id="report-payment-date" aria-label="Date sent" value={draft.paidDate} onValueChange={(value) => update("paidDate", value)} />
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel>Paid by</FieldLabel>
+          <FieldLabel requirement="required">Paid by</FieldLabel>
           <ChoiceCards
             label="Paid by"
             value={draft.method}
@@ -72,14 +72,14 @@ export function ReportPaymentDialog({ vm, milestones }: { vm: ReportPaymentViewM
           />
         </Field>
         <Field className="sm:col-span-2">
-          <FieldLabel htmlFor="report-payment-reference">Reference number</FieldLabel>
+          <FieldLabel htmlFor="report-payment-reference" requirement="required">Reference number</FieldLabel>
           <Input id="report-payment-reference" value={draft.referenceNumber} onChange={(event) => update("referenceNumber", event.target.value)} required />
         </Field>
         <div className="sm:col-span-2">
           <FileDrop id="report-payment-proof" label="Proof of payment" accept={PAYMENT_RECEIPT_EVIDENCE_ACCEPT} file={draft.proof} onFile={(file) => update("proof", file)} hint={PAYMENT_RECEIPT_EVIDENCE_HINT} required />
         </div>
         <Field className="sm:col-span-2">
-          <FieldLabel htmlFor="report-payment-note">Note for PMCM (optional)</FieldLabel>
+          <FieldLabel htmlFor="report-payment-note" requirement="optional">Note for PMCM</FieldLabel>
           <Textarea id="report-payment-note" rows={2} maxLength={500} value={draft.note} onChange={(event) => update("note", event.target.value)} />
         </Field>
       </div>

@@ -1,8 +1,6 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { ShieldCheck } from "lucide-react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import type { PrismAuthenticatedSession } from "@prism/types";
 import type { PrismSupplierWorkflowWorkspace } from "@prism/types";
 import type {
@@ -27,7 +25,7 @@ import { SupplierPrivacyRequestsView } from "../../../privacy";
 import { SupplierAccountView } from "../../../account";
 import { SupplierNotificationsView } from "../../../notifications";
 import { SupportPage } from "./support-page";
-import { Card, CardBody } from "./shell-ui";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 export type SupplierWorkspaceSectionProps = {
   section: SupplierDashboardSection;
@@ -153,17 +151,7 @@ const SECTION_RENDERERS: Record<SupplierDashboardSection, SectionRenderer> = {
 export function SupplierWorkspaceSection(props: SupplierWorkspaceSectionProps) {
   if (!props.workspace) {
     return props.error ? (
-      <Card>
-        <CardBody>
-          <Empty className="border-0 p-6 md:p-8">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia>
-              <EmptyTitle>Unable to load workspace</EmptyTitle>
-              <EmptyDescription>{props.error}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </CardBody>
-      </Card>
+      <ErrorState framed title="Couldn't load your workspace" description={props.error} onRetry={props.onRefresh} />
     ) : null;
   }
   return SECTION_RENDERERS[props.section]({ ...props, workspace: props.workspace });

@@ -74,7 +74,7 @@ export function ClientFileReuseDialog({ vm }: { vm: ClientFileLibraryViewModel }
       </label>
       <div className="-mx-2 min-h-24">
         {vm.reuseLoading ? (
-          <LoadingState label="Loading your files…" className="px-2 py-4" />
+          <LoadingState label="Loading your files…" shape="list" rows={4} className="px-2 py-4" />
         ) : candidates.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground">{query ? "No files match your search." : "Your other events don't have files yet."}</p>
         ) : (

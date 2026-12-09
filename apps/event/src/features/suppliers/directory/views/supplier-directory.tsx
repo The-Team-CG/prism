@@ -15,6 +15,7 @@ import { useSupplierDirectoryViewModel } from "../view-models/use-supplier-direc
 import type { SupplierActionResult } from "../use-cases/save-supplier-action";
 import { SupplierDirectoryTable } from "./supplier-directory-table";
 import styles from "./supplier-workspace.module.css";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function useSupplierNextBookings() {
   const upcoming = useResource(pmcmSupplierNextBookings, "signed-in").data?.items;
@@ -117,12 +118,12 @@ function SupplierCreateForm({ form, categories, actionSaving, actionResult, onCh
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 border-b border-border bg-card p-5 md:grid-cols-2">
-      <label className="grid gap-1 text-xs text-muted-foreground">Supplier name<input required value={form.name} onChange={(event) => onChange({ name: event.target.value })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
+    <form onSubmit={onSubmit} className="grid gap-3 rounded-xl border border-border bg-card p-5 md:grid-cols-2">
+      <label className="grid gap-1 text-xs text-muted-foreground"><span>Supplier name<RequirementMark requirement="required" /></span><input required value={form.name} onChange={(event) => onChange({ name: event.target.value })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
       <div className="grid gap-1 text-xs text-muted-foreground"><span id="create-supplier-category-label">Category</span><Select value={form.categoryId} onValueChange={(categoryId) => onChange({ categoryId })}><SelectTrigger aria-labelledby="create-supplier-category-label" className="h-9 min-w-0 bg-input-background text-sm text-foreground"><SelectValue placeholder="Choose category" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select></div>
-      <label className="grid gap-1 text-xs text-muted-foreground">Contact name<input value={form.contactName ?? ""} onChange={(event) => onChange({ contactName: event.target.value })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
-      <label className="grid gap-1 text-xs text-muted-foreground">Email<input type="email" value={form.email ?? ""} onChange={(event) => onChange({ email: event.target.value || undefined })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
-      <label className="grid gap-1 text-xs text-muted-foreground">Phone<input value={form.phone ?? ""} onChange={(event) => onChange({ phone: event.target.value || undefined })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
+      <label className="grid gap-1 text-xs text-muted-foreground"><span>Contact name<RequirementMark requirement="optional" /></span><input value={form.contactName ?? ""} onChange={(event) => onChange({ contactName: event.target.value })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
+      <label className="grid gap-1 text-xs text-muted-foreground"><span>Email<RequirementMark requirement="optional" /></span><input type="email" value={form.email ?? ""} onChange={(event) => onChange({ email: event.target.value || undefined })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
+      <label className="grid gap-1 text-xs text-muted-foreground"><span>Phone<RequirementMark requirement="optional" /></span><input value={form.phone ?? ""} onChange={(event) => onChange({ phone: event.target.value || undefined })} className="h-9 rounded-md border border-border bg-input-background px-2 text-sm text-foreground" /></label>
       <div className="grid gap-1 text-xs text-muted-foreground"><span id="create-supplier-tier-label">Initial tier</span><Select value={form.tier ?? "pending_first_event"} onValueChange={(tier) => onChange({ tier: tier as CreateSupplierInput["tier"] })}><SelectTrigger aria-labelledby="create-supplier-tier-label" className="h-9 min-w-0 bg-input-background text-sm text-foreground"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pending_first_event">Pending first event</SelectItem><SelectItem value="tier_1">Tier 1</SelectItem><SelectItem value="tier_2">Tier 2</SelectItem></SelectContent></Select></div>
       <div className="flex flex-wrap items-center gap-3 md:col-span-2"><Button type="submit" disabled={actionSaving || Boolean(actionResult?.saved && actionResult.refreshFailed) || !form.name.trim() || !form.categoryId}>Create supplier</Button>{actionResult && !actionResult.saved ? <span role="alert" className="text-xs text-destructive">{actionResult.message}</span> : null}</div>
     </form>
@@ -134,7 +135,7 @@ function SavedRefreshWarning({ onRetry }: { onRetry: () => void }) {
 }
 
 function SupplierApplicationsPanel() {
-  return <div id="supplier-applications-panel" className="border-b border-border bg-card p-5"><SupplierApplicationsInboxView /></div>;
+  return <div id="supplier-applications-panel" className="rounded-xl border border-border bg-card p-5"><SupplierApplicationsInboxView /></div>;
 }
 
 function SupplierCategoryNotice({ message, loaded }: { message: string; loaded: boolean }) {

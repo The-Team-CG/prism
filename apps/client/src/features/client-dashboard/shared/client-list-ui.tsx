@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { PrismFigureStrip, PrismListRow, type PrismListFigure, type PrismListTone } from "@prism/ui/action-list";
 
-export { PrismListEmpty as ClientListEmpty, PrismListSection as ClientListSection } from "@prism/ui/action-list";
+export { PrismListSection as ClientListSection } from "@prism/ui/action-list";
 export type ClientRowTone = PrismListTone;
 export type ClientFigure = PrismListFigure;
 

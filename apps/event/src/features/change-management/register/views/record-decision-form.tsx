@@ -1,11 +1,14 @@
 "use client";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { useState, type FormEvent } from "react";
 import type { PrismCancellationSummary, RecordEventDecisionInput, PrismEventFreezeException } from "@prism/types";
 import { useCancellationSummary } from "../view-models/use-cancellation-summary";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { canRecordDecision, depositTreatmentOptions, decisionOptions, supplierImpactOptions, type RecordDecisionDraft } from "../model/change-register-rules";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type DecisionValue = RecordEventDecisionInput["decision"];
 
@@ -15,7 +18,7 @@ function CancellationSummaryNote({ summary, error, onUseSuggested }: {
   onUseSuggested: (fee: number) => void;
 }) {
   if (error) return <span role="alert" className="mt-1 block text-xs text-destructive">{error}</span>;
-  if (!summary) return <span className="mt-1 block text-xs text-muted-foreground">Loading the cancellation summary…</span>;
+  if (!summary) return <LoadingState label="Loading the cancellation summary…" rows={2} className="mt-2" />;
   const peso = (amount: number) => `PHP ${amount.toLocaleString("en-PH")}`;
   return (
     <span className="mt-2 block rounded-md border border-border bg-background p-2 text-xs text-muted-foreground">
@@ -99,7 +102,7 @@ export function RecordDecisionForm({
         </div>
 
         <label className="block text-sm">
-          <span className="text-muted-foreground">Reason</span>
+          <span className="text-muted-foreground">Reason<RequirementMark requirement="required" /></span>
           <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         </label>
 
@@ -141,7 +144,7 @@ export function RecordDecisionForm({
           </div>
           {cancelling ? (
             <label className="block text-sm">
-              <span className="text-muted-foreground">Cancellation fee (PHP)</span>
+              <span className="text-muted-foreground">Cancellation fee (PHP)<RequirementMark requirement="required" /></span>
               <input inputMode="numeric" value={cancellationFeePesos} onChange={(event) => setCancellationFeePesos(event.target.value)} placeholder="0" className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
               <CancellationSummaryNote summary={cancellation.summary} error={cancellation.error} onUseSuggested={(fee) => setCancellationFeePesos(String(fee))} />
             </label>
@@ -160,7 +163,7 @@ export function RecordDecisionForm({
             </Select>
           </div>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={impactReviewed} onChange={(event) => setImpactReviewed(event.target.checked)} className="mt-1" />
+            <Checkbox checked={impactReviewed} onCheckedChange={(checked) => setImpactReviewed(checked === true)} className="mt-1" />
             <span>I have reviewed the coordinator, supplier, and billing impact for this decision.</span>
           </label>
         </fieldset>

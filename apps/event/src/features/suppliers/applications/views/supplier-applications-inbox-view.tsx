@@ -3,12 +3,13 @@
 import { useId } from "react";
 import { Inbox } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { applicationActionLabel, applicationReviewActions, applicationServiceLabel, needsApprovalCategory } from "../model/supplier-applications-rules";
 import { useSupplierApplicationsInboxViewModel } from "../view-models/use-supplier-applications-inbox-view-model";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function SupplierApplicationsInboxView() {
   const {
@@ -30,13 +31,7 @@ export function SupplierApplicationsInboxView() {
       <div className="space-y-3 px-6 py-5">
         {error ? <p className="text-sm font-semibold text-attention">{error}</p> : null}
         {items.length === 0 ? (
-          <Empty className="border-0 p-6">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><Inbox /></EmptyMedia>
-              <EmptyTitle>No applications yet</EmptyTitle>
-              <EmptyDescription>Public supplier applications appear here for PMCM review.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={Inbox} title="No applications yet" description="Public supplier applications appear here for PMCM review." />
         ) : (
           items.map((item) => (
             <div key={item.id} className="border-t border-border pt-4">
@@ -121,7 +116,7 @@ function DeclineForm({
   return (
     <div className="mt-3 space-y-2 rounded-lg border border-border bg-background p-3">
       <label htmlFor={reasonId} className="block text-xs font-semibold text-muted-foreground">
-        Decline reason for {companyName}
+        Decline reason for {companyName}<RequirementMark requirement="required" />
       </label>
       <Input id={reasonId} value={reason} onChange={(event) => onReason(event.target.value)} className="h-9 text-sm" aria-describedby={`${reasonId}-hint`} />
       <p id={`${reasonId}-hint`} className="text-xs text-muted-foreground">The applicant sees this reason in their decline email and on the status page.</p>

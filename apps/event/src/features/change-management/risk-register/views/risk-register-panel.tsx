@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { EVENT_RISK_PHASES, type EventRiskPhase, type PrismEventRisk } from "@prism/types";
 import { useRiskRegister } from "../view-models/use-risk-register";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const PHASE_LABELS: Record<EventRiskPhase, string> = { planning: "Planning", pre_event: "Pre-event", event_day: "Onsite", post_event: "Post-event" };
 const FIELD = "rounded-md border border-border bg-background px-2 py-1 text-sm";
@@ -25,7 +26,7 @@ export function RiskRegisterPanel({ eventId }: { eventId: string }) {
         <button type="button" disabled={vm.busy} onClick={() => void vm.loadStandard()} className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50">Add standard risks</button>
       </div>
       <p className="mt-0.5 text-sm text-muted-foreground">Score is likelihood × impact (1 to 25). Review the register again before event day.</p>
-      {vm.error ? <p role="alert" className="mt-2 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-2" />
       {EVENT_RISK_PHASES.map((phase) => {
         const items = vm.risks.filter((risk) => risk.phase === phase);
         if (items.length === 0) return null;

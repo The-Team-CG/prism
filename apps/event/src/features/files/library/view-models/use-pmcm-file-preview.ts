@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { pmcmDocumentRepository } from "../data/pmcm-document-repository";
 import type { PmcmLibraryFile } from "../model/pmcm-file-library";
+import { errorText } from "@prism/ui/error-text";
 
 export type PmcmFilePreview =
   | { status: "none" }
@@ -35,7 +36,7 @@ export function usePmcmFilePreview(file: PmcmLibraryFile | null): PmcmFilePrevie
         setPreview({ status: "ready", url, kind });
       })
       .catch((reason) => {
-        if (active) setPreview({ status: "error", message: reason instanceof Error ? reason.message : "This file couldn't be loaded." });
+        if (active) setPreview({ status: "error", message: errorText(reason, "This file couldn't be loaded.") });
       });
     return () => {
       active = false;

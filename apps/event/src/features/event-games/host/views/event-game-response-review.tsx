@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Card, CardBody, CardHeader } from "@/features/event-dashboard/shell/views/sections/shell-ui";
 import type { useEventGamesHostViewModel } from "../view-models/use-event-games-host-view-model";
-import { InlineError } from "./event-games-host-sections";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function responseText(response: PrismGameSessionResponse["response"]): string {
   return typeof response === "string" ? response : JSON.stringify(response);
@@ -60,7 +60,7 @@ export function ResponseReviewSection({
           </Select>
           <Button type="button" variant="outline" disabled={!selected || busy} onClick={() => onLoad(selected)}>Load responses</Button>
         </div>
-        <InlineError message={error} />
+        <InlineError message={error} className="mt-3" />
         <div className="mt-4 space-y-3">
           {responses.map((response) => (
             <ResponseRow key={response.id} response={response} sessionId={selected} busy={busy} readOnly={readOnly} onModerate={onModerate} />

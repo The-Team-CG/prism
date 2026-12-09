@@ -6,6 +6,7 @@ import { useInvalidate, useResource } from "@prism/portal-query";
 import { useClientAddendaViewModel } from "../../../client-dashboard/addenda/view-models/use-client-addenda-view-model";
 import { clientEventConformeRepository, clientEventConformeResource } from "../data/client-event-conforme-repository";
 import { agreementHistory } from "../model/client-agreement-history";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientEventConformeViewModel(eventId: string, onSigned: () => Promise<void>) {
   const conforme = useResource(clientEventConformeResource, eventId);
@@ -33,7 +34,7 @@ export function useClientEventConformeViewModel(eventId: string, onSigned: () =>
       await invalidate(clientEventConformeResource, eventId);
       await onSigned();
     } catch (reason) {
-      setSignError(reason instanceof Error ? reason.message : "Unable to record your signature.");
+      setSignError(errorText(reason, "Unable to record your signature."));
     } finally {
       setSigning(false);
     }
@@ -42,7 +43,8 @@ export function useClientEventConformeViewModel(eventId: string, onSigned: () =>
   const history = execution ? agreementHistory(execution, addenda.addenda) : [];
   return {
     status: conforme.status === "pending" ? ("loading" as const) : conforme.status === "error" ? ("error" as const) : ("ready" as const),
-    loadError: conforme.status === "error" ? conforme.error?.message || "Unable to load the conforme." : null,
+    loadError: conforme.status === "error" ? errorText(conforme.error, "Try again in a moment.") : null,
+    retry: conforme.retry,
     signError,
     execution,
     awaitingClient: execution?.status === "awaiting_client",

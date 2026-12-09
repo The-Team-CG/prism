@@ -7,6 +7,9 @@ import type { PrismAddendum, PrismEventFreezeException, PrismScopeChangeRequest 
 import { impactLabels, isOpenScopeChange, scopeChangeCategoryLabels, scopeChangeStatusLabel } from "../model/scope-review-rules";
 import { useScopeReviewViewModel, type ApprovalDraft } from "../view-models/use-scope-review-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const NO_ADDENDUM = "__no_addendum__";
 
@@ -21,8 +24,8 @@ export function ScopeChangeReviewPanel({ eventId, frozen }: { eventId: string; f
           Approval requires the impact review{frozen ? " and an approved freeze exception, because the scope is frozen" : ""}. A rejection needs a reason, which stays internal.
         </p>
       </div>
-      {vm.status === "loading" ? <LoadingState label="Loading scope change requests…" /> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading scope change requests…" shape="list" rows={3} /> : null}
+      <InlineError message={vm.error} />
       {vm.status === "ready" && vm.requests.length === 0 ? <p className="text-sm text-muted-foreground">No scope change requests for this event.</p> : null}
       {vm.status === "ready" && vm.requests.length > 0 ? (
         <ul className="divide-y divide-border rounded-lg border border-border">
@@ -153,12 +156,12 @@ function ApproveForm({
         <legend className="text-sm font-semibold text-foreground">Impact review</legend>
         {(["billing", "supplier", "coordinator", "floorplan"] as const).map((key) => (
           <label key={key} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={impacts[key]} onChange={(event) => setImpacts({ ...impacts, [key]: event.target.checked })} />
+            <Checkbox checked={impacts[key]} onCheckedChange={(checked) => setImpacts({ ...impacts, [key]: checked === true })} />
             <span className="capitalize text-foreground">{key} affected</span>
           </label>
         ))}
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-1" />
+          <Checkbox checked={confirmed} onCheckedChange={(checked) => setConfirmed(checked === true)} className="mt-1" />
           <span className="text-foreground">I have reviewed billing, supplier, coordinator, and floorplan impact for this change.</span>
         </label>
       </fieldset>
@@ -177,7 +180,7 @@ function ApproveForm({
       ) : null}
       {impacts.billing ? (
         <div className="block text-sm">
-          <span className="text-muted-foreground">Linked addendum (optional)</span>
+          <span className="text-muted-foreground">Linked addendum<RequirementMark requirement="optional" /></span>
           <Select value={addendumId || NO_ADDENDUM} onValueChange={(value) => setAddendumId(value === NO_ADDENDUM ? "" : value)}>
             <SelectTrigger aria-label="Linked addendum" className="mt-1 w-full min-w-0">
               <SelectValue />
@@ -190,7 +193,7 @@ function ApproveForm({
         </div>
       ) : null}
       <label className="block text-sm">
-        <span className="text-muted-foreground">Response for the client (optional)</span>
+        <span className="text-muted-foreground">Response for the client<RequirementMark requirement="optional" /></span>
         <input value={clientResponse} onChange={(event) => setClientResponse(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       <div className="flex gap-2">
@@ -213,11 +216,11 @@ function RejectForm({ busy, onCancel, onSubmit }: { busy: boolean; onCancel: () 
   return (
     <form onSubmit={submit} aria-label="Reject scope change" className="space-y-3 border-t border-border pt-3">
       <label className="block text-sm">
-        <span className="text-muted-foreground">Reason for rejecting (internal)</span>
+        <span className="text-muted-foreground">Reason for rejecting (internal)<RequirementMark requirement="required" /></span>
         <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       <label className="block text-sm">
-        <span className="text-muted-foreground">Response for the client (optional)</span>
+        <span className="text-muted-foreground">Response for the client<RequirementMark requirement="optional" /></span>
         <input value={clientResponse} onChange={(event) => setClientResponse(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       <div className="flex gap-2">

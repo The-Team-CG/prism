@@ -6,6 +6,7 @@ import { parseContract, upsertFileRequirementTemplateSchema } from "@prism/types
 import { toast } from "@prism/ui/components/sonner";
 import { fileChecklists, fileChecklistsRepository } from "../data/file-checklists-repository";
 import { checklistInput, checklistKinds, checklistLabel, checklistRows, emptyChecklistRow, type ChecklistRowDraft } from "../model/file-checklist-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function useFileChecklistsSettingsViewModel() {
   const templates = useResource(fileChecklists, "signed-in");
@@ -56,7 +57,7 @@ export function useFileChecklistsSettingsViewModel() {
       await invalidate(fileChecklists, "signed-in");
       toast.success(`Saved the ${checklistLabel(saved.eventType)} checklist: ${saved.requirements.length} file${saved.requirements.length === 1 ? "" : "s"}.`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The checklist could not be saved.");
+      setError(errorText(caught, "The checklist could not be saved."));
     } finally {
       setBusy(false);
     }
@@ -64,7 +65,7 @@ export function useFileChecklistsSettingsViewModel() {
 
   return {
     loading: templates.status === "pending",
-    loadError: templates.error?.message ?? null,
+    loadError: templates.error ? errorText(templates.error, "Couldn't load file checklists. Try again.") : null,
     kinds,
     selected,
     selectedLabel: selected ? checklistLabel(selected) : "",

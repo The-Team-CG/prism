@@ -5,6 +5,7 @@ import type { ConformeApproverInput, PrismAddendum, PrismEventFreezeException } 
 import { ConformeDocument } from "@prism/ui/conforme-document";
 import { SignAndSendDialog } from "@/features/conforme/approval/views/sign-and-send-dialog";
 import { addendumConformeAction } from "../register/model/change-register-rules";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type SendAddendum = (addendumId: string, approver: ConformeApproverInput) => Promise<boolean>;
 
@@ -130,7 +131,7 @@ function WithdrawAddendumForm({
       }}
     >
       <label className="block text-xs text-muted-foreground" htmlFor={`withdraw-reason-${addendum.id}`}>
-        Withdraw this addendum. The reason is shared with the client. Billing and quotes are not changed.
+        Withdraw this addendum. The reason is shared with the client. Billing and quotes are not changed.<RequirementMark requirement="required" />
       </label>
       <textarea
         id={`withdraw-reason-${addendum.id}`}

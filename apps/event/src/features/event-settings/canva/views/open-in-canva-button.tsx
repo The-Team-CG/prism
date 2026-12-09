@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { PrismCanvaDesign } from "@prism/types";
+import { errorText } from "@prism/ui/error-text";
 
 export function OpenInCanvaButton({ label, fill }: { label: string; fill: () => Promise<PrismCanvaDesign> }) {
   const [busy, setBusy] = useState(false);
@@ -9,7 +10,7 @@ export function OpenInCanvaButton({ label, fill }: { label: string; fill: () => 
   async function open() {
     setBusy(true);
     setError(null);
-    try { window.open((await fill()).editUrl, "_blank", "noopener"); } catch (caught) { setError(caught instanceof Error ? caught.message : "Canva request failed."); } finally { setBusy(false); }
+    try { window.open((await fill()).editUrl, "_blank", "noopener"); } catch (caught) { setError(errorText(caught, "Canva request failed.")); } finally { setBusy(false); }
   }
   return (
     <span className="inline-flex flex-col gap-1">

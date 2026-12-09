@@ -2,6 +2,7 @@
 
 import { Landmark, Plus, WalletCards } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { ConfirmDialog } from "@prism/ui/overlay";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@prism/ui/components/dropdown-menu";
 import { PrismEmptyLine } from "@prism/ui/page-blocks";
@@ -9,6 +10,7 @@ import { KIND_LABEL } from "../model/payment-details-draft";
 import { usePaymentDetailsViewModel, type PaymentDetailsViewModel } from "../view-models/use-payment-details-view-model";
 import { ClientPreview } from "./client-preview";
 import { MethodCard } from "./method-card";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 const KINDS = ["bank", "ewallet", "cheque"] as const;
 
@@ -84,8 +86,8 @@ function Methods({ vm }: { vm: PaymentDetailsViewModel }) {
 
 export function PaymentDetailsView() {
   const vm = usePaymentDetailsViewModel();
-  if (vm.loadError) return <p role="alert" className="text-sm text-destructive">{vm.loadError}</p>;
-  if (!vm.ready) return <p className="text-sm text-muted-foreground">Loading payment details…</p>;
+  if (vm.loadError) return <ErrorState framed title="Couldn't load payment details" description={vm.loadError} onRetry={vm.retry} />;
+  if (!vm.ready) return <LoadingState label="Loading payment details…" shape="form" rows={4} />;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

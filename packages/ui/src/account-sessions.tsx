@@ -6,6 +6,7 @@ import type { PrismOwnSession } from "@prism/types";
 import { Button } from "./components/ui/button";
 import type { AccountChange } from "./account-security";
 import { formatPortalDate, formatPortalDateTime, manilaCalendarKey } from "./format-date";
+import { InlineError } from "./components/ui/error-state";
 
 const isPhone = (device: string) => / on (iOS|Android)$/.test(device);
 
@@ -55,7 +56,7 @@ export function SessionList({ sessions, signOut, signOutOthers }: {
           );
         })}
       </ul>
-      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} />
       {others.length > 1 && signOutOthers ? (
         <Button type="button" variant="outline" size="sm" disabled={busy !== null} onClick={() => void run("others", () => signOutOthers())}>
           {busy === "others" ? "Signing out…" : "Sign out everywhere else"}

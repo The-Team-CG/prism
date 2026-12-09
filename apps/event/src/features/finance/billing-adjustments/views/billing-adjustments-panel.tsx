@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BILLING_DISCREPANCY_SEVERITIES, BILLING_DISCREPANCY_SEVERITY_LABELS, type BillingDiscrepancySeverity } from "@prism/types";
 import { useBillingAdjustmentsPanel } from "../view-models/use-billing-adjustments-panel";
 import { PostEventChargesSection } from "./post-event-charges-section";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const fieldClass = "mt-1 block w-full rounded-md border border-border bg-white px-3 py-2 text-sm";
 const actionButtonClass = "bg-ink font-semibold text-ink-foreground hover:bg-ink/90";
@@ -33,7 +35,7 @@ export function BillingAdjustmentsPanel({
 
   return (
     <>
-      {vm.error ? <p role="alert" className="text-xs font-semibold text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="text-xs" />
       <section aria-label="After the event" className="rounded-lg border border-border bg-card p-5">
         <PostEventChargesSection vm={vm} urgentIssues={urgentIssues} statements={statements} />
       </section>
@@ -101,7 +103,7 @@ function DisputeSection({ vm }: { vm: BillingAdjustmentsVm }) {
           <p className="text-xs text-muted-foreground">{BILLING_DISCREPANCY_SEVERITY_LABELS[dispute.severity]} · raised by {dispute.raisedBy} on {formatPortalDate(dispute.createdAt)} · the client sees your resolution status</p>
           <input
             className={fieldClass}
-            placeholder="Resolution notes (required to reject)"
+            placeholder="Resolution notes, needed to resolve or reject"
             value={vm.resolutionNotes[dispute.id] ?? ""}
             onChange={(e) => vm.setResolutionNotes({ ...vm.resolutionNotes, [dispute.id]: e.target.value })}
           />
@@ -115,7 +117,7 @@ function DisputeSection({ vm }: { vm: BillingAdjustmentsVm }) {
         <form id="billing-dispute-form" className="space-y-3 rounded-lg border border-border p-3" onSubmit={(event) => { event.preventDefault(); void vm.submitDispute(); }}>
           <SeveritySelect value={vm.disputeDraft.severity} onChange={(severity) => vm.setDisputeDraft({ ...vm.disputeDraft, severity })} />
           <div className="block text-xs font-semibold">
-            <span>Milestone (optional)</span>
+            <span>Milestone<RequirementMark requirement="optional" /></span>
             <Select value={vm.disputeDraft.milestoneId || NO_CHOICE} onValueChange={(next) => vm.setDisputeDraft({ ...vm.disputeDraft, milestoneId: next === NO_CHOICE ? "" : next })}>
               <SelectTrigger aria-label="Milestone" className="mt-1 h-9 w-full text-sm">
                 <SelectValue />
@@ -126,10 +128,10 @@ function DisputeSection({ vm }: { vm: BillingAdjustmentsVm }) {
               </SelectContent>
             </Select>
           </div>
-          <label className="block text-xs font-semibold">Disputed amount
+          <label className="block text-xs font-semibold"><span>Disputed amount<RequirementMark requirement="required" /></span>
             <input className={fieldClass} inputMode="numeric" value={vm.disputeDraft.amount} onChange={(e) => vm.setDisputeDraft({ ...vm.disputeDraft, amount: e.target.value })} />
           </label>
-          <label className="block text-xs font-semibold">Reason
+          <label className="block text-xs font-semibold"><span>Reason<RequirementMark requirement="required" /></span>
             <textarea className={fieldClass} rows={2} value={vm.disputeDraft.reason} onChange={(e) => vm.setDisputeDraft({ ...vm.disputeDraft, reason: e.target.value })} />
           </label>
           <Button size="sm" type="submit" className={actionButtonClass} disabled={vm.busy || !vm.statement || !vm.disputeDraft.reason.trim()}>Record dispute</Button>
@@ -155,7 +157,7 @@ function CorrectionSection({ vm }: { vm: BillingAdjustmentsVm }) {
             <>
               <input
                 className={fieldClass}
-                placeholder="Rejection reason (required to reject)"
+                placeholder="Rejection reason, needed to reject"
                 value={vm.correctionNotes[correction.id] ?? ""}
                 onChange={(e) => vm.setCorrectionNotes({ ...vm.correctionNotes, [correction.id]: e.target.value })}
               />
@@ -173,11 +175,11 @@ function CorrectionSection({ vm }: { vm: BillingAdjustmentsVm }) {
       {creating ? (
         <form id="billing-correction-form" className="space-y-3 rounded-lg border border-border p-3" onSubmit={(event) => { event.preventDefault(); void vm.submitCorrection(); }}>
           <p className="text-xs text-muted-foreground">The original statement is kept; the correction is recorded alongside it.</p>
-          <label className="block text-xs font-semibold">Reason
+          <label className="block text-xs font-semibold"><span>Reason<RequirementMark requirement="required" /></span>
             <textarea className={fieldClass} rows={2} value={vm.correctionDraft.reason} onChange={(e) => vm.setCorrectionDraft({ ...vm.correctionDraft, reason: e.target.value })} />
           </label>
           <SeveritySelect value={vm.correctionDraft.severity} onChange={(severity) => vm.setCorrectionDraft({ ...vm.correctionDraft, severity })} />
-          <label className="block text-xs font-semibold">Corrected total (optional)
+          <label className="block text-xs font-semibold"><span>Corrected total<RequirementMark requirement="optional" /></span>
             <input className={fieldClass} inputMode="numeric" disabled={vm.correctionDraft.severity === "typo_correction"} value={vm.correctionDraft.correctedTotalAmount} onChange={(e) => vm.setCorrectionDraft({ ...vm.correctionDraft, correctedTotalAmount: e.target.value })} />
             {vm.correctionDraft.severity === "typo_correction" ? <span className="mt-1 block font-normal text-muted-foreground">A typo correction cannot change the amount.</span> : null}
           </label>

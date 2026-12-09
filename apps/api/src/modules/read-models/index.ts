@@ -6,6 +6,8 @@ export * from './contracts/ports/event-day-incident-read-model.port';
 export * from './contracts/ports/ai-small-jobs-read-model.port';
 export * from './contracts/ports/ai-practices-read-model.port';
 export * from './contracts/ports/prism-chat-read-model.port';
+export * from './contracts/ports/portal-chat-read-model.port';
 export * from './application/services/platform-reference-read-models.service';
 export * from './application/services/platform-retention-read-models.service';
 export * from './application/services/prism-chat-read-models.service';
+export * from './application/services/portal-chat-read-models.service';

@@ -5,6 +5,7 @@ import { useInvalidate } from "@prism/portal-query";
 import { inboxThreadPage, useChatThreads, type ChatCompose } from "@prism/ui/chat";
 import { supplierMessagesRepository } from "../data/supplier-messages-repository";
 import { supplierUnreadMessages } from "../data/supplier-messages-unread-resource";
+import { errorText } from "@prism/ui/error-text";
 
 type BookedEvent = { eventId: string; eventName: string };
 
@@ -44,7 +45,7 @@ export function useSupplierMessagesViewModel({ events, session }: { events: Book
       setSubject("");
       setComposing(false);
     } catch (reason) {
-      setComposeError(reason instanceof Error ? reason.message : "Unable to start this conversation");
+      setComposeError(errorText(reason, "Unable to start this conversation"));
     } finally {
       setCreating(false);
     }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PrismCancellationSummary } from "@prism/types";
 import { changeRegisterRepository } from "../data/change-register-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useCancellationSummary(eventId: string, enabled: boolean) {
   const [summary, setSummary] = useState<PrismCancellationSummary | null>(null);
@@ -12,7 +13,7 @@ export function useCancellationSummary(eventId: string, enabled: boolean) {
     let current = true;
     changeRegisterRepository.cancellationSummary(eventId).then(
       (result) => { if (current) setSummary(result); },
-      (caught: unknown) => { if (current) setError(caught instanceof Error ? caught.message : "Could not load the cancellation summary."); },
+      (caught: unknown) => { if (current) setError(errorText(caught, "Could not load the cancellation summary.")); },
     );
     return () => { current = false; };
   }, [eventId, enabled]);

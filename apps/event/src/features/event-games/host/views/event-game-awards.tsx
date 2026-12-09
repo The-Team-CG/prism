@@ -5,6 +5,7 @@ import type { PrismAssignEventGameAwardInput, PrismGameHostState, PrismGameLeade
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const NO_AWARD_RECIPIENT = "none";
 
@@ -87,7 +88,7 @@ export function AwardAssignmentSection({
       {recipients.length ? (
         <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={submit}>
           <label className="grid gap-1 text-sm font-semibold text-foreground">
-            Award recipient
+            <span>Award recipient<RequirementMark requirement="required" /></span>
             <Select value={awardRecipientOptionValue(selected?.awardRecipient)} onValueChange={(value) => setRecipientKey(value === NO_AWARD_RECIPIENT ? "" : value)}>
               <SelectTrigger aria-label="Award recipient" className="min-h-10 w-full min-w-0 bg-background">
                 <SelectValue />
@@ -102,7 +103,7 @@ export function AwardAssignmentSection({
             </Select>
           </label>
           <label className="grid gap-1 text-sm font-semibold text-foreground">
-            Award type
+            <span>Award type<RequirementMark requirement="required" /></span>
             <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
               <SelectTrigger aria-label="Award type" className="min-h-10 w-full min-w-0 bg-background">
                 <SelectValue />
@@ -115,18 +116,18 @@ export function AwardAssignmentSection({
             </Select>
           </label>
           <label className="grid gap-1 text-sm font-semibold text-foreground sm:col-span-2">
-            Award label
+            <span>Award label<RequirementMark requirement="required" /></span>
             <Input aria-label="Award label" value={label} maxLength={120} onChange={(event) => setLabel(event.target.value)} />
           </label>
           {kind === "points" ? (
             <label className="grid gap-1 text-sm font-semibold text-foreground">
-              Points
+              <span>Points<RequirementMark requirement="required" /></span>
               <Input aria-label="Points" type="number" min={0} max={100_000} step={1} value={points} onChange={(event) => setPoints(event.target.value)} />
             </label>
           ) : null}
           {kind === "prize" ? (
             <label className="grid gap-1 text-sm font-semibold text-foreground">
-              Prize reference
+              <span>Prize reference<RequirementMark requirement="optional" /></span>
               <Input aria-label="Prize reference" value={prizeReference} maxLength={200} onChange={(event) => setPrizeReference(event.target.value)} />
             </label>
           ) : null}

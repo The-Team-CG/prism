@@ -8,7 +8,7 @@ import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
 import { selectClientEventHistoryEvents, clientEventMatchesFilter } from "../../workspace/shared";
 import { useClientWorkspace } from "../../workspace/shared";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { ClientRouteTabs } from "../../shared/client-route-tabs";
 import { orderClientEvents } from "../../home/model/client-home-summary";
 import { ClientEventCards } from "./client-event-cards";
@@ -96,7 +96,8 @@ export function ClientEventsView() {
           <ClientEventCards events={orderClientEvents(visibleEvents)} actions={actionCenter?.items ?? []} todayKey={todayKey} featureFirst={!searching} />
         </section>
       ) : (
-        <ClientListEmpty
+        <EmptyState
+          framed
           icon={CalendarDays}
           title={emptyCopy.title}
           description={emptyCopy.description}

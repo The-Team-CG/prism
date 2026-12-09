@@ -7,6 +7,9 @@ import { DatePicker } from "@prism/ui/components/date-picker";
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { INQUIRY_FIELD_CHOICES, inquiryFieldValue } from "../model/inquiry-correction-rules";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const CLEARED = "__cleared__";
 
@@ -57,7 +60,7 @@ export function InquiryDetailCorrectionForm({
       await onCorrect({ field, value, reason });
       onDone();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the correction.");
+      setError(errorText(caught, "Could not save the correction."));
     } finally {
       setBusy(false);
     }
@@ -67,7 +70,7 @@ export function InquiryDetailCorrectionForm({
     <div className="grid gap-3 rounded-lg border border-border bg-muted/20 p-3 text-sm">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <label htmlFor={`${id}-field`} className="text-xs font-medium text-muted-foreground">Detail</label>
+          <label htmlFor={`${id}-field`} className="text-xs font-medium text-muted-foreground">Detail<RequirementMark requirement="required" /></label>
           <Select value={field} onValueChange={(next) => chooseField(next as InquiryCorrectableField)}>
             <SelectTrigger id={`${id}-field`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -76,7 +79,7 @@ export function InquiryDetailCorrectionForm({
           </Select>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor={`${id}-value`} className="text-xs font-medium text-muted-foreground">New value</label>
+          <label htmlFor={`${id}-value`} className="text-xs font-medium text-muted-foreground">New value<RequirementMark requirement="required" /></label>
           <FieldValueInput key={field} id={`${id}-value`} field={field} value={value} onChange={setValue} />
         </div>
       </div>
@@ -84,10 +87,10 @@ export function InquiryDetailCorrectionForm({
         <p className="text-xs text-attention">The event date decides who holds the date first. Change it only after the client confirms the new date.</p>
       ) : null}
       <div className="grid gap-1.5">
-        <label htmlFor={`${id}-reason`} className="text-xs font-medium text-muted-foreground">Reason for the correction</label>
+        <label htmlFor={`${id}-reason`} className="text-xs font-medium text-muted-foreground">Reason for the correction<RequirementMark requirement="required" /></label>
         <Input id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="e.g. Client confirmed by phone" />
       </div>
-      {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
+      <InlineError message={error} className="text-xs" />
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>Cancel</Button>
         <Button type="button" size="sm" disabled={busy || unchanged || !reason.trim()} onClick={() => void save()}>{busy ? "Saving…" : "Save correction"}</Button>

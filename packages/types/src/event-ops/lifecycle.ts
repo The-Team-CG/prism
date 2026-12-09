@@ -67,6 +67,7 @@ export interface PrismInquiry extends Partial<PrismInquiryStructuredDetails> {
   portalInvitationExpiresAt?: string | null;
   editToken?: string;
   editableUntil?: string;
+  waitingForClientSince?: string | null;
   intakePath?: "standard" | "bidding";
   bidStatus?: "preparing" | "submitted" | "won" | "lost" | null;
   bidDueAt?: string | null;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { PrismEventWrapUp, StartEventWrapUpInput, UpdateEventWrapUpInput } from "@prism/types";
 import { wrapUpRepository } from "../data/wrap-up-repository";
 import { wrapUpProgress, wrapUpReminderState } from "../model/wrap-up-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function useEventWrapUpViewModel(eventId: string) {
   const [record, setRecord] = useState<PrismEventWrapUp | null>(null);
@@ -11,10 +12,16 @@ export function useEventWrapUpViewModel(eventId: string) {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     setBusy(true); setError(null);
-    try { setRecord(await wrapUpRepository.get(eventId)); } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load wrap-up."); } finally { setBusy(false); }
+    try { setRecord(await wrapUpRepository.get(eventId)); } catch (caught) { setError(errorText(caught, "Try again in a moment.")); } finally { setBusy(false); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
-  async function start(input: StartEventWrapUpInput) { setBusy(true); try { setRecord(await wrapUpRepository.start(eventId, input)); } finally { setBusy(false); } }
-  async function update(input: UpdateEventWrapUpInput) { setBusy(true); try { setRecord(await wrapUpRepository.update(eventId, input)); } finally { setBusy(false); } }
-  return { record, busy, error, start, update, reload: load, progress: wrapUpProgress(record), reminder: wrapUpReminderState(record) };
+  const [actionError, setActionError] = useState<string | null>(null);
+  async function run(action: () => Promise<PrismEventWrapUp>, fallback: string) {
+    setBusy(true);
+    setActionError(null);
+    try { setRecord(await action()); } catch (caught) { setActionError(errorText(caught, fallback)); } finally { setBusy(false); }
+  }
+  const start = (input: StartEventWrapUpInput) => run(() => wrapUpRepository.start(eventId, input), "Couldn't start the wrap-up. Try again.");
+  const update = (input: UpdateEventWrapUpInput) => run(() => wrapUpRepository.update(eventId, input), "Couldn't save the wrap-up. Try again.");
+  return { record, busy, error, actionError, start, update, reload: load, progress: wrapUpProgress(record), reminder: wrapUpReminderState(record) };
 }

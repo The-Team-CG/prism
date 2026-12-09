@@ -66,7 +66,7 @@ export function OperatorDesignationCard({ eventId, candidates, busy, onLoadOpera
       <CardHeader><h2 className="text-sm font-semibold text-foreground">Onsite System Operator</h2></CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">Choose the coordinator working this event who will control delegated attendance and operator actions. Designating someone replaces the current operator.</p>
-        <p role="status" className="text-sm font-semibold text-foreground">{loadError ? "Could not load the current operator. Reload the page to try again." : currentOperatorText(current)}</p>
+        <p role="status" className="text-sm font-semibold text-foreground">{loadError ? "Couldn't load the current operator. Reload the page to try again." : currentOperatorText(current)}</p>
         {departed ? <p className="text-xs font-semibold text-attention">{departed.coordinatorName ?? "The designated coordinator"} is no longer assigned to this event. Designate a new operator.</p> : null}
         <Select value={selected} onValueChange={setSelected}>
           <SelectTrigger aria-label="Onsite System Operator" className="w-full min-w-0">

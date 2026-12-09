@@ -1,5 +1,6 @@
 import { portalUrlFor, safeNextPath } from "@prism/types";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
+import { errorText } from "@prism/ui/error-text";
 
 export type EventPortalRole = "pmcm-admin" | "coordinator" | "client" | "supplier" | string;
 
@@ -26,6 +27,5 @@ export function isSignInDraftValid(email: string, password: string): boolean {
 }
 
 export function mapSignInError(error: unknown): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return "Sign in failed";
+  return errorText(error, "Sign in failed. Try again.");
 }

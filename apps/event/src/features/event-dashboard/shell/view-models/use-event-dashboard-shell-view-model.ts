@@ -45,6 +45,7 @@ import { assignedSupplierRequests } from "@/features/suppliers/readiness";
 import { usePrefetch, useResource } from "@prism/portal-query";
 import { financeDesk } from "@/features/finance/desk";
 import { isScopeFrozen } from "@/features/change-management/register/model/change-register-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export type { EventDashboardClientProps };
 
@@ -252,7 +253,7 @@ export function useEventDashboardShellViewModel({
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Action failed");
+      setError(errorText(err, "Action failed"));
       setBusy(null);
       return false;
     }
@@ -260,7 +261,7 @@ export function useEventDashboardShellViewModel({
       announceSuccess(actionLabel);
       await Promise.all([refresh(), loadLiveOps(true)]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Action failed");
+      setError(errorText(err, "Action failed"));
     } finally {
       setBusy(null);
     }

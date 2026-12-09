@@ -7,6 +7,7 @@ import { cn } from "../utils";
 import { ChatAvatar } from "./chat-avatar";
 import { roleName, type ChatPerson } from "./chat-display";
 import { BackButton } from "./conversation";
+import { InlineError } from "../components/ui/error-state";
 
 export type ChatCompose = {
   open: boolean;
@@ -39,7 +40,7 @@ export function NewConversation({ compose, canCancel, busy, error, onBack }: { c
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {compose.event ? <EventField event={compose.event} /> : null}
           <Field>
-            <FieldLabel htmlFor="chat-new-topic">Topic</FieldLabel>
+            <FieldLabel htmlFor="chat-new-topic" requirement="required">Topic</FieldLabel>
             <Input id="chat-new-topic" value={compose.subject} onChange={(input) => compose.onSubjectChange(input.target.value)} placeholder="e.g. Stage setup timing" />
           </Field>
           {"recipient" in compose ? (
@@ -47,7 +48,7 @@ export function NewConversation({ compose, canCancel, busy, error, onBack }: { c
           ) : (
             <PeopleField participants={compose.participants} selected={compose.selected} onToggle={compose.onToggle} needsEvent={needsEvent} />
           )}
-          {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+          <InlineError message={error} />
         </div>
         <div className="border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           <Button type="submit" disabled={blocked || busy}>
@@ -76,7 +77,7 @@ function NewConversationHeader({ contextLabel, canCancel, onBack, onCancel }: { 
 function EventField({ event }: { event: NonNullable<ChatCompose["event"]> }) {
   return (
     <Field>
-      <FieldLabel htmlFor="chat-new-event">Event</FieldLabel>
+      <FieldLabel htmlFor="chat-new-event" requirement="required">Event</FieldLabel>
       <Select value={event.value} onValueChange={event.onChange}>
         <SelectTrigger id="chat-new-event" className="h-10 w-full min-w-0">
           <SelectValue placeholder="Choose an event" />

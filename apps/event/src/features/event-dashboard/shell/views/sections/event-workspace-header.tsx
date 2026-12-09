@@ -1,22 +1,14 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { CalendarDays } from "lucide-react";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Card, CardBody } from "./shell-ui";
 
 export function EmptyEventWorkspace() {
   return (
     <Card>
       <CardBody>
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <AlertTriangle />
-            </EmptyMedia>
-            <EmptyTitle>No confirmed events</EmptyTitle>
-            <EmptyDescription>Accept an inquiry and upload signed conforme to create the first PMCM event workspace.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState icon={CalendarDays} title="No confirmed events yet" description="An event workspace opens once PMCM accepts an inquiry and the client's signed conforme is uploaded." />
       </CardBody>
     </Card>
   );

@@ -35,3 +35,19 @@ export function inquiryDeclinedText(eventName: string, declineReason?: string | 
 }
 
 export const CONFORME_REMINDER_TEXT = 'Reminder: signed conforme is still outstanding';
+
+export function inquiryQuestionsText(input: { eventName: string; askedBy: string; questions: string[]; note: string; link: string; days: number; reminder: boolean }) {
+  return [
+    input.reminder
+      ? `Reminder: PMCM is still waiting on a few details about ${input.eventName} before it can reply.`
+      : `${input.askedBy} from PMCM needs a few details about ${input.eventName} before replying.`,
+    input.questions.length ? `They asked for: ${input.questions.join('; ')}.` : '',
+    input.note ? `Their note: "${input.note}"` : '',
+    `Answer here within ${input.days} days, no account needed: ${input.link}`,
+  ].filter(Boolean).join(' ');
+}
+
+export function inquiryAnsweredNotice(input: { clientName: string; eventName: string; fields: string[]; hasMessage: boolean }) {
+  const answered = input.fields.length ? `answered your questions about ${input.eventName} (${input.fields.join(', ')})` : `replied to your questions about ${input.eventName}`;
+  return `${input.clientName} ${answered}${input.hasMessage ? ' and left a message' : ''}. Review it in the PMCM inquiry log.`;
+}

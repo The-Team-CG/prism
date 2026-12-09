@@ -5,6 +5,7 @@ import type { PrismUser } from "@prism/types";
 import { invitationOutcomeCopy, type InvitationOutcomeFeedback } from "@/features/pmcm-kit/model/invitation-outcome-copy";
 import { createAuditTrailRepository } from "../data/audit-trail-repository";
 import { inviteStaffAccount, type StaffInvitationDraft } from "../use-cases/invite-staff-account";
+import { errorText } from "@prism/ui/error-text";
 
 type AccountFeedback = InvitationOutcomeFeedback & { userId: string };
 
@@ -23,7 +24,7 @@ export function pendingActionCopy({ kind, user }: PendingAccountAction) {
 const emptyDraft: StaffInvitationDraft = { name: "", email: "", organization: "", role: "coordinator" };
 
 function errorMessage(err: unknown, fallback: string) {
-  return err instanceof Error && err.message ? err.message : fallback;
+  return errorText(err, fallback);
 }
 
 export function useAccountAdminViewModel({ onAccountsChanged }: { onAccountsChanged: () => Promise<void> }) {

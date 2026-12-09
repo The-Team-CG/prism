@@ -16,6 +16,7 @@ import { ClientListRow, type ClientRowTone } from "../../shared/client-list-ui";
 import { canWithdrawClientChangeRequest, clientChangeRequestStatusLabel, scopeChangeCategoryOptions } from "../model/client-change-request-rules";
 import { useClientChangeRequestsViewModel } from "../view-models/use-client-change-requests-view-model";
 import { useClientWorkspace } from "../../workspace/shared";
+import { InlineError, ErrorState } from "@prism/ui/components/error-state";
 
 const STATUS_TONE: Record<PrismClientChangeRequest["status"], ClientRowTone> = {
   under_review: "neutral",
@@ -72,8 +73,8 @@ export function ClientChangeRequestsPanel({ eventId, notice, canRequest = true }
 type ChangeRequestsVm = ReturnType<typeof useClientChangeRequestsViewModel>;
 
 function ChangeRequestList({ vm, onOpen }: { vm: ChangeRequestsVm; onOpen: (id: string) => void }) {
-  if (vm.status === "loading") return <LoadingState label="Loading change requests…" />;
-  if (vm.status === "error") return <p role="alert" className="text-sm text-destructive">{vm.error}</p>;
+  if (vm.status === "loading") return <LoadingState label="Loading change requests…" shape="list" rows={3} />;
+  if (vm.status === "error") return <ErrorState title="Couldn't load your change requests" description={vm.error} onRetry={vm.retry} />;
   if (vm.requests.length === 0) {
     return <PrismEmptyLine icon={FilePen}>You haven&apos;t asked for any changes. Ask PMCM here when something about the event should change.</PrismEmptyLine>;
   }
@@ -122,7 +123,7 @@ function ChangeRequestDialog({ request, busy, error, onClose, onWithdraw }: {
             : request.status === "under_review" ? "PMCM is reviewing this request and will answer here." : "PMCM closed this request without a note."}
         </p>
       ) : null}
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <InlineError message={error} />
     </DetailsPanel>
   );
 }
@@ -161,15 +162,15 @@ function ScopeChangeDialog({ open, busy, error, onSubmit, onClose }: {
       onSubmit={(event) => void submit(event)}
     >
       <Field>
-        <FieldLabel htmlFor={`${ids}-title`}>What would you like to change?</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-title`} requirement="required">What would you like to change?</FieldLabel>
         <Input id={`${ids}-title`} value={title} onChange={(event) => setTitle(event.target.value)} />
       </Field>
       <Field>
-        <FieldLabel htmlFor={`${ids}-details`}>Details</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-details`} requirement="required">Details</FieldLabel>
         <Textarea id={`${ids}-details`} value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
       </Field>
       <Field>
-        <FieldLabel htmlFor={`${ids}-area`}>Area</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-area`} requirement="required">Area</FieldLabel>
         <Select
           value={category}
           onValueChange={(value) => {

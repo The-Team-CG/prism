@@ -9,6 +9,7 @@ import { useComposerAttachments, type ChatAttachmentSource } from "./use-compose
 import { addNewMessages, mergeRefreshedThreads, type OpenConversation } from "./merge-refreshed-threads";
 import type { ThreadStatusTab } from "./conversation-list";
 import { useVisibleRefresh } from "./use-visible-refresh";
+import { errorText } from "../error-text";
 
 export type ChatMessagePage = { items: ChatMessageRecord[]; nextCursor?: string | null };
 export type ChatThreadPage = { items: ChatThreadRecord[]; nextCursor: string | null; hasMore: boolean };
@@ -29,10 +30,6 @@ type ActionError = { scope: string; threadId: string; message: string };
 
 const NO_THREADS: ChatThreadRecord[] = [];
 const SEARCH_DEBOUNCE_MS = 300;
-
-function errorText(reason: unknown, fallback: string) {
-  return reason instanceof Error ? reason.message : fallback;
-}
 
 function listKeyOf(scope: string | undefined, status: ThreadStatusTab, q: string) {
   return scope ? JSON.stringify([scope, status, q]) : undefined;

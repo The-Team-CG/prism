@@ -22,6 +22,7 @@ import {
 import { createAuditTrailRepository } from "../data/audit-trail-repository";
 import { downloadAuditLog } from "../use-cases/export-audit-log";
 import { summarizeAuditTrail } from "../model/audit-trail-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function useAuditTrailViewModel() {
   const repository = useMemo(() => createAuditTrailRepository(), []);
@@ -86,7 +87,7 @@ export function useAuditTrailViewModel() {
       setApprovalRequests(next.approvalRequests);
       setPrivacySubmittedCount(next.privacySubmittedCount);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load audit trail");
+      setError(errorText(err, "Unable to load audit trail"));
     } finally {
       setBusy(false);
     }
@@ -103,7 +104,7 @@ export function useAuditTrailViewModel() {
       downloadAuditLog(await repository.export(filters));
       await refreshAudit();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to export audit log");
+      setError(errorText(err, "Unable to export audit log"));
     } finally {
       setBusy(false);
     }

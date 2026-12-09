@@ -1,7 +1,9 @@
 "use client";
 import { formatPortalDateTime, formatPortalTime } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
+import { LoadingState } from "@prism/ui/components/loading-state";
+import { CheckCircle2, SearchX } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
 
 import type { FormEvent } from "react";
@@ -9,6 +11,9 @@ import type { PrismCoordinatorRegistrationEntry } from "@prism/types";
 import { canCheckInRegistrationEntry, canFlagRegistrationEntry, canRejectRegistrationEntry, canVerifyRegistrationEntry } from "../model/registration-rules";
 import { useCoordinatorRegistrationDeskViewModel } from "../view-models/use-coordinator-registration-desk-view-model";
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const inputClass = "min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground";
 
@@ -86,15 +91,14 @@ export function CoordinatorRegistrationDesk({
             <p className="mt-1 text-xs text-muted-foreground">Walk-ins follow event policy and join the roster pending verification. Verify them before check-in.</p>
           </div>
           <label className="block space-y-1.5 text-xs font-semibold text-muted-foreground" htmlFor="coordinator-walk-in-name">
-            Guest name
+            <span>Guest name<RequirementMark requirement="required" /></span>
             <input id="coordinator-walk-in-name" className={inputClass} value={vm.walkInName} onChange={(event) => vm.setWalkInName(event.target.value)} autoComplete="name" />
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              className="mt-1 size-4 accent-primary"
+            <Checkbox
+              className="mt-1 size-4"
               checked={vm.privacyConsentAccepted}
-              onChange={(event) => vm.setPrivacyConsentAccepted(event.target.checked)}
+              onCheckedChange={(checked) => vm.setPrivacyConsentAccepted(checked === true)}
             />
             <span>The guest received the privacy notice and confirmed consent to event registration.</span>
           </label>
@@ -103,7 +107,7 @@ export function CoordinatorRegistrationDesk({
           </Button>
         </form>
 
-        {vm.error ? <p className="rounded-md bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="alert">{vm.error}</p> : null}
+        <InlineError message={vm.error} className="px-3 py-2" />
         {vm.notice ? <p className="rounded-md bg-primary/10 px-3 py-2 text-sm font-semibold text-foreground" role="status">{vm.notice}</p> : null}
       </div>
     </section>
@@ -112,13 +116,12 @@ export function CoordinatorRegistrationDesk({
 
 type RegistrationDeskViewModel = ReturnType<typeof useCoordinatorRegistrationDeskViewModel>;
 function RegistrationRoster({ vm }: { vm: RegistrationDeskViewModel }) {
-  if (vm.status !== "ready") return <p className="text-sm text-muted-foreground">{vm.pendingQueue ? "Loading pending reviews." : "Enter at least two letters, then search the roster."}</p>;
+  if (vm.status === "loading") return <LoadingState label={vm.pendingQueue ? "Loading pending reviews…" : "Searching the roster…"} shape="table" columns={5} rows={4} />;
+  if (vm.status !== "ready") return <p className="text-sm text-muted-foreground">Enter at least two letters of a guest's name, then search the roster.</p>;
   if (!vm.entries.length) return (
-    <Empty className="border-0 p-4">
-      <EmptyHeader>
-        <EmptyDescription>{vm.pendingQueue ? "No pending reviews." : "No guests match this search."}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    vm.pendingQueue
+      ? <EmptyState icon={CheckCircle2} title="No pending reviews" description="Guest registrations waiting for a coordinator to verify them appear here." />
+      : <EmptyState icon={SearchX} title="No guests match this search" description="Check the spelling, or search by part of the guest's name." />
   );
   return (
     <Table className="min-w-[760px] text-left">

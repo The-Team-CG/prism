@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useClientFloorplanAccessViewModel } from "../view-models/use-client-floorplan-access-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function EventClientFloorplanAccessPanel({
   eventId,
@@ -33,7 +34,7 @@ export function EventClientFloorplanAccessPanel({
         </button>
       </div>
 
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
 
       <FloorplanAccessContents vm={vm} eventId={eventId} query={query} setQuery={setQuery} />
     </section>
@@ -43,7 +44,7 @@ export function EventClientFloorplanAccessPanel({
 type AccessViewModel = ReturnType<typeof useClientFloorplanAccessViewModel>;
 type AccessContact = NonNullable<AccessViewModel["access"]>["secondaryContacts"][number];
 function FloorplanAccessContents({ vm, eventId, query, setQuery }: { vm: AccessViewModel; eventId: string; query: string; setQuery: (value: string) => void }) {
-  if (vm.loading && !vm.access) return <LoadingState label="Loading floorplan access…" className="mt-4" />;
+  if (vm.loading && !vm.access) return <LoadingState label="Loading floorplan access…" shape="list" rows={3} className="mt-4" />;
   if (!vm.access) return <p className="mt-4 text-sm text-muted-foreground">Floorplan access is unavailable.</p>;
   return <>
     <PrimaryContactCard name={vm.access.primaryContact.name} email={vm.access.primaryContact.email} />

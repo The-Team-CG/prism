@@ -52,21 +52,21 @@ function MethodForm({ method, vm }: { method: PaymentMethod; vm: PaymentDetailsV
   return (
     <div className="grid gap-3 border-t border-border p-3 sm:grid-cols-2 sm:p-4">
       <Field>
-        <FieldLabel htmlFor={id("label")}>Name clients see</FieldLabel>
+        <FieldLabel htmlFor={id("label")} requirement="required">Name clients see</FieldLabel>
         <Input id={id("label")} value={method.label} maxLength={60} onChange={(event) => vm.set(method.id, "label", event.target.value)} />
       </Field>
       <Field>
-        <FieldLabel htmlFor={id("name")}>{cheque ? "Payable to" : "Account name"}</FieldLabel>
+        <FieldLabel htmlFor={id("name")} requirement="required">{cheque ? "Payable to" : "Account name"}</FieldLabel>
         <Input id={id("name")} value={method.accountName} maxLength={120} onChange={(event) => vm.set(method.id, "accountName", event.target.value)} />
       </Field>
       {method.kind !== "cheque" ? (
         <Field>
-          <FieldLabel htmlFor={id("number")}>Account number</FieldLabel>
+          <FieldLabel htmlFor={id("number")} requirement="required">Account number</FieldLabel>
           <Input id={id("number")} inputMode="numeric" value={method.accountNumber} maxLength={60} onChange={(event) => vm.set(method.id, "accountNumber", event.target.value)} />
         </Field>
       ) : null}
       <Field className="sm:col-span-2">
-        <FieldLabel htmlFor={id("instructions")}>Instructions (optional)</FieldLabel>
+        <FieldLabel htmlFor={id("instructions")} requirement="optional">Instructions</FieldLabel>
         <Textarea id={id("instructions")} rows={2} maxLength={500} value={method.instructions} onChange={(event) => vm.set(method.id, "instructions", event.target.value)} />
       </Field>
       {method.kind !== "cheque" ? (

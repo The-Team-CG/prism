@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { PrismFile } from "@prism/api-client";
+import { errorText } from "@prism/ui/error-text";
 
 function save(file: PrismFile) {
   const url = URL.createObjectURL(file.blob);
@@ -21,7 +22,7 @@ export function useBillingDocumentDownload() {
     try {
       save(await fetchFile());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not download the document.");
+      setError(errorText(cause, "Could not download the document."));
     } finally {
       setBusyKey(null);
     }

@@ -6,6 +6,8 @@ import type { PrismVenueScoutingOption } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { Card, CardBody, CardHeader } from "../../shared/tab-ui";
 import { useVenueScouting } from "../view-models/use-venue-scouting";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function ClientVenueScouting({ eventId }: { eventId: string }) {
   const vm = useVenueScouting(eventId);
@@ -18,13 +20,13 @@ export function ClientVenueScouting({ eventId }: { eventId: string }) {
         <p className="mt-1 text-xs leading-5 text-muted-foreground">PMCM scouted these venues for your event. Mark the one you prefer. You can change it until PMCM confirms the venue.</p>
       </CardHeader>
       <CardBody>
-        {vm.error ? <p role="alert" className="mb-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{vm.error}</p> : null}
+        <InlineError message={vm.error} className="mb-3 px-3 py-2" />
         <div className="grid gap-3 md:grid-cols-3">
           {vm.options.map((option) => (
             <VenueOptionCard key={option.id} option={option} preferred={vm.preferredOptionId === option.id} busy={vm.busy} onChoose={() => void vm.choose(option.id, note)} />
           ))}
         </div>
-        <label className="mt-4 block text-xs font-semibold text-muted-foreground">Note for PMCM (optional)
+        <label className="mt-4 block text-xs font-semibold text-muted-foreground"><span>Note for PMCM<RequirementMark requirement="optional" /></span>
           <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} className="mt-1.5 min-h-16 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-normal text-foreground" placeholder="Why this venue, or anything PMCM should check." />
         </label>
       </CardBody>

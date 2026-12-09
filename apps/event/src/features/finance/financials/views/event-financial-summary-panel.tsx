@@ -7,6 +7,7 @@ import { Scale } from "lucide-react";
 import { money } from "@/features/pmcm-kit";
 import { eventFinancialSummary } from "../data/event-financials-resource";
 import { categoriesOverEstimate, marginBasisLabel, marginTone, overdueDetail, receivedTrustDetail, signedAmount } from "../model/financial-summary-rules";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 const fmt = (amount: number) => money.format(amount);
 
@@ -113,21 +114,22 @@ export function EventFinancialSummaryPanel({ eventId, folded = false }: { eventI
           <span className="text-base font-semibold text-foreground">Reconciliation and margin</span>
           <span className="text-sm text-muted-foreground">Supplier cost, margin and cash to date</span>
         </summary>
-        <div className="border-t border-border">{summary.data ? <Body summary={summary.data} /> : <PanelStatus failed={summary.status === "error"} />}</div>
+        <div className="border-t border-border">{summary.data ? <Body summary={summary.data} /> : <PanelStatus failed={summary.status === "error"} onRetry={summary.retry} />}</div>
       </details>
     );
   }
   return (
     <PrismSection id="event-financial-summary" title="Reconciliation and margin" description="Billed against received, supplier cost against what was estimated, and the margin that follows." flush>
-      {summary.data ? <Body summary={summary.data} /> : <PanelStatus failed={summary.status === "error"} />}
+      {summary.data ? <Body summary={summary.data} /> : <PanelStatus failed={summary.status === "error"} onRetry={summary.retry} />}
     </PrismSection>
   );
 }
 
-function PanelStatus({ failed }: { failed: boolean }) {
+function PanelStatus({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  if (failed) return <ErrorState title="Couldn't load the financial summary" description="Try again in a moment." onRetry={onRetry} />;
   return (
     <div className="px-5 py-5">
-      <PrismEmptyLine icon={Scale}>{failed ? "Could not load this event's financial summary. Try again in a moment." : "Working out where this event stands…"}</PrismEmptyLine>
+      <PrismEmptyLine icon={Scale}>Working out where this event stands…</PrismEmptyLine>
     </div>
   );
 }

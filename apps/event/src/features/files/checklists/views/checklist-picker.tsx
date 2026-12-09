@@ -4,9 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useResource } from "@prism/portal-query";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { toast } from "@prism/ui/components/sonner";
 import { fileChecklists, fileChecklistsRepository } from "../data/file-checklists-repository";
 import { checklistEventType, checklistItemSummary, checklistLabel } from "../model/file-checklist-rules";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
 const SETTINGS_HREF = "/dashboard/settings?tab=templates#file-checklists";
 
@@ -32,13 +37,13 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
         : "Every file on that checklist is already asked for.");
       onApplied();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The checklist could not be added.");
+      setError(errorText(caught, "The checklist could not be added."));
     } finally {
       setBusy(false);
     }
   }
 
-  if (templates.status === "pending") return <p role="status" className="text-sm text-muted-foreground">Loading checklists…</p>;
+  if (templates.status === "pending") return <LoadingState label="Loading checklists…" shape="list" rows={2} />;
   if (!available.length) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -49,17 +54,20 @@ export function ChecklistPicker({ eventId, eventType, onApplied, onClose }: { ev
   return (
     <div className="grid gap-3">
       <label className="grid max-w-sm gap-1 text-xs font-medium text-muted-foreground">
-        Checklist
-        <select value={current ?? ""} onChange={(event) => setPicked(event.target.value)} className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground">
-          {available.map((template) => <option key={template.eventType} value={template.eventType}>{checklistLabel(template.eventType)}{template.eventType === own ? " (this kind of event)" : ""}</option>)}
-        </select>
+        <span>Checklist<RequirementMark requirement="required" /></span>
+        <Select value={current ?? ""} onValueChange={setPicked}>
+          <SelectTrigger className="h-9 bg-background text-foreground"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {available.map((template) => <SelectItem key={template.eventType} value={template.eventType}>{checklistLabel(template.eventType)}{template.eventType === own ? " (this kind of event)" : ""}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </label>
       {checklist ? (
         <ul className="list-disc space-y-0.5 pl-5 text-sm text-foreground">
           {checklist.requirements.map((item) => <li key={item.key}>{checklistItemSummary(item)}</li>)}
         </ul>
       ) : null}
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <InlineError message={error} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={busy || !checklist} onClick={() => void apply()}>
           {busy ? "Adding…" : `Ask for ${checklist?.requirements.length ?? 0} file${checklist?.requirements.length === 1 ? "" : "s"}`}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supplierApplicationRepository } from "../data/supplier-application-repository";
 import {
+  applicationCategoryGroups,
   isSupplierApplicationReady,
   mapSupplierApplicationSubmitError,
   missingSupplierApplicationItems,
@@ -13,13 +14,15 @@ import {
   type SupplierApplicationSubmitStatus,
 } from "../model/supplier-application-types";
 import { submitSupplierApplication } from "../use-cases/submit-supplier-application";
+import { errorText } from "@prism/ui/error-text";
+import type { PrismPublicSupplierCategory } from "@prism/types";
 
 export function useSupplierApplicationViewModel() {
   const [form, setForm] = useState<SupplierApplicationForm>(INITIAL_SUPPLIER_APPLICATION_FORM);
   const [status, setStatus] = useState<SupplierApplicationSubmitStatus>("idle");
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [categories, setCategories] = useState<PrismPublicSupplierCategory[]>([]);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
@@ -31,7 +34,7 @@ export function useSupplierApplicationViewModel() {
         setCategoriesError(cats.length === 0 ? "No service categories available" : null);
       })
       .catch((err: unknown) => {
-        setCategoriesError(err instanceof Error ? err.message : "Unable to load service categories");
+        setCategoriesError(errorText(err, "Unable to load service categories"));
       })
       .finally(() => setCategoriesLoading(false));
   }, []);
@@ -77,7 +80,7 @@ export function useSupplierApplicationViewModel() {
     applicationId,
     busy,
     error,
-    categories,
+    categoryGroups: useMemo(() => applicationCategoryGroups(categories), [categories]),
     categoriesError,
     categoriesLoading,
     update,

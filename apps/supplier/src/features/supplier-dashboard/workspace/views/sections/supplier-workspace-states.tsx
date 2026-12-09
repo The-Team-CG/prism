@@ -4,24 +4,39 @@ import { ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
 import { Button } from "@prism/ui/components/button";
 import { Card } from "@prism/ui/components/card";
+import { LoadingState } from "@prism/ui/components/loading-state";
+import { Skeleton } from "@prism/ui/components/skeleton";
+import { PrismPortalShellSkeleton } from "@prism/ui/portal-shell-skeleton";
 
 export function SupplierWorkspaceLoading() {
   return (
-    <main className="grid min-h-screen place-items-center bg-background">
-      <div className="h-8 w-48 animate-pulse rounded-lg bg-muted" />
-    </main>
+    <PrismPortalShellSkeleton label="Opening your supplier workspace…">
+      <SupplierWorkspaceSkeletonBody />
+    </PrismPortalShellSkeleton>
+  );
+}
+
+function SupplierWorkspaceSkeletonBody() {
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        {[0, 1, 2].map((key) => (
+          <Card key={key} className="gap-3 p-4">
+            <Skeleton className="h-6 w-12" />
+            <Skeleton className="h-3.5 w-28" />
+          </Card>
+        ))}
+      </div>
+      <Card className="p-4"><LoadingState label="Loading your workspace…" shape="table" columns={4} rows={5} /></Card>
+    </div>
   );
 }
 
 export function SupplierWorkspaceSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading your workspace" className="grid gap-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((key) => (
-          <Card key={key} className="h-24 animate-pulse" />
-        ))}
-      </div>
-      <Card className="h-72 animate-pulse" />
+    <div role="status" aria-busy="true" className="grid gap-4">
+      <span className="sr-only">Loading your workspace…</span>
+      <div aria-hidden="true" className="contents"><SupplierWorkspaceSkeletonBody /></div>
     </div>
   );
 }

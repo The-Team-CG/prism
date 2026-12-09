@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
-import { ArrowLeft, ChevronRight, CircleUserRound, Search } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleUserRound, Search, SearchX } from "lucide-react";
+import { Button } from "@prism/ui/components/button";
 import { PRISM_LIFECYCLE_STAGE_LABELS, derivePrismLifecycleStage, type PrismEvent, type PrismInquiry } from "@prism/types";
 import { dateTileParts } from "@prism/ui/event-cards";
 import { PrismEmptyLine, PrismSection, PrismStatRow } from "@prism/ui/page-blocks";
 import { Avatar } from "@prism/ui/overlay";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { RouteLink, cx, label, useListFilter } from "@/features/pmcm-kit";
 import { isOpenClientEvent, summarizeClientDossier, type ClientDossierSummary, type ClientLifetime } from "../../model/client-dossier";
@@ -120,15 +121,16 @@ export function ClientDirectory({
       </div>
       <Card className="gap-0 block overflow-hidden rounded-lg border border-border bg-card">
         {rows.length === 0 ? (
-          <Empty className="border-0">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <CircleUserRound />
-              </EmptyMedia>
-              <EmptyTitle>{needle ? "No client matches" : "No clients yet"}</EmptyTitle>
-              <EmptyDescription>{needle ? "Try a company, a contact's name or an email address." : "Clients appear here once PMCM logs or receives an inquiry."}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          clients.length === 0 ? (
+            <EmptyState icon={CircleUserRound} title="No clients yet" description="A client appears here when they send an inquiry or PMCM logs one for them." />
+          ) : (
+            <EmptyState
+              icon={SearchX}
+              title="No clients match"
+              description="Search by company, contact name or email, or clear the search to see every client."
+              action={<Button type="button" variant="outline" size="sm" onClick={() => { setQuery(""); setSegment("all"); }}>Clear search</Button>}
+            />
+          )
         ) : (
           <>
             <div aria-hidden="true" className={`hidden border-b border-border px-4 py-2.5 text-xs text-muted-foreground ${ROW_GRID}`}>

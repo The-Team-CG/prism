@@ -6,6 +6,7 @@ import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { eventGamesHostRepository } from "../host/data/event-games-host-repository";
 import { eventGamesHostActions } from "../host/use-cases/event-games-host-actions";
 import { resolveGuestGameJoinUrl } from "./presenter-join-url";
+import { errorText } from "@prism/ui/error-text";
 
 export const PRESENTER_POLL_INTERVAL_MS = 2_000;
 
@@ -22,9 +23,7 @@ function presenterErrorMessage(error: unknown): string {
   if (status === 401) return "Your session has ended. Sign in to the event portal again, then reopen this screen.";
   if (status === 403) return "You are not authorized to present games for this event.";
   if (status === 404) return "This game session could not be found for this event.";
-  return error instanceof Error && error.message
-    ? `Could not load the game: ${error.message}`
-    : "Could not load the game. Retrying.";
+  return errorText(error, "Couldn't load the game. Retrying.");
 }
 
 function isPermanentError(error: unknown): boolean {
@@ -112,7 +111,7 @@ export function usePresenterViewModel(eventId: string, sessionId: string): Prese
     try {
       guestPortalUrl = portalUrlFor("guest", portalUrlsFromEnvironment());
     } catch (cause) {
-      setJoinError(cause instanceof Error ? cause.message : "The guest portal address is not configured.");
+      setJoinError(errorText(cause, "The guest portal address is not configured."));
       return;
     }
     eventGamesHostRepository.ensureLobby(eventId).then(

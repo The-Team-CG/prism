@@ -10,7 +10,8 @@ import { Input } from "@prism/ui/components/input";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { eventGameModeLabel, eventGameOption } from "../model/event-game-catalog";
 import { EventGameTemplateConfigurationEditor, hasPublishableTemplateConfiguration } from "./event-game-template-configuration-editor";
-import { InlineError } from "./event-games-host-sections";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function isoDateTime(value: string): string | undefined {
   if (!value) return undefined;
@@ -53,7 +54,7 @@ export function GameDefinitionRow({
         {game.status !== "removed" ? <Button type="button" size="sm" variant="outline" onClick={() => setConfirmingArchive(true)} disabled={busy}>Archive</Button> : null}
         <GameScheduleAction game={game} busy={busy} scheduleAt={scheduleAt} setScheduleAt={setScheduleAt} onSchedule={onSchedule} />
       </div>
-      {!editing ? <InlineError message={error} /> : null}
+      {!editing ? <InlineError message={error} className="mt-3" /> : null}
       <GameEditSheet
         game={game}
         open={editing}
@@ -157,7 +158,7 @@ function GameEditSheet({
           if (title) void onUpdate(game.id, { title });
         }}>
           <label className="grid min-w-48 flex-1 gap-1.5 text-sm font-semibold text-foreground" htmlFor={titleId}>
-            Game title
+            <span>Game title<RequirementMark requirement="required" /></span>
             <Input id={titleId} value={editedTitle} maxLength={120} onChange={(event) => setEditedTitle(event.target.value)} />
           </label>
           <Button type="submit" disabled={!editedTitle.trim() || editedTitle.trim() === game.title || busy}>Save title</Button>
@@ -179,7 +180,7 @@ function GameEditSheet({
           <p className="mt-2 whitespace-pre-wrap">{game.instructions}</p>
         </details>
       ) : null}
-      <InlineError message={error} />
+      <InlineError message={error} className="mt-3" />
     </FocusPage>
   );
 }

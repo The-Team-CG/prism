@@ -1,3 +1,4 @@
+import { errorText } from "@prism/ui/error-text";
 export type DashboardActionRefreshers = {
   refresh: () => Promise<unknown>;
   refreshSelectedEventWorkspace: () => Promise<unknown>;
@@ -10,7 +11,7 @@ export function dashboardActionSuccessToast(actionLabel: string): { title: strin
 }
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Action failed";
+  return errorText(error, "Action failed");
 }
 
 export async function refreshAfterDashboardCommand(refreshers: DashboardActionRefreshers): Promise<void> {

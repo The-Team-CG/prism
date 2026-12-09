@@ -1,5 +1,5 @@
 import type { ChairStyle } from "../dressing";
-import { HALF_PI, box, cylinder, ellipsoid, flag, roundedBox, type Shape, type Vec3 } from "./kit";
+import { HALF_PI, box, cylinder, flag, roundedBox, spheroid, type Shape, type Vec3 } from "./kit";
 
 export const CHAIR_SEAT_HEIGHT_M = 0.46;
 const BACK_TOP_M = 0.92;
@@ -9,27 +9,27 @@ const atRake = (height: number) => BACK_Z - (height - CHAIR_SEAT_HEIGHT_M) * Mat
 const LEAN: Vec3 = [-RAKE, 0, 0];
 
 const backPost = (id: string, slot: "chair_frame", x: number, thickness: number, top: number): Shape =>
-  cylinder(id, slot, [thickness, top, thickness], [x, top / 2, atRake(top / 2)], { rotation: LEAN, segments: 10 });
+  cylinder(id, slot, [thickness, top, thickness], [x, top / 2, atRake(top / 2)], { rotation: LEAN, segments: 8 });
 
 const rod = (id: string, slot: "chair_frame", length: number, thickness: number, y: number, z: number): Shape =>
-  cylinder(id, slot, [thickness, length, thickness], [0, y, z], { rotation: [0, 0, HALF_PI], segments: 8 });
+  cylinder(id, slot, [thickness, length, thickness], [0, y, z], { rotation: [0, 0, HALF_PI], segments: 6 });
 
 const sideRod = (id: string, x: number, thickness: number, y: number): Shape =>
-  cylinder(id, "chair_frame", [thickness, 0.36, thickness], [x, y, 0], { rotation: [HALF_PI, 0, 0], segments: 8 });
+  cylinder(id, "chair_frame", [thickness, 0.36, thickness], [x, y, 0], { rotation: [HALF_PI, 0, 0], segments: 6 });
 
 function chiavari(): Shape[] {
   const legX = 0.19;
   const rings = [0.14, 0.29].flatMap((y, level) =>
     [-legX, legX].flatMap((x, side) => [
-      cylinder(`ring_f${side}_${level}`, "chair_frame", [0.036, 0.014, 0.036], [x, y, 0.17], { segments: 10 }),
-      cylinder(`ring_b${side}_${level}`, "chair_frame", [0.036, 0.014, 0.036], [x, y, atRake(y)], { segments: 10 }),
+      cylinder(`ring_f${side}_${level}`, "chair_frame", [0.036, 0.014, 0.036], [x, y, 0.17], { segments: 6 }),
+      cylinder(`ring_b${side}_${level}`, "chair_frame", [0.036, 0.014, 0.036], [x, y, atRake(y)], { segments: 6 }),
     ]),
   );
   const spindles = [-0.12, -0.06, 0, 0.06, 0.12].map((x, index) =>
     cylinder(`spindle_${index}`, "chair_frame", [0.012, 0.12, 0.012], [x, 0.84, atRake(0.84)], { rotation: LEAN, segments: 6 }),
   );
   return [
-    ...[-legX, legX].map((x, index) => cylinder(`front_leg_${index}`, "chair_frame", [0.026, 0.44, 0.026], [x, 0.22, 0.17], { segments: 10 })),
+    ...[-legX, legX].map((x, index) => cylinder(`front_leg_${index}`, "chair_frame", [0.026, 0.44, 0.026], [x, 0.22, 0.17], { segments: 8 })),
     ...[-legX + 0.01, legX - 0.01].map((x, index) => backPost(`back_post_${index}`, "chair_frame", x, 0.028, BACK_TOP_M)),
     ...rings,
     rod("front_rung", "chair_frame", 0.37, 0.016, 0.13, 0.17),
@@ -45,7 +45,7 @@ function chiavari(): Shape[] {
 function banquet(): Shape[] {
   const legs: Array<[number, number]> = [[-0.19, 0.18], [0.19, 0.18], [-0.19, -0.17], [0.19, -0.17]];
   return [
-    ...legs.map(([x, z], index) => cylinder(`leg_${index}`, "chair_frame", [0.022, 0.43, 0.022], [x, 0.215, z], { segments: 10 })),
+    ...legs.map(([x, z], index) => cylinder(`leg_${index}`, "chair_frame", [0.022, 0.43, 0.022], [x, 0.215, z], { segments: 8 })),
     ...[-0.19, 0.19].map((x, index) => backPost(`back_post_${index}`, "chair_frame", x, 0.02, BACK_TOP_M - 0.02)),
     sideRod("side_rail_l", -0.19, 0.018, 0.4),
     sideRod("side_rail_r", 0.19, 0.018, 0.4),
@@ -75,10 +75,10 @@ function crossBack(): Shape[] {
 function ghost(): Shape[] {
   const legs: Array<[number, number]> = [[-0.18, 0.17], [0.18, 0.17], [-0.18, -0.16], [0.18, -0.16]];
   return [
-    ...legs.map(([x, z], index) => cylinder(`leg_${index}`, "chair_frame", [0.034, 0.44, 0.034], [x, 0.22, z], { segments: 12 })),
+    ...legs.map(([x, z], index) => cylinder(`leg_${index}`, "chair_frame", [0.034, 0.44, 0.034], [x, 0.22, z], { segments: 8 })),
     roundedBox("seat", "chair_seat", [0.44, 0.04, 0.42], [0, CHAIR_SEAT_HEIGHT_M - 0.01, 0], 0.018),
     ...[-0.12, 0.12].map((x, index) => box(`stem_${index}`, "chair_back", [0.03, 0.12, 0.025], [x, 0.53, atRake(0.53)], { rotation: LEAN })),
-    ellipsoid("medallion", "chair_back", [0.4, 0.4, 0.03], [0, 0.75, atRake(0.75)]),
+    cylinder("medallion", "chair_back", [0.4, 0.03, 0.4], [0, 0.75, atRake(0.75)], { rotation: [HALF_PI, 0, 0], segments: 24 }),
   ];
 }
 
@@ -96,9 +96,9 @@ function sash(style: ChairStyle): Shape[] {
   const behind = z - depth / 2 - 0.015;
   return [
     roundedBox("sash_band", "sash", [0.47, 0.085, depth], [0, height, z], 0.02, { rotation: LEAN, when: "sash" }),
-    ellipsoid("sash_loop_l", "sash", [0.13, 0.075, 0.035], [-0.06, height + 0.005, behind], { when: "sash" }),
-    ellipsoid("sash_loop_r", "sash", [0.13, 0.075, 0.035], [0.06, height + 0.005, behind], { when: "sash" }),
-    ellipsoid("sash_knot", "sash", [0.04, 0.05, 0.04], [0, height, behind - 0.005], { when: "sash" }),
+    spheroid("sash_loop_l", "sash", 0.055, 0.13, [-0.06, height + 0.005, behind], { rotation: [0, 0, HALF_PI], when: "sash" }),
+    spheroid("sash_loop_r", "sash", 0.055, 0.13, [0.06, height + 0.005, behind], { rotation: [0, 0, HALF_PI], when: "sash" }),
+    spheroid("sash_knot", "sash", 0.04, 0.05, [0, height, behind - 0.005], { when: "sash" }),
     box("sash_tail_l", "sash", [0.055, 0.3, 0.008], [-0.03, height - 0.17, behind], { rotation: [0, 0, 0.12], when: "sash" }),
     box("sash_tail_r", "sash", [0.055, 0.26, 0.008], [0.035, height - 0.15, behind], { rotation: [0, 0, -0.1], when: "sash" }),
   ];

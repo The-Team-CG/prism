@@ -42,13 +42,21 @@ export interface InquiryWorkflowContext {
   mapDocument: (document: Parameters<typeof mapDocument>[0]) => ReturnType<typeof mapDocument>;
 }
 
-const inquiryTriageInclude = {
-  mergedInto: true,
-  mergesAsPrimary: {
-    orderBy: { createdAt: 'asc' as const },
-    include: { mergedInquiry: { select: { clientName: true } } },
-  },
-} as const;
+function inquiryTriageInclude(now: Date) {
+  return {
+    mergedInto: true,
+    mergesAsPrimary: {
+      orderBy: { createdAt: 'asc' as const },
+      include: { mergedInquiry: { select: { clientName: true } } },
+    },
+    infoRequests: {
+      where: { status: 'open', expiresAt: { gt: now } },
+      orderBy: { askedAt: 'desc' as const },
+      take: 1,
+      select: { askedAt: true },
+    },
+  } as const;
+}
 
 function parallelInquiryCues(rows: Array<Pick<OpsInquiry, 'id' | 'organizationKey' | 'status'> & { mergedInto?: unknown }>) {
   const groups = new Map<string, string[]>();
@@ -74,7 +82,7 @@ export class InquiryWorkflowService {
     const inquiries = await this.prisma.opsInquiry.findMany({
       take: 500,
       orderBy: { createdAt: 'desc' },
-      include: inquiryTriageInclude,
+      include: inquiryTriageInclude(new Date()),
     });
     const cues = parallelInquiryCues(inquiries);
 

@@ -8,7 +8,7 @@ import { FileCheck2, Gavel, ShieldCheck } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import Link from "next/link";
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { PAREPanel } from "@/features/pare/panel";
 import { CLOSURE_TABS, Phase4Workspace, type CloseGateDestination, type ClosureStep, type ClosureTabId } from "@/features/closure/phase4";
 import { ComplianceReviewPanel } from "@/features/compliance/review";
@@ -210,15 +210,7 @@ function BriefingNotes({ entries }: { entries: Array<{ label: string; text?: str
 function BriefingSummary({ briefing }: { briefing?: PrismBriefing | null }) {
   if (!briefing) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FileCheck2 />
-          </EmptyMedia>
-          <EmptyTitle>No briefing yet</EmptyTitle>
-          <EmptyDescription>The client submits the briefing from their portal. It sets the venue, guest count, budget and services PMCM plans against.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState icon={FileCheck2} title="No briefing yet" description="The client submits the briefing from their portal. It sets the venue, guest count, budget and services PMCM plans against." />
     );
   }
   return (
@@ -559,7 +551,7 @@ export function EventWorkspaceComplianceTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;
   if (!isPmcmAdmin(vm.session.role)) {
-    return <Empty><EmptyHeader><EmptyMedia variant="icon"><ShieldCheck /></EmptyMedia><EmptyTitle>Rules and compliance are PMCM-only</EmptyTitle><EmptyDescription>PMCM administrators run and resolve the event's compliance checks.</EmptyDescription></EmptyHeader></Empty>;
+    return <EmptyState icon={ShieldCheck} title="Rules and compliance are PMCM-only" description="PMCM administrators run and resolve the event's compliance checks." />;
   }
   return <Phase4Workspace step="compliance" hideBoard onOpenDestination={(destination: CloseGateDestination) => { if (destination.kind !== "closure-tab") vm.navigateEventTab(destination.tab); }} {...phase4WorkspaceData(vm, vm.selectedEvent)} />;
 }
@@ -622,7 +614,7 @@ export function EventWorkspaceDecisionsTab() {
   const vm = useEventDashboardLoadedRouteViewModel();
   if (!vm.selectedEvent) return null;
   if (!isPmcmAdmin(vm.session.role)) {
-    return <Empty><EmptyHeader><EmptyMedia variant="icon"><Gavel /></EmptyMedia><EmptyTitle>Decision log is PMCM-only</EmptyTitle><EmptyDescription>Overrides, approvals, and scope decisions are visible to PMCM administrators.</EmptyDescription></EmptyHeader></Empty>;
+    return <EmptyState icon={Gavel} title="Decision log is PMCM-only" description="Overrides, approvals, and scope decisions are visible to PMCM administrators." />;
   }
   return <DecisionLogPanel eventId={vm.selectedEvent.id} />;
 }

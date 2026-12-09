@@ -27,7 +27,8 @@ export function PayoutReceiptDialog({ vm }: { vm: PayoutReceiptViewModel }) {
     >
       <FileDrop
         id="payout-official-receipt"
-        label={`Your official receipt${addingReceipt ? "" : " (optional)"}`}
+        label="Your official receipt"
+        required={addingReceipt}
         accept={RECEIPT_ACCEPT}
         file={vm.file}
         onFile={vm.setFile}

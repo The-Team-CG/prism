@@ -137,6 +137,11 @@ export {
   proposalRevisionAreaSchema,
   type ProposalRevisionArea,
   createSupplierApplicationSchema,
+  supplierCategoryGroupSchema,
+  SUPPLIER_CATEGORY_GROUP_LABELS,
+  SUPPLIER_CATEGORY_GROUP_SEARCH_WORDS,
+  type SupplierCategoryGroup,
+  type PrismPublicSupplierCategory,
   supplierApplicationStatusQuerySchema,
   createSupplierReviewSchema,
   createSupplierReliabilityNoteSchema,
@@ -608,6 +613,7 @@ export * from "./file-requirement-inputs.js";
 export * from "./event-categories.js";
 export * from "./ai-actions.js";
 export * from "./prism-chat.js";
+export * from "./portal-chat.js";
 export * from "./notification-inputs.js";
 export * from "./file-requirement-template-inputs.js";
 export * from "./floorplan-canvas-inputs.js";
@@ -630,3 +636,4 @@ export * from "./quote-request-files.js";
 export * from "./quote-revisions.js";
 export * from "./conforme-document.js";
 export * from "./inquiry-details.js";
+export * from "./inquiry-info-requests.js";

@@ -5,6 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePmcmClientReviewPanel } from "../view-models/use-pmcm-client-review-panel";
 import { ClientReviewHistory } from "./client-review-history";
 import { MoodboardUploader } from "./moodboard-uploader";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function PmcmClientReviewPanel({ eventId }: { eventId: string }) {
   const vm = usePmcmClientReviewPanel(eventId);
@@ -12,7 +14,7 @@ export function PmcmClientReviewPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5">
       <h2 className="text-lg font-semibold">Client venue and styling reviews</h2>
       <p className="mt-1 text-sm text-muted-foreground">Issue a new version when a proposal changes. Each client decision is tied to the version shown.</p>
-      {vm.error && <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p>}
+      <InlineError message={vm.error} className="mt-3" />
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {vm.latestByKind.map((item) => item ? (
           <article key={item.id} className="border-t border-border pt-3">
@@ -38,9 +40,9 @@ export function PmcmClientReviewPanel({ eventId }: { eventId: string }) {
             </SelectContent>
           </Select>
         </div>
-        <label className="text-sm">Budget range<input value={vm.budgetRange} onChange={(event) => vm.setBudgetRange(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2" /></label>
-        <label className="text-sm md:col-span-2">Proposal title<input required value={vm.title} onChange={(event) => vm.setTitle(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2" /></label>
-        <label className="text-sm md:col-span-2">Proposal details<textarea required rows={3} value={vm.summary} onChange={(event) => vm.setSummary(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background p-3" /></label>
+        <label className="text-sm"><span>Budget range<RequirementMark requirement="optional" /></span><input value={vm.budgetRange} onChange={(event) => vm.setBudgetRange(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2" /></label>
+        <label className="text-sm md:col-span-2"><span>Proposal title<RequirementMark requirement="required" /></span><input required value={vm.title} onChange={(event) => vm.setTitle(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2" /></label>
+        <label className="text-sm md:col-span-2"><span>Proposal details<RequirementMark requirement="required" /></span><textarea required rows={3} value={vm.summary} onChange={(event) => vm.setSummary(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-background p-3" /></label>
         <div>
           <Button type="submit" disabled={vm.busy}>{vm.busy ? "Issuing…" : "Issue new version"}</Button>
         </div>

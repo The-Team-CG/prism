@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildConformeQuotation, type PrismConformeDraft, type PrismConformeExecution, type PrismSignatureMark } from "@prism/types";
 import { downloadConformePdf, loadConformeDraft, loadLatestConforme, prepareConforme, uploadSignedConformeScan } from "../use-cases/conforme-signing";
+import { errorText } from "@prism/ui/error-text";
 
 function message(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return errorText(error, fallback);
 }
 
 export function useConformeDialogViewModel(inquiryId: string, onPrepared: () => Promise<void> | void) {

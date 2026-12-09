@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createVenueScoutingOptionSchema, parseContract, VENUE_SCOUTING_MIN_OPTIONS, type CreateVenueScoutingOptionInput, type PrismVenueScouting } from "@prism/types";
 import { venueScoutingRepository } from "../data/venue-scouting-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useVenueScoutingPanel(eventId: string) {
   const [scouting, setScouting] = useState<PrismVenueScouting | null>(null);
@@ -11,7 +12,7 @@ export function useVenueScoutingPanel(eventId: string) {
 
   const load = useCallback(async () => {
     try { setScouting(await venueScoutingRepository.get(eventId)); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load venue scouting."); }
+    catch (caught) { setError(errorText(caught, "Could not load venue scouting.")); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -19,7 +20,7 @@ export function useVenueScoutingPanel(eventId: string) {
     setBusy(true);
     setError(null);
     try { await action(); await load(); return true; }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not save venue scouting."); return false; }
+    catch (caught) { setError(errorText(caught, "Could not save venue scouting.")); return false; }
     finally { setBusy(false); }
   }
 

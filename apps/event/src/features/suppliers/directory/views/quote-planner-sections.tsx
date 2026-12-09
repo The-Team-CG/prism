@@ -20,6 +20,9 @@ import {
   quoteSelectLabel,
   submittedBidCopy,
 } from "../model/suppliers-directory-rules";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 export function QuotePlannerToolbar({
   rangeCopy,
@@ -291,7 +294,7 @@ function QuoteRequestFiles({ eventId, fileIds, onFileIds, confidentialBid }: {
             return (
               <li key={file.id}>
                 <label className="flex items-center gap-3 py-2 text-sm">
-                  <input type="checkbox" className="size-4" checked={checked} disabled={!checked && full} onChange={(event) => toggle(file.id, event.target.checked)} />
+                  <Checkbox className="size-4" checked={checked} disabled={!checked && full} onCheckedChange={(checked) => toggle(file.id, checked === true)} />
                   <span className="min-w-0 flex-1 truncate text-foreground">{file.name}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{file.audience}</span>
                 </label>
@@ -303,7 +306,7 @@ function QuoteRequestFiles({ eventId, fileIds, onFileIds, confidentialBid }: {
         <p className="text-sm text-muted-foreground">This event has no files yet.</p>
       )}
       {full ? <p className="text-xs text-muted-foreground">That&apos;s the most one request can carry ({QUOTE_REQUEST_FILE_LIMIT} files).</p> : null}
-      {files.error ? <p role="alert" className="text-sm text-destructive">{files.error}</p> : null}
+      <InlineError message={files.error} />
     </section>
   );
 }
@@ -395,18 +398,18 @@ export function QuoteRequestModal({
             <span className="block font-semibold">Confidential Bid</span>
             <span className="text-xs text-muted-foreground">Hide client details from request</span>
           </span>
-          <input type="checkbox" checked={confidentialBid} onChange={(event) => onConfidential(event.target.checked)} className="size-5" />
+          <Checkbox checked={confidentialBid} onCheckedChange={(checked) => onConfidential(checked === true)} className="size-5" />
         </label>
       </div>
       {tier2Selected ? (
         <label className="border-t border-border pt-3 block text-sm">
-          <span className="block font-semibold">Reason for asking a BNI / Non-BNI Preferred supplier</span>
+          <span className="block font-semibold">Reason for asking a BNI / Non-BNI Preferred supplier<RequirementMark requirement="required" /></span>
           <span className="text-xs text-muted-foreground">Needed when a free Preferred supplier is rated for this event&apos;s size. Recorded in the audit trail.</span>
           <input value={tierOverrideReason} maxLength={500} onChange={(event) => onTierOverrideReason(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-border bg-white px-3 max-sm:text-base" />
         </label>
       ) : null}
       <label className="block border-t border-border pt-3 text-sm">
-        <span className="block font-semibold">Note for the suppliers</span>
+        <span className="block font-semibold">Note for the suppliers<RequirementMark requirement="optional" /></span>
         <span className="text-xs text-muted-foreground">Optional. What to include, quantities, timing. Every supplier in this request reads it.</span>
         <textarea value={note} maxLength={2000} rows={3} onChange={(event) => onNote(event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-white px-3 py-2 max-sm:text-base" placeholder="For example: two stage options, setup by 2 PM." />
       </label>
@@ -461,11 +464,10 @@ function QuoteRequestSupplierRow({
     : `${supplierStandingLabel(supplier.tier, supplier.bniMember)} - ${supplier.email || supplier.phone || "No contact saved"}`;
   return (
     <label className={cx("flex items-start gap-3 rounded-md border border-border bg-background p-3", alreadyRequested && "opacity-60")}>
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
         disabled={alreadyRequested}
-        onChange={() => onToggle(supplier.id)}
+        onCheckedChange={() => onToggle(supplier.id)}
         className="mt-1 size-4"
       />
       <span className="min-w-0">

@@ -9,6 +9,8 @@ import { Textarea } from "@prism/ui/components/textarea";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { LandingFooter, LandingFormPage, LandingMessagePage, LandingPage, LandingPill } from "@prism/ui/landing";
 import { useInquiryEditViewModel, type InquiryEditClosedReason } from "../view-models/use-inquiry-edit-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
+import { DatePicker } from "@prism/ui/components/date-picker";
 
 const SIGN_IN = { label: "Sign in", href: "/sign-in" };
 const FOOTER_LINKS = [{ label: "Home", href: "/" }, { label: "Start an inquiry", href: "/inquiry" }, SIGN_IN];
@@ -29,7 +31,7 @@ export function InquiryEditView({ token }: { token: string }) {
               : "You can change your inquiry for 24 hours, until PMCM reviews it."}
             action={SIGN_IN}
           >
-            {vm.inquiry ? <EditForm vm={vm} /> : <LoadingState label="Opening your inquiry…" />}
+            {vm.inquiry ? <EditForm vm={vm} /> : <LoadingState label="Opening your inquiry…" shape="form" rows={5} />}
           </LandingFormPage>
         )}
       </main>
@@ -57,27 +59,27 @@ function EditForm({ vm }: { vm: EditVm }) {
   return (
     <form className="grid gap-6" onSubmit={(event) => { event.preventDefault(); void vm.save(); }}>
       <h2 className="font-serif text-3xl font-normal leading-none md:text-4xl">{vm.form.eventName || "Your inquiry"}</h2>
-      {vm.error ? <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="px-3 py-2" />
       <Field>
-        <FieldLabel htmlFor="inquiry-edit-event-name">Event name</FieldLabel>
+        <FieldLabel htmlFor="inquiry-edit-event-name" requirement="required">Event name</FieldLabel>
         <Input id="inquiry-edit-event-name" required value={vm.form.eventName} onChange={(event) => vm.setField("eventName", event.target.value)} className={CONTROL} />
       </Field>
       <div className="grid gap-6 md:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor="inquiry-edit-event-type">Event type</FieldLabel>
+          <FieldLabel htmlFor="inquiry-edit-event-type" requirement="optional">Event type</FieldLabel>
           <Input id="inquiry-edit-event-type" value={vm.form.eventType} onChange={(event) => vm.setField("eventType", event.target.value)} className={CONTROL} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="inquiry-edit-event-date">Event date</FieldLabel>
-          <Input id="inquiry-edit-event-date" required type="date" value={vm.form.eventDate} onChange={(event) => vm.setField("eventDate", event.target.value)} className={CONTROL} />
+          <FieldLabel htmlFor="inquiry-edit-event-date" requirement="required">Event date</FieldLabel>
+          <DatePicker id="inquiry-edit-event-date" required value={vm.form.eventDate} onValueChange={(value) => vm.setField("eventDate", value)} className={CONTROL} />
         </Field>
       </div>
       <Field>
-        <FieldLabel htmlFor="inquiry-edit-message">Message to PMCM</FieldLabel>
+        <FieldLabel htmlFor="inquiry-edit-message" requirement="required">Message to PMCM</FieldLabel>
         <Textarea id="inquiry-edit-message" required rows={5} value={vm.form.message} onChange={(event) => vm.setField("message", event.target.value)} className="rounded-xl border-border-strong bg-white px-3.5 py-3 text-base md:text-base" />
       </Field>
       <Field>
-        <FieldLabel htmlFor="inquiry-edit-setup-notes">Room set-up notes</FieldLabel>
+        <FieldLabel htmlFor="inquiry-edit-setup-notes" requirement="optional">Room set-up notes</FieldLabel>
         <Textarea id="inquiry-edit-setup-notes" rows={2} maxLength={500} value={vm.form.setupNotes} onChange={(event) => vm.setField("setupNotes", event.target.value)} className="rounded-xl border-border-strong bg-white px-3.5 py-3 text-base md:text-base" />
         <FieldDescription>Up to 500 characters.</FieldDescription>
       </Field>

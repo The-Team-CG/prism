@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { PrismEditorSkeleton } from "@prism/ui/portal-shell-skeleton";
 import type { FloorplanSceneDocument, PrismEvent, PrismFloorPlanDraft } from "@prism/types";
 import type { PreferencePlan } from "@/features/floorplan/preference-editor/data/preference-plan-repository";
 import type { SceneSaver } from "@/features/floorplan/preference-editor/use-cases/scene-saver";
@@ -10,11 +11,7 @@ const PreferenceEditorShell = dynamic(
   () => import("@/features/floorplan/preference-editor/views/preference-editor-shell").then((mod) => mod.PreferenceEditorShell),
   {
     ssr: false,
-    loading: () => (
-      <div className="grid size-full place-items-center bg-background text-sm text-muted-foreground">
-        Loading layout view...
-      </div>
-    ),
+    loading: () => <PrismEditorSkeleton label="Opening the layout editor…" />,
   },
 );
 

@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldLabel } from "@prism/ui/components/field"
 import { Input } from "@prism/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@prism/ui/components/radio-group";
 import { walkInPolicyRepository } from "../data/walk-in-policy-repository";
+import { errorText } from "@prism/ui/error-text";
 
 const OPTIONS: Array<{ value: WalkInPolicy; label: string; help: string }> = [
   { value: "open", label: "Allow walk-ins", help: "Registration staff may add walk-ins, who are verified before check-in." },
@@ -41,7 +42,7 @@ export function ClientWalkInPolicyCard({ eventId }: { eventId: string }) {
       await walkInPolicyRepository.update(eventId, input);
       setMessage("Walk-in policy saved. PMCM and the registration team will follow it.");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the walk-in policy.");
+      setError(errorText(caught, "Could not save the walk-in policy."));
     } finally {
       setSaving(false);
     }
@@ -63,7 +64,7 @@ export function ClientWalkInPolicyCard({ eventId }: { eventId: string }) {
         </RadioGroup>
         {policy === "threshold" ? (
           <Field className="max-w-40">
-            <FieldLabel htmlFor="walk-in-limit">Walk-in limit</FieldLabel>
+            <FieldLabel htmlFor="walk-in-limit" requirement="required">Walk-in limit</FieldLabel>
             <Input id="walk-in-limit" type="number" min={1} value={threshold} onChange={(event) => setThreshold(event.target.value)} disabled={saving} />
           </Field>
         ) : null}

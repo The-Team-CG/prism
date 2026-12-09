@@ -4,7 +4,6 @@ import { BellRing, FileCheck2 } from "lucide-react";
 import { useState } from "react";
 import type { PrismFileRequirementItem } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
 import { LoadingState } from "@prism/ui/components/loading-state";
 import { ChecklistPicker, checklistLabel } from "@/features/files/checklists";
 import { useFileRequirementsMatrixViewModel } from "../view-models/use-file-requirements-matrix-view-model";
@@ -23,6 +22,7 @@ import {
   supplierProgress,
 } from "../model/file-requirements-matrix-rules";
 import { FileRequirementEditorForm } from "./file-requirement-editor-form";
+import { ErrorState } from "@prism/ui/components/error-state";
 
 type Supplier = { supplierId: string; supplierName: string };
 type FileRequirementEditor = ReturnType<typeof useFileRequirementEditorViewModel>;
@@ -84,19 +84,9 @@ export function FileRequirementsMatrixPanel({ eventId, eventType, suppliers = []
 
   function body() {
     if (status === "error") {
-      return (
-        <div className="px-6 py-6">
-          <Empty className="border-0 p-6">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><FileCheck2 /></EmptyMedia>
-              <EmptyTitle>Unable to load the requested files</EmptyTitle>
-              <EmptyDescription>{error ?? "Try again after selecting an event."}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </div>
-      );
+      return <ErrorState title="Couldn't load the requested files" description={error ?? "Try again in a moment."} onRetry={() => void reload()} />;
     }
-    if (status === "loading" || status === "idle") return <LoadingState label="Loading requested files…" className="px-6 py-6" />;
+    if (status === "loading" || status === "idle") return <LoadingState label="Loading requested files…" shape="table" columns={4} rows={5} className="px-6 py-6" />;
     if (items.length === 0) {
       return editable && eventId && editor.target === null ? (
         <div className="grid gap-3 px-6 py-5">

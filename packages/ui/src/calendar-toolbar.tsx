@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { format, isValid, parse } from "date-fns";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
 import { CALENDAR_VIEWS, type CalendarViewId } from "./calendar-views";
 import { cn } from "./utils";
 import type { PortalCalendarItem, PortalCalendarKind } from "./portal-calendar";
 import { Button } from "./components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "./components/ui/popover";
+import { Calendar } from "./components/ui/calendar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuShortcut, DropdownMenuTrigger } from "./components/ui/dropdown-menu";
 
 export type CalendarTiming = "all" | "timed" | "all-day";
@@ -29,10 +31,7 @@ export function CalendarToolbar({ headingId, rangeLabel, anchor, view, dayLayout
   return (
     <header className="space-y-3 border-b border-border/60 px-4 py-4 sm:px-5 sm:py-5">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <Popover>
-          <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Choose calendar date" className="h-auto max-w-full justify-start gap-2 px-0 py-1 text-base font-semibold shadow-none hover:bg-transparent has-[>svg]:px-0"><span className="truncate">{rangeLabel}</span><ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /></Button></PopoverTrigger>
-          <PopoverContent align="start" className="w-64 space-y-2"><label htmlFor={`${headingId}-date`} className="text-sm font-medium">Jump to date</label><input id={`${headingId}-date`} type="date" min="1000-01-01" max="9998-12-31" value={anchor} onChange={(event) => { if (event.target.value && event.target.validity.valid) onDateChange(event.target.value); }} className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm" /></PopoverContent>
-        </Popover>
+        <JumpToDate headingId={headingId} rangeLabel={rangeLabel} anchor={anchor} onDateChange={onDateChange} />
         <div className="flex items-center gap-2">
           <div className="flex items-center" role="group" aria-label="Change period">
             <Button type="button" variant="ghost" size="icon-sm" aria-label={view === "day" ? "Previous day" : "Previous period"} onClick={() => onMove(-1)}><ChevronLeft className="size-4" aria-hidden /></Button>
@@ -49,6 +48,21 @@ export function CalendarToolbar({ headingId, rangeLabel, anchor, view, dayLayout
       </div> : null}
       <h2 id={headingId} aria-live="polite" className="sr-only">{rangeLabel}</h2>
     </header>
+  );
+}
+
+function JumpToDate({ headingId, rangeLabel, anchor, onDateChange }: { headingId: string; rangeLabel: string; anchor: string; onDateChange: (date: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const selected = parse(anchor, "yyyy-MM-dd", new Date());
+  const [month, setMonth] = useState(selected);
+  return (
+    <Popover open={open} onOpenChange={(next) => { if (next && isValid(selected)) setMonth(selected); setOpen(next); }}>
+      <PopoverTrigger asChild><Button type="button" variant="ghost" aria-label="Choose calendar date" className="h-auto max-w-full justify-start gap-2 px-0 py-1 text-base font-semibold shadow-none hover:bg-transparent has-[>svg]:px-0"><span className="truncate">{rangeLabel}</span><ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /></Button></PopoverTrigger>
+      <PopoverContent align="start" aria-labelledby={`${headingId}-date`} className="w-auto p-1">
+        <p id={`${headingId}-date`} className="px-2 pt-2 text-sm font-medium">Jump to date</p>
+        <Calendar mode="single" required selected={isValid(selected) ? selected : undefined} month={month} onMonthChange={setMonth} onSelect={(date) => { onDateChange(format(date, "yyyy-MM-dd")); setOpen(false); }} startMonth={new Date(1900, 0)} endMonth={new Date(2100, 11)} />
+      </PopoverContent>
+    </Popover>
   );
 }
 

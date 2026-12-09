@@ -15,7 +15,7 @@ test('a client asks for a copy of their data and sees it move to in progress onc
     const dialog = client.page.getByRole('dialog');
     await dialog.getByRole('radio', { name: /Get a copy of my data/ }).click();
     await dialog.getByRole('button', { name: 'Next', exact: true }).click();
-    await dialog.getByLabel('Anything PMCM should know (optional)').fill('Please include my event messages.');
+    await dialog.getByLabel('Anything PMCM should know').fill('Please include my event messages.');
     await dialog.getByRole('button', { name: 'Next', exact: true }).click();
     await dialog.getByLabel('Your password', { exact: true }).fill(password);
     await dialog.getByRole('button', { name: 'Send request', exact: true }).click();

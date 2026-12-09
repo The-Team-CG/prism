@@ -18,7 +18,7 @@ import type {
   UpdateGuestVerificationInput,
 } from "@prism/types";
 import { GUEST_VERIFICATION_REQUIRED_ROSTER_SOURCES, REGISTRATION_SUPPLIER_CATEGORY_SLUG, createRegistrationPlatformSchema, importHeadcountSchema, prismCalendarDateKey } from "@prism/types";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Panel } from "@/features/pmcm-kit/primitives";
 import { cx, label } from "@/features/pmcm-kit";
 import { Button } from "@prism/ui/components/button";
@@ -28,6 +28,9 @@ import { RosterImportPanel } from "@/features/registration/roster-import";
 import { QrPassSheet } from "@/features/registration/qr-passes/views/qr-pass-sheet";
 import { GuestEntryQr } from "@/features/registration/qr-passes/views/guest-entry-qr";
 import { QrScanCheckIn } from "@/features/registration/qr-passes/views/qr-scan-check-in";
+import { ErrorState } from "@prism/ui/components/error-state";
+import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const PLATFORM_LABELS: Record<string, string> = {
   xperto: "XPERTO Registration",
@@ -67,22 +70,7 @@ function getNextStatusLabel(status: string): string {
 function PlatformEmptyState({ onEdit }: { onEdit: () => void }) {
   return (
     <Panel title="Registration Platform" icon={QrCode}>
-      <Empty className="border-0 p-4 md:p-6">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <QrCode aria-hidden />
-          </EmptyMedia>
-          <EmptyTitle>No registration platform configured</EmptyTitle>
-          <EmptyDescription>
-            Configure the digital registration platform for large events (200-250+ pax). PRISM does not process ticket sales.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button type="button" variant="outline" onClick={onEdit}>
-            Configure platform
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <EmptyState icon={QrCode} title="No registration platform configured" description="Configure the digital registration platform for large events (200-250+ pax). PRISM does not process ticket sales." action={<Button type="button" variant="outline" onClick={onEdit}>Configure platform</Button>} />
     </Panel>
   );
 }
@@ -273,7 +261,7 @@ function PlatformForm({
             </Select>
           </div>
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Min guests</span>
+            <span className="text-xs font-medium text-muted-foreground">Min guests<RequirementMark requirement="optional" /></span>
             <input
               type="number"
               value={paxMin}
@@ -283,7 +271,7 @@ function PlatformForm({
             />
           </label>
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Max guests</span>
+            <span className="text-xs font-medium text-muted-foreground">Max guests<RequirementMark requirement="optional" /></span>
             <input
               type="number"
               value={paxMax}
@@ -294,7 +282,7 @@ function PlatformForm({
           </label>
         </div>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Setup notes</span>
+          <span className="text-xs font-medium text-muted-foreground">Setup notes<RequirementMark requirement="optional" /></span>
           <textarea
             value={setupNotes}
             onChange={(ev) => setSetupNotes(ev.target.value)}
@@ -438,7 +426,7 @@ function HeadcountImportForm({
     <form onSubmit={handleImport} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Source</span>
+          <span className="text-xs font-medium text-muted-foreground">Source<RequirementMark requirement="optional" /></span>
           <input
             type="text"
             value={importSource}
@@ -448,7 +436,7 @@ function HeadcountImportForm({
           />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Headcount</span>
+          <span className="text-xs font-medium text-muted-foreground">Headcount<RequirementMark requirement="required" /></span>
           <input
             type="number"
             value={importCount}
@@ -460,7 +448,7 @@ function HeadcountImportForm({
           />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">File name (optional)</span>
+          <span className="text-xs font-medium text-muted-foreground">File name<RequirementMark requirement="optional" /></span>
           <input
             type="text"
             value={importFileName}
@@ -554,13 +542,17 @@ function GuestRosterSection({ eventId, busy, onSearch, onImport, onCheckIn, onVe
   const [checkedIn, setCheckedIn] = useState<AttendanceFilter>("all");
   const [rows, setRows] = useState<PrismGuestRosterEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const filtered = Boolean(query.trim() || eligibility || checkedIn !== "all");
 
   async function search() {
     setLoading(true);
+    setSearchError(null);
     try {
       setRows(await onSearch({ namePrefix: query.trim(), eligibility: eligibility || undefined, checkedIn: checkedIn === "all" ? undefined : checkedIn === "yes" }));
+    } catch (error) {
+      setSearchError(errorText(error, "Try again in a moment."));
     } finally {
       setLoading(false);
     }
@@ -604,7 +596,9 @@ function GuestRosterSection({ eventId, busy, onSearch, onImport, onCheckIn, onVe
             <span role="status">{loading ? "Loading guests…" : `${rows.length} ${rows.length === 1 ? "guest" : "guests"}${filtered ? " match" : ""}`}</span>
             <span className="hidden sm:inline">Walk-ins need verification before check-in</span>
           </div>
-          {rows.length === 0 && !loading ? (
+          {searchError ? (
+            <ErrorState title="Couldn't load the guest roster" description={searchError} onRetry={() => void search()} />
+          ) : rows.length === 0 && !loading ? (
             <RosterEmpty filtered={filtered} />
           ) : (
             <ul className="divide-y divide-border">
@@ -833,7 +827,7 @@ function admissionChanges(saved: { classification: GuestPrivacyClassification; p
 function WalkInLimitField({ limit, invalid, onChange }: { limit: string; invalid: boolean; onChange: (value: string) => void }) {
   return (
     <label className="mt-3 flex w-fit items-center gap-2 text-sm text-foreground">
-      Stop walk-ins at
+      <span>Stop walk-ins at<RequirementMark requirement="required" /></span>
       <input
         type="number"
         min={1}
@@ -1051,7 +1045,7 @@ export function EventRegistrationTab({
       <div id="registration-platform" className="flex scroll-mt-24 flex-col gap-4">
         {loadError ? (
           <Panel title="Registration Platform" icon={QrCode}>
-            <p className="text-sm text-muted-foreground">{loadError}</p>
+            <ErrorState title="Couldn't load the registration platform" description={loadError} />
           </Panel>
         ) : null}
         <RegistrationPlatformSection

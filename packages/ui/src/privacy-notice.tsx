@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { Button } from "./components/ui/button";
+import { InlineError } from "./components/ui/error-state";
 
 export interface PrismPrivacyNoticeDocument {
   effectiveDate: string;
@@ -83,7 +84,7 @@ export function PrismPrivacyNoticeScreen({ notice, acknowledging, busy = false, 
         </div>
       </details>
       <div className="flex flex-col gap-3">
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <InlineError message={error} />
         <Button className="h-11 w-full rounded-lg text-sm font-semibold shadow-none hover:shadow-none" disabled={busy} onClick={onAcknowledge}>
           {busy ? "Saving…" : "Agree and continue"}
         </Button>

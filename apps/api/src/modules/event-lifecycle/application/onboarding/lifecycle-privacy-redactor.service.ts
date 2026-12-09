@@ -30,6 +30,14 @@ export class LifecyclePrivacyRedactorService implements LifecyclePrivacyRedactor
       where: { inquiryId: { in: inquiryIds }, field: 'phone' },
       data: { fromValue: '[redacted]', toValue: '[redacted]' },
     });
+    await transaction.opsInquiryInfoRequest.updateMany({
+      where: { inquiryId: { in: inquiryIds }, answerMessage: { not: '' } },
+      data: { answerMessage: '[redacted]' },
+    });
+    await transaction.opsInquiryInfoRequest.updateMany({
+      where: { inquiryId: { in: inquiryIds }, status: 'open' },
+      data: { status: 'cancelled' },
+    });
     const linkedEvents = await transaction.opsEvent.updateMany({
       where: { id: { in: eventIds } },
       data: { clientName: 'Redacted data subject' },

@@ -11,9 +11,9 @@ export type Resource<Params, Data> = {
 };
 
 export type ResourceState<Data> =
-  | { status: "pending"; data: undefined; error: null; refreshing: boolean }
-  | { status: "ready"; data: Data; error: null; refreshing: boolean }
-  | { status: "error"; data: Data | undefined; error: Error; refreshing: boolean };
+  | { status: "pending"; data: undefined; error: null; refreshing: boolean; retry: () => void }
+  | { status: "ready"; data: Data; error: null; refreshing: boolean; retry: () => void }
+  | { status: "error"; data: Data | undefined; error: Error; refreshing: boolean; retry: () => void };
 
 const DEFAULT_STALE_MS = 30_000;
 
@@ -38,9 +38,11 @@ export function useResource<Params, Data>(resource: Resource<Params, Data>, para
     refetchInterval: resource.pollMs,
   });
   const refreshing = query.isFetching && query.status !== "pending";
-  if (query.status === "error") return { status: "error", data: query.data, error: query.error, refreshing };
-  if (query.status === "success") return { status: "ready", data: query.data, error: null, refreshing };
-  return { status: "pending", data: undefined, error: null, refreshing: false };
+  const { refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  if (query.status === "error") return { status: "error", data: query.data, error: query.error, refreshing, retry };
+  if (query.status === "success") return { status: "ready", data: query.data, error: null, refreshing, retry };
+  return { status: "pending", data: undefined, error: null, refreshing: false, retry };
 }
 
 export function usePrefetch() {

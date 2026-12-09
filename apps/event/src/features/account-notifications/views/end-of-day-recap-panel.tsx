@@ -2,6 +2,7 @@
 
 import { Button } from "@prism/ui/components/button";
 import { useEndOfDayRecapViewModel } from "../view-models/use-end-of-day-recap-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function EndOfDayRecapPanel() {
   const vm = useEndOfDayRecapViewModel();
@@ -15,7 +16,7 @@ export function EndOfDayRecapPanel() {
         {vm.sending ? "Sending…" : "Email me today's recap now"}
       </Button>
       {vm.outcome ? <p role="status" className="text-sm text-muted-foreground">{vm.outcome}</p> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
     </section>
   );
 }

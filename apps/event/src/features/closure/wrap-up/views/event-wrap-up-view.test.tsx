@@ -79,6 +79,18 @@ describe("EventWrapUpView supplier egress and billing draft", () => {
     expect(repository.update.mock.calls[0][1].sections).toHaveProperty("supplierEgress");
   });
 
+  it("keeps the wrap-up on screen and says why when saving fails", async () => {
+    repository.get.mockResolvedValueOnce(wrapUpRecord(false));
+    repository.update.mockRejectedValueOnce(new Error("The wrap-up deadline has passed."));
+    render(<EventWrapUpView eventId="event_1" />);
+    await screen.findByTestId("supplier-egress-summary");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save wrap-up evidence" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("The wrap-up deadline has passed.");
+    expect(screen.getByTestId("supplier-egress-summary")).toBeTruthy();
+  });
+
   it("does not add an item without a label or with a non-whole amount", async () => {
     repository.get.mockResolvedValueOnce(wrapUpRecord(false));
     render(<EventWrapUpView eventId="event_1" />);

@@ -7,7 +7,7 @@ import { Button } from "@prism/ui/components/button";
 import { DetailsPanel } from "@prism/ui/overlay";
 import { PRISM_CHAT_STARTERS, type PrismChatAudience } from "../model/prism-chat";
 import { usePrismChatViewModel } from "../view-models/use-prism-chat-view-model";
-import { PrismChatBlocks, PrismChatNote } from "./prism-chat-blocks";
+import { PrismChatAnswer, PrismChatNote } from "./prism-chat-parts";
 
 export type PrismChatMoment = keyof typeof PRISM_CHAT_STARTERS;
 
@@ -18,7 +18,7 @@ export function PrismChatPanel({ eventId, audience, moment }: { eventId: string;
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end", behavior: "smooth" });
-  }, [model.turns.length, lastTurn?.answer, lastTurn?.failed]);
+  }, [model.turns.length, lastTurn?.program, lastTurn?.failed]);
 
   return (
     <div className="flex min-h-full flex-1 flex-col gap-5">
@@ -41,10 +41,10 @@ export function PrismChatPanel({ eventId, audience, moment }: { eventId: string;
             <div className="flex items-start gap-2.5">
               <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Sparkles className="size-3.5" /></span>
               <div className="min-w-0 flex-1">
-                {turn.answer ? (
-                  <PrismChatBlocks blocks={turn.answer.blocks} eventId={eventId} audience={audience} onAsk={(question) => void model.ask(question)} canAsk={!model.busy} />
-                ) : turn.failed ? (
+                {turn.failed ? (
                   <p role="alert" className="rounded-xl bg-attention-soft p-3 text-sm text-attention">{turn.failed}</p>
+                ) : turn.program ? (
+                  <PrismChatAnswer program={turn.program} streaming={!turn.answer} eventId={eventId} audience={audience} onAsk={(question) => void model.ask(question)} canAsk={!model.busy} />
                 ) : (
                   <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 aria-hidden className="size-4 animate-spin" />Looking at this event&apos;s records…</p>
                 )}
@@ -58,7 +58,7 @@ export function PrismChatPanel({ eventId, audience, moment }: { eventId: string;
         {model.questionsLeft !== null && model.questionsLeft <= 5 ? (
           <p className="bg-card px-4 pt-2 text-2xs text-muted-foreground">{model.questionsLeft} questions left this hour</p>
         ) : null}
-        <Composer draft={model.draft} onDraftChange={model.setDraft} onSend={() => void model.send()} busy={model.busy} placeholder="Ask about this event" enterSends />
+        <Composer draft={model.draft} onDraftChange={model.setDraft} onSend={() => void model.send()} busy={model.busy} onStop={model.stop} placeholder="Ask about this event" enterSends />
       </div>
     </div>
   );

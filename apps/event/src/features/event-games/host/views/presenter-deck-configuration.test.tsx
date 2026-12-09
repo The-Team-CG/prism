@@ -29,8 +29,8 @@ describe("PresenterDeckFields layout", () => {
 
     const optionFields = screen.getAllByRole("textbox", { name: /options/i }) as HTMLTextAreaElement[];
     expect(optionFields.map((field) => field.value)).toEqual(["Tea\nCoffee", "Yes\nNo\nMaybe"]);
-    const promptTypes = screen.getAllByRole("combobox", { name: /prompt type/i }) as HTMLSelectElement[];
-    expect(promptTypes.map((select) => select.value)).toEqual(["choice", "choice"]);
+    const promptTypes = screen.getAllByRole("combobox", { name: /prompt type/i });
+    expect(promptTypes.map((select) => select.textContent)).toEqual(["Multiple choice", "Multiple choice"]);
   });
 
   it("shows Options only for multiple-choice prompts", () => {

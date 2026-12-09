@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker, useDayPicker, type MonthCaptionProps } from "react-day-picker";
 import { cn } from "../../utils";
 import { buttonVariants } from "./button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
@@ -14,39 +15,30 @@ function CalendarSelect({
   value,
   onChange,
   options,
-  className,
   ariaLabel,
 }: {
   value: number;
   onChange: (value: number) => void;
   options: CalendarOption[];
-  className?: string;
   ariaLabel: string;
 }) {
   return (
-    <div className={cn("relative inline-flex items-center", className)}>
-      <select
+    <Select value={String(value)} onValueChange={(next) => onChange(Number(next))}>
+      <SelectTrigger
+        size="sm"
         aria-label={ariaLabel}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className={cn(
-          "appearance-none cursor-pointer rounded-lg border border-primary/20 bg-primary-soft",
-          "py-1 pl-2.5 pr-7 text-sm font-semibold text-primary-deep",
-          "transition-colors hover:border-primary/50",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-        )}
+        className="h-8 w-auto gap-1 rounded-lg border-primary/20 bg-primary-soft py-1 pl-2.5 pr-2 font-semibold text-primary-deep hover:border-primary/50 [&_svg]:text-primary"
       >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-72">
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <SelectItem key={option.value} value={String(option.value)}>
             {option.label}
-          </option>
+          </SelectItem>
         ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-primary"
-        aria-hidden="true"
-      />
-    </div>
+      </SelectContent>
+    </Select>
   );
 }
 

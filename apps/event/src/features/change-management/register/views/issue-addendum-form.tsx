@@ -84,20 +84,20 @@ export function IssueAddendumAction({
           <form id="issue-addendum-form" aria-label="Issue addendum" onSubmit={submit} className="grid min-w-0 content-start gap-6">
             <FormPart title="What the client signs">
               <Field>
-                <FieldLabel htmlFor="addendum-title">Title</FieldLabel>
+                <FieldLabel htmlFor="addendum-title" requirement="required">Title</FieldLabel>
                 <Input id="addendum-title" value={draft.title} onChange={(event) => update("title", event.target.value)} placeholder="Photo booth added" />
               </Field>
               <Field>
-                <FieldLabel htmlFor="addendum-summary">What changes, in the client's words (optional)</FieldLabel>
+                <FieldLabel htmlFor="addendum-summary" requirement="optional">What changes, in the client's words</FieldLabel>
                 <Textarea id="addendum-summary" rows={2} value={draft.summary} onChange={(event) => update("summary", event.target.value)} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="addendum-terms">Contract terms after this addendum</FieldLabel>
+                <FieldLabel htmlFor="addendum-terms" requirement="required">Contract terms after this addendum</FieldLabel>
                 <Textarea id="addendum-terms" rows={3} value={draft.contractTerms} onChange={(event) => update("contractTerms", event.target.value)} placeholder={"Photo booth for 3 hours\nPrinted photo strips for every guest"} />
                 <FieldDescription>One term per line. The client sees what was added or removed since the last signed addendum.</FieldDescription>
               </Field>
               <Field>
-                <FieldLabel htmlFor="addendum-document">Addendum document</FieldLabel>
+                <FieldLabel htmlFor="addendum-document" requirement="required">Addendum document</FieldLabel>
                 <Select value={draft.documentId} onValueChange={(value) => update("documentId", value)}>
                   <SelectTrigger id="addendum-document" className="w-full min-w-0"><SelectValue placeholder="Choose a file on this event" /></SelectTrigger>
                   <SelectContent>
@@ -113,7 +113,7 @@ export function IssueAddendumAction({
 
             <FormPart title="Money">
               <Field>
-                <FieldLabel htmlFor="addendum-delta">Change to the contract price (₱)</FieldLabel>
+                <FieldLabel htmlFor="addendum-delta" requirement="optional">Change to the contract price (₱)</FieldLabel>
                 <Input id="addendum-delta" inputMode="numeric" value={draft.financialDeltaPesos} onChange={(event) => update("financialDeltaPesos", event.target.value)} placeholder="0" />
                 <FieldDescription>{contractTotalLine(contractTotal, delta)}</FieldDescription>
               </Field>
@@ -143,7 +143,7 @@ export function IssueAddendumAction({
               ) : null}
               {frozen ? (
                 <Field>
-                  <FieldLabel htmlFor="addendum-exception">Approved freeze exception</FieldLabel>
+                  <FieldLabel htmlFor="addendum-exception" requirement="required">Approved freeze exception</FieldLabel>
                   <Select value={draft.freezeExceptionId} onValueChange={(value) => update("freezeExceptionId", value)}>
                     <SelectTrigger id="addendum-exception" className="w-full min-w-0"><SelectValue placeholder="Choose an exception" /></SelectTrigger>
                     <SelectContent>

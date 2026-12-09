@@ -4,9 +4,12 @@ import { canonicalJson, sha256 } from '../../modules/event-lifecycle/domain/conf
 import { OPTION_B_LINES, SHOWCASE_CATEGORIES, SHOWCASE_COORDINATORS, SHOWCASE_EVENTS, SHOWCASE_GUESTS, SHOWCASE_SUPPLIERS, SHOWCASE_TEAMS } from './showcase-catalog.mjs';
 import { officialLayout, planSnapshot, preferenceLayout, snapshotHash } from './showcase-floorplans.mjs';
 import { documentRenderers } from './showcase-documents.mjs';
+import { SHOWCASE_VENUE_ROOMS, venueRoomTemplate } from './showcase-venue-rooms.mjs';
+import { SHOWCASE_PLANNING_TEMPLATES } from './showcase-planning-templates.mjs';
 
 
 export const SHOWCASE_ID_PREFIX = 'shw_';
+export const SHOWCASE_KEPT_PREFIX = `${SHOWCASE_ID_PREFIX}tpl_`;
 const SOURCE_BY_CHANNEL = { referral: 'BNI Referral', phone: 'Colleague or Friend', email: 'Attended a PMCM Event' };
 const WEBSITE_SOURCES = ['P.R.I.S.M Website', 'PMCM Facebook', 'Attended a PMCM Event', 'Colleague or Friend'];
 const NOTICE = 'SHOWCASE-2026';
@@ -40,8 +43,15 @@ function row(table, data, key = 'id') {
   return { table, key, id: data[key], columns: present.map(([column]) => column), values: present.map(([, value]) => literal(value)) };
 }
 
+function keptRow(table, data, requires) {
+  return { ...row(table, data), kept: true, ...(requires ? { requires } : {}) };
+}
+
 export function insertStatement(item) {
-  return `INSERT INTO ${item.table} (${item.columns.map((column) => `"${column}"`).join(', ')}) VALUES (${item.values.join(', ')})`;
+  const columns = item.columns.map((column) => `"${column}"`).join(', ');
+  if (!item.kept) return `INSERT INTO ${item.table} (${columns}) VALUES (${item.values.join(', ')})`;
+  const guard = item.requires ? ` WHERE EXISTS (SELECT 1 FROM ${item.requires.table} WHERE id = ${literal(item.requires.id)})` : '';
+  return `INSERT INTO ${item.table} (${columns}) SELECT ${item.values.join(', ')}${guard} ON CONFLICT DO NOTHING`;
 }
 
 
@@ -423,12 +433,12 @@ function supplierRows(ctx) {
   const booked = [];
   for (const entry of event.packages.filter((item) => item.category)) {
     const subtotal = entry.items.reduce((sum, line) => sum + line.amount * line.quantity, 0);
-    const candidates = entry.category === 'lights' ? [SUPPLIER.torres, SUPPLIER.luzon] : [supplierFor(event, entry.category)];
+    const candidates = SHOWCASE_SUPPLIERS.filter((supplier) => supplier.category === entry.category);
     const winner = supplierFor(event, entry.category);
     for (const supplier of candidates) {
       const requestId = `${ctx.prefix}_rq_${supplier.key}`;
       const quoteId = `${ctx.prefix}_quote_${supplier.key}`;
-      const share = supplier.key === 'luzon' ? 0.8 + (event.index % 4) * 0.02 : supplier.key === 'torres' ? 0.74 + (event.index % 5) * 0.02 : 0.76 + (event.index % 3) * 0.03;
+      const share = supplier.bid ? supplier.bid.share + (event.index % 3) * 0.02 : supplier.key === 'luzon' ? 0.8 + (event.index % 4) * 0.02 : supplier.key === 'torres' ? 0.73 + (event.index % 5) * 0.02 : 0.76 + (event.index % 3) * 0.03;
       const amount = roundTo(subtotal * share, 500);
       const quoted = state.quotesSelected || !(supplier.key === 'torres' && ['briefing_submitted', 'proposal_draft'].includes(event.step));
       const selected = state.quotesSelected && supplier.key === winner.key;
@@ -459,7 +469,7 @@ function supplierRows(ctx) {
         id: quoteId, event_id: ctx.eventId, request_id: requestId, supplier_id: ids.suppliers[supplier.key], category_id: ids.categories[entry.category],
         supplier_name: supplier.name, category: CATEGORY[entry.category].name, amount,
         inclusions: json(entry.items.map((line) => line.description)), payment_terms: '50% upon confirmation; balance 7 days after the event',
-        notes: supplier.key === 'torres' ? 'Includes a backup console and two technicians on standby.' : 'Rates valid for 30 days.',
+        notes: supplier.bid?.note ?? (supplier.key === 'torres' ? 'Includes a backup console and two technicians on standby.' : 'Rates valid for 30 days.'),
         status: selected ? 'selected' : lost ? 'not_selected' : 'received', revision_number: 1,
         selected_at: selected ? at(t.proposal - 1, 15) : null, locked_at: selected ? at(t.proposal - 1, 15) : null,
         created_at: at(t.quotes + 2, 14), updated_at: at(selected || lost ? t.proposal - 1 : t.quotes + 2, 15),
@@ -1105,7 +1115,32 @@ export async function buildShowcaseRows({ scenarioDate, ids, people, providerNam
   rows.push(...notificationRows(contexts.filter((ctx) => ctx.event.stage !== 'inquiry'), people));
   rows.push(...certificationRows(ids));
   rows.push(...supplierProblemRows(contexts, ids));
+  rows.push(...venueTemplateRows(ids), ...planningTemplateRows(people));
   return { rows, files };
+}
+
+function planningTemplateRows(people) {
+  return SHOWCASE_PLANNING_TEMPLATES.flatMap((entry, index) => {
+    const id = `${SHOWCASE_KEPT_PREFIX}plan_${entry.key}`;
+    const created = at(-120 - index, 9);
+    return [
+      keptRow('event_lifecycle.planning_templates', { id, name: entry.name, description: entry.description, current_version: 1, created_by: people.pmcm.name, created_at: created, updated_at: created }),
+      keptRow('event_lifecycle.planning_template_versions', { id: `${id}_v1`, template_id: id, version: 1, change_note: 'First version', items: json(entry.items), published_by: people.pmcm.name, published_at: created }, { table: 'event_lifecycle.planning_templates', id }),
+    ];
+  });
+}
+
+function venueTemplateRows(ids) {
+  return SHOWCASE_VENUE_ROOMS.flatMap((entry, index) => {
+    const id = `${SHOWCASE_KEPT_PREFIX}${entry.key}`;
+    const planId = `${id}_plan`;
+    const { scene, width, height, pax } = venueRoomTemplate(entry);
+    const created = at(-90 - index, 10);
+    return [
+      keptRow('floorplan.floor_plans', { id: planId, name: `${entry.name} Base Layout`, venue: entry.venue, width, height, grid_size: 1, pax, owner_id: ids.users.pmcm, template_id: id, scene: json(scene), scene_format: scene.format, updated_at: created }),
+      keptRow('floorplan.venue_templates', { id, owner_id: ids.users.pmcm, name: entry.name, description: entry.description, venue: entry.venue, venue_rules: entry.venueRules, floor_plan_id: planId, pax, source_type: 'venue_room', created_at: created, updated_at: created }, { table: 'floorplan.floor_plans', id: planId }),
+    ];
+  });
 }
 
 const PROBLEM_SUPPLIER = 'luzon';

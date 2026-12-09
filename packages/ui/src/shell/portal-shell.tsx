@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { SpotifyMusicControl } from "../spotify-music";
+import { PrismAssistantControl } from "../prism-assistant/prism-assistant";
 import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import type { PrismAppShellProps, PrismCommandGroup, PrismNavItem, PrismPageAction } from "./types";
 import { AccountMenuEntries, initialsFor } from "./account-menu";
@@ -33,6 +34,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
+import { LoadingState } from "../components/ui/loading-state";
 import { Separator } from "../components/ui/separator";
 import {
   Sidebar,
@@ -254,7 +256,7 @@ function PageSearch({
   actionsLabel,
   groups = [],
   groupsLoading = false,
-  emptyLabel = "Nothing matches.",
+  emptyLabel = "No pages or actions match. Try another word.",
   placeholder,
   onOpen,
   onSelect,
@@ -324,7 +326,7 @@ function PageSearch({
       >
         <CommandInput placeholder={placeholder} value={query} onValueChange={setQuery} />
         <CommandList>
-          {groupsLoading ? <p role="status" className="px-2 py-6 text-center text-sm text-muted-foreground">Loading events and clients…</p> : <CommandEmpty>{emptyLabel}</CommandEmpty>}
+          {groupsLoading ? <LoadingState label="Loading events and clients…" shape="list" rows={3} className="px-3 py-1" /> : <CommandEmpty>{emptyLabel}</CommandEmpty>}
           {groupNav(navItems).map((group) => (
             <CommandGroup key={group.label} heading={group.label}>
               {group.items.flatMap((item) => [
@@ -457,6 +459,7 @@ export function PrismPortalShell({
               </BreadcrumbList>
             </Breadcrumb>
             <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end gap-2">
+              <PrismAssistantControl />
               <SpotifyMusicControl />
               {showTopBarSearch ? (
                 <div className="flex"><PageSearch

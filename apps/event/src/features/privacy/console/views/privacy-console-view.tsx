@@ -40,7 +40,7 @@ export function PrivacyConsoleView() {
   const [tab, setTab] = useState<ConsoleTab>("queue");
 
   if (!vm.session) {
-    return <LoadingState label="Loading privacy console..." className="p-6" />;
+    return <LoadingState label="Loading privacy console…" shape="table" columns={4} rows={5} className="p-6" />;
   }
 
   return (

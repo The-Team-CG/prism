@@ -14,6 +14,7 @@ export const BACKGROUND_JOB_SWITCHES = {
   'file-requirement-reminder': 'PRISM_DISABLE_FILE_REQUIREMENT_REMINDER_JOB',
   'inquiry-auto-triage': 'PRISM_DISABLE_INQUIRY_AUTO_TRIAGE_JOB',
   'inquiry-draft': 'PRISM_DISABLE_INQUIRY_DRAFT_JOB',
+  'inquiry-question-reminder': 'PRISM_DISABLE_INQUIRY_QUESTION_REMINDER_JOB',
   'live-ops-overdue-task': 'PRISM_DISABLE_LIVE_OPS_OVERDUE_TASK_JOB',
   'notification-escalation': 'PRISM_DISABLE_NOTIFICATION_ESCALATION_JOB',
   'payment-risk': 'PRISM_DISABLE_PAYMENT_RISK_JOB',

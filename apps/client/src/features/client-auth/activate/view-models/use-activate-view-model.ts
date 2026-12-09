@@ -10,9 +10,10 @@ import {
 } from "../model/activate-model";
 import { activateClientAccount, confirmClientInvitation, previewClientInvitation } from "../use-cases/activate";
 import { requestClientEmailCode } from "../../sign-in/use-cases/sign-in";
+import { errorText } from "@prism/ui/error-text";
 
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return errorText(error, fallback);
 }
 
 export function useClientActivateViewModel() {

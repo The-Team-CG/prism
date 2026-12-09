@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { PrismEvent, PrismFloorPlanDraft } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { OfficialLayoutDrawing } from "@/features/floorplan/official-layout-drawing";
 import type { ClientPlanLayout } from "@/features/floorplan/snapshot-project";
 import { sheetDetailsFor } from "@/features/floorplan/sheet-details";
@@ -11,7 +12,7 @@ const OfficialLayoutViewer = dynamic(
   () => import("@/features/floorplan/official-layout-viewer").then((mod) => mod.OfficialLayoutViewer),
   {
     ssr: false,
-    loading: () => <div className="grid size-full place-items-center bg-background text-sm text-muted-foreground">Loading layout view...</div>,
+    loading: () => <LoadingState label="Opening the layout…" shape="block" className="size-full p-4" />,
   },
 );
 

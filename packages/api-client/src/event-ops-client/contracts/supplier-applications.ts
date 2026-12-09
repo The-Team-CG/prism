@@ -1,6 +1,7 @@
 import type {
   CreateSupplierApplicationInput,
   PrismAccountInvitationOutcome,
+  PrismPublicSupplierCategory,
   SupplierApplicationStatusQuery,
   ReviewSupplierApplicationInput,
   PrismSupplierApplication,
@@ -17,7 +18,7 @@ export interface EventOpsSupplierApplicationsContract {
       input: SupplierApplicationStatusQuery,
       init?: Pick<PrismRequestInit, "signal">,
     ): Promise<PrismSupplierApplicationStatusResult>;
-    listCategories(): Promise<{ id: string; name: string }[]>;
+    listCategories(): Promise<PrismPublicSupplierCategory[]>;
     listInbox(): Promise<PrismSupplierApplication[]>;
     review(
       applicationId: string,

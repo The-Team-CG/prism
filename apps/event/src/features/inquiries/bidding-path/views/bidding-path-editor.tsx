@@ -5,6 +5,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { INQUIRY_BID_STATUSES, parseContract, setInquiryIntakePathSchema, type PrismInquiry } from "@prism/types";
 import { biddingPathRepository } from "../data/bidding-path-repository";
 import { portalHref } from "@prism/ui/portal-path";
+import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
+import { DatePicker } from "@prism/ui/components/date-picker";
 
 type BidStatus = (typeof INQUIRY_BID_STATUSES)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -29,7 +33,7 @@ export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
       const { eventId } = await biddingPathRepository.workspace(inquiry.id);
       window.location.assign(portalHref(`/dashboard/events/${encodeURIComponent(eventId)}/overview`));
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "Could not open the bid workspace.");
+      setMessage(errorText(caught, "Could not open the bid workspace."));
       setBusy(false);
     }
   }
@@ -43,7 +47,7 @@ export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
       setBidding(saved.intakePath === "bidding");
       setMessage(saved.intakePath !== "bidding" ? "Standard inquiry path" : saved.bidStatus === "won" ? "Bid won: the inquiry is accepted and the conforme was sent" : `Bid ${saved.bidStatus}`);
     } catch (caught) {
-      setMessage(caught instanceof Error ? caught.message : "Could not save the inquiry path.");
+      setMessage(errorText(caught, "Could not save the inquiry path."));
     } finally {
       setBusy(false);
     }
@@ -52,7 +56,7 @@ export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
   return (
     <div className="space-y-2 py-3 text-xs">
       <label className="flex items-center gap-2 font-semibold text-foreground">
-        <input type="checkbox" checked={bidding} disabled={busy} onChange={(event) => { setBidding(event.target.checked); if (!event.target.checked) void save(false); }} />
+        <Checkbox checked={bidding} disabled={busy} onCheckedChange={(checked) => { setBidding(checked === true); if (checked !== true) void save(false); }} />
         Bidding path (pitch against other agencies)
       </label>
       {bidding ? (
@@ -68,7 +72,7 @@ export function BiddingPathEditor({ inquiry }: { inquiry: PrismInquiry }) {
               </SelectContent>
             </Select>
           </div>
-          <label>Bid due<input type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className={field} /></label>
+          <label><span>Bid due<RequirementMark requirement="required" /></span><DatePicker value={dueAt} onValueChange={setDueAt} className={field} /></label>
           <button type="button" disabled={busy} onClick={() => void save(true)} className="rounded-md border border-border px-3 py-1.5 font-semibold">{busy ? "Saving…" : "Save bid"}</button>
           {!inquiry.conformeSignedAt && inquiry.status !== "declined" ? (
             <button type="button" disabled={busy} onClick={() => void openWorkspace()} className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground">Open bid workspace</button>

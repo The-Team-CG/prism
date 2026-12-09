@@ -15,6 +15,7 @@ import {
   reverseSupplierPayout,
 } from "../use-cases/pmcm-supplier-workflow-actions";
 import { pmcmSupplierScheduleWindows, pmcmSupplierWorkflows } from "../data/pmcm-supplier-workflow-resources";
+import { errorText } from "@prism/ui/error-text";
 
 type Drafts = Record<string, Record<string, string>>;
 
@@ -48,7 +49,7 @@ export function usePmcmSupplierWorkflows(eventId: string) {
       return rows;
     } catch (cause) {
       if (eventIdRef.current === requestedEventId && loadSequence.current === sequence) {
-        setError(cause instanceof Error ? cause.message : "Unable to load supplier workflows");
+        setError(errorText(cause, "Unable to load supplier workflows"));
       }
       throw cause;
     }
@@ -81,7 +82,7 @@ export function usePmcmSupplierWorkflows(eventId: string) {
       if (eventIdRef.current === eventId) setNotice(label);
       return true;
     } catch (cause) {
-      if (eventIdRef.current === eventId) setError(cause instanceof Error ? cause.message : "Supplier workflow action failed");
+      if (eventIdRef.current === eventId) setError(errorText(cause, "Supplier workflow action failed"));
       return false;
     } finally {
       if (eventIdRef.current === eventId) setBusy(false);
@@ -228,7 +229,7 @@ export function usePmcmSupplierWorkflows(eventId: string) {
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (cause) {
-      if (eventIdRef.current === eventId) setError(cause instanceof Error ? cause.message : "Unable to download supplier file");
+      if (eventIdRef.current === eventId) setError(errorText(cause, "Unable to download supplier file"));
     }
   }, [eventId]);
 

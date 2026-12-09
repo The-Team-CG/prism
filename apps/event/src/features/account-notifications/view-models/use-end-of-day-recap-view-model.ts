@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { EndOfDayRecapSendResult } from "@prism/types";
 import { endOfDayRecapRepository } from "../data/end-of-day-recap-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function endOfDayRecapOutcome(result: EndOfDayRecapSendResult): string {
   if (result.status === "no_activity") return "Nothing has been recorded today yet, so there is no recap to send.";
@@ -21,7 +22,7 @@ export function useEndOfDayRecapViewModel() {
     try {
       setOutcome(endOfDayRecapOutcome(await endOfDayRecapRepository.sendNow()));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send the recap.");
+      setError(errorText(cause, "Could not send the recap."));
     } finally {
       setSending(false);
     }

@@ -1,5 +1,6 @@
 import { safeNextPath, type PrismGuestEventPass, type PrismGuestSession } from "@prism/types";
 import type { GuestAccessOpenDraft } from "./guest-access-open-types";
+import { errorText } from "@prism/ui/error-text";
 
 export { GUEST_API_OFFLINE_MESSAGE as GUEST_ACCESS_API_OFFLINE_MESSAGE } from "@/features/guest-shared/guest-messages";
 
@@ -42,6 +43,5 @@ export function resolvePostOpenPath(nextParam: string | null | undefined): strin
 }
 
 export function mapGuestAccessError(error: unknown, fallback = "Unable to open event"): string {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
+  return errorText(error, fallback);
 }

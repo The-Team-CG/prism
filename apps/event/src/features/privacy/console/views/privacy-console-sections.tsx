@@ -23,7 +23,7 @@ export function PrivacyFilterBar({ vm }: { vm: PrivacyConsoleViewModel }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-semibold sm:hidden">
         {open ? "Hide filters" : "Filters"}
       </button>
-      <div className={cx("min-w-0 gap-3 rounded-md border border-border bg-background p-3 sm:grid sm:grid-cols-2 xl:grid-cols-3", open ? "grid" : "hidden")}>
+      <div role="search" aria-label="Filter requests" className={cx("min-w-0 gap-3 rounded-md border border-border bg-background p-3 sm:grid sm:grid-cols-2 xl:grid-cols-3", open ? "grid" : "hidden")}>
       <FilterSelect label="Event" value={filters.eventId} onChange={(value) => vm.updateFilters({ eventId: value })}>
         <SelectItem value="all">All events</SelectItem>
         {vm.events.map((event) => <SelectItem key={event.id} value={event.id}>{event.eventName}</SelectItem>)}
@@ -70,9 +70,9 @@ function FilterSelect({ label: caption, value, onChange, children }: { label: st
   const id = useId();
   return (
     <div className="grid min-w-0 gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">{caption}</label>
+      <span id={`${id}-label`} className="text-xs font-medium text-muted-foreground">{caption}</span>
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} className="h-10 w-full min-w-0 bg-white">
+        <SelectTrigger id={id} aria-labelledby={`${id}-label`} className="h-10 w-full min-w-0 bg-white">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -177,14 +177,14 @@ export function PrivacyCorrectionForm({ busy, isGuest, onApply }: { busy: boolea
     <div className="grid w-full gap-2 sm:grid-cols-2">
       <Input
         aria-label="Corrected name"
-        placeholder="Corrected name (optional)"
+        placeholder="Corrected name"
         value={correctionDraft.name}
         disabled={busy}
         onChange={(event) => setCorrectionDraft((draft) => ({ ...draft, name: event.target.value }))}
       />
       <Input
         aria-label="Corrected email"
-        placeholder={isGuest ? "Corrected roster email (optional)" : "Corrected email (optional)"}
+        placeholder={isGuest ? "Corrected roster email" : "Corrected email"}
         value={correctionDraft.email}
         disabled={busy}
         onChange={(event) => setCorrectionDraft((draft) => ({ ...draft, email: event.target.value }))}

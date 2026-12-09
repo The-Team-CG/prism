@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { PrismLogisticsCompletion } from "@prism/types";
 import { logisticsCompletionRepository } from "../data/logistics-completion-repository";
 import { buildLogisticsCompletionInput, type LogisticsCompletionDraft } from "../model/logistics-completion-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function useLogisticsCompletionViewModel(eventId: string) {
   const [record, setRecord] = useState<PrismLogisticsCompletion | null>(null);
@@ -16,7 +17,7 @@ export function useLogisticsCompletionViewModel(eventId: string) {
     logisticsCompletionRepository
       .get(eventId)
       .then((next) => { if (active) setRecord(next); })
-      .catch((caught: unknown) => { if (active) setError(caught instanceof Error ? caught.message : "Could not load logistics completion."); })
+      .catch((caught: unknown) => { if (active) setError(errorText(caught, "Could not load logistics completion.")); })
       .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
   }, [eventId]);
@@ -32,7 +33,7 @@ export function useLogisticsCompletionViewModel(eventId: string) {
     try {
       setRecord(await logisticsCompletionRepository.record(eventId, result.input));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not record logistics completion.");
+      setError(errorText(caught, "Could not record logistics completion."));
     } finally {
       setBusy(false);
     }

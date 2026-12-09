@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { parseContract, resolveVenueConfirmationSchema, type PrismVenueConfirmationTask } from "@prism/types";
 import { venueConfirmationsRepository } from "../data/venue-confirmations-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useVenueConfirmations(eventId: string) {
   const [tasks, setTasks] = useState<PrismVenueConfirmationTask[]>([]);
@@ -13,7 +14,7 @@ export function useVenueConfirmations(eventId: string) {
     try {
       setTasks(await venueConfirmationsRepository.list(eventId));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load venue confirmations.");
+      setError(errorText(caught, "Could not load venue confirmations."));
     }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
@@ -25,7 +26,7 @@ export function useVenueConfirmations(eventId: string) {
       await venueConfirmationsRepository.resolve(eventId, taskId, parseContract(resolveVenueConfirmationSchema, { outcome, note: notes[taskId] ?? "" }, "Venue confirmation"));
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the venue confirmation.");
+      setError(errorText(caught, "Could not save the venue confirmation."));
     } finally {
       setBusy(false);
     }

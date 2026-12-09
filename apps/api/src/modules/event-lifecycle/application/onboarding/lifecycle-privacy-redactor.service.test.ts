@@ -10,6 +10,7 @@ describe('LifecyclePrivacyRedactorService', () => {
         updateMany: vi.fn(async () => ({ count: 1 })),
       },
       opsInquiryDetailChange: { updateMany: vi.fn(async () => ({ count: 1 })) },
+      opsInquiryInfoRequest: { updateMany: vi.fn(async () => ({ count: 1 })) },
       opsEvent: {
         findMany: vi.fn(async () => [{ id: 'event_a' }]),
         updateMany: vi.fn(async () => ({ count: 1 })),
@@ -25,6 +26,14 @@ describe('LifecyclePrivacyRedactorService', () => {
     expect(transaction.opsInquiryDetailChange.updateMany).toHaveBeenCalledWith({
       where: { inquiryId: { in: ['inquiry_1'] }, field: 'phone' },
       data: { fromValue: '[redacted]', toValue: '[redacted]' },
+    });
+    expect(transaction.opsInquiryInfoRequest.updateMany).toHaveBeenCalledWith({
+      where: { inquiryId: { in: ['inquiry_1'] }, answerMessage: { not: '' } },
+      data: { answerMessage: '[redacted]' },
+    });
+    expect(transaction.opsInquiryInfoRequest.updateMany).toHaveBeenCalledWith({
+      where: { inquiryId: { in: ['inquiry_1'] }, status: 'open' },
+      data: { status: 'cancelled' },
     });
     expect(transaction.opsEvent.findMany).toHaveBeenCalledWith({
       where: { inquiryId: { in: ['inquiry_1'] }, id: 'event_a' },

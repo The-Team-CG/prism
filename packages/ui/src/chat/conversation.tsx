@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, MessageSquareText, Users } from "lucide-react";
 import { MessageReceipt } from './message-receipt';
 import { Button } from "../components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../components/ui/empty";
+import { EmptyState } from "../components/ui/empty-state";
 import { Skeleton } from "../components/ui/skeleton";
 import { formatPortalTime } from "../format-date";
 import { cn } from "../utils";
@@ -10,19 +10,6 @@ import { ChatAvatar, ThreadAvatar } from "./chat-avatar";
 import { daySeparatorLabel, lastMessage, messageRuns, roleName, senderName, threadMembers, type ChatThread } from "./chat-display";
 import { Composer, type ComposerProps } from "./composer";
 import { MessageAttachments, type ChatAttachmentDownloader } from "./message-attachments";
-
-export function PaneState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: ReactNode }) {
-  return (
-    <Empty className="p-6">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">{icon}</EmptyMedia>
-        <EmptyTitle className="text-sm">{title}</EmptyTitle>
-        {body ? <EmptyDescription>{body}</EmptyDescription> : null}
-      </EmptyHeader>
-      {action}
-    </Empty>
-  );
-}
 
 export function BackButton({ onBack }: { onBack: () => void }) {
   return (
@@ -113,7 +100,7 @@ function MessageScroller({ thread, historyLoading, onLoadOlder, showReadReceipts
           <HistorySkeleton />
         ) : thread.messages.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
-            <PaneState icon={<MessageSquareText />} title="No messages yet" body="Say hello to start the conversation." />
+            <EmptyState icon={MessageSquareText} title="No messages yet" description="Send the first message to start the conversation." />
           </div>
         ) : (
           <>
@@ -126,6 +113,20 @@ function MessageScroller({ thread, historyLoading, onLoadOlder, showReadReceipts
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+export function ConversationSkeleton() {
+  return (
+    <div role="status" aria-live="polite" className="flex h-full min-h-0 flex-col gap-4 p-4 sm:p-6">
+      <span className="sr-only">Loading conversations…</span>
+      <div aria-hidden="true" className="grid gap-2 border-b border-border pb-4">
+        <Skeleton className="h-5 w-1/3" />
+        <Skeleton className="h-3.5 w-1/4" />
+      </div>
+      <div aria-hidden="true" className="flex-1"><HistorySkeleton /></div>
+      <Skeleton aria-hidden="true" className="h-12 w-full rounded-xl" />
     </div>
   );
 }

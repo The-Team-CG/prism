@@ -1,11 +1,11 @@
 "use client";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
 
-import { AlertTriangle, ListPlus, ShieldCheck } from "lucide-react";
+import { ListPlus } from "lucide-react";
 import { useId, useRef } from "react";
 import { Button } from "@prism/ui/components/button";
 import { FormDialog } from "@prism/ui/overlay";
-import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
+import { PrismSection } from "@prism/ui/page-blocks";
 import {
   coordinatorAttendanceControlCopy,
   coordinatorAttendanceRecordLine,
@@ -23,6 +23,9 @@ import {
   type CoordinatorReassignmentModel,
   type CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
+import { ErrorState } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 export type CoordinatorAttendanceFormModel = {
   status: string;
@@ -156,12 +159,12 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
   return (
     <div className="space-y-3">
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Task title (required)</span>
+        <span className={FIELD_LABEL}>Task title<RequirementMark requirement="required" /></span>
         <input value={taskForm.title} onChange={(e) => taskForm.setTitle(e.target.value)} required placeholder="Stage cue check, ingress sweep" className={FIELD_INPUT} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <label htmlFor={`${fieldId}-role`} className={FIELD_LABEL}>Assigned role (required)</label>
+          <label htmlFor={`${fieldId}-role`} className={FIELD_LABEL}>Assigned role<RequirementMark requirement="required" /></label>
           <Select value={taskForm.role} onValueChange={taskForm.setRole} required>
             <SelectTrigger id={`${fieldId}-role`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -170,7 +173,7 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
           </Select>
         </div>
         <div className="grid gap-1.5">
-          <label htmlFor={`${fieldId}-priority`} className={FIELD_LABEL}>Priority</label>
+          <label htmlFor={`${fieldId}-priority`} className={FIELD_LABEL}>Priority<RequirementMark requirement="required" /></label>
           <Select value={taskForm.priority} onValueChange={taskForm.setPriority}>
             <SelectTrigger id={`${fieldId}-priority`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -182,15 +185,15 @@ export function CoordinatorTaskFormFields({ taskForm }: { taskForm: CoordinatorT
         </div>
       </div>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Notes</span>
+        <span className={FIELD_LABEL}>Notes<RequirementMark requirement="optional" /></span>
         <textarea value={taskForm.notes} onChange={(e) => taskForm.setNotes(e.target.value)} rows={3} className={FIELD_AREA} />
       </label>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Due time</span>
+        <span className={FIELD_LABEL}>Due time<RequirementMark requirement="optional" /></span>
         <DateTimePicker value={taskForm.dueAt} onValueChange={(next) => taskForm.setDueAt(next)} />
       </label>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={taskForm.assignToMe} onChange={(e) => taskForm.setAssignToMe(e.target.checked)} className="size-4" />
+        <Checkbox checked={taskForm.assignToMe} onCheckedChange={(checked) => taskForm.setAssignToMe(checked === true)} className="size-4" />
         <span className={FIELD_LABEL}>Assign to me</span>
       </label>
       {copy.routesAwayNotice ? <p className="rounded-md bg-attention/10 px-3 py-2 text-xs text-attention">{copy.routesAwayNotice}</p> : null}
@@ -203,12 +206,12 @@ export function CoordinatorIssueFormFields({ issueForm }: { issueForm: Coordinat
   return (
     <div className="space-y-3">
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Issue title (required)</span>
+        <span className={FIELD_LABEL}>Issue title<RequirementMark requirement="required" /></span>
         <input value={issueForm.title} onChange={(e) => issueForm.setTitle(e.target.value)} required placeholder="Supplier late, walk-in queue overflow" className={FIELD_INPUT} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <label htmlFor={`${fieldId}-severity`} className={FIELD_LABEL}>Severity</label>
+          <label htmlFor={`${fieldId}-severity`} className={FIELD_LABEL}>Severity<RequirementMark requirement="required" /></label>
           <Select value={issueForm.severity} onValueChange={issueForm.setSeverity}>
             <SelectTrigger id={`${fieldId}-severity`} className="w-full min-w-0"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -220,20 +223,20 @@ export function CoordinatorIssueFormFields({ issueForm }: { issueForm: Coordinat
           </Select>
         </div>
         <label className="grid gap-1.5">
-          <span className={FIELD_LABEL}>Affected area</span>
+          <span className={FIELD_LABEL}>Affected area<RequirementMark requirement="optional" /></span>
           <input value={issueForm.affectedArea} onChange={(e) => issueForm.setAffectedArea(e.target.value)} placeholder="e.g. Main Hall, Registration Desk" className={FIELD_INPUT} />
         </label>
       </div>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>What happened</span>
+        <span className={FIELD_LABEL}>What happened<RequirementMark requirement="optional" /></span>
         <textarea value={issueForm.description} onChange={(e) => issueForm.setDescription(e.target.value)} rows={3} className={FIELD_AREA} />
       </label>
       <label className="grid gap-1.5">
-        <span className={FIELD_LABEL}>Needs fixing by</span>
+        <span className={FIELD_LABEL}>Needs fixing by<RequirementMark requirement="optional" /></span>
         <DateTimePicker value={issueForm.slaDueAt} onValueChange={(next) => issueForm.setSlaDueAt(next)} />
       </label>
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={issueForm.assignToMe} onChange={(e) => issueForm.setAssignToMe(e.target.checked)} className="size-4" />
+        <Checkbox checked={issueForm.assignToMe} onCheckedChange={(checked) => issueForm.setAssignToMe(checked === true)} className="size-4" />
         <span className={FIELD_LABEL}>I&apos;ll handle it</span>
       </label>
     </div>
@@ -259,18 +262,21 @@ export function CoordinatorRoleData({ roleViewLoading, roleViewError, roleView, 
 
 export function CoordinatorRoleLoading() {
   return (
-    <PrismEmptyLine icon={ShieldCheck} className="rounded-xl border border-border bg-card px-5 py-4">
-      <LoadingState label="Loading your tasks, issues and check-ins" />
-    </PrismEmptyLine>
+    <div className="rounded-xl border border-border bg-card px-5 py-2">
+      <LoadingState label="Loading your tasks, issues and check-ins…" shape="list" rows={3} />
+    </div>
   );
 }
 
 export function CoordinatorRoleError({ message }: { message: string }) {
   return (
-    <PrismEmptyLine icon={AlertTriangle} className="rounded-xl border border-border bg-card px-5 py-4">
-      <p className="font-semibold text-foreground">Your event data could not be loaded</p>
-      <p>{message}. Refresh the page, or ask PMCM to confirm this assignment.</p>
-    </PrismEmptyLine>
+    <ErrorState
+      framed
+      title="Couldn't load your event"
+      description={`${message.replace(/\.$/, "")}. Refresh the page, or ask PMCM to confirm this assignment.`}
+      onRetry={() => window.location.reload()}
+      retryLabel="Refresh"
+    />
   );
 }
 

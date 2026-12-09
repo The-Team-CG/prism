@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from "@testing-library/react";
 import type { PrismGameHostState } from "@prism/types";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PresenterRenderer } from "../presenter-types";
 import LivePollRenderer from "./live-poll";
 import OpenQaRenderer from "./open-qa";
@@ -9,7 +9,11 @@ import SplitTheRoomRenderer from "./split-the-room";
 import ThisOrThatRenderer from "./this-or-that";
 import WordCloudRenderer from "./word-cloud";
 
-afterEach(cleanup);
+beforeEach(() => vi.stubGlobal("ResizeObserver", undefined));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 type Kind = PrismGameHostState["game"]["kind"];
 

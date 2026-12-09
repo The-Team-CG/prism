@@ -5,6 +5,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { GUEST_QR_PASS_PREFIX, type PrismGuestQrPass } from "@prism/types";
 import { portalUrlsFromEnvironment } from "@/lib/portal-urls";
 import { qrPassRepository } from "../data/qr-pass-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function passLink(token: string): string {
   const origin = portalUrlsFromEnvironment().NEXT_PUBLIC_GUEST_PORTAL_URL;
@@ -26,7 +28,7 @@ export function QrPassSheet({ eventId }: { eventId: string }) {
     setBusy(true);
     setError(null);
     try { setPasses(await load()); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load guest passes."); }
+    catch (caught) { setError(errorText(caught, "Could not load guest passes.")); }
     finally { setBusy(false); }
   }, []);
   useEffect(() => { void run(() => qrPassRepository.list(eventId)); }, [eventId, run]);
@@ -43,7 +45,7 @@ export function QrPassSheet({ eventId }: { eventId: string }) {
           {passes.length ? <button type="button" onClick={() => window.print()} className="rounded-md border border-border px-3 py-1.5 text-xs font-semibold">Print</button> : null}
         </div>
       </div>
-      {error ? <p role="alert" className="mt-2 text-destructive">{error}</p> : null}
+      <InlineError message={error} className="mt-2" />
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {passes.map((pass) => {
           const link = passLink(pass.token);

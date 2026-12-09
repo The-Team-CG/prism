@@ -82,7 +82,7 @@ test('PMCM records a compliance risk and moves it to mitigated with its reason',
     const editor = pmcm.page.getByRole('dialog', { name: 'Update risk' });
     await editor.getByRole('radio', { name: 'Mitigated', exact: true }).click();
     await editor.getByLabel('Owner', { exact: true }).fill('Site lead');
-    await editor.getByLabel('Why it changed (optional)').fill('Backup generator booked.');
+    await editor.getByLabel('Why it changed').fill('Backup generator booked.');
     await editor.getByRole('button', { name: 'Save risk', exact: true }).click();
     await expect.poll(async () => (await api('GET', `/events/${event.eventId}/compliance/risks`)).find(item => item.title === risk)?.status).toBe('mitigated');
     await expect(pmcm.page.getByText(/Mitigated · Owner: Site lead/)).toBeVisible();

@@ -319,6 +319,7 @@ model OpsInquiry {
   conformeExecutions OpsConformeExecution[]
   mergesAsPrimary    OpsInquiryMerge[]         @relation("InquiryMergePrimary")
   mergedInto         OpsInquiryMerge?          @relation("InquiryMergeSource")
+  infoRequests       OpsInquiryInfoRequest[]
 
   @@index([status, createdAt], map: "inquiries_status_created_at_idx")
   @@index([source, createdAt], map: "inquiries_source_created_at_idx")
@@ -404,6 +405,28 @@ model OpsInquiryDetailChange {
 
   @@index([inquiryId, changedAt], map: "inquiry_detail_changes_inquiry_changed_idx")
   @@map("inquiry_detail_changes")
+  @@schema("event_lifecycle")
+}
+
+model OpsInquiryInfoRequest {
+  id                String     @id
+  inquiryId         String     @map("inquiry_id")
+  fields            String[]
+  note              String     @default("")
+  tokenHash         String     @unique(map: "inquiry_info_requests_token_hash_key") @map("token_hash")
+  reminderTokenHash String?    @unique(map: "inquiry_info_requests_reminder_token_hash_key") @map("reminder_token_hash")
+  status            String     @default("open")
+  askedBy           String     @map("asked_by")
+  askedAt           DateTime   @default(now()) @map("asked_at")
+  remindedAt        DateTime?  @map("reminded_at")
+  answeredAt        DateTime?  @map("answered_at")
+  answerMessage     String     @default("") @map("answer_message")
+  expiresAt         DateTime   @map("expires_at")
+  inquiry           OpsInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@index([inquiryId, askedAt], map: "inquiry_info_requests_inquiry_asked_idx")
+  @@index([status, askedAt], map: "inquiry_info_requests_status_asked_idx")
+  @@map("inquiry_info_requests")
   @@schema("event_lifecycle")
 }
 
@@ -1132,14 +1155,16 @@ model OpsSupplierQuoteVersion {
 }
 
 model OpsSupplierCategory {
-  id            String   @id
-  slug          String   @unique(map: "supplier_categories_slug_key")
-  name          String
-  sortOrder     Int      @default(0) @map("sort_order")
-  active        Boolean  @default(true)
-  acceptableMin Int?     @map("acceptable_min")
-  acceptableMax Int?     @map("acceptable_max")
-  createdAt     DateTime @default(now()) @map("created_at")
+  id                 String   @id
+  slug               String   @unique(map: "supplier_categories_slug_key")
+  name               String
+  sortOrder          Int      @default(0) @map("sort_order")
+  active             Boolean  @default(true)
+  groupKey           String?  @map("group_key")
+  openToApplications Boolean  @default(true) @map("open_to_applications")
+  acceptableMin      Int?     @map("acceptable_min")
+  acceptableMax      Int?     @map("acceptable_max")
+  createdAt          DateTime @default(now()) @map("created_at")
 
   suppliers            OpsSupplier[]
   quoteRequests        OpsSupplierQuoteRequest[]

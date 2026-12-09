@@ -10,9 +10,12 @@ import { FocusPage } from "@prism/ui/overlay";
 import { ProposalDocument } from "@prism/ui/proposal-document";
 import { Button } from "@prism/ui/components/button";
 import { Input } from "@prism/ui/components/input";
-import { ESTIMATE_CATEGORY_SUGGESTIONS, estimateLineTotal, formatPeso, parsePesoAmount } from "../model/proposal-issuer-rules";
+import { estimateCategorySuggestions, estimateLineTotal, formatPeso, parsePesoAmount } from "../model/proposal-issuer-rules";
 import { useProposalIssuerViewModel } from "../view-models/use-proposal-issuer-view-model";
 import { useProposalConversation } from "../view-models/use-proposal-conversation";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Autocomplete } from "@prism/ui/components/autocomplete";
 
 type ProposalIssuerVm = ReturnType<typeof useProposalIssuerViewModel>;
 
@@ -55,7 +58,7 @@ export function PmcmProposalIssuerPanel({ eventId }: { eventId: string }) {
         </div>
       ) : null}
 
-      {vm.error ? <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p> : null}
+      <InlineError message={vm.error} className="mt-3" />
       {vm.notice ? <p role="status" className="mt-3 text-sm font-medium text-success">{vm.notice}</p> : null}
 
       {approved ? (
@@ -82,7 +85,7 @@ function ProposalConversationButton({ eventId }: { eventId: string }) {
       <Button type="button" variant="outline" size="sm" disabled={conversation.opening} onClick={() => void conversation.open()}>
         <MessageCircle className="size-4" /> {conversation.opening ? "Opening…" : "Message the client"}
       </Button>
-      {conversation.error ? <p role="alert" className="text-xs text-destructive">{conversation.error}</p> : null}
+      <InlineError message={conversation.error} className="text-xs" />
     </>
   );
 }
@@ -94,7 +97,7 @@ function PackageOptions({ vm }: { vm: ProposalIssuerVm }) {
       {vm.optionB ? (
         <>
           <p>Option B is saved ({formatPeso(vm.optionB.total)}). The lines above are Option A. <button type="button" onClick={vm.clearOptionB} className="font-semibold text-primary">Remove Option B</button></p>
-          <label className="block">Reason for two packages <span className="text-muted-foreground">(needed when the briefing names one fixed budget)</span>
+          <label className="block"><span>Reason for two packages <span className="text-muted-foreground">(needed when the briefing names one fixed budget)</span><RequirementMark requirement="required" /></span>
             <input value={vm.packageOverrideReason} maxLength={500} onChange={(event) => vm.setPackageOverrideReason(event.target.value)} className="mt-1 block w-full rounded-md border border-border bg-input-background px-2 py-1.5 text-sm" />
           </label>
         </>
@@ -129,12 +132,9 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
 
       <fieldset className="grid gap-2">
         <legend className="text-sm font-medium">Estimate lines</legend>
-        <datalist id="proposal-estimate-categories">
-          {ESTIMATE_CATEGORY_SUGGESTIONS.map((category) => <option key={category} value={category} />)}
-        </datalist>
         {vm.lines.map((line, index) => (
           <div key={line.key} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 border-b border-border pb-2 @3xl:grid-cols-[9rem_minmax(0,1fr)_5rem_8rem_7rem_2.25rem] @3xl:items-center @3xl:border-b-0 @3xl:pb-0">
-            <Input required list="proposal-estimate-categories" aria-label={`Line ${index + 1} category`} placeholder="Category" value={line.category} onChange={(event) => vm.updateLine(line.key, { category: event.target.value })} />
+            <Autocomplete id={`proposal-line-${line.key}-category`} required aria-label={`Line ${index + 1} category`} placeholder="Category" value={line.category} onValueChange={(category) => vm.updateLine(line.key, { category })} suggestions={estimateCategorySuggestions(line.category)} suggestionsLabel="Categories" />
             <Input required aria-label={`Line ${index + 1} description`} placeholder="Description" value={line.description} onChange={(event) => vm.updateLine(line.key, { description: event.target.value })} />
             <div className="col-span-2 grid grid-cols-[5rem_8rem_minmax(0,1fr)_2.25rem] items-center gap-2 @3xl:contents">
               <Input required type="number" inputMode="decimal" min={0.01} step="any" aria-label={`Line ${index + 1} quantity`} placeholder="Qty" value={line.quantity} onChange={(event) => vm.updateLine(line.key, { quantity: event.target.value })} />
@@ -159,7 +159,7 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
       </fieldset>
 
       <label className={fieldLabel}>
-        Internal estimate notes <span className="font-normal text-muted-foreground">(PMCM only, optional)</span>
+        <span>Internal estimate notes <span className="font-normal text-muted-foreground">(PMCM only)</span><RequirementMark requirement="optional" /></span>
         <textarea rows={2} value={vm.notes} onChange={(event) => vm.setNotes(event.target.value)} className="rounded-md border border-border bg-input-background px-3 py-2 text-sm" />
       </label>
 
@@ -179,16 +179,16 @@ function ProposalIssueForm({ vm }: { vm: ProposalIssuerVm }) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <label className={`${fieldLabel} md:col-span-2`}>
-          Proposal title
+          <span>Proposal title<RequirementMark requirement="required" /></span>
           <Input required value={vm.title} onChange={(event) => vm.setTitle(event.target.value)} placeholder="e.g. Venue and catering package" />
         </label>
         <label className={`${fieldLabel} md:col-span-2`}>
-          What the client sees <span className="font-normal text-muted-foreground">(optional)</span>
+          <span>What the client sees<RequirementMark requirement="optional" /></span>
           <textarea rows={8} value={vm.summary} onChange={(event) => vm.setSummary(event.target.value)} className="rounded-md border border-border bg-input-background px-3 py-2 text-sm" />
         </label>
         {vm.latest ? (
           <label className={`${fieldLabel} md:col-span-2`}>
-            What changed since version {vm.latest.versionNumber} <span className="font-normal text-muted-foreground">(optional)</span>
+            <span>What changed since version {vm.latest.versionNumber}<RequirementMark requirement="optional" /></span>
             <Input value={vm.revisionNote} onChange={(event) => vm.setRevisionNote(event.target.value)} />
           </label>
         ) : null}
@@ -242,7 +242,7 @@ function BudgetField({ vm }: { vm: ProposalIssuerVm }) {
   return (
     <div className="grid max-w-xs gap-1.5">
       <label className={fieldLabel}>
-        Client budget (PHP)
+        <span>Client budget (PHP)<RequirementMark requirement="required" /></span>
         <Input required inputMode="numeric" value={vm.budgetAmount} onChange={(event) => vm.setBudgetAmount(event.target.value)} placeholder="e.g. 500,000" />
       </label>
       <p className="text-xs text-muted-foreground">{Number.isFinite(budget) && budget > 0 ? `Budget ${formatPeso(budget)}` : "Enter the budget in pesos."}</p>

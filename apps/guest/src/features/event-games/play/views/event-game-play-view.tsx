@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { PrismGamePublicState } from "@prism/types";
 import { PrismGuestShell } from "@prism/ui";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { useGuestGamesHref, useGuestTabs } from "@/features/guest-shared/guest-tabs";
 import { GameIdentityHelp } from "../../lobby/views/event-game-lobby-view";
 import { Alert, AlertDescription } from "@prism/ui/components/alert";
@@ -115,7 +116,7 @@ function SessionUnavailable({ message }: { message: string | null }) {
 function SessionAvailability({ vm }: { vm: PlayViewModel }) {
   if (vm.error) return <SessionUnavailable message={vm.error} />;
   if (vm.status === "loading") {
-    return <p role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Opening your game…</p>;
+    return <LoadingState label="Opening your game…" shape="block" className="h-64 [&_[data-slot=skeleton]]:rounded-2xl" />;
   }
   if (vm.status === "error") return <SessionUnavailable message={null} />;
   return null;

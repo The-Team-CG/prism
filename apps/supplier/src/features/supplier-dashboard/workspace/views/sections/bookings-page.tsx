@@ -9,7 +9,8 @@ import { StepProgress } from "@prism/ui/event-cards";
 import { DateTile } from "@prism/ui/overlay";
 import { formatPeso } from "@prism/ui/payment-track";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { PrismEmptyLine } from "@prism/ui/page-blocks";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { cn } from "@/app/components/ui/utils";
 import { BOOKING_STAGES, bookingCardFacts, bookingStage, groupBookings, type BookingCardFacts, type BookingGroup, type BookingStage } from "../../model/booking-cards";
 import { supplierBookingPageHref, type PrismSupplierQuoteRequest, type PrismSupplierReadinessBoard } from "../../model/supplier-workspace-types";
@@ -122,13 +123,7 @@ export function BookingsPage({ selectedRequests, readinessBoard, workflowWorkspa
   if (!selectedRequests.length) {
     return (
       <Card><CardBody>
-        <Empty className="border-0 p-6 md:p-8">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><BadgeCheck /></EmptyMedia>
-            <EmptyTitle>No active bookings.</EmptyTitle>
-            <EmptyDescription>When PMCM selects your quote, the booking appears here for handoff.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState icon={BadgeCheck} title="No active bookings" description="When PMCM selects your quote, the booking appears here for handoff." />
       </CardBody></Card>
     );
   }
@@ -147,7 +142,11 @@ export function BookingsPage({ selectedRequests, readinessBoard, workflowWorkspa
     <div className="grid gap-5">
       <StageStrip summaries={stageSummaries(cards, stageOf, todayKey)} active={stage} onPick={setStage} />
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        {picked.length === 0 ? <p className="px-5 py-6 text-sm text-muted-foreground">No bookings at this stage.</p> : groups.map((group) => <BookingGroupList key={`${stage ?? "all"}:${group.id}`} group={group} onQuick={quick} />)}
+        {picked.length === 0 ? (
+          <PrismEmptyLine className="px-5 py-6" action={stage ? <Button type="button" variant="outline" size="sm" onClick={() => setStage(null)}>Show every stage</Button> : null}>
+            No bookings at this stage.
+          </PrismEmptyLine>
+        ) : groups.map((group) => <BookingGroupList key={`${stage ?? "all"}:${group.id}`} group={group} onQuick={quick} />)}
       </div>
     </div>
   );

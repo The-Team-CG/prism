@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PrismPmcmSupplierReadinessBoard } from "@prism/types";
 import { loadPmcmSupplierReadiness } from "../use-cases/load-pmcm-supplier-readiness";
 import { categoriesWithSupplierGap, supplierGapHardBlockCopy } from "../model/pmcm-supplier-readiness-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function usePmcmSupplierReadinessViewModel(eventId: string, refreshKey = "") {
   const [board, setBoard] = useState<PrismPmcmSupplierReadinessBoard | null>(null);
@@ -21,7 +22,7 @@ export function usePmcmSupplierReadinessViewModel(eventId: string, refreshKey = 
     } catch (cause) {
       if (latestRequest.current !== requestId) return;
       setBoard(null);
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause, "Couldn't load supplier readiness. Try again."));
     } finally {
       if (latestRequest.current === requestId) setLoading(false);
     }

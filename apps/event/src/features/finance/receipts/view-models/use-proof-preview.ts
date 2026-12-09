@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { PrismPaymentReceiptEvidence } from "@prism/types";
 import { receiptsRepository } from "../data/receipts-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export type ProofPreview =
   | { status: "none" }
@@ -31,7 +32,7 @@ export function useProofPreview(evidence: PrismPaymentReceiptEvidence | null): P
         setPreview({ status: "ready", url, kind });
       })
       .catch((reason: unknown) => {
-        if (active) setPreview({ status: "error", message: reason instanceof Error ? reason.message : "The proof could not be loaded." });
+        if (active) setPreview({ status: "error", message: errorText(reason, "The proof could not be loaded.") });
       });
     return () => {
       active = false;

@@ -7,6 +7,8 @@ import { PRESENTATION_MEETING_PLATFORM_LABELS, meetingLinkPlatform, presentation
 import { Button } from "@prism/ui/components/button";
 import { Card, CardBody, CardHeader } from "../../shared/tab-ui";
 import { presentationMeetingsRepository } from "../data/presentation-meetings-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 function downloadIcs(meeting: PrismPresentationMeeting) {
   const ics = presentationMeetingIcs(meeting);
@@ -33,7 +35,7 @@ export function ClientPresentationMeeting({ eventId }: { eventId: string }) {
     if (!meeting) return;
     setBusy(true);
     setError(null);
-    try { setMeeting(await presentationMeetingsRepository.choose(eventId, meeting.id, startsAt)); } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not book that time."); } finally { setBusy(false); }
+    try { setMeeting(await presentationMeetingsRepository.choose(eventId, meeting.id, startsAt)); } catch (caught) { setError(errorText(caught, "Could not book that time.")); } finally { setBusy(false); }
   }
 
   return (
@@ -42,7 +44,7 @@ export function ClientPresentationMeeting({ eventId }: { eventId: string }) {
         <div className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">{meeting.title}</h2></div>
       </CardHeader>
       <CardBody>
-        {error ? <p role="alert" className="mb-2 text-sm text-destructive">{error}</p> : null}
+        <InlineError message={error} className="mb-2" />
         {meeting.chosen ? (
           <div className="space-y-2 text-sm">
             <p>Booked for <span className="font-semibold">{formatPortalDateTime(meeting.chosen.startsAt)}</span>.</p>

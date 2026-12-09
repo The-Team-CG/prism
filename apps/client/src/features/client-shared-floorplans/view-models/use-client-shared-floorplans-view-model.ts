@@ -10,6 +10,7 @@ import {
   loadClientSharedFloorplanSnapshot,
 } from "../use-cases/load-client-shared-floorplans";
 import { isClientFloorplanSnapshotType } from "../model/client-shared-floorplans";
+import { errorText } from "@prism/ui/error-text";
 
 const SHARED_FLOORPLANS_ROUTE = "/dashboard/shared-floorplans";
 
@@ -17,7 +18,7 @@ function messageForSnapshotError(cause: unknown): string {
   if (cause && typeof cause === "object" && "status" in cause && cause.status === 403) {
     return "This floorplan is no longer shared with your account.";
   }
-  return cause instanceof Error ? cause.message : "Unable to load this shared floorplan.";
+  return errorText(cause, "Unable to load this shared floorplan.");
 }
 
 export function useClientSharedFloorplansViewModel() {
@@ -54,7 +55,7 @@ export function useClientSharedFloorplansViewModel() {
         if (!cancelled) setEntries(next);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to load shared floorplans.");
+        if (!cancelled) setError(errorText(cause, "Unable to load shared floorplans."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

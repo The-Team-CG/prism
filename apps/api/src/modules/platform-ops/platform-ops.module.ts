@@ -87,6 +87,8 @@ import { AiAdvisoryService } from './application/ai-governance/ai-advisory.servi
 import { PrismChatController } from './api/ai-governance/prism-chat.controller';
 import { PrismChatService } from './application/ai-governance/prism-chat/prism-chat.service';
 import { PrismChatQuota } from './application/ai-governance/prism-chat/prism-chat-quota';
+import { PortalChatController } from './api/ai-governance/portal-chat.controller';
+import { PortalChatService } from './application/ai-governance/portal-chat/portal-chat.service';
 
 const auditWriterProvider = {
   provide: AUDIT_WRITER,
@@ -158,7 +160,7 @@ export function createAiProviderAdapters(
 
 @Module({
   imports: [DatabaseModule, EventSessionModule, ConfigModule, AccessControlModule, ConformeReminderWindowModule, AccountContactReadModelModule, MailModule, PortalUrlsModule],
-  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, PrismChatController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
+  controllers: [ResendWebhookController, NotificationProviderOutcomeController, NotificationInboxController, OpsAuditController, OpsNotificationsController, OpsAiGovernanceController, StorageController, ConformeCommsDraftsController, InquiryTriageController, ProposalDraftsController, ClientMessageDraftsController, AiAdvisoryController, PrismChatController, PortalChatController, NotificationPreferencesController, ViberWebhookController, CanvaController, EndOfDayRecapController],
   providers: [
     PlatformAccountEmailRelinkerService,
     { provide: PLATFORM_ACCOUNT_EMAIL_RELINKER, useExisting: PlatformAccountEmailRelinkerService },
@@ -205,6 +207,7 @@ export function createAiProviderAdapters(
     ClientMessageDraftService,
     AiAdvisoryService,
     PrismChatService,
+    PortalChatService,
     PrismChatQuota,
     {
       provide: AI_GATEWAY_RUNTIME_CONFIG,

@@ -6,6 +6,8 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "./components/ui/item";
 import { Switch } from "./components/ui/switch";
+import { errorText } from "./error-text";
+import { InlineError } from "./components/ui/error-state";
 
 export interface NotificationPreferencesActions {
   mine(): Promise<PrismNotificationPreferences>;
@@ -80,7 +82,7 @@ export function NotificationPreferencesPanel({ actions, bare = false }: {
       const next = await action();
       if (next) setPreferences(next);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not update notification settings.");
+      setError(errorText(caught, "Could not update notification settings."));
     } finally {
       setBusy(false);
     }
@@ -116,7 +118,7 @@ export function NotificationPreferencesPanel({ actions, bare = false }: {
       <section aria-labelledby="notification-channels-heading" className="space-y-1">
         <h3 id="notification-channels-heading" className="text-base font-semibold text-foreground">Channels</h3>
         <p className="text-sm text-muted-foreground">{description}</p>
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <InlineError message={error} />
         {rows}
       </section>
     );
@@ -128,7 +130,7 @@ export function NotificationPreferencesPanel({ actions, bare = false }: {
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <InlineError message={error} />
         {rows}
       </CardContent>
     </Card>

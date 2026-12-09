@@ -16,6 +16,7 @@ import { portalAppPath, portalHref } from "@prism/ui/portal-path";
 
 import type {
   CommunicationInboxQuery,
+  PrismPublicSupplierCategory,
   PrismAuthenticatedSession,
   PrismSupplierApplication,
   PrismSupplierApplicationStatusResult,
@@ -84,7 +85,7 @@ export const prismApi = {
     eventOpsClient.supplierApplications.getStatus(input, { signal }),
   fileRequirements: (eventId: string, _session: PrismAuthenticatedSession) =>
     eventOpsClient.events.fileRequirements(eventId),
-  listSupplierCategories: (): Promise<{ id: string; name: string }[]> =>
+  listSupplierCategories: (): Promise<PrismPublicSupplierCategory[]> =>
     eventOpsClient.supplierApplications.listCategories(),
   communicationInbox: (_session: PrismAuthenticatedSession, query?: Partial<CommunicationInboxQuery>) =>
     eventOpsClient.communication.listInbox(query),

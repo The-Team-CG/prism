@@ -18,6 +18,9 @@ import {
   QuoteRequestModal,
   SupplierTierColumns,
 } from "./quote-planner-sections";
+import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const NONE = "none";
 
@@ -141,7 +144,7 @@ export function SupplierQuotePlanner({
     setComparisonError(null);
     void onCompareRound(roundId)
       .then((result) => { if (request === comparisonRequest.current) setComparison(result); })
-      .catch((cause: unknown) => { if (request === comparisonRequest.current) setComparisonError(cause instanceof Error ? cause.message : "Unable to load quote comparison."); })
+      .catch((cause: unknown) => { if (request === comparisonRequest.current) setComparisonError(errorText(cause, "Unable to load quote comparison.")); })
       .finally(() => { if (request === comparisonRequest.current) setComparisonBusy(false); });
   }
 
@@ -251,16 +254,16 @@ function SupplierAvailabilityForm({ suppliers, busy, onSetAvailability }: {
             </Select>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="grid gap-1 text-xs font-semibold">Available on<DatePicker aria-label="Availability date" value={availabilityDate} onValueChange={setAvailabilityDate} className="h-10 bg-white" /></label>
-            <label className="grid gap-1 text-xs font-semibold">Capacity<input aria-label="Availability capacity" type="number" min="0" max="1000" step="1" value={availabilityCapacity} onChange={(event) => setAvailabilityCapacity(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm" /></label>
+            <label className="grid gap-1 text-xs font-semibold"><span>Available on<RequirementMark requirement="required" /></span><DatePicker aria-label="Availability date" value={availabilityDate} onValueChange={setAvailabilityDate} className="h-10 bg-white" /></label>
+            <label className="grid gap-1 text-xs font-semibold"><span>Capacity<RequirementMark requirement="required" /></span><input aria-label="Availability capacity" type="number" min="0" max="1000" step="1" value={availabilityCapacity} onChange={(event) => setAvailabilityCapacity(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-sm" /></label>
           </div>
           <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={availabilityBlocked} onChange={(event) => setAvailabilityBlocked(event.target.checked)} />Blocked</label>
+            <label className="flex items-center gap-2 text-xs font-semibold"><Checkbox checked={availabilityBlocked} onCheckedChange={(checked) => setAvailabilityBlocked(checked === true)} />Blocked</label>
             <Button type="button" disabled={busy || !availabilitySupplierId || !availabilityDate || !Number.isInteger(Number(availabilityCapacity)) || Number(availabilityCapacity) < 0} onClick={() => {
               setAvailabilityNotice(null);
               void onSetAvailability(availabilitySupplierId, { availableOn: availabilityDate, capacity: Number(availabilityCapacity), blocked: availabilityBlocked })
                 .then((result) => setAvailabilityNotice(result ? "Availability saved for this supplier and date." : "Unable to save availability. Check the event workspace alert."))
-                .catch((cause: unknown) => setAvailabilityNotice(cause instanceof Error ? cause.message : "Unable to save availability."));
+                .catch((cause: unknown) => setAvailabilityNotice(errorText(cause, "Unable to save availability.")));
             }}>Save</Button>
           </div>
           {availabilityNotice ? <p role="status" className="text-xs text-muted-foreground md:col-span-3">{availabilityNotice}</p> : null}

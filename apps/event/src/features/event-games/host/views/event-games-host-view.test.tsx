@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { chooseSelectOption } from "@/test-support/select-test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PICKER_TEST_TIMEOUT_MS, pickColor, pickDateTime } from "@/test-support/picker-test-utils";
 
 const viewModel = vi.hoisted(() => ({
   useEventGamesHostViewModel: vi.fn(),
@@ -68,20 +69,6 @@ function renderRunLive() {
 
 function openLobby() {
   fireEvent.click(screen.getByRole("button", { name: /guest games lobby/i }));
-}
-
-const PICKER_TEST_TIMEOUT_MS = 20_000;
-
-function pickDateTime(trigger: HTMLElement, day: number, time: string) {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-10-01T12:00:00"));
-  try {
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`October ${day}(st|nd|rd|th)?, 2026`) }));
-    fireEvent.click(screen.getByRole("option", { name: time }));
-  } finally {
-    vi.useRealTimers();
-  }
 }
 
 describe("EventGamesHostView", () => {
@@ -428,8 +415,8 @@ describe("EventGamesHostView", () => {
     openLobby();
 
     chooseSelectOption(screen.getByLabelText("Guest lobby theme"), "Forest");
-    fireEvent.change(screen.getByLabelText("Primary brand color"), { target: { value: "#14532D" } });
-    fireEvent.change(screen.getByLabelText("Secondary brand color"), { target: { value: "#166534" } });
+    pickColor(screen.getByLabelText("Primary brand color"), "#14532D");
+    pickColor(screen.getByLabelText("Secondary brand color"), "#166534");
     fireEvent.click(screen.getByRole("button", { name: "Save branding" }));
 
     await waitFor(() => expect(state.updateLobbyBranding).toHaveBeenCalledWith({

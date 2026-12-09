@@ -2,6 +2,7 @@
 
 import type { PrismEventGameDefinition, PrismEventGameTemplateConfiguration } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type AudienceKind = "live-poll" | "word-cloud" | "open-qa";
 type AudienceRoundDraft = { key: string; prompt: string; options: string; maxResponseLength: string; durationSeconds: string };
@@ -64,16 +65,16 @@ export function AudienceGameFields({ draft, onChange }: { draft: AudienceDraft; 
     <p className="text-xs leading-5 text-muted-foreground">{HELP[draft.kind]}</p>
     {draft.rounds.map((round, index) => <fieldset key={round.key} className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Prompt {index + 1}</legend>
-      <label className="grid gap-1 text-xs font-semibold sm:col-span-2">Prompt
+      <label className="grid gap-1 text-xs font-semibold sm:col-span-2"><span>Prompt<RequirementMark requirement="required" /></span>
         <input value={round.prompt} maxLength={500} onChange={(event) => update(index, { prompt: event.target.value })} className={input} />
       </label>
-      {draft.kind === "live-poll" ? <label className="grid gap-1 text-xs font-semibold">Options (two to six, one per line)
+      {draft.kind === "live-poll" ? <label className="grid gap-1 text-xs font-semibold"><span>Options (two to six, one per line)<RequirementMark requirement="required" /></span>
         <textarea rows={4} value={round.options} onChange={(event) => update(index, { options: event.target.value })} className="rounded border border-border bg-background px-2 py-1 text-sm" />
       </label> : null}
-      {draft.kind === "word-cloud" ? <label className="grid gap-1 text-xs font-semibold">Maximum answer length
+      {draft.kind === "word-cloud" ? <label className="grid gap-1 text-xs font-semibold"><span>Maximum answer length<RequirementMark requirement="required" /></span>
         <input type="number" min={10} max={60} value={round.maxResponseLength} onChange={(event) => update(index, { maxResponseLength: event.target.value })} className={input} />
       </label> : null}
-      <label className="grid gap-1 text-xs font-semibold">Seconds open
+      <label className="grid gap-1 text-xs font-semibold"><span>Seconds open<RequirementMark requirement="required" /></span>
         <input type="number" min={5} max={3600} value={round.durationSeconds} onChange={(event) => update(index, { durationSeconds: event.target.value })} className={input} />
       </label>
       {draft.rounds.length > 1 ? <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...draft, rounds: draft.rounds.filter((_, itemIndex) => itemIndex !== index) })}>Remove prompt</Button> : null}

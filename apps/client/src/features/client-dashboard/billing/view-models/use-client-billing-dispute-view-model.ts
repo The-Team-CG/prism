@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { BillingDiscrepancySeverity, PrismBillingStatement, PrismClientBillingDispute } from "@prism/types";
 import { submitClientBillingDispute } from "../use-cases/submit-client-billing-dispute";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientBillingDisputeViewModel(input: {
   eventId?: string;
@@ -36,7 +37,7 @@ export function useClientBillingDisputeViewModel(input: {
       setSeverity("amount_discrepancy");
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not submit the billing dispute.");
+      setError(errorText(cause, "Could not submit the billing dispute."));
       return false;
     } finally {
       setSubmitting(false);

@@ -4,12 +4,14 @@ import { useState } from "react";
 import { MessageSquareReply, RefreshCw } from "lucide-react";
 import type { AskQuoteRevisionInput } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { FormDialog } from "@prism/ui/overlay";
 import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { money, type SupplierQuoteRequestRow, type SupplierQuoteRow } from "@/features/pmcm-kit";
 import { defaultRevisionDueDate, quoteRevisionState } from "../model/suppliers-directory-rules";
 import { useQuoteVersions } from "../view-models/use-quote-versions";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function QuoteRevisionLine({ quote, request }: { quote: SupplierQuoteRow; request?: SupplierQuoteRequestRow }) {
   const { asked } = quoteRevisionState(quote, request);
@@ -29,7 +31,7 @@ export function QuoteVersionHistory({ eventId, quoteId, versionCount }: { eventI
   return (
     <details className="mt-3 text-sm" onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-xs font-semibold text-foreground">All {versionCount} versions</summary>
-      {loading ? <p className="mt-2 text-xs text-muted-foreground">Loading versions…</p> : (
+      {loading ? <LoadingState label="Loading versions…" shape="list" rows={2} className="mt-2" /> : (
         <ol className="mt-2 divide-y divide-border border-y border-border">
           {[...versions].reverse().map((version) => (
             <li key={version.versionNumber} className="grid gap-0.5 py-2">
@@ -84,7 +86,7 @@ export function AskRevisionButton({ quote, request, busy, onAsk }: {
         onSubmit={(event) => { event.preventDefault(); void send(); }}
       >
         <label className="grid gap-1.5 text-sm">
-          <span className="font-semibold text-foreground">What should change</span>
+          <span className="font-semibold text-foreground">What should change<RequirementMark requirement="required" /></span>
           <textarea value={note} maxLength={1000} rows={4} onChange={(event) => setNote(event.target.value)} className="w-full rounded-lg border border-border bg-white px-3 py-2 max-sm:text-base" placeholder="For example: drop the LED wall and bring the price under ₱400,000." />
         </label>
         <div className="grid gap-1.5 text-sm">

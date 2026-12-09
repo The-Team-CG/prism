@@ -22,6 +22,9 @@ import {
   venueDirectionsUrl,
 } from "../../model/guest-dashboard-rules";
 import type { useGuestDashboardViewModel } from "../../view-models/use-guest-dashboard-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
@@ -115,7 +118,7 @@ function LobbyGames({ eventSlug, title, row }: { eventSlug: string; title: strin
         <h2 id="pass-games" className="font-heading text-xl font-semibold tracking-tight text-foreground">{title}</h2>
         {games.length ? <span className="text-sm text-muted-foreground">{games.length} {games.length === 1 ? "game" : "games"}</span> : null}
       </div>
-      {vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {games.length ? (
         <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", !row && "sm:grid-cols-2")}>
           {games.map((game, index) => (
@@ -143,7 +146,7 @@ export function GuestPassGames({ session, title = "Play while you wait", row = f
 function CheckInConsent({ vm }: { vm: GuestDashboardVm }) {
   return (
     <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
-      <input type="checkbox" checked={vm.checkInConsentAccepted} onChange={(event) => vm.setCheckInConsentAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <Checkbox checked={vm.checkInConsentAccepted} onCheckedChange={(checked) => vm.setCheckInConsentAccepted(checked === true)} className="mt-0.5 size-5 shrink-0" />
       <span>
         {vm.checkInMode === "headcount" ? "PMCM may count me for the event headcount." : "PMCM may record my name and check-in time for registration."}{" "}
         <a href="/privacy" className="font-semibold text-foreground underline underline-offset-2">Privacy</a>
@@ -169,7 +172,7 @@ export function GuestCheckInForm({ vm }: { vm: GuestDashboardVm }) {
       </div>
       {named ? (
         <label htmlFor="guest-check-in-name" className="grid gap-1.5 text-sm font-semibold">
-          Your name
+          <span>Your name<RequirementMark requirement="required" /></span>
           <Input id="guest-check-in-name" className="h-14 rounded-2xl text-lg" value={vm.checkInGuestName} onChange={(event) => vm.setCheckInGuestName(event.target.value)} autoComplete="name" placeholder="As on your invitation" />
         </label>
       ) : null}
@@ -287,9 +290,9 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
         </div>
         {rating ? <p className="text-sm font-semibold text-primary">{RATING_WORDS[rating]}</p> : null}
       </fieldset>
-      <label className="grid gap-1.5">
-        <span className="sr-only">What stood out?</span>
-        <Textarea value={vm.feedbackComment} maxLength={500} onChange={(event) => vm.setFeedbackComment(event.target.value)} placeholder="What stood out? (optional)" className="min-h-28 rounded-2xl text-base" />
+      <label className="grid gap-1.5 text-sm font-semibold">
+        <span>What stood out?<RequirementMark requirement="optional" /></span>
+        <Textarea value={vm.feedbackComment} maxLength={500} onChange={(event) => vm.setFeedbackComment(event.target.value)} className="min-h-28 rounded-2xl text-base" />
       </label>
       <div>
         <input ref={fileInput} type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" onChange={(event) => vm.setFeedbackMedia(event.target.files?.[0] ?? null)} className="sr-only" aria-label="Add a photo or video" />
@@ -306,12 +309,12 @@ export function GuestFeedbackForm({ vm }: { vm: GuestDashboardVm }) {
       </div>
       {editingName ? (
         <label className="grid gap-1.5 text-sm font-semibold">
-          Your name
+          <span>Your name<RequirementMark requirement="required" /></span>
           <Input value={vm.feedbackGuestName} onChange={(event) => vm.setFeedbackGuestName(event.target.value)} autoComplete="name" placeholder="Your name" className="h-12 rounded-xl text-base" />
         </label>
       ) : null}
       <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
-        <input type="checkbox" checked={vm.feedbackConsentAccepted} onChange={(event) => vm.setFeedbackConsentAccepted(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+        <Checkbox checked={vm.feedbackConsentAccepted} onCheckedChange={(checked) => vm.setFeedbackConsentAccepted(checked === true)} className="mt-0.5 size-5 shrink-0" />
         <span>
           {editingName ? null : <>As <b className="text-foreground">{vm.feedbackGuestName}</b> (<button type="button" onClick={() => setEditingName(true)} className="font-semibold text-primary">change</button>). </>}
           PMCM may keep my rating, comment and photo for review. Nothing is published without it.

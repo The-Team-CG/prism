@@ -176,6 +176,7 @@ Setup for Viber and Canva: [external integrations](../runbooks/external-integrat
 - FR-61: PMCM picks Zoom, Google Meet or Microsoft Teams and pastes the meeting link; P.R.I.S.M does not create meetings (UAT 7.6: PMCM needs only the link).
 - FR-25: email always stays on, because account, security and invitation mail depend on it; the preference is whether Viber gets updates too. A Viber row for email-only accounts is skipped, not failed.
 - FR-AI-05/FR-AI-07: one "Ask P.R.I.S.M" chat replaces the operations assistant and the event-day copilot. It looks facts up through role-filtered packs, answers in blocks, and can only propose a catalog suggestion that asks first. Coordinators on the event can use it on the event day; questions are not stored.
+- FR-AI-05 (portals): clients, suppliers, guests and home-page visitors can ask P.R.I.S.M too ([ADR-0015](../architecture/decisions/adr-0015-ask-prism-in-every-portal.md)). It answers from PMCM's guide and the person's own records, cannot act, and sends anything it cannot answer to PMCM: Messages for clients and suppliers, the inquiry form for visitors, the event staff for guests. The guide is PMCM's wording, kept in code until there is an editor.
 - New-SEC3: the coordinator on-site status form takes no photo; suppliers attach byte-checked photos to their own status updates, and guest feedback media is stored only after the byte check.
 
 ## Next Ledger Maintenance

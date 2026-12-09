@@ -15,6 +15,7 @@ import {
 } from "@prism/types";
 import { supplierDirectoryCommands } from "../data/supplier-directory-commands";
 import { saveSupplierAction, type SupplierActionResult } from "./save-supplier-action";
+import { errorText } from "@prism/ui/error-text";
 
 export type SupplierActionDraft =
   | { kind: "create"; input: unknown }
@@ -41,7 +42,7 @@ function omitBlankFields(input: unknown, fieldNames: string[]) {
 }
 
 function invalidAction(error: unknown): SupplierActionResult {
-  return { saved: false, message: error instanceof Error ? error.message : "Supplier action is invalid." };
+  return { saved: false, message: errorText(error, "Supplier action is invalid.") };
 }
 
 function hasEligibleEvent(eventId: unknown, eligibleEventIds: string[] | undefined) {

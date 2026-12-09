@@ -47,7 +47,7 @@ export function SupplierRecentRecords({
         </Select>
       </div>
       {error ? <div role="alert" className="flex items-center justify-between gap-3 rounded-md bg-destructive/5 p-3 text-sm"><span>{error}</span><button type="button" onClick={onRetry} className="font-medium text-primary">Retry</button></div> : null}
-      {loading && !records ? <LoadingState label="Loading supplier records…" /> : null}
+      {loading && !records ? <LoadingState label="Loading supplier records…" shape="detail" rows={3} /> : null}
       {records ? (
         <>
           <div>

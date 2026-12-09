@@ -13,6 +13,7 @@ import {
   type RunSheetTimeline,
   type RunSheetTimelineRow,
 } from "../model/run-sheet-timeline";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const words = (value: string) => {
   const text = value.replaceAll("_", " ");
@@ -93,8 +94,8 @@ function RunSheetControls({ props }: { props: LiveOpsRunSheetViewProps }) {
         </Link>
       ) : null}
       {runSheet && runSheet.days.length > 1 ? (
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Day</span>
+        <div className="flex items-center gap-2 text-sm">
+          <span aria-hidden className="text-muted-foreground">Day</span>
           <Select value={props.selectedDayId ?? runSheet.day.id} onValueChange={props.onSelectDay}>
             <SelectTrigger aria-label="Run sheet day" className="h-auto min-w-48 bg-background px-2 py-1.5 text-sm">
               <SelectValue />
@@ -105,7 +106,7 @@ function RunSheetControls({ props }: { props: LiveOpsRunSheetViewProps }) {
               ))}
             </SelectContent>
           </Select>
-        </label>
+        </div>
       ) : null}
       {runSheet || props.error ? (
         <button type="button" onClick={props.onReload} disabled={props.loading} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold">
@@ -124,8 +125,8 @@ function RunSheetControls({ props }: { props: LiveOpsRunSheetViewProps }) {
 function RunSheetMessages({ props }: { props: LiveOpsRunSheetViewProps }) {
   return (
     <>
-      {props.loading && !props.runSheet && !props.unavailable ? <LoadingState label="Loading run sheet…" /> : null}
-      {props.error ? <p role="alert" className="text-sm text-destructive">{props.error}</p> : null}
+      {props.loading && !props.runSheet && !props.unavailable ? <LoadingState label="Loading run sheet…" shape="list" rows={6} /> : null}
+      <InlineError message={props.error} />
       {props.unavailable ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border p-4">
           <p className="text-sm text-muted-foreground">No run sheet is available until the event schedule is authored.</p>

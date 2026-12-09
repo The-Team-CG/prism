@@ -45,14 +45,14 @@ export function ConversationList(props: ConversationListProps) {
   );
 }
 
-function ListBody({ className, threads, viewerId, activeId, query, loading, statusTab, onOpen, onCompose, hasMore, loadingMore, onLoadMore }: ConversationListProps & { className: string }) {
+function ListBody({ className, threads, viewerId, activeId, query, onQueryChange, loading, statusTab, onOpen, onCompose, hasMore, loadingMore, onLoadMore }: ConversationListProps & { className: string }) {
   const listRef = useRef<HTMLUListElement>(null);
   return (
     <ul ref={listRef} className={className}>
       {loading ? (
         <ListSkeleton />
       ) : threads.length === 0 ? (
-        <EmptyList query={query} onCompose={onCompose} closed={statusTab === "closed"} />
+        <EmptyList query={query} onClearQuery={onQueryChange ? () => onQueryChange("") : undefined} onCompose={onCompose} closed={statusTab === "closed"} />
       ) : (
         threads.map((thread) => <ConversationRow key={thread.id} thread={thread} viewerId={viewerId} active={thread.id === activeId} onOpen={onOpen} />)
       )}
@@ -126,10 +126,13 @@ function StatusTabs({ value, onChange }: { value: ThreadStatusTab; onChange: (ta
   );
 }
 
-function EmptyList({ query, onCompose, closed }: { query?: string; onCompose?: () => void; closed: boolean }) {
+function EmptyList({ query, onClearQuery, onCompose, closed }: { query?: string; onClearQuery?: () => void; onCompose?: () => void; closed: boolean }) {
   return (
     <li className="px-3 py-6 text-center text-sm text-muted-foreground">
-      {query ? "No conversations match." : closed ? "No closed conversations." : "No conversations yet."}
+      {query ? "No conversations match this search." : closed ? "No closed conversations. Conversations PMCM closes move here." : "No conversations yet."}
+      {query && onClearQuery ? (
+        <Button type="button" variant="link" onClick={onClearQuery} className="mx-auto mt-1 flex text-primary">Clear search</Button>
+      ) : null}
       {!query && onCompose ? (
         <Button type="button" variant="link" onClick={onCompose} className="mx-auto mt-1 flex text-primary md:hidden">Start a conversation</Button>
       ) : null}

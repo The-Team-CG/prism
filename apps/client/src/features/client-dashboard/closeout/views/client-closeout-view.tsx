@@ -13,6 +13,7 @@ import { Textarea } from "@prism/ui/components/textarea";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
 import { cn } from "@/app/components/ui/utils";
 import { useClientCloseout } from "../view-models/use-client-closeout";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const RATINGS = [1, 2, 3, 4, 5] as const;
 
@@ -43,11 +44,11 @@ export function ClientCloseoutView({ eventId, archived }: { eventId: string; arc
     void vm.submitResponse({ rating, feedback, testimonial, testimonialConsent: consent });
   };
   if (!workspace) {
-    return vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : <LoadingState label="Loading closeout…" />;
+    return vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : <LoadingState label="Loading closeout…" shape="detail" />;
   }
   return (
     <div className="space-y-6">
-      {vm.error ? <p role="alert" className="text-sm text-danger">{vm.error}</p> : null}
+      <InlineError message={vm.error} />
       {vm.notice ? <p role="status" className="text-sm text-success">{vm.notice}</p> : null}
       {archived ? <p className="text-sm text-muted-foreground">This event is archived. What you confirmed and wrote stays here to read.</p> : null}
       {!workspace.actualEndedAt ? <p role="status" className="text-sm text-muted-foreground">You can confirm deliverables and leave feedback once PMCM records the end of the event.</p> : null}
@@ -137,7 +138,7 @@ function AcknowledgeDialog({ target, busy, onClose, onConfirm }: { target: AckTa
       onSubmit={(event) => { event.preventDefault(); void onConfirm(note); }}
     >
       <Field>
-        <FieldLabel htmlFor="closeout-note">Note for PMCM (optional)</FieldLabel>
+        <FieldLabel htmlFor="closeout-note" requirement="optional">Note for PMCM</FieldLabel>
         <Input id="closeout-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} />
       </Field>
     </FormDialog>
@@ -186,11 +187,11 @@ function FeedbackForm({ response, rating, feedback, testimonial, consent, busy, 
           </div>
         </fieldset>
         <Field>
-          <FieldLabel htmlFor="closeout-feedback">Feedback</FieldLabel>
+          <FieldLabel htmlFor="closeout-feedback" requirement="optional">Feedback</FieldLabel>
           <Textarea id="closeout-feedback" disabled={readOnly} value={feedback} onChange={(event) => onFeedback(event.target.value)} maxLength={4000} rows={4} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="closeout-testimonial">Optional testimonial</FieldLabel>
+          <FieldLabel htmlFor="closeout-testimonial" requirement="optional">Optional testimonial</FieldLabel>
           <Textarea id="closeout-testimonial" disabled={readOnly} value={testimonial} onChange={(event) => onTestimonial(event.target.value)} maxLength={2000} rows={3} />
         </Field>
         <div className="flex items-start gap-3">

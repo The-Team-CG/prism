@@ -1,5 +1,4 @@
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
-import { Empty, EmptyDescription, EmptyHeader } from "@prism/ui/components/empty";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { BellRing, Check, ChevronRight, Ellipsis, Plus, RefreshCw, UserPlus, X } from "lucide-react";
 import { PrismHero } from "@prism/ui/page-blocks";
@@ -38,6 +37,9 @@ import { useEventDayTaskTarget } from "../view-models/use-event-day-task-target"
 import type { useLiveOperationsWorkspaceViewModel } from "../view-models/use-live-operations-workspace-view-model";
 import Link from "next/link";
 import { LiveOpsControlSurface, LiveOpsScheduleDesk, eventRunSheetHref } from "@/features/live-ops/schedule";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type LiveOpsVm = ReturnType<typeof useLiveOperationsWorkspaceViewModel>;
 
@@ -95,13 +97,7 @@ function Disclosure({ title, summary, children }: { title: string; summary?: str
 const NO_REPLACEMENT = "none";
 
 function LiveOpsEmpty({ label: emptyLabel }: { label: string }) {
-  return (
-    <Empty className="border-0 p-4 md:p-4">
-      <EmptyHeader>
-        <EmptyDescription>{emptyLabel}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
+  return <p className="py-2 text-sm text-muted-foreground">{emptyLabel}</p>;
 }
 
 export type LiveDeskStage = "before" | "day" | "after";
@@ -219,7 +215,7 @@ function LiveOpsStatusFeed({ feed }: { feed: PrismEventDayStatusFeed }) {
             ) : null}
           </div>
         ))}
-        {feed.items.length === 0 ? <LiveOpsEmpty label="No role-safe live signals yet." /> : null}
+        {feed.items.length === 0 ? <LiveOpsEmpty label="Arrivals, setup and check-in updates appear here as suppliers, coordinators and guests report them." /> : null}
       </div>
     </div>
   );
@@ -312,7 +308,7 @@ export function LiveOpsDesk({
 
       <Disclosure title="Onsite log" summary={`${liveOps.eventDayLogs.length} entries`}>
         <div className="grid gap-3 md:grid-cols-2">
-          {liveOps.eventDayLogs.length === 0 ? <LiveOpsEmpty label="No onsite log entries yet." /> : null}
+          {liveOps.eventDayLogs.length === 0 ? <LiveOpsEmpty label="No onsite log entries yet. Entries record what happened onsite, in order." /> : null}
           {liveOps.eventDayLogs.map((entry) => (
             <div key={entry.id} className="rounded-md border border-border bg-background p-3 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -372,7 +368,7 @@ function LiveOpsSetupDisclosure({
           <h3 className="text-base font-semibold">Supplier setup</h3>
           <p className="text-xs text-muted-foreground">Self-reported status and PMCM verification.</p>
           <div className="mt-3 space-y-3">
-            {liveOps.supplierStatuses.length === 0 ? <LiveOpsEmpty label="No supplier onsite statuses yet." /> : null}
+            {liveOps.supplierStatuses.length === 0 ? <LiveOpsEmpty label="Each supplier's arrival and setup status appears here once they check in onsite." /> : null}
             {liveOps.supplierStatuses.map((request) => (
               <SupplierRow
                 key={request.id}
@@ -389,7 +385,7 @@ function LiveOpsSetupDisclosure({
           <h3 className="text-base font-semibold">Coordinator attendance</h3>
           <p className="text-xs text-muted-foreground">Present, late, absent, or replaced.</p>
           <div className="mt-3 space-y-3">
-            {liveOps.coordinatorAssignments.length === 0 ? <LiveOpsEmpty label="No coordinator assignments yet." /> : null}
+            {liveOps.coordinatorAssignments.length === 0 ? <LiveOpsEmpty label="No coordinators are assigned to this event yet. Assign them from the coordinators desk." /> : null}
             {liveOps.coordinatorAssignments.map((assignment) => (
               <CoordinatorRow
                 key={assignment.id}
@@ -420,7 +416,7 @@ function ClearanceLogList({ logs }: { logs: PrismEventClearanceLog[] }) {
       <h3 className="text-base font-semibold">Asset returns and venue clearance</h3>
       <p className="text-xs text-muted-foreground">Logged at egress by the ingress and egress staff or the operator.</p>
       <div className="mt-3 space-y-2">
-        {logs.length === 0 ? <LiveOpsEmpty label="Nothing logged yet." /> : null}
+        {logs.length === 0 ? <LiveOpsEmpty label="Asset returns and venue clearance checks appear here once they are logged." /> : null}
         {logs.map((log) => (
           <div key={log.id} className="rounded-md border border-border bg-background p-3 text-sm">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -458,7 +454,7 @@ export function ReassignmentReviewPanel({
       const input = parseContract(decideEventTaskReassignmentSchema, { decision, reason: reasons[request.id] }, "Task reassignment decision");
       void onDecide(request.id, input);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to record this decision.");
+      setError(errorText(caught, "Unable to record this decision."));
     }
   }
 
@@ -472,7 +468,7 @@ export function ReassignmentReviewPanel({
           <div key={request.id} className="border-t border-border pt-4">
             <p className="font-semibold">{request.fromOwnerRole} → {request.toOwnerRole}{request.toOwnerName ? ` (${request.toOwnerName})` : ""}</p>
             <p className="mt-1 text-sm text-muted-foreground">Task: {taskTitle(request.taskId)}. Requested by {request.requestedBy}. {request.reason}</p>
-            <label className="mt-3 grid gap-1 text-xs font-semibold text-muted-foreground">Decision note
+            <label className="mt-3 grid gap-1 text-xs font-semibold text-muted-foreground"><span>Decision note<RequirementMark requirement="optional" /></span>
               <textarea value={reasons[request.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [request.id]: event.target.value }))} rows={2} className="rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground" placeholder="Required when rejecting" />
             </label>
             <div className="mt-3 flex gap-2">
@@ -482,7 +478,7 @@ export function ReassignmentReviewPanel({
           </div>
         ))}
       </div>
-      {error ? <p role="alert" className="mt-3 rounded-md bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">{error}</p> : null}
+      <InlineError message={error} className="mt-3 text-xs" />
     </section>
   );
 }
@@ -512,7 +508,7 @@ function LiveOpsIssuesPanel({
         action={readOnly ? null : <FormToggle open={vm.issueFormOpen} controls="live-ops-issue-form" label="Log issue" onToggle={vm.toggleIssueForm} />}
       />
       <div className="mt-3 space-y-3">
-        {issues.length === 0 ? <LiveOpsEmpty label="No urgent issues open." /> : null}
+        {issues.length === 0 ? <LiveOpsEmpty label="No urgent issues open. Log one when something onsite needs PMCM right away." /> : null}
         {issues.map((issue) => (
           <IssueRow
             key={issue.id}
@@ -532,20 +528,20 @@ function LiveOpsIssuesPanel({
       </div>
       <div id="live-ops-issue-form" hidden={readOnly || !vm.issueFormOpen} className="border-t border-border pt-3 mt-4 grid gap-3">
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Issue title</span>
+          <span className="text-xs font-medium text-muted-foreground">Issue title<RequirementMark requirement="required" /></span>
           <input value={vm.issueTitle} onChange={(event) => vm.setIssueTitle(event.target.value)} placeholder="Supplier late, walk-in queue, program blocker" className="h-11 rounded-md border border-border bg-white px-3 text-sm" />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Issue description</span>
+          <span className="text-xs font-medium text-muted-foreground">Issue description<RequirementMark requirement="optional" /></span>
           <textarea value={vm.issueDescription} onChange={(event) => vm.setIssueDescription(event.target.value)} placeholder="What happened, and what needs attention?" rows={3} className="rounded-md border border-border bg-white px-3 py-2 text-sm" />
         </label>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Affected area</span>
+          <span className="text-xs font-medium text-muted-foreground">Affected area<RequirementMark requirement="optional" /></span>
           <input value={vm.issueAffectedArea} onChange={(event) => vm.setIssueAffectedArea(event.target.value)} placeholder="Registration, stage, ingress, or guest services" className="h-11 rounded-md border border-border bg-white px-3 text-sm" />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Severity</span>
+            <span className="text-xs font-medium text-muted-foreground">Severity<RequirementMark requirement="required" /></span>
             <Select value={vm.issueSeverity} onValueChange={(value) => vm.setIssueSeverity(value as typeof vm.issueSeverity)}>
               <SelectTrigger className="h-11 w-full min-w-0 bg-white">
                 <SelectValue />
@@ -559,7 +555,7 @@ function LiveOpsIssuesPanel({
             </Select>
           </label>
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Owner role</span>
+            <span className="text-xs font-medium text-muted-foreground">Owner role<RequirementMark requirement="required" /></span>
             <Select value={vm.issueOwnerRole} onValueChange={vm.setIssueOwnerRole}>
               <SelectTrigger className="h-11 w-full min-w-0 bg-white">
                 <SelectValue />
@@ -571,7 +567,7 @@ function LiveOpsIssuesPanel({
           </label>
         </div>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">SLA due time</span>
+          <span className="text-xs font-medium text-muted-foreground">SLA due time<RequirementMark requirement="optional" /></span>
           <DateTimePicker value={vm.issueSlaDueAt} onValueChange={(next) => vm.setIssueSlaDueAt(next)} />
         </label>
         <p className="text-xs leading-5 text-muted-foreground">
@@ -609,7 +605,7 @@ function LiveOpsTasksPanel({
         action={readOnly ? null : <FormToggle open={vm.taskFormOpen} controls="live-ops-task-form" label="Add task" onToggle={vm.toggleTaskForm} quiet />}
       />
       <div className="mt-3 space-y-3">
-        {liveOps.tasks.length === 0 ? <LiveOpsEmpty label="No onsite tasks yet." /> : null}
+        {liveOps.tasks.length === 0 ? <LiveOpsEmpty label="No onsite tasks yet. Add one to hand work to the onsite team." /> : null}
         {liveOps.tasks.map((task) => (
           <div key={task.id} id={`event-day-task-${task.id}`} className="scroll-mt-6">
             <TaskRow
@@ -632,12 +628,12 @@ function LiveOpsTasksPanel({
       </div>
       <div id="live-ops-task-form" hidden={readOnly || !vm.taskFormOpen} className="border-t border-border pt-3 mt-4 grid gap-3">
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Task title</span>
+          <span className="text-xs font-medium text-muted-foreground">Task title<RequirementMark requirement="required" /></span>
           <input value={vm.taskTitle} onChange={(event) => vm.setTaskTitle(event.target.value)} placeholder="Registration dry run, stage cue check, ingress sweep" className="h-11 rounded-md border border-border bg-white px-3 text-sm" />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Role</span>
+            <span className="text-xs font-medium text-muted-foreground">Role<RequirementMark requirement="required" /></span>
             <Select value={vm.taskRole} onValueChange={vm.setTaskRole}>
               <SelectTrigger className="h-11 w-full min-w-0 bg-white">
                 <SelectValue />
@@ -648,7 +644,7 @@ function LiveOpsTasksPanel({
             </Select>
           </label>
           <label className="grid gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Priority</span>
+            <span className="text-xs font-medium text-muted-foreground">Priority<RequirementMark requirement="required" /></span>
             <Select value={vm.taskPriority} onValueChange={vm.setTaskPriority}>
               <SelectTrigger className="h-11 w-full min-w-0 bg-white">
                 <SelectValue />
@@ -662,7 +658,7 @@ function LiveOpsTasksPanel({
           </label>
         </div>
         <label className="grid gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">SLA due time</span>
+          <span className="text-xs font-medium text-muted-foreground">SLA due time<RequirementMark requirement="optional" /></span>
           <DateTimePicker value={vm.taskSlaDueAt} onValueChange={(next) => vm.setTaskSlaDueAt(next)} />
         </label>
         <button type="button" disabled={busy || !vm.taskTitle.trim()} onClick={() => void vm.createTask()} className="h-11 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-60">
@@ -742,7 +738,7 @@ function CoordinatorReplacement({ vm, busy }: { vm: CoordinatorRowVm; busy: bool
           >
             {vm.suggestionStatus === "loading" ? "Finding replacement matches…" : "Find replacement matches"}
           </button>
-          {vm.suggestionStatus === "error" ? <p role="status" className="text-xs text-destructive">Could not load replacement matches. Try again or select a coordinator manually.</p> : null}
+          <InlineError message={vm.suggestionStatus === "error" ? "Couldn't load replacement matches. Try again or select a coordinator manually." : null} className="text-xs" />
           {vm.suggestionStatus === "empty" ? <p role="status" className="text-xs text-muted-foreground">No available skill matches for this role and event date.</p> : null}
           {vm.replacementSuggestions.map((suggestion) => (
             <div key={suggestion.id} className="border-t border-border pt-2">
@@ -961,7 +957,7 @@ function BlockReasonForm({ busy, vm }: { busy: boolean; vm: LiveOpsVm }) {
       }}
     >
       <label className="grid gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">Blocker reason</span>
+        <span className="text-xs font-medium text-muted-foreground">Blocker reason<RequirementMark requirement="required" /></span>
         <input
           value={vm.blockReason}
           onChange={(event) => vm.setBlockReason(event.target.value)}

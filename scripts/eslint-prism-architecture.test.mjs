@@ -13,6 +13,78 @@ async function messages(filePath, source) {
 }
 
 describe("editor-time architecture lint", () => {
+  it("asks portal views for a skeleton instead of 'Loading…' text", async () => {
+    assert.deepEqual(
+      await messages(
+        "apps/event/src/features/example/views/example.tsx",
+        'export const A = () => <p>Loading receipts…</p>;\nexport const B = () => <span>Loading bay</span>;\nexport const C = () => <button>{busy ? "Loading…" : "Load more"}</button>;\nexport const D = () => <span className="sr-only">Loading receipts…</span>;',
+      ),
+      [
+        {
+          ruleId: "prism/no-text-loading-placeholder",
+          message: "Show a skeleton while data loads: use <LoadingState shape=…> from @prism/ui/components/loading-state instead of 'Loading…' text.",
+        },
+      ],
+    );
+  });
+
+  it("asks portal code for errorText instead of a raw error message", async () => {
+    const report = {
+      ruleId: "prism/no-raw-error-message",
+      message: "Show errors with errorText(error, fallback) from @prism/ui/error-text so raw technical messages never reach people.",
+    };
+    const source = [
+      'export const a = (caught: unknown) => caught instanceof Error ? caught.message : "Failed";',
+      "export const b = (list: { error: Error }) => list.error.message;",
+      "export const c = (toast: { message: string }) => toast.message;",
+    ].join("\n");
+    assert.deepEqual(await messages("apps/client/src/features/example/view-models/example.ts", source), [report, report]);
+    assert.deepEqual(await messages("apps/client/src/features/example/data/example.ts", source), []);
+    assert.deepEqual(await messages("apps/client/src/features/example/view-models/example.test.ts", source), []);
+  });
+
+  it("asks every form field label to say whether the field is required, without '(optional)' text", async () => {
+    const unmarked = {
+      ruleId: "prism/field-requirement",
+      message: "Show whether this field is required: give its label requirement=\"required\" or \"optional\" (or add <RequirementMark>) from @prism/ui/components/field.",
+    };
+    const text = {
+      ruleId: "prism/field-requirement",
+      message: "Mark a field with requirement=\"required\" or \"optional\" on its label (or <RequirementMark>) from @prism/ui/components/field, not \"(optional)\", \"(required)\" or \" *\" text.",
+    };
+    const source = [
+      'export const Unmarked = () => <><FieldLabel htmlFor="title">Title</FieldLabel><Input id="title" /></>;',
+      'export const Marked = () => <><FieldLabel htmlFor="note" requirement="optional">Note</FieldLabel><Input id="note" /></>;',
+      'export const Wrapped = () => <label><span>Venue<RequirementMark requirement="required" /></span><input required /></label>;',
+      'export const Spelled = () => <label>Phone (optional)<RequirementMark requirement="optional" /><input /></label>;',
+      'export const Choice = () => <label><Checkbox />Send me updates</label>;',
+      'export const Filter = () => <div role="search"><label>Venue<input /></label></div>;',
+      'export const Find = () => <label><Input type="search" aria-label="Search files" /></label>;',
+      'export const Shown = () => <label>Reference<input readOnly value="R-1" /></label>;',
+    ].join("\n");
+    assert.deepEqual(await messages("apps/event/src/features/example/views/example.tsx", source), [unmarked, text]);
+    assert.deepEqual(await messages("packages/ui/src/example.tsx", source), [unmarked, text]);
+    assert.deepEqual(await messages("apps/event/src/features/example/views/example.test.tsx", source), []);
+  });
+
+  it("asks portals for the shared pickers instead of the browser's native date, time, color, choice and dropdown controls", async () => {
+    const source = [
+      'export const Due = () => <input type="date" />;',
+      'export const Start = () => <Input type="datetime-local" />;',
+      'export const Agree = () => <input type="checkbox" />;',
+      'export const Platform = () => <select><option>Zoom</option></select>;',
+      'export const Hint = () => <datalist id="hints" />;',
+      'export const Brand = () => <input type="color" />;',
+      'export const Picked = () => <><DatePicker value="" onValueChange={() => {}} /><Checkbox /><Input type="text" /></>;',
+      'export const Hidden = () => <input type="checkbox" className="peer sr-only" />;',
+    ].join("\n");
+    const reported = (await messages("apps/event/src/features/example/views/example.tsx", source))
+      .filter(({ ruleId }) => ruleId === "prism/no-native-control")
+      .map(({ message }) => message.match(/^Use (<\w+>)/)[1]);
+    assert.deepEqual(reported, ["<DatePicker>", "<DateTimePicker>", "<Checkbox>", "<Select>", "<Autocomplete>", "<ColorPicker>"]);
+    assert.deepEqual(await messages("apps/event/src/features/example/views/example.test.tsx", source), []);
+  });
+
   it("reports cross-portal imports while allowing shared packages", async () => {
     assert.deepEqual(
       await messages(

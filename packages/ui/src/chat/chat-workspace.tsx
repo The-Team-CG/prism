@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Loader2, MessageSquareText } from "lucide-react";
-import { Button } from "../components/ui/button";
+import { MessageSquareText } from "lucide-react";
 import { cn } from "../utils";
 import { type ChatThread } from "./chat-display";
-import { Conversation, PaneState } from "./conversation";
+import { Conversation, ConversationSkeleton } from "./conversation";
+import { EmptyState } from "../components/ui/empty-state";
 import { ConversationList, type ThreadStatusTab } from "./conversation-list";
 import { NewConversation, type ChatCompose } from "./new-conversation";
 import type { AttachmentControls } from "./composer";
 import type { ChatAttachmentDownloader } from "./message-attachments";
+import { ErrorState } from "../components/ui/error-state";
 
 export type ChatWorkspaceProps = {
   ariaLabel: string;
@@ -119,27 +120,22 @@ function chatPaneClass(phonePane: PhonePane) {
   return cn("min-h-0 min-w-0 flex-col bg-background md:flex", phonePane === "chat" ? "flex max-md:fixed max-md:inset-0 max-md:z-50" : "hidden");
 }
 
-function EmptyState({ error, onRetry, empty }: Pick<ChatWorkspaceProps, "error" | "onRetry" | "empty">) {
+function NoConversation({ error, onRetry, empty }: Pick<ChatWorkspaceProps, "error" | "onRetry" | "empty">) {
   if (error) {
     return (
-      <PaneState
-        icon={<MessageSquareText />}
-        title="Couldn't load conversations"
-        body={error}
-        action={onRetry ? <Button type="button" variant="outline" size="sm" onClick={onRetry}>Try again</Button> : null}
-      />
+      <ErrorState title="Couldn't load conversations" description={error} onRetry={onRetry} />
     );
   }
-  return <PaneState icon={<MessageSquareText />} title={empty?.title ?? "No conversations yet"} body={empty?.body} />;
+  return <EmptyState icon={MessageSquareText} title={empty?.title ?? "No conversations yet"} description={empty?.body} />;
 }
 
 function ChatDetail({ props, twoPanes, active, composing, back }: { props: ChatWorkspaceProps; twoPanes?: boolean; active?: ChatThread; composing: boolean; back: () => void }) {
   const { compose, loading } = props;
-  if (loading) return <PaneState icon={<Loader2 className="animate-spin" />} title="Loading conversations…" />;
+  if (loading) return <ConversationSkeleton />;
   if (composing && compose) {
     return <NewConversation compose={compose} canCancel={props.threads.length > 0} busy={props.busy} error={props.error} onBack={back} />;
   }
-  if (!active) return <EmptyState error={props.error} onRetry={props.onRetry} empty={props.empty} />;
+  if (!active) return <NoConversation error={props.error} onRetry={props.onRetry} empty={props.empty} />;
   return (
     <Conversation
       showReadReceipts={props.showReadReceipts}
@@ -206,7 +202,7 @@ export function ChatWorkspace(props: ChatWorkspaceProps) {
   if (hasNothingToShow({ threads, loading, compose })) {
     return (
       <section ref={sectionRef} aria-label={props.ariaLabel} className={cn(frame, "flex flex-col")} style={fill}>
-        <EmptyState error={props.error} onRetry={props.onRetry} empty={props.empty} />
+        <NoConversation error={props.error} onRetry={props.onRetry} empty={props.empty} />
         {props.notificationPrompt}
       </section>
     );

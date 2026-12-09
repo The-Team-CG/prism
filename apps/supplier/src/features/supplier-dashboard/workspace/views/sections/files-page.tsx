@@ -33,6 +33,7 @@ import { supplierBookingHref } from "../../model/supplier-next-step";
 import type { SupplierWorkspace } from "../../model/supplier-workspace-types";
 import type { SupplierFileEvent, SupplierFileFilter, SupplierLibraryFile, SupplierNeededFile } from "../../model/supplier-file-library";
 import { useSupplierFileLibraryViewModel, useSupplierFilePreview, type SupplierFileLibraryViewModel } from "../../view-models/use-supplier-file-library-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FILTERS: ReadonlyArray<{ id: SupplierFileFilter; label: string }> = [
   { id: "all", label: "All files" },
@@ -98,7 +99,7 @@ function Notices({ vm }: { vm: SupplierFileLibraryViewModel }) {
   const error = vm.error ?? vm.saveError;
   return (
     <>
-      {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+      <InlineError message={error} className="px-3 py-2" />
       {vm.notice ? <p role="status" className="text-sm text-success">{vm.notice}</p> : null}
     </>
   );
@@ -179,7 +180,7 @@ function StartPage({ vm, onOpen, onDownloadObject }: { vm: SupplierFileLibraryVi
         query={vm.query}
         onQuery={vm.setQuery}
         searchLabel="Search what you sent"
-        empty={vm.query || vm.filter !== "all" ? "No files match." : "Files you send PMCM for your bookings are kept here."}
+        empty={vm.query || vm.filter !== "all" ? "No files match this search or filter." : "Files you send PMCM for your bookings are kept here."}
         rows={vm.files.map((file) => <FileRow key={`${file.group}:${file.id}`} file={file} vm={vm} inEvent={false} onDownloadObject={onDownloadObject} />)}
       />
       <FileEventList
@@ -295,7 +296,7 @@ export function FilesPage({
   const vm = useSupplierFileLibraryViewModel({ workspace, session, workflowWorkspace, readinessBoard, eventId });
   return (
     <PrismPageColumn>
-      {vm.status === "loading" ? <LoadingState label="Loading your files…" /> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading your files…" shape="table" columns={4} rows={5} /> : null}
       {vm.status !== "loading" && vm.event ? <EventLibrary vm={vm} event={vm.event} onBack={() => choose(null)} onDownloadObject={onDownloadObject} /> : null}
       {vm.status !== "loading" && !vm.event ? <StartPage vm={vm} onOpen={choose} onDownloadObject={onDownloadObject} /> : null}
       <PreviewSheet vm={vm} session={session} onDownloadObject={onDownloadObject} />

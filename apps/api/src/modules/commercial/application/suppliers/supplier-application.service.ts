@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
-import type { CreateSupplierApplicationInput, ReviewSupplierApplicationInput, SupplierApplicationStatusQuery } from '@prism/types';
+import { supplierCategoryGroupSchema, type CreateSupplierApplicationInput, type PrismPublicSupplierCategory, type ReviewSupplierApplicationInput, type SupplierApplicationStatusQuery } from '@prism/types';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { createHash } from 'node:crypto';
@@ -59,6 +59,7 @@ export class SupplierApplicationService {
       throw new BadRequestException('Privacy consent is required before submitting an application');
     }
 
+    if (input.categoryId) await this.requireApplicableCategory(input.categoryId);
     const normalizedEmail = normalizeEmail(input.email);
 
     const existingApplications = await this.prisma.opsSupplierApplication.findMany({
@@ -117,14 +118,22 @@ export class SupplierApplicationService {
 
   async listPublicCategories() {
     const categories = await this.prisma.opsSupplierCategory.findMany({
-      where: { active: true },
+      where: { active: true, openToApplications: true },
       orderBy: { name: 'asc' },
     });
 
-    return categories.map((cat) => ({
+    return categories.map((cat): PrismPublicSupplierCategory => ({
       id: cat.id,
       name: cat.name,
+      group: supplierCategoryGroupSchema.safeParse(cat.groupKey).data ?? null,
     }));
+  }
+
+  private async requireApplicableCategory(categoryId: string) {
+    const category = await this.prisma.opsSupplierCategory.findUnique({ where: { id: categoryId } });
+    if (!category?.active || !category.openToApplications) {
+      throw new BadRequestException('Pick a service category from the list, or choose Other and type your service');
+    }
   }
 
   async getPublicStatus(input: SupplierApplicationStatusQuery) {

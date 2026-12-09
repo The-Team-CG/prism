@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PrismApprovedClientAccount, PrismEventClientAccess } from "@prism/types";
 import { clientFloorplanAccessRepository } from "../data/client-floorplan-access-repository";
 import { availableClientCandidates } from "../model/client-floorplan-access";
+import { errorText } from "@prism/ui/error-text";
 
 function errorMessage(cause: unknown, fallback: string) {
-  return cause instanceof Error ? cause.message : fallback;
+  return errorText(cause, fallback);
 }
 
 export function useClientFloorplanAccessViewModel(eventId: string) {

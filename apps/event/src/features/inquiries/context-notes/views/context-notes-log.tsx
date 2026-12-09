@@ -8,6 +8,10 @@ import { contextNotesRepository } from "../data/context-notes-repository";
 import { eventPreConformeContext } from "../data/context-notes-resources";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { DatePicker } from "@prism/ui/components/date-picker";
 
 type Kind = (typeof INQUIRY_CONTEXT_NOTE_KINDS)[number];
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
@@ -47,7 +51,7 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
       setFollowUpAt("");
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the note.");
+      setError(errorText(caught, "Could not save the note."));
     }
   }
 
@@ -67,11 +71,11 @@ export function ContextNotesLog({ inquiryId }: { inquiryId: string }) {
             </SelectContent>
           </Select>
         </div>
-        {kind === "follow_up" ? <label>Follow up on<input type="date" value={followUpAt} onChange={(event) => setFollowUpAt(event.target.value)} className={field} /></label> : null}
-        <label className="grow">Note<input value={body} maxLength={2000} onChange={(event) => setBody(event.target.value)} className={field} /></label>
+        {kind === "follow_up" ? <label><span>Follow up on<RequirementMark requirement="optional" /></span><DatePicker value={followUpAt} onValueChange={setFollowUpAt} className={field} /></label> : null}
+        <label className="grow"><span>Note<RequirementMark requirement="required" /></span><input value={body} maxLength={2000} onChange={(event) => setBody(event.target.value)} className={field} /></label>
         <button type="button" disabled={!body.trim()} onClick={() => void add()} className="rounded-md border border-border px-3 py-1.5 font-semibold disabled:opacity-50">Add</button>
       </div>
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
     </div>
   );
 }
@@ -83,7 +87,7 @@ export function PreConformeContextPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5 text-sm">
       <h2 className="text-lg font-semibold">Pre-conforme context</h2>
       <p className="mt-1 text-muted-foreground">Notes, scope flags and follow-ups PMCM logged on the inquiry before the conforme.</p>
-      <div className="mt-3">{notes ? <ContextNoteList notes={notes} /> : <LoadingState label="Loading…" />}</div>
+      <div className="mt-3">{notes ? <ContextNoteList notes={notes} /> : <LoadingState label="Loading…" shape="list" rows={2} />}</div>
     </section>
   );
 }

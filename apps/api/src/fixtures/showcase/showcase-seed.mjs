@@ -1,8 +1,9 @@
 import { SHOWCASE_ACCOUNTS, SHOWCASE_CATEGORIES, SHOWCASE_COORDINATORS, SHOWCASE_SUPPLIERS } from './showcase-catalog.mjs';
-import { SHOWCASE_ID_PREFIX, buildShowcaseRows, insertStatement } from './showcase-rows.mjs';
+import { SHOWCASE_ID_PREFIX, SHOWCASE_KEPT_PREFIX, buildShowcaseRows, insertStatement } from './showcase-rows.mjs';
 
 
 const LIKE_PREFIX = `${SHOWCASE_ID_PREFIX.replace('_', '\\_')}%`;
+const KEPT_LIKE_PREFIX = `${SHOWCASE_KEPT_PREFIX.replaceAll('_', '\\_')}%`;
 const KEPT_TABLES = new Set(['platform_ops.audit_logs']);
 const textLiteral = (value) => `'${String(value).replaceAll("'", "''")}'`;
 const textArray = (values) => `ARRAY[${values.map(textLiteral).join(', ')}]::text[]`;
@@ -119,7 +120,7 @@ function predicate(table, columns, seededTables, events, inquiries) {
   const parts = [];
   if (columns.has('event_id')) parts.push(`event_id = ANY(${events})`);
   if (columns.has('inquiry_id')) parts.push(`inquiry_id = ANY(${inquiries})`);
-  if (columns.has('id') && seededTables.has(table)) parts.push(`id LIKE '${LIKE_PREFIX}'`);
+  if (columns.has('id') && seededTables.has(table)) parts.push(`(id LIKE '${LIKE_PREFIX}' AND id NOT LIKE '${KEPT_LIKE_PREFIX}')`);
   return parts.length ? parts.join(' OR ') : null;
 }
 

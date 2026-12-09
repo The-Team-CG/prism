@@ -29,7 +29,7 @@ export function NewPasswordFields({
   return (
     <>
       <Field>
-        <Label htmlFor="new-password">New password</Label>
+        <Label htmlFor="new-password" requirement="required">New password</Label>
         <div className="relative">
           <Input
             id="new-password"
@@ -54,7 +54,7 @@ export function NewPasswordFields({
         </div>
       </Field>
       <Field>
-        <Label htmlFor="confirm-password">Confirm new password</Label>
+        <Label htmlFor="confirm-password" requirement="required">Confirm new password</Label>
         <Input
           id="confirm-password"
           type={showPassword ? "text" : "password"}

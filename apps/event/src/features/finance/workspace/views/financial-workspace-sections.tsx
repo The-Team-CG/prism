@@ -9,6 +9,7 @@ import { StatusBadge } from "@prism/ui/components/status-badge";
 import { label, money } from "@/features/pmcm-kit";
 import type { RecordPaymentInput } from "../model/finance-workspace-types";
 import { NotificationDeliveryDetails } from "./notification-delivery-details";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`rounded-lg border border-border bg-card ${className}`}>{children}</div>;
@@ -159,7 +160,7 @@ export function RecordPaymentModal({
       onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
     >
       <label className="block text-sm font-semibold text-foreground">
-        Amount received
+        <span>Amount received<RequirementMark requirement="required" /></span>
         <input
           type="number"
           value={amountReceived}
@@ -169,7 +170,7 @@ export function RecordPaymentModal({
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold text-foreground">
-          Payment date
+          <span>Payment date<RequirementMark requirement="required" /></span>
           <span className="mt-1.5 block font-normal">
             <DatePicker value={paymentDate} onValueChange={onDate} aria-label="Payment date" className="h-10" />
           </span>
@@ -177,7 +178,7 @@ export function RecordPaymentModal({
         <MethodField label="Payment method" value={paymentMethod} onChange={onMethod} />
       </div>
       <label className="block text-sm font-semibold text-foreground">
-        Reference number
+        <span>Reference number<RequirementMark requirement="optional" /></span>
         <input
           value={referenceNumber}
           onChange={(e) => onReference(e.target.value)}

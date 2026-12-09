@@ -11,6 +11,8 @@ import { Textarea } from "./components/ui/textarea";
 import { eventCountdown } from "./event-cards/event-card-model";
 import { formatPortalDate, manilaCalendarKey } from "./format-date";
 import { cn } from "./utils";
+import { InlineError } from "./components/ui/error-state";
+import { RequirementMark } from "./components/ui/field";
 
 export type PrivacyRequestChoice = "access" | "export" | "correction" | "deletion";
 
@@ -160,7 +162,7 @@ function RequestPanel({ request, today, cancel, onClose }: { request: PrismOwnPr
         <div className="space-y-4 text-sm">
           {isOpen(request) ? <StepTrack step={privacyRequestStep(request)} /> : null}
           <p className="text-foreground">{request.outcomeMessage}</p>
-          {cancel.error ? <p role="alert" className="text-danger">{cancel.error}</p> : null}
+          <InlineError message={cancel.error} />
         </div>
       ) : null}
     </DetailsPanel>
@@ -208,7 +210,7 @@ function DetailsStep({ draft }: { draft: PrivacyDraft }) {
   const required = draft.type === "correction";
   return (
     <div className="space-y-1 text-sm">
-      <label htmlFor={id} className="block font-medium text-foreground">{required ? "What is wrong, and what should it say?" : "Anything PMCM should know (optional)"}</label>
+      <label htmlFor={id} className="block font-medium text-foreground">{required ? "What is wrong, and what should it say?" : "Anything PMCM should know"}<RequirementMark requirement={required ? "required" : "optional"} /></label>
       <Textarea id={id} value={draft.details} onChange={(event) => draft.setDetails(event.target.value)} maxLength={1000} rows={4} />
     </div>
   );
@@ -231,7 +233,7 @@ function PasswordField({ value, onChange }: { value: string; onChange: (value: s
   const id = useId();
   return (
     <div className="space-y-1 text-sm">
-      <label htmlFor={id} className="block font-medium text-foreground">Your password</label>
+      <label htmlFor={id} className="block font-medium text-foreground">Your password<RequirementMark requirement="required" /></label>
       <Input id={id} type="password" autoComplete="current-password" value={value} onChange={(event) => onChange(event.target.value)} maxLength={200} aria-describedby={`${id}-hint`} />
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">Confirms it is you, so PMCM can start without asking for an ID. It is never stored.</p>
     </div>
@@ -246,7 +248,7 @@ function ConfirmStep({ draft }: { draft: PrivacyDraft }) {
         : <p className="text-sm text-muted-foreground">You are asking PMCM to: <span className="font-semibold text-foreground">{choiceOf(draft.type).title.toLowerCase()}</span>. PMCM finishes within 30 days.</p>}
       {draft.type === "deletion" ? <DeletionWarning /> : null}
       <PasswordField value={draft.password} onChange={draft.setPassword} />
-      {draft.error ? <p role="alert" className="text-sm text-danger">{draft.error}</p> : null}
+      <InlineError message={draft.error} />
     </div>
   );
 }
@@ -338,8 +340,8 @@ export function PrivacyRequestsScreen({ requests, loading, loadError, draft, can
   const newRequest = <Button type="button" onClick={() => { setSent(null); setSending(true); }}><Plus aria-hidden className="size-4" />New request</Button>;
   return (
     <div className="space-y-4">
-      {loading ? <LoadingState label="Loading your privacy requests…" /> : null}
-      {loadError ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{loadError}</p> : null}
+      {loading ? <LoadingState label="Loading your privacy requests…" shape="list" rows={3} /> : null}
+      <InlineError message={loadError} className="px-3 py-2" />
       <Panel title="Your requests" count={requests.length || undefined} action={newRequest}>
         {sent ? <p role="status" className="mb-2 rounded-md bg-success-soft px-3 py-2 text-sm text-success">{isDownload(sent) ? "Downloaded. The file is in your downloads, and the download is listed below." : "Sent. PMCM finishes each request within 30 days, and you get a notification as it moves on."}</p> : null}
         {requests.length ? (

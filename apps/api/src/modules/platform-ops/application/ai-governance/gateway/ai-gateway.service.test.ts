@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Prisma } from '@prisma/client';
 import { pareBudgetAnalysisSchema, pareRiskSchema, type AiSyntheticProvenance } from '@prism/types';
 import type { PrismaService } from '@prism/kernel/database';
-import type { AiProviderAdapter, AiProviderRequest, AiProviderResponse } from '../../../contracts/ai-governance/ai-gateway.port';
+import type { AiDraftEvent, AiProviderAdapter, AiProviderRequest, AiProviderResponse, AiProviderStreamEvent } from '../../../contracts/ai-governance/ai-gateway.port';
 import type { AiGatewayRuntimeConfig } from './ai-gateway.config';
 import { AI_ROUTE_PROFILES, resolveAiGatewayRuntimeConfig } from './ai-gateway.config';
 import { digestJson } from '../json-digest';
@@ -871,6 +871,38 @@ describe('AI gateway core', () => {
 
     expect(result.outcome).toBe('aborted');
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it('hands each step of provider text to onDraft, yet returns only the checked final output', async () => {
+    const { prisma } = fakePrisma();
+    const finalText = '{"level":"LOW","factors":[],"recommendation":"PMCM review required"}';
+    const adapter = new class implements AiProviderAdapter {
+      readonly provider = 'anthropic' as const;
+      readonly endpointPolicyId = 'anthropic-direct';
+      async run(request: AiProviderRequest): Promise<AiProviderResponse> {
+        return request.messages.some((message) => message.role === 'tool')
+          ? { text: finalText, toolCalls: [], stopReason: 'end_turn', usage: { inputTokens: 10, outputTokens: 12 } }
+          : { text: 'Checking.', toolCalls: [{ id: 'timeline-1', name: 'get_event_timeline', input: {} }], stopReason: 'tool_use', usage: { inputTokens: 10, outputTokens: 10 } };
+      }
+      async *stream(request: AiProviderRequest): AsyncIterable<AiProviderStreamEvent> {
+        const response = await this.run(request);
+        for (let offset = 0; offset < response.text.length; offset += 20) yield { type: 'text_delta', text: response.text.slice(offset, offset + 20) };
+        yield { type: 'final', response };
+      }
+    }();
+    const service = gateway(prisma, runtime({ AI_ROUTE_PROFILE: 'anthropic-synthetic', AI_LIVE_USE_CASES: 'pare.risk', ANTHROPIC_API_KEY: 'configured' }), adapter);
+    const timelineTool = createPareRiskToolHandlers(SYNTHETIC_PARE_EVALUATION_CONTEXT_FIXTURE).find((tool) => tool.name === 'get_event_timeline');
+    if (!timelineTool) throw new Error('Missing fixed timeline tool');
+    const drafts: string[] = [];
+    const onDraft = (event: AiDraftEvent) => {
+      if (event.type === 'start') drafts.push('');
+      else drafts[drafts.length - 1] += event.text;
+    };
+
+    const result = await service.run('pare.risk', SYNTHETIC_PARE_EVALUATION_CONTEXT_FIXTURE, { tools: [timelineTool], onDraft });
+
+    expect(drafts).toEqual(['Checking.', finalText]);
+    expect(result.outcome === 'completed' && result.output).toEqual(JSON.parse(finalText));
   });
 
   it('validates final output before emitting stream deltas', async () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PrismEventDecision } from "@prism/types";
 import { eventDecisionRepository } from "../data/event-decision-repository";
 import { effectivePostponementSnapshot } from "../model/postponement-impact-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function usePostponementImpactViewModel(eventId: string) {
   const [decisions, setDecisions] = useState<PrismEventDecision[]>([]);
@@ -22,7 +23,7 @@ export function usePostponementImpactViewModel(eventId: string) {
       setStatus("ready");
     } catch (cause) {
       if (requestVersion.current !== version) return;
-      setError(cause instanceof Error ? cause.message : "Unable to load postponement details.");
+      setError(errorText(cause, "Unable to load postponement details."));
       setStatus("error");
     }
   }, [eventId]);

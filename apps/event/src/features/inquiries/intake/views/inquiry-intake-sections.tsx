@@ -5,20 +5,22 @@ import { formatPortalDate, formatPortalDateTime } from "@prism/ui/format-date";
 import { DatePicker } from "@prism/ui/components/date-picker";
 import { ConfirmDialog, DetailsPanel, FormDialog } from "@prism/ui/overlay";
 import { InquiryTriagePanel } from "@/features/inquiries/triage";
-import { ChevronRight, CircleX, ClipboardList, Inbox, PhoneCall, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, CircleX, ClipboardList, Inbox, PhoneCall, Plus, Search, SearchX, SlidersHorizontal } from "lucide-react";
 
 import { Input } from "@prism/ui/components/input";
 import { Button } from "@prism/ui/components/button";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@prism/ui/components/table";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import type { PrismInquiry } from "@prism/types";
 import { CompanyNameEditor } from "@/features/inquiries/company-name/views/company-name-editor";
 import { BiddingPathEditor } from "@/features/inquiries/bidding-path/views/bidding-path-editor";
 import { ContextNotesLog } from "@/features/inquiries/context-notes/views/context-notes-log";
 import { PreConformeDocuments } from "@/features/inquiries/pre-conforme-documents/views/pre-conforme-documents";
 import { useInquiryDetailCorrections } from "@/features/inquiries/detail-corrections/view-models/use-inquiry-detail-corrections";
+import { useInquiryInfoRequests } from "@/features/inquiries/info-requests/view-models/use-inquiry-info-requests";
+import { InquiryAskClientSection } from "@/features/inquiries/info-requests/views/inquiry-ask-client-section";
 import { InquiryAskSection, InquiryChecksList, InquiryContactSection, InquiryCorrectionsSection, InquiryMetaLine, InquiryReplyByLine } from "./inquiry-review-sections";
 import { compactTimestamp, label } from "@/features/pmcm-kit";
 import {
@@ -39,6 +41,8 @@ import {
   clientInquiryHistory,
   repeatInquiryHoldingDate,
 } from "../model/inquiry-intake-rules";
+import { errorText } from "@prism/ui/error-text";
+import { RequirementMark, type FieldRequirement } from "@prism/ui/components/field";
 
 function DetailField({ label: fieldLabel, value }: { label: string; value?: string | null }) {
   return (
@@ -203,22 +207,26 @@ export function InquiryIntakeFilters({
 
 export function InquiryIntakeList({
   inquiries,
+  hasInquiries,
   onOpen,
+  onClearFilters,
 }: {
   inquiries: PrismInquiry[];
+  hasInquiries: boolean;
   onOpen: (inquiry: PrismInquiry) => void;
+  onClearFilters: () => void;
 }) {
+  if (inquiries.length === 0 && !hasInquiries) {
+    return <EmptyState icon={ClipboardList} title="No inquiries yet" description="Inquiries from the public form, and the ones PMCM logs for a client, appear here for review." />;
+  }
   if (inquiries.length === 0) {
     return (
-      <div className="px-6 py-8">
-        <Empty className="border-0 p-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon"><ClipboardList aria-hidden /></EmptyMedia>
-            <EmptyTitle>No inquiries match</EmptyTitle>
-            <EmptyDescription>Adjust the filters above to see more inquiries.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </div>
+      <EmptyState
+        icon={SearchX}
+        title="No inquiries match these filters"
+        description="Clear the search and filters to see every inquiry."
+        action={<Button type="button" variant="outline" size="sm" onClick={onClearFilters}>Clear filters</Button>}
+      />
     );
   }
 
@@ -287,7 +295,9 @@ function InquiryIntakeRow({
       </TableCell>
       <TableCell className="p-0 whitespace-normal col-start-1 row-start-3 min-w-0 align-top lg:px-3 lg:py-2.5">
         <StatusBadge status={inquiry.status} label={label(inquiry.status)} />
-        {waiting ? (
+        {inquiry.waitingForClientSince ? (
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">Waiting for client since {compactTimestamp(inquiry.waitingForClientSince)}</p>
+        ) : waiting ? (
           <p className={`mt-1 text-xs leading-5 ${WAITING_TONE[waiting.tone]}`} title={`Received ${formatPortalDateTime(inquiry.createdAt)}`}>
             Waiting {waiting.label === "Today" ? "since today" : waiting.label}
           </p>
@@ -331,6 +341,7 @@ export function InquiryDetailDrawer({
 }) {
   const holdingDate = repeatInquiryHoldingDate(inquiry, allInquiries);
   const corrections = useInquiryDetailCorrections(inquiry.id, onDetailsChanged);
+  const infoRequests = useInquiryInfoRequests(inquiry.id, onDetailsChanged);
   return (
     <DetailsPanel icon={Inbox}
       open
@@ -359,6 +370,7 @@ export function InquiryDetailDrawer({
       <InquiryChecksList inquiry={inquiry} />
       <InquiryAskSection inquiry={inquiry} history={corrections.history} />
       <InquiryContactSection inquiry={inquiry} history={corrections.history} />
+      <InquiryAskClientSection inquiry={inquiry} requests={infoRequests.requests} onAsk={infoRequests.ask} onCancel={infoRequests.cancel} />
       <InquiryCorrectionsSection inquiry={inquiry} history={corrections.history} onCorrect={corrections.correct} />
       <InquiryTriagePanel inquiryId={inquiry.id} />
       <details className="group rounded-lg border border-border">
@@ -467,14 +479,14 @@ function InquiryMergeForm({
     try {
       await onMerge(primary, reason.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Merge failed");
+      setError(errorText(err, "Merge failed"));
     }
   }
 
   return (
     <div className="space-y-2 border-t border-border pt-3">
       <label className="block text-xs font-semibold text-muted-foreground" htmlFor="inquiry-merge-primary">
-        Merge this inquiry into
+        Merge this inquiry into<RequirementMark requirement="required" />
       </label>
       <Select value={primary?.id ?? ""} onValueChange={setPrimaryId}>
         <SelectTrigger id="inquiry-merge-primary" className="h-9 w-full min-w-0 rounded-lg bg-card">
@@ -615,7 +627,7 @@ export function InquiryDeclineDialog({
     >
       <div className="grid gap-1.5">
         <label htmlFor={reasonId} className="block text-sm font-medium text-foreground">
-          Decline reason <span className="font-normal text-muted-foreground">(optional)</span>
+          Decline reason<RequirementMark requirement="optional" />
         </label>
         <Select value={declineReason || NO_DECLINE_REASON} onValueChange={(value) => onReason(value === NO_DECLINE_REASON ? "" : value)}>
           <SelectTrigger id={reasonId} className="h-11 w-full rounded-lg bg-background">
@@ -630,7 +642,7 @@ export function InquiryDeclineDialog({
       {needsDetail ? (
         <div className="mt-3 grid gap-1.5">
           <label htmlFor={detailId} className="block text-sm font-medium text-foreground">
-            Other reason<RequiredMark />
+            Other reason<RequirementMark requirement="required" />
           </label>
           <textarea
             id={detailId}
@@ -650,10 +662,6 @@ export function InquiryDeclineDialog({
 }
 
 const NO_DECLINE_REASON = "__no_decline_reason__";
-
-function RequiredMark() {
-  return <span aria-hidden="true" className="ml-0.5 text-destructive">*</span>;
-}
 
 export function InquiryLogOnBehalfForm({
   logForm,
@@ -704,15 +712,13 @@ export function InquiryLogOnBehalfForm({
 function LogField({
   id,
   label: fieldLabel,
-  required = false,
-  optional = false,
+  requirement,
   className = "",
   children,
 }: {
   id: string;
   label: string;
-  required?: boolean;
-  optional?: boolean;
+  requirement: FieldRequirement;
   className?: string;
   children: ReactNode;
 }) {
@@ -720,8 +726,7 @@ function LogField({
     <div className={`text-sm ${className}`}>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-muted-foreground">
         {fieldLabel}
-        {required ? <RequiredMark /> : null}
-        {optional ? <span className="font-normal"> (optional)</span> : null}
+        <RequirementMark requirement={requirement} />
       </label>
       {children}
     </div>
@@ -743,7 +748,7 @@ function InquiryLogFormFields({
   const update = (patch: Partial<InquiryLogForm>) => setLogForm((form) => ({ ...form, ...patch }));
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <LogField id="log-client-name" label="Client name" required>
+      <LogField id="log-client-name" label="Client name" requirement="required">
         <Input
           id="log-client-name"
           ref={firstFieldRef}
@@ -753,7 +758,7 @@ function InquiryLogFormFields({
           placeholder="Full name"
         />
       </LogField>
-      <LogField id="log-company" label="Company" optional>
+      <LogField id="log-company" label="Company" requirement="optional">
         <Input
           id="log-company"
           value={logForm.companyName}
@@ -761,7 +766,7 @@ function InquiryLogFormFields({
           placeholder="Company / organization"
         />
       </LogField>
-      <LogField id="log-email" label="Email" required>
+      <LogField id="log-email" label="Email" requirement="required">
         <Input
           id="log-email"
           type="email"
@@ -771,7 +776,7 @@ function InquiryLogFormFields({
           placeholder="client@example.com"
         />
       </LogField>
-      <LogField id="log-channel" label="Channel" required>
+      <LogField id="log-channel" label="Channel" requirement="required">
         <Select value={logForm.channel} onValueChange={(value) => update({ channel: value })}>
           <SelectTrigger id="log-channel" aria-required="true" className="w-full min-w-0">
             <SelectValue placeholder="Select…" />
@@ -781,7 +786,7 @@ function InquiryLogFormFields({
           </SelectContent>
         </Select>
       </LogField>
-      <LogField id="log-referral-source" label="Referral source" required>
+      <LogField id="log-referral-source" label="Referral source" requirement="required">
         <Select value={logForm.source} onValueChange={(value) => update({ source: value })}>
           <SelectTrigger id="log-referral-source" aria-required="true" className="w-full min-w-0">
             <SelectValue placeholder="Select…" />
@@ -791,7 +796,7 @@ function InquiryLogFormFields({
           </SelectContent>
         </Select>
       </LogField>
-      <LogField id="log-event-name" label="Event name" required>
+      <LogField id="log-event-name" label="Event name" requirement="required">
         <Input
           id="log-event-name"
           aria-required="true"
@@ -800,7 +805,7 @@ function InquiryLogFormFields({
           placeholder="Event name"
         />
       </LogField>
-      <LogField id="log-event-type" label="Event type" required>
+      <LogField id="log-event-type" label="Event type" requirement="required">
         <Select value={logForm.eventType} onValueChange={(value) => update({ eventType: value })}>
           <SelectTrigger id="log-event-type" aria-required="true" className="w-full min-w-0">
             <SelectValue placeholder="Select event type" />
@@ -810,7 +815,7 @@ function InquiryLogFormFields({
           </SelectContent>
         </Select>
       </LogField>
-      <LogField id="log-event-date" label="Event date" required>
+      <LogField id="log-event-date" label="Event date" requirement="required">
         <DatePicker
           id="log-event-date"
           aria-label="Event date"
@@ -820,7 +825,7 @@ function InquiryLogFormFields({
           onValueChange={(value) => update({ eventDate: value })}
         />
       </LogField>
-      <LogField id="log-client-type" label="Client type" required>
+      <LogField id="log-client-type" label="Client type" requirement="required">
         <Select value={logForm.clientType} onValueChange={(value) => update({ clientType: value })}>
           <SelectTrigger id="log-client-type" aria-required="true" className="w-full min-w-0">
             <SelectValue placeholder="Select client type" />
@@ -830,7 +835,7 @@ function InquiryLogFormFields({
           </SelectContent>
         </Select>
       </LogField>
-      <LogField id="log-referral-details" label="Referral details" optional className="sm:col-span-2">
+      <LogField id="log-referral-details" label="Referral details" requirement="optional" className="sm:col-span-2">
         <Input
           id="log-referral-details"
           value={logForm.referralDetails}
@@ -838,7 +843,7 @@ function InquiryLogFormFields({
           placeholder="How did they hear about PMCM?"
         />
       </LogField>
-      <LogField id="log-message" label="Message" required className="sm:col-span-2">
+      <LogField id="log-message" label="Message" requirement="required" className="sm:col-span-2">
         <textarea
           id="log-message"
           aria-required="true"

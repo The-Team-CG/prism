@@ -123,7 +123,7 @@ export async function startConversation(page, eventId, subject, email) {
   await page.getByLabel('Topic', { exact: true }).fill(subject);
   await page.getByRole('checkbox', { name: email }).check({ force: true });
   await page.getByRole('button', { name: 'Start conversation', exact: true }).click();
-  await expect(page.getByText('Say hello to start the conversation.')).toBeVisible();
+  await expect(page.getByText('Send the first message to start the conversation.')).toBeVisible();
 }
 
 export async function openConversation(page, subject) {

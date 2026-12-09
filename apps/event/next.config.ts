@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_EVENT_PORTAL_URL: "/event",
   } } : {}),
   ...(process.env.PRISM_DOCKER_STANDALONE === "1" ? { output: "standalone" as const } : {}),
+  turbopack: { resolveAlias: { "@openuidev/devtools": "./src/lib/openui-devtools-disabled.ts" } },
   outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: ["@prism/ui", "@prism/tokens", "@prism/api-client", "@prism/types", "@prism/portal-query", "three", "@pascal-app/core", "@pascal-app/viewer", "@pascal-app/editor", "@pascal-app/nodes"],
 };

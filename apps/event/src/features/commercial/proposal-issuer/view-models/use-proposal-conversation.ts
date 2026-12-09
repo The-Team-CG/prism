@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { conversationHash } from "@prism/ui/portal-path";
 import { eventWorkspaceHref } from "@/features/event-dashboard/shell/model/event-dashboard-routing";
 import { proposalIssuerRepository } from "../data/proposal-issuer-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useProposalConversation(eventId: string) {
   const router = useRouter();
@@ -18,7 +19,7 @@ export function useProposalConversation(eventId: string) {
       const { threadId } = await proposalIssuerRepository.openConversation(eventId);
       router.push(`${eventWorkspaceHref(eventId, "messages")}${conversationHash(threadId)}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not open the conversation.");
+      setError(errorText(cause, "Could not open the conversation."));
       setOpening(false);
     }
   }, [eventId, router]);

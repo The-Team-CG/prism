@@ -16,6 +16,7 @@ import {
 } from "../model/supplier-file-library";
 import { loadSupplierStoredFile, setSupplierFileExpiry } from "../use-cases/supplier-workspace-actions";
 import { useSupplierFileRequirementsViewModel } from "./use-supplier-file-requirements-view-model";
+import { errorText } from "@prism/ui/error-text";
 
 export type SupplierFilePreview =
   | { status: "none" }
@@ -48,7 +49,7 @@ export function useSupplierFilePreview(session: PrismAuthenticatedSession, file:
         setPreview({ status: "ready", url, kind });
       })
       .catch((reason) => {
-        if (active) setPreview({ status: "error", message: reason instanceof Error ? reason.message : "This file couldn't be loaded." });
+        if (active) setPreview({ status: "error", message: errorText(reason, "This file couldn't be loaded.") });
       });
     return () => {
       active = false;
@@ -99,7 +100,7 @@ export function useSupplierFileLibraryViewModel(input: {
       setNotice(expiresAt ? `${file.name} is valid until ${expiresAt}.` : `${file.name} no longer has an expiry date.`);
       requirements.reload();
     } catch (reason) {
-      setSaveError(`Couldn't save the date for ${file.name} (${reason instanceof Error ? reason.message : "save failed"}).`);
+      setSaveError(`Couldn't save the date for ${file.name} (${errorText(reason, "save failed")}).`);
     } finally {
       setSaving(false);
     }

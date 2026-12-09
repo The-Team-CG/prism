@@ -3,6 +3,7 @@
 import type * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import { SpotifyMusicControl } from "../spotify-music";
+import { PrismAssistantControl } from "../prism-assistant/prism-assistant";
 import { PrismBrandLogo } from "../brand";
 import { PrismDither } from "../dither";
 import { cn } from "../utils";
@@ -89,7 +90,7 @@ function GuestHeader({ eventName, tabs, actions }: Pick<PrismGuestShellProps, "e
         <PrismBrandLogo href="/" title="P.R.I.S.M." detail="Guest pass" className={cn(hasTabs && "max-md:hidden")} markClassName="size-8" />
         {hasTabs ? <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground md:hidden">{eventName || current?.label}</p> : null}
         {hasTabs ? <GuestHeaderTabs tabs={tabs!} /> : null}
-        <div className={cn("ml-auto flex shrink-0 items-center gap-2", hasTabs && "max-md:-mr-2 max-md:gap-0")}><SpotifyMusicControl />{actions}</div>
+        <div className={cn("ml-auto flex shrink-0 items-center gap-2", hasTabs && "max-md:-mr-2 max-md:gap-0")}><PrismAssistantControl /><SpotifyMusicControl />{actions}</div>
       </div>
     </header>
   );
@@ -123,7 +124,7 @@ function GuestArtShell({ eventName, art, actions, tabs, children, className }: P
           <header className="hidden items-center gap-4 lg:flex">
             <PrismBrandLogo href="/" title="P.R.I.S.M." detail="Guest pass" markClassName="size-8" />
             {hasTabs ? <div className="ml-auto"><GuestHeaderTabs tabs={tabs!} /></div> : null}
-            <div className={cn("flex shrink-0 items-center gap-2", !hasTabs && "ml-auto")}><SpotifyMusicControl />{actions}</div>
+            <div className={cn("flex shrink-0 items-center gap-2", !hasTabs && "ml-auto")}><PrismAssistantControl /><SpotifyMusicControl />{actions}</div>
           </header>
           <main className="flex flex-1 justify-center lg:items-center lg:py-12">
             <div className="w-full max-w-[440px]">{children}</div>

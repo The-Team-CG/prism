@@ -65,6 +65,17 @@ export function revolve(id: string, slot: SlotId, profile: Profile, position: Ve
   return { id, primitive: "revolve", slot, profile, position, ...extras };
 }
 
+const SPHEROID_RINGS = 6;
+
+export function spheroid(id: string, slot: SlotId, width: number, height: number, position: Vec3, extras: { rotation?: Vec3; when?: Expr } = {}): Shape {
+  const profile: Profile = Array.from({ length: SPHEROID_RINGS + 1 }, (_, ring) => {
+    const angle = -HALF_PI + (PI * ring) / SPHEROID_RINGS;
+    const radius = ring === 0 || ring === SPHEROID_RINGS ? 0 : (width / 2) * Math.cos(angle);
+    return [radius, (height / 2) * Math.sin(angle)];
+  });
+  return revolve(id, slot, profile, position, { segments: 12, ...extras });
+}
+
 export function part(id: string, label: string, repeat: Expr, shapes: Shape[], extras: { frame?: { position: Vec3; rotation?: Vec3 }; when?: Expr } = {}): Part {
   return { id, label, count: repeat, shapes, ...extras };
 }

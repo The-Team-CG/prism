@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PAREApprovalRecord, PrismAiSuggestionDecision, SupplierWithdrawalInput } from "@prism/types";
 import { createPareRepository } from "../data/pare-repository";
 import { selectEventPareApprovals } from "../model/pare-panel-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function useParePanelViewModel({
   eventId,
@@ -46,7 +47,7 @@ export function useParePanelViewModel({
       await new Promise((resolve) => setTimeout(resolve, 800));
       await fetchApprovals();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Withdraw failed");
+      setError(errorText(err, "Withdraw failed"));
     } finally {
       setWithdrawingId(null);
     }
@@ -61,7 +62,7 @@ export function useParePanelViewModel({
       const failed = decision.runs.find((step) => step.status === "failed");
       if (failed) setError(`${failed.label}: ${failed.error ?? "this step could not run"}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : failure);
+      setError(errorText(err, failure));
     } finally {
       setActionBusy(false);
     }

@@ -3,10 +3,12 @@
 import { Archive } from "lucide-react";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { archiveComparisonHint } from "../model/archive-comparison-rules";
 import { useEventArchiveSearchViewModel } from "../view-models/use-event-archive-search-view-model";
 import { ArchiveComparisonTable } from "./archive-comparison-table";
+import { Checkbox } from "@prism/ui/components/checkbox";
+import { MonthPicker } from "@prism/ui/components/month-picker";
 
 export function EventArchiveSearchView() {
   const vm = useEventArchiveSearchViewModel();
@@ -22,7 +24,7 @@ export function EventArchiveSearchView() {
       </div>
       <div className="space-y-4 px-6 py-5">
         {vm.error ? <p className="text-sm font-semibold text-attention">{vm.error}</p> : null}
-        <div className="grid gap-3 md:grid-cols-6">
+        <div role="search" aria-label="Search closed events" className="grid gap-3 md:grid-cols-6">
           <label className="text-xs font-semibold text-muted-foreground">
             Venue
             <input
@@ -43,12 +45,7 @@ export function EventArchiveSearchView() {
           </label>
           <label className="text-xs font-semibold text-muted-foreground">
             Month
-            <input
-              type="month"
-              value={vm.month}
-              onChange={(event) => vm.setMonth(event.target.value)}
-              className="mt-1 h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            />
+            <MonthPicker value={vm.month} onValueChange={vm.setMonth} className="mt-1 h-9 rounded-lg border-border bg-background text-foreground" />
           </label>
           <div className="flex items-end">
             <Button className="h-9 rounded-lg font-semibold" disabled={vm.busy} onClick={vm.search}>
@@ -57,25 +54,16 @@ export function EventArchiveSearchView() {
           </div>
         </div>
         {vm.hits.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Archive />
-              </EmptyMedia>
-              <EmptyTitle>No archived events</EmptyTitle>
-              <EmptyDescription>{vm.emptyCopy ?? "Archived events will appear here after close."}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={Archive} title="No archived events" description={vm.emptyCopy ?? "Archived events will appear here after close."} />
         ) : (
           <div className="border-t border-border pt-3 divide-y divide-border">
             {vm.visible.map((hit) => (
               <label key={hit.id} className="flex cursor-pointer flex-wrap items-start justify-between gap-3 px-4 py-3">
                 <span className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={`Compare ${hit.eventName}`}
                     checked={vm.selectedIds.includes(hit.id)}
-                    onChange={() => vm.toggleSelection(hit.id)}
+                    onCheckedChange={() => vm.toggleSelection(hit.id)}
                     className="mt-1"
                   />
                   <span>

@@ -94,6 +94,7 @@ import {
 } from "../use-cases/client-dashboard-actions";
 import { useClientDashboardViewModel } from "../view-models/use-client-dashboard-view-model";
 import type { ClientDashboardRoute, ClientPortalView, DetailTab } from "../model/client-dashboard-types";
+import { errorText } from "@prism/ui/error-text";
 
 export type { ClientDashboardRoute, ClientPortalView };
 
@@ -354,7 +355,7 @@ export function ClientDashboardWorkspaceView({
       const saver = createSceneSaver({ planId: draft.floorPlanId, updatedAt: plan.updatedAt, save: savePreferenceScene });
       setScreen({ name: "editor", event: selectedEvent, draft, plan, officialScene, readOnly: locked, saver, openId: editorOpens.current });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to open floorplan");
+      setError(errorText(err, "Unable to open floorplan"));
     }
   }
 
@@ -389,7 +390,7 @@ export function ClientDashboardWorkspaceView({
           : "Your layout preference was submitted to PMCM. You can revise it after PMCM reopens the request.",
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to submit layout preference");
+      setError(errorText(err, "Unable to submit layout preference"));
     } finally {
       setBusy(null);
     }
@@ -407,7 +408,7 @@ export function ClientDashboardWorkspaceView({
       await refresh();
       setNotice("Ocular visit requested. PMCM will coordinate scheduling.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to request an ocular visit");
+      setError(errorText(err, "Unable to request an ocular visit"));
     } finally {
       setBusy(null);
     }
@@ -423,7 +424,7 @@ export function ClientDashboardWorkspaceView({
       await refresh();
       setNotice("Your briefing was sent to PMCM and added to the event history.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to submit event briefing");
+      setError(errorText(err, "Unable to submit event briefing"));
     } finally {
       setBusy(null);
     }
@@ -492,7 +493,7 @@ export function ClientDashboardWorkspaceView({
       setRequestForm(initialRequestForm);
       setNotice("New event request submitted. PMCM will review it before conforme and portal activation.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to submit event request");
+      setError(errorText(err, "Unable to submit event request"));
     } finally {
       setBusy(null);
     }

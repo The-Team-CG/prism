@@ -54,7 +54,7 @@ export function ComplianceRuleSheet({
     >
       <FieldGroup className="gap-4 sm:grid sm:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor="compliance-rule-title">Rule title</FieldLabel>
+          <FieldLabel htmlFor="compliance-rule-title" requirement="required">Rule title</FieldLabel>
           <Input id="compliance-rule-title" value={draft.title} onChange={(event) => onChange({ title: event.target.value })} placeholder="Venue power capacity confirmed" />
         </Field>
         <Field>
@@ -64,7 +64,7 @@ export function ComplianceRuleSheet({
         </Field>
         <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="compliance-rule-phase">Phase</FieldLabel>
+            <FieldLabel htmlFor="compliance-rule-phase" requirement="required">Phase</FieldLabel>
             <Select value={draft.phase} onValueChange={(phase) => onChange({ phase })}>
               <SelectTrigger id="compliance-rule-phase" className="w-full min-w-0">
                 <SelectValue />
@@ -75,7 +75,7 @@ export function ComplianceRuleSheet({
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor="compliance-rule-severity">Severity</FieldLabel>
+            <FieldLabel htmlFor="compliance-rule-severity" requirement="required">Severity</FieldLabel>
             <Select value={draft.severity} onValueChange={(severity) => onChange({ severity })}>
               <SelectTrigger id="compliance-rule-severity" className="w-full min-w-0">
                 <SelectValue />
@@ -87,7 +87,7 @@ export function ComplianceRuleSheet({
           </Field>
         </div>
         <Field className="sm:col-span-2">
-          <FieldLabel htmlFor="compliance-rule-note">PMCM note</FieldLabel>
+          <FieldLabel htmlFor="compliance-rule-note" requirement="optional">PMCM note</FieldLabel>
           <Textarea id="compliance-rule-note" value={draft.note} onChange={(event) => onChange({ note: event.target.value })} className="min-h-20" />
         </Field>
       </FieldGroup>

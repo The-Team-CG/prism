@@ -5,10 +5,10 @@ import {
   PRISM_CHAT_ONSITE_PACKS,
   PRISM_CHAT_PACKS,
   type PrismChatAction,
-  type PrismChatBlock,
   type PrismChatMeasure,
   type PrismChatMode,
   type PrismChatPack,
+  type PrismChatPart,
   type PrismChatRow,
 } from '@prism/types';
 import type {
@@ -212,9 +212,9 @@ export function guestsPack(guests: PrismChatGuestCounts): PrismChatPackResult {
   return { model: { expected: guests.expected, checkedIn: guests.checkedIn, checkedInLastHour: guests.lastHour }, records: [] };
 }
 
-type ProgressBlock = Extract<PrismChatBlock, { kind: 'progress' }>;
+type ProgressProps = Extract<PrismChatPart, { name: 'Progress' }>['props'];
 
-const PROGRESS_MEASURES: Record<PrismChatMeasure, { label: string; unit: ProgressBlock['unit']; read: (counts: PrismChatCounts, guests: PrismChatGuestCounts) => { done: number; total: number } }> = {
+const PROGRESS_MEASURES: Record<PrismChatMeasure, { label: string; unit: ProgressProps['unit']; read: (counts: PrismChatCounts, guests: PrismChatGuestCounts) => { done: number; total: number } }> = {
   suppliers_confirmed: { label: 'Suppliers booked', unit: 'count', read: (counts) => ({ done: counts.suppliersBooked, total: counts.suppliersRequested }) },
   suppliers_arrived: { label: 'Suppliers here', unit: 'count', read: (counts) => ({ done: counts.suppliersArrived, total: counts.suppliersBooked }) },
   tasks_done: { label: 'Tasks done', unit: 'count', read: (counts) => ({ done: counts.tasksDone, total: counts.tasksOpen + counts.tasksDone }) },
@@ -222,8 +222,8 @@ const PROGRESS_MEASURES: Record<PrismChatMeasure, { label: string; unit: Progres
   payments_received: { label: 'Payments received', unit: 'peso', read: (counts) => ({ done: counts.paymentsReceived, total: counts.paymentsTotal }) },
 };
 
-export function progressBlock(measure: PrismChatMeasure, counts: PrismChatCounts, guests: PrismChatGuestCounts): ProgressBlock | null {
+export function progressProps(measure: PrismChatMeasure, counts: PrismChatCounts, guests: PrismChatGuestCounts): ProgressProps | null {
   const { label, unit, read } = PROGRESS_MEASURES[measure];
   const { done, total } = read(counts, guests);
-  return total ? { kind: 'progress', label, done, total, unit } : null;
+  return total ? { label, done, total, unit } : null;
 }

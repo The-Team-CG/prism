@@ -23,7 +23,7 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { cn } from "@/app/components/ui/utils";
 import { formatStatusLabel } from "../../workspace/shared";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { clientRequirementReviewLabel, type ClientDocumentChecklistRow } from "../model/client-document-checklist";
 import { CLIENT_FILE_CATEGORIES, type ClientFileFilter, type ClientLibraryFile } from "../model/client-file-library";
 import { fileRequirementDueSummary } from "../model/file-requirement-due-summary";
@@ -80,7 +80,7 @@ function FileRow({ file, vm }: { file: ClientLibraryFile; vm: ClientFileLibraryV
 }
 
 function AccountResults({ vm }: { vm: ClientFileLibraryViewModel }) {
-  if (vm.accountLoading) return <LoadingState label="Searching all your events…" className="px-4 py-4" />;
+  if (vm.accountLoading) return <LoadingState label="Searching all your events…" shape="table" columns={4} rows={5} className="px-4 py-4" />;
   if (vm.accountResults.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">No files in any of your events match your search.</p>;
   return (
     <ul className="divide-y divide-border">
@@ -173,7 +173,7 @@ function emptyFilesMessage(vm: ClientFileLibraryViewModel) {
 }
 
 function EventFileList({ vm }: { vm: ClientFileLibraryViewModel }) {
-  if (vm.filesLoading) return <LoadingState label="Loading files…" className="px-4 py-4" />;
+  if (vm.filesLoading) return <LoadingState label="Loading files…" shape="table" columns={4} rows={5} className="px-4 py-4" />;
   if (vm.files.length === 0) return <p className="px-4 py-6 text-sm text-muted-foreground">{emptyFilesMessage(vm)}</p>;
   return (
     <>
@@ -202,7 +202,7 @@ export function ClientEventFileLibrary({ eventId, openEvent }: { eventId: string
   const vm = useClientFileLibraryViewModel(eventId, openEvent);
   const drop = useFileDrop((files) => void vm.uploadFiles(files), vm.canUpload && !vm.busy);
   const event = vm.event;
-  if (!event) return <ClientListEmpty icon={FileText} title="No files for this event" description="This event isn't one of yours, or it is no longer available." />;
+  if (!event) return <EmptyState framed icon={FileText} title="No files for this event" description="This event isn't one of yours, or it is no longer available." />;
   const searchingAll = vm.searchAll && vm.query.trim().length > 0;
   return (
     <>
@@ -243,7 +243,7 @@ export function ClientFilesView() {
   const events = useClientFileEvents();
   const { eventId, choose } = useFileEventChoice();
   if (events.length === 0) {
-    return <ClientListEmpty icon={FileText} title="No event files yet" description="Files appear here once your event workspace is open." />;
+    return <EmptyState framed icon={FileText} title="No event files yet" description="Files appear here once your event workspace is open." />;
   }
   const chosen = events.find((event) => event.id === eventId) ?? (events.length === 1 ? events[0] : undefined);
   if (!chosen) return <ClientFilesStart events={events} onOpen={choose} />;

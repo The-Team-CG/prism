@@ -5,7 +5,7 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@prism/ui/components/button";
 import { cx } from "@/features/pmcm-kit";
 import { Input } from "@prism/ui/components/input";
-import { Field, FieldLabel } from "@prism/ui/components/field";
+import { Field, FieldLabel, RequirementMark } from "@prism/ui/components/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import type { useAccountAdminViewModel } from "../view-models/use-account-admin-view-model";
 
@@ -32,19 +32,19 @@ export function StaffInviteForm({ vm, onCancel }: { vm: AccountAdminVm; onCancel
     <form onSubmit={vm.submitInvite} className="grid gap-3 rounded-lg border border-border bg-surface-raised p-4 sm:grid-cols-2 lg:grid-cols-4">
       <p className="text-sm font-semibold text-foreground sm:col-span-2 lg:col-span-4">Invite a PMCM staff member</p>
       <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-        Name
+        <span>Name<RequirementMark requirement="required" /></span>
         <Input required value={vm.draft.name} onChange={(event) => vm.updateDraft("name", event.target.value)} placeholder="Full name" className="h-10 bg-white" />
       </label>
       <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-        Email
+        <span>Email<RequirementMark requirement="required" /></span>
         <Input required type="email" value={vm.draft.email} onChange={(event) => vm.updateDraft("email", event.target.value)} placeholder="name@pmcm.ph" className="h-10 bg-white" />
       </label>
       <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-        Organization
+        <span>Organization<RequirementMark requirement="required" /></span>
         <Input value={vm.draft.organization} onChange={(event) => vm.updateDraft("organization", event.target.value)} placeholder="PMCM" className="h-10 bg-white" />
       </label>
       <Field>
-        <FieldLabel htmlFor="staff-invite-role">Role</FieldLabel>
+        <FieldLabel htmlFor="staff-invite-role" requirement="required">Role</FieldLabel>
         <Select value={vm.draft.role} onValueChange={(value) => vm.updateDraft("role", value)}>
           <SelectTrigger id="staff-invite-role" className="w-full min-w-0 bg-white">
             <SelectValue />

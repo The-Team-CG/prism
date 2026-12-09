@@ -26,7 +26,7 @@ test('PMCM authors the run of show and the assigned coordinator reads the same r
     await pmcm.page.getByText('Schedule and reports', { exact: true }).click();
     const schedule = pmcm.page.getByRole('region', { name: 'Onsite schedule and reports' });
     await schedule.getByRole('textbox', { name: 'Day date' }).fill(`${month}/${day}/${year}`);
-    await schedule.getByRole('textbox', { name: 'Day label (optional)' }).fill(dayLabel);
+    await schedule.getByRole('textbox', { name: 'Day label' }).fill(dayLabel);
     await schedule.getByRole('button', { name: 'Add day' }).click();
     const scheduleDay = schedule.getByRole('article').filter({ has: pmcm.page.getByRole('heading', { name: dayLabel }) });
     await scheduleDay.getByRole('textbox', { name: 'Segment title' }).fill(segment);

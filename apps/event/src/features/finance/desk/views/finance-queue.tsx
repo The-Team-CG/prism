@@ -131,7 +131,7 @@ function VerifyDialog({ vm }: { vm: FinanceDeskViewModel }) {
         ))}
       </ul>
       <Field>
-        <FieldLabel htmlFor="desk-verify-note">What you checked</FieldLabel>
+        <FieldLabel htmlFor="desk-verify-note" requirement="optional">What you checked</FieldLabel>
         <Textarea id="desk-verify-note" rows={2} maxLength={1000} value={verify.note} onChange={(event) => verify.setNote(event.target.value)} placeholder="Matched against the BPI statement for 14 Nov" />
         <FieldDescription>{many ? "The same note is saved on every payment." : "Saved with the payment for the audit trail."}</FieldDescription>
       </Field>
@@ -156,7 +156,7 @@ export function FinanceQueue({ total, vm }: { total: number; vm: FinanceDeskView
           <Filters vm={vm} />
           <SelectionBar vm={vm} />
           {vm.items.length === 0
-            ? <div className="px-5 py-4"><PrismEmptyLine icon={Search}>Nothing matches. Try another word or kind of work.</PrismEmptyLine></div>
+            ? <div className="px-5 py-4"><PrismEmptyLine icon={Search} action={<Button type="button" variant="outline" size="sm" onClick={() => { vm.setQuery(""); vm.setGroup("all"); }}>Clear filters</Button>}>No work matches this search or filter.</PrismEmptyLine></div>
             : <ul className="divide-y divide-border">{shown.map((item) => <QueueRow key={item.id} item={item} vm={vm} />)}</ul>}
           {hidden > 0 ? (
             <button type="button" onClick={() => setExpanded(true)} className="flex min-h-11 w-full items-center gap-1 border-t border-border px-5 text-sm font-medium text-primary hover:bg-surface-raised">

@@ -1,5 +1,6 @@
 import type { PrismApprovalRequest, PrismEventDayStatusFeed, PrismEventStageChecklist, PrismGuestPrivacyClassification, PrismLiveOps, PrismPmcmEventWorkspace, PrismRegistrationPlatform } from "@prism/types";
 import { eventApi, pmcmApi } from "@/lib/prism-api";
+import { errorText } from "@prism/ui/error-text";
 
 type TimedCache<T> = { value: T; loadedAt: number };
 export type EventCommandData = {
@@ -98,7 +99,7 @@ export const eventWorkspaceRepository = {
 
 function settle<T>(errors: EventCommandDataErrors, label: keyof EventCommandDataErrors, promise: Promise<T>) {
   return promise.catch((err: unknown) => {
-    errors[label] = err instanceof Error ? err.message : String(err);
+    errors[label] = errorText(err, "Couldn't load this part of the event. Refresh to try again.");
     return null;
   });
 }

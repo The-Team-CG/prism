@@ -37,6 +37,7 @@ const ASK_FIELDS: Record<string, InquiryCorrectableField> = {
 };
 
 export function InquiryReplyByLine({ inquiry }: { inquiry: PrismInquiry }) {
+  if (inquiry.waitingForClientSince) return <p className="text-sm text-foreground">Waiting for the client since {formatPortalDateTime(inquiry.waitingForClientSince)}</p>;
   const replyBy = inquiryReplyBy(inquiry);
   if (!replyBy) return null;
   const when = formatPortalDateTime(replyBy.dueAt.toISOString());

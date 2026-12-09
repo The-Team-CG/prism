@@ -1,12 +1,12 @@
 import { prismApi } from "@/lib/prism-api";
-import type { CreateSupplierApplicationInput, PrismSupplierApplication } from "@prism/types";
+import type { CreateSupplierApplicationInput, PrismPublicSupplierCategory, PrismSupplierApplication } from "@prism/types";
 
 export const supplierApplicationRepository = {
   create(input: CreateSupplierApplicationInput): Promise<PrismSupplierApplication> {
     return prismApi.createSupplierApplication(input);
   },
 
-  listCategories(): Promise<{ id: string; name: string }[]> {
+  listCategories(): Promise<PrismPublicSupplierCategory[]> {
     return prismApi.listSupplierCategories();
   },
 };

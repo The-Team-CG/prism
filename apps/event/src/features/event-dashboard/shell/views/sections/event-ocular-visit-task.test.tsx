@@ -68,7 +68,7 @@ describe("EventOcularVisitTask", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage visit" }));
     fireEvent.click(screen.getByRole("button", { name: "Schedule visit" }));
     pickScheduleDateTime();
-    fireEvent.change(screen.getByLabelText("Note for the client (optional)"), { target: { value: "  Gate 2 access  " } });
+    fireEvent.change(screen.getByLabelText("Note for the client"), { target: { value: "  Gate 2 access  " } });
     fireEvent.click(screen.getByRole("button", { name: "Save schedule" }));
 
     await waitFor(() =>

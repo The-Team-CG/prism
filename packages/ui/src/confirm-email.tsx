@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PrismEmailChangeConfirmed } from "@prism/types";
 import { Button } from "./components/ui/button";
+import { errorText } from "./error-text";
 
 export type EmailConfirmationState =
   | { status: "checking" }
@@ -13,7 +14,7 @@ const MISSING_TOKEN = "This link is incomplete. Open the link from the email aga
 const DEAD_LINK = "This link has expired or was already used. Ask for a new one from your account page.";
 
 export function emailConfirmationProblem(cause: unknown): string {
-  const message = cause instanceof Error ? cause.message.trim() : "";
+  const message = errorText(cause, "");
   if (!message || /request failed|^\d{3}$|bad request|not found/i.test(message)) return DEAD_LINK;
   return message;
 }

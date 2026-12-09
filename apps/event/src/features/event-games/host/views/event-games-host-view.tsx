@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AlertCircle, Gamepad2 } from "lucide-react";
 import type { PrismUserRole } from "@prism/types";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@prism/ui/components/tabs";
 import { Card, CardBody } from "@/features/event-dashboard/shell/views/sections/shell-ui";
 import { useEventGamesHostViewModel } from "../view-models/use-event-games-host-view-model";
@@ -39,7 +39,7 @@ export function EventGamesHostView({ eventId, role, eventStatus, archived, actua
     return (
       <Card>
         <CardBody>
-          <Empty><EmptyHeader><EmptyMedia variant="icon"><Gamepad2 /></EmptyMedia><EmptyTitle>Select an event</EmptyTitle><EmptyDescription>Open an event workspace to create and host games.</EmptyDescription></EmptyHeader></Empty>
+          <EmptyState icon={Gamepad2} title="Select an event" description="Open an event workspace to create and host games." />
         </CardBody>
       </Card>
     );
@@ -49,7 +49,7 @@ export function EventGamesHostView({ eventId, role, eventStatus, archived, actua
     return (
       <Card>
         <CardBody>
-          <Empty><EmptyHeader><EmptyMedia variant="icon"><AlertCircle /></EmptyMedia><EmptyTitle>Host access unavailable</EmptyTitle><EmptyDescription>Game host controls are available to PMCM Admins and event-assigned Coordinators.</EmptyDescription></EmptyHeader></Empty>
+          <EmptyState icon={AlertCircle} title="Host access unavailable" description="Game host controls are available to PMCM Admins and event-assigned Coordinators." />
         </CardBody>
       </Card>
     );

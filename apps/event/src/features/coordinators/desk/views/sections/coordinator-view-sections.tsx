@@ -18,6 +18,7 @@ export type {
   CoordinatorReassignmentModel,
   CoordinatorTaskActionsModel,
 } from "./coordinator-operator-sections";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, eventDate, busy, onSubmit }: {
   kind: "decline" | "withdraw";
@@ -49,7 +50,7 @@ export function AssignmentReasonDialog({ kind, open, onOpenChange, eventName, ev
       <div className="grid gap-3">
         {late ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">This is within 48 hours of the event: PMCM has to find a replacement fast, so call them as well.</p> : null}
         <label className="grid gap-1.5">
-          <span className={FIELD_LABEL}>Why</span>
+          <span className={FIELD_LABEL}>Why<RequirementMark requirement="required" /></span>
           <textarea aria-label={decline ? "Why you are declining" : "Why you are withdrawing"} required value={reason} onChange={(event) => setReason(event.target.value)} rows={3} className={FIELD_AREA} />
         </label>
       </div>
@@ -139,7 +140,7 @@ export function CoordinatorTimelineCard({ roleView, readOnly = false, onCheckAga
         ) : roleView ? (
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5"><RunSheetNotPublished onCheckAgain={onCheckAgain} /></div>
         ) : (
-          <LoadingState label="Loading the run sheet." />
+          <LoadingState label="Loading the run sheet." shape="list" rows={5} />
         )}
       </fieldset>
       {roleView ? <fieldset disabled={readOnly} hidden={view !== "brief"} className="min-w-0"><HandoffBriefPanel eventId={roleView.event.id} defaultOpen /></fieldset> : null}

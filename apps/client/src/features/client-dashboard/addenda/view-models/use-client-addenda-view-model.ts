@@ -6,6 +6,7 @@ import { useInvalidate, useResource } from "@prism/portal-query";
 import { clientAddendaRepository, clientEventAddendaResource, clientPostEventAddendaResource } from "../data/client-addenda-repository";
 import { clientAddenda, type ClientAddendum } from "../model/client-addenda-rules";
 import { signAddendumUseCase } from "../use-cases/sign-addendum";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientAddendaViewModel(eventId: string, onChanged?: () => unknown) {
   const change = useResource(clientEventAddendaResource, eventId);
@@ -24,7 +25,7 @@ export function useClientAddendaViewModel(eventId: string, onChanged?: () => unk
       void onChanged?.();
       return true;
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Unable to record your signature.");
+      setActionError(errorText(cause, "Unable to record your signature."));
       return false;
     } finally {
       setSigningAddendumId(null);

@@ -22,6 +22,7 @@ import {
   InquiryLogOnBehalfForm,
 } from "./inquiry-intake-sections";
 import { Card } from "@prism/ui/components/card";
+import { errorText } from "@prism/ui/error-text";
 
 export type { LogInquiryOnBehalfInput };
 
@@ -103,7 +104,7 @@ export function InquiryIntakeLog({
       await onLogOnBehalf(toLogInquiryInput(logForm));
       closeLogForm();
     } catch (err) {
-      setLogError(err instanceof Error ? err.message : "Failed to log inquiry");
+      setLogError(errorText(err, "Failed to log inquiry"));
       setLogPhase("error");
     }
   }
@@ -129,7 +130,18 @@ export function InquiryIntakeLog({
         onClientType={setClientType}
         onDateRange={setDateRange}
       />
-      <InquiryIntakeList inquiries={filtered} onOpen={(inquiry) => setOpenedId(inquiry.id)} />
+      <InquiryIntakeList
+        inquiries={filtered}
+        hasInquiries={inquiries.length > 0}
+        onOpen={(inquiry) => setOpenedId(inquiry.id)}
+        onClearFilters={() => {
+          setQuery("");
+          setStatus("all");
+          setSource("all");
+          setClientType("all");
+          setDateRange("all");
+        }}
+      />
       {opened && (
         <InquiryDetailDrawer
           inquiry={opened}

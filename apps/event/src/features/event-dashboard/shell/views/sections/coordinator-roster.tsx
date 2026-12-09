@@ -4,7 +4,7 @@ import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import type { PrismCoordinator, PrismCoordinatorAssignment, PrismEvent } from "@prism/types";
 import { coordinatorRoleLabel } from "@prism/types";
 import { Search, UsersRound } from "lucide-react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { StatusBadge } from "@prism/ui/components/status-badge";
 import { RouteLink, useListFilter } from "@/features/pmcm-kit";
 import { eventWorkspaceHref } from "../../model/event-dashboard-routing";
@@ -79,15 +79,7 @@ export function CoordinatorRoster({
 
       <Card className="gap-0 block overflow-hidden rounded-lg border border-border bg-card">
         {rows.length === 0 ? (
-          <Empty className="border-0">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersRound />
-              </EmptyMedia>
-              <EmptyTitle>{emptyCopy.title}</EmptyTitle>
-              <EmptyDescription>{emptyCopy.description}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={UsersRound} title={emptyCopy.title} description={emptyCopy.description} />
         ) : (
           <>
             <div aria-hidden="true" className={`hidden border-b border-border px-4 py-2.5 text-xs text-muted-foreground ${ROW_GRID}`}>

@@ -9,7 +9,8 @@ import { calendarWindow, pmcmCalendar, toCalendarEntries } from "@/features/pmcm
 import { EventCalendarWorkspace } from "./event-calendar-workspace";
 import { useEventDashboardLoadedRouteViewModel } from "../event-dashboard-route-context";
 import { LoadingState } from "@prism/ui/components/loading-state";
-import { Card } from "@prism/ui/components/card";
+import { ErrorState } from "@prism/ui/components/error-state";
+import { errorText } from "@prism/ui/error-text";
 
 export function EventDashboardCalendarSectionView() {
   const { navigateEvent, events } = useEventDashboardLoadedRouteViewModel();
@@ -26,12 +27,9 @@ export function EventDashboardCalendarSectionView() {
   return (
     <div className="space-y-3">
       {calendar.status === "error" ? (
-        <Card role="alert" className="gap-0 block rounded-lg border border-border bg-card p-4 text-sm">
-          <p className="text-foreground">We could not load these dates.</p>
-          <button type="button" onClick={() => void invalidate(pmcmCalendar, window)} className="mt-1 min-h-11 text-sm font-semibold text-primary">Try again</button>
-        </Card>
+        <ErrorState framed title="Couldn't load these dates" description={errorText(calendar.error, "Try again in a moment.")} onRetry={() => void invalidate(pmcmCalendar, window)} />
       ) : null}
-      {calendar.status === "pending" ? <LoadingState label="Loading dates…" /> : null}
+      {calendar.status === "pending" ? <LoadingState label="Loading dates…" shape="list" /> : null}
       <EventCalendarWorkspace
         items={items}
         events={events}

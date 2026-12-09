@@ -81,6 +81,43 @@ export const reviewSupplierApplicationSchema = z.object({
 });
 export type ReviewSupplierApplicationInput = z.infer<typeof reviewSupplierApplicationSchema>;
 
+export const supplierCategoryGroupSchema = z.enum([
+  "food-drink",
+  "styling-decor",
+  "sound-screens",
+  "photo-media",
+  "print-build",
+  "people-safety",
+  "travel-places",
+]);
+export type SupplierCategoryGroup = z.infer<typeof supplierCategoryGroupSchema>;
+
+export const SUPPLIER_CATEGORY_GROUP_LABELS: Record<SupplierCategoryGroup, string> = {
+  "food-drink": "Food and drink",
+  "styling-decor": "Styling and decor",
+  "sound-screens": "Sound, screens and streaming",
+  "photo-media": "Photo and media",
+  "print-build": "Print and build",
+  "people-safety": "People and safety",
+  "travel-places": "Venues, travel and transport",
+};
+
+export const SUPPLIER_CATEGORY_GROUP_SEARCH_WORDS: Record<SupplierCategoryGroup, string[]> = {
+  "food-drink": ["catering", "caterer", "drinks", "coffee", "cake", "bartender"],
+  "styling-decor": ["decor", "flowers", "stylist", "backdrop", "props", "table setting"],
+  "sound-screens": ["lights", "lighting", "audio", "sound system", "LED wall", "AV", "stage", "DJ"],
+  "photo-media": ["photographer", "videographer", "video", "drone", "social media", "content"],
+  "print-build": ["signage", "tarpaulin", "banners", "booth", "merchandise", "trophies", "tokens"],
+  "people-safety": ["host", "emcee", "performers", "band", "guards", "ushers", "first aid", "ambulance", "registration"],
+  "travel-places": ["hotel", "venue", "shuttle", "bus", "van", "flights", "tents", "trucking"],
+};
+
+export interface PrismPublicSupplierCategory {
+  id: string;
+  name: string;
+  group: SupplierCategoryGroup | null;
+}
+
 export const createSupplierApplicationSchema = z.object({
   companyName: nonEmptyStringSchema,
   contactName: nonEmptyStringSchema,

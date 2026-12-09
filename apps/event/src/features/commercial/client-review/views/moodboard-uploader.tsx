@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PrismStoredObject } from "@prism/types";
 import { moodboardRepository } from "../data/moodboard-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function MoodboardThumbnail({ object }: { object: PrismStoredObject }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -33,7 +36,7 @@ export function MoodboardUploader({ eventId, itemId }: { eventId: string; itemId
       for (const file of Array.from(files)) await moodboardRepository.upload(file, eventId, itemId);
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not upload the moodboard image.");
+      setError(errorText(caught, "Could not upload the moodboard image."));
     } finally {
       setBusy(false);
     }
@@ -43,10 +46,10 @@ export function MoodboardUploader({ eventId, itemId }: { eventId: string; itemId
     <div className="mt-3 space-y-2">
       <p className="text-xs font-semibold">Moodboard ({images.length})</p>
       <div className="flex flex-wrap gap-2">{images.map((image) => <MoodboardThumbnail key={image.id} object={image} />)}</div>
-      <label className="block text-xs">Add images (PNG or JPEG)
+      <label className="block text-xs"><span>Add images (PNG or JPEG)<RequirementMark requirement="optional" /></span>
         <input type="file" multiple accept="image/png,image/jpeg" disabled={busy} onChange={(event) => void upload(event.currentTarget.files)} className="mt-1 block text-xs" />
       </label>
-      {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
+      <InlineError message={error} className="text-xs" />
     </div>
   );
 }

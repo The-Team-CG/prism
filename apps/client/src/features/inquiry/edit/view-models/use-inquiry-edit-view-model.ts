@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { editPublicInquirySchema, parseContract, type PrismPublicInquiryEdit } from "@prism/types";
 import { PrismApiError } from "@prism/api-client";
 import { inquiryRepository } from "../../submit/data/inquiry-repository";
+import { errorText } from "@prism/ui/error-text";
 
 type EditForm = { eventName: string; eventType: string; eventDate: string; message: string; setupNotes: string };
 
@@ -39,7 +40,7 @@ export function useInquiryEditViewModel(token: string) {
       setInquiry(await inquiryRepository.saveEdit(token, parseContract(editPublicInquirySchema, form, "Inquiry changes")));
       setStatus("saved");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save your changes.");
+      setError(errorText(caught, "Could not save your changes."));
       setStatus("ready");
     }
   }

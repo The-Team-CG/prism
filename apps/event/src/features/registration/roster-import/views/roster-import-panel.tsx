@@ -6,6 +6,7 @@ import { cx } from "@/features/pmcm-kit";
 import type { ImportGuestRosterInput, PrismGuestRosterEntry } from "@prism/types";
 import { ROSTER_COLUMN_LABELS, ROSTER_TEMPLATE_COLUMNS, buildRosterTemplateCsv, type RosterColumn } from "../model/roster-spreadsheet";
 import { useRosterImportViewModel } from "../view-models/use-roster-import-view-model";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const EM_DASH = "—";
 const PREVIEW_COLUMNS = ["guestName", "category", "table", "sourceKey"] as const;
@@ -100,7 +101,7 @@ export function RosterImportPanel({
       <RosterDropZone disabled={disabled} onFile={(file) => void vm.loadFile(file)} />
 
       <label className="mt-3 grid gap-1.5 text-sm">
-        <span className="text-xs font-medium text-muted-foreground">Or paste rows, header first</span>
+        <span className="text-xs font-medium text-muted-foreground">Or paste rows, header first<RequirementMark requirement="optional" /></span>
         <textarea
           value={vm.sheet}
           onChange={(event) => vm.setSheet(event.target.value)}
@@ -112,7 +113,7 @@ export function RosterImportPanel({
       </label>
 
       <label className="mt-3 grid max-w-sm gap-1.5 text-sm">
-        <span className="text-xs font-medium text-muted-foreground">List name</span>
+        <span className="text-xs font-medium text-muted-foreground">List name<RequirementMark requirement="required" /></span>
         <input
           value={vm.source}
           onChange={(event) => vm.setSource(event.target.value)}
@@ -143,7 +144,7 @@ export function RosterImportPanel({
           Advanced: paste JSON
         </summary>
         <label className="grid gap-1 text-sm">
-          <span className="text-xs font-medium text-muted-foreground">JSON payload</span>
+          <span className="text-xs font-medium text-muted-foreground">JSON payload<RequirementMark requirement="required" /></span>
           <textarea
             value={vm.json}
             onChange={(event) => vm.setJson(event.target.value)}

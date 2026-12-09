@@ -83,7 +83,13 @@ export type InquiryCueRow = OpsInquiry & {
   statusHistory?: Array<{ id: string; fromStatus: string | null; toStatus: string; transition: string; actorId: string | null; actorRole: string | null; actorName: string | null; createdAt: Date }>;
   mergedInto?: OpsInquiryMerge | null;
   mergesAsPrimary?: InquiryMergeRow[];
+  infoRequests?: Array<{ askedAt: Date }>;
 };
+
+function waitingForClientSince(inquiry: InquiryCueRow) {
+  const asked = inquiry.infoRequests?.[0]?.askedAt;
+  return asked && (inquiry.status === 'new' || inquiry.status === 'pending') ? timestamp(asked) : null;
+}
 
 export interface InquiryListCues {
   parallelInquiryIds: string[];
@@ -108,6 +114,7 @@ export function mapInquiry(inquiry: InquiryCueRow, cues?: InquiryListCues) {
       createdAt: timestamp(merge.createdAt),
     })),
     parallelInquiryIds: cues?.parallelInquiryIds ?? [],
+    waitingForClientSince: waitingForClientSince(inquiry),
     highFit: isDeterministicHighFitInquiry(
       { clientType: inquiry.clientType, companyName: inquiry.companyName, eventDate: inquiry.eventDate },
       new Date(),
@@ -129,6 +136,7 @@ export function mapPublicInquiryReceipt(inquiry: OpsInquiry) {
     mergedIntoInquiryId: _mergedIntoInquiryId,
     mergeHistory: _mergeHistory,
     parallelInquiryIds: _parallelInquiryIds,
+    waitingForClientSince: _waitingForClientSince,
     highFit: _highFit,
     intakePath: _intakePath,
     bidStatus: _bidStatus,

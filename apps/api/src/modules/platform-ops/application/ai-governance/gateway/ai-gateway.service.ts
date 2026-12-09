@@ -22,6 +22,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import type {
   AiGateway,
+  AiDraftEvent,
   AiGatewayCallOptions,
   AiProviderAdapter,
   AiProviderMessage,
@@ -83,6 +84,7 @@ type GatewayRunState = {
   endpointTag?: string;
   budgetDate?: Date;
   onAuditCreated?: () => void;
+  onDraft?: (event: AiDraftEvent) => void;
 };
 
 type PreparedToolCall = {
@@ -342,7 +344,7 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
     input: AiUseCaseContractMap[K]['input'],
     options?: AiGatewayCallOptions,
   ): Promise<AiGatewayRunResult<AiUseCaseContractMap[K]['output']>> {
-    const result = await this.perform(useCaseId, input, options, false);
+    const result = await this.perform(useCaseId, input, options, Boolean(options?.onDraft));
     return result as AiGatewayRunResult<AiUseCaseContractMap[K]['output']>;
   }
 
@@ -427,6 +429,7 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
       accumulatedInputTokens: 0,
       accumulatedOutputTokens: 0,
       onAuditCreated,
+      onDraft: options?.onDraft,
     };
     const timeout = setTimeout(() => {
       state.timeoutExpired = true;
@@ -739,6 +742,7 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
       state.useCaseId,
       state.budgetDate,
       state.definition.limits.dailyTokenBudget,
+      state.onDraft,
     );
     this.recordProviderResponse(state, adapter, response);
     return response;
@@ -986,6 +990,7 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
     useCaseId: AiUseCaseId,
     usageDate: Date,
     dailyBudget: number,
+    onDraft?: (event: AiDraftEvent) => void,
   ): Promise<AiProviderResponse> {
     let lastError: unknown;
     for (let attempt = 0; attempt < MAX_RETRY_ATTEMPTS; attempt += 1) {
@@ -997,7 +1002,7 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
         throw abortError();
       }
       try {
-        const response = await this.invokeProvider(adapter, request, signal, useStream);
+        const response = await this.invokeProvider(adapter, request, signal, useStream, onDraft);
         this.validateProviderResponse(response);
         this.assertUsageWithinReservation(response.usage, reservation, request.maxOutputTokens);
         await this.reconcileReservation(requestId, useCaseId, usageDate, reservation, response.usage);
@@ -1017,10 +1022,13 @@ export class AiGatewayService implements AiGateway, OnModuleInit {
     request: AiProviderRequest,
     signal: AbortSignal,
     useStream: boolean,
+    onDraft?: (event: AiDraftEvent) => void,
   ): Promise<AiProviderResponse> {
     if (!useStream) return adapter.run(request, signal);
+    onDraft?.({ type: 'start' });
     let finalResponse: AiProviderResponse | undefined;
     for await (const event of adapter.stream(request, signal)) {
+      if (event.type === 'text_delta') onDraft?.({ type: 'text', text: event.text });
       if (event.type === 'final') {
         if (finalResponse) throw new Error('Provider stream emitted more than one final response');
         finalResponse = event.response;

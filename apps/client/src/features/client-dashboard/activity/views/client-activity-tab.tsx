@@ -22,7 +22,7 @@ import {
 import type { PrismAuditLog, PrismBillingStatement, PrismBriefing, PrismDocument, PrismEvent, PrismFloorPlanDraft, PrismPaymentMilestone } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { StatusBadge } from "@prism/ui/components/status-badge";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import {
   Card,
   CardBody,
@@ -48,7 +48,7 @@ export function ClientActivityTab({ audit }: { audit: PrismAuditLog[] }) {
     return (
       <Card>
         <CardBody>
-          <ClientListEmpty
+          <EmptyState
             icon={Activity}
             title="No activity yet"
             description="Event changes, approvals, and client-visible updates will appear here."

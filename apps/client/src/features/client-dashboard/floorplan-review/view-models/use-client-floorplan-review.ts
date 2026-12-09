@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClientFloorPlanAnnotationSchema, decideClientFloorPlanSchema, parseContract, type PrismClientFloorPlanReview } from "@prism/types";
 import { clientFloorplanReviewRepository } from "../data/client-floorplan-review-repository";
 import { objectAtAnchor, readReviewRoom, type AnnotationAnchor } from "../model/floorplan-annotation-geometry";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientFloorplanReview(eventId: string, draftId: string, onDecided?: () => Promise<void>) {
   const [review, setReview] = useState<PrismClientFloorPlanReview | null>(null);
@@ -26,7 +27,7 @@ export function useClientFloorplanReview(eventId: string, draftId: string, onDec
       if (currentKey.current === key) {
         setReview(null);
         setReviewKey(null);
-        setError(cause instanceof Error ? cause.message : "Could not load the official floorplan review.");
+        setError(errorText(cause, "Could not load the official floorplan review."));
       }
     } finally { if (currentKey.current === key) setLoading(false); }
   }, [eventId, draftId]);
@@ -52,7 +53,7 @@ export function useClientFloorplanReview(eventId: string, draftId: string, onDec
       setComment("");
       if (action === "request_revision") await onDecided?.();
       else { await load(); await onDecided?.(); }
-    } catch (cause) { if (currentKey.current === requestedKey) setError(cause instanceof Error ? cause.message : "Could not save the floorplan decision."); }
+    } catch (cause) { if (currentKey.current === requestedKey) setError(errorText(cause, "Could not save the floorplan decision.")); }
     finally { if (currentKey.current === requestedKey) setBusy(false); }
   };
   const annotate = async () => {
@@ -65,7 +66,7 @@ export function useClientFloorplanReview(eventId: string, draftId: string, onDec
       const input = parseContract(createClientFloorPlanAnnotationSchema, { snapshotHash: visibleReview.snapshotHash, objectId: pinned?.id, comment: annotation, anchorX: anchor?.x, anchorY: anchor?.y }, "Floorplan annotation");
       await clientFloorplanReviewRepository.annotate(eventId, draftId, input);
       setAnnotation(""); setAnchor(null); await load();
-    } catch (cause) { if (currentKey.current === requestedKey) setError(cause instanceof Error ? cause.message : "Could not add the annotation."); }
+    } catch (cause) { if (currentKey.current === requestedKey) setError(errorText(cause, "Could not add the annotation.")); }
     finally { if (currentKey.current === requestedKey) setBusy(false); }
   };
   const room = readReviewRoom(visibleReview?.snapshot);

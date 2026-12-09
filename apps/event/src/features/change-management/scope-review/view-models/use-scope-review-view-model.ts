@@ -5,6 +5,7 @@ import type { PrismAddendum, PrismEventFreezeException, PrismScopeChangeRequest,
 import { unusedApprovedExceptions } from "../../register/model/change-register-rules";
 import { scopeReviewRepository } from "../data/scope-review-repository";
 import { reviewScopeChangeUseCase } from "../use-cases/scope-review-use-cases";
+import { errorText } from "@prism/ui/error-text";
 
 export type ApprovalDraft = {
   impacts: ScopeChangeImpactInput;
@@ -32,7 +33,7 @@ export function useScopeReviewViewModel(eventId: string, options: { frozen: bool
       setAddenda(next.addenda);
       setStatus("ready");
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : "Unable to load scope change requests.");
+      setError(errorText(cause, "Unable to load scope change requests."));
       setStatus("error");
     }
   }, [eventId]);
@@ -47,7 +48,7 @@ export function useScopeReviewViewModel(eventId: string, options: { frozen: bool
       await reload();
       return true;
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : "The decision could not be saved.");
+      setError(errorText(cause, "The decision could not be saved."));
       return false;
     } finally {
       setBusy(false);

@@ -9,6 +9,7 @@ import type { AccountIdentity, AccountLink, AccountSecuritySummary } from "@pris
 import { roleLabel } from "@/features/pmcm-kit/model/display-labels";
 import { eventAccountRepository, eventCurrentUserResource, eventOwnSessionsResource, eventOwnSignInsResource } from "../data/event-account-repository";
 import { portalHref } from "@prism/ui/portal-path";
+import { errorText } from "@prism/ui/error-text";
 
 const ADMIN_LINKS: AccountLink[] = [
   { title: "Settings", description: "Event rules, templates, people and access, and integrations", href: "/dashboard/settings" },
@@ -42,7 +43,7 @@ export function useEventAccountViewModel() {
     signIns: signIns.status === "ready" ? signIns.data : null,
     sessions: sessions.status === "ready" ? sessions.data : null,
     loading: me.status === "pending",
-    error: me.status === "error" ? me.error.message || "We could not load your account." : null,
+    error: me.status === "error" ? errorText(me.error, "We could not load your account.") : null,
     identity: user ? ({ name: user.name, email: user.email, pendingEmail: user.pendingEmail, organization: user.organization, roleLabel: roleLabel(user.role) } satisfies AccountIdentity) : null,
     security: user ? ({ signedInAt: user.lastSignInAt, twoFactorEnabled: user.twoFactorEnabled, twoFactorRequired: user.twoFactorRequired } satisfies AccountSecuritySummary) : null,
     links: isAdmin ? ADMIN_LINKS : [],

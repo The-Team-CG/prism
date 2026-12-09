@@ -17,6 +17,7 @@ import { portalUrlFor } from "@prism/types";
 import { useEventSignInViewModel } from "../view-models/use-event-sign-in-view-model";
 import { AuthenticatorCodeInput } from "@prism/ui/authenticator-code-input";
 import { AuthenticatorSetupKey, BackupCodesSheet } from "@prism/ui/authenticator-setup";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 function AuthenticatorQrCode({ otpauthUri }: { otpauthUri: string }) {
   return (
@@ -72,7 +73,7 @@ function CodeField({ vm }: { vm: SignInVm }) {
   if (vm.usingBackupCode) {
     return (
       <Field>
-        <Label htmlFor="backup-code">Backup code</Label>
+        <Label htmlFor="backup-code" requirement="required">Backup code</Label>
         <Input
           id="backup-code"
           autoComplete="one-time-code"
@@ -114,7 +115,7 @@ function VerifyCode({ vm }: { vm: SignInVm }) {
       <DevelopmentAuthenticatorQr vm={vm} />
       <CodeField vm={vm} />
       <label className="flex items-center gap-2 text-sm text-foreground">
-        <input type="checkbox" checked={vm.trustDevice} onChange={(event) => vm.setTrustDevice(event.target.checked)} className="size-4 accent-primary" />
+        <Checkbox checked={vm.trustDevice} onCheckedChange={(checked) => vm.setTrustDevice(checked === true)} className="size-4" />
         Trust this device for 30 days
       </label>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">

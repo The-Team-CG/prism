@@ -12,6 +12,8 @@ import { RiskRegisterPanel } from "@/features/change-management/risk-register/vi
 import { RecordDecisionForm } from "./record-decision-form";
 import { IssueAddendumAction } from "./issue-addendum-form";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { ErrorState } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = null }: { eventId: string; frozen: boolean; decisionClosedReason?: string | null }) {
   const vm = useChangeRegisterViewModel(eventId, { frozen });
@@ -27,13 +29,8 @@ export function ChangeRegisterPanel({ eventId, frozen, decisionClosedReason = nu
         </p>
       </header>
 
-      {vm.status === "loading" ? <LoadingState label="Loading register…" /> : null}
-      {vm.status === "error" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-destructive">{vm.error}</p>
-          <button type="button" onClick={() => void vm.reload()} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold">Retry</button>
-        </div>
-      ) : null}
+      {vm.status === "loading" ? <LoadingState label="Loading register…" shape="list" /> : null}
+      {vm.status === "error" ? <ErrorState title="Couldn't load the change register" description={vm.error} onRetry={() => void vm.reload()} /> : null}
       {vm.status === "ready" && vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
 
       {vm.status === "ready" ? (
@@ -112,12 +109,12 @@ function FreezeScopeForm({ busy, onSubmit }: { busy: boolean; onSubmit: (reason:
     <form onSubmit={submit} className="space-y-3 border-t border-border pt-4" aria-label="Freeze scope">
       <h3 className="text-sm font-semibold text-foreground">Freeze scope</h3>
       <label className="block text-sm">
-        <span className="text-muted-foreground">Reason for freezing</span>
+        <span className="text-muted-foreground">Reason for freezing<RequirementMark requirement="required" /></span>
         <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       <div className="block text-sm">
-        <span className="text-muted-foreground">Freeze deadline (optional)</span>
-        <DatePicker aria-label="Freeze deadline (optional)" value={deadline} onValueChange={setDeadline} className="mt-1 rounded-md border border-border bg-background px-3 py-2 text-sm" />
+        <span className="text-muted-foreground">Freeze deadline<RequirementMark requirement="optional" /></span>
+        <DatePicker aria-label="Freeze deadline" value={deadline} onValueChange={setDeadline} className="mt-1 rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </div>
       <button type="submit" disabled={busy || !reason.trim()} className="rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50">Freeze scope</button>
       {!reason.trim() ? <p className="text-xs text-muted-foreground">Add a reason for freezing to continue.</p> : null}
@@ -137,11 +134,11 @@ function RequestExceptionForm({ busy, onSubmit }: { busy: boolean; onSubmit: (dr
     <form onSubmit={submit} className="space-y-3 border-t border-border pt-4" aria-label="Request freeze exception">
       <h3 className="text-sm font-semibold text-foreground">Request a freeze exception</h3>
       <label className="block text-sm">
-        <span className="text-muted-foreground">Requested change</span>
+        <span className="text-muted-foreground">Requested change<RequirementMark requirement="required" /></span>
         <input required value={requestedChange} onChange={(event) => setRequestedChange(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       <label className="block text-sm">
-        <span className="text-muted-foreground">Reason</span>
+        <span className="text-muted-foreground">Reason<RequirementMark requirement="required" /></span>
         <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       <button type="submit" disabled={busy || !requestedChange.trim() || !reason.trim()} className="rounded-md border border-border px-3 py-1.5 text-sm font-semibold disabled:opacity-50">Request exception</button>
@@ -189,7 +186,7 @@ function ExceptionRegister({
               rejectingId === exception.id ? (
                 <div className="space-y-2">
                   <label className="block">
-                    <span className="text-muted-foreground">Reason for rejecting</span>
+                    <span className="text-muted-foreground">Reason for rejecting<RequirementMark requirement="required" /></span>
                     <input required value={note} onChange={(event) => setNote(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
                   </label>
                   <div className="flex gap-2">

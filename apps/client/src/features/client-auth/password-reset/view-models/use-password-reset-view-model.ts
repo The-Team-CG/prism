@@ -3,9 +3,10 @@
 import { FormEvent, useEffect, useState } from "react";
 import { passwordResetChecks, type PasswordResetView } from "../model/password-reset-model";
 import { consumeClientPasswordReset, requestClientPasswordReset } from "../use-cases/password-reset";
+import { errorText } from "@prism/ui/error-text";
 
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return errorText(error, fallback);
 }
 
 export function useClientPasswordResetViewModel() {

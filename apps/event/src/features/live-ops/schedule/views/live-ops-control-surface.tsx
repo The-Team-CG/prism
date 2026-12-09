@@ -1,6 +1,7 @@
 import type { PrismEventSchedule, PrismLiveOpsTimer } from '@prism/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@prism/ui/components/card';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@prism/ui/components/empty';
+import { CalendarClock } from 'lucide-react';
+import { EmptyState } from '@prism/ui/components/empty-state';
 import { LiveOpsRunSheet } from './live-ops-run-sheet';
 
 export function formatTimerDuration(seconds: number) {
@@ -31,12 +32,7 @@ export function LiveOpsControlSurface({ eventId, schedule, timer }: { eventId: s
           {schedule.authored ? (
             <LiveOpsRunSheet eventId={eventId} />
           ) : (
-            <Empty className="border-0 p-4 md:p-4">
-              <EmptyHeader>
-                <EmptyTitle>No schedule yet</EmptyTitle>
-                <EmptyDescription>Author the schedule under “Schedule and reports” below and the run sheet appears here.</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState icon={CalendarClock} title="No schedule yet" description="Write the schedule under “Schedule and reports” below and the run sheet appears here." />
           )}
         </CardContent>
       </Card>

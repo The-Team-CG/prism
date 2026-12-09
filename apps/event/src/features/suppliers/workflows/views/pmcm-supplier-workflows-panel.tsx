@@ -14,6 +14,8 @@ import { LoadingState } from "@prism/ui/components/loading-state";
 import { cx } from "@/features/pmcm-kit";
 import { usePmcmSupplierWorkflows } from "../view-models/use-pmcm-supplier-workflows";
 import { checkScheduleDraft, summarizeSupplierWorkflow, toDateTimeInputValue, type SummaryCell } from "../model/supplier-workflow-summary";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type WorkflowViewModel = ReturnType<typeof usePmcmSupplierWorkflows>;
 type WorkflowRow = WorkflowViewModel["rows"][number];
@@ -56,7 +58,7 @@ function BookedSupplierRow({ row, lookup, onOpen }: { row: WorkflowRow; lookup: 
 }
 
 function BookedSuppliers({ loading, rows, lookup, onOpen }: { loading: boolean; rows: WorkflowRow[]; lookup: BookingLookup; onOpen: (requestId: string) => void }) {
-  if (loading) return <LoadingState label="Loading supplier bookings…" />;
+  if (loading) return <LoadingState label="Loading supplier bookings…" shape="table" columns={6} rows={3} />;
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No supplier is booked yet. Select a quote above and the booking appears here.</p>;
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -158,18 +160,18 @@ function ScheduleSection({ row, others, vm }: { row: WorkflowRow; others: Workfl
           <fieldset className="grid gap-2">
             <legend className="mb-1 text-xs font-semibold text-foreground">Ingress window</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="grid gap-1 text-xs text-muted-foreground">Arrives (ingress)<DateTimePicker value={draft.ingressAt} onValueChange={(next) => vm.setValue(key, "ingressAt", next)} /></label>
-              <label className="grid gap-1 text-xs text-muted-foreground">Leaves (egress)<DateTimePicker value={draft.egressAt} onValueChange={(next) => vm.setValue(key, "egressAt", next)} /></label>
+              <label className="grid gap-1 text-xs text-muted-foreground"><span>Arrives (ingress)<RequirementMark requirement="required" /></span><DateTimePicker value={draft.ingressAt} onValueChange={(next) => vm.setValue(key, "ingressAt", next)} /></label>
+              <label className="grid gap-1 text-xs text-muted-foreground"><span>Leaves (egress)<RequirementMark requirement="required" /></span><DateTimePicker value={draft.egressAt} onValueChange={(next) => vm.setValue(key, "egressAt", next)} /></label>
             </div>
             {check.window ? <p className="text-xs text-muted-foreground">{check.window}</p> : null}
-            {check.problem ? <p role="alert" className="text-xs font-semibold text-destructive">{check.problem}</p> : null}
+            <InlineError message={check.problem} className="text-xs" />
             {check.overlaps.length ? (
               <p role="status" className="text-xs font-semibold text-attention">Overlaps {check.overlaps.join(", ")}. You can still publish if both crews can share the venue.</p>
             ) : null}
           </fieldset>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs text-muted-foreground">Location<Input placeholder="Loading bay, gate or room" value={vm.value(key, "location")} onChange={(e) => vm.setValue(key, "location", e.target.value)} /></label>
-            <label className="grid gap-1 text-xs text-muted-foreground">Notes for the supplier<Input placeholder="Parking, contact person, access rules" value={vm.value(key, "notes")} onChange={(e) => vm.setValue(key, "notes", e.target.value)} /></label>
+            <label className="grid gap-1 text-xs text-muted-foreground"><span>Location<RequirementMark requirement="optional" /></span><Input placeholder="Loading bay, gate or room" value={vm.value(key, "location")} onChange={(e) => vm.setValue(key, "location", e.target.value)} /></label>
+            <label className="grid gap-1 text-xs text-muted-foreground"><span>Notes for the supplier<RequirementMark requirement="optional" /></span><Input placeholder="Parking, contact person, access rules" value={vm.value(key, "notes")} onChange={(e) => vm.setValue(key, "notes", e.target.value)} /></label>
           </div>
           <Button className="justify-self-start" size="sm" disabled={vm.busy || !check.ready} onClick={() => void vm.publishSchedule(row.requestId).then(() => setEditing(false))}>Publish schedule</Button>
         </div>

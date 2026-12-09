@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { LoadingState } from "../components/ui/loading-state";
 import { FormDialog } from "../overlay";
 import { cn } from "../utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
 import { formatAttachmentSize, type ChatStoredFile } from "./chat-display";
 import type { ComposerAttachment } from "./composer";
+import { InlineError } from "../components/ui/error-state";
 
 export function AttachButton({ onAttachFile, onAttachStoredFile, onListStoredFiles, remaining }: { onAttachFile: (file: File) => void; onAttachStoredFile: (file: ChatStoredFile) => void; onListStoredFiles: () => Promise<ChatStoredFile[]>; remaining: number }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -94,8 +96,8 @@ function StoredFilePicker({ open, onOpenChange, onList, onPick }: { open: boolea
         onOpenChange(false);
       }}
     >
-      {state.status === "loading" ? <p className="text-sm text-muted-foreground">Loading files…</p> : null}
-      {state.status === "error" ? <p role="alert" className="text-sm text-danger">Unable to load the event's files</p> : null}
+      {state.status === "loading" ? <LoadingState label="Loading files…" shape="list" rows={3} /> : null}
+      <InlineError message={state.status === "error" ? "Couldn't load the event's files. Close this and try again." : null} />
       {state.status === "ready" && state.files.length === 0 ? <p className="text-sm text-muted-foreground">No files for this event yet.</p> : null}
       {state.status === "ready" && state.files.length ? (
         <ul role="radiogroup" aria-label="Event files" className="-mx-2 space-y-0.5">

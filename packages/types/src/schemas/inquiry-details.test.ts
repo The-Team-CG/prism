@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRISM_PRIVACY_NOTICE_VERSION } from "../index.js";
-import { correctInquiryDetailSchema, createPrismInquirySchema, inquiryAskLines } from "./index.js";
+import { answerInquiryQuestionsSchema, askInquiryClientSchema, correctInquiryDetailSchema, createPrismInquirySchema, inquiryAskLines } from "./index.js";
 
 describe("inquiry details", () => {
   it.each([
@@ -30,5 +30,19 @@ describe("inquiry details", () => {
       { label: "Venue", value: "Makati, Metro Manila · shortlisted" },
       { label: "Reply", value: "Urgent" },
     ]);
+  });
+
+  it.each([
+    { schema: askInquiryClientSchema, input: { fields: ["phone"] }, valid: true },
+    { schema: askInquiryClientSchema, input: { note: "Which hall?" }, valid: true },
+    { schema: askInquiryClientSchema, input: { fields: [], note: " " }, valid: false },
+    { schema: askInquiryClientSchema, input: { fields: ["eventName"] }, valid: false },
+    { schema: answerInquiryQuestionsSchema, input: { answers: { expectedGuests: "250" } }, valid: true },
+    { schema: answerInquiryQuestionsSchema, input: { answers: { budgetRange: "" }, message: "Still checking" }, valid: true },
+    { schema: answerInquiryQuestionsSchema, input: { answers: { budgetRange: "" } }, valid: false },
+    { schema: answerInquiryQuestionsSchema, input: { answers: { expectedGuests: "lots" } }, valid: false },
+    { schema: answerInquiryQuestionsSchema, input: { answers: { clientName: "Someone" } }, valid: false },
+  ])("asks and answers only about what the client can fill in: %#", ({ schema, input, valid }) => {
+    expect(schema.safeParse(input).success).toBe(valid);
   });
 });

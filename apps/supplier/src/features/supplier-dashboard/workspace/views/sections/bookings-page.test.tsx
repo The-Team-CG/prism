@@ -121,7 +121,7 @@ describe("supplier bookings", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Withdraw from this event" }));
     const dialog = within(screen.getByRole("dialog", { name: "Withdraw from this event" }));
-    fireEvent.change(dialog.getByLabelText("Replacement supplier (optional)"), { target: { value: "Lumina Lights" } });
+    fireEvent.change(dialog.getByLabelText("Replacement supplier"), { target: { value: "Lumina Lights" } });
     fireEvent.change(dialog.getByLabelText("Reason for withdrawing"), { target: { value: "Crew illness" } });
     fireEvent.click(dialog.getByRole("button", { name: "Withdraw and alert PMCM" }));
     expect(dialog.getByRole("alert").textContent).toMatch(/both the name and the contact/);

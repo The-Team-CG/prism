@@ -8,6 +8,7 @@ import { coordinatorIssueFormCopy } from "../../model/coordinator-view-copy";
 import { QUICK_ISSUE_TYPES, quickIssueTitle, type QuickIssueType } from "../../model/coordinator-shift";
 import { CoordinatorIssueFormFields, type CoordinatorIssueFormModel } from "./coordinator-role-sections";
 import { FIELD_AREA } from "./coordinator-view-primitives";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const TYPE_ICON: Record<QuickIssueType, LucideIcon> = {
   Supplier: Truck,
@@ -135,7 +136,7 @@ export function CoordinatorQuickReport({ issueForm, areas, eventName, open, onOp
             </div>
           ) : null}
           <label className="grid gap-1.5">
-            <span className="text-sm font-medium text-foreground">What happened? <span className="font-normal text-muted-foreground">(optional)</span></span>
+            <span className="text-sm font-medium text-foreground">What happened?<RequirementMark requirement="optional" /></span>
             <textarea value={note} onChange={(event) => setNote(event.target.value)} rows={2} placeholder="Caterer 30 minutes late, no word yet" className={FIELD_AREA} />
           </label>
           <div className="grid gap-2">

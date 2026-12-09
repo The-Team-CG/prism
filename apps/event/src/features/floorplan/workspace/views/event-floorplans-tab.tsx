@@ -10,6 +10,7 @@ import { floorplanSourceLabel, roleLabel } from "@/features/pmcm-kit";
 import { floorplanDraftActions, groupFloorplanDrafts } from "../model/floorplan-workspace-rules";
 import { useFloorplanSnapshotHistoryViewModel } from "../view-models/use-floorplan-snapshot-history-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { RoomThumbnail } from "./room-thumbnail";
 
 const EM_DASH = "—";
 
@@ -102,16 +103,20 @@ function StartDraftSection({
             <span className="mt-0.5 block text-xs text-muted-foreground">{cleared ? "Empty room using the briefing's venue and guest count" : "After the ocular visit"}</span>
           </button>
         ) : null}
-        {templates.slice(0, onCreateBlankDraft ? 3 : 4).map((template) => (
+        {templates.map((template) => (
           <button
             key={template.id}
             type="button"
             disabled={!cleared}
             onClick={() => void onCreateTemplateDraft(template)}
-            className="min-h-11 rounded-md border border-border bg-background p-3 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-background"
+            className="grid min-h-11 content-start gap-2 rounded-md border border-border bg-background p-3 text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-background"
           >
-            <span className="block break-words text-sm font-semibold text-foreground">{template.name}</span>
-            <span className="mt-0.5 block text-xs text-muted-foreground">{cleared ? template.description || template.venue || "Saved PMCM template" : "After the ocular visit"}</span>
+            <RoomThumbnail scene={template.scene} />
+            <span className="grid gap-0.5">
+              <span className="block break-words text-sm font-semibold text-foreground">{template.name}</span>
+              <span className="block text-xs text-muted-foreground">{templateFacts(template)}</span>
+              <span className="line-clamp-2 text-xs text-muted-foreground">{cleared ? template.description || template.venue || "Saved PMCM template" : "After the ocular visit"}</span>
+            </span>
           </button>
         ))}
       </div>
@@ -120,6 +125,12 @@ function StartDraftSection({
       ) : null}
     </WorkspaceSection>
   );
+}
+
+function templateFacts(template: FloorPlanTemplate): string {
+  const size = template.widthM > 0 && template.heightM > 0 ? `${template.widthM} × ${template.heightM} m` : null;
+  const guests = template.pax > 0 ? `up to ${template.pax} guests` : null;
+  return [size, guests].filter(Boolean).join(" · ");
 }
 
 function WorkspaceSection({ id, title, count, note, children }: { id: string; title: string; count?: number; note?: string; children: ReactNode }) {
@@ -259,7 +270,7 @@ function FloorplanSnapshotHistory({ eventId, draftId }: { eventId: string; draft
       </button>
       {open ? (
         <div className="mt-1 space-y-2" aria-live="polite">
-          {vm.loading ? <LoadingState label="Loading snapshots…" /> : null}
+          {vm.loading ? <LoadingState label="Loading snapshots…" shape="cards" /> : null}
           {vm.error ? (
             <p role="alert" className="text-xs text-danger">
               {vm.error} <button type="button" className="font-semibold underline" onClick={() => void vm.load()}>Retry</button>

@@ -7,6 +7,8 @@ import type { RecordEventRiskAssessmentInput, RiskLevel } from "@prism/types";
 import { isLoweringRiskLevel, riskLevelLabel, riskLevelOptions } from "../model/risk-assessment-rules";
 import { useRiskAssessmentViewModel } from "../view-models/use-risk-assessment-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
   const vm = useRiskAssessmentViewModel(eventId);
@@ -18,8 +20,8 @@ export function RiskAssessmentPanel({ eventId }: { eventId: string }) {
         <h3 id="risk-assessment-heading" className="text-sm font-semibold text-foreground">Event risk level</h3>
         <p className="mt-1 text-sm text-muted-foreground">Visible to PMCM only. Clients, suppliers, coordinators, and guests never see this level.</p>
       </div>
-      {vm.status === "loading" ? <LoadingState label="Loading risk assessment…" /> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      {vm.status === "loading" ? <LoadingState label="Loading risk assessment…" shape="detail" rows={3} /> : null}
+      <InlineError message={vm.error} />
       {view ? (
         <>
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -108,17 +110,17 @@ function RiskAssessmentForm({
           </Select>
         </div>
         <label className="block text-sm">
-          <span className="text-muted-foreground">Summary</span>
+          <span className="text-muted-foreground">Summary<RequirementMark requirement="required" /></span>
           <input required value={summary} onChange={(event) => setSummary(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         </label>
       </div>
       <label className="block text-sm">
-        <span className="text-muted-foreground">Mitigations (optional)</span>
+        <span className="text-muted-foreground">Mitigations<RequirementMark requirement="optional" /></span>
         <input value={mitigations} onChange={(event) => setMitigations(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
       </label>
       {lowering ? (
         <label className="block text-sm">
-          <span className="text-muted-foreground">Reason for lowering the level</span>
+          <span className="text-muted-foreground">Reason for lowering the level<RequirementMark requirement="required" /></span>
           <input required value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         </label>
       ) : null}

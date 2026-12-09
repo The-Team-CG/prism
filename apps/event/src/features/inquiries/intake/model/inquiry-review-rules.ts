@@ -45,6 +45,11 @@ function daysUntil(dateKey: string, now: Date): number | null {
   return Math.round((date.getTime() - today.getTime()) / DAY_MS);
 }
 
+export function inquiryDateLooksWrong(eventDate: string, now = new Date()): boolean {
+  const days = daysUntil(eventDate, now);
+  return days !== null && (days > FAR_FUTURE_DAYS || days < 0);
+}
+
 function dateCheck(eventDate: string, now: Date): string | null {
   const days = daysUntil(eventDate, now);
   if (days === null) return null;

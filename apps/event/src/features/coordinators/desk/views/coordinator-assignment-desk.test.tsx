@@ -93,7 +93,7 @@ describe("CoordinatorAssignmentDesk skill suggestions", () => {
     chooseSelectOption(screen.getByRole("combobox", { name: "Coordinator role filter" }), "Usher");
     fireEvent.click(screen.getByRole("button", { name: "Find skill matches" }));
 
-    expect(await screen.findByText("Could not load skill matches. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load skill matches. Try again.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Find skill matches" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -115,10 +115,10 @@ describe("CoordinatorAssignmentDesk skill suggestions", () => {
 
     await waitFor(() => expect(props.onLoadOperator).toHaveBeenCalled());
     chooseSelectOption(screen.getByRole("combobox", { name: "Coordinator role filter" }), "Usher");
-    const availableOnly = screen.getByRole("checkbox", { name: "Available only" }) as HTMLInputElement;
-    expect(availableOnly.checked).toBe(true);
+    const availableOnly = screen.getByRole("checkbox", { name: "Available only" });
+    expect(availableOnly.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(availableOnly);
-    expect(availableOnly.checked).toBe(false);
+    expect(availableOnly.getAttribute("aria-checked")).toBe("false");
     const ana = within(screen.getByRole("group", { name: "Ana Reyes" }));
     expect(ana.getByText("On another event")).toBeTruthy();
     fireEvent.click(ana.getByLabelText("Field Ana Reyes"));
@@ -268,7 +268,7 @@ describe("CoordinatorAssignmentDesk Event Day System Operator", () => {
   it("keeps designation unavailable when the current operator cannot be loaded", async () => {
     const props = renderDesk({ onLoadOperator: vi.fn(async () => { throw new Error("Network unavailable"); }) });
 
-    expect(await screen.findByText(/could not load the current operator/i)).toBeTruthy();
+    expect(await screen.findByText(/couldn.t load the current operator/i)).toBeTruthy();
     expect(screen.queryByText("No operator designated yet.")).toBeNull();
     chooseSelectOption(screen.getByLabelText("Onsite System Operator"), "Sam Cruz · Stage Director");
     expect((screen.getByRole("button", { name: "Designate operator" }) as HTMLButtonElement).disabled).toBe(true);

@@ -28,7 +28,7 @@ function Group({ icon, tone, title, description, aside, children }: { icon: Reac
 
 export function AssistantSettings({ event }: { event?: { id: string; eventName: string } | null }) {
   const vm = useAssistantSettingsViewModel();
-  if (vm.loading) return <LoadingState label="Loading assistant settings..." />;
+  if (vm.loading) return <LoadingState label="Loading assistant settings…" shape="list" />;
   const paused = event ? vm.pausedEventIds.has(event.id) : false;
   return (
     <div className="grid gap-4">

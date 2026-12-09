@@ -5,6 +5,8 @@ import { VENUE_WALLS } from "@prism/floorplan-scene";
 import { useVenueSurvey, type VenueSurveyForm } from "../view-models/use-venue-survey";
 import { Card, CardContent } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const NO_LOADING_BAY = "__no_loading_bay__";
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
@@ -21,11 +23,11 @@ export function VenueSurveyPanel() {
       <CardContent>
         <h3 className="text-sm font-bold text-foreground">Save this venue to the library</h3>
         <p className="mt-1 text-xs text-muted-foreground">Record what you measured on the visit. The walls, pillars, exits, stage side and loading bay load locked onto the next floor plan for this venue.</p>
-        {vm.error ? <p role="alert" className="mt-2 text-sm text-destructive">{vm.error}</p> : null}
+        <InlineError message={vm.error} className="mt-2" />
         <form onSubmit={submit} className="mt-3 grid gap-3 md:grid-cols-3">
-          <label className="text-sm md:col-span-3">Venue name<input required value={vm.form.venue} onChange={(event) => vm.setField("venue", event.target.value)} className={field} /></label>
+          <label className="text-sm md:col-span-3"><span>Venue name<RequirementMark requirement="required" /></span><input required value={vm.form.venue} onChange={(event) => vm.setField("venue", event.target.value)} className={field} /></label>
           {numbers.map(([key, label]) => (
-            <label key={key} className="text-sm">{label}<input required type="number" min={0} step="any" value={vm.form[key]} onChange={(event) => vm.setField(key, event.target.value)} className={field} /></label>
+            <label key={key} className="text-sm"><span>{label}<RequirementMark requirement="required" /></span><input required type="number" min={0} step="any" value={vm.form[key]} onChange={(event) => vm.setField(key, event.target.value)} className={field} /></label>
           ))}
           <div className="text-sm">
             <span>Fixed stage side</span>
@@ -50,7 +52,7 @@ export function VenueSurveyPanel() {
               </SelectContent>
             </Select>
           </div>
-          <label className="text-sm md:col-span-3">Venue rules<textarea rows={2} maxLength={2000} value={vm.form.venueRules} onChange={(event) => vm.setField("venueRules", event.target.value)} placeholder="Load-in hours, noise limits, restricted areas" className={field} /></label>
+          <label className="text-sm md:col-span-3"><span>Venue rules<RequirementMark requirement="optional" /></span><textarea rows={2} maxLength={2000} value={vm.form.venueRules} onChange={(event) => vm.setField("venueRules", event.target.value)} placeholder="Load-in hours, noise limits, restricted areas" className={field} /></label>
           <div><button type="submit" disabled={vm.busy} className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">{vm.busy ? "Saving…" : "Save to venue library"}</button></div>
         </form>
       </CardContent>

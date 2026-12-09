@@ -10,7 +10,8 @@ import { formatStatusLabel, type ClientDashboardAction } from "../workspace/mode
 import { addendumSignedAmount } from "../addenda/model/client-addenda-rules";
 import { CLIENT_PROPOSAL_REVISION_CAP } from "../proposal/model/proposal-review-rules";
 import { clientActionRowTone, dueState } from "../home/model/client-home-summary";
-import { ClientListEmpty, ClientListRow } from "./client-list-ui";
+import { ClientListRow } from "./client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 
 type OnAction = (action: ClientDashboardAction) => void;
 
@@ -199,7 +200,7 @@ export function ClientActionLists({
   const owesSomething = groups.now.length + groups.later.length > 0;
 
   if (scope === "account" && nothingOnHome(groups)) {
-    return <ClientListEmpty icon={CheckCircle2} title="You're all caught up" description="Nothing needs you right now. PMCM will let you know when something is ready for you." />;
+    return <EmptyState framed icon={CheckCircle2} title="You're all caught up" description="Nothing needs you right now. PMCM will let you know when something is ready for you." />;
   }
 
   return (

@@ -8,10 +8,9 @@ import { Button } from "@prism/ui/components/button";
 import { Avatar, DetailsPanel, OverlaySection } from "@prism/ui/overlay";
 import { addableChoices, removalBlocker } from "../model/conversation-members";
 import type { EventMessageManage } from "../view-models/use-event-messages-view-model";
-
-function errorText(reason: unknown) {
-  return reason instanceof Error ? reason.message : "Something went wrong. Try again.";
-}
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 function useChange() {
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +21,7 @@ function useChange() {
     try {
       await change();
     } catch (reason) {
-      setError(errorText(reason));
+      setError(errorText(reason, "Couldn't update the conversation. Try again."));
     } finally {
       setBusy(false);
     }
@@ -98,10 +97,9 @@ export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread
               {choices.map((person) => (
                 <li key={person.id}>
                   <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={selected.includes(person.id)}
-                      onChange={() => setSelected((current) => (current.includes(person.id) ? current.filter((id) => id !== person.id) : [...current, person.id]))}
+                      onCheckedChange={() => setSelected((current) => (current.includes(person.id) ? current.filter((id) => id !== person.id) : [...current, person.id]))}
                     />
                     <Avatar name={person.name?.trim() || roleName(person.role)} className="size-8" />
                     <span className="min-w-0 flex-1">
@@ -131,7 +129,7 @@ export function ConversationPeopleSheet({ thread, manage }: { thread: ChatThread
           </Button>
         </OverlaySection>
 
-        {change.error ? <p role="alert" className="text-sm text-danger">{change.error}</p> : null}
+        <InlineError message={change.error} />
       </DetailsPanel>
     </>
   );

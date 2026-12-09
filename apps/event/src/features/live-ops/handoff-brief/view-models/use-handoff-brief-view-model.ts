@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrismHandoffBrief } from "@prism/types";
 import { loadHandoffBrief } from "../use-cases/load-handoff-brief";
 import { summarizeHandoffBrief } from "../model/handoff-brief-summary";
+import { errorText } from "@prism/ui/error-text";
 
 export function useHandoffBriefViewModel(eventId: string) {
   const [brief, setBrief] = useState<PrismHandoffBrief | null>(null);
@@ -14,7 +15,7 @@ export function useHandoffBriefViewModel(eventId: string) {
       setError(null);
       setBrief(await loadHandoffBrief(eventId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      setError(errorText(cause, "Couldn't load the handoff brief. Try again."));
     } finally {
       setLoading(false);
     }

@@ -53,7 +53,7 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
     await test.step('Client submits the briefing; requests a proposal revision; PMCM issues a new version for approval', async () => {
       await client.goto(`${origins.client}/dashboard/events/${eventId}/overview`);
       await expect(client.getByRole('heading', { name: inquiry.eventName, exact: true }).first()).toBeVisible();
-      await expect(client.getByRole('heading', { name: 'Something went wrong.', exact: true })).toHaveCount(0);
+      await expect(client.getByRole('heading', { name: 'Something went wrong on this page', exact: true })).toHaveCount(0);
       await client.goto(`${origins.client}/dashboard/events/${eventId}/briefing`);
       await client.getByLabel(/^Venue preference/).fill('Browser acceptance venue');
       await client.getByLabel(/^Expected guest count/).fill('120');
@@ -262,8 +262,8 @@ test('client, PMCM, supplier, coordinator and guest complete an event lifecycle'
       await coordinator.page.goto(`${origins.event}/coordinator?event=${eventId}&view=tasks`);
       await coordinator.page.getByRole('button', { name: 'Add a task', exact: true }).click();
       const logTask = coordinator.page.getByRole('dialog', { name: 'Log a task' });
-      await logTask.getByLabel('Task title (required)', { exact: true }).fill('Browser lifecycle venue sweep');
-      await logTask.getByLabel('Assigned role (required)', { exact: true }).click();
+      await logTask.getByLabel('Task title', { exact: true }).fill('Browser lifecycle venue sweep');
+      await logTask.getByLabel('Assigned role', { exact: true }).click();
       await coordinator.page.getByRole('option', { name: 'General Coordinator', exact: true }).click();
       await logTask.getByRole('checkbox', { name: /Assign to me|Assign to my queue/ }).check();
       await logTask.getByRole('button', { name: 'Log task', exact: true }).click();

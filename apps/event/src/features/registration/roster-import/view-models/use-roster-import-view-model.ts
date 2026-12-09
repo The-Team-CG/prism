@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { importGuestRosterSchema, parseContract, type ImportGuestRosterInput, type PrismGuestRosterEntry } from "@prism/types";
 import { buildRosterImportPayload, previewRosterSpreadsheet, rosterSourceError, type RosterColumn, type RosterColumnOverrides } from "../model/roster-spreadsheet";
 import { toast } from "@prism/ui/components/sonner";
+import { errorText } from "@prism/ui/error-text";
 
 export function useRosterImportViewModel(onImport: (input: ImportGuestRosterInput) => Promise<PrismGuestRosterEntry[]>, onImported: (rows: PrismGuestRosterEntry[]) => void) {
   const [source, setSource] = useState("spreadsheet");
@@ -33,7 +34,7 @@ export function useRosterImportViewModel(onImport: (input: ImportGuestRosterInpu
       reset();
       toast.success(`Imported ${result.length} roster rows from ${input.source}.`);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to import roster.");
+      setError(errorText(error, "Unable to import roster."));
     } finally {
       setSubmitting(false);
     }
@@ -49,7 +50,7 @@ export function useRosterImportViewModel(onImport: (input: ImportGuestRosterInpu
     try {
       input = parseContract(importGuestRosterSchema, JSON.parse(json), "Guest roster import");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "The JSON payload is not valid.");
+      setError(errorText(error, "The JSON payload is not valid."));
       return;
     }
     await run(input, () => setJson(""));

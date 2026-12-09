@@ -12,6 +12,7 @@ import { COMMON_PAYMENT_TERMS } from "../../model/request-cards";
 import type { PrismSupplierQuote, PrismSupplierQuoteRequest, QuoteFormState } from "../../model/supplier-workspace-types";
 import { QuoteRequestFiles } from "./quote-request-files";
 import { QuoteVersionHistory } from "./quote-version-history";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function quoteSubmitLabel(sending: boolean, nextVersion: number | null, asked: boolean) {
   if (sending) return "Sending…";
@@ -123,7 +124,7 @@ export function RequestQuoteCard({
         <form onSubmit={(ev) => onSubmitQuote(ev, req)} className="grid gap-4">
           <QuoteFormIntro quote={quote} asked={asked} />
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Quote amount
+            <span>Quote amount<RequirementMark requirement="required" /></span>
             <span className="relative">
               <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-lg font-semibold text-muted-foreground">₱</span>
               <Input required value={form.amount} onChange={(e) => onUpdateForm(req.id, { amount: e.target.value })} type="number" min="1" step="1" inputMode="numeric" aria-label="Quote amount in pesos" className="h-12 rounded-md pl-8 text-lg font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
@@ -131,7 +132,7 @@ export function RequestQuoteCard({
             <span aria-live="polite" className="text-xs font-normal tabular-nums text-muted-foreground">{echo ? `PMCM will see ${echo}` : "Whole pesos, VAT included if you charge it."}</span>
           </label>
           <div className="grid gap-1.5">
-            <label htmlFor={`terms-${req.id}`} className="text-sm font-medium text-foreground">Payment terms</label>
+            <label htmlFor={`terms-${req.id}`} className="text-sm font-medium text-foreground">Payment terms<RequirementMark requirement="optional" /></label>
             <Input id={`terms-${req.id}`} value={form.paymentTerms} onChange={(e) => onUpdateForm(req.id, { paymentTerms: e.target.value })} className="h-11 rounded-md" placeholder="How and when PMCM pays you" />
             <div role="group" aria-label="Common payment terms" className="flex flex-wrap gap-1.5">
               {COMMON_PAYMENT_TERMS.map((terms) => (
@@ -151,11 +152,11 @@ export function RequestQuoteCard({
             </div>
           </div>
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Inclusions, one per line
+            <span>Inclusions, one per line<RequirementMark requirement="optional" /></span>
             <textarea value={form.inclusions} onChange={(e) => onUpdateForm(req.id, { inclusions: e.target.value })} rows={4} className={TEXTAREA} placeholder={"Registration kiosks and printers\nOn-site operator\nIngress crew"} />
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            Notes for PMCM
+            <span>Notes for PMCM<RequirementMark requirement="optional" /></span>
             <textarea value={form.notes} onChange={(e) => onUpdateForm(req.id, { notes: e.target.value })} rows={2} className={TEXTAREA} placeholder="Availability, exclusions, setup assumptions…" />
           </label>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

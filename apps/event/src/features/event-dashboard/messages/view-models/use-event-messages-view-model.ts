@@ -6,6 +6,7 @@ import { inboxThreadPage, useChatThreads, type ChatCompose, type ChatThread } fr
 import type { EventSession } from "@/app/lib/session";
 import { eventMessagesRepository } from "../data/event-messages-repository";
 import { eventUnreadMessages } from "../data/event-messages-unread-resource";
+import { errorText } from "@prism/ui/error-text";
 
 export function useEventMessagesViewModel({ event, events = [], session }: { event?: PrismEvent; events?: PrismEvent[]; session: EventSession }) {
   const canCompose = session.role === 'pmcm-admin';
@@ -65,7 +66,7 @@ export function useEventMessagesViewModel({ event, events = [], session }: { eve
       setSubject("");
       setSelected([]);
     } catch (reason) {
-      setComposeError(reason instanceof Error ? reason.message : "Unable to start conversation");
+      setComposeError(errorText(reason, "Unable to start conversation"));
     } finally {
       setCreating(false);
     }

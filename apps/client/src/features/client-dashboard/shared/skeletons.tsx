@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Card } from "@prism/ui/components/card";
 import { Skeleton } from "@prism/ui/components/skeleton";
+import { PrismPortalShellSkeleton } from "@prism/ui/portal-shell-skeleton";
 
 export type DashboardSkeletonVariant =
   | "home"
@@ -272,20 +273,6 @@ export function DashboardRightRailSkeleton() {
 }
 
 export function DashboardSessionSkeleton() {
-  return (
-    <main className="grid min-h-screen place-items-center bg-background px-6">
-      <Card className="w-full max-w-sm gap-0 p-5">
-        <div className="flex items-center gap-3">
-          <SkeletonLine className="size-11 rounded-md" />
-          <div className="min-w-0 flex-1">
-            <SkeletonLine className="h-4 w-28 rounded-md" />
-            <SkeletonLine className="mt-2 h-3 w-36 rounded-md" />
-          </div>
-        </div>
-        <SkeletonLine className="mt-5 h-3 w-full rounded-md" />
-        <SkeletonLine className="mt-2 h-3 w-4/5 rounded-md" />
-      </Card>
-    </main>
-  );
+  return <PrismPortalShellSkeleton label="Opening your client portal…" />;
 }
 

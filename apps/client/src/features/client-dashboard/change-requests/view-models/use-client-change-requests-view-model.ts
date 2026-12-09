@@ -5,6 +5,7 @@ import type { SubmitScopeChangeRequestInput } from "@prism/types";
 import { useInvalidate, useResource } from "@prism/portal-query";
 import { clientEventChangeRequestsResource } from "../data/client-change-request-repository";
 import { submitScopeChangeUseCase, withdrawScopeChangeUseCase } from "../use-cases/client-scope-change-use-cases";
+import { errorText } from "@prism/ui/error-text";
 
 export function useClientChangeRequestsViewModel(eventId: string, onChanged?: () => unknown) {
   const list = useResource(clientEventChangeRequestsResource, eventId);
@@ -21,7 +22,7 @@ export function useClientChangeRequestsViewModel(eventId: string, onChanged?: ()
       void onChanged?.();
       return true;
     } catch (cause: unknown) {
-      setActionError(cause instanceof Error ? cause.message : "The change request could not be saved.");
+      setActionError(errorText(cause, "The change request could not be saved."));
       return false;
     } finally {
       setBusy(false);
@@ -31,7 +32,8 @@ export function useClientChangeRequestsViewModel(eventId: string, onChanged?: ()
   return {
     requests: list.status === "error" ? [] : list.data ?? [],
     status: list.status === "pending" ? ("loading" as const) : list.status,
-    error: actionError ?? (list.status === "error" ? list.error.message || "Unable to load change requests." : null),
+    error: actionError ?? (list.status === "error" ? errorText(list.error, "Try again in a moment.") : null),
+    retry: list.retry,
     busy,
     submitScopeChange: (draft: SubmitScopeChangeRequestInput) => run(() => submitScopeChangeUseCase(eventId, draft)),
     withdrawScopeChange: (requestId: string) => run(() => withdrawScopeChangeUseCase(eventId, requestId)),

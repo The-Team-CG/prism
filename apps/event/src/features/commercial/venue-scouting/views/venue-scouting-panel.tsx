@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { VENUE_SCOUTING_MIN_OPTIONS, type PrismVenueScoutingOption } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
 import { useVenueScoutingPanel } from "../view-models/use-venue-scouting-panel";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2";
 const empty = { name: "", location: "", capacity: "", priceRange: "", availableDates: "", notes: "" };
@@ -32,7 +34,7 @@ export function VenueScoutingPanel({ eventId }: { eventId: string }) {
     <section className="rounded-lg border border-border bg-card p-5">
       <h2 className="text-lg font-semibold">Venue scouting</h2>
       <p className="mt-1 text-sm text-muted-foreground">For a client without a venue: add at least {VENUE_SCOUTING_MIN_OPTIONS} options, then share them. The client marks one preference.</p>
-      {vm.error && <p role="alert" className="mt-3 text-sm text-destructive">{vm.error}</p>}
+      <InlineError message={vm.error} className="mt-3" />
       <ul className="mt-4 grid gap-3 md:grid-cols-3">
         {vm.options.map((option) => (
           <li key={option.id} className={`border-t-2 pt-3 text-sm ${option.clientPreferredAt ? "border-primary" : "border-border"}`}>
@@ -46,12 +48,12 @@ export function VenueScoutingPanel({ eventId }: { eventId: string }) {
       </ul>
       <Button type="button" className="mt-3" disabled={vm.busy || !vm.canPublish} onClick={() => void vm.publish()}>Share new options with the client</Button>
       <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2">
-        <label className="text-sm">Venue name<input required value={form.name} onChange={set("name")} className={field} /></label>
-        <label className="text-sm">Location<input required value={form.location} onChange={set("location")} className={field} /></label>
-        <label className="text-sm">Capacity (guests)<input required type="number" min={1} value={form.capacity} onChange={set("capacity")} className={field} /></label>
-        <label className="text-sm">Price range<input required value={form.priceRange} onChange={set("priceRange")} placeholder="PHP 300,000 – 400,000" className={field} /></label>
-        <label className="text-sm md:col-span-2">Available dates (YYYY-MM-DD, comma separated)<input required value={form.availableDates} onChange={set("availableDates")} className={field} /></label>
-        <label className="text-sm md:col-span-2">Notes<textarea rows={2} value={form.notes} onChange={set("notes")} className={field} /></label>
+        <label className="text-sm"><span>Venue name<RequirementMark requirement="required" /></span><input required value={form.name} onChange={set("name")} className={field} /></label>
+        <label className="text-sm"><span>Location<RequirementMark requirement="required" /></span><input required value={form.location} onChange={set("location")} className={field} /></label>
+        <label className="text-sm"><span>Capacity (guests)<RequirementMark requirement="required" /></span><input required type="number" min={1} value={form.capacity} onChange={set("capacity")} className={field} /></label>
+        <label className="text-sm"><span>Price range<RequirementMark requirement="required" /></span><input required value={form.priceRange} onChange={set("priceRange")} placeholder="PHP 300,000 – 400,000" className={field} /></label>
+        <label className="text-sm md:col-span-2"><span>Available dates (YYYY-MM-DD, comma separated)<RequirementMark requirement="required" /></span><input required value={form.availableDates} onChange={set("availableDates")} className={field} /></label>
+        <label className="text-sm md:col-span-2"><span>Notes<RequirementMark requirement="optional" /></span><textarea rows={2} value={form.notes} onChange={set("notes")} className={field} /></label>
         <div><button type="submit" disabled={vm.busy} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Add venue option</button></div>
       </form>
     </section>

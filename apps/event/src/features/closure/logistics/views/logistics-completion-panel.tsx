@@ -3,6 +3,8 @@ import { formatPortalDateTime } from "@prism/ui/format-date";
 
 import { useState } from "react";
 import { useLogisticsCompletionViewModel } from "../view-models/use-logistics-completion-view-model";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 const emptyDraft = { assetReturnsVerified: false, completionSummary: "", privateNotes: "", correctionReason: "" };
 
@@ -37,11 +39,11 @@ export function LogisticsCompletionPanel({ eventId }: { eventId: string }) {
           }}
         >
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.assetReturnsVerified} onChange={(event) => setDraft((current) => ({ ...current, assetReturnsVerified: event.target.checked }))} />
+            <Checkbox checked={draft.assetReturnsVerified} onCheckedChange={(checked) => setDraft((current) => ({ ...current, assetReturnsVerified: checked === true }))} />
             All assets and equipment returns verified
           </label>
           <label className="grid gap-1 text-sm font-semibold">
-            Completion summary
+            <span>Completion summary<RequirementMark requirement="required" /></span>
             <textarea
               value={draft.completionSummary}
               onChange={(event) => setDraft((current) => ({ ...current, completionSummary: event.target.value }))}
@@ -49,7 +51,7 @@ export function LogisticsCompletionPanel({ eventId }: { eventId: string }) {
             />
           </label>
           <label className="grid gap-1 text-sm font-semibold">
-            Private PMCM notes
+            <span>Private PMCM notes<RequirementMark requirement="optional" /></span>
             <textarea
               value={draft.privateNotes}
               onChange={(event) => setDraft((current) => ({ ...current, privateNotes: event.target.value }))}
@@ -58,7 +60,7 @@ export function LogisticsCompletionPanel({ eventId }: { eventId: string }) {
           </label>
           {replacing ? (
             <label className="grid gap-1 text-sm font-semibold">
-              Correction reason
+              <span>Correction reason<RequirementMark requirement="required" /></span>
               <input
                 value={draft.correctionReason}
                 onChange={(event) => setDraft((current) => ({ ...current, correctionReason: event.target.value }))}

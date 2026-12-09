@@ -5,6 +5,7 @@ import type { ConformeApproverInput, PrismAddendum, PrismDocument, PrismEventFre
 import { changeRegisterRepository } from "../data/change-register-repository";
 import { unusedApprovedExceptions, type IssueAddendumDraft, type RecordDecisionDraft } from "../model/change-register-rules";
 import { issueAddendumUseCase, decideFreezeExceptionUseCase, freezeScopeUseCase, recordEventDecisionUseCase, sendAddendumUseCase, requestFreezeExceptionUseCase, withdrawAddendumUseCase } from "../use-cases/change-register-use-cases";
+import { errorText } from "@prism/ui/error-text";
 
 export function useChangeRegisterViewModel(eventId: string, options: { frozen: boolean }) {
   const [addenda, setAddenda] = useState<PrismAddendum[]>([]);
@@ -32,7 +33,7 @@ export function useChangeRegisterViewModel(eventId: string, options: { frozen: b
       setStatus("ready");
     } catch (cause) {
       if (requestVersion.current !== version) return;
-      setError(cause instanceof Error ? cause.message : "Unable to load the risk and change register.");
+      setError(errorText(cause, "Unable to load the risk and change register."));
       setStatus("error");
     }
   }, [eventId]);
@@ -50,7 +51,7 @@ export function useChangeRegisterViewModel(eventId: string, options: { frozen: b
       await reload();
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The change could not be saved.");
+      setError(errorText(cause, "The change could not be saved."));
       return false;
     } finally {
       setBusy(false);

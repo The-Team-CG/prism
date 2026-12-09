@@ -23,6 +23,10 @@ go to suppliers only, never clients. "Ask P.R.I.S.M" answers from role-filtered
 fact packs; the model sees categories, statuses and redacted titles, never
 supplier, client, guest or staff names, and a chat action only creates a
 suggestion that asks first. Chat questions and answers are not stored.
+Clients, suppliers, guests and home-page visitors may also ask P.R.I.S.M
+([ADR-0015](../architecture/decisions/adr-0015-ask-prism-in-every-portal.md)):
+it answers from PMCM's guide and each person's own records, the model sees no
+names, and it cannot act.
 
 The maintainer accepted non-ZDR routing for UAT/test data on 2026-11-06 and
 attested an Anthropic zero-data-retention agreement on 2026-11-09. Real data may
@@ -32,8 +36,8 @@ of the agreement, a running deployment, or a qualified second provider.
 The [use-case inventory](../runbooks/ai-provider-routing.md#use-cases) describes
 the current registered capabilities. Registration and an API key establish
 technical availability; neither establishes product acceptance or live-provider
-qualification. Broader data classes or client-facing AI output require a new
-reviewed policy decision.
+qualification. Broader data classes or other client-facing AI output require a
+new reviewed policy decision.
 
 ## Route conditions
 

@@ -219,7 +219,7 @@ function ActionResultBanner({ result, onRetry }: { result: SupplierActionResult 
 
 function ProfileLoadingBanner({ loading }: { loading: boolean }) {
   if (!loading) return null;
-  return <div aria-live="polite" className="space-y-3"><LoadingState label="Loading supplier details…" /><div className="h-24 animate-pulse rounded-lg bg-muted" /></div>;
+  return <LoadingState label="Loading supplier details…" shape="detail" rows={5} />;
 }
 
 function SupplierProfileDetails(props: SupplierProfileDetailsProps) {
@@ -268,7 +268,7 @@ function SupplierReviewHistory({ reviews, loading, fallbackCount }: { reviews: P
   return (
     <section aria-labelledby="supplier-reviews-heading" className="space-y-3">
       <div className="flex items-center justify-between gap-2"><h3 id="supplier-reviews-heading" className="text-xs font-semibold">Private review history</h3><span className="text-2xs text-muted-foreground">{reviewCount} {reviewCount === 1 ? "review" : "reviews"}</span></div>
-      {loading && !reviews ? <LoadingState label="Loading review history…" /> : null}
+      {loading && !reviews ? <LoadingState label="Loading review history…" shape="list" rows={3} /> : null}
       {!loading && !reviews?.items.length ? <p className={styles.empty}>No private reviews recorded. Add a review after an eligible event engagement.</p> : null}
       <div className="space-y-2">{reviews?.items.map((review) => <ReviewCard key={review.id} review={review} />)}</div>
     </section>
@@ -305,7 +305,7 @@ function SupplierEngagementHistory({ engagements, loading, error, page, onPageCh
         </div>
       </div>
       {error ? <div role="alert" className="flex items-center justify-between gap-2 rounded-md bg-destructive/5 p-3 text-sm"><span>{error}</span><button type="button" onClick={onRetry} className="font-medium text-primary">Retry</button></div> : null}
-      {loading && !engagements ? <LoadingState label="Loading event engagements…" /> : null}
+      {loading && !engagements ? <LoadingState label="Loading event engagements…" shape="table" columns={4} rows={3} /> : null}
       {!loading && !engagements?.items.length ? <p className="text-sm text-muted-foreground">No linked event requests are recorded.</p> : null}
       <div className="space-y-2">{engagements?.items.map((engagement) => <EngagementCard key={engagement.eventId} engagement={engagement} onOpenEvent={onOpenEvent} />)}</div>
     </section>
@@ -316,7 +316,7 @@ function SupplierCertificationHistory({ certifications, loading, fallbackCount }
   return (
     <section aria-labelledby="supplier-certifications-heading" className="space-y-3">
       <div className="flex items-center justify-between gap-2"><h3 id="supplier-certifications-heading" className="text-sm font-semibold">Certifications</h3><span className="text-xs text-muted-foreground">{certifications?.totalCount ?? fallbackCount} records</span></div>
-      {loading && !certifications ? <LoadingState label="Loading certification records…" /> : null}
+      {loading && !certifications ? <LoadingState label="Loading certification records…" shape="list" rows={2} /> : null}
       {!loading && !certifications?.items.length ? <p className="text-sm text-muted-foreground">No certification metadata is recorded.</p> : null}
       <div className="space-y-2">{certifications?.items.map((certification) => <CertificationRecord key={certification.id} certification={certification} />)}</div>
     </section>

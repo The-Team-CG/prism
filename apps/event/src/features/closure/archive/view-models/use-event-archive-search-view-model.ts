@@ -5,6 +5,7 @@ import type { ArchiveSearchFilters, PrismArchiveComparisonRow, PrismArchivedEven
 import { archiveSearchRepository } from "../data/archive-search-repository";
 import { ARCHIVE_PAGE_SIZE, archiveSearchEmptyCopy, visibleArchiveHits } from "../model/archive-search-rules";
 import { canCompareArchivedEvents, toggleArchiveComparisonSelection } from "../model/archive-comparison-rules";
+import { errorText } from "@prism/ui/error-text";
 
 export function useEventArchiveSearchViewModel() {
   const [venue, setVenue] = useState("");
@@ -27,7 +28,7 @@ export function useEventArchiveSearchViewModel() {
       setHits(await archiveSearchRepository.search(filters));
       setShown(ARCHIVE_PAGE_SIZE);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not search the archive.");
+      setError(errorText(caught, "Could not search the archive."));
     } finally {
       setBusy(false);
     }
@@ -53,7 +54,7 @@ export function useEventArchiveSearchViewModel() {
     try {
       setComparison(await archiveSearchRepository.compare(selectedIds));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not compare the selected events.");
+      setError(errorText(caught, "Could not compare the selected events."));
     } finally {
       setComparing(false);
     }

@@ -1,5 +1,6 @@
 import { parseContract, paymentEvidenceProblem, submitClientPaymentSchema, type PrismPaymentSubmission } from "@prism/types";
 import { clientPaymentRepository } from "../data/client-payment-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export type ReportPaymentDraft = {
   amount: string;
@@ -39,7 +40,7 @@ export async function reportClientPayment(eventId: string, draft: ReportPaymentD
   try {
     return { submission: await addPaymentProof(writer, eventId, submission.id, draft.proof), proofError: null };
   } catch (cause) {
-    const reason = cause instanceof Error ? cause.message : "The upload did not finish.";
+    const reason = errorText(cause, "The upload did not finish.");
     return { submission, proofError: `Your payment was sent, but the proof did not upload (${reason}). Add it again from "Payments you sent".` };
   }
 }

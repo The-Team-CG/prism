@@ -4,9 +4,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { passwordSetupChecks } from "../../password-setup/model/password-setup-model";
 import { activationPasswordError, isActivationTokenUsable, type ActivateView } from "../model/activate-model";
 import { activateEventAccount } from "../use-cases/activate";
+import { errorText } from "@prism/ui/error-text";
 
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return errorText(error, fallback);
 }
 
 export function useEventActivateViewModel() {

@@ -5,6 +5,8 @@ import type { PrismClientCloseoutResponse } from "@prism/types";
 import { clientTestimonialRepository } from "../data/client-testimonial-repository";
 import { canvaRepository } from "@/features/event-settings/canva/data/canva-repository";
 import { OpenInCanvaButton } from "@/features/event-settings/canva/views/open-in-canva-button";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 export function ClientTestimonialModerationPanel({ eventId }: { eventId: string }) {
   const [response, setResponse] = useState<(PrismClientCloseoutResponse & { actorEmail?: string | null }) | null>(null);
@@ -13,16 +15,16 @@ export function ClientTestimonialModerationPanel({ eventId }: { eventId: string 
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try { setResponse(await clientTestimonialRepository.get(eventId)); setError(null); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not load client feedback."); }
+    catch (cause) { setError(errorText(cause, "Could not load client feedback.")); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
   const decide = async (action: "approve" | "reject") => {
     setBusy(true); setError(null);
     try { setResponse(await clientTestimonialRepository.moderate(eventId, { action, reason })); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save moderation decision."); }
+    catch (cause) { setError(errorText(cause, "Could not save moderation decision.")); }
     finally { setBusy(false); }
   };
-  return <section className="rounded-lg border border-border bg-card p-5"><h2 className="text-lg font-semibold">Client feedback and testimonial</h2><p className="mt-1 text-sm text-muted-foreground">Client feedback remains private. A testimonial can only be approved when the client gave explicit consent.</p>{error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}<ModerationFeedback response={response} reason={reason} busy={busy} onReasonChange={setReason} onDecide={decide} />{response?.moderationStatus === "approved" && response.testimonialConsent ? <div className="mt-3"><OpenInCanvaButton label="Make a Canva testimonial card" fill={() => canvaRepository.testimonial(eventId)} /></div> : null}</section>;
+  return <section className="rounded-lg border border-border bg-card p-5"><h2 className="text-lg font-semibold">Client feedback and testimonial</h2><p className="mt-1 text-sm text-muted-foreground">Client feedback remains private. A testimonial can only be approved when the client gave explicit consent.</p><InlineError message={error} className="mt-3" /><ModerationFeedback response={response} reason={reason} busy={busy} onReasonChange={setReason} onDecide={decide} />{response?.moderationStatus === "approved" && response.testimonialConsent ? <div className="mt-3"><OpenInCanvaButton label="Make a Canva testimonial card" fill={() => canvaRepository.testimonial(eventId)} /></div> : null}</section>;
 }
 
 function ModerationFeedback({ response, reason, busy, onReasonChange, onDecide }: { response: (PrismClientCloseoutResponse & { actorEmail?: string | null }) | null; reason: string; busy: boolean; onReasonChange: (value: string) => void; onDecide: (action: "approve" | "reject") => Promise<void> }) {

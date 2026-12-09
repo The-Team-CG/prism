@@ -1,15 +1,13 @@
 import type { ReactNode } from "react";
+import { Skeleton } from "@prism/ui/components/skeleton";
+import { PrismPortalShellSkeleton } from "@prism/ui/portal-shell-skeleton";
 
 import type { RouteState } from "@/features/event-dashboard/shell";
 
 export type EventDashboardSkeletonVariant = "command" | "event" | "suppliers" | "audit" | "coordinator";
 
 export function SkeletonLine({ className = "" }: { className?: string }) {
-  return (
-    <div
-      className={`animate-pulse rounded-md bg-gradient-to-r from-muted/80 via-muted/50 to-muted/80 ring-1 ring-border/30 ${className}`}
-    />
-  );
+  return <Skeleton className={className} />;
 }
 
 export function SkeletonCard({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -42,21 +40,7 @@ function MetricSkeletonGrid() {
 }
 
 export function EventDashboardSessionSkeleton() {
-  return (
-    <main className="grid min-h-screen place-items-center bg-background px-6">
-      <section className="w-full max-w-sm rounded-xl border border-border/80 bg-card/95 p-5 shadow-sm ring-1 ring-black/5">
-        <div className="flex items-center gap-3">
-          <SkeletonLine className="size-11 rounded-md" />
-          <div className="min-w-0 flex-1">
-            <SkeletonLine className="h-4 w-32 rounded-md" />
-            <SkeletonLine className="mt-2 h-3 w-40 rounded-md" />
-          </div>
-        </div>
-        <SkeletonLine className="mt-5 h-3 w-full rounded-md" />
-        <SkeletonLine className="mt-2 h-3 w-4/5 rounded-md" />
-      </section>
-    </main>
-  );
+  return <PrismPortalShellSkeleton label="Opening the PMCM portal…" />;
 }
 
 export function EventDashboardSkeleton({ variant = "event" }: { variant?: EventDashboardSkeletonVariant }) {

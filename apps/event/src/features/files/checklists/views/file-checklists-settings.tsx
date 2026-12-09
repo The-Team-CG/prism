@@ -3,10 +3,15 @@
 import { FileCheck2, Plus, Trash2 } from "lucide-react";
 import type { FileRequirementRole } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@prism/ui/components/card";
 import { cx } from "@/features/pmcm-kit";
 import { CHECKLIST_SENDERS, type ChecklistRowDraft } from "../model/file-checklist-rules";
 import { useFileChecklistsSettingsViewModel, type FileChecklistsSettingsViewModel } from "../view-models/use-file-checklists-settings-view-model";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
+import { Checkbox } from "@prism/ui/components/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 
 const FIELD = "mt-1 block w-full min-w-0 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm";
 
@@ -37,28 +42,31 @@ function ChecklistRow({ row, index, vm }: { row: ChecklistRowDraft; index: numbe
   return (
     <li className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_8rem_auto] sm:items-end">
       <label className="text-xs font-medium text-muted-foreground">
-        File
+        <span>File<RequirementMark requirement="required" /></span>
         <input value={row.label} maxLength={120} onChange={(event) => vm.change(index, { label: event.target.value })} placeholder="Venue permit" className={FIELD} />
       </label>
       <label className="text-xs font-medium text-muted-foreground">
-        Who sends it
-        <select value={row.ownerRole} onChange={(event) => vm.change(index, { ownerRole: event.target.value as FileRequirementRole })} className={FIELD}>
-          {CHECKLIST_SENDERS.map((sender) => <option key={sender.value} value={sender.value}>{sender.label}</option>)}
-        </select>
+        <span>Who sends it<RequirementMark requirement="required" /></span>
+        <Select value={row.ownerRole} onValueChange={(value) => vm.change(index, { ownerRole: value as FileRequirementRole })}>
+          <SelectTrigger className="mt-1 h-9 min-w-0 bg-background"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {CHECKLIST_SENDERS.map((sender) => <SelectItem key={sender.value} value={sender.value}>{sender.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </label>
       <label className="text-xs font-medium text-muted-foreground">
-        Days before the event
+        <span>Days before the event<RequirementMark requirement="required" /></span>
         <input type="number" min={0} max={3650} inputMode="numeric" value={row.dueOffsetDays} onChange={(event) => vm.change(index, { dueOffsetDays: event.target.value })} placeholder="No due date" className={FIELD} />
       </label>
       <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${name}`} onClick={() => vm.remove(index)}>
         <Trash2 className="size-4" />
       </Button>
       <label className="text-xs font-medium text-muted-foreground sm:col-span-3">
-        What to send (the sender sees this)
+        <span>What to send (the sender sees this)<RequirementMark requirement="optional" /></span>
         <input value={row.instructions} maxLength={1000} onChange={(event) => vm.change(index, { instructions: event.target.value })} placeholder="For example: signed by the venue manager, as a PDF" className={FIELD} />
       </label>
       <label className="flex items-center gap-2 text-xs text-foreground sm:pb-2">
-        <input type="checkbox" checked={row.required} onChange={(event) => vm.change(index, { required: event.target.checked })} />
+        <Checkbox checked={row.required} onCheckedChange={(checked) => vm.change(index, { required: checked === true })} />
         Required
       </label>
     </li>
@@ -82,8 +90,8 @@ export function FileChecklistsSettings() {
         </div>
       </CardHeader>
       <CardContent className="grid gap-5 px-5 py-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-        {vm.loadError ? <p role="alert" className="text-sm text-destructive md:col-span-2">{vm.loadError}</p> : null}
-        {vm.loading ? <p role="status" className="text-sm text-muted-foreground md:col-span-2">Loading checklists…</p> : (
+        <InlineError message={vm.loadError} className="md:col-span-2" />
+        {vm.loading ? <LoadingState label="Loading checklists…" shape="list" rows={3} className="md:col-span-2" /> : (
           <>
             <KindList vm={vm} />
             <section aria-labelledby="file-checklist-editor" className="min-w-0">
@@ -91,7 +99,7 @@ export function FileChecklistsSettings() {
               <ul className="divide-y divide-border">
                 {vm.rows.map((row, index) => <ChecklistRow key={index} row={row} index={index} vm={vm} />)}
               </ul>
-              {vm.error ? <p role="alert" className="mt-2 text-sm text-destructive">{vm.error}</p> : null}
+              <InlineError message={vm.error} className="mt-2" />
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={vm.add}><Plus className="size-4" />Add a file</Button>
                 <Button type="button" size="sm" disabled={vm.busy || !vm.dirty} onClick={() => void vm.save()}>{vm.busy ? "Saving…" : "Save checklist"}</Button>

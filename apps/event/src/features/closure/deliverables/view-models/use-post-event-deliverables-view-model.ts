@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PrismPostEventDocument } from "@prism/types";
 import { postEventDeliverablesRepository } from "../data/post-event-deliverables-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function usePostEventDeliverablesViewModel(eventId: string, documents: PrismPostEventDocument[]) {
   const [completed, setCompleted] = useState<string[]>([]);
@@ -20,7 +21,7 @@ export function usePostEventDeliverablesViewModel(eventId: string, documents: Pr
     try {
       await postEventDeliverablesRepository.complete(eventId, id);
       if (version === requestVersion.current) setCompleted((current) => [...current, id]);
-    } catch (cause) { if (version === requestVersion.current) setError(cause instanceof Error ? cause.message : "Could not complete this deliverable."); }
+    } catch (cause) { if (version === requestVersion.current) setError(errorText(cause, "Could not complete this deliverable.")); }
     finally { if (version === requestVersion.current) setBusy(null); }
   }
   return { documents: documents.filter((document) => document.eventId === eventId), completed, busy, error, complete };

@@ -33,7 +33,7 @@ export function ClientRequestView() {
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="client-request-event-name">Event name</FieldLabel>
+              <FieldLabel htmlFor="client-request-event-name" requirement="required">Event name</FieldLabel>
               <Input
                 id="client-request-event-name"
                 required
@@ -44,7 +44,7 @@ export function ClientRequestView() {
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel>Event date</FieldLabel>
+                <FieldLabel requirement="required">Event date</FieldLabel>
                 <DatePicker
                   required
                   value={requestForm.eventDate}
@@ -53,7 +53,7 @@ export function ClientRequestView() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="client-request-event-type">Event type</FieldLabel>
+                <FieldLabel htmlFor="client-request-event-type" requirement="optional">Event type</FieldLabel>
                 <Input
                   id="client-request-event-type"
                   value={requestForm.eventType}
@@ -63,7 +63,7 @@ export function ClientRequestView() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="client-request-venue">Venue or city</FieldLabel>
+                <FieldLabel htmlFor="client-request-venue" requirement="optional">Venue or city</FieldLabel>
                 <Input
                   id="client-request-venue"
                   value={requestForm.venueCity}
@@ -72,7 +72,7 @@ export function ClientRequestView() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="client-request-budget">Budget range</FieldLabel>
+                <FieldLabel htmlFor="client-request-budget" requirement="optional">Budget range</FieldLabel>
                 <Input
                   id="client-request-budget"
                   value={requestForm.budgetRange}
@@ -81,7 +81,7 @@ export function ClientRequestView() {
               </Field>
             </div>
             <Field>
-              <FieldLabel htmlFor="client-request-notes">Planning notes</FieldLabel>
+              <FieldLabel htmlFor="client-request-notes" requirement="required">Planning notes</FieldLabel>
               <Textarea
                 id="client-request-notes"
                 required

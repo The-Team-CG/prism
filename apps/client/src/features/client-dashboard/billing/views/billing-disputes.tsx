@@ -25,7 +25,7 @@ function DisputeFields({ billing, milestones, disputeForm }: { billing: PrismBil
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field>
-        <FieldLabel htmlFor="client-dispute-milestone">Which payment</FieldLabel>
+        <FieldLabel htmlFor="client-dispute-milestone" requirement="required">Which payment</FieldLabel>
         <Select value={disputeForm.milestoneId || WHOLE_STATEMENT} onValueChange={(value) => disputeForm.setMilestoneId(value === WHOLE_STATEMENT ? "" : value)}>
           <SelectTrigger id="client-dispute-milestone" className="w-full min-w-0"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -35,11 +35,11 @@ function DisputeFields({ billing, milestones, disputeForm }: { billing: PrismBil
         </Select>
       </Field>
       <Field>
-        <FieldLabel htmlFor="client-dispute-amount">Amount you question (₱)</FieldLabel>
+        <FieldLabel htmlFor="client-dispute-amount" requirement="required">Amount you question (₱)</FieldLabel>
         <Input id="client-dispute-amount" type="number" min="1" max={billing.totalAmount} value={disputeForm.amount} onChange={(event) => disputeForm.setAmount(event.target.value)} />
       </Field>
       <Field className="sm:col-span-2">
-        <FieldLabel>Kind of problem</FieldLabel>
+        <FieldLabel requirement="required">Kind of problem</FieldLabel>
         <ChoiceCards
           label="Kind of problem"
           columns={2}
@@ -49,7 +49,7 @@ function DisputeFields({ billing, milestones, disputeForm }: { billing: PrismBil
         />
       </Field>
       <Field className="sm:col-span-2">
-        <FieldLabel htmlFor="client-dispute-reason">What is wrong</FieldLabel>
+        <FieldLabel htmlFor="client-dispute-reason" requirement="required">What is wrong</FieldLabel>
         <Textarea id="client-dispute-reason" value={disputeForm.reason} onChange={(event) => disputeForm.setReason(event.target.value)} rows={3} maxLength={1000} />
       </Field>
     </div>

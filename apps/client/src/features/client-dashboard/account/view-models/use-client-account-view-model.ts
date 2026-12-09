@@ -12,6 +12,7 @@ import { clientOwnPrivacyRequestsResource } from "../../privacy/data/client-priv
 import { clientAccountRepository, clientCurrentUserResource, clientOwnSessionsResource, clientOwnSignInsResource } from "../data/client-account-repository";
 import { clientPmcmContact } from "../model/client-pmcm-contact";
 import { portalHref } from "@prism/ui/portal-path";
+import { errorText } from "@prism/ui/error-text";
 
 const OPEN = new Set(["submitted", "approved"]);
 
@@ -58,7 +59,7 @@ export function useClientAccountViewModel() {
     signIns: signIns.status === "ready" ? signIns.data : null,
     sessions: sessions.status === "ready" ? sessions.data : null,
     loading: me.status === "pending",
-    error: me.status === "error" ? me.error.message || "We could not load your account." : null,
+    error: me.status === "error" ? errorText(me.error, "We could not load your account.") : null,
     identity: user ? ({ name: user.name, email: user.email, pendingEmail: user.pendingEmail, organization: user.organization, roleLabel: "Client" } satisfies AccountIdentity) : null,
     security: user ? ({ signedInAt: user.lastSignInAt, twoFactorEnabled: user.twoFactorEnabled, twoFactorRequired: false } satisfies AccountSecuritySummary) : null,
     contact,

@@ -11,7 +11,7 @@ import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
 import { formatPeso, PaymentProgressBar, PaymentTimeline } from "@prism/ui/payment-track";
 import { formatDayLabel } from "../../shared/tab-ui";
 import { dashboardHref } from "../../workspace/shared";
-import { ClientListEmpty } from "../../shared/client-list-ui";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { clientStatementOfAccount } from "../data/statement-of-account-resource";
 import { clientPaymentLines } from "../model/client-billing-rules";
 import { milestoneStep, moneyHeadline } from "../model/client-money-rules";
@@ -126,7 +126,8 @@ export function ClientBillingTab({
 
   if (!statement?.available || !headline) {
     return (
-      <ClientListEmpty
+      <EmptyState
+        framed
         icon={ReceiptText}
         title="Your billing statement is not ready yet"
         description="PMCM posts your billing statement once the proposal is approved. Your payment schedule and how to pay appear here."

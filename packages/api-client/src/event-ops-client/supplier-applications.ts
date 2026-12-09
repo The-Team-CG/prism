@@ -1,5 +1,6 @@
 import type {
   PrismAccountInvitationOutcome,
+  PrismPublicSupplierCategory,
   PrismSupplierApplication,
   PrismSupplierApplicationStatusResult,
 } from "@prism/types";
@@ -23,7 +24,7 @@ export function createSupplierApplicationsClient(
           withBase(options, { ...init, cache: "no-store" }),
         ),
       listCategories: () =>
-        prismRequest<{ id: string; name: string }[]>(
+        prismRequest<PrismPublicSupplierCategory[]>(
           "/supplier-applications/categories",
           withBase(options),
         ),

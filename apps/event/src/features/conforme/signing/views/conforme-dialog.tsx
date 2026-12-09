@@ -1,15 +1,18 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { AlertCircle, Download, FileSignature, FileUp, Plus, X } from "lucide-react";
+import { Download, FileSignature, FileUp, Plus, X } from "lucide-react";
 import type { PrismInquiry } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { InlineError } from "@prism/ui/components/error-state";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { FocusPage } from "@prism/ui/overlay";
 import { Switch } from "@prism/ui/components/switch";
 import { ConformeDocument } from "@prism/ui/conforme-document";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { ApproverSignatureFields } from "../../approval/views/approver-signature-fields";
 import { useConformeDialogViewModel, type ConformeDialogViewModel } from "../view-models/use-conforme-dialog-view-model";
+import { errorText } from "@prism/ui/error-text";
 
 const MAX_SCAN_BYTES = 10 * 1024 * 1024;
 
@@ -35,8 +38,8 @@ function SignedConforme({ latest }: { latest: Latest }) {
 function ConformeStatusPage({ vm, frame, pdf }: { vm: ConformeDialogViewModel; frame: Frame; pdf: ReactNode }) {
   return (
     <FocusPage icon={FileSignature} open onClose={frame.onClose} title="Conforme" context={frame.context} primaryAction={vm.signed ? pdf : undefined}>
-      {vm.error ? <ErrorLine message={vm.error} /> : null}
-      {vm.loading ? <p className="py-10 text-center text-sm text-muted-foreground">Loading the conforme…</p> : null}
+      <InlineError message={vm.error} />
+      {vm.loading ? <LoadingState label="Loading the conforme…" shape="detail" rows={6} className="py-4" /> : null}
       {!vm.loading && vm.signed && vm.latest ? <SignedConforme latest={vm.latest} /> : null}
       {!vm.loading && !vm.signed ? <p className="text-sm text-foreground">{vm.draftError ?? "The conforme can't be prepared yet."}</p> : null}
     </FocusPage>
@@ -60,7 +63,7 @@ function ConformeDraftPage({ vm, preview, frame, pdf }: { vm: ConformeDialogView
       preview={<ConformeDocument document={preview} />}
       previewLabel="What the client signs"
     >
-      {vm.error ? <ErrorLine message={vm.error} /> : null}
+      <InlineError message={vm.error} />
       {vm.waiting ? (
         <p className="text-sm text-foreground">
           Version {vm.waiting.templateVersion} went to the client on {formatPortalDate(vm.waiting.createdAt)} and waits for their signature. Sending version {vm.nextVersion} replaces it.
@@ -150,7 +153,7 @@ function SignedScanUpload({ onUpload }: { onUpload: (file: File) => Promise<void
     setBusy(true);
     setError(null);
     try { await onUpload(file); setDone(true); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Upload failed"); }
+    catch (caught) { setError(errorText(caught, "Upload failed")); }
     finally { setBusy(false); }
   }
 
@@ -165,7 +168,7 @@ function SignedScanUpload({ onUpload }: { onUpload: (file: File) => Promise<void
             <FileUp className="size-4 text-muted-foreground" />
             <span className="truncate">{file ? file.name : "Choose the signed PDF"}</span>
           </button>
-          {error ? <ErrorLine message={error} /> : null}
+          <InlineError message={error} />
           <Button type="button" variant="outline" disabled={!file || busy} onClick={() => void upload()} className="w-full">{busy ? "Uploading…" : "Upload signed conforme"}</Button>
         </>
       )}
@@ -173,10 +176,3 @@ function SignedScanUpload({ onUpload }: { onUpload: (file: File) => Promise<void
   );
 }
 
-function ErrorLine({ message }: { message: string }) {
-  return (
-    <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
-      <AlertCircle className="mt-0.5 size-4 shrink-0" /> {message}
-    </p>
-  );
-}

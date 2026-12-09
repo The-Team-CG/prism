@@ -10,6 +10,7 @@ import { formatPortalDate } from "@prism/ui/format-date";
 import { formatPeso } from "@prism/ui/payment-track";
 import { downloadStatementPdf } from "../data/finance-repository";
 import type { EventStatementRow } from "../model/event-statements";
+import { errorText } from "@prism/ui/error-text";
 
 function saveFile(file: { blob: Blob; fileName: string }) {
   const url = URL.createObjectURL(file.blob);
@@ -28,7 +29,7 @@ function PdfButton({ statement }: { statement: PrismBillingStatement }) {
     setBusy(true);
     downloadStatementPdf(objectId)
       .then((file) => saveFile({ blob: file.blob, fileName: `${statement.number}.pdf` }))
-      .catch((cause: unknown) => toast.error(cause instanceof Error ? cause.message : "Could not download the statement."))
+      .catch((cause: unknown) => toast.error(errorText(cause, "Could not download the statement.")))
       .finally(() => setBusy(false));
   }
   return <Button size="sm" variant="outline" disabled={busy} onClick={download}><FileText className="size-4" aria-hidden /> {busy ? "Preparing…" : "PDF"}</Button>;

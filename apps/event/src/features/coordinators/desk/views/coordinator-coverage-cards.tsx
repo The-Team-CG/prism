@@ -15,9 +15,11 @@ import {
   coordinatorRoleLabel,
 } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { Card, CardContent, CardHeader } from "@prism/ui/components/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
+import { errorText } from "@prism/ui/error-text";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type CoverageRequirement = PrismCoordinatorRoleRequirement | PrismCoordinatorCoverage;
 
@@ -73,13 +75,7 @@ export function StaffingSummary({ roleRequirements, assignmentCounts, eventEnded
       </CardHeader>
       <CardContent>
         {roleRequirements.length === 0 ? (
-          <Empty className="border-0 p-4">
-            <EmptyHeader>
-              <EmptyMedia variant="icon"><UsersRound aria-hidden /></EmptyMedia>
-              <EmptyTitle>No role requirements</EmptyTitle>
-              <EmptyDescription>Add role requirements to start tracking staffing coverage.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={UsersRound} title="No role requirements" description="Add role requirements to start tracking staffing coverage." />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {roleRequirements.map((requirement) => (
@@ -114,18 +110,35 @@ function RequirementTile({ requirement, assignedFallback, eventEnded, onEdit }: 
   const assigned = "assigned" in requirement ? requirement.assigned : assignedFallback;
   const acknowledged = "acknowledged" in requirement ? requirement.acknowledged : 0;
   const complete = "satisfied" in requirement ? requirement.satisfied : assigned >= requirement.required;
+  const acknowledgedNote = "acknowledged" in requirement ? `${acknowledged} acknowledged · ` : "";
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-foreground">{coordinatorRoleLabel(requirement.role)}</p>
-        <span className={"rounded-full px-2 py-0.5 text-xs font-semibold " + (complete ? "bg-success/10 text-success" : "bg-attention/10 text-attention")}>
-          {assigned} of {requirement.required} assigned{"acknowledged" in requirement ? ` · ${acknowledged} acknowledged` : ""}
-        </span>
+    <div className="grid gap-2 rounded-lg border border-border bg-muted/30 p-3.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-sm font-semibold text-foreground">{coordinatorRoleLabel(requirement.role)}</p>
+        <CoverageCount assigned={assigned} required={requirement.required} complete={complete} />
       </div>
-      <p className="mt-1.5 text-xs text-muted-foreground">
-        {coverageTileStatus({ assigned, required: requirement.required, acknowledged, complete, eventEnded })}
+      <CoverageBar assigned={assigned} required={requirement.required} complete={complete} />
+      <p className="text-xs text-muted-foreground">
+        {acknowledgedNote ? <span>{acknowledgedNote}</span> : null}<span>{coverageTileStatus({ assigned, required: requirement.required, acknowledged, complete, eventEnded })}</span>
       </p>
-      <Button type="button" size="sm" variant="ghost" className="-ml-2 mt-2" onClick={() => onEdit(requirement)}>Edit target</Button>
+      <Button type="button" size="sm" variant="ghost" className="-ml-2 justify-self-start" onClick={() => onEdit(requirement)}>Edit target</Button>
+    </div>
+  );
+}
+
+function CoverageCount({ assigned, required, complete }: { assigned: number; required: number; complete: boolean }) {
+  return (
+    <p className={"shrink-0 text-sm font-semibold tabular-nums " + (complete ? "text-success" : "text-attention")}>
+      {assigned}<span className="font-medium text-muted-foreground">/{required}</span><span className="sr-only"> assigned</span>
+    </p>
+  );
+}
+
+function CoverageBar({ assigned, required, complete }: { assigned: number; required: number; complete: boolean }) {
+  const filled = required > 0 ? Math.min(assigned / required, 1) : 1;
+  return (
+    <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border">
+      <div className={"h-full rounded-full " + (complete ? "bg-success" : "bg-attention")} style={{ width: `${Math.round(filled * 100)}%` }} />
     </div>
   );
 }
@@ -159,7 +172,7 @@ export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClear
           : "Coverage target saved for " + input.role + "."
         : "Coverage target was not saved. Check the PMCM status message.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to save this coverage target.");
+      setMessage(errorText(error, "Unable to save this coverage target."));
     }
   }
 
@@ -174,7 +187,7 @@ export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClear
       <CardContent className="space-y-3">
         <form className="space-y-3" onSubmit={(event) => void submit(event)}>
           <label className={LABEL_CLASS}>
-            Role
+            <span>Role<RequirementMark requirement="required" /></span>
             <Select required value={role} onValueChange={setRole}>
               <SelectTrigger aria-label="Role" className="w-full min-w-0">
                 <SelectValue placeholder="Choose a coordinator role" />
@@ -190,11 +203,11 @@ export function CoverageTargetCard({ busy, roleOptions, editing, onSave, onClear
             </p>
           )}
           <label className={LABEL_CLASS}>
-            Required coordinators
+            <span>Required coordinators<RequirementMark requirement="required" /></span>
             <input type="number" min="0" step="1" required value={required} onChange={(event) => setRequired(event.target.value)} className={INPUT_CLASS} />
           </label>
           <label className={LABEL_CLASS}>
-            Required skills, comma separated
+            <span>Required skills, comma separated<RequirementMark requirement="optional" /></span>
             <input value={skills} onChange={(event) => setSkills(event.target.value)} className={INPUT_CLASS} placeholder="first aid, registration" />
           </label>
           <Button type="submit" size="sm" disabled={busy || !role.trim()}>Save target</Button>

@@ -6,6 +6,7 @@ import type { PrismSupplierPayoutRecord } from "@prism/types";
 import { supplierWorkflowRepository } from "../data/supplier-workflow-repository";
 import { supplierWorkspaceResource } from "../data/supplier-workspace-resource";
 import { loadSupplierDashboardSession } from "../use-cases/supplier-workspace-actions";
+import { errorText } from "@prism/ui/error-text";
 
 export type PayoutReceiptTarget = { record: PrismSupplierPayoutRecord; eventId: string; label: string; alreadyConfirmed: boolean };
 
@@ -32,7 +33,7 @@ export function usePayoutReceipt(supplierId: string) {
       setTarget(null);
       await invalidate(supplierWorkspaceResource);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send this. Try again.");
+      setError(errorText(cause, "Could not send this. Try again."));
     } finally {
       setBusy(false);
     }

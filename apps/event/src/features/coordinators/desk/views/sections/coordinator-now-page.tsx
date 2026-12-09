@@ -21,6 +21,8 @@ import { CoordinatorAssignmentActions } from "./coordinator-view-sections";
 import { FORM_ALERT } from "./coordinator-view-primitives";
 import { EventDaySuggestionCards } from "@/features/live-ops/event-day-suggestions/views/event-day-suggestion-cards";
 import { PrismChatButton } from "@/features/prism-chat/views/prism-chat-panel";
+import { InlineError } from "@prism/ui/components/error-state";
+import { RequirementMark } from "@prism/ui/components/field";
 
 export type CoordinatorNowView = "tasks" | "messages" | "run-sheet";
 
@@ -118,7 +120,7 @@ function ArriveButton({ form, onMore }: { form: CoordinatorAttendanceFormModel; 
     <div className="grid gap-1.5">
       <Button className="min-h-14 text-base font-semibold" disabled={form.busy} onClick={() => form.mark("present")}>I&apos;m here · mark present</Button>
       <button type="button" onClick={onMore} className="justify-self-center py-1 text-sm text-muted-foreground">Late or absent?</button>
-      {form.error ? <p role="alert" className="text-sm text-danger">{form.error}</p> : null}
+      <InlineError message={form.error} />
     </div>
   );
 }
@@ -330,7 +332,7 @@ export function CoordinatorSuppliersOnSite({ roleView, actions }: { roleView: Pr
     >
       {noting ? (
         <label className="mx-4 mb-3 grid gap-1 text-xs font-semibold text-muted-foreground sm:mx-5">
-          Goes with your next update
+          <span>Goes with your next update<RequirementMark requirement="optional" /></span>
           <input value={note} onChange={(event) => setNote(event.target.value)} autoFocus placeholder="What you saw at the setup" className="h-11 rounded-md border border-border bg-background px-3 text-sm font-normal text-foreground" />
         </label>
       ) : null}

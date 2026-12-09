@@ -6,6 +6,7 @@ import type { PrismHandoffBrief } from "@prism/types";
 import { coordinatorRoleLabel } from "@prism/types";
 import { useHandoffBriefViewModel } from "../view-models/use-handoff-brief-view-model";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type Brief = PrismHandoffBrief;
 
@@ -50,8 +51,8 @@ export function HandoffBriefPanel({ eventId, defaultOpen = false }: { eventId: s
         </div>
       </header>
 
-      {vm.loading && !brief ? <LoadingState label="Loading handoff brief…" /> : null}
-      {vm.error ? <p role="alert" className="text-sm text-destructive">{vm.error}</p> : null}
+      {vm.loading && !brief ? <LoadingState label="Loading handoff brief…" rows={5} /> : null}
+      <InlineError message={vm.error} />
 
       <div id="handoff-brief-body" hidden={!open} className="space-y-4">
         <p className="text-sm text-muted-foreground">

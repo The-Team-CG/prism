@@ -61,20 +61,20 @@ export function ComplianceRiskUpdate({ risk, busy, onSave }: { risk: PrismCompli
         onSubmit={(event) => { event.preventDefault(); void save(); }}
       >
         <Field>
-          <FieldLabel id={`${id}-status`}>Status</FieldLabel>
+          <FieldLabel id={`${id}-status`} requirement="required">Status</FieldLabel>
           <SegmentedControl label="Status" options={STATUSES} value={status} onChange={(value) => setStatus(value as RiskStatus)} />
           <FieldDescription>{STATUS_HINT[status]}</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-owner`}>Owner</FieldLabel>
+          <FieldLabel htmlFor={`${id}-owner`} requirement="optional">Owner</FieldLabel>
           <Input id={`${id}-owner`} value={owner} onChange={(event) => setOwner(event.target.value)} placeholder="Who follows it up" />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-mitigation`}>Mitigation</FieldLabel>
+          <FieldLabel htmlFor={`${id}-mitigation`} requirement="optional">Mitigation</FieldLabel>
           <Textarea id={`${id}-mitigation`} value={mitigation} onChange={(event) => setMitigation(event.target.value)} className="min-h-20" />
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-reason`}>Why it changed (optional)</FieldLabel>
+          <FieldLabel htmlFor={`${id}-reason`} requirement="optional">Why it changed</FieldLabel>
           <Input id={`${id}-reason`} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Backup generator confirmed on site" />
           <FieldDescription>Kept with the risk's history for the audit trail.</FieldDescription>
         </Field>

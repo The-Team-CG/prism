@@ -17,11 +17,12 @@ import { LensSwitch } from "./shell/lens-switch";
 import { PlanMeasures } from "./shell/plan-measures";
 import { PlanPanel } from "./shell/plan-panel";
 import { SIDE_PANEL_TAB } from "./shell/side-panel";
-import { ZoomControl } from "./shell/zoom-control";
+import { NavigationBar, RoomOffScreenPrompt } from "./shell/navigation-bar";
 import { prismLens } from "./lens";
 import { PiecePlacement } from "./tools/piece-placement";
 import { hostState } from "./inspector/host-state";
 import { SeatedGuestsFooter } from "./inspector/seated-guests-footer";
+import { useLargeRoomQuality } from "./room-quality";
 
 export type PrismFloorplanEditorProps = Omit<PrismFloorplanContextValue, "readOnly"> & {
   scene: FloorplanSceneDocument;
@@ -104,6 +105,7 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
     [readOnly, guests, suppliers, seating, guestCount, saveState, saveMessage, onRetrySave, onReload, presentation],
   );
 
+  useLargeRoomQuality();
   useEffect(() => (readOnly ? acquireSceneReadOnlyLease() : undefined), [readOnly]);
   useEffect(() => useCameraHintFocus.getState().focus([]), []);
   useEffect(() => prismLens.set("layout"), []);
@@ -160,7 +162,8 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
               sceneOverlay={
                 <>
                   <LensSwitch />
-                  <ZoomControl />
+                  <NavigationBar />
+                  <RoomOffScreenPrompt />
                 </>
               }
               floorplanSceneSlot={

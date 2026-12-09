@@ -4,12 +4,14 @@ import { useEffect } from "react";
 import { LoaderCircle, Upload } from "lucide-react";
 import { EVENT_FILE_CATEGORIES, type EventFileCategory, type PrismStoredObject } from "@prism/types";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { FileDownloadButton, FileFilterBar, FileLibraryPanel, FileTable as SharedFileTable, FileTableRow } from "@prism/ui/file-library";
 import type { PmcmFileFilter, PmcmLibraryFile } from "../model/pmcm-file-library";
 import { usePmcmFileLibraryViewModel, type PmcmFileLibraryViewModel } from "../view-models/use-pmcm-file-library-view-model";
 import { PmcmFilePreviewSheet } from "./pmcm-file-preview-sheet";
 import { PmcmReviewQueue } from "./pmcm-review-queue";
+import { InlineError } from "@prism/ui/components/error-state";
 
 const FILTERS: ReadonlyArray<{ id: PmcmFileFilter; label: string }> = [
   { id: "all", label: "All files" },
@@ -83,7 +85,7 @@ function emptyMessage(vm: PmcmFileLibraryViewModel) {
 }
 
 function FileTable({ vm }: { vm: PmcmFileLibraryViewModel }) {
-  if (vm.loading) return <p role="status" className="px-4 py-6 text-sm text-muted-foreground">Loading files…</p>;
+  if (vm.loading) return <LoadingState label="Loading files…" shape="table" columns={4} rows={5} className="px-4 py-3" />;
   if (!vm.files.length) return <p className="px-4 py-6 text-sm text-muted-foreground">{emptyMessage(vm)}</p>;
   return (
     <SharedFileTable>
@@ -113,7 +115,7 @@ function Messages({ vm }: { vm: PmcmFileLibraryViewModel }) {
   const problem = vm.loadError ?? vm.error;
   return (
     <>
-      {problem ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{problem}</p> : null}
+      <InlineError message={problem} className="px-3 py-2" />
       {vm.notice ? <p role="status" className="text-sm text-muted-foreground">{vm.notice}</p> : null}
     </>
   );

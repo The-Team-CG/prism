@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PLAN_STATUS_LABELS } from "../model/plan-rules";
 import { draftFromTask, type TaskDraft } from "../use-cases/plan-commands";
 import type { EventPlanViewModel } from "../view-models/use-event-plan-view-model";
+import { RequirementMark } from "@prism/ui/components/field";
 
 function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="grid gap-1.5 text-sm font-semibold text-foreground">{label}{children}</label>;
@@ -39,7 +40,7 @@ function EditForm({ vm, item }: { vm: EventPlanViewModel; item: PrismEventPlanIt
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5 text-sm font-semibold text-foreground">
-          Due
+          <span>Due<RequirementMark requirement="optional" /></span>
           <span className="font-normal"><DatePicker value={draft.dueDate} onValueChange={(value) => set("dueDate", value)} aria-label="Due" className="h-10" /></span>
         </label>
         <div className="grid gap-1.5 text-sm font-semibold text-foreground">

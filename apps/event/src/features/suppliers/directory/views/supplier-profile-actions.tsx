@@ -7,6 +7,7 @@ import { Button } from "@prism/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import type { SupplierActionDraft } from "../use-cases/submit-supplier-action";
 import type { SupplierActionResult } from "../use-cases/save-supplier-action";
+import { RequirementMark } from "@prism/ui/components/field";
 
 type SubmitAction = (action: SupplierActionDraft) => Promise<SupplierActionResult>;
 type SupplierEditForm = { name: string; categoryId: string; contactName: string; email: string; phone: string; serviceInclusions: string; performanceNotes: string; capacityRating: "" | "small" | "medium" | "large" };
@@ -156,19 +157,19 @@ function ProfileEditForm({ supplier, categories, form, onChange, actionSaving, o
     <details className="rounded-lg border border-border p-3">
       <summary className="cursor-pointer text-sm font-medium">Edit supplier profile</summary>
       <div className="mt-3 grid gap-2">
-        <label className="grid gap-1 text-xs text-muted-foreground">Supplier name<input value={form.name} onChange={(event) => onChange({ ...form, name: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Supplier name<RequirementMark requirement="required" /></span><input value={form.name} onChange={(event) => onChange({ ...form, name: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
         <FormSelect label="Category" value={form.categoryId} options={categories.map((category) => ({ value: category.id, label: category.name }))} onValueChange={(categoryId) => onChange({ ...form, categoryId })} />
-        <label className="grid gap-1 text-xs text-muted-foreground">Contact name<input value={form.contactName} onChange={(event) => onChange({ ...form, contactName: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
-        <label className="grid gap-1 text-xs text-muted-foreground">Email<input type="email" value={form.email} onChange={(event) => onChange({ ...form, email: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
-        <label className="grid gap-1 text-xs text-muted-foreground">Phone<input value={form.phone} onChange={(event) => onChange({ ...form, phone: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Contact name<RequirementMark requirement="optional" /></span><input value={form.contactName} onChange={(event) => onChange({ ...form, contactName: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Email<RequirementMark requirement="optional" /></span><input type="email" value={form.email} onChange={(event) => onChange({ ...form, email: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Phone<RequirementMark requirement="optional" /></span><input value={form.phone} onChange={(event) => onChange({ ...form, phone: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
         <FormSelect
           label="Capacity or scale rating"
           value={form.capacityRating || NONE}
           options={[{ value: NONE, label: "Not rated" }, { value: "small", label: "Small" }, { value: "medium", label: "Medium" }, { value: "large", label: "Large" }]}
           onValueChange={(next) => onChange({ ...form, capacityRating: (next === NONE ? "" : next) as SupplierEditForm["capacityRating"] })}
         />
-        <label className="grid gap-1 text-xs text-muted-foreground">Service inclusions<textarea value={form.serviceInclusions} onChange={(event) => onChange({ ...form, serviceInclusions: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
-        <label className="grid gap-1 text-xs text-muted-foreground">Private PMCM notes<textarea value={form.performanceNotes} onChange={(event) => onChange({ ...form, performanceNotes: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Service inclusions<RequirementMark requirement="optional" /></span><textarea value={form.serviceInclusions} onChange={(event) => onChange({ ...form, serviceInclusions: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Private PMCM notes<RequirementMark requirement="optional" /></span><textarea value={form.performanceNotes} onChange={(event) => onChange({ ...form, performanceNotes: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
         <div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" disabled={actionSaving || !form.name.trim()} onClick={() => void onSave()}>Save profile</Button><Button type="button" variant="outline" size="sm" disabled={actionSaving} onClick={() => void onSubmit({ kind: "update", supplierId: supplier.id, input: { bniMember: !supplier.bniMember } })}>{supplier.bniMember ? "Remove BNI member" : "Mark BNI member"}</Button></div>
       </div>
     </details>
@@ -194,7 +195,7 @@ function SupplierTierForm({ pendingPromotion, form, events, actionSaving, onChan
       <div className="mt-3 grid gap-2">
         <FormSelect label="New tier" value={form.tier} options={tierOptions} onValueChange={(tier) => onChange({ ...form, tier: tier as SupplierTierFormState["tier"] })} />
         {pendingPromotion ? <EventChoice label="Assessed completed event" value={form.eventId} events={events} onChange={(eventId) => onChange({ ...form, eventId })} /> : null}
-        <label className="grid gap-1 text-xs text-muted-foreground">Reason<textarea required value={form.reason} onChange={(event) => onChange({ ...form, reason: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Reason<RequirementMark requirement="required" /></span><textarea required value={form.reason} onChange={(event) => onChange({ ...form, reason: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
         <Button type="button" size="sm" disabled={actionSaving || !form.reason.trim() || (pendingPromotion && !form.eventId)} onClick={() => void onSave()}>{pendingPromotion ? "Promote" : "Change tier"}</Button>
       </div>
     </details>
@@ -215,7 +216,7 @@ function SupplierReviewForm({ form, events, dimensions, actionSaving, onChange, 
       <div className="mt-3 grid gap-2">
         <EventChoice label="Completed event" value={form.eventId} events={events} onChange={(eventId) => onChange({ ...form, eventId })} />
         <FormSelect label="Rating" value={form.rating} options={RATING_OPTIONS.map((rating) => ({ value: rating, label: `${rating} out of 5` }))} onValueChange={(rating) => onChange({ ...form, rating })} />
-        <label className="grid gap-1 text-xs text-muted-foreground">Review notes<textarea required value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Review notes<RequirementMark requirement="required" /></span><textarea required value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
         {dimensions.map((dimension) => (
           <div key={dimension.id} className="grid grid-cols-[1fr_100px] items-center gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 truncate" title={dimension.name}>{dimension.name}</span>
@@ -248,7 +249,7 @@ function ReliabilityNoteForm({ form, events, actionSaving, onChange, onSave }: {
       <summary className="cursor-pointer text-sm font-medium">Add reliability note</summary>
       <div className="mt-3 grid gap-2">
         <EventChoice label="Completed event" value={form.eventId} events={events} onChange={(eventId) => onChange({ ...form, eventId })} />
-        <label className="grid gap-1 text-xs text-muted-foreground">Note<textarea required value={form.note} onChange={(event) => onChange({ ...form, note: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Note<RequirementMark requirement="required" /></span><textarea required value={form.note} onChange={(event) => onChange({ ...form, note: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
         <Button type="button" size="sm" disabled={actionSaving || !form.eventId || !form.note.trim()} onClick={() => void onSave()}>Save note</Button>
       </div>
     </details>
@@ -265,9 +266,9 @@ function CertificationForm({ form, actionSaving, onChange, onSave }: {
     <details className="rounded-lg border border-border p-3">
       <summary className="cursor-pointer text-sm font-medium">Add certification metadata</summary>
       <div className="mt-3 grid gap-2">
-        <label className="grid gap-1 text-xs text-muted-foreground">File name<input value={form.fileName} onChange={(event) => onChange({ ...form, fileName: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
-        <label className="grid gap-1 text-xs text-muted-foreground">Document type<input value={form.documentType} onChange={(event) => onChange({ ...form, documentType: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
-        <label className="grid gap-1 text-xs text-muted-foreground">Issuer<input value={form.issuer} onChange={(event) => onChange({ ...form, issuer: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>File name<RequirementMark requirement="required" /></span><input value={form.fileName} onChange={(event) => onChange({ ...form, fileName: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Document type<RequirementMark requirement="required" /></span><input value={form.documentType} onChange={(event) => onChange({ ...form, documentType: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Issuer<RequirementMark requirement="optional" /></span><input value={form.issuer} onChange={(event) => onChange({ ...form, issuer: event.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></label>
         <div className="grid gap-1 text-xs text-muted-foreground"><span>Expiry date</span><DatePicker aria-label="Expiry date" value={form.expiresAt} onValueChange={(value) => onChange({ ...form, expiresAt: value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" /></div>
         <FormSelect
           label="Status"
@@ -275,7 +276,7 @@ function CertificationForm({ form, actionSaving, onChange, onSave }: {
           options={[{ value: "submitted", label: "Submitted" }, { value: "verified", label: "Verified" }, { value: "expired", label: "Expired" }, { value: "rejected", label: "Rejected" }]}
           onValueChange={(status) => onChange({ ...form, status })}
         />
-        <label className="grid gap-1 text-xs text-muted-foreground">Notes<textarea value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
+        <label className="grid gap-1 text-xs text-muted-foreground"><span>Notes<RequirementMark requirement="optional" /></span><textarea value={form.notes} onChange={(event) => onChange({ ...form, notes: event.target.value })} className="min-h-16 rounded-md border border-input bg-background p-2 text-sm text-foreground" /></label>
         <Button type="button" size="sm" disabled={actionSaving || !form.fileName.trim() || !form.documentType.trim()} onClick={() => void onSave()}>Save certification</Button>
       </div>
     </details>

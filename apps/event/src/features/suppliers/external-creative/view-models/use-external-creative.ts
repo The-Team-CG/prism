@@ -9,6 +9,7 @@ import {
   type PrismExternalCreativeTicket,
 } from "@prism/types";
 import { externalCreativeRepository } from "../data/external-creative-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useExternalCreative(eventId: string) {
   const [tickets, setTickets] = useState<PrismExternalCreativeTicket[]>([]);
@@ -19,7 +20,7 @@ export function useExternalCreative(eventId: string) {
     try {
       setTickets(await externalCreativeRepository.list(eventId));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load creative tickets.");
+      setError(errorText(caught, "Could not load creative tickets."));
     }
   }, [eventId]);
 
@@ -33,7 +34,7 @@ export function useExternalCreative(eventId: string) {
       await load();
       return true;
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : `Could not ${label}.`);
+      setError(errorText(caught, `Couldn't ${label}. Try again.`));
       return false;
     } finally {
       setBusy(false);

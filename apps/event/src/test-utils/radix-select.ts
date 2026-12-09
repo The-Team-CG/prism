@@ -1,13 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
 
-if (typeof globalThis.ResizeObserver === "undefined") {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-}
-
 export function openSelect(trigger: HTMLElement): void {
   fireEvent.keyDown(trigger, { key: "Enter" });
 }

@@ -107,7 +107,7 @@ function ResetForm({ vm, onSubmit }: { vm: PasswordResetVm; onSubmit: (event: Fo
         />
       ) : (
         <Field>
-          <Label htmlFor="email">Email address</Label>
+          <Label htmlFor="email" requirement="required">Email address</Label>
           <Input
             id="email"
             type="email"

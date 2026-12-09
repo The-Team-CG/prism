@@ -1,6 +1,8 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { pickDateTime } from "@/test-support/picker-test-utils";
+import { chooseSelectOption } from "@/test-support/select-test-utils";
 
 const repository = vi.hoisted(() => ({
   list: vi.fn(),
@@ -13,8 +15,8 @@ import { PresentationMeetingsPanel } from "./presentation-meetings-panel";
 
 async function offerTwoTimes() {
   const times = screen.getAllByLabelText(/Time option/);
-  fireEvent.change(times[0]!, { target: { value: "2027-01-10T10:00" } });
-  fireEvent.change(times[1]!, { target: { value: "2027-01-11T14:00" } });
+  pickDateTime(times[0]!, 10, "10:00 AM");
+  pickDateTime(times[1]!, 11, "2:00 PM");
   fireEvent.click(screen.getByRole("button", { name: "Send times to the client" }));
   await waitFor(() => expect(repository.propose).toHaveBeenCalled());
   return (repository.propose.mock.calls.at(-1) as unknown as [string, Record<string, unknown>])[1];
@@ -33,7 +35,7 @@ describe("PresentationMeetingsPanel (UAT 7.6)", () => {
     expect(await screen.findByLabelText("Zoom meeting link")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "google_meet" } });
+    chooseSelectOption(screen.getByLabelText("Platform"), "Google Meet");
     fireEvent.change(screen.getByLabelText("Google Meet meeting link"), { target: { value: "https://meet.google.com/abc-defg-hij" } });
     const sent = await offerTwoTimes();
     expect(sent).toMatchObject({ platform: "google_meet", meetingLink: "https://meet.google.com/abc-defg-hij" });

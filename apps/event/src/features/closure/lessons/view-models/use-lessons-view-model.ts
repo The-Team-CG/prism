@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useResource } from "@prism/portal-query";
 import { lessonsQuerySchema, type EventCategory } from "@prism/types";
 import { lessonsSearch } from "../data/lessons-repository";
+import { errorText } from "@prism/ui/error-text";
 
 export function useLessonsViewModel() {
   const [draft, setDraft] = useState("");
@@ -20,6 +21,6 @@ export function useLessonsViewModel() {
     setCategory,
     lessons: data?.items ?? [],
     loading: status === "pending",
-    error: status === "error" ? error.message : null,
+    error: status === "error" ? errorText(error, "Couldn't search past lessons. Try again in a moment.") : null,
   };
 }

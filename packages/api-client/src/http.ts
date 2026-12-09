@@ -266,7 +266,7 @@ function readSseChunk(state: SseBuffer, text: string, final = false): string[] {
 }
 
 async function openSseBody(path: string, init: PrismRequestInit): Promise<ReadableStream<Uint8Array>> {
-  const { authToken, baseUrl, body, headers, ...requestInit } = init;
+  const { authToken, baseUrl, body, headers, onUnauthorized, onPrivacyNoticeRequired, ...requestInit } = init;
   const response = await fetchApi(`${resolvePrismApiBaseUrl(baseUrl)}${path}`, {
     ...requestInit,
     headers: {
@@ -278,7 +278,7 @@ async function openSseBody(path: string, init: PrismRequestInit): Promise<Readab
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-  if (!response.ok) throw new PrismApiError(response.status, await parseResponseBody(response));
+  if (!response.ok) handleErrorResponse(response.status, await parseResponseBody(response), { authToken, credentials: requestInit.credentials, onUnauthorized, onPrivacyNoticeRequired });
   if (!response.headers.get('content-type')?.includes('text/event-stream')) {
     throw new Error('P.R.I.S.M API did not return an event stream');
   }

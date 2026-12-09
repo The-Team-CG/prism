@@ -8,6 +8,8 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@prism/ui/compo
 import { Input } from "@prism/ui/components/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { logisticsBookingsRepository } from "../data/logistics-bookings-repository";
+import { errorText } from "@prism/ui/error-text";
+import { InlineError } from "@prism/ui/components/error-state";
 
 type Provider = (typeof LOGISTICS_PROVIDERS)[number];
 
@@ -20,7 +22,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
   const [form, setForm] = useState({ provider: "lalamove" as Provider, bookingReference: "", description: "", amount: "0" });
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    try { setItems(await logisticsBookingsRepository.list(eventId)); } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not load bookings."); }
+    try { setItems(await logisticsBookingsRepository.list(eventId)); } catch (caught) { setError(errorText(caught, "Could not load bookings.")); }
   }, [eventId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -31,7 +33,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
       setForm({ provider: form.provider, bookingReference: "", description: "", amount: "0" });
       await load();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save the booking.");
+      setError(errorText(caught, "Could not save the booking."));
     }
   }
 
@@ -46,7 +48,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
 
   return (
     <div className="grid gap-4 text-sm">
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+      <InlineError message={error} />
       {items.length > 0 ? (
         <ul className="grid gap-2">
           {items.map((booking) => {
@@ -71,7 +73,7 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
         <CardContent>
           <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="logistics-courier">Courier</FieldLabel>
+              <FieldLabel htmlFor="logistics-courier" requirement="required">Courier</FieldLabel>
               <Select value={form.provider} onValueChange={(value) => setForm({ ...form, provider: value as Provider })}>
                 <SelectTrigger id="logistics-courier" className="w-full min-w-0">
                   <SelectValue />
@@ -84,15 +86,15 @@ export function LogisticsBookingsPanel({ eventId, eventName }: { eventId: string
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="logistics-reference">Booking reference</FieldLabel>
+              <FieldLabel htmlFor="logistics-reference" requirement="required">Booking reference</FieldLabel>
               <Input id="logistics-reference" value={form.bookingReference} onChange={(event) => setForm({ ...form, bookingReference: event.target.value })} />
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="logistics-items">Items being returned</FieldLabel>
+              <FieldLabel htmlFor="logistics-items" requirement="required">Items being returned</FieldLabel>
               <Input id="logistics-items" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="logistics-amount">Cost to bill (PHP)</FieldLabel>
+              <FieldLabel htmlFor="logistics-amount" requirement="optional">Cost to bill (PHP)</FieldLabel>
               <Input id="logistics-amount" type="number" min={0} value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} />
               <FieldDescription>Enter 0 when the courier cost is not billed.</FieldDescription>
             </Field>

@@ -36,6 +36,8 @@ import { roleCoverageRows, roleCoverageSummary } from "./coordinator-role-covera
 import { CoordinatorFieldingList, RoleNeedChips } from "./coordinator-fielding";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { LoadingState } from "@prism/ui/components/loading-state";
+import { InlineError } from "@prism/ui/components/error-state";
+import { Checkbox } from "@prism/ui/components/checkbox";
 
 type SuggestionLoadStatus = "idle" | "loading" | "loaded" | "empty" | "error";
 type CoordinatorIdentity = Pick<PrismCoordinator, "id" | "name">;
@@ -246,7 +248,7 @@ export function CoordinatorAssignmentDesk({
               </SelectContent>
             </Select>
             <label className="flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm text-foreground">
-              <input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} className="size-4 rounded" />
+              <Checkbox checked={onlyAvailable} onCheckedChange={(checked) => setOnlyAvailable(checked === true)} className="size-4 rounded" />
               Available only
             </label>
             <SkillFilterMenu roleFilter={roleFilter} status={skillSuggestionStatus} options={skillOptions} selected={selectedSkills} onChange={updateSelectedSkill} onFind={() => void findSkillSuggestions()} />
@@ -412,10 +414,9 @@ function CoordinatorSkillFilters({ roleFilter, status, options, selected, onChan
                   <div className="space-y-1.5">
                     {options.map((skill) => (
                       <label key={skill} className="flex items-center gap-2 rounded-lg px-1 py-1 text-sm text-foreground">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={selected.includes(skill)}
-                          onChange={(e) => onChange(skill, e.target.checked)}
+                          onCheckedChange={(checked) => onChange(skill, checked === true)}
                           className="size-4 rounded"
                         />
                         {skill}
@@ -434,8 +435,8 @@ function CoordinatorSkillResults({ status, suggestions, busy, onAssign }: {
   onAssign: (coordinator: CoordinatorIdentity, role: CoordinatorRole) => Promise<void>;
 }) {
   return <>
-              {status === "loading" && <LoadingState label="Loading skill matches…" />}
-              {status === "error" && <p role="status" className="text-sm text-destructive">Could not load skill matches. Try again.</p>}
+              {status === "loading" && <LoadingState label="Loading skill matches…" shape="list" rows={3} />}
+              <InlineError message={status === "error" ? "Couldn't load skill matches. Try again." : null} />
               {status === "empty" && <p role="status" className="text-sm text-muted-foreground">No coordinators match this role and skill selection.</p>}
               {status === "loaded" && (
                 <section aria-labelledby="coordinator-skill-suggestions-title" className="space-y-3 rounded-lg border border-border bg-card p-4">

@@ -8,6 +8,7 @@ import { clientPaymentRepository } from "../data/client-payment-repository";
 import { clientStatementOfAccount, clientStatementsOfAccount } from "../data/statement-of-account-resource";
 import { owedNow } from "../model/client-money-rules";
 import { addPaymentProof, reportClientPayment, type ReportPaymentDraft } from "../use-cases/report-client-payment";
+import { errorText } from "@prism/ui/error-text";
 
 const emptyDraft = (): ReportPaymentDraft => ({ amount: "", paidDate: manilaDateKey(), method: PAYMENT_RECEIPT_METHODS[0], referenceNumber: "", milestoneId: "", note: "", proof: null });
 
@@ -45,7 +46,7 @@ export function useReportPaymentViewModel(eventId: string, milestones: PrismStat
       setNotice(result.proofError ?? "Sent to PMCM. They will check it against their bank or wallet statement and let you know.");
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not send your payment details.");
+      setError(errorText(cause, "Could not send your payment details."));
     } finally {
       setSubmitting(false);
     }
@@ -59,7 +60,7 @@ export function useReportPaymentViewModel(eventId: string, milestones: PrismStat
       setNotice("Proof added. PMCM will check it.");
       await refresh();
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Could not add the proof.");
+      setNotice(errorText(cause, "Could not add the proof."));
     } finally {
       setProofBusyId(null);
     }

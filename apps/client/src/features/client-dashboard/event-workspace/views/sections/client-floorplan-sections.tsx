@@ -8,6 +8,7 @@ import { drawingOfScene } from "@/features/floorplan/drawing-of-scene";
 import { PlanSheetView } from "@/features/floorplan/plan-sheet-view";
 import { formatPortalDate } from "@prism/ui/format-date";
 import { Button } from "@prism/ui/components/button";
+import { LoadingState } from "@prism/ui/components/loading-state";
 import { Input } from "@prism/ui/components/input";
 import { Textarea } from "@prism/ui/components/textarea";
 import { PrismEmptyLine, PrismSection } from "@prism/ui/page-blocks";
@@ -50,7 +51,7 @@ export function OfficialLayoutSection({ draft, details, layout, reviewing, onOpe
       action={reviewing ? undefined : <Button type="button" onClick={() => onOpenEditor(draft, true)}>Open layout</Button>}
     >
       {reviewing ? null : !layout ? (
-        <p className="px-5 py-10 text-center text-sm text-muted-foreground">Loading the layout…</p>
+        <LoadingState label="Loading the layout…" shape="block" className="h-72 p-4" />
       ) : drawing && layout.scene ? (
         <figure>
           <div className="grid place-items-center bg-surface-raised p-4">

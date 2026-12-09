@@ -1,5 +1,23 @@
-import type { CreateSupplierApplicationInput } from "@prism/types";
+import { SUPPLIER_CATEGORY_GROUP_LABELS, SUPPLIER_CATEGORY_GROUP_SEARCH_WORDS, supplierCategoryGroupSchema, type CreateSupplierApplicationInput, type PrismPublicSupplierCategory } from "@prism/types";
 import { OTHER_SUPPLIER_CATEGORY, type SupplierApplicationForm } from "./supplier-application-types";
+import { errorText } from "@prism/ui/error-text";
+
+export type CategoryChoiceGroup = { label: string; keywords: string[]; options: { value: string; label: string }[] };
+
+export function applicationCategoryGroups(categories: PrismPublicSupplierCategory[]): CategoryChoiceGroup[] {
+  const listed = [...supplierCategoryGroupSchema.options, null].map((group) => ({
+    label: group ? SUPPLIER_CATEGORY_GROUP_LABELS[group] : "More services",
+    keywords: group ? SUPPLIER_CATEGORY_GROUP_SEARCH_WORDS[group] : [],
+    options: categories
+      .filter((category) => category.group === group)
+      .sort((left, right) => left.name.localeCompare(right.name))
+      .map((category) => ({ value: category.id, label: category.name })),
+  }));
+  return [
+    ...listed.filter((group) => group.options.length > 0),
+    { label: "Not listed", keywords: ["something else", "not here"], options: [{ value: OTHER_SUPPLIER_CATEGORY, label: "Other" }] },
+  ];
+}
 
 function choseOtherCategory(form: SupplierApplicationForm) {
   return form.categoryId === OTHER_SUPPLIER_CATEGORY;
@@ -47,10 +65,7 @@ export function buildSupplierApplicationPayload(form: SupplierApplicationForm): 
 }
 
 export function mapSupplierApplicationSubmitError(error: unknown, fallback = "Unable to submit application"): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message;
-  }
-  return fallback;
+  return errorText(error, fallback);
 }
 
 export function buildSupplierApplicationReference(now: Date = new Date(), random = Math.random()): string {

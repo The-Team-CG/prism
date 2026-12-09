@@ -79,13 +79,25 @@ function Field({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function FieldLabel({ className, ...props }: React.ComponentProps<"label">) {
+type FieldRequirement = "required" | "optional";
+
+function RequirementMark({ requirement }: { requirement: FieldRequirement }) {
+  if (requirement === "required") {
+    return <span aria-hidden data-slot="requirement-mark" data-requirement="required" className="ml-0.5 font-semibold text-danger after:content-['*']" />;
+  }
+  return <span aria-hidden data-slot="requirement-mark" data-requirement="optional" className="ml-1.5 text-xs font-normal text-muted-foreground after:content-['Optional']" />;
+}
+
+function FieldLabel({ className, requirement, children, ...props }: React.ComponentProps<"label"> & { requirement?: FieldRequirement }) {
   return (
     <label
       data-slot="field-label"
       className={cn("text-sm font-medium leading-none", className)}
       {...props}
-    />
+    >
+      {children}
+      {requirement ? <RequirementMark requirement={requirement} /> : null}
+    </label>
   );
 }
 
@@ -107,4 +119,6 @@ export {
   FieldLegend,
   FieldSeparator,
   FieldSet,
+  RequirementMark,
 };
+export type { FieldRequirement };

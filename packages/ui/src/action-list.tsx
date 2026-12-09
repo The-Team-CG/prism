@@ -3,7 +3,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { Card } from "./components/ui/card";
-import { PrismEmptyLine } from "./page-blocks";
 import { isZeroFigure } from "./figures";
 import { portalHref } from "./portal-path";
 import { cn } from "./utils";
@@ -229,13 +228,3 @@ export function PrismFigureStrip({ figures, label, link: Link = PlainLink }: { f
   );
 }
 
-export function PrismListEmpty({ icon, title, description, action }: { icon: LucideIcon; title: string; description: string; action?: ReactNode }) {
-  return (
-    <Card className="px-5 py-5">
-      <PrismEmptyLine icon={icon} action={action}>
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        <span className="mt-0.5 block">{description}</span>
-      </PrismEmptyLine>
-    </Card>
-  );
-}

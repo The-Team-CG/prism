@@ -2,11 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Archive, CalendarDays, ChevronRight, CircleCheck, CircleDot, Clock3, FilePen, FileSignature, FileText, ListChecks, MessageSquareText, Radio, Search, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Archive, CalendarDays, ChevronRight, CircleCheck, CircleDot, Clock3, FilePen, FileSignature, FileText, ListChecks, MessageSquareText, Radio, Search, SearchX, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Button } from "@prism/ui/components/button";
 import { cx, useListFilter, RouteLink } from "@/features/pmcm-kit";
 import { PRISM_LIFECYCLE_STAGE_LABELS, isPrismCloseOutOwed, type PrismEvent, type PrismLifecycleStage, type PrismPmcmEventAttention } from "@prism/types";
 import { formatPortalDate, manilaDateKey } from "@prism/ui/format-date";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@prism/ui/components/empty";
+import { EmptyState } from "@prism/ui/components/empty-state";
 import { EventCover, eventCountdown } from "@prism/ui/event-cards";
 import { formatPeso } from "@prism/ui/payment-track";
 import { useEventCoverUrl } from "@/features/pmcm-overview";
@@ -77,16 +78,19 @@ export function EventRegisterToolbar({ activeId, query, onQuery, counts, filter 
   );
 }
 
-function NoEvents({ query }: { query: string }) {
-  return (
-    <Empty className="rounded-xl border border-border bg-card">
-      <EmptyHeader>
-        <EmptyMedia variant="icon"><CalendarDays /></EmptyMedia>
-        <EmptyTitle>{query ? "No event matches" : "No events in this view"}</EmptyTitle>
-        <EmptyDescription>{query ? "Try a client, venue or part of the event name." : "An event starts when PMCM accepts its inquiry."}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
+function NoEvents({ query, onClear }: { query: string; onClear: () => void }) {
+  if (query) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        framed
+        title={`No events match “${query}”`}
+        description="Search by a client, venue or part of the event name."
+        action={<Button type="button" variant="outline" size="sm" onClick={onClear}>Clear search</Button>}
+      />
+    );
+  }
+  return <EmptyState icon={CalendarDays} framed title="No events in this view" description="An event starts here when PMCM accepts its inquiry. Check the other views for events at a different stage." />;
 }
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -274,7 +278,7 @@ export function EventRegister({ events, data = {}, onOpenEvent }: { events: Pris
       <EventRegisterToolbar activeId={pathname} query={query} onQuery={setQuery} counts={data.viewCounts} />
       <RegisterStatus total={total} query={query} />
       {active > 0 ? <StageStrip counts={plan.counts} byStage={byStage} attention={data.attention} active={stage} onPick={setStage} /> : null}
-      {total === 0 ? <NoEvents query={query} /> : null}
+      {total === 0 ? <NoEvents query={query} onClear={() => setQuery("")} /> : null}
       {groups.length > 0 ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-card [&>section:first-of-type>h2]:border-t-0">
           {groups.map((group) => <StageGroup key={group.stage} stage={group.stage} events={group.events} data={data} todayKey={todayKey} query={query} onOpenEvent={onOpenEvent} />)}
