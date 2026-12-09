@@ -22,6 +22,7 @@ export { quoteRevisionRoutes } from "./quote-revisions.js";
 export { aiAutonomyRoutes, aiScorecardRoutes, aiSuggestionRoutes } from "./ai-suggestions.js";
 export { lessonsRoutes } from "./lessons.js";
 export { prismChatRoutes } from "./prism-chat.js";
+export { portalChatRoutes } from "./portal-chat.js";
 export { conformeRoutes } from "./conforme.js";
 export { clientInquiryRoutes } from "./client-inquiries.js";
 export { inquiryDetailRoutes } from "./inquiry-details.js";

@@ -8,6 +8,7 @@ import {
   lessonsRoutes,
   aiSuggestionRoutes,
   prismChatRoutes,
+  portalChatRoutes,
   conformeRoutes,
   clientInquiryRoutes,
   inquiryDetailRoutes,
@@ -146,6 +147,7 @@ export function createClientClient(options: EventOpsClientOptions = {}) {
     inquiryQuestions: bindRoutes("client", inquiryInfoRequestRoutes, options),
     addendumConforme: bindRoutes("client", addendumConformeRoutes, options),
     postEventAddenda: bindRoutes("client", postEventAddendumRoutes, options),
+    portalChat: bindRoutes("client", portalChatRoutes, options),
   };
 }
 
@@ -154,7 +156,16 @@ export type PrismClientClient = ReturnType<typeof createClientClient>;
 export function createSupplierClient(options: EventOpsClientOptions = {}) {
   return {
     quoteRequests: bindRoutes("supplier", supplierQuoteRequestRoutes, options),
+    portalChat: bindRoutes("supplier", portalChatRoutes, options),
   };
 }
 
 export type PrismSupplierClient = ReturnType<typeof createSupplierClient>;
+
+export function createGuestClient(options: EventOpsClientOptions = {}) {
+  return {
+    portalChat: bindRoutes("guest", portalChatRoutes, options),
+  };
+}
+
+export type PrismGuestClient = ReturnType<typeof createGuestClient>;

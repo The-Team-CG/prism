@@ -117,6 +117,7 @@ function fakeGateway(options: FakeGatewayOptions = {}) {
     'theme.suggestions': { concepts: [{ name: 'A', palette: ['#111111', '#222222', '#333333'], moodboardDescription: 'a', referenceSearchTerms: ['x', 'y'] }, { name: 'B', palette: ['#111111', '#222222', '#333333'], moodboardDescription: 'b', referenceSearchTerms: ['x', 'y'] }] },
     'event.intelligence': { whatWorked: ['a'], whatFailed: [], recommendedActions: ['b'] },
     'prism.chat': { blocks: [{ kind: 'text' as const, text: 'Answer.' }] },
+    'portal.chat': { program: 'root = Answer([intro])' },
   };
 
   const run = async <K extends AiUseCaseId>(

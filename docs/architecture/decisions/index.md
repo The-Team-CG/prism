@@ -8,3 +8,4 @@
 * [ADR-0012: Four kinds of overlay](adr-0012-overlay-kinds.md) - every modal and side panel is a Confirm, Form, Details panel or Focus page from `@prism/ui/overlay`.
 * [ADR-0013: Code-level decisions](adr-0013-code-level-decisions.md) - small rules with their reasons, moved out of code comments: transport, sessions, transactions, mail, guests, caching, local tooling.
 * [ADR-0014: Agent autonomy follows ITIL change type](adr-0014-agent-autonomy.md) - what P.R.I.S.M may do alone (standard), after a yes (normal, emergency) or never; tighten-only settings; plain words on screen; fixed event categories.
+* [ADR-0015: Ask P.R.I.S.M in every portal](adr-0015-ask-prism-in-every-portal.md) - `portal.chat` for clients, suppliers, guests and visitors: PMCM's guide plus each person's own records, server-side scope, no actions, Contact hands off to PMCM.

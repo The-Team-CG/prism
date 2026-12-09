@@ -54,14 +54,13 @@ import {
   type PrismChatScope,
 } from './prism-chat-packs';
 import { PrismChatQuota } from './prism-chat-quota';
-import { containsPii } from '../gateway/pii-redaction';
-import { ProgramDraft, displayProgram, programSummary, readProgram } from './prism-chat-program';
+import { ChatPreview } from '../chat-program/chat-preview';
+import { displayProgram, newProgramDraft, programSummary, readProgram } from './prism-chat-program';
 
 const LATE_SUPPLIER_DECIDE_MS = 15 * 60 * 1000;
 const REMINDER_DECIDE_MS = 72 * 60 * 60 * 1000;
 const MAX_ACTIONS_PER_ANSWER = 2;
 const PENDING = 'pending_human_approval';
-const PREVIEW_GAP_MS = 120;
 
 const PACK_DESCRIPTIONS: Record<PrismChatPack, string> = {
   overview: 'Phase, event day, and counts of suppliers, tasks and payments for this event.',
@@ -158,63 +157,6 @@ function recordsPart(props: Extract<PrismChatModelPart, { name: 'Records' }>['pr
   return pack && rows.length ? { name: 'Records', props: { title: props.title, pack, rows } } : null;
 }
 
-function wholeWords(text: string) {
-  return text.slice(0, Math.max(0, text.lastIndexOf(' '))).trimEnd();
-}
-
-function previewPart({ part, partial }: { part: PrismChatModelPart; partial: boolean }): PrismChatModelPart | null {
-  if (!partial) return part;
-  if (part.name === 'Text' || part.name === 'Alert') {
-    const text = wholeWords(part.props.text);
-    return text ? { ...part, props: { ...part.props, text } } as PrismChatModelPart : null;
-  }
-  return null;
-}
-
-class ChatPreview {
-  private readonly draft = new ProgramDraft();
-  private running: Promise<void> | null = null;
-  private dirty = false;
-  private closed = false;
-  private shown = '';
-
-  constructor(
-    private readonly render: (parts: PrismChatModelPart[]) => Promise<string | null>,
-    private readonly show: (program: string) => void,
-  ) {}
-
-  onDraft(event: AiDraftEvent) {
-    if (this.closed) return;
-    if (event.type === 'start') this.draft.restart();
-    else this.draft.append(event.text);
-    this.dirty = true;
-    this.running ??= this.flush().finally(() => {
-      this.running = null;
-    });
-  }
-
-  async close() {
-    this.closed = true;
-    await this.running;
-  }
-
-  private async flush() {
-    while (this.dirty && !this.closed) {
-      this.dirty = false;
-      const parts = containsPii(this.draft.program()) ? null : this.draft.parts();
-      if (!parts) {
-        this.closed = true;
-        return;
-      }
-      const program = await this.render(parts.flatMap((part) => previewPart(part) ?? []));
-      if (!program || program === this.shown || this.closed) continue;
-      this.shown = program;
-      this.show(program);
-      await new Promise((resolve) => setTimeout(resolve, PREVIEW_GAP_MS));
-    }
-  }
-}
-
 export type PrismChatRunOptions = { signal?: AbortSignal; onPreview?: (program: string) => void };
 export type PrismChatRun = (options?: PrismChatRunOptions) => Promise<PrismChatAnswer>;
 
@@ -272,7 +214,7 @@ export class PrismChatService {
       allowed: { measures: [...scope.measures], actions: [...scope.actions] },
     });
     const preview = options.onPreview
-      ? new ChatPreview(async (parts) => {
+      ? new ChatPreview<PrismChatModelPart>(newProgramDraft(), async (parts) => {
         const shown = await this.render(parts, session, actor, true);
         return shown.length ? displayProgram(shown) : null;
       }, options.onPreview)

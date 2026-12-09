@@ -59,3 +59,5 @@ export function clientApiRequest<T>(path: string, init: PrismRequestInit = {}) {
     onPrivacyNoticeRequired: init.onPrivacyNoticeRequired ?? showClientPrivacyNotice,
   });
 }
+
+export const visitorRoutesApi = createClientClient();

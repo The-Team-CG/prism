@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { nonEmptyStringSchema } from "./common.js";
 import type { PrismChatInput, PrismChatModelOutput } from "./prism-chat.js";
+import type { PortalChatInput } from "./portal-chat.js";
 
 export const aiUseCaseIdSchema = z.enum([
   "pare.budget",
@@ -14,6 +15,7 @@ export const aiUseCaseIdSchema = z.enum([
   "theme.suggestions",
   "event.intelligence",
   "prism.chat",
+  "portal.chat",
 ]);
 export type AiUseCaseId = z.infer<typeof aiUseCaseIdSchema>;
 
@@ -521,6 +523,7 @@ export type AiUseCaseContractMap = {
   "theme.suggestions": { input: ThemeSuggestionInput; output: ThemeSuggestionResult };
   "event.intelligence": { input: EventIntelligenceInput; output: EventIntelligenceResult };
   "prism.chat": { input: PrismChatInput; output: PrismChatModelOutput };
+  "portal.chat": { input: PortalChatInput; output: PrismChatModelOutput };
 };
 
 export type AiUseCaseInput<K extends AiUseCaseId> = AiUseCaseContractMap[K]["input"];

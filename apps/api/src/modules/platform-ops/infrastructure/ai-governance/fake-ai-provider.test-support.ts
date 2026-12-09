@@ -57,6 +57,9 @@ function fakeOutput(request: AiProviderRequest): Record<string, unknown> {
       suggestedQuestions: ['How many guests do you expect?'],
     };
   }
+  if (request.systemPrompt.includes('portal.chat')) {
+    return { program: 'root = Answer([intro])\nintro = Text("Fake portal answer from the test provider.")' };
+  }
   if (request.systemPrompt.includes('prism.chat')) {
     return { program: 'root = Answer([intro])\nintro = Text("Fake answer from the test provider.")' };
   }

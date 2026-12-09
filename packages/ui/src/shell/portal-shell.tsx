@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { SpotifyMusicControl } from "../spotify-music";
+import { PrismAssistantControl } from "../prism-assistant/prism-assistant";
 import { Check, ChevronRight, ChevronsUpDown, Search } from "lucide-react";
 import type { PrismAppShellProps, PrismCommandGroup, PrismNavItem, PrismPageAction } from "./types";
 import { AccountMenuEntries, initialsFor } from "./account-menu";
@@ -458,6 +459,7 @@ export function PrismPortalShell({
               </BreadcrumbList>
             </Breadcrumb>
             <div className="ml-auto flex min-w-0 shrink-0 items-center justify-end gap-2">
+              <PrismAssistantControl />
               <SpotifyMusicControl />
               {showTopBarSearch ? (
                 <div className="flex"><PageSearch
