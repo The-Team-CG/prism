@@ -17,7 +17,7 @@ import { LensSwitch } from "./shell/lens-switch";
 import { PlanMeasures } from "./shell/plan-measures";
 import { PlanPanel } from "./shell/plan-panel";
 import { SIDE_PANEL_TAB } from "./shell/side-panel";
-import { ZoomControl } from "./shell/zoom-control";
+import { NavigationBar, RoomOffScreenPrompt } from "./shell/navigation-bar";
 import { prismLens } from "./lens";
 import { PiecePlacement } from "./tools/piece-placement";
 import { hostState } from "./inspector/host-state";
@@ -162,7 +162,8 @@ export function PrismFloorplanEditor(props: PrismFloorplanEditorProps) {
               sceneOverlay={
                 <>
                   <LensSwitch />
-                  <ZoomControl />
+                  <NavigationBar />
+                  <RoomOffScreenPrompt />
                 </>
               }
               floorplanSceneSlot={

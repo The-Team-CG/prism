@@ -1,85 +1,139 @@
 "use client";
 
-import { useState } from "react";
-import { Eye, EyeOff, Lock, LockOpen } from "lucide-react";
-import { useScene, type AnyNode } from "@pascal-app/core";
+import { useState, type ComponentType } from "react";
+import { Armchair, ChevronRight, Circle, Flower2, Lightbulb, Presentation, Search, Shapes, ShieldAlert, Square, SquareDashed, Tent, UtensilsCrossed } from "lucide-react";
 import { useViewer } from "@pascal-app/viewer";
 import { usePrismFloorplan } from "../editor-context";
 import { useLiveScene } from "../shell/use-live-scene";
-import { hideRefusal, layerGroups, type LayerGroupId } from "./layer-groups";
+import { layerGroups, type LayerGroup } from "./layer-groups";
+import { LayerRow, StackView, TILE_STACK_MIN, type RowContext } from "./layer-rows";
+import { VENUE_SECTION, pieceKind, pieceTitle, type LayerNode } from "./piece-kind";
 
-type Row = { id: string; type: string; visible: boolean; label?: unknown; name?: unknown; number?: unknown; variant?: unknown; locked?: unknown; guestIds?: unknown };
+const SECTION_ICONS: Readonly<Record<string, ComponentType<{ className?: string }>>> = {
+  Venue: Square,
+  Tables: Circle,
+  "Seating blocks": Armchair,
+  "Stage & floor": Presentation,
+  "Food & bar": UtensilsCrossed,
+  "AV & lighting": Lightbulb,
+  Décor: Flower2,
+  "Outdoor & services": Tent,
+  "Safety & guest flow": ShieldAlert,
+  Zones: SquareDashed,
+};
 
-function rowName(row: Row): string {
-  for (const candidate of [row.label, row.name]) if (typeof candidate === "string" && candidate) return candidate;
-  if (typeof row.number === "number") return `T${row.number}`;
-  if (typeof row.variant === "string" && row.variant) return row.variant.replace(/[-_]/g, " ");
-  return row.type.replace(/^prism-/, "").replace(/-/g, " ");
+type Toggles = Readonly<Record<string, boolean>>;
+
+function matches(node: LayerNode, group: LayerGroup, words: readonly string[]): boolean {
+  const { kind } = pieceKind(node);
+  const haystack = `${group.label} ${kind} ${pieceTitle(node, kind)}`.toLowerCase();
+  return words.every((word) => haystack.includes(word));
 }
 
-const update = (id: string, patch: Record<string, unknown>) => useScene.getState().updateNode(id as AnyNode["id"], patch as Partial<AnyNode>);
-const iconButton = "rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground";
-
-function LayerRow({ row, venue, editable, selected, onRefused }: { row: Row; venue: boolean; editable: boolean; selected: boolean; onRefused(message: string): void }) {
-  const toggleVisible = () => {
-    const refusal = row.visible ? hideRefusal(row) : null;
-    if (refusal) return onRefused(refusal);
-    update(row.id, { visible: !row.visible });
-  };
-  const locked = !venue && row.locked === true;
+function GroupHeader({ group, open, onToggle }: { group: LayerGroup; open: boolean; onToggle?: () => void }) {
+  const Icon = SECTION_ICONS[group.label] ?? Shapes;
   return (
-    <li className={`flex items-center gap-1 rounded-md pr-1 ${selected ? "bg-muted" : ""}`}>
-      <button
-        type="button"
-        onClick={() => useViewer.getState().setSelection({ selectedIds: [row.id as AnyNode["id"]] })}
-        className={`min-w-0 flex-1 truncate px-2 py-1 text-left capitalize ${row.visible ? "text-foreground" : "text-muted-foreground line-through"}`}
-      >
-        {rowName(row)}
-      </button>
-      {editable && !venue ? (
-        <>
-          <button type="button" onClick={toggleVisible} aria-label={row.visible ? `Hide ${rowName(row)}` : `Show ${rowName(row)}`} className={iconButton}>
-            {row.visible ? <Eye className="size-3.5" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
-          </button>
-          <button type="button" onClick={() => update(row.id, { locked: !locked })} aria-label={locked ? `Unlock ${rowName(row)}` : `Lock ${rowName(row)}`} className={iconButton}>
-            {locked ? <Lock className="size-3.5" aria-hidden /> : <LockOpen className="size-3.5" aria-hidden />}
-          </button>
-        </>
-      ) : locked ? (
-        <Lock className="mx-1 size-3.5 text-muted-foreground" aria-label="Locked" />
-      ) : null}
-    </li>
+    <button type="button" aria-expanded={onToggle ? open : undefined} onClick={onToggle} className="flex h-9 w-full items-center gap-2 px-3 text-left text-[12.5px] font-semibold text-foreground">
+      <ChevronRight className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} aria-hidden />
+      <span className="grid size-5 shrink-0 place-items-center rounded-[5px] bg-muted text-muted-foreground">
+        <Icon className="size-3" aria-hidden />
+      </span>
+      {group.label}
+      <span className="ml-auto truncate pl-2 text-[11.5px] font-medium tabular-nums text-muted-foreground">{group.meta}</span>
+    </button>
   );
 }
 
 export function LayersPanel() {
   const { readOnly } = usePrismFloorplan();
   const scene = useLiveScene();
-  const selectedIds = useViewer((state) => state.selection.selectedIds);
+  const selectedIds = useViewer((state) => state.selection.selectedIds) as readonly string[];
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [groupToggles, setGroupToggles] = useState<Toggles>({});
+  const [stackToggles, setStackToggles] = useState<Toggles>({});
+  const [shownAll, setShownAll] = useState<Toggles>({});
   const groups = layerGroups(scene);
-  const rowOf = (id: string) => scene.nodes[id] as Row;
-  const isVenue = (id: LayerGroupId) => id === "venue";
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const isSelected = (id: string) => selectedIds.includes(id);
+  const contextFor = (group: LayerGroup): RowContext => ({
+    nodeOf: (id) => scene.nodes[id] as LayerNode,
+    isSelected,
+    editable: !readOnly,
+    venue: group.label === VENUE_SECTION,
+    onRefused: setRefusal,
+  });
+  const groupOpen = (group: LayerGroup) => groupToggles[group.id] ?? (group.label !== VENUE_SECTION || group.nodeIds.some(isSelected));
+  const stackOpen = (key: string, nodeIds: readonly string[], big: boolean) => stackToggles[key] ?? (big || nodeIds.some(isSelected));
+  const flip = (set: (update: (current: Toggles) => Toggles) => void, key: string, current: boolean) => set((toggles) => ({ ...toggles, [key]: !current }));
+
+  const searching = words.length > 0;
+  const found = searching
+    ? groups.map((group) => ({ group, ids: group.nodeIds.filter((id) => matches(scene.nodes[id] as LayerNode, group, words)) })).filter(({ ids }) => ids.length > 0)
+    : [];
+
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto p-3 text-sm">
-      {refusal ? (
-        <p role="alert" className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
-          {refusal}
-        </p>
-      ) : null}
-      {groups.length === 0 ? <p className="text-xs text-muted-foreground">Nothing in the room yet.</p> : null}
-      {groups.map((group) => (
-        <section key={group.id} aria-label={group.label}>
-          <h3 className="mb-1 text-xs font-semibold text-muted-foreground">
-            {group.label} <span className="font-normal">{group.nodeIds.length}</span>
-          </h3>
-          <ul className="space-y-0.5">
-            {group.nodeIds.map((id) => (
-              <LayerRow key={id} row={rowOf(id)} venue={isVenue(group.id)} editable={!readOnly} selected={selectedIds.includes(id as AnyNode["id"])} onRefused={setRefusal} />
-            ))}
-          </ul>
-        </section>
-      ))}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="space-y-2 px-3 pb-2">
+        <label className="flex h-8 items-center gap-2 rounded-lg bg-muted px-2.5 text-[13px]">
+          <Search className="size-3.5 text-muted-foreground" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Find anything in the room"
+            aria-label="Find anything in the room"
+            className="w-full bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        {refusal ? (
+          <p role="alert" className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive">
+            {refusal}
+          </p>
+        ) : null}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+        {groups.length === 0 ? <p className="px-3 text-sm text-muted-foreground">Nothing in the room yet.</p> : null}
+        {searching && found.length === 0 && groups.length > 0 ? <p className="px-3 text-sm text-muted-foreground">Nothing matches “{query}”.</p> : null}
+        {searching
+          ? found.map(({ group, ids }) => (
+              <section key={group.id} aria-label={group.label} className="border-t border-border">
+                <GroupHeader group={group} open />
+                <ul className="space-y-px px-2">
+                  {ids.map((id) => (
+                    <LayerRow key={id} id={id} kind={pieceKind(scene.nodes[id] as LayerNode).kind} context={contextFor(group)} />
+                  ))}
+                </ul>
+              </section>
+            ))
+          : groups.map((group) => {
+              const open = groupOpen(group);
+              const context = contextFor(group);
+              return (
+                <section key={group.id} aria-label={group.label} className="border-t border-border">
+                  <GroupHeader group={group} open={open} onToggle={() => flip(setGroupToggles, group.id, open)} />
+                  {open ? (
+                    <ul className="space-y-px px-2 pb-2">
+                      {group.stacks.map((stack) => {
+                        const expanded = stackOpen(stack.key, stack.nodeIds, stack.nodeIds.length >= TILE_STACK_MIN);
+                        return (
+                          <StackView
+                            key={stack.key}
+                            stack={stack}
+                            context={context}
+                            open={expanded}
+                            onToggle={() => flip(setStackToggles, stack.key, expanded)}
+                            showAll={shownAll[stack.key] === true}
+                            onShowAll={() => setShownAll((current) => ({ ...current, [stack.key]: true }))}
+                          />
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </section>
+              );
+            })}
+      </div>
     </div>
   );
 }
