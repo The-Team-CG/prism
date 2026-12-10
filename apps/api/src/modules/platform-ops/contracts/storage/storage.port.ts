@@ -16,6 +16,7 @@ export const STORED_COMMUNICATION_ATTACHMENT_READER = Symbol('STORED_COMMUNICATI
 export const COMMUNICATION_ATTACHMENT_GATE = Symbol('COMMUNICATION_ATTACHMENT_GATE');
 export const QUOTE_REQUEST_FILE_STORE = Symbol('QUOTE_REQUEST_FILE_STORE');
 export const PROPOSAL_PDF_STORE = Symbol('PROPOSAL_PDF_STORE');
+export const BILLING_STATEMENT_PDF_STORE = Symbol('BILLING_STATEMENT_PDF_STORE');
 
 export type GuestFeedbackMediaReference = {
   id: string;
@@ -115,6 +116,25 @@ export type ProposalPdfUpload = {
 export interface ProposalPdfStore {
   storeProposalPdf(input: ProposalPdfUpload): Promise<{ providerObjectKey: string }>;
   findStoredProposalPdf(input: { eventId: string; versionId: string }): Promise<string | null>;
+}
+
+export type BillingStatementPdfUpload = {
+  eventId: string;
+  statementId: string;
+  sourceId: string;
+  fileName: string;
+  pdf: Uint8Array;
+  actor: ResolvedEventOpsActor;
+};
+
+export type StoredBillingStatementPdf = {
+  objectId: string;
+  lifecycleState: StorageLifecycleState;
+  providerObjectKey: string;
+};
+
+export interface BillingStatementPdfStore {
+  storeBillingStatementPdf(input: BillingStatementPdfUpload): Promise<StoredBillingStatementPdf>;
 }
 
 export type CommunicationThreadAccess = { eventId: string; closed: boolean; activeMember: boolean };

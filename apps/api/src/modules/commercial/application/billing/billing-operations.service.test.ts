@@ -6,8 +6,12 @@ import { BillingOperationsService } from './billing-operations.service';
 import { PaymentOperationsService } from './payment-operations.service';
 import { mapClientBillingDispute } from './billing-operations.mappers';
 import type { BillingActor } from '../../contracts/billing-operations.types';
-import type { StorageObjectService } from '@prism/contexts/platform-ops';
+import type { BillingStatementPdfStore } from '@prism/contexts/platform-ops';
 import type { PrismVerifiedEventActor } from '@prism/types';
+
+function storedStatementPdfs() {
+  return { storeBillingStatementPdf: vi.fn<BillingStatementPdfStore['storeBillingStatementPdf']>(async () => ({ objectId: 'obj_billing_statement', lifecycleState: 'stored', providerObjectKey: 'billing-statement.pdf' })) };
+}
 
 const billingActor: BillingActor = { id: 'user_finance_1', name: 'Finance Operator', role: 'pmcm-admin', email: 'admin@pmcm.test', correlationId: 'corr_finance_1' };
 const verifiedBillingActor: PrismVerifiedEventActor = { sessionId: 'session_test',
@@ -120,7 +124,7 @@ function createPaymentService() {
     })),
     findEligibleReference: vi.fn(),
   };
-  const service = new BillingOperationsService(prisma, audit as any, notifications as any, createWorkflowCommandService(prisma), documentVault as any);
+  const service = new BillingOperationsService(prisma, audit as any, notifications as any, createWorkflowCommandService(prisma), documentVault as any, storedStatementPdfs());
   const paymentService = new PaymentOperationsService(prisma, audit as any, notifications as any, new WorkflowCommandService());
   return { service, paymentService, prisma, audit, notifications, history, milestone, documentVault, receipts };
 }
@@ -134,7 +138,7 @@ const SAVED_PAYMENT_DETAILS = {
   ],
 };
 
-function createBillingStatementService(priorNumbers: string[], conflictingSequenceNumber?: number, storageObjectService?: StorageObjectService, paymentDetails: { revision: number; methods: unknown[] } | null = SAVED_PAYMENT_DETAILS) {
+function createBillingStatementService(priorNumbers: string[], conflictingSequenceNumber?: number, statementPdfs: BillingStatementPdfStore = storedStatementPdfs(), paymentDetails: { revision: number; methods: unknown[] } | null = SAVED_PAYMENT_DETAILS) {
   const event = {
     id: 'evt_billing_sequence',
     inquiryId: 'inq_billing_sequence',
@@ -207,7 +211,7 @@ function createBillingStatementService(priorNumbers: string[], conflictingSequen
     })),
     findEligibleReference: vi.fn(),
   };
-  const service = new BillingOperationsService(prisma, audit as any, notifications as any, createWorkflowCommandService(prisma), documentVault as any, storageObjectService);
+  const service = new BillingOperationsService(prisma, audit as any, notifications as any, createWorkflowCommandService(prisma), documentVault as any, statementPdfs);
   return { service, prisma, statements, documentVault, otherSourceId: otherSource.id, notifications, issued };
 }
 
@@ -602,23 +606,16 @@ describe('BillingOperationsService', () => {
   });
 
   it('attributes billing statement files to the verified actor identity', async () => {
-    const storageObjectService = {
-      requestUpload: vi.fn(async () => ({
-        status: 'ready',
-        object: { id: 'obj_billing_statement', lifecycleState: 'requested', providerObjectKey: 'billing-statement.pdf', checksumSha256: 'checksum' },
-      })),
-      confirmUpload: vi.fn(async () => ({ lifecycleState: 'stored', providerObjectKey: 'billing-statement.pdf' })),
-    } as unknown as StorageObjectService;
-    const { service } = createBillingStatementService([], undefined, storageObjectService);
+    const statementPdfs = storedStatementPdfs();
+    const { service, documentVault } = createBillingStatementService([], undefined, statementPdfs);
 
-    await service.generateBillingStatement('evt_billing_sequence', 'bsrc_billing_sequence', billingActor, verifiedBillingActor);
+    const statement = await service.generateBillingStatement('evt_billing_sequence', 'bsrc_billing_sequence', billingActor, verifiedBillingActor);
 
-    expect(storageObjectService.requestUpload).toHaveBeenCalledWith(expect.objectContaining({
+    expect(statementPdfs.storeBillingStatementPdf).toHaveBeenCalledWith(expect.objectContaining({
+      fileName: `${statement.number}.pdf`,
       actor: expect.objectContaining({ id: billingActor.id, name: billingActor.name }),
     }));
-    expect(storageObjectService.confirmUpload).toHaveBeenCalledWith(expect.objectContaining({
-      actor: expect.objectContaining({ id: billingActor.id, name: billingActor.name }),
-    }));
+    expect(documentVault.registerDocument).toHaveBeenCalledWith(expect.objectContaining({ status: 'stored', storageKey: 'billing-statement.pdf' }), expect.anything());
   });
 
   it('uses the stored sequence without rescanning prior statements on subsequent issues', async () => {

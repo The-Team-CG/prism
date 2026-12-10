@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { AUDIT_WRITER, EventAccessPolicyService, scopeActorToEvent, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
@@ -23,7 +23,7 @@ export class ClientPaymentSubmissionService {
     private readonly policy: EventAccessPolicyService,
     private readonly statements: StatementOfAccountService,
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
-    @Optional() @Inject(STORED_RECEIPT_EVIDENCE_READER) private readonly evidenceReader?: StoredReceiptEvidenceReader,
+    @Inject(STORED_RECEIPT_EVIDENCE_READER) private readonly evidenceReader: StoredReceiptEvidenceReader,
     @Optional() @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications?: NotificationOutboxWriter,
   ) {}
 
@@ -91,12 +91,10 @@ export class ClientPaymentSubmissionService {
 
   async attachProof(eventId: string, receiptId: string, input: AttachPaymentReceiptEvidenceInput, verifiedActor: PrismVerifiedEventActor): Promise<PrismPaymentSubmission> {
     const { actor, eventName } = await this.requireClient(eventId, verifiedActor);
-    const reader = this.evidenceReader;
-    if (!reader) throw new ServiceUnavailableException('Evidence storage is unavailable');
     const receipt = await this.prisma.opsPaymentReceipt.findFirst({ where: { id: receiptId, eventId, source: 'client' }, select: { id: true, status: true, referenceNumber: true } });
     if (!receipt) throw new NotFoundException('Payment not found');
     if (receipt.status !== 'recorded') throw new ConflictException('PMCM has already checked this payment');
-    const evidence = await reader.findConfirmedReceiptEvidence({ eventId, receiptId, objectId: input.objectId });
+    const evidence = await this.evidenceReader.findConfirmedReceiptEvidence({ eventId, receiptId, objectId: input.objectId });
     if (!evidence) throw new BadRequestException('That file was not uploaded as proof for this payment, or it has not finished uploading');
     await this.prisma.$transaction(async (tx) => {
       await tx.opsPaymentReceipt.update({ where: { id: receiptId }, data: { evidenceObjectId: input.objectId } });

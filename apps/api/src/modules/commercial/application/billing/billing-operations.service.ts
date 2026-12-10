@@ -1,11 +1,11 @@
-import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma, type OpsBillingStatement, type OpsBillingSource } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
 import { toPrismaJson } from '@prism/kernel/database';
 import { createHash, randomUUID } from 'node:crypto';
 import { AuditActionType, AuditCategory, OpsUserRole, WorkflowCommandService, type WorkflowCommandDefinition } from '@prism/kernel/event-core';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
-import { NOTIFICATION_OUTBOX_WRITER, type NotificationOutboxWriter, StorageObjectService, writeNotification } from '@prism/contexts/platform-ops';
+import { BILLING_STATEMENT_PDF_STORE, NOTIFICATION_OUTBOX_WRITER, type BillingStatementPdfStore, type NotificationOutboxWriter, writeNotification } from '@prism/contexts/platform-ops';
 import { AUDIT_WRITER, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
 import { DOCUMENT_VAULT, type DocumentVault } from '@prism/contexts/event-lifecycle';
 import { paymentMethodLine, type PrismVerifiedEventActor } from '@prism/types';
@@ -79,7 +79,7 @@ export class BillingOperationsService {
     @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notificationOutboxWriter: NotificationOutboxWriter,
     private readonly workflowCommandService: WorkflowCommandService,
     @Inject(DOCUMENT_VAULT) private readonly documentVault: DocumentVault,
-    @Optional() @Inject(StorageObjectService) private readonly storageObjectService?: StorageObjectService,
+    @Inject(BILLING_STATEMENT_PDF_STORE) private readonly statementPdfs: BillingStatementPdfStore,
   ) {}
 
   async createBillingSource(eventId: string, input: CreateBillingSourceInput, actor: BillingActor, transaction?: PrismTransactionContext) {
@@ -532,28 +532,16 @@ export class BillingOperationsService {
     pdfBytes: Uint8Array,
     actor: BillingActor,
   ) {
-    if (!this.storageObjectService) return { storageState: 'pending', storageObjectId: null, storageKey: '' };
     const storageActorRole = actor.role === OpsUserRole.System ? OpsUserRole.System : OpsUserRole.PmcmAdmin;
-    const stored = await this.storageObjectService.requestUpload({
+    const stored = await this.statementPdfs.storeBillingStatementPdf({
       eventId,
-      ownerRecordType: 'billing_statement',
-      ownerRecordId: statementId,
-      logicalTarget: `billing-statement:${source.id}`,
-      usage: 'event_deliverable',
+      statementId,
+      sourceId: source.id,
       fileName: `${billingNumber}.pdf`,
-      contentType: 'application/pdf',
-      declaredByteSize: pdfBytes.byteLength,
-      checksumSha256: createHash('sha256').update(pdfBytes).digest('hex'),
+      pdf: pdfBytes,
       actor: { id: actor.id, name: actor.name, role: storageActorRole, email: actor.email ?? '', eventId, explicit: true },
     });
-    let storageState = stored.object.lifecycleState;
-    let storageKey = stored.object.providerObjectKey ?? '';
-    if (stored.status === 'ready') {
-      const confirmed = await this.storageObjectService.confirmUpload({ objectId: stored.object.id, checksumSha256: stored.object.checksumSha256, byteSize: pdfBytes.byteLength, bytes: pdfBytes, actor: { id: actor.id, name: actor.name, role: storageActorRole, email: actor.email ?? '', eventId, explicit: true } });
-      storageState = confirmed.lifecycleState;
-      storageKey = confirmed.providerObjectKey ?? storageKey;
-    }
-    return { storageState, storageObjectId: stored.object.id, storageKey };
+    return { storageState: stored.lifecycleState, storageObjectId: stored.objectId, storageKey: stored.providerObjectKey };
   }
 
   private normalizeBillingLineItems(lineItems: BillingLineItemInput[] = []) {

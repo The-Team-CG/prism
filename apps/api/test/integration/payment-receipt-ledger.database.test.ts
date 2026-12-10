@@ -6,6 +6,9 @@ import { WorkflowCommandService } from '@prism/kernel/event-core';
 import type { AuditWriter } from '@prism/kernel/access-control';
 import { PaymentOperationsService } from '../../src/modules/commercial/application/billing/payment-operations.service';
 import { PaymentReceiptService } from '../../src/modules/commercial/application/billing/payment-receipt.service';
+import type { StoredReceiptEvidenceReader } from '@prism/contexts/platform-ops';
+
+const noReceiptEvidence: StoredReceiptEvidenceReader = { findConfirmedReceiptEvidence: async () => null, describeReceiptEvidence: async () => new Map() };
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(databaseUrl && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(databaseUrl));
@@ -45,7 +48,7 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     process.env.DIRECT_URL = databaseUrl!;
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
-    receipts = new PaymentReceiptService(prisma, auditWriter);
+    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence);
     payments = new PaymentOperationsService(prisma, auditWriter, { write: async () => undefined } as never, new WorkflowCommandService());
 
     for (const [inquiryId, eventId, name] of [[ids.inquiryA, ids.eventA, 'A'], [ids.inquiryB, ids.eventB, 'B']] as const) {

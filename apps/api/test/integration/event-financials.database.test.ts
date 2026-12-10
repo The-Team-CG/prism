@@ -4,6 +4,9 @@ import { PrismaService } from '@prism/kernel/database';
 import type { AuditWriter } from '@prism/kernel/access-control';
 import { EventFinancialsService } from '../../src/modules/commercial/application/billing/event-financials.service';
 import { PaymentReceiptService } from '../../src/modules/commercial/application/billing/payment-receipt.service';
+import type { StoredReceiptEvidenceReader } from '@prism/contexts/platform-ops';
+
+const noReceiptEvidence: StoredReceiptEvidenceReader = { findConfirmedReceiptEvidence: async () => null, describeReceiptEvidence: async () => new Map() };
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(databaseUrl && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(databaseUrl));
@@ -27,7 +30,7 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
     process.env.DIRECT_URL = databaseUrl!;
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
-    receipts = new PaymentReceiptService(prisma, auditWriter);
+    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence);
 
     await prisma.opsInquiry.create({ data: {
       id: id('inquiry'), clientName: 'Financials Client', email: `${id('inquiry')}@example.test`, normalizedEmail: `${id('inquiry')}@example.test`,

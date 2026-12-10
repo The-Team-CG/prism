@@ -9,6 +9,9 @@ import { PaymentReceiptService } from '../../src/modules/commercial/application/
 import { StatementOfAccountService } from '../../src/modules/commercial/application/billing/statement-of-account.service';
 import { ClientPaymentSubmissionService } from '../../src/modules/commercial/application/billing/client-payment-submission.service';
 import { BillingDocumentsService } from '../../src/modules/commercial/application/billing/billing-documents.service';
+import type { StoredReceiptEvidenceReader } from '@prism/contexts/platform-ops';
+
+const noReceiptEvidence: StoredReceiptEvidenceReader = { findConfirmedReceiptEvidence: async () => null, describeReceiptEvidence: async () => new Map() };
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(databaseUrl && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(databaseUrl));
@@ -41,9 +44,9 @@ describe.skipIf(!live)('client statement of account against PostgreSQL', () => {
     process.env.DIRECT_URL = databaseUrl!;
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
-    receipts = new PaymentReceiptService(prisma, auditWriter, undefined, notifications);
+    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence, notifications);
     service = new StatementOfAccountService(prisma, policy);
-    submissions = new ClientPaymentSubmissionService(prisma, policy, service, auditWriter, undefined, notifications);
+    submissions = new ClientPaymentSubmissionService(prisma, policy, service, auditWriter, noReceiptEvidence, notifications);
 
     for (const key of ['a', 'b', 'c', 'd']) {
       await prisma.opsInquiry.create({ data: {

@@ -458,6 +458,25 @@ describe('StorageObjectService', () => {
   });
 
   it.each([
+    { document: 'billing statement', store: (service: StorageObjectService, pdf: Buffer, by: never) => service.storeBillingStatementPdf({ eventId: 'evt_1', statementId: 'bill_1', sourceId: 'bsrc_1', fileName: 'BS-2026-0001.pdf', pdf, actor: by }), ownerRecordType: 'billing_statement', logicalTarget: 'billing-statement:bsrc_1' },
+    { document: 'proposal', store: (service: StorageObjectService, pdf: Buffer, by: never) => service.storeProposalPdf({ eventId: 'evt_1', versionId: 'proposal_1', fileName: 'proposal-v1.pdf', pdf, actor: by, context: undefined as never }), ownerRecordType: 'proposal_version', logicalTarget: 'proposal-version:proposal_1' },
+  ])('stores an issued $document PDF in one step, readable back and attributed to the issuer', async ({ store: storePdf, ownerRecordType, logicalTarget }) => {
+    const root = await mkdtemp(join(tmpdir(), 'prism-storage-deliverable-'));
+    roots.push(root);
+    const adapter = new LocalFileSystemStorageAdapter(root);
+    const store = createStore();
+    const service = new StorageObjectService(store.prisma as never, store.accessPolicy as never, new StorageValidationService(), adapter, store.platformReferences as never);
+    const issuer = { ...actorSnapshot, eventId: 'evt_1' } as never;
+
+    await storePdf(service, bytes, issuer);
+
+    const object = store.objects.find((candidate) => candidate.logicalTarget === logicalTarget);
+    expect(object).toMatchObject({ ownerRecordType, usage: 'event_deliverable', lifecycleState: 'stored', uploaderActorId: actorSnapshot.id });
+    const authorization = await service.issueDownloadAuthorization({ objectId: object!.id, actor });
+    await expect(adapter.readBytes(authorization.downloadUrl)).resolves.toEqual(bytes);
+  });
+
+  it.each([
     { record: 'supplier workflow evidence', ownerRecordType: 'supplier', ownerRecordId: 'supplier_1', logicalTarget: 'supplier-contract:req_1:123e4567-e89b-12d3-a456-426614174000', usage: 'supplier_document', uploaderActorRole: 'supplier' },
     { record: 'an issued billing statement PDF', ownerRecordType: 'billing_statement', ownerRecordId: 'bs_1', logicalTarget: 'billing-statement:bs_1', usage: 'event_deliverable', uploaderActorRole: 'pmcm-admin' },
   ])('keeps $record through generic deletion', async ({ ownerRecordType, ownerRecordId, logicalTarget, usage, uploaderActorRole }) => {
