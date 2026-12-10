@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Controller, Get } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -7,6 +7,7 @@ import { NestContainer } from '@nestjs/core/injector/container';
 import { MetadataScanner } from '@nestjs/core/metadata-scanner';
 import { NoopGraphInspector } from '@nestjs/core/inspector/noop-graph-inspector';
 import { DependenciesScanner } from '@nestjs/core/scanner';
+import { PrismaService } from '@prism/kernel/database';
 import { COMMAND_RECEIPT_STORE } from '@prism/kernel/event-core';
 import { PLATFORM_REFERENCE_READ_MODEL } from '@prism/contexts/read-models';
 import { LIFECYCLE_PRIVACY_REDACTOR } from '@prism/contexts/event-lifecycle';
@@ -48,6 +49,20 @@ describe('AppModule', () => {
       await app.close();
     }
   });
+
+  it('resolves every provider the application injects', async () => {
+    vi.stubEnv('PRISM_CLIENT_PORTAL_URL', 'http://localhost:3001');
+    vi.stubEnv('PRISM_SUPPLIER_PORTAL_URL', 'http://localhost:3002');
+    vi.stubEnv('PRISM_GUEST_PORTAL_URL', 'http://localhost:3003');
+    vi.stubEnv('PRISM_EVENT_PORTAL_URL', 'http://localhost:3004');
+    vi.stubEnv('PRISM_MAIL_TRANSPORT', 'log');
+    try {
+      const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(PrismaService).useValue({}).compile();
+      await module.close();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }, 120_000);
 
   it('scans the whole module graph without instantiating providers', async () => {
     for (const contextModule of [CommercialModule, EventLifecycleModule, IdentityAccessModule, OperationsModule, PlatformOpsModule, PlatformPrivacyModule]) {

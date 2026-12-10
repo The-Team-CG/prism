@@ -30,7 +30,7 @@ describe.skipIf(!enabled)('communication service PostgreSQL transaction', () => 
     await prisma.opsCommunicationParticipant.create({ data: { id: ids.participant2, threadId: ids.thread, actorId: ids.user2, actorRole: actor.role, actorEmail: `${prefix}_recipient@example.test` } });
     const auditService = new AuditService(prisma);
     const audit = new AuditWriterAdapter(auditService, new SecurityOperationsService(prisma, auditService));
-    const notifications = new NotificationOutboxWriterAdapter(new NotificationOutboxService(prisma, { deliver: vi.fn() }));
+    const notifications = new NotificationOutboxWriterAdapter(new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never));
     const access = new EventAccessPolicyService(audit);
     const factsFor = async (eventId: string) => {
       const event = await prisma.opsEvent.findUnique({ where: { id: eventId }, select: { id: true, clientName: true, clientPortalStatus: true, inquiryId: true } });

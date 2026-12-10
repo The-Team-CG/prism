@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, UseGuards, Optional, Inject } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, UseGuards, Inject } from '@nestjs/common';
 import { zodBody } from '@prism/kernel/shared';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
@@ -59,90 +59,90 @@ export class EventLiveOpsController {
     @Inject(LIVE_OPS_READ_MODEL) private readonly readModel: LiveOpsReadModel,
     private readonly commandService: EventLiveOpsCommandService,
     private readonly eventAccessPolicyService: EventAccessPolicyService,
-    @Optional() private readonly scheduleService?: EventScheduleService,
+    private readonly scheduleService: EventScheduleService,
   ) {}
 
   @Get(':eventId/schedule')
   @UseGuards(EventSessionGuard)
   schedule(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.getSchedule(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.getSchedule(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Post(':eventId/schedule/days')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.CREATED)
   createScheduleDay(@Param('eventId') eventId: string, @Body(zodBody(createEventScheduleDaySchema)) dto: CreateEventScheduleDayInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.createDay(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.createDay(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Post(':eventId/schedule/days/:dayId/segments')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.CREATED)
   createScheduleSegment(@Param('eventId') eventId: string, @Param('dayId') dayId: string, @Body(zodBody(createEventScheduleSegmentSchema)) dto: CreateEventScheduleSegmentInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.createSegment(eventId, dayId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.createSegment(eventId, dayId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Patch(':eventId/schedule/segments/:segmentId/status')
   @UseGuards(EventSessionGuard)
   updateScheduleSegmentStatus(@Param('eventId') eventId: string, @Param('segmentId') segmentId: string, @Body(zodBody(updateEventScheduleSegmentStatusSchema)) dto: UpdateEventScheduleSegmentStatusInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.updateSegmentStatus(eventId, segmentId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.updateSegmentStatus(eventId, segmentId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Get(':eventId/operator-designation')
   @UseGuards(EventSessionGuard)
   operatorDesignation(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.getOperatorDesignation(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.getOperatorDesignation(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Delete(':eventId/operator-designation')
   @UseGuards(EventSessionGuard)
   revokeOperator(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.revokeOperator(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.revokeOperator(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Post(':eventId/operator-designation')
   @UseGuards(EventSessionGuard)
   designateOperator(@Param('eventId') eventId: string, @Body(zodBody(createEventOperatorDesignationSchema)) dto: CreateEventOperatorDesignationInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.designateOperator(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.designateOperator(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Post(':eventId/handoffs')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.CREATED)
   createHandoff(@Param('eventId') eventId: string, @Body(zodBody(createEventHandoffSchema)) dto: CreateEventHandoffInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.createHandoff(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.createHandoff(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Get(':eventId/handoffs')
   @UseGuards(EventSessionGuard)
   listHandoffs(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.listHandoffs(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.listHandoffs(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Get(':eventId/eod-reports')
   @UseGuards(EventSessionGuard)
   listEodReports(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.listEodReports(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.listEodReports(eventId, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Post(':eventId/eod-reports')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.CREATED)
   submitEodReport(@Param('eventId') eventId: string, @Body(zodBody(createEventEodReportSchema)) dto: CreateEventEodReportInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.submitEodReport(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.submitEodReport(eventId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Post(':eventId/eod-reports/:reportId/replies')
   @UseGuards(EventSessionGuard)
   @HttpCode(HttpStatus.CREATED)
   replyEodReport(@Param('eventId') eventId: string, @Param('reportId') reportId: string, @Body(zodBody(createEventEodReplySchema)) dto: CreateEventEodReplyInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.replyToEodReport(eventId, reportId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.replyToEodReport(eventId, reportId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Put(':eventId/eod-reports/:reportId/incomplete-tasks')
   @UseGuards(EventSessionGuard)
   setEodIncompleteTasks(@Param('eventId') eventId: string, @Param('reportId') reportId: string, @Body(zodBody(setEventEodIncompleteTasksSchema)) dto: SetEventEodIncompleteTasksInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
-    return this.scheduleService!.setEodIncompleteTasks(eventId, reportId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
+    return this.scheduleService.setEodIncompleteTasks(eventId, reportId, dto, this.eventAccessPolicyService.resolveActor({}, verifiedActor));
   }
 
   @Get(':eventId/live-ops')

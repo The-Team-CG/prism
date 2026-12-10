@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismTransactionRunner, type PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import {
@@ -113,9 +113,9 @@ export class GameDefinitionService {
     @Inject(GAME_DEFINITION_STORE) private readonly store: GameDefinitionStorePort,
     @Inject(GAME_AUDIT) private readonly audit: GameAuditPort,
     private readonly transactions: PrismTransactionRunner,
-    @Optional() @Inject(GAME_RULES) private readonly rules?: GameRuleRegistryPort,
-    @Optional() @Inject(GAME_MEDIA_STORAGE) private readonly mediaStorage?: GameMediaStoragePort,
-    @Optional() @Inject(GAME_PIN_STORE) private readonly pinStore?: GamePinStorePort,
+    @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort,
+    @Inject(GAME_MEDIA_STORAGE) private readonly mediaStorage: GameMediaStoragePort,
+    @Inject(GAME_PIN_STORE) private readonly pinStore: GamePinStorePort,
   ) {}
 
   async listForEvent(eventId: string, actor: PrismVerifiedEventActor) {
@@ -234,7 +234,6 @@ export class GameDefinitionService {
     transaction: PrismTransactionContext,
   ): Promise<void> {
     if (objectIds.length === 0) return;
-    if (!this.mediaStorage) throw new ServiceUnavailableException('Game media storage is unavailable');
     await this.mediaStorage.validateReferences({ eventId, gameId, objectIds }, transaction);
   }
 
@@ -249,7 +248,6 @@ export class GameDefinitionService {
       if (!(await this.eventAccess.isEventOpen(eventId, transaction))) throw new ConflictException('Event games are closed');
       const game = await this.store.findDraftForUpdate({ eventId, gameId }, transaction);
       if (!game) throw new NotFoundException('Game draft not found');
-      if (!this.mediaStorage) throw new ServiceUnavailableException('Game media storage is unavailable');
       return this.mediaStorage.requestGameMediaUpload({ eventId, gameId, actor, request }, transaction);
     }, { actorId: actor.actorId });
   }
@@ -266,7 +264,6 @@ export class GameDefinitionService {
       if (!(await this.eventAccess.isEventOpen(eventId, transaction))) throw new ConflictException('Event games are closed');
       const game = await this.store.findDraftForUpdate({ eventId, gameId }, transaction);
       if (!game) throw new NotFoundException('Game draft not found');
-      if (!this.mediaStorage) throw new ServiceUnavailableException('Game media storage is unavailable');
       return this.mediaStorage.confirmGameMediaUpload({ eventId, gameId, objectId, actor, confirmation }, transaction);
     }, { actorId: actor.actorId });
   }
@@ -280,7 +277,7 @@ export class GameDefinitionService {
         throw new NotFoundException('Game not found or already started');
       }
       for (const sessionId of removed.cancelledSessionIds ?? []) {
-        await this.pinStore?.revokeSessionPin({
+        await this.pinStore.revokeSessionPin({
           eventId,
           sessionId,
           actorId: actor.actorId,
@@ -322,7 +319,7 @@ export class GameDefinitionService {
       }
       if (existing.status !== 'draft') throw new ConflictException('Only a draft game can be published');
 
-      const rule = this.rules?.get(existing.kind);
+      const rule = this.rules.get(existing.kind);
       if (!rule) {
         throw new ConflictException('This game type is not ready to publish');
       }

@@ -411,7 +411,7 @@ export class PAREService implements PareApprovalGovernance {
 
   constructor(
     private readonly prisma: PrismaService,
-    @Optional() @Inject(AUDIT_WRITER) private readonly auditWriter?: AuditWriter,
+    @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
     @Optional() @Inject(AI_GATEWAY) private readonly aiGateway?: AiGateway,
     @Optional() @Inject(AI_GATEWAY_RUNTIME_CONFIG) private readonly aiRuntime?: AiGatewayRuntimeConfig,
     @Optional() @Inject(AI_SYNTHETIC_PROVENANCE_VERIFIER)
@@ -670,7 +670,6 @@ export class PAREService implements PareApprovalGovernance {
     dispatch: { id: string; eventId: string; requestId: string },
     approval: PAREApprovalRecord,
   ): Promise<void> {
-    if (!this.auditWriter) return;
     const existing = await this.prisma.opsAuditLog.findFirst({
       where: {
         eventId: dispatch.eventId,

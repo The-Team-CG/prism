@@ -35,7 +35,7 @@ function fixture(selectedQuoteAmount: number | null) {
   const uploads = {
     findConfirmedSupplierUpload: vi.fn(async () => ({ id: 'obj_1', originalFileName: 'contract.pdf', contentType: 'application/pdf', declaredByteSize: 1200, checksumSha256: checksum })),
   };
-  const service = new SupplierWorkflowService(prisma as never, policy as never, audit as never, events as never, uploads as never);
+  const service = new SupplierWorkflowService(prisma as never, policy as never, audit as never, events as never, uploads as never, { write: async () => undefined });
   return { service, notes, audit };
 }
 

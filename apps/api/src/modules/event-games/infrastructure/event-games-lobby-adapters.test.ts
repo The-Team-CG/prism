@@ -39,7 +39,7 @@ describe('EventGames public lobby adapters', () => {
   it('persists lobby slug provisioning through the host-command transaction', async () => {
     const slug = 'A'.repeat(43);
     const { transaction, statements } = createTransaction([[{ event_id: eventId, lobby_slug: slug }]]);
-    const adapter = new EventGamesPersistenceAdapter({} as never);
+    const adapter = new EventGamesPersistenceAdapter({} as never, { schedule: vi.fn(), cancel: vi.fn() } as never);
 
     const result = await adapter.executeHostCommand({
       eventId,
@@ -71,7 +71,7 @@ describe('EventGames public lobby adapters', () => {
       [],
       [{ event_id: eventId, lobby_slug: priorSlug }],
     ]);
-    const adapter = new EventGamesPersistenceAdapter({} as never);
+    const adapter = new EventGamesPersistenceAdapter({} as never, { schedule: vi.fn(), cancel: vi.fn() } as never);
 
     const result = await adapter.executeHostCommand({
       eventId,
@@ -95,7 +95,7 @@ describe('EventGames public lobby adapters', () => {
       [{ event_id: eventId, brand_theme: 'prism', brand_primary_color: null, brand_secondary_color: null, brand_logo_object_id: null }],
       [{ event_id: eventId, brand_theme: 'forest' }],
     ]);
-    const adapter = new EventGamesPersistenceAdapter({} as never);
+    const adapter = new EventGamesPersistenceAdapter({} as never, { schedule: vi.fn(), cancel: vi.fn() } as never);
 
     const result = await adapter.executeHostCommand({
       eventId,

@@ -48,7 +48,7 @@ describe.skipIf(!live)('payment receipt evidence against PostgreSQL', () => {
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
     const storage = new StorageObjectService(prisma, {} as never, new StorageValidationService());
-    receipts = new PaymentReceiptService(prisma, auditWriter, storage);
+    receipts = new PaymentReceiptService(prisma, auditWriter, storage, { write: async () => undefined });
 
     for (const [inquiryId, eventId, name] of [[ids.inquiryA, ids.eventA, 'A'], [ids.inquiryB, ids.eventB, 'B']] as const) {
       await prisma.opsInquiry.create({ data: {

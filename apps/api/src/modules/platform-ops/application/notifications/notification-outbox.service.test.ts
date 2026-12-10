@@ -154,7 +154,7 @@ function createService() {
   return {
     notifications,
     prisma,
-    service: new NotificationOutboxService(prisma as never, { deliver: vi.fn() }),
+    service: new NotificationOutboxService(prisma as never, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never),
   };
 }
 
@@ -209,19 +209,19 @@ describe('NotificationOutboxService', () => {
       opsNotificationDelivery: { updateMany: vi.fn(async () => { rows.filter((row) => row.status === 'failed').forEach((row) => { row.status = 'pending'; }); return { count: 1 }; }) },
     };
     const prisma = { ...tx, $transaction: vi.fn(async (run: (client: typeof tx) => Promise<unknown>) => run(tx)) };
-    const audit = { write: vi.fn(async () => undefined) };
-    const service = new NotificationOutboxService(prisma as never, { deliver: vi.fn() }, audit as never);
+    const audit = { audit: vi.fn(async () => undefined) };
+    const service = new NotificationOutboxService(prisma as never, { deliver: vi.fn() }, audit as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
     const pmcm = { id: 'u_pmcm', role: 'pmcm-admin', name: 'PMCM', email: 'pmcm@example.test' } as never;
     await expect(service.retryFailed('not_1', 'Mailbox corrected', { role: 'client' } as never)).rejects.toThrow(/Only PMCM/);
     await expect(service.retryFailed('not_1', 'Mailbox corrected', pmcm)).resolves.toEqual({ id: 'not_1', status: 'queued' });
     expect(rows.map((row) => row.status)).toEqual(['accepted', 'pending']);
-    expect(audit.write).toHaveBeenCalled();
+    expect(audit.audit).toHaveBeenCalledWith('evt_1', 'PMCM', 'Retried failed notification delivery', expect.objectContaining({ affectedId: 'not_1' }), expect.objectContaining({ actorId: 'u_pmcm' }));
     await expect(service.retryFailed('not_1', 'Again', pmcm)).rejects.toThrow(/Only a failed/);
   });
   it('shows recipient delivery details only to PMCM', async () => {
     const deliveries = { findMany: vi.fn(async () => [{ id: 'delivery_1', recipient: 'client@example.test', status: 'accepted', attempts: 1, failureReason: null, acceptedAt: new Date('2026-10-01T00:00:00Z') }]) };
     const prisma = { opsNotificationLog: { findUnique: vi.fn(async () => ({ id: 'not_1' })) }, opsNotificationDelivery: deliveries };
-    const service = new NotificationOutboxService(prisma as never, { deliver: vi.fn() });
+    const service = new NotificationOutboxService(prisma as never, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
     await expect(service.listRecipientDeliveries('not_1', { role: 'client' } as never)).rejects.toThrow(/Only PMCM/);
     expect(deliveries.findMany).not.toHaveBeenCalled();
     await expect(service.listRecipientDeliveries('not_1', { role: 'pmcm-admin' } as never)).resolves.toEqual([

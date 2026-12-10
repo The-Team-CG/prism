@@ -19,7 +19,7 @@ describe.skipIf(!live || !mailCapture)('queued email through real local mail cap
     const recipient = `comms-${randomUUID()}@example.test`;
     const message = 'Your event instruction is ready for review.';
     const adapter = new MailNotificationDeliveryAdapter(new BrandedMailTransport(new MailpitMailTransport('http://127.0.0.1:55439'), { logoUrl: 'http://localhost:3001/email/prism-mark.png' }), { findApprovedRoleByEmail: async () => null } as never, new NotificationRecipientDeliveryService(prisma));
-    const outbox = new NotificationOutboxService(prisma, adapter);
+    const outbox = new NotificationOutboxService(prisma, adapter, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
     const row = await outbox.queue(undefined, recipient, message);
     try {
       expect((await outbox.processQueued()).find((entry) => entry.id === row.id)).toMatchObject({ status: 'sent' });

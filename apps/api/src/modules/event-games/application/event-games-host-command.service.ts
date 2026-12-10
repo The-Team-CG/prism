@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { WorkflowCommandService } from '@prism/kernel/event-core';
 import type { PrismVerifiedEventActor } from '@prism/types';
@@ -47,13 +47,12 @@ function payloadHash(input: EventGamesHostCommand): string {
 export class EventGamesHostCommandService {
   constructor(
     @Inject(GAME_EVENT_ACCESS) private readonly eventAccess: GameEventAccessPort,
-    @Optional() @Inject(GAME_PERSISTENCE) private readonly persistence: GamePersistencePort | undefined,
+    @Inject(GAME_PERSISTENCE) private readonly persistence: GamePersistencePort,
     @Inject(GAME_AUDIT) private readonly audit: GameAuditPort,
     private readonly workflowCommands: WorkflowCommandService,
   ) {}
 
   async executeHostCommand(input: EventGamesHostCommand) {
-    const persistence = this.persistence;
     return this.workflowCommands.execute<PersistedGameHostCommand>({
       name: 'event_game_host_command',
       eventId: input.eventId,
@@ -71,14 +70,11 @@ export class EventGamesHostCommandService {
         if (!transaction) {
           throw new ServiceUnavailableException('Transactional game command context is unavailable');
         }
-        if (!persistence) {
-          throw new ServiceUnavailableException('Event game persistence is not configured');
-        }
         if (!(await this.eventAccess.isEventOpen(input.eventId, transaction))) {
           throw new ConflictException('Event games are closed');
         }
 
-        const persisted = await persistence.executeHostCommand(
+        const persisted = await this.persistence.executeHostCommand(
           {
             eventId: input.eventId,
             actorId: input.actor.actorId,

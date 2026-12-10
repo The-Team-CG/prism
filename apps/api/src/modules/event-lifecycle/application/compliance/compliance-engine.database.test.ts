@@ -6,11 +6,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaService } from "@prism/kernel/database";
 import { EventAccessPolicyService } from "@prism/kernel/access-control";
 import { AuditService, AuditWriterAdapter, SecurityOperationsService } from "@prism/contexts/platform-ops";
-import { OpsUserRole, WorkflowCommandService } from "@prism/kernel/event-core";
+import { OpsUserRole } from "@prism/kernel/event-core";
 import { FileRequirementsMatrixService } from "../files/file-requirements-matrix.service";
 import { CommercialFactsReaderService } from "@prism/contexts/read-models/commercial-facts-reader";
 import { LifecycleFactsReaderService } from "@prism/contexts/read-models/lifecycle-facts";
 import { ComplianceWorkflowService } from "./compliance-workflow.service";
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL;
 const operator = { role: OpsUserRole.PmcmAdmin, name: "W24 database test", email: "w24@pmcm.test", explicit: true };
@@ -31,7 +32,7 @@ describe.skipIf(!databaseUrl)("compliance engine against PostgreSQL", () => {
     const database = prisma as PrismaService;
     const auditService = new AuditService(database);
     const auditWriter = new AuditWriterAdapter(auditService, new SecurityOperationsService(database, auditService));
-    service = new ComplianceWorkflowService(database, auditWriter, new EventAccessPolicyService(auditWriter), new WorkflowCommandService(), new CommercialFactsReaderService(database), new LifecycleFactsReaderService(database), new FileRequirementsMatrixService(database));
+    service = new ComplianceWorkflowService(database, auditWriter, new EventAccessPolicyService(auditWriter), testWorkflowCommands(prisma), new CommercialFactsReaderService(database), new LifecycleFactsReaderService(database), new FileRequirementsMatrixService(database));
   });
 
   afterEach(() => {

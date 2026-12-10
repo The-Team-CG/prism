@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { eventGameLobbyBrandingSettingsSchema, eventGameParticipantResultSchema, prismEventGameBrandThemeSchema } from '@prism/types';
 import { advanceEventGameRoundCommandSchema as advanceRoundCommandSchema, type AdvanceEventGameRoundCommand as AdvanceRoundCommand } from '@prism/types';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
@@ -36,7 +36,7 @@ const SESSION_TRANSITIONS: Partial<Record<GameHostAction, HostTransition>> = {
 export class EventGamesPersistenceAdapter implements GamePersistencePort {
   constructor(
     @Inject(GAME_PIN_STORE) private readonly pins: GamePinStorePort,
-    @Optional() @Inject(GAME_SCHEDULER) private readonly scheduler?: GameSchedulerPort,
+    @Inject(GAME_SCHEDULER) private readonly scheduler: GameSchedulerPort,
   ) {}
 
   async executeHostCommand(input: GameHostCommandInput, transaction: PrismTransactionContext): Promise<PersistedGameHostCommand> {
@@ -358,7 +358,7 @@ export class EventGamesPersistenceAdapter implements GamePersistencePort {
         reason: 'closed',
       }, transaction);
       if (revoked === null) throw new ConflictException('Game session could not release its PIN reservation');
-      await this.scheduler?.cancel({ eventId: input.eventId, sessionId: result.session_id }, transaction);
+      await this.scheduler.cancel({ eventId: input.eventId, sessionId: result.session_id }, transaction);
     }
 
     return {

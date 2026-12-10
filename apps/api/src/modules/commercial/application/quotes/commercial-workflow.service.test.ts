@@ -1,8 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { CommercialWorkflowService } from './commercial-workflow.service';
-import { OpsUserRole, WorkflowCommandService } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const noInvitations = { provision: async () => ({ outcome: 'existing_account' as const }) };
 
@@ -60,7 +61,7 @@ function createService(quoteFiles: object = noQuoteFiles, roundFileIds: string[]
     prisma as any,
     {} as any,
     {} as any,
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, quoteFiles as never, noSupplierAccounts as never, noInvitations as never,
   );
   return { service, prisma, request, event, quote };
@@ -123,7 +124,7 @@ describe('CommercialWorkflowService', () => {
       prisma as never,
       auditWriter as never,
       notificationOutboxWriter as never,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       {} as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, libraryFiles as never,
       { findApprovedRoleByEmail: async (email: string) => (email === 'alpha@example.test' ? 'supplier' : null) } as never, invitations as never,
     );
@@ -202,7 +203,7 @@ describe('CommercialWorkflowService', () => {
       prisma as never,
       auditWriter as never,
       notificationOutboxWriter as never,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       { resolveQuoteSupplier: vi.fn(async () => ({ id: 'sup_1', name: quote.supplierName, categoryId: null, category: { name: 'Technicals' } })) } as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
@@ -314,7 +315,7 @@ describe('CommercialWorkflowService', () => {
       prisma as any,
       auditWriter as any,
       notificationOutboxWriter as any,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       { resolveQuoteSupplier: vi.fn() } as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
@@ -373,7 +374,7 @@ describe('CommercialWorkflowService', () => {
       $transaction: vi.fn(),
     };
     const service = new CommercialWorkflowService(
-      prisma as any, { write: vi.fn() } as any, { write: vi.fn() } as any, new WorkflowCommandService(), {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
+      prisma as any, { write: vi.fn() } as any, { write: vi.fn() } as any, testWorkflowCommands(prisma), {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
     await expect(service.selectSupplierQuote('evt_sample', 'quote_released', verifiedAdminActor())).rejects.toMatchObject({
@@ -393,7 +394,7 @@ describe('CommercialWorkflowService', () => {
       $transaction: vi.fn(),
     };
     const service = new CommercialWorkflowService(
-      prisma as any, { write: vi.fn() } as any, { write: vi.fn() } as any, new WorkflowCommandService(), {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
+      prisma as any, { write: vi.fn() } as any, { write: vi.fn() } as any, testWorkflowCommands(prisma), {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
     await expect(
@@ -422,7 +423,7 @@ describe('CommercialWorkflowService', () => {
       prisma as never,
       {} as never,
       {} as never,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       {} as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
@@ -450,7 +451,7 @@ describe('CommercialWorkflowService', () => {
       prisma as never,
       auditWriter as never,
       {} as never,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       {} as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
@@ -473,7 +474,7 @@ describe('CommercialWorkflowService', () => {
       prisma as never,
       auditWriter as never,
       {} as never,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       {} as never, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
     );
 
@@ -609,7 +610,7 @@ function createQuoteScenario(options: {
     prisma as any,
     auditWriter as any,
     notificationOutboxWriter as any,
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     {} as any, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' }, noQuoteFiles as never, noSupplierAccounts as never, noInvitations as never,
   );
   return { service, prisma, request, quote, created, versions, auditWriter, notificationOutboxWriter };

@@ -5,14 +5,14 @@ import { PlatformReferenceReadModelsService } from './platform-reference-read-mo
 describe('PlatformReferenceReadModelsService', () => {
   it('permits only targeted suppliers to upload a custom supplier requirement', async () => {
     const findUnique = vi.fn(async () => ({ isCustom: true, ownerRole: 'supplier', visibleToRoles: ['pmcm-admin', 'supplier'], targetSupplierIds: ['supplier_a'] }));
-    const service = new PlatformReferenceReadModelsService({ opsFileRequirement: { findUnique } } as unknown as PrismaService);
+    const service = new PlatformReferenceReadModelsService({ opsFileRequirement: { findUnique } } as unknown as PrismaService, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
     await expect(service.supplierMayUploadRequirement('event_1', 'insurance', 'supplier_a')).resolves.toBe(true);
     await expect(service.supplierMayUploadRequirement('event_1', 'insurance', 'supplier_b')).resolves.toBe(false);
     expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { eventId_key: { eventId: 'event_1', key: 'insurance' } } }));
   });
   it('returns only the event id for privacy request reference validation', async () => {
     const findUnique = vi.fn(async () => ({ id: 'evt_1' }));
-    const service = new PlatformReferenceReadModelsService({ opsEvent: { findUnique } } as unknown as PrismaService);
+    const service = new PlatformReferenceReadModelsService({ opsEvent: { findUnique } } as unknown as PrismaService, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findEventReference('evt_1')).resolves.toEqual({ id: 'evt_1' });
     expect(findUnique).toHaveBeenCalledWith({ where: { id: 'evt_1' }, select: { id: true } });
@@ -29,7 +29,7 @@ describe('PlatformReferenceReadModelsService', () => {
     const opsApprovalRequest = { findMany: vi.fn(async () => [{ privacyConsentAccepted: true, privacyNoticeVersion: 'v3', marketingConsentAccepted: false }]) };
     const opsBillingStatement = { groupBy: vi.fn(async () => [{ eventId: 'evt_1', _count: { _all: 2 } }]) };
     const opsPaymentRecord = { groupBy: vi.fn(async () => []) };
-    const service = new PlatformReferenceReadModelsService({ opsEvent, opsInquiry, opsGuestCheckIn, opsGuestFeedback, opsGuestRosterEntry, opsGuestFeedbackMedia, opsApprovalRequest, opsBillingStatement, opsPaymentRecord } as unknown as PrismaService);
+    const service = new PlatformReferenceReadModelsService({ opsEvent, opsInquiry, opsGuestCheckIn, opsGuestFeedback, opsGuestRosterEntry, opsGuestFeedbackMedia, opsApprovalRequest, opsBillingStatement, opsPaymentRecord } as unknown as PrismaService, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findPrivacyInventory({ eventId: 'evt_1' })).resolves.toEqual({
       events: [{
@@ -70,7 +70,8 @@ describe('PlatformReferenceReadModelsService', () => {
       opsEvent: { findUnique },
       opsSupplierQuoteRequest: { findMany: requestFindMany },
       opsCoordinatorAssignment: { findMany: assignmentFindMany },
-    } as unknown as PrismaService);
+    } as unknown as PrismaService,
+    { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findStorageEventScope('evt_1')).resolves.toEqual({
       id: 'evt_1',
@@ -107,7 +108,8 @@ describe('PlatformReferenceReadModelsService', () => {
       },
       opsSupplierQuote: { findMany },
       opsBriefing: { findMany },
-    } as unknown as PrismaService);
+    } as unknown as PrismaService,
+    { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findPareEventSource('request_1')).resolves.toBeNull();
     expect(findMany).not.toHaveBeenCalled();
@@ -128,7 +130,8 @@ describe('PlatformReferenceReadModelsService', () => {
     const service = new PlatformReferenceReadModelsService({
       opsSupplierCategory: { findFirst: vi.fn(async () => ({ id: 'category_1' })) },
       opsSupplier: { findMany },
-    } as unknown as PrismaService);
+    } as unknown as PrismaService,
+    { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findPareSupplierCandidates({
       category: 'catering', withdrawnSupplierId: 'supplier_1', withdrawnSupplierName: 'Supplier One', eventId: 'evt_1',
@@ -152,7 +155,7 @@ describe('PlatformReferenceReadModelsService', () => {
 
   it('normalizes the first approved trust recipient address', async () => {
     const findFirst = vi.fn(async () => ({ email: '  TRUST@example.test  ' }));
-    const service = new PlatformReferenceReadModelsService({ opsUser: { findFirst } } as unknown as PrismaService);
+    const service = new PlatformReferenceReadModelsService({ opsUser: { findFirst } } as unknown as PrismaService, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findApprovedTrustRecipientEmail()).resolves.toBe('trust@example.test');
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
@@ -164,7 +167,7 @@ describe('PlatformReferenceReadModelsService', () => {
 
   it('only resolves a privacy assignee that is an approved, unlocked PMCM administrator', async () => {
     const findFirst = vi.fn(async () => null);
-    const service = new PlatformReferenceReadModelsService({ opsUser: { findFirst } } as unknown as PrismaService);
+    const service = new PlatformReferenceReadModelsService({ opsUser: { findFirst } } as unknown as PrismaService, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never);
 
     await expect(service.findApprovedPmcmOperator('usr_coordinator')).resolves.toBeNull();
     expect(findFirst).toHaveBeenCalledWith({

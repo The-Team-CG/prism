@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { OpsUserRole, WorkflowCommandService } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
 import { ClientOnboardingWorkflowService } from './client-onboarding-workflow.service';
 import { OcularVisitService } from '../ocular-visit/ocular-visit.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 function createService() {
   const event = { id: 'evt_onboarding', status: 'briefing', readiness: 'Client briefing open', archived: false, freezeStatus: 'open', clientPortalStatus: 'unlocked', inquiry: { email: 'client@example.test' } };
@@ -37,7 +38,7 @@ function createService() {
     prisma as any,
     auditWriter as any,
     notificationOutboxWriter as any,
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     ocularVisitService,
     access as any,
   );

@@ -5,6 +5,7 @@ import { OpsUserRole, WorkflowCommandService } from '@prism/kernel/event-core';
 import { PrismTransactionRunner } from '@prism/kernel/shared-kernel';
 import type { PrismaService } from '@prism/kernel/database';
 import { RegistrationPlatformService } from './registration-platform.service';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 const actor = { role: OpsUserRole.PmcmAdmin, name: 'Maxine', explicit: true };
 function createService(overrides: Partial<OpsRegistrationPlatform> = {}) {
@@ -41,7 +42,7 @@ function createService(overrides: Partial<OpsRegistrationPlatform> = {}) {
   let supplier = { id: 'sup_reg', registrationCategory: true, categoryActive: true, selectedForEvent: true };
   const supplierReferences = { findRegistrationSupplier: vi.fn(async () => ({ ...supplier })) };
   const auditWriter = { write: vi.fn(async () => undefined) };
-  const workflow = new WorkflowCommandService(new PrismTransactionRunner(prisma as unknown as PrismaService));
+  const workflow = new WorkflowCommandService(new PrismTransactionRunner(prisma as unknown as PrismaService), new InMemoryCommandReceiptStore());
   const service = new RegistrationPlatformService(
     prisma as unknown as PrismaService,
     auditWriter as never,

@@ -113,6 +113,7 @@ describe.skipIf(!live)('supplier contract, schedule, and deliverable workflows a
       const service = new SupplierWorkflowService(
         prisma, policy, { write: async () => undefined } satisfies AuditWriter, new OperationsEventReferenceService(prisma),
         new StorageObjectService(prisma, policy, new StorageValidationService()),
+        { write: async () => undefined },
       );
       const supplier = policy.resolveVerifiedActor(supplierActor(`actor-${supplierId}`, supplierId, `${supplierId}@example.test`));
       const otherSupplier = policy.resolveVerifiedActor(supplierActor(`actor-${otherSupplierId}`, otherSupplierId, `${otherSupplierId}@example.test`));

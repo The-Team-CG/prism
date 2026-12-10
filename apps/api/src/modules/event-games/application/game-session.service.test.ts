@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { PrismCreateGameSessionInput, PrismGameHostCommandInput, PrismGameHostState, PrismVerifiedEventActor } from '@prism/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,7 +31,7 @@ function createService(overrides: {
   rules?: { get: ReturnType<typeof vi.fn> };
   audit?: { recordHostWrite: ReturnType<typeof vi.fn> };
   hostCommands?: { executeHostCommand: ReturnType<typeof vi.fn> };
-  scheduler?: { schedule: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> } | null;
+  scheduler?: { schedule: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> };
   sessionPins?: { issueSessionPin: ReturnType<typeof vi.fn> };
   clock?: () => Date;
 } = {}) {
@@ -92,7 +92,7 @@ function createService(overrides: {
       transition: { beforeStatus: 'scheduled', afterStatus: 'live', beforeVersion: null, afterVersion: null },
     }),
   };
-  const scheduler = overrides.scheduler === null ? undefined : overrides.scheduler ?? {
+  const scheduler = overrides.scheduler ?? {
     schedule: vi.fn().mockResolvedValue(undefined),
     cancel: vi.fn().mockResolvedValue(undefined),
   };
@@ -124,7 +124,7 @@ describe('GameSessionService', () => {
       }),
       transaction,
     );
-    expect(scheduler!.schedule).toHaveBeenCalledWith(
+    expect(scheduler.schedule).toHaveBeenCalledWith(
       { eventId, sessionId, startsAt: new Date(input.scheduledStartAt!) },
       transaction,
     );
@@ -147,19 +147,7 @@ describe('GameSessionService', () => {
 
     expect(transactions.run).not.toHaveBeenCalled();
     expect(store.createHostSession).not.toHaveBeenCalled();
-    expect(scheduler!.schedule).not.toHaveBeenCalled();
-  });
-
-  it('fails closed when no durable scheduler is configured', async () => {
-    const { service, transactions, store } = createService({ scheduler: null });
-
-    await expect(service.createHostSession(eventId, actor(), {
-      gameId,
-      scheduledStartAt: new Date(Date.now() + 60_000).toISOString(),
-    })).rejects.toBeInstanceOf(ServiceUnavailableException);
-
-    expect(transactions.run).not.toHaveBeenCalled();
-    expect(store.createHostSession).not.toHaveBeenCalled();
+    expect(scheduler.schedule).not.toHaveBeenCalled();
   });
 
   it('does not create or audit a session when the game id belongs to another event', async () => {

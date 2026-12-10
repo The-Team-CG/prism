@@ -2,12 +2,12 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@prism/kernel/database';
-import { WorkflowCommandService } from '@prism/kernel/event-core';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { FloorplanEventReference, FloorplanEventReferenceReader } from '@prism/contexts/event-lifecycle/floorplan-reference';
 import type { FloorplanProjectionInput, FloorplanProjectionWriter } from '@prism/contexts/event-lifecycle';
 import { createFloorPlanPreferenceSchema } from '@prism/types';
 import { FloorPlanWorkflowService } from './floor-plan-workflow.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const databaseSuite = describe.skipIf(!databaseUrl);
@@ -136,7 +136,7 @@ function createWorkflow(prisma: PrismaService) {
     prisma,
     { write: async () => undefined },
     { write: async () => undefined },
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     projectionWriter,
     eventReferences,
   );

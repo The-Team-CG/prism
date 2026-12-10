@@ -8,6 +8,7 @@ import { CoordinatorsService } from './coordinators.service';
 import { CoordinatorAssignmentCommandService } from './coordinator-assignment-command.service';
 import { CoordinatorReliabilityNoteWriterService } from './coordinator-reliability-note-writer.service';
 import { CoordinatorSuggestionsService } from './coordinator-suggestions.service';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 const event = {
   id: 'evt_main',
@@ -288,7 +289,7 @@ function createServiceWriters(prisma: any) {
   const auditService = new AuditService(prisma);
   return {
     auditWriter: new AuditWriterAdapter(auditService, new SecurityOperationsService(prisma, auditService)),
-    notificationWriter: new NotificationOutboxWriterAdapter(new NotificationOutboxService(prisma, { deliver: vi.fn() })),
+    notificationWriter: new NotificationOutboxWriterAdapter(new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never)),
   };
 }
 
@@ -324,7 +325,7 @@ function createService(prisma: any, accessPolicy: any = createAccessPolicy(), co
     prisma,
     writers.auditWriter,
     writers.notificationWriter,
-    new WorkflowCommandService(new PrismTransactionRunner(prisma)),
+    new WorkflowCommandService(new PrismTransactionRunner(prisma), new InMemoryCommandReceiptStore()),
     accessPolicy,
     new CoordinatorSuggestionsService(prisma, eventReferences),
     new CoordinatorReliabilityNoteWriterService(prisma),

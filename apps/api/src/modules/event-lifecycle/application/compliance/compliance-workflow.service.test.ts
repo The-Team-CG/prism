@@ -4,7 +4,8 @@ import { AuditService, SecurityOperationsService } from '@prism/contexts/platfor
 import { AuditWriterAdapter } from '@prism/contexts/platform-ops';
 import { ComplianceWorkflowService } from './compliance-workflow.service';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
-import { OpsUserRole, WorkflowCommandService } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 function createService() {
   const state = {
@@ -97,7 +98,7 @@ function createService() {
   const accessPolicy = new EventAccessPolicyService({ write: vi.fn() });
   const commercialFactsReader = { getLifecycleFacts: vi.fn(async () => ({ supplierQuoteRequests: [{ id: 'request_1', supplierName: 'Sound', assignmentStatus: 'confirmed', readinessStatus: 'ready' }], billingSources: [{ id: 'source_1', status: 'approved' }], supplierReviews: [], billingStatements: [], paymentMilestones: [] })) };
   const lifecycleFactsReader = { getComplianceFacts: vi.fn(async () => ({ coverageRequirements: [{ role: 'Lead', required: 1 }], coordinatorAssignments: [{ role: 'Lead', status: 'acknowledged', withdrawnAt: null }], guestRosterCount: 12 })) };
-  const service = new ComplianceWorkflowService(prisma as any, auditWriter, accessPolicy, new WorkflowCommandService(), commercialFactsReader as any, lifecycleFactsReader as any);
+  const service = new ComplianceWorkflowService(prisma as any, auditWriter, accessPolicy, testWorkflowCommands(prisma), commercialFactsReader as any, lifecycleFactsReader as any, { buildForEvent: async (eventId: string) => ({ eventId, items: [] }) } as any);
   return { service, state, auditService, commercialFactsReader, lifecycleFactsReader };
 }
 

@@ -7,6 +7,7 @@ import type { PostEventLifecycleState } from '@prism/contexts/event-lifecycle/po
 import { createAdditionalBillingSchema, createBillingSourceSchema, createBillingDisputeSchema, requestBillingCorrectionSchema, waiveAdditionalBillingSchema } from '@prism/types';
 import { BillingAdjustmentService } from './billing-adjustment.service';
 import { nextPaymentMilestoneStatus, validatePaymentTerms } from '../../domain/payment-terms.policy';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const actor = { id: 'actor_francis', name: 'Francis', role: OpsUserRole.PmcmAdmin, email: 'francis@pmcm.test' };
 const approver = { id: 'actor_mys', name: 'Ms. Mys', role: OpsUserRole.PmcmAdmin, email: 'mys@pmcm.test' };
@@ -99,7 +100,7 @@ function createW14Service(withReceipts = false, withPaidHistory = false) {
   };
   const workflow = withReceipts
     ? new WorkflowCommandService(transactionRunner as never, receiptStore)
-    : new WorkflowCommandService();
+    : testWorkflowCommands(prisma);
   const billingOperationsService = {
     createBillingSource: vi.fn(async () => ({ id: 'bsrc_replacement', eventId: event.id, status: 'approved' })),
     approveBillingSource: vi.fn(async () => ({ id: 'bsrc_replacement', eventId: event.id, status: 'approved' })),

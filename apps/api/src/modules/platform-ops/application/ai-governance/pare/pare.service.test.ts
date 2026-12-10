@@ -179,11 +179,11 @@ function createParePrisma() {
 function pareService(prisma: unknown) {
   return new PAREService(
     prisma as any,
+    { write: async () => undefined },
     undefined,
     undefined,
     undefined,
-    undefined,
-    new PlatformReferenceReadModelsService(prisma as never),
+    new PlatformReferenceReadModelsService(prisma as never, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never),
   );
 }
 
@@ -192,11 +192,11 @@ describe('PAREService', () => {
     const { prisma, quoteRequest, state } = createParePrisma();
     const service = new PAREService(
       prisma as any,
-      undefined,
+      { write: async () => undefined },
       undefined,
       resolveAiGatewayRuntimeConfig({ get: () => undefined }),
       undefined,
-      new PlatformReferenceReadModelsService(prisma as never),
+      new PlatformReferenceReadModelsService(prisma as never, { findOperationsEvent: async (eventId: string) => ({ id: eventId }) } as never),
     );
 
     const pending = await service.handleEmergencyTrigger(quoteRequest.id);

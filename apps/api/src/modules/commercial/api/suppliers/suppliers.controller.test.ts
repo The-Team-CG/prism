@@ -40,7 +40,7 @@ describe('OpsSuppliersController', () => {
     const supplierCommands = {
       addSupplierReview: vi.fn(async () => ({ id: 'sup_review' })),
     };
-    const controller = new OpsSuppliersController(eventAccessPolicyService as any, supplierCommands as any);
+    const controller = new OpsSuppliersController(eventAccessPolicyService as any, supplierCommands as any, {} as any);
     const review = { rating: 5, notes: 'Excellent' };
 
     await expect(controller.addReview('sup_1', review, verifiedActor as any)).resolves.toEqual({
@@ -99,7 +99,7 @@ describe('OpsSuppliersController', () => {
       addSupplierReview: vi.fn(async () => ({ id: 'sup_review' })),
       addSupplierCertification: vi.fn(async () => ({ id: 'sup_cert' })),
     };
-    const controller = new OpsSuppliersController(eventAccessPolicyService as any, supplierCommands as any);
+    const controller = new OpsSuppliersController(eventAccessPolicyService as any, supplierCommands as any, {} as any);
     await expect(
       controller.create({ categoryId: 'cat_food', name: 'SonicLine' }, verifiedActor as any),
     ).resolves.toEqual({ id: 'sup_new' });

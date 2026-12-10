@@ -52,6 +52,8 @@ import {
   type ProposalPdfStore,
   type ProposalPdfUpload,
   type BillingStatementPdfStore,
+  type EventCoverStore,
+  type EventGameMediaStore,
   type BillingStatementPdfUpload,
   type StoredBillingStatementPdf,
 } from '../../contracts/storage/storage.port';
@@ -141,7 +143,7 @@ function assertDeletable(object: { ownerRecordType: string; usage: string; lifec
 }
 
 @Injectable()
-export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore, ProposalPdfStore, BillingStatementPdfStore {
+export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore, ProposalPdfStore, BillingStatementPdfStore, EventCoverStore, EventGameMediaStore {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessPolicy: EventAccessPolicyService,

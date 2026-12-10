@@ -8,6 +8,7 @@ import { mapClientBillingDispute } from './billing-operations.mappers';
 import type { BillingActor } from '../../contracts/billing-operations.types';
 import type { BillingStatementPdfStore } from '@prism/contexts/platform-ops';
 import type { PrismVerifiedEventActor } from '@prism/types';
+import { InMemoryCommandReceiptStore, testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 function storedStatementPdfs() {
   return { storeBillingStatementPdf: vi.fn<BillingStatementPdfStore['storeBillingStatementPdf']>(async () => ({ objectId: 'obj_billing_statement', lifecycleState: 'stored', providerObjectKey: 'billing-statement.pdf' })) };
@@ -29,7 +30,7 @@ function createWorkflowCommandService(prisma: any) {
         actorId: command.actorId,
       })),
   };
-  return new WorkflowCommandService(transactionRunner as never);
+  return new WorkflowCommandService(transactionRunner as never, new InMemoryCommandReceiptStore());
 }
 
 function createPaymentService() {
@@ -125,7 +126,7 @@ function createPaymentService() {
     findEligibleReference: vi.fn(),
   };
   const service = new BillingOperationsService(prisma, audit as any, notifications as any, createWorkflowCommandService(prisma), documentVault as any, storedStatementPdfs());
-  const paymentService = new PaymentOperationsService(prisma, audit as any, notifications as any, new WorkflowCommandService());
+  const paymentService = new PaymentOperationsService(prisma, audit as any, notifications as any, testWorkflowCommands(prisma));
   return { service, paymentService, prisma, audit, notifications, history, milestone, documentVault, receipts };
 }
 
@@ -465,7 +466,7 @@ describe('BillingOperationsService', () => {
       eventId: 'evt_sample',
       recipient: 'PMCM Admin',
       channel: 'in_app',
-    }), undefined]);
+    }), expect.objectContaining({ correlationId: expect.any(String) })]);
     expect(notifications.write.mock.calls.some((call) => (call[0] as { idempotencyKey?: string }).idempotencyKey?.startsWith('payment-risk-reminder:'))).toBe(false);
     expect(prisma.opsPaymentMilestone.updateMany).toHaveBeenCalledTimes(2);
     expect(prisma.opsPaymentMilestone.updateMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -482,7 +483,7 @@ describe('BillingOperationsService', () => {
       action: 'Payment at risk for Sample Event',
       affectedId: 'pay_downpayment',
       affectedLabel: 'Balance',
-    }), undefined);
+    }), expect.objectContaining({ correlationId: expect.any(String) }));
   });
 
   it('queues one overdue reminder per unpaid milestone with a stable idempotency key', async () => {

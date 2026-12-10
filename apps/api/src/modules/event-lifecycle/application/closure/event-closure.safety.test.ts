@@ -1,7 +1,8 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { EventLifecycleService, WorkflowCommandService } from '@prism/kernel/event-core';
+import { EventLifecycleService } from '@prism/kernel/event-core';
 import { EventClosureService } from './event-closure.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 function harness() {
   const state = { event: { id: 'event_1', inquiryId: 'inquiry_1', clientName: 'Client', archived: false, status: 'event_day', floorPlanStatus: 'approved', clientPortalStatus: 'unlocked' } };
@@ -39,7 +40,7 @@ function harness() {
     resolveActor: (input: { actorRole?: string; actorName?: string }) => ({ role: input.actorRole ?? 'unknown', name: input.actorName ?? 'Verified PMCM', email: 'pmcm@example.test' }),
     requireActorRole: vi.fn(async (actor: { role: string }) => { if (actor.role !== 'pmcm-admin') throw new ForbiddenException(); }),
   };
-  const service = new EventClosureService(prisma as never, fileMatrix as never, new EventLifecycleService(), audit, access as never, notification, new WorkflowCommandService(), { getLifecycleFacts: vi.fn() } as never, { getClosureFacts: vi.fn() } as never);
+  const service = new EventClosureService(prisma as never, fileMatrix as never, new EventLifecycleService(), audit, access as never, notification, testWorkflowCommands(prisma), { getLifecycleFacts: vi.fn() } as never, { getClosureFacts: vi.fn() } as never);
   return { service, prisma, state, failures, fileMatrix, audit, notification, foreignDocument, queryRaw };
 }
 

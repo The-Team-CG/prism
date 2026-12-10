@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseGuards, Optional } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
 import { zodBody } from '@prism/kernel/shared';
@@ -29,7 +29,7 @@ export class OpsSuppliersController {
   constructor(
     private readonly eventAccessPolicyService: EventAccessPolicyService,
     private readonly supplierCommands: SupplierProfileCommandsService,
-    @Optional() private readonly commercialWorkflow?: CommercialWorkflowService,
+    private readonly commercialWorkflow: CommercialWorkflowService,
   ) {}
 
   @Post()
@@ -48,7 +48,7 @@ export class OpsSuppliersController {
   async addAvailability(@Param('supplierId') supplierId: string, @Body(zodBody(supplierAvailabilitySchema)) input: SupplierAvailabilityInput, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
     const actor = this.eventAccessPolicyService.resolveActor({}, verifiedActor);
     await this.eventAccessPolicyService.requireActorRole(actor, ['pmcm-admin', 'system'], 'supplier availability');
-    return this.commercialWorkflow!.setSupplierAvailability(supplierId, input, actor);
+    return this.commercialWorkflow.setSupplierAvailability(supplierId, input, actor);
   }
 
   @Patch(':supplierId')

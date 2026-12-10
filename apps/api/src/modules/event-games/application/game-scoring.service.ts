@@ -1,10 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  InternalServerErrorException,
-  Optional,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Inject, Injectable, InternalServerErrorException, ServiceUnavailableException } from '@nestjs/common';
 import type { PrismEventGameKind, PrismSubmitEventGameActionInput } from '@prism/types';
 import { eventGameParticipantResultSchema } from '@prism/types';
 import { GAME_RULES, type GameRuleRegistryPort } from '../contracts/game-rule.port';
@@ -33,8 +27,8 @@ function parseParticipantResult(result: GameRuleScoreResult['result']): EventGam
 @Injectable()
 export class GameScoringService {
   constructor(
-    @Optional() @Inject(GAME_RULES)
-    private readonly rules: GameRuleRegistryPort | undefined,
+    @Inject(GAME_RULES)
+    private readonly rules: GameRuleRegistryPort,
   ) {}
 
   score(input: {
@@ -44,7 +38,7 @@ export class GameScoringService {
     currentRound?: GameRuleCurrentRound;
     submittedAt?: Date;
   }): EventGameScore {
-    const rule = this.rules?.get(input.kind);
+    const rule = this.rules.get(input.kind);
     if (!rule) {
       throw new ServiceUnavailableException('This game type is not ready to score');
     }

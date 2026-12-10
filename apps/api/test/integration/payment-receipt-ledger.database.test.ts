@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { ConflictException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@prism/kernel/database';
-import { WorkflowCommandService } from '@prism/kernel/event-core';
 import type { AuditWriter } from '@prism/kernel/access-control';
 import { PaymentOperationsService } from '../../src/modules/commercial/application/billing/payment-operations.service';
 import { PaymentReceiptService } from '../../src/modules/commercial/application/billing/payment-receipt.service';
 import type { StoredReceiptEvidenceReader } from '@prism/contexts/platform-ops';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const noReceiptEvidence: StoredReceiptEvidenceReader = { findConfirmedReceiptEvidence: async () => null, describeReceiptEvidence: async () => new Map() };
 
@@ -48,8 +48,8 @@ describe.skipIf(!live)('payment receipt ledger against PostgreSQL', () => {
     process.env.DIRECT_URL = databaseUrl!;
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
-    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence);
-    payments = new PaymentOperationsService(prisma, auditWriter, { write: async () => undefined } as never, new WorkflowCommandService());
+    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence, { write: async () => undefined });
+    payments = new PaymentOperationsService(prisma, auditWriter, { write: async () => undefined } as never, testWorkflowCommands(prisma));
 
     for (const [inquiryId, eventId, name] of [[ids.inquiryA, ids.eventA, 'A'], [ids.inquiryB, ids.eventB, 'B']] as const) {
       await prisma.opsInquiry.create({ data: {

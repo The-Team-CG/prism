@@ -8,7 +8,7 @@ const eventId = 'event-1';
 const gameId = 'game-1';
 const lobbySlug = 'opaque-lobby-slug';
 
-function setup(overrides: { event?: Record<string, unknown> | null; games?: Array<Record<string, unknown>>; game?: Record<string, unknown> | null; branding?: Record<string, unknown> | null; ruleAvailable?: boolean; rateLimiterAvailable?: boolean; rateLimitAllowed?: boolean; configSecret?: string; production?: boolean } = {}) {
+function setup(overrides: { event?: Record<string, unknown> | null; games?: Array<Record<string, unknown>>; game?: Record<string, unknown> | null; branding?: Record<string, unknown> | null; rateLimitAllowed?: boolean; configSecret?: string; production?: boolean } = {}) {
   const transaction = { prisma: {}, correlationId: 'lobby-test', actorId: 'public-participant' } as PrismTransactionContext;
   const transactions = { run: vi.fn(async (work: (tx: PrismTransactionContext) => Promise<unknown>) => work(transaction)) };
   const access = {
@@ -39,8 +39,8 @@ function setup(overrides: { event?: Record<string, unknown> | null; games?: Arra
     }),
   };
   const rule = { validateConfiguration: vi.fn().mockReturnValue([]) };
-  const rules = overrides.ruleAvailable === false ? undefined : { get: vi.fn().mockReturnValue(rule) };
-  const rateLimiter = overrides.rateLimiterAvailable === false ? undefined : {
+  const rules = { get: vi.fn().mockReturnValue(rule) };
+  const rateLimiter = {
     consume: vi.fn().mockResolvedValue({ allowed: overrides.rateLimitAllowed ?? true, retryAfterSeconds: 30 }),
   };
   const config = { get: vi.fn((key: string) => {
@@ -93,11 +93,7 @@ describe('EventGamesLobbyService', () => {
     await expect(closed.service.getPublicLobby(lobbySlug, '203.0.113.10')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('fails closed or rate-limits public lobby reads before looking up a slug', async () => {
-    const missingLimiter = setup({ rateLimiterAvailable: false });
-    await expect(missingLimiter.service.getPublicLobby(lobbySlug, '203.0.113.10')).rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(missingLimiter.store.findEventIdForLobbySlug).not.toHaveBeenCalled();
-
+  it('rate-limits public lobby reads before looking up a slug', async () => {
     const denied = setup({ rateLimitAllowed: false });
     let rejected: unknown;
     try {
@@ -508,20 +504,6 @@ describe('EventGamesLobbyService', () => {
     expect(eventAStart.participantCredential).not.toBe(eventBStart.participantCredential);
     expect(eventA.store.createIndependentSessionAndGrant.mock.calls[0]?.[0]?.tokenDigest)
       .not.toBe(eventB.store.createIndependentSessionAndGrant.mock.calls[0]?.[0]?.tokenDigest);
-  });
-
-  it('fails closed when production game rules are not registered', async () => {
-    const { service, store } = setup({ ruleAvailable: false });
-    await expect(service.startIndependentGame(lobbySlug, gameId, { idempotencyKey: '00000000-0000-4000-8000-000000000008' }, '203.0.113.10'))
-      .rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(store.createIndependentSessionAndGrant).not.toHaveBeenCalled();
-  });
-
-  it('fails closed when production lobby rate limiting is not registered', async () => {
-    const { service, store } = setup({ rateLimiterAvailable: false });
-    await expect(service.startIndependentGame(lobbySlug, gameId, { idempotencyKey: '00000000-0000-4000-8000-000000000009' }, '203.0.113.10'))
-      .rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(store.createIndependentSessionAndGrant).not.toHaveBeenCalled();
   });
 
   it('fails closed when production credential signing secret is missing', async () => {

@@ -1,11 +1,12 @@
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OpsUserRole, WorkflowCommandService } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { InquiriesService, inquiryDeclinedMessage } from './inquiries.service';
 import { mapInquirySummary } from './inquiry.mappers';
 
 import { PRISM_PRIVACY_NOTICE_VERSION, buildConformeQuotation } from '@prism/types';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 function inquiry(overrides: Record<string, unknown> = {}) {
   return {
     id: 'inq_existing',
@@ -165,7 +166,7 @@ function createService(
     prisma as any,
     auditWriter as any,
     notificationOutboxWriter as any,
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     accountProvisioning as any,
     { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' },
   );

@@ -26,7 +26,7 @@ export class EventGamesSessionJoinService {
     @Inject(GAME_EVENT_ACCESS) private readonly eventAccess: GameEventAccessPort,
     @Inject(GAME_PIN_STORE) private readonly pinStore: GamePinStorePort,
     private readonly transactions: PrismTransactionRunner,
-    @Optional() @Inject(GAME_RATE_LIMITER) private readonly rateLimiter: GameRateLimiterPort | undefined,
+    @Inject(GAME_RATE_LIMITER) private readonly rateLimiter: GameRateLimiterPort,
     private readonly config: ConfigService,
     @Optional() @Inject(GAME_ACTION_CLOCK) private readonly clock: () => Date = () => new Date(),
   ) {}
@@ -57,9 +57,6 @@ export class EventGamesSessionJoinService {
     input: PrismJoinActiveMultiplayerGameSessionInput,
     trustedSourceAddress?: string,
   ) {
-    if (!this.rateLimiter) {
-      throw new ServiceUnavailableException('Game joining is unavailable');
-    }
     const secret = this.sessionSecret();
 
     const now = this.clock();
@@ -234,7 +231,7 @@ export class EventGamesSessionJoinService {
   }
 
   private async rejectFailedPin(sourceFingerprint: string, submittedPinDigest: string): Promise<never> {
-    const failurePreflight = await this.rateLimiter?.consume({
+    const failurePreflight = await this.rateLimiter.consume({
       action: 'pin_failure_check',
       sourceFingerprint,
       submittedPinDigest,
@@ -247,7 +244,7 @@ export class EventGamesSessionJoinService {
   }
 
   private async recordFailedAttempt(sourceFingerprint: string, submittedPinDigest: string) {
-    const result = await this.rateLimiter?.consume({
+    const result = await this.rateLimiter.consume({
       action: 'failed_pin_attempt',
       sourceFingerprint,
       submittedPinDigest,

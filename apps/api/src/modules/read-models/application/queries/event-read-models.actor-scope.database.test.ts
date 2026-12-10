@@ -250,6 +250,8 @@ databaseSuite("actor-scoped event reads PostgreSQL behavior", () => {
         {} as never,
         { listClientSnapshotEntries: vi.fn().mockResolvedValue([]) } as never,
         { listActiveSharedEvents: vi.fn().mockResolvedValue([]) } as never,
+        {} as never,
+        { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
       );
       const clientActor = policy.resolveActor({
         actorRole: OpsUserRole.Client,

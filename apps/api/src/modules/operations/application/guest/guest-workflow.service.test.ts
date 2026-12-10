@@ -6,6 +6,7 @@ import { GuestWorkflowService } from './guest-workflow.service';
 import type { GuestEventProjection } from '@prism/contexts/read-models/guest-events';
 
 import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 let guestCheckInRequestSequence = 0;
 
 function withGuestCheckInKey<T extends { checkInMode: 'name_search' | 'headcount' }>(input: T): T & { idempotencyKey: string } {
@@ -813,7 +814,7 @@ describe('GuestWorkflowService', () => {
     };
     const prisma = { $transaction: async (work: (context: typeof tx) => Promise<unknown>) => work(tx) };
     const staffingReader = { findAssignmentForEventActor: vi.fn(async () => ({ id: 'asg_registration', role: 'Registration Staff', status: 'acknowledged' })) };
-    const service = new GuestWorkflowService(prisma as any, { write: vi.fn() } as any, new WorkflowCommandService(), staffingReader as any, testEventReferences as any, createTestGuestEventProjections() as any, { write: vi.fn() } as any, {} as any);
+    const service = new GuestWorkflowService(prisma as any, { write: vi.fn() } as any, testWorkflowCommands(prisma), staffingReader as any, testEventReferences as any, createTestGuestEventProjections() as any, { write: vi.fn() } as any, {} as any);
 
     const first = await service.checkInRosterEntry('evt_sample', 'gre_one', { name: 'Registration', role: 'coordinator' });
     const second = await service.checkInRosterEntry('evt_sample', 'gre_two', { name: 'Registration', role: 'coordinator' });
@@ -833,7 +834,7 @@ describe('GuestWorkflowService', () => {
     const service = new GuestWorkflowService(
       { opsGuestRosterEntry: { findMany } } as any,
       { write: vi.fn() } as any,
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
       staffingReader as any,
       testEventReferences as any,
       createTestGuestEventProjections() as any,
@@ -875,7 +876,7 @@ describe('GuestWorkflowService', () => {
     const service = new GuestWorkflowService(
       { $transaction: vi.fn(async (callback: (value: typeof tx) => unknown) => callback(tx)) } as any,
       { write: vi.fn() } as any,
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
       staffingReader as any,
       testEventReferences as any,
       createTestGuestEventProjections() as any,
@@ -896,7 +897,7 @@ describe('GuestWorkflowService', () => {
     const service = new GuestWorkflowService(
       { opsGuestRosterEntry: { findMany }, $transaction: transaction } as any,
       { write: vi.fn() } as any,
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
       staffingReader as any,
       testEventReferences as any,
       createTestGuestEventProjections() as any,
@@ -1055,7 +1056,7 @@ describe('GuestWorkflowService', () => {
     const service = new GuestWorkflowService(
       { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) } as any,
       { write: vi.fn() } as any,
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
       { findAssignmentForEventActor: vi.fn() } as any,
       { findOperationsEvent: vi.fn(async () => ({ id: 'evt_1' })) } as any,
       createTestGuestEventProjections() as any,
@@ -1077,7 +1078,7 @@ describe('GuestWorkflowService', () => {
     const service = new GuestWorkflowService(
       { $transaction: transaction } as any,
       { write: vi.fn() } as any,
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
       { findAssignmentForEventActor: vi.fn() } as any,
       testEventReferences as any,
       createTestGuestEventProjections() as any,

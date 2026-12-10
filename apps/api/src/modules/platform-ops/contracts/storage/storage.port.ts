@@ -2,6 +2,9 @@ import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type {
   ConfirmStorageUploadInput,
+  PrismEventGameLobbyLogoUploadTicket,
+  PrismEventGameMediaAuthorization,
+  PrismEventGameMediaUploadTicket,
   PrismStoredObject,
   RequestStorageUploadInput,
   StorageUsage,
@@ -17,6 +20,8 @@ export const COMMUNICATION_ATTACHMENT_GATE = Symbol('COMMUNICATION_ATTACHMENT_GA
 export const QUOTE_REQUEST_FILE_STORE = Symbol('QUOTE_REQUEST_FILE_STORE');
 export const PROPOSAL_PDF_STORE = Symbol('PROPOSAL_PDF_STORE');
 export const BILLING_STATEMENT_PDF_STORE = Symbol('BILLING_STATEMENT_PDF_STORE');
+export const EVENT_COVER_STORE = Symbol('EVENT_COVER_STORE');
+export const EVENT_GAME_MEDIA_STORE = Symbol('EVENT_GAME_MEDIA_STORE');
 
 export type GuestFeedbackMediaReference = {
   id: string;
@@ -229,3 +234,32 @@ export type StorageServiceByteDownload = StorageServiceDownload & {
 };
 
 export type StorageServiceDeletion = StorageServiceDownload & { context?: PrismTransactionContext };
+
+export interface EventCoverStore {
+  validateEventCoverReference(input: { eventId: string; objectId: string }, context?: PrismTransactionContext): Promise<void>;
+  issueEventCoverDownloadAuthorization(eventId: string, actor: ResolvedEventOpsActor): Promise<PrismEventGameMediaAuthorization>;
+  readEventCoverContent(eventId: string, downloadUrl: string, actor: ResolvedEventOpsActor): Promise<{ bytes: Uint8Array; contentType: string }>;
+}
+
+export type EventGameMediaUpload = {
+  eventId: string;
+  gameId: string;
+  fileName: string;
+  contentType: string;
+  declaredByteSize: number;
+  checksumSha256: string;
+  idempotencyKey: string;
+  actor: ResolvedEventOpsActor;
+  context?: PrismTransactionContext;
+};
+
+export interface EventGameMediaStore {
+  requestEventGameLobbyLogoUpload(input: StorageServiceRequest): Promise<PrismEventGameLobbyLogoUploadTicket>;
+  requestEventGameMediaUpload(input: EventGameMediaUpload): Promise<PrismEventGameMediaUploadTicket>;
+  confirmEventGameLobbyLogoUpload(input: StorageServiceConfirmation & { eventId: string }): Promise<PrismStoredObject>;
+  confirmEventGameMediaUpload(input: StorageServiceConfirmation & { eventId: string; gameId: string }): Promise<PrismStoredObject>;
+  validateEventGameMediaReferences(input: { eventId: string; gameId: string; objectIds: string[] }, context?: PrismTransactionContext): Promise<void>;
+  issueEventGameMediaDownloadAuthorization(input: { eventId: string; gameId: string; objectId: string }, context?: PrismTransactionContext): Promise<PrismEventGameMediaAuthorization>;
+  validateEventGameLobbyLogoReference(input: { eventId: string; objectId: string }, context?: PrismTransactionContext): Promise<void>;
+  issueEventGameLobbyLogoDownloadAuthorization(input: { eventId: string; objectId: string }, context?: PrismTransactionContext): Promise<PrismEventGameMediaAuthorization>;
+}

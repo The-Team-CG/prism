@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards, Optional } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
@@ -14,7 +14,7 @@ export class OpsEventCommercialController {
     private readonly commercialWorkflowService: CommercialWorkflowService,
     private readonly eventAccessPolicyService: EventAccessPolicyService,
     private readonly supplierGaps: SupplierGapService,
-    @Optional() private readonly supplierNetworkWorkflowService?: SupplierNetworkWorkflowService,
+    private readonly supplierNetworkWorkflowService: SupplierNetworkWorkflowService,
   ) {}
 
   @Post(':eventId/supplier-quotes')
@@ -38,14 +38,14 @@ export class OpsEventCommercialController {
     @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor,
   ) {
     const actor = await this.requireCommercialActor(verifiedActor, 'supplier ingress schedule', eventId);
-    return this.supplierNetworkWorkflowService!.createSupplierSchedule(eventId, dto, actor);
+    return this.supplierNetworkWorkflowService.createSupplierSchedule(eventId, dto, actor);
   }
 
   @Get(':eventId/supplier-schedules')
   @UseGuards(EventSessionGuard)
   async listSupplierSchedules(@Param('eventId') eventId: string, @VerifiedEventActor() verifiedActor: PrismVerifiedEventActor) {
     const actor = await this.requireCommercialActor(verifiedActor, 'supplier ingress schedule', eventId);
-    return this.supplierNetworkWorkflowService!.listSupplierSchedules(eventId, actor);
+    return this.supplierNetworkWorkflowService.listSupplierSchedules(eventId, actor);
   }
 
   @Get(':eventId/quote-rounds/:roundId/comparison')

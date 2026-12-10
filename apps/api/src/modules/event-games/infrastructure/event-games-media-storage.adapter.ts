@@ -1,12 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { StorageObjectService } from '@prism/contexts/platform-ops';
+import { Inject, Injectable } from '@nestjs/common';
+import { EVENT_GAME_MEDIA_STORE, type EventGameMediaStore } from '@prism/contexts/platform-ops';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { PrismVerifiedEventActor } from '@prism/types';
 import type { GameMediaStoragePort } from '../contracts/game-media-storage.port';
 
 @Injectable()
 export class EventGamesMediaStorageAdapter implements GameMediaStoragePort {
-  constructor(private readonly storage: StorageObjectService) {}
+  constructor(@Inject(EVENT_GAME_MEDIA_STORE) private readonly storage: EventGameMediaStore) {}
 
   validateReferences(
     input: { eventId: string; gameId: string; objectIds: string[] },
