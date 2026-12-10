@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismTransactionRunner, type PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { PrismCreateGameSessionInput, PrismGameHostCommandInput, PrismVerifiedEventActor } from '@prism/types';
@@ -58,11 +58,11 @@ export class GameSessionService {
   constructor(
     @Inject(GAME_EVENT_ACCESS) private readonly eventAccess: GameEventAccessPort,
     @Inject(GAME_SESSION_STORE) private readonly store: GameSessionStorePort,
-    @Optional() @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort | undefined,
+    @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort,
     @Inject(GAME_AUDIT) private readonly audit: GameAuditPort,
     private readonly transactions: PrismTransactionRunner,
     private readonly hostCommands: EventGamesHostCommandService,
-    @Optional() @Inject(GAME_SCHEDULER) private readonly scheduler: GameSchedulerPort | undefined,
+    @Inject(GAME_SCHEDULER) private readonly scheduler: GameSchedulerPort,
     @Inject(EventGamesSessionPinService) private readonly sessionPins: EventGamesSessionPinService,
     @Optional() @Inject(GAME_ACTION_CLOCK) private readonly clock: () => Date = () => new Date(),
   ) {}
@@ -73,9 +73,6 @@ export class GameSessionService {
     const scheduledStartAt = input.scheduledStartAt ? new Date(input.scheduledStartAt) : null;
     if (scheduledStartAt && (!Number.isFinite(scheduledStartAt.getTime()) || scheduledStartAt.getTime() <= Date.now())) {
       throw new BadRequestException('Scheduled start must be a valid future time');
-    }
-    if (scheduledStartAt && !this.scheduler) {
-      throw new ServiceUnavailableException('Durable game scheduling is not configured');
     }
 
     return this.transactions.run(
@@ -94,7 +91,7 @@ export class GameSessionService {
     if (!(await this.eventAccess.isEventOpen(eventId, transaction))) throw new ConflictException('Event games are closed');
     const definition = await this.store.findPublishedDefinitionForSession({ eventId, gameId: input.gameId }, transaction);
     if (!definition) throw new NotFoundException('Published game not found');
-    const rule = this.rules?.get(definition.kind);
+    const rule = this.rules.get(definition.kind);
     if (!rule) throw new ConflictException('This game type is not ready to start');
     if (rule.validateConfiguration(definition.config).length > 0) {
       throw new ConflictException('Game configuration is incomplete');
@@ -115,7 +112,7 @@ export class GameSessionService {
       startIdempotencyKey: randomUUID(),
     }, transaction);
     if (scheduledStartAt) {
-      await this.scheduler!.schedule({ eventId, sessionId: created.id, startsAt: scheduledStartAt }, transaction);
+      await this.scheduler.schedule({ eventId, sessionId: created.id, startsAt: scheduledStartAt }, transaction);
     }
     await this.auditCreatedSession(eventId, actor, created.id, created.status, scheduledStartAt, transaction);
     return created;
@@ -205,7 +202,7 @@ export class GameSessionService {
     let result = context.wheelResult;
     if (!result) {
       if (context.status !== 'live') throw new ConflictException('Spin the Wheel is not ready');
-      const rule = this.rules?.get('spin-wheel');
+      const rule = this.rules.get('spin-wheel');
       if (!rule || rule.validateConfiguration(context.configSnapshot).length > 0) {
         throw new ConflictException('Spin the Wheel configuration is unavailable');
       }
@@ -234,7 +231,7 @@ export class GameSessionService {
     input: PrismGameHostCommandInput,
   ) {
     await this.eventAccess.assertHostAccess(eventId, actor);
-    if (!input.roundKey || !this.rules) throw new ConflictException('Game round is not available to advance');
+    if (!input.roundKey) throw new ConflictException('Game round is not available to advance');
     const context = await this.transactions.run(
       (transaction) => this.store.getHostReadContext({ eventId, sessionId }, transaction),
       { actorId: actor.actorId },

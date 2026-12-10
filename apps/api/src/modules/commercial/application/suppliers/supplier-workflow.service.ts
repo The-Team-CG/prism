@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Prisma as PrismaTypes } from '@prisma/client';
 import { randomUUID, createHash } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
@@ -89,7 +89,7 @@ export class SupplierWorkflowService {
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
     @Inject(OPERATIONS_EVENT_REFERENCE_READER) private readonly eventReferences: OperationsEventReferenceReader,
     @Inject(STORED_SUPPLIER_UPLOAD_READER) private readonly storedSupplierUploads: StoredSupplierUploadReader,
-    @Optional() @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications?: NotificationOutboxWriter,
+    @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
   ) {}
 
   async supplierWorkspace(actor: ResolvedEventOpsActor): Promise<PrismSupplierWorkflowWorkspace> {
@@ -549,7 +549,6 @@ export class SupplierWorkflowService {
     receiptId: string | null,
     context: PrismTransactionContext,
   ) {
-    if (!this.notifications) return;
     const supplier = await tx.opsSupplier.findUnique({ where: { id: record.supplierId }, select: { name: true } });
     const who = supplier?.name ?? 'The supplier';
     const message = receiptId
@@ -642,7 +641,6 @@ export class SupplierWorkflowService {
     input: ReleaseSupplierPayoutInput,
     context: PrismTransactionContext,
   ) {
-    if (!this.notifications) return;
     const [supplier, event] = await Promise.all([
       tx.opsSupplier.findUnique({ where: { id: milestone.supplierId }, select: { email: true, name: true } }),
       tx.opsEvent.findUnique({ where: { id: milestone.eventId }, select: { eventName: true } }),

@@ -70,7 +70,7 @@ databaseSuite('event game round advance against PostgreSQL', () => {
 
   it.each(['live', 'paused'] as const)('advances a %s session whose start was stored with microseconds, as the host reads it', async (status) => {
     const sessionId = await insertSession(status);
-    const adapter = new EventGamesPersistenceAdapter(new EventGamesPinPrismaStoreAdapter());
+    const adapter = new EventGamesPersistenceAdapter(new EventGamesPinPrismaStoreAdapter(), { schedule: async () => undefined, cancel: async () => undefined });
     const session = await prisma!.eventGameSession.findUniqueOrThrow({ where: { id: sessionId } });
 
     const advanced = await adapter.executeHostCommand({

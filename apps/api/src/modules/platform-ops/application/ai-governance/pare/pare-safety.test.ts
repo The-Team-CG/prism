@@ -254,7 +254,7 @@ function harness(gateway?: AiGateway, runtime?: AiGatewayRuntimeConfig) {
     findAiAdvisoryFacts: async () => null,
   };
   return {
-    service: new PAREService(prisma as unknown as PrismaService, undefined, gateway, runtime, undefined, platformReferences),
+    service: new PAREService(prisma as unknown as PrismaService, { write: async () => undefined }, gateway, runtime, undefined, platformReferences),
     prisma,
     state,
     failures,
@@ -343,7 +343,7 @@ describe('PARE gateway boundary', () => {
     expect(runtime.configured).toBe(false);
     let failure: unknown;
     try {
-      new PAREService(prisma as unknown as PrismaService, undefined, gateway, runtime);
+      new PAREService(prisma as unknown as PrismaService, { write: async () => undefined }, gateway, runtime);
     } catch (error) {
       failure = error;
     }
@@ -394,7 +394,7 @@ describe('PARE gateway boundary', () => {
       get: (key: string) => ({ AI_PROVIDER: 'anthropic', AI_ZDR_CONFIRMED: 'true', NODE_ENV: 'production' } as Record<string, string>)[key],
     });
     expect(runtime).toMatchObject({ isProduction: true, configured: true });
-    expect(() => new PAREService(prisma as unknown as PrismaService, undefined, gateway, runtime)).not.toThrow();
+    expect(() => new PAREService(prisma as unknown as PrismaService, { write: async () => undefined }, gateway, runtime)).not.toThrow();
   });
 
   it('accepts a fully enabled synthetic route without an Anthropic-specific profile requirement', () => {
@@ -413,7 +413,7 @@ describe('PARE gateway boundary', () => {
       id: 'test-openrouter',
       routesByTier: { fast: route, strong: route },
     };
-    expect(() => new PAREService(prisma as unknown as PrismaService, undefined, gateway, {
+    expect(() => new PAREService(prisma as unknown as PrismaService, { write: async () => undefined }, gateway, {
       profile,
       profileId: 'test-openrouter',
       liveUseCases: new Set<AiUseCaseId>(['pare.budget', 'pare.risk', 'pare.message-drafts']),
@@ -426,7 +426,7 @@ describe('PARE gateway boundary', () => {
     vi.stubEnv('PARE_MODE', 'live');
     const { prisma } = harness();
     const { gateway } = fakeGateway();
-    expect(() => new PAREService(prisma as unknown as PrismaService, undefined, gateway, {
+    expect(() => new PAREService(prisma as unknown as PrismaService, { write: async () => undefined }, gateway, {
       profile: AI_ROUTE_PROFILES['anthropic-synthetic']!,
       profileId: 'anthropic-synthetic',
       liveUseCases: new Set<AiUseCaseId>(['pare.budget', 'pare.risk']),
@@ -447,7 +447,7 @@ describe('PARE gateway boundary', () => {
       isProduction: false,
       configured: true,
     };
-    const service = new PAREService(prisma as unknown as PrismaService, undefined, gateway, runtime);
+    const service = new PAREService(prisma as unknown as PrismaService, { write: async () => undefined }, gateway, runtime);
 
     await expect(service.handleEmergencyTrigger('request_1'))
       .rejects.toThrow(/server-owned synthetic provenance-chain verifier/i);

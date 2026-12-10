@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { AUDIT_WRITER, type AuditWriter, type ResolvedEventOpsActor, writeAudit } from '@prism/kernel/access-control';
 import { PrismaService } from '@prism/kernel/database';
 import { AuditActionType, AuditCategory } from '@prism/kernel/event-core';
-import { StorageObjectService } from '@prism/contexts/platform-ops';
+import { EVENT_COVER_STORE, type EventCoverStore } from '@prism/contexts/platform-ops';
 import type { SetEventCoverInput, SetEventModulesInput, SetEventPrivacyInput } from '@prism/types';
 
 @Injectable()
@@ -10,7 +10,7 @@ export class EventPrivacyService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
-    private readonly storage: StorageObjectService,
+    @Inject(EVENT_COVER_STORE) private readonly storage: EventCoverStore,
   ) {}
 
   async setEventCover(eventId: string, input: SetEventCoverInput, actor: ResolvedEventOpsActor) {

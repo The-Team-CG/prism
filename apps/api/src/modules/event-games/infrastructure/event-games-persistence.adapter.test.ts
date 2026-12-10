@@ -20,7 +20,7 @@ describe('EventGamesPersistenceAdapter scheduled-session cleanup', () => {
       event_id: eventId, session_id: sessionId, status: 'live',
     }]);
     const transaction = { prisma: { $queryRaw: queryRaw } } as unknown as PrismTransactionContext;
-    const adapter = new EventGamesPersistenceAdapter({ revokeSessionPin: vi.fn() } as never);
+    const adapter = new EventGamesPersistenceAdapter({ revokeSessionPin: vi.fn() } as never, { schedule: vi.fn(), cancel: vi.fn() } as never);
 
     await expect(adapter.executeHostCommand({
       eventId, actorId: 'host-1', resourceType: 'session', resourceId: sessionId,
@@ -36,7 +36,7 @@ describe('EventGamesPersistenceAdapter scheduled-session cleanup', () => {
   it('advances a round with an event-scoped compare-and-update guard', async () => {
     const queryRaw = vi.fn().mockResolvedValue([{ event_id: eventId, session_id: sessionId, status: 'live' }]);
     const transaction = { prisma: { $queryRaw: queryRaw } } as unknown as PrismTransactionContext;
-    const adapter = new EventGamesPersistenceAdapter({ revokeSessionPin: vi.fn() } as never);
+    const adapter = new EventGamesPersistenceAdapter({ revokeSessionPin: vi.fn() } as never, { schedule: vi.fn(), cancel: vi.fn() } as never);
 
     const result = await adapter.executeHostCommand({
       eventId,
@@ -70,7 +70,7 @@ describe('EventGamesPersistenceAdapter scheduled-session cleanup', () => {
     const transaction = {
       prisma: { $queryRaw: queryRaw, $executeRaw: vi.fn().mockResolvedValue(1) },
     } as unknown as PrismTransactionContext;
-    const adapter = new EventGamesPersistenceAdapter({ revokeSessionPin: vi.fn() } as never);
+    const adapter = new EventGamesPersistenceAdapter({ revokeSessionPin: vi.fn() } as never, { schedule: vi.fn(), cancel: vi.fn() } as never);
 
     await adapter.executeHostCommand({
       eventId, actorId: 'host-1', resourceType: 'session', resourceId: sessionId,

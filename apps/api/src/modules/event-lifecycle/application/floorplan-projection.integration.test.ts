@@ -5,12 +5,13 @@ import { roomScene } from '@prism/floorplan-scene';
 import { ConflictException } from '@nestjs/common';
 import { PrismaService, toPrismaJson } from '@prism/kernel/database';
 import { EventAccessPolicyService, type AuditWriter } from '@prism/kernel/access-control';
-import { WorkflowCommandService, OpsUserRole } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
 import { FloorplanProjectionService } from './floorplan-projection.service';
 import { FloorplanEventReferenceService } from './onboarding/floorplan-event-reference.service';
 import { FloorPlanWorkflowService, FloorPlanClientReviewService } from '@prism/contexts/floorplan';
 import type { FloorplanProjectionWriter } from '../contracts/floorplan-projection.port';
 import type { NotificationOutboxWriter } from '@prism/contexts/platform-ops';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 
@@ -83,7 +84,7 @@ function createWorkflow(prisma: PrismaService, projectionWriter = new FloorplanP
     prisma,
     auditWriter,
     notificationWriter,
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     projectionWriter,
     new FloorplanEventReferenceService(prisma),
   );

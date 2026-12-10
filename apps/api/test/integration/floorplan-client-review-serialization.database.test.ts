@@ -2,11 +2,12 @@ import { randomUUID, createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { PrismaService, toPrismaJson } from '@prism/kernel/database';
 import { roomScene } from '@prism/floorplan-scene';
-import { WorkflowCommandService, OpsUserRole } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
 import { FloorPlanWorkflowService } from '../../src/modules/floorplan/application/live/floor-plan-workflow.service';
 import { FloorPlanClientReviewService } from '../../src/modules/floorplan/application/live/floorplan-client-review.service';
 import { FloorplanProjectionService } from '../../src/modules/event-lifecycle/application/floorplan-projection.service';
 import { FloorplanEventReferenceService } from '../../src/modules/event-lifecycle/application/onboarding/floorplan-event-reference.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(databaseUrl && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(databaseUrl));
@@ -39,7 +40,7 @@ describe.skipIf(!live)('official floorplan and client review serialization again
     const notifications = { write: async () => undefined };
     const access = { requireActorRole: async () => undefined, requireCanReadEvent: async () => undefined };
     const workflow = new FloorPlanWorkflowService(
-      prisma, audit, notifications, new WorkflowCommandService(),
+      prisma, audit, notifications, testWorkflowCommands(prisma),
       new FloorplanProjectionService(), new FloorplanEventReferenceService(prisma),
     );
     const review = new FloorPlanClientReviewService(prisma, access as never, audit, notifications, new FloorplanEventReferenceService(prisma), workflow);

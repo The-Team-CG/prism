@@ -11,6 +11,7 @@ import { SupplierProfileCommandsService } from './supplier-profile-commands.serv
 import type { PareApprovalGovernance } from '@prism/contexts/platform-ops';
 import { DocumentVaultService } from '@prism/contexts/event-lifecycle';
 import { OperationsEventReferenceService } from '../../../event-lifecycle/application/onboarding/operations-event-reference.service';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 
@@ -133,7 +134,7 @@ function createService(
   workflowCommandService?: WorkflowCommandService,
 ) {
   const access = new EventAccessPolicyService({ write: async () => undefined });
-  const workflow = workflowCommandService ?? new WorkflowCommandService(new PrismTransactionRunner(prisma));
+  const workflow = workflowCommandService ?? new WorkflowCommandService(new PrismTransactionRunner(prisma), new InMemoryCommandReceiptStore());
   const suppliers = {
     listSuppliers: async () => [{
       id: fixture.supplierId,

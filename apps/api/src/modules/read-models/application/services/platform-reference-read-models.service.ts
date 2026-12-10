@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import { inquiryAskLines } from '@prism/types';
 import { OPERATIONS_EVENT_REFERENCE_READER, type OperationsEventReferenceReader } from '@prism/contexts/event-lifecycle/operations-reference';
@@ -28,12 +28,11 @@ const MAX_CLIENT_FILE_EVENTS = 50;
 export class PlatformReferenceReadModelsService implements PlatformReferenceReadModel {
   constructor(
     private readonly prisma: PrismaService,
-    @Optional() @Inject(OPERATIONS_EVENT_REFERENCE_READER) private readonly operationsEventReferences?: OperationsEventReferenceReader,
+    @Inject(OPERATIONS_EVENT_REFERENCE_READER) private readonly operationsEventReferences: OperationsEventReferenceReader,
   ) {}
 
   async findStorageEventScope(eventId: string, transaction?: PrismTransactionContext): Promise<PlatformStorageEventScope | null> {
     if (transaction) {
-      if (!this.operationsEventReferences) throw new ServiceUnavailableException('Lifecycle event reference capability is unavailable');
       if (!await this.operationsEventReferences.findOperationsEvent(eventId, transaction)) return null;
     }
     const event = await readEventAccessScope(transaction?.prisma ?? this.prisma, eventId);

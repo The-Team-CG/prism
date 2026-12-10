@@ -5,12 +5,13 @@ import { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@prism/kernel/database';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
-import { EventLifecycleService, WorkflowCommandService } from '@prism/kernel/event-core';
+import { EventLifecycleService } from '@prism/kernel/event-core';
 import { AuditService, AuditWriterAdapter, NotificationOutboxService, NotificationOutboxWriterAdapter, SecurityOperationsService } from '@prism/contexts/platform-ops';
 import { FileRequirementsMatrixService } from '../files/file-requirements-matrix.service';
 import { CommercialFactsReaderService } from '@prism/contexts/read-models/commercial-facts-reader';
 import { LifecycleFactsReaderService } from '@prism/contexts/read-models/lifecycle-facts';
 import { EventClosureService } from './event-closure.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL;
 const operator = { actorRole: 'pmcm-admin', actorName: 'P0 verified operator' };
@@ -35,10 +36,10 @@ describe.skipIf(!databaseUrl)('closeout against PostgreSQL', () => {
     const database = prisma as PrismaService;
     const auditService = new AuditService(database);
     auditWriter = new AuditWriterAdapter(auditService, new SecurityOperationsService(database, auditService));
-    outboxWriter = new NotificationOutboxWriterAdapter(new NotificationOutboxService(database, { deliver: vi.fn() }));
+    outboxWriter = new NotificationOutboxWriterAdapter(new NotificationOutboxService(database, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never));
     service = new EventClosureService(database, new FileRequirementsMatrixService(database),
       new EventLifecycleService(), auditWriter, new EventAccessPolicyService(auditWriter),
-      outboxWriter, new WorkflowCommandService(), new CommercialFactsReaderService(database), new LifecycleFactsReaderService(database));
+      outboxWriter, testWorkflowCommands(prisma), new CommercialFactsReaderService(database), new LifecycleFactsReaderService(database));
   });
 
   afterEach(() => {

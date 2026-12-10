@@ -112,8 +112,8 @@ export class GameActionService {
     @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort,
     private readonly scoring: GameScoringService,
     @Optional() @Inject(GAME_ACTION_CLOCK) private readonly clock: () => Date = () => new Date(),
-    @Optional() @Inject(GAME_RATE_LIMITER) private readonly rateLimiter?: GameRateLimiterPort,
-    @Optional() @Inject(GAME_EVENT_ACCESS) private readonly eventAccess?: GameEventAccessPort,
+    @Inject(GAME_RATE_LIMITER) private readonly rateLimiter: GameRateLimiterPort,
+    @Inject(GAME_EVENT_ACCESS) private readonly eventAccess: GameEventAccessPort,
   ) {}
 
   async submitAction(
@@ -131,7 +131,6 @@ export class GameActionService {
       { actorId: 'anonymous-game-participant' },
     );
     if (!initialContext) throw new NotFoundException(ACTION_UNAVAILABLE);
-    if (!this.rateLimiter) throw new ServiceUnavailableException('Game action rate limiting is unavailable');
     const rateLimit = await this.rateLimiter.consume({
       eventId: initialContext.eventId,
       action: action.actionKind === 'vote' ? 'submit_vote' : 'submit_answer',
@@ -144,7 +143,7 @@ export class GameActionService {
     return this.transactions.run(async (transaction) => {
       const session = await this.store.findParticipantActionContext({ sessionId, tokenDigest }, transaction);
       if (!session) throw new NotFoundException(ACTION_UNAVAILABLE);
-      if (!this.eventAccess || !(await this.eventAccess.isEventOpen(session.eventId, transaction))) {
+      if (!(await this.eventAccess.isEventOpen(session.eventId, transaction))) {
         throw new ConflictException(ACTION_UNAVAILABLE);
       }
 

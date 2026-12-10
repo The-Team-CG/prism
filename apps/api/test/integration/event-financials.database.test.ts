@@ -30,7 +30,7 @@ describe.skipIf(!live)('event financial summary against PostgreSQL', () => {
     process.env.DIRECT_URL = databaseUrl!;
     process.env.DB_SSL = 'false';
     prisma = new PrismaService();
-    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence);
+    receipts = new PaymentReceiptService(prisma, auditWriter, noReceiptEvidence, { write: async () => undefined });
 
     await prisma.opsInquiry.create({ data: {
       id: id('inquiry'), clientName: 'Financials Client', email: `${id('inquiry')}@example.test`, normalizedEmail: `${id('inquiry')}@example.test`,

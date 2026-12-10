@@ -1,4 +1,4 @@
-import { Inject, BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { OpsComplianceCheck, OpsComplianceRule, OpsComplianceRisk, OpsComplianceRun, Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
@@ -48,7 +48,7 @@ export class ComplianceWorkflowService {
     private readonly workflowCommandService: WorkflowCommandService,
     @Inject(COMMERCIAL_FACTS_READER) private readonly commercialFactsReader: CommercialFactsReader,
     @Inject(LIFECYCLE_FACTS_READER) private readonly lifecycleFactsReader: LifecycleFactsReader,
-    @Optional() private readonly fileRequirementsMatrixService?: FileRequirementsMatrixService,
+    private readonly fileRequirementsMatrixService: FileRequirementsMatrixService,
   ) {}
 
   async listComplianceRules(actor: ResolvedEventOpsActor) {
@@ -183,7 +183,7 @@ export class ComplianceWorkflowService {
       this.prisma.opsDocument.findMany({ where: { eventId } }),
       this.commercialFactsReader.getLifecycleFacts(eventId),
       this.lifecycleFactsReader.getComplianceFacts(eventId),
-      this.fileRequirementsMatrixService?.buildForEvent(eventId) ?? Promise.resolve({ eventId, items: [] }),
+      this.fileRequirementsMatrixService.buildForEvent(eventId),
     ]);
     return { event: { id: event.id, status: event.status, eventDate: event.eventDate, walkInPolicy: event.walkInPolicy, walkInThreshold: event.walkInThreshold, archived: event.archived, actualEndedAt: event.actualEndedAt }, inquiry, briefings, documents, suppliers: commercialFacts.supplierQuoteRequests, coverageRequirements: lifecycleFacts.coverageRequirements, coordinatorAssignments: lifecycleFacts.coordinatorAssignments, billingSources: commercialFacts.billingSources, fileRequirements: matrix.items, guestRosterCount: lifecycleFacts.guestRosterCount };
   }

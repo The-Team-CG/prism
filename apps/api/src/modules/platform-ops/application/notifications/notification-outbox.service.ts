@@ -1,15 +1,15 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import type { OpsNotificationLog } from '@prisma/client';
 import { PrismaService } from '@prism/kernel/database';
 import { createHash, randomUUID } from 'node:crypto';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import { AuditActionType, AuditCategory, NotificationChannel } from '@prism/kernel/event-core';
-import { AUDIT_WRITER, writeAudit, type AuditWriter } from '@prism/kernel/access-control';
 import type { NotificationOutboxChannel } from '../../contracts/notifications/notification-outbox-writer.port';
 import type { PrismVerifiedEventActor, NotificationAction } from '@prism/types';
 import { NOTIFICATION_DELIVERY, type NotificationDeliveryPort } from '../../contracts/notifications/notification-delivery.port';
 import { processNotificationQueue } from './notification-delivery-worker';
 import { NotificationPreferenceService } from './notification-preference.service';
+import { AuditService } from '../trust/audit.service';
 
 export type { NotificationOutboxChannel } from '../../contracts/notifications/notification-outbox-writer.port';
 
@@ -25,8 +25,8 @@ export class NotificationOutboxService implements OnApplicationBootstrap, OnAppl
   constructor(
     private readonly prisma: PrismaService,
     @Inject(NOTIFICATION_DELIVERY) private readonly delivery: NotificationDeliveryPort,
-    @Optional() @Inject(AUDIT_WRITER) private readonly auditWriter?: AuditWriter,
-    @Optional() private readonly preferences?: NotificationPreferenceService,
+    private readonly auditLog: AuditService,
+    private readonly preferences: NotificationPreferenceService,
   ) {}
 
   async queue(
@@ -71,7 +71,7 @@ export class NotificationOutboxService implements OnApplicationBootstrap, OnAppl
     const rows = await this.prisma.opsNotificationDelivery.findMany({
       where: { notificationId }, orderBy: { recipient: 'asc' }, take: 200,
     });
-    const readiness = await this.preferences?.deliveryReadiness(rows.map((row) => row.recipient), notification.channel);
+    const readiness = await this.preferences.deliveryReadiness(rows.map((row) => row.recipient), notification.channel);
     return rows.map((row) => ({
       id: row.id, recipient: row.recipient, status: row.status, attempts: row.attempts,
       failureReason: row.failureReason, acceptedAt: row.acceptedAt?.toISOString() ?? null,
@@ -80,14 +80,12 @@ export class NotificationOutboxService implements OnApplicationBootstrap, OnAppl
       ...(row.acknowledgmentDueAt ? { acknowledgmentDueAt: row.acknowledgmentDueAt.toISOString() } : {}),
       ...(row.escalatedAt ? { escalatedAt: row.escalatedAt.toISOString() } : {}),
       ...(row.secondEscalatedAt ? { secondEscalatedAt: row.secondEscalatedAt.toISOString() } : {}),
-      ...(readiness ? { channelReadiness: readiness.get(row.recipient) } : {}),
+      channelReadiness: readiness.get(row.recipient),
     }));
   }
 
   async retryFailed(notificationId: string, reason: string, actor: PrismVerifiedEventActor) {
     if (actor.role !== 'pmcm-admin') throw new ForbiddenException('Only PMCM can retry notification delivery');
-    if (!this.auditWriter) throw new ServiceUnavailableException('Notification audit is unavailable');
-    const audit = this.auditWriter;
     return this.prisma.$transaction(async (tx) => {
       const notification = await tx.opsNotificationLog.findUnique({ where: { id: notificationId } });
       if (!notification) throw new NotFoundException('Notification not found');
@@ -98,7 +96,7 @@ export class NotificationOutboxService implements OnApplicationBootstrap, OnAppl
       });
       if (changed.count !== 1) throw new ConflictException('Only a failed notification can be retried');
       await tx.opsNotificationDelivery.updateMany({ where: { notificationId, status: 'failed' }, data: { status: 'pending', failureReason: null } });
-      await writeAudit(audit, notification.eventId ?? undefined, actor.name, 'Retried failed notification delivery', {
+      await this.auditLog.audit(notification.eventId ?? undefined, actor.name, 'Retried failed notification delivery', {
         actorRole: actor.role, actorEmail: actor.email, actionType: AuditActionType.Update, category: AuditCategory.Events,
         affectedType: 'notification', affectedId: notificationId, metadata: { reason },
       }, { prisma: tx, actorId: actor.id, correlationId: `notification-retry:${notificationId}:${randomUUID()}` });

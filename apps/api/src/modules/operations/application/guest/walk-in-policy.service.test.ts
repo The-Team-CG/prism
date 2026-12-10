@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PrismTransactionRunner } from '@prism/kernel/shared-kernel';
 import { WorkflowCommandService } from '@prism/kernel/event-core';
 import { WalkInPolicyService } from './walk-in-policy.service';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 function fixture() {
   const state = { id: 'evt_1', eventName: 'Summit', walkInPolicy: 'closed', walkInThreshold: 200 };
@@ -37,7 +38,7 @@ function fixture() {
   const service = new WalkInPolicyService(
     eventReferences as never,
     policyOwner as never,
-    new WorkflowCommandService(new PrismTransactionRunner(prisma as never)),
+    new WorkflowCommandService(new PrismTransactionRunner(prisma as never), new InMemoryCommandReceiptStore()),
     auditWriter as never,
   );
   return { service, state, prisma, eventReferences, policyOwner, auditWriter };

@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type {
   PrismCommandContext,
@@ -28,8 +28,8 @@ const GLOBAL_COMMAND_SCOPE = '__global__';
 @Injectable()
 export class WorkflowCommandService {
   constructor(
-    @Optional() private readonly transactionRunner?: PrismTransactionRunner,
-    @Optional() @Inject(COMMAND_RECEIPT_STORE) private readonly commandReceiptStore?: CommandReceiptStore,
+    private readonly transactionRunner: PrismTransactionRunner,
+    @Inject(COMMAND_RECEIPT_STORE) private readonly commandReceiptStore: CommandReceiptStore,
   ) {}
 
   async execute<TWriteResult, TResult = TWriteResult>(
@@ -40,7 +40,7 @@ export class WorkflowCommandService {
     const receiptKey = this.receiptKey(definition);
     const receiptsEnabled = this.receiptsEnabled(receiptKey, definition);
     if (receiptsEnabled) {
-      const replay = await this.commandReceiptStore!.find(receiptKey!);
+      const replay = await this.commandReceiptStore.find(receiptKey!);
       if (replay) return this.replay<TResult>(replay, definition.idempotencyPayloadHash);
     }
 
@@ -66,11 +66,11 @@ export class WorkflowCommandService {
     runWrite: (transactionContext?: PrismTransactionContext) => Promise<TWriteResult>,
   ): Promise<TResult> {
     try {
-      const result = await this.transactionRunner!.run(async (transactionContext) => {
-        const replay = await this.commandReceiptStore!.find(receiptKey, transactionContext);
+      const result = await this.transactionRunner.run(async (transactionContext) => {
+        const replay = await this.commandReceiptStore.find(receiptKey, transactionContext);
         if (replay) return this.replay<TResult>(replay, definition.idempotencyPayloadHash);
 
-        const receipt = await this.commandReceiptStore!.create(
+        const receipt = await this.commandReceiptStore.create(
           {
             ...receiptKey,
             actorRole: definition.context!.actorRole,
@@ -82,13 +82,13 @@ export class WorkflowCommandService {
         );
         const written = await runWrite(transactionContext);
         const projected = definition.project ? definition.project(written) : (written as unknown as TResult);
-        await this.commandReceiptStore!.complete(receipt.id, projected, transactionContext);
+        await this.commandReceiptStore.complete(receipt.id, projected, transactionContext);
         return projected;
       }, definition.context);
       return result as TResult;
     } catch (error) {
       if (!this.isUniqueViolation(error)) throw error;
-      const replay = await this.commandReceiptStore!.find(receiptKey);
+      const replay = await this.commandReceiptStore.find(receiptKey);
       if (!replay) throw error;
       return this.replay<TResult>(replay, definition.idempotencyPayloadHash);
     }
@@ -99,7 +99,7 @@ export class WorkflowCommandService {
     runWrite: (transactionContext?: PrismTransactionContext) => Promise<TWriteResult>,
   ): Promise<TResult> {
     const result =
-      definition.sideEffectMode === 'same_tx' && this.transactionRunner
+      definition.sideEffectMode === 'same_tx'
         ? await this.transactionRunner.run(runWrite, definition.context)
         : await runWrite();
     return definition.project ? definition.project(result) : (result as unknown as TResult);
@@ -109,7 +109,7 @@ export class WorkflowCommandService {
     receiptKey: CommandReceiptKey | null,
     definition: WorkflowCommandDefinition<TWriteResult, TResult>,
   ): boolean {
-    return Boolean(receiptKey && this.commandReceiptStore && this.transactionRunner && definition.sideEffectMode === 'same_tx');
+    return Boolean(receiptKey && definition.sideEffectMode === 'same_tx');
   }
 
   private receiptKey<TWriteResult, TResult>(definition: WorkflowCommandDefinition<TWriteResult, TResult>): CommandReceiptKey | null {

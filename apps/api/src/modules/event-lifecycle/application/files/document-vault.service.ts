@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
 import { validateUploadMetadata } from '@prism/kernel/shared';
@@ -32,7 +32,7 @@ const DOCUMENT_RETENTION_POLICY = documentRetentionPolicySchema.parse({
 
 @Injectable()
 export class DocumentVaultService implements DocumentVault {
-  constructor(@Optional() private readonly prisma?: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   validateUploadMetadata(
     input: UploadMetadataInput,
@@ -54,7 +54,6 @@ export class DocumentVaultService implements DocumentVault {
     const fileName = command.fileName.trim().replace(/^.*[\\/]/, '');
     if (!fileName) throw new BadRequestException('File name is required');
     const db = context?.prisma ?? this.prisma;
-    if (!db) throw new Error('Document metadata persistence requires a database transaction or Prisma service');
     const document = await db.opsDocument.create({
       data: {
         id: `doc_${randomUUID()}`,
@@ -83,7 +82,6 @@ export class DocumentVaultService implements DocumentVault {
   }
 
   async attachStoredFile(input: Parameters<DocumentVault['attachStoredFile']>[0], context?: PrismTransactionContext): Promise<void> {
-    if (!this.prisma) throw new Error('Document metadata persistence requires the Prisma service');
     const { documentId, eventId, ...file } = input;
     const updated = await (context?.prisma ?? this.prisma).opsDocument.updateMany({
       where: { id: documentId, eventId, type: { in: [...PROPOSAL_KINDS] }, storageKey: null },

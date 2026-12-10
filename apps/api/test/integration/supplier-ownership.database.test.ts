@@ -16,6 +16,7 @@ import { EventReadModelQueries } from '../../src/modules/read-models/application
 import { EventReadModelsService } from '../../src/modules/read-models/application/services/event-read-models.service';
 import type { GuestReader, StaffingReader } from '@prism/contexts/operations';
 import type { PrismVerifiedEventActor } from '@prism/types';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(databaseUrl && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(databaseUrl));
@@ -113,6 +114,8 @@ describe.skipIf(!live)('supplier identity ownership against PostgreSQL', () => {
         {} as unknown as StaffingReader,
         {} as unknown as ConstructorParameters<typeof EventReadModelsService>[4],
         {} as unknown as ConstructorParameters<typeof EventReadModelsService>[5],
+        {} as never,
+        { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
       );
       const mappers = {
         mapSupplierQuoteRequest: (request: { id: string }) => request,
@@ -138,7 +141,7 @@ describe.skipIf(!live)('supplier identity ownership against PostgreSQL', () => {
         {} as unknown as SupplierProfileCommandsService,
         auditWriter,
         policy,
-        new WorkflowCommandService(new PrismTransactionRunner(prisma)),
+        new WorkflowCommandService(new PrismTransactionRunner(prisma), new InMemoryCommandReceiptStore()),
         pareService,
         { queue: async () => ({}) },
         documentVault,

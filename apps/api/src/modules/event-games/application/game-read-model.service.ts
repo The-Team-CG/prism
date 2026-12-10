@@ -361,7 +361,7 @@ export class GameReadModelService {
     private readonly transactions: PrismTransactionRunner,
     @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort,
     @Optional() @Inject(GAME_ACTION_CLOCK) private readonly clock: () => Date = () => new Date(),
-    @Optional() @Inject(GAME_MEDIA_STORAGE) private readonly mediaStorage?: GameMediaStoragePort,
+    @Inject(GAME_MEDIA_STORAGE) private readonly mediaStorage: GameMediaStoragePort,
   ) {}
 
   async getParticipantState(sessionId: string, participantCredential: string): Promise<PrismGamePublicState> {
@@ -395,7 +395,6 @@ export class GameReadModelService {
     if (
       !PARTICIPANT_CREDENTIAL_PATTERN.test(participantCredential)
       || !eventGameMediaObjectIdSchema.safeParse(objectId).success
-      || !this.mediaStorage
     ) {
       throw new NotFoundException('Game media is not available');
     }
@@ -451,7 +450,7 @@ export class GameReadModelService {
   ): Promise<PrismEventGameMediaAuthorization> {
     await this.eventAccess.assertHostAccess(eventId, actor);
     const mediaStorage = this.mediaStorage;
-    if (!mediaStorage || !eventGameMediaObjectIdSchema.safeParse(objectId).success) {
+    if (!eventGameMediaObjectIdSchema.safeParse(objectId).success) {
       throw new NotFoundException('Game media is not available');
     }
     return this.transactions.run(async (transaction) => {

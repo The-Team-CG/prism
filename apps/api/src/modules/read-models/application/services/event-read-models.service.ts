@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable, InternalServerErrorException, NotFoundException, Optional } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import type {
   OpsAuditLog,
   OpsBillingDispute,
@@ -270,7 +270,6 @@ export class EventReadModelsService {
 
   async stageChecklist(actor: ResolvedEventOpsActor, eventId: string): Promise<PrismEventStageChecklist> {
     await this.policy.requireActorRole(actor, [OpsUserRole.PmcmAdmin, OpsUserRole.System], 'stage checklist', eventId);
-    if (!this.closureReadinessReader) throw new Error('Closure readiness reader is not configured');
 
     const [
       [event, counts],
@@ -345,8 +344,8 @@ export class EventReadModelsService {
     @Inject(FLOORPLAN_READER) private readonly floorplanReader: FloorplanReader,
     @Inject(EVENT_CLIENT_FLOORPLAN_ACCESS_READER)
     private readonly eventClientFloorplanAccessReader: EventClientFloorplanAccessReader,
-    @Optional() @Inject(CLOSURE_READINESS_READER) private readonly closureReadinessReader?: ClosureReadinessReader,
-    @Optional() @Inject(REGISTRATION_PLATFORM_READER) private readonly registrationPlatformReader?: RegistrationPlatformReader,
+    @Inject(CLOSURE_READINESS_READER) private readonly closureReadinessReader: ClosureReadinessReader,
+    @Inject(REGISTRATION_PLATFORM_READER) private readonly registrationPlatformReader: RegistrationPlatformReader,
   ) {}
 
   async billing(actor: ResolvedEventOpsActor, mappers: BillingReadModelMappers) {
@@ -781,7 +780,7 @@ export class EventReadModelsService {
         this.staffingReader.listCoverageForEvent?.(eventId) ?? Promise.resolve([]),
         this.guestReader.listCheckInsForEvent(eventId),
         this.guestReader.listFeedbackForEvent(eventId),
-        this.registrationPlatformReader?.getByEventId(eventId) ?? Promise.resolve(null),
+        this.registrationPlatformReader.getByEventId(eventId),
         this.guestReader.countCheckInsForEvent(eventId),
       ]),
     ]);

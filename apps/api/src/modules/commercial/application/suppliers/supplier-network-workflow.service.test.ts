@@ -4,6 +4,7 @@ import { OpsUserRole, SupplierVerificationStatus, WorkflowCommandService } from 
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
 import type { PrismVerifiedEventActor } from '@prism/types';
 import { SupplierNetworkWorkflowService } from './supplier-network-workflow.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 function createService(overrides: {
   documentVault?: Record<string, unknown>;
@@ -95,7 +96,7 @@ function createService(overrides: {
     {} as any,
     { write: audit } as any,
     eventAccessPolicyService,
-    overrides.workflowCommandService ?? overrides.workflowCommandServiceFactory?.(prisma) ?? new WorkflowCommandService(),
+    overrides.workflowCommandService ?? overrides.workflowCommandServiceFactory?.(prisma) ?? testWorkflowCommands(prisma),
     {} as any,
     { queue: vi.fn(async () => ({})) } as any,
     documentVault as any,
@@ -259,11 +260,11 @@ describe('SupplierNetworkWorkflowService', () => {
         actor: 'PMCM Admin',
         metadata: expect.objectContaining({ previousStatus: 'done_leaving', status: 'arrived', reason: 'Reported by mistake' }),
       }),
-      undefined,
+      expect.objectContaining({ correlationId: expect.any(String) }),
     );
     expect(notify).toHaveBeenCalledWith(
       expect.objectContaining({ recipient: 'supplier@example.com', message: expect.stringContaining('Reported by mistake') }),
-      undefined,
+      expect.objectContaining({ correlationId: expect.any(String) }),
     );
 
     await expect(service.updateSupplierEventStatus('qr_sonic', { status: 'done_leaving' }, supplier)).rejects.toThrow(/Report "set-up ready" next/);
@@ -323,7 +324,7 @@ describe('SupplierNetworkWorkflowService', () => {
 
     expect(withdrawn.assignmentStatus).toBe('withdrawn');
     expect(reliabilityNotes).toHaveLength(1);
-    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ actor: 'Sonic Line Events', metadata: { withdrawnBy: 'supplier' } }), undefined);
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ actor: 'Sonic Line Events', metadata: { withdrawnBy: 'supplier' } }), expect.objectContaining({ correlationId: expect.any(String) }));
     const notices = (notify.mock.calls as unknown as Array<[{ recipient: string; message: string }]>).map(([notice]) => notice);
     expect(notices).toEqual(expect.arrayContaining([
       expect.objectContaining({ recipient: 'PMCM Admin', message: expect.stringContaining('from their supplier account. Reason: Our only truck broke down') }),
@@ -358,7 +359,7 @@ describe('SupplierNetworkWorkflowService', () => {
         actor: 'Ingress Assistant',
         metadata: expect.objectContaining({ status: 'arrived', reportedOnSite: true, reportedById: 'coord_user_1', notes: 'Truck at dock 2' }),
       }),
-      undefined,
+      expect.objectContaining({ correlationId: expect.any(String) }),
     );
     await expect(service.reportSupplierEventStatusOnSite('evt_sample', 'qr_sonic', { status: 'arrived' }, assistant)).resolves.toBeDefined();
     expect(audit).toHaveBeenCalledTimes(1);

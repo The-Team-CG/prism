@@ -29,7 +29,6 @@ function setup(overrides: {
   ruleAvailable?: boolean;
   stored?: { points: number } | null;
   clock?: Date;
-  rateLimiterAvailable?: boolean;
   rateLimitAllowed?: boolean;
 } = {}) {
   const transaction = { prisma: {}, correlationId: 'game-action-test', actorId: 'anonymous-game-participant' } as PrismTransactionContext;
@@ -80,7 +79,7 @@ function setup(overrides: {
     rules,
     scoring as never,
     () => overrides.clock ?? now,
-    overrides.rateLimiterAvailable === false ? undefined : rateLimiter as never,
+    rateLimiter as never,
     eventAccess as never,
   );
   return { service, store, transactions, transaction, rule, rules, scoring, rateLimiter, eventAccess };
@@ -200,14 +199,6 @@ describe('GameActionService', () => {
     await expect(service.submitAction(sessionId, credential, action)).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
 
     expect(rateLimiter.consume).toHaveBeenCalledOnce();
-    expect(store.recordParticipantAction).not.toHaveBeenCalled();
-  });
-
-  it('fails closed when submission rate limiting is unavailable', async () => {
-    const { service, store } = setup({ rateLimiterAvailable: false });
-
-    await expect(service.submitAction(sessionId, credential, action)).rejects.toBeInstanceOf(ServiceUnavailableException);
-
     expect(store.recordParticipantAction).not.toHaveBeenCalled();
   });
 

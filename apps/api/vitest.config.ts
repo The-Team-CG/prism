@@ -58,6 +58,7 @@ export default defineConfig({
       '@prism/contexts/read-models/date-change-facts': resolve(__dirname, './src/modules/read-models/date-change-facts/index.ts'),
       '@prism/contexts/read-models/file-evidence': resolve(__dirname, './src/modules/read-models/file-evidence.ts'),
       '@prism/contexts/read-models': resolve(__dirname, './src/modules/read-models/index.ts'),
+      '@prism/kernel/event-core/testing': resolve(__dirname, './src/kernel/event-core/testing.ts'),
       '@prism/kernel/event-core': resolve(__dirname, './src/kernel/event-core/index.ts'),
       '@prism/kernel/access-control': resolve(__dirname, './src/kernel/access-control/index.ts'),
       '@prism/contexts/commercial/registration-supplier-reference': resolve(__dirname, './src/modules/commercial/registration-supplier-reference.ts'),

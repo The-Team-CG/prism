@@ -77,6 +77,7 @@ function createController() {
     commercialWorkflowService as any,
     eventAccessPolicyService as any,
     { assertTierPolicy: async () => undefined, recordTierOverride: async () => undefined } as any,
+    {} as any,
   );
   return { controller, commercialWorkflowService, eventAccessPolicyService };
 }

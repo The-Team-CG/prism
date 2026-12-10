@@ -8,7 +8,6 @@ export * from './contracts/notifications/notification-outbox-writer.port';
 export * from './infrastructure/notifications/notification-outbox-writer.adapter';
 export * from './application/notifications/notification-outbox.service';
 export * from './contracts/storage/storage.port';
-export * from './application/storage/storage-object.service';
 export * from './application/ai-governance/ai-governance.service';
 export * from './application/ai-governance/pare/pare.types';
 export * from './application/ai-governance/pare/pare-dispatch-outbox.service';

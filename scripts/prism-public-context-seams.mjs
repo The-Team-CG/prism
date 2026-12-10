@@ -19,4 +19,5 @@ export const publicContextSeams = new Set([
   '@prism/contexts/live-ops/urgent-issue-reference',
   '@prism/contexts/event-lifecycle/floorplan-reference',
   '@prism/contexts/floorplan/event-drafts',
+  '@prism/kernel/event-core/testing',
 ]);

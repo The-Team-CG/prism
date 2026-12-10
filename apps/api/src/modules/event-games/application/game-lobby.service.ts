@@ -1,14 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Injectable,
-  NotFoundException,
-  Optional,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
@@ -47,19 +37,17 @@ export class EventGamesLobbyService {
   constructor(
     @Inject(GAME_EVENT_ACCESS) private readonly eventAccess: GameEventAccessPort,
     @Inject(GAME_LOBBY_STORE) private readonly store: GameLobbyStorePort,
-    @Optional() @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort | undefined,
+    @Inject(GAME_RULES) private readonly rules: GameRuleRegistryPort,
     private readonly transactions: PrismTransactionRunner,
     @Inject(GAME_LOBBY_CLOCK) private readonly now: () => Date,
-    @Optional() @Inject(GAME_RATE_LIMITER) private readonly rateLimiter: GameRateLimiterPort | undefined,
+    @Inject(GAME_RATE_LIMITER) private readonly rateLimiter: GameRateLimiterPort,
     private readonly configService: ConfigService,
     private readonly hostCommands: EventGamesHostCommandService,
-    @Optional() @Inject(GAME_MEDIA_STORAGE) private readonly mediaStorage: GameMediaStoragePort | undefined,
+    @Inject(GAME_MEDIA_STORAGE) private readonly mediaStorage: GameMediaStoragePort,
   ) {}
 
   async getPublicLobby(eventSlug: string, requestSourceAddress: string) {
-    const rateLimiter = this.rateLimiter;
-    if (!rateLimiter) throw new ServiceUnavailableException('Public game lobby rate limiting is not configured');
-    const rateLimit = await rateLimiter.consume({
+    const rateLimit = await this.rateLimiter.consume({
       action: 'lobby_read',
       sourceFingerprint: this.rateLimitFingerprint(requestSourceAddress, 'global:lobby-read'),
       globalBudgetKey: 'event-game:public-lobby-read',
@@ -73,7 +61,7 @@ export class EventGamesLobbyService {
       { actorId: 'public-game-lobby' },
     );
     if (!eventId) throw new NotFoundException('Game lobby not found');
-    const eventRateLimit = await rateLimiter.consume({
+    const eventRateLimit = await this.rateLimiter.consume({
       action: 'lobby_read',
       eventId,
       sourceFingerprint: this.rateLimitFingerprint(requestSourceAddress, `event:${eventId}:lobby-read`),
@@ -165,7 +153,6 @@ export class EventGamesLobbyService {
       logoObjectId: input.logoObjectId === undefined ? current?.logoObjectId ?? null : input.logoObjectId,
     });
     if (settings.logoObjectId) {
-      if (!this.mediaStorage) throw new ServiceUnavailableException('Event game lobby logo storage is not configured');
       await this.mediaStorage.validateLobbyLogoReference({ eventId, objectId: settings.logoObjectId });
     }
     await this.hostCommands.executeHostCommand({
@@ -187,7 +174,6 @@ export class EventGamesLobbyService {
   ): Promise<PrismEventGameLobbyLogoUploadTicket> {
     await this.eventAccess.assertAdminAccess(eventId, actor);
     await this.ensureLobbySlug(eventId, actor);
-    if (!this.mediaStorage) throw new ServiceUnavailableException('Event game lobby logo storage is not configured');
     return this.mediaStorage.requestLobbyLogoUpload({ eventId, actor, request });
   }
 
@@ -204,7 +190,6 @@ export class EventGamesLobbyService {
     );
     if (!event || event.eventId !== eventId) throw new NotFoundException('Event not found');
     if (event.archived || event.closed) throw new ConflictException('Closed events cannot update lobby branding');
-    if (!this.mediaStorage) throw new ServiceUnavailableException('Event game lobby logo storage is not configured');
     return this.mediaStorage.confirmLobbyLogoUpload({ eventId, objectId, actor, confirmation });
   }
 
@@ -216,7 +201,6 @@ export class EventGamesLobbyService {
     const theme = settings?.theme ?? 'prism';
     let logoUrl: string | null = null;
     if (settings?.logoObjectId) {
-      if (!this.mediaStorage) throw new ServiceUnavailableException('Event game lobby logo storage is not configured');
       const authorization = await this.mediaStorage.issueLobbyLogoDownloadAuthorization(
         { eventId, objectId: settings.logoObjectId }, transaction,
       );
@@ -236,9 +220,7 @@ export class EventGamesLobbyService {
     input: PrismStartIndependentSingleplayerGameInput,
     requestSourceAddress: string,
   ): Promise<PrismIndependentGameSessionStart> {
-    const rateLimiter = this.rateLimiter;
-    if (!rateLimiter) throw new ServiceUnavailableException('This game type is not ready to start');
-    const globalRateLimit = await rateLimiter.consume({
+    const globalRateLimit = await this.rateLimiter.consume({
       action: 'lobby_start',
       sourceFingerprint: this.rateLimitFingerprint(requestSourceAddress, 'global:lobby-start'),
       globalBudgetKey: 'event-game:public-lobby-start',
@@ -255,7 +237,7 @@ export class EventGamesLobbyService {
       { actorId: 'public-game-lobby' },
     );
     if (!eventId) throw new NotFoundException('Game lobby not found');
-    const eventRateLimit = await rateLimiter.consume({
+    const eventRateLimit = await this.rateLimiter.consume({
       eventId,
       action: 'lobby_start',
       sourceFingerprint: this.rateLimitFingerprint(requestSourceAddress, `event:${eventId}:lobby-start`),
@@ -368,7 +350,7 @@ export class EventGamesLobbyService {
   }
 
   private assertGameConfigurationIsReady(game: PublicIndependentGameRecord): void {
-    const rule = this.rules?.get(game.kind);
+    const rule = this.rules.get(game.kind);
     if (!rule) throw new ServiceUnavailableException('This game type is not ready to start');
     if (rule.validateConfiguration(game.config ?? {}).length > 0) {
       throw new ConflictException('Game configuration is incomplete');

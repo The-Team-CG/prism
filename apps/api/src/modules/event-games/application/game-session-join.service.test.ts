@@ -1,4 +1,4 @@
-import { HttpException, ServiceUnavailableException } from '@nestjs/common';
+import { HttpException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { PrismJoinActiveMultiplayerGameSessionInput } from '@prism/types';
@@ -18,7 +18,6 @@ function setup(overrides: {
   credentialFound?: boolean;
   rateLimitAllowed?: boolean;
   pinFailureCheckAllowed?: boolean;
-  rateLimiterAvailable?: boolean;
   sessionSecret?: string | null;
   jwtSecret?: string;
 } = {}) {
@@ -40,7 +39,7 @@ function setup(overrides: {
     createParticipantGrant: vi.fn().mockResolvedValue({ sessionId, title: 'Live Trivia', kind: 'live-trivia', status: 'lobby' }),
     revokeSessionPin: vi.fn().mockResolvedValue(true),
   };
-  const rateLimiter = overrides.rateLimiterAvailable === false ? undefined : {
+  const rateLimiter = {
     consume: vi.fn(async (request: { action: string }) => ({
       allowed: request.action === 'failed_pin_attempt'
         ? true
@@ -249,12 +248,7 @@ describe('EventGamesSessionJoinService', () => {
     expect(new Set(messages.map((item) => `${item.status}:${item.message}`))).toEqual(new Set(['404:Game session could not be joined']));
   });
 
-  it('fails closed if the shared limiter is unavailable and returns only generic 429 when exhausted', async () => {
-    const missingLimiter = setup({ rateLimiterAvailable: false });
-    await expect(missingLimiter.service.joinActiveMultiplayerSession(joinInput(), undefined, '203.0.113.10'))
-      .rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(missingLimiter.pinStore.findJoinableSessionByPinDigest).not.toHaveBeenCalled();
-
+  it('returns only a generic 429 when the shared limiter is exhausted', async () => {
     const limited = setup({ rateLimitAllowed: false });
     await expect(limited.service.joinActiveMultiplayerSession(joinInput(), undefined, '203.0.113.10'))
       .rejects.toMatchObject({ status: 429 });

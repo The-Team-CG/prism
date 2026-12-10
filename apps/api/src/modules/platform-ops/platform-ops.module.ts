@@ -69,7 +69,7 @@ import { PrismaAiAutonomySettingsStore } from './application/ai-governance/actio
 import { PrismaAiActionRunStore } from './application/ai-governance/actions/ai-action-run.store';
 import { StorageObjectService } from './application/storage/storage-object.service';
 import { AbandonedUploadCleanupScheduler } from './application/storage/abandoned-upload-cleanup.scheduler';
-import { BILLING_STATEMENT_PDF_STORE, PROPOSAL_PDF_STORE, QUOTE_REQUEST_FILE_STORE, STORED_COMMUNICATION_ATTACHMENT_READER, STORED_RECEIPT_EVIDENCE_READER, STORED_REQUIREMENT_UPLOAD_READER } from './contracts/storage/storage.port';
+import { BILLING_STATEMENT_PDF_STORE, EVENT_COVER_STORE, EVENT_GAME_MEDIA_STORE, PROPOSAL_PDF_STORE, QUOTE_REQUEST_FILE_STORE, STORED_COMMUNICATION_ATTACHMENT_READER, STORED_RECEIPT_EVIDENCE_READER, STORED_REQUIREMENT_UPLOAD_READER } from './contracts/storage/storage.port';
 import { StorageValidationService } from './application/storage/storage-validation.service';
 import { GUEST_FEEDBACK_MEDIA_STORE, STORAGE_ADAPTER, STORED_SUPPLIER_UPLOAD_READER } from './contracts/storage/storage.port';
 import { LocalFileSystemStorageAdapter } from './infrastructure/storage/local-filesystem-storage.adapter';
@@ -241,6 +241,8 @@ export function createAiProviderAdapters(
     { provide: QUOTE_REQUEST_FILE_STORE, useExisting: StorageObjectService },
     { provide: PROPOSAL_PDF_STORE, useExisting: StorageObjectService },
     { provide: BILLING_STATEMENT_PDF_STORE, useExisting: StorageObjectService },
+    { provide: EVENT_COVER_STORE, useExisting: StorageObjectService },
+    { provide: EVENT_GAME_MEDIA_STORE, useExisting: StorageObjectService },
     { provide: GUEST_FEEDBACK_MEDIA_STORE, useExisting: StorageObjectService },
     storageAdapterProvider,
   ],
@@ -273,6 +275,8 @@ export function createAiProviderAdapters(
     QUOTE_REQUEST_FILE_STORE,
     PROPOSAL_PDF_STORE,
     BILLING_STATEMENT_PDF_STORE,
+    EVENT_COVER_STORE,
+    EVENT_GAME_MEDIA_STORE,
     GUEST_FEEDBACK_MEDIA_STORE,
     STORAGE_ADAPTER,
     CANVA_DESIGNS,

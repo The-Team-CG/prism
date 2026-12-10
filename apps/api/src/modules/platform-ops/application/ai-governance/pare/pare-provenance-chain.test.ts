@@ -202,7 +202,7 @@ function setup<A extends AiProviderAdapter = ScriptedPareAdapter>(
     findClientMessageTriggerFacts: async () => null,
     findAiAdvisoryFacts: async () => null,
   };
-  const service = new PAREService(prisma, undefined, gateway, runtime, registry, platformReferences);
+  const service = new PAREService(prisma, { write: async () => undefined }, gateway, runtime, registry, platformReferences);
   return { root, prisma, state, adapter, registry, gateway, service };
 }
 
@@ -557,7 +557,7 @@ describe('PARE provenance chain', () => {
 
   it('fails closed when live PARE has no server-owned chain verifier', async () => {
     const { root, prisma, state, adapter, gateway } = setup();
-    const serviceWithoutVerifier = new PAREService(prisma, undefined, gateway, createRuntime('anthropic-synthetic'));
+    const serviceWithoutVerifier = new PAREService(prisma, { write: async () => undefined }, gateway, createRuntime('anthropic-synthetic'));
 
     await expect(serviceWithoutVerifier.handleEmergencyTrigger(root.triggerId))
       .rejects.toThrow(/server-owned synthetic provenance-chain verifier/i);

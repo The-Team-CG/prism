@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type OpsPaymentReceipt } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
@@ -74,7 +74,7 @@ export class PaymentReceiptService {
     private readonly prisma: PrismaService,
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
     @Inject(STORED_RECEIPT_EVIDENCE_READER) private readonly evidenceReader: StoredReceiptEvidenceReader,
-    @Optional() @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications?: NotificationOutboxWriter,
+    @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
   ) {}
 
   async recordReceipt(input: RecordPaymentReceiptInput, actor: BillingActor): Promise<PrismPaymentReceipt> {
@@ -416,7 +416,7 @@ export class PaymentReceiptService {
   }
 
   private async tellClient(tx: Tx, context: PrismTransactionContext, receipt: { id: string; eventId: string | null }, outcome: string, message: (eventName: string) => string) {
-    if (!this.notifications || !receipt.eventId) return;
+    if (!receipt.eventId) return;
     const event = await tx.opsEvent.findUnique({ where: { id: receipt.eventId }, select: { eventName: true } });
     if (!event) return;
     await writeNotification(this.notifications, receipt.eventId, 'Client', message(event.eventName), undefined, {

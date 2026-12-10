@@ -2,9 +2,9 @@ import 'reflect-metadata';
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { OpsUserRole } from '@prism/kernel/event-core';
-import { WorkflowCommandService } from '@prism/kernel/event-core';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { SupplierProfileCommandsService } from './supplier-profile-commands.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const pmcmAdminActor = { id: 'user_pmcm_admin', role: OpsUserRole.PmcmAdmin, name: 'PMCM Admin', explicit: true, verified: true };
 
@@ -17,7 +17,7 @@ describe('SupplierProfileCommandsService', () => {
       write: vi.fn(async () => {}),
     };
     const eventAccessPolicyService = { requireActorRole: vi.fn(async () => {}) };
-    const workflowCommandService = new WorkflowCommandService();
+    const workflowCommandService = testWorkflowCommands({});
     const service = new SupplierProfileCommandsService(
       suppliersService as any,
       auditWriter as any,
@@ -43,7 +43,7 @@ describe('SupplierProfileCommandsService', () => {
         affectedId: 'review_abc123',
         metadata: { rating: 5, actorId: 'user_real_admin' },
       }),
-      undefined,
+      expect.objectContaining({ correlationId: expect.any(String) }),
     );
   });
 
@@ -57,7 +57,7 @@ describe('SupplierProfileCommandsService', () => {
       { promoteSupplier } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[0],
       auditWriter as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[1],
       { requireActorRole: vi.fn(async () => {}) } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[2],
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
     );
 
     await service.promoteSupplier('sup_1', {
@@ -70,7 +70,7 @@ describe('SupplierProfileCommandsService', () => {
     expect(auditWriter.write).toHaveBeenCalledWith(expect.objectContaining({
       actor: 'PMCM Admin',
       metadata: { tier: 'tier_1', reason: 'Completed event assessment', actorId: 'user_pmcm_admin' },
-    }), undefined);
+    }), expect.objectContaining({ correlationId: expect.any(String) }));
   });
   it('does not emit duplicate audit attribution for a promotion replay', async () => {
     const promoteSupplier = vi.fn(async (_supplierId: string, _input: unknown, _promotedBy: string) => ({
@@ -82,7 +82,7 @@ describe('SupplierProfileCommandsService', () => {
       { promoteSupplier } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[0],
       { write: audit } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[1],
       { requireActorRole: vi.fn(async () => {}) } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[2],
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
     );
     const retryingActor = { ...pmcmAdminActor, id: 'user_retrying_admin', name: 'Retrying Admin' };
 
@@ -100,7 +100,7 @@ describe('SupplierProfileCommandsService', () => {
       { addSupplierReview } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[0],
       { write: vi.fn() } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[1],
       { requireActorRole: vi.fn() } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[2],
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
     );
     const actor = { role: OpsUserRole.PmcmAdmin, name: 'PMCM Admin', explicit: true, verified: true } satisfies ResolvedEventOpsActor;
 
@@ -116,7 +116,7 @@ describe('SupplierProfileCommandsService', () => {
       { addSupplierReview } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[0],
       { write: vi.fn() } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[1],
       { requireActorRole } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[2],
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
     );
     const actor = {
       id: 'caller_supplied_admin',
@@ -146,7 +146,7 @@ describe('SupplierProfileCommandsService', () => {
       suppliersService as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[0],
       auditWriter as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[1],
       eventAccessPolicyService as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[2],
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
     );
     const actor = {
       id: 'user_client',
@@ -170,7 +170,7 @@ describe('SupplierProfileCommandsService', () => {
       { addSupplierReview } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[0],
       { write: audit },
       { requireActorRole: vi.fn() } as unknown as ConstructorParameters<typeof SupplierProfileCommandsService>[2],
-      new WorkflowCommandService(),
+      testWorkflowCommands({}),
     );
     await service.addSupplierReview('sup_1', { eventId: 'evt_1', rating: 5, notes: 'Done', idempotencyKey: 'key-1' }, pmcmAdminActor);
     expect(audit).not.toHaveBeenCalled();

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@prism/kernel/database';
-import { WorkflowCommandService, OpsUserRole } from '@prism/kernel/event-core';
+import { OpsUserRole } from '@prism/kernel/event-core';
 import type { PrismVerifiedEventActor } from '@prism/types';
 import type { ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { ConformeSigningService } from '../../src/modules/event-lifecycle/application/onboarding/conforme-signing.service';
 import { InquiriesService } from '../../src/modules/event-lifecycle/application/onboarding/inquiries.service';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 const live = Boolean(databaseUrl && /^postgresql:\/\/[^@]+@127\.0\.0\.1:55437\/prism_p0(?:\?|$)/.test(databaseUrl));
@@ -46,7 +47,7 @@ describe.skipIf(!live)('conforme signing activation against PostgreSQL', () => {
 
       const provision = vi.fn(async (_input: unknown) => ({ outcome: 'invited' as const, sentAt: '2031-04-01T00:00:00.000Z', expiresAt: '2031-04-08T00:00:00.000Z' }));
       const accountProvisioning = { provision };
-      const inquiries = new InquiriesService(prisma, audit, notifications, new WorkflowCommandService(), accountProvisioning, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' });
+      const inquiries = new InquiriesService(prisma, audit, notifications, testWorkflowCommands(prisma), accountProvisioning, { client: 'https://client.example.test', supplier: 'https://supplier.example.test', event: 'https://event.example.test' });
       const commercial = {
         approvedPackage: async () => ({ versionNumber: 1, title: 'Event management', option: null, package: { total: 100_000, categories: [{ category: 'Event management', subtotal: 100_000, items: [{ description: 'Crew', quantity: 6 }] }] } }),
         payTo: async () => [{ label: 'BDO current account', details: '00 143 802 4101' }],

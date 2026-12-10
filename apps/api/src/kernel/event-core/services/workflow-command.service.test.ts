@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismCommandContext, PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { CommandReceiptRecord, CommandReceiptStore } from '../ports/command-receipt.port';
 import { WorkflowCommandService } from './workflow-command.service';
+import { InMemoryCommandReceiptStore } from '../testing';
 
 describe('WorkflowCommandService', () => {
   it('runs same_tx writes and side effects inside the transaction context', async () => {
@@ -23,7 +24,7 @@ describe('WorkflowCommandService', () => {
         return work(transactionContext);
       }),
     };
-    const service = new WorkflowCommandService(transactionRunner as never);
+    const service = new WorkflowCommandService(transactionRunner as never, new InMemoryCommandReceiptStore());
     const write = vi.fn(async (context?: PrismTransactionContext) => {
       expect(context).toBe(transactionContext);
       return 'written';
@@ -52,7 +53,7 @@ describe('WorkflowCommandService', () => {
     const transactionRunner = {
       run: vi.fn(),
     };
-    const service = new WorkflowCommandService(transactionRunner as never);
+    const service = new WorkflowCommandService(transactionRunner as never, new InMemoryCommandReceiptStore());
 
     const result = await service.execute({
       name: 'read_dashboard',
@@ -72,7 +73,7 @@ describe('WorkflowCommandService', () => {
     const transactionRunner = {
       run: vi.fn(async (work: (context: PrismTransactionContext) => Promise<string>) => work(transactionContext)),
     };
-    const service = new WorkflowCommandService(transactionRunner as never);
+    const service = new WorkflowCommandService(transactionRunner as never, new InMemoryCommandReceiptStore());
     const validate = vi.fn(async (context: PrismTransactionContext) => {
       expect(context).toBe(transactionContext);
     });

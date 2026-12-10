@@ -2,10 +2,10 @@ import type { OpsFloorPlanSnapshotVersion } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { sceneFromPlan } from '@prism/floorplan-scene';
 import { FloorPlanWorkflowService } from './floor-plan-workflow.service';
-import { WorkflowCommandService } from '@prism/kernel/event-core';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import type { FloorplanProjectionInput, FloorplanProjectionWriter } from '@prism/contexts/event-lifecycle';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 
 function sceneWithRoot(rootId: string) {
   return { format: 'pascal-v1', pascalVersion: '1.1.6', nodes: { [rootId]: { id: rootId, type: 'site', parentId: null, visible: true, children: [] } }, rootNodeIds: [rootId] };
@@ -213,7 +213,7 @@ function createService() {
     prisma as any,
     auditWriter as any,
     notificationOutboxWriter as any,
-    new WorkflowCommandService(),
+    testWorkflowCommands(prisma),
     lifecycleProjectionWriter,
     lifecycleEventReferences,
   );

@@ -132,6 +132,8 @@ function createSupplierWorkspaceService() {
     staffingReader as any,
     createFloorplanReader(),
     createEventClientFloorplanAccessReader(),
+    {} as never,
+    { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
   );
   return { service, prisma, policy, guestReader, staffingReader };
 }
@@ -328,6 +330,8 @@ function createPmcmReadModelService() {
     staffingReader as any,
     createFloorplanReader(),
     createEventClientFloorplanAccessReader(),
+    {} as never,
+    { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
   );
   return { service, prisma, policy, guestReader };
 }
@@ -355,6 +359,8 @@ describe('EventReadModelsService', () => {
       {} as any,
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
 
     await expect(service.coordinatorReliabilityHistory({ role: OpsUserRole.PmcmAdmin, name: 'PMCM' } as any, 'coord_1')).resolves.toEqual([{
@@ -423,6 +429,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as never,
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.Client, clientName: 'Ana Reyes', actorEmail: 'ana@example.test' });
     const mappers = {
@@ -765,6 +773,7 @@ describe('EventReadModelsService', () => {
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
       closureReadinessReader as any,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Maxine' });
 
@@ -805,6 +814,7 @@ describe('EventReadModelsService', () => {
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
       { closeGates: vi.fn() } as any,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
 
     await expect(
@@ -1323,6 +1333,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as any,
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.PmcmAdmin, actorName: 'Ms. Mys' });
 
@@ -1405,6 +1417,8 @@ describe('EventReadModelsService', () => {
       staffingReader as any,
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.Client, clientName: 'Ana Reyes' });
 
@@ -1562,6 +1576,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as unknown as ConstructorParameters<typeof EventReadModelsService>[3],
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.Client, clientName: 'Ana Reyes' });
     const mappers = {
@@ -1643,6 +1659,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as unknown as ConstructorParameters<typeof EventReadModelsService>[3],
       createFloorplanReader(),
       createEventClientFloorplanAccessReader(),
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = policy.resolveActor({ actorRole: OpsUserRole.Client, clientName: 'Ana Reyes' });
 
@@ -1690,6 +1708,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as unknown as ConstructorParameters<typeof EventReadModelsService>[3],
       floorplanReader as never,
       eventClientFloorplanAccessReader as never,
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
     const actor = {
       ...policy.resolveActor({
@@ -1726,6 +1746,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as unknown as ConstructorParameters<typeof EventReadModelsService>[3],
       floorplanReader as never,
       eventClientFloorplanAccessReader as never,
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
 
     const actor = {
@@ -1749,6 +1771,8 @@ describe('EventReadModelsService', () => {
       createStaffingReader() as unknown as ConstructorParameters<typeof EventReadModelsService>[3],
       floorplanReader as never,
       eventClientFloorplanAccessReader as never,
+      {} as never,
+      { getByEventId: async () => null, mapRegistrationPlatform: (platform: never) => platform } as never,
     );
 
     await expect(service.clientSharedFloorplans(policy.resolveActor({ actorId: 'admin_1', actorRole: OpsUserRole.PmcmAdmin }))).rejects.toThrow(

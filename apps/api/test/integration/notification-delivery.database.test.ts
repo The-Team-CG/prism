@@ -23,7 +23,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
     const bot = new ViberBotClient({ authToken: secret, botUri: 'test', senderName: 'Test' });
     const preferences = new NotificationPreferenceService(prisma, bot);
     const outcomes = new NotificationProviderOutcomeService(prisma, {} as never);
-    const row = await new NotificationOutboxService(prisma, { deliver: vi.fn() }).queue(undefined, 'viber@example.test', 'Test', 'viber');
+    const row = await new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never).queue(undefined, 'viber@example.test', 'Test', 'viber');
     async function callback(event: string) {
       const raw = Buffer.from(`{"event":"${event}","message_token":${token}}`);
       const signature = createHmac('sha256', secret).update(raw).digest('hex');
@@ -49,7 +49,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
     const prisma = new PrismaService();
     const receipt = randomUUID();
     const outcomes = new NotificationProviderOutcomeService(prisma, {} as never);
-    const row = await new NotificationOutboxService(prisma, { deliver: vi.fn() }).queue(undefined, 'resend@example.test', 'Test');
+    const row = await new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never).queue(undefined, 'resend@example.test', 'Test');
     const delivery = () => prisma.opsNotificationDelivery.findFirstOrThrow({ where: { notificationId: row.id } });
     try {
       await outcomes.recordEmailOutcome(receipt, 'delivered');
@@ -71,7 +71,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
   });
   it('persists independent version-bound recipient acknowledgments in PostgreSQL', async () => {
     const prisma = new PrismaService();
-    const outbox = new NotificationOutboxService(prisma, { deliver: vi.fn() });
+    const outbox = new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
     const row = await outbox.queue(undefined, 'PMCM Admin', 'Review the current instruction');
     try {
       await new NotificationRecipientDeliveryService(prisma).deliver(row.id, async () => ({ status: 'resolved', addresses: ['a@example.test', 'b@example.test'] }), async () => ({ status: 'accepted', receipt: randomUUID() }));
@@ -131,7 +131,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
   it('persists recipient acceptance across retries in PostgreSQL', async () => {
     const prisma = new PrismaService();
     const key = `p1_recipients_${randomUUID()}`;
-    const outbox = new NotificationOutboxService(prisma, { deliver: vi.fn() });
+    const outbox = new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
     const row = await outbox.queue(undefined, 'PMCM Admin', 'Test', 'email', { idempotencyKey: key });
     const delivery = new NotificationRecipientDeliveryService(prisma);
     const resolve = vi.fn(async () => ({ status: 'resolved' as const, addresses: ['a@example.test', 'b@example.test'] }));
@@ -160,7 +160,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
         return (args: Prisma.OpsNotificationLogFindManyArgs) => delegate.findMany({ ...args, where: { AND: [args.where ?? {}, { idempotencyKey: { startsWith: prefix } }] } });
       } });
     } });
-    const service = new NotificationOutboxService(fixturePrisma, { deliver: vi.fn() });
+    const service = new NotificationOutboxService(fixturePrisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
     try {
       const [first, replay] = await Promise.all([
         service.queue(undefined, 'fixture@example.test', 'Test', 'email', { idempotencyKey: prefix }),
@@ -170,7 +170,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
       await expect(service.queue(undefined, 'different@example.test', 'Test', 'email', { idempotencyKey: prefix })).rejects.toThrow(/different content/);
       await prisma.opsNotificationLog.update({ where: { id: first.id }, data: { nextAttemptAt: new Date(0) } });
       const deliver = vi.fn<NotificationDeliveryPort['deliver']>().mockResolvedValue({ status: 'retryable_failure' });
-      const worker = new NotificationOutboxService(fixturePrisma, { deliver });
+      const worker = new NotificationOutboxService(fixturePrisma, { deliver }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never);
       await Promise.all([worker.processQueued(), worker.processQueued()]);
       expect(deliver).toHaveBeenCalledTimes(1);
       expect(await prisma.opsNotificationLog.findUniqueOrThrow({ where: { id: first.id } })).toMatchObject({ status: 'queued', attempts: 1, sentAt: null });
@@ -183,7 +183,7 @@ describe.skipIf(!live)('durable notification delivery', () => {
       const failureReasons = ['provider refused', 'Delivery failed; operator review required', 'Delivery failed; operator review required'];
       for (const [index, adapter] of failureAdapters.entries()) {
         const row = await service.queue(undefined, 'fixture@example.test', 'Failure test', 'email', { idempotencyKey: `${prefix}_${index}` });
-        const failed = await new NotificationOutboxService(fixturePrisma, adapter).processQueued({ maxAttempts: 1 });
+        const failed = await new NotificationOutboxService(fixturePrisma, adapter, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never).processQueued({ maxAttempts: 1 });
         expect(failed[0]).toMatchObject({ id: row.id, status: 'failed', attempts: 1, sentAt: null, providerReceipt: null, failureReason: failureReasons[index] });
       }
       await prisma.opsNotificationLog.update({ where: { id: first.id }, data: { nextAttemptAt: new Date(0), leaseToken: 'crashed-worker', leaseExpiresAt: new Date(0) } });

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { AUDIT_WRITER, EventAccessPolicyService, scopeActorToEvent, type AuditWriter, writeAudit } from '@prism/kernel/access-control';
@@ -24,7 +24,7 @@ export class ClientPaymentSubmissionService {
     private readonly statements: StatementOfAccountService,
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
     @Inject(STORED_RECEIPT_EVIDENCE_READER) private readonly evidenceReader: StoredReceiptEvidenceReader,
-    @Optional() @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications?: NotificationOutboxWriter,
+    @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications: NotificationOutboxWriter,
   ) {}
 
   async submit(eventId: string, input: SubmitClientPaymentInput, verifiedActor: PrismVerifiedEventActor): Promise<PrismPaymentSubmission> {
@@ -113,7 +113,7 @@ export class ClientPaymentSubmissionService {
   }
 
   private async tellPmcm(receipt: { id: string; eventId: string | null; amount: number; method: string; referenceNumber: string }, actor: ClientActor, eventName: string, context: PrismTransactionContext) {
-    if (!this.notifications || !receipt.eventId) return;
+    if (!receipt.eventId) return;
     await writeNotification(this.notifications, receipt.eventId, 'PMCM Admin', `${actor.name} reported a ₱${receipt.amount.toLocaleString('en-PH')} ${receipt.method} payment for ${eventName} (ref ${receipt.referenceNumber}). Check it against the bank or wallet statement.`, undefined, {
       idempotencyKey: `client-payment-reported:${receipt.id}`, action: { kind: 'payment_receipt', receiptId: receipt.id },
     }, context);

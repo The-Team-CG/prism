@@ -3,6 +3,7 @@ import { AuditActionType, AuditCategory, OpsUserRole, WorkflowCommandService } f
 import type { AuditWriteInput, ResolvedEventOpsActor } from '@prism/kernel/access-control';
 import { describe, expect, it, vi } from 'vitest';
 import { ClientEventDayViewService } from './client-event-day-view.service';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 const eventId = 'evt_event_day_view';
 
@@ -31,7 +32,7 @@ function createScenario(initialEnabled = false, eventExists = true) {
       work({ prisma, correlationId: 'cmd_test_event_day_view' }),
     ),
   };
-  const workflow = new WorkflowCommandService(transactionRunner as never);
+  const workflow = new WorkflowCommandService(transactionRunner as never, new InMemoryCommandReceiptStore());
   const requireActorRole = vi.fn(async (
     currentActor: ResolvedEventOpsActor,
     allowedRoles: ResolvedEventOpsActor['role'][],

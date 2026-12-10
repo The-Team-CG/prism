@@ -14,6 +14,7 @@ import { CoordinatorSuggestionsService } from './coordinator-suggestions.service
 import { CoordinatorLiveOpsCommandService } from '../../../live-ops/application/coordinator-live-ops-command.service';
 import { EventDecisionService } from '../../../event-lifecycle/application/decisions/event-decision.service';
 import { EventDecisionSupplierOwnerService } from '@prism/contexts/commercial';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 const databaseUrl = process.env.P0_TEST_DATABASE_URL?.trim();
 
@@ -173,7 +174,7 @@ databaseSuite('CoordinatorsService PostgreSQL concurrency invariants', () => {
 
     const auditService = new AuditService(prisma);
     auditWriter = new AuditWriterAdapter(auditService, new SecurityOperationsService(prisma, auditService));
-    notificationWriter = new NotificationOutboxWriterAdapter(new NotificationOutboxService(prisma, { deliver: vi.fn() }));
+    notificationWriter = new NotificationOutboxWriterAdapter(new NotificationOutboxService(prisma, { deliver: vi.fn() }, { audit: async () => undefined } as never, { deliveryReadiness: async () => new Map<string, string>() } as never));
     const access = new EventAccessPolicyService(auditWriter);
     const eventReferences = createOperationsEventReferences(prisma);
     const buildCoordinators = (workflow: WorkflowCommandService) => new CoordinatorAssignmentCommandService(
@@ -188,7 +189,7 @@ databaseSuite('CoordinatorsService PostgreSQL concurrency invariants', () => {
       { isCoordinatorAccountEligible: async () => true, listPmcmAdminEmails: async () => [] },
     );
     const transactions = new PrismTransactionRunner(prisma);
-    coordinators = buildCoordinators(new WorkflowCommandService(transactions));
+    coordinators = buildCoordinators(new WorkflowCommandService(transactions, new InMemoryCommandReceiptStore()));
     liveOperations = new CoordinatorLiveOpsCommandService(prisma, coordinators);
     receiptLiveOperations = new CoordinatorLiveOpsCommandService(
       prisma,

@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Patch, StreamableFile, UseGuards } from '@nestjs/common';
-import { StorageObjectService } from '@prism/contexts/platform-ops';
+import { Body, Controller, Get, Headers, Inject, Param, Patch, StreamableFile, UseGuards } from '@nestjs/common';
+import { EVENT_COVER_STORE, type EventCoverStore } from '@prism/contexts/platform-ops';
 import { EventAccessPolicyService } from '@prism/kernel/access-control';
 import { OpsUserRole } from '@prism/kernel/event-core';
 import { EventSessionGuard, VerifiedEventActor } from '@prism/kernel/event-session';
@@ -12,7 +12,7 @@ export class EventPrivacyController {
   constructor(
     private readonly eventPrivacyService: EventPrivacyService,
     private readonly eventAccessPolicyService: EventAccessPolicyService,
-    private readonly storage: StorageObjectService,
+    @Inject(EVENT_COVER_STORE) private readonly storage: EventCoverStore,
   ) {}
 
   @Get(':eventId/cover')

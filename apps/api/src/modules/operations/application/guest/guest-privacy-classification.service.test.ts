@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PrismTransactionRunner } from '@prism/kernel/shared-kernel';
 import { WorkflowCommandService } from '@prism/kernel/event-core';
 import { GuestPrivacyClassificationService } from './guest-privacy-classification.service';
+import { InMemoryCommandReceiptStore } from '@prism/kernel/event-core/testing';
 
 function fixture() {
   const state = { eventId: 'evt_1', eventName: 'Summit', classification: 'unclassified' };
@@ -40,7 +41,7 @@ function fixture() {
   const service = new GuestPrivacyClassificationService(
     eventReferences as never,
     classificationOwner as never,
-    new WorkflowCommandService(new PrismTransactionRunner(prisma as never)),
+    new WorkflowCommandService(new PrismTransactionRunner(prisma as never), new InMemoryCommandReceiptStore()),
     auditWriter as never,
   );
   return { service, state, prisma, eventReferences, classificationOwner, auditWriter };

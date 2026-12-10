@@ -4,11 +4,11 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuditService, AuditWriterAdapter, SecurityOperationsService } from '@prism/contexts/platform-ops';
-import { WorkflowCommandService } from '@prism/kernel/event-core';
 import { GuestWorkflowService } from './guest-workflow.service';
 import { GuestEventProjectionService } from '../../../read-models/application/services/guest-event-projection.service';
 
 import { PRISM_PRIVACY_NOTICE_VERSION } from '@prism/types';
+import { testWorkflowCommands } from '@prism/kernel/event-core/testing';
 const databaseUrl = process.env.P0_TEST_DATABASE_URL;
 
 describe.skipIf(!databaseUrl)('guest feedback PostgreSQL transaction acceptance', () => {
@@ -35,7 +35,7 @@ describe.skipIf(!databaseUrl)('guest feedback PostgreSQL transaction acceptance'
     service = new GuestWorkflowService(
       prisma as never,
       auditWriter,
-      new WorkflowCommandService(),
+      testWorkflowCommands(prisma),
       { findAssignmentForEventActor: vi.fn() } as never,
       {
         findOperationsEvent: async (eventId: string, context?: { prisma: any }) => {
