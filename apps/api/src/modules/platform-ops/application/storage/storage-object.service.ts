@@ -51,6 +51,9 @@ import {
   type QuoteRequestFileStore,
   type ProposalPdfStore,
   type ProposalPdfUpload,
+  type BillingStatementPdfStore,
+  type BillingStatementPdfUpload,
+  type StoredBillingStatementPdf,
 } from '../../contracts/storage/storage.port';
 import { StorageValidationService } from './storage-validation.service';
 
@@ -138,7 +141,7 @@ function assertDeletable(object: { ownerRecordType: string; usage: string; lifec
 }
 
 @Injectable()
-export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore, ProposalPdfStore {
+export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore, ProposalPdfStore, BillingStatementPdfStore {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessPolicy: EventAccessPolicyService,
@@ -193,6 +196,26 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
     const providerObjectKey = confirmed.providerObjectKey ?? stored.object.providerObjectKey;
     if (!providerObjectKey) throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
     return { providerObjectKey };
+  }
+
+  async storeBillingStatementPdf(input: BillingStatementPdfUpload): Promise<StoredBillingStatementPdf> {
+    const stored = await this.requestUpload({
+      eventId: input.eventId,
+      ownerRecordType: 'billing_statement',
+      ownerRecordId: input.statementId,
+      logicalTarget: `billing-statement:${input.sourceId}`,
+      usage: 'event_deliverable',
+      fileName: input.fileName,
+      contentType: 'application/pdf',
+      declaredByteSize: input.pdf.byteLength,
+      checksumSha256: createHash('sha256').update(input.pdf).digest('hex'),
+      actor: input.actor,
+    });
+    if (stored.status !== 'ready') {
+      return { objectId: stored.object.id, lifecycleState: stored.object.lifecycleState, providerObjectKey: stored.object.providerObjectKey ?? '' };
+    }
+    const confirmed = await this.confirmUpload({ objectId: stored.object.id, checksumSha256: stored.object.checksumSha256, byteSize: input.pdf.byteLength, bytes: input.pdf, actor: input.actor });
+    return { objectId: stored.object.id, lifecycleState: confirmed.lifecycleState, providerObjectKey: confirmed.providerObjectKey ?? stored.object.providerObjectKey ?? '' };
   }
 
   async findStoredProposalPdf(input: { eventId: string; versionId: string }): Promise<string | null> {

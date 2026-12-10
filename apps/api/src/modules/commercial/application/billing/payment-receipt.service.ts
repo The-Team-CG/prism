@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma, type OpsPaymentReceipt } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@prism/kernel/database';
@@ -73,7 +73,7 @@ export class PaymentReceiptService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(AUDIT_WRITER) private readonly auditWriter: AuditWriter,
-    @Optional() @Inject(STORED_RECEIPT_EVIDENCE_READER) private readonly evidenceReader?: StoredReceiptEvidenceReader,
+    @Inject(STORED_RECEIPT_EVIDENCE_READER) private readonly evidenceReader: StoredReceiptEvidenceReader,
     @Optional() @Inject(NOTIFICATION_OUTBOX_WRITER) private readonly notifications?: NotificationOutboxWriter,
   ) {}
 
@@ -195,12 +195,10 @@ export class PaymentReceiptService {
 
   async attachEvidence(receiptId: string, input: AttachPaymentReceiptEvidenceInput, actor: BillingActor): Promise<PrismPaymentReceipt> {
     actor = requireBillingActor(actor);
-    const reader = this.evidenceReader;
-    if (!reader) throw new ServiceUnavailableException('Evidence storage is unavailable');
     await this.inTransaction(actor, `payment-receipt-evidence:${receiptId}`, async (tx, context) => {
       const receipt = await this.lockedReceipt(tx, receiptId);
       enforce(checkAttachEvidence({ status: receiptStatus(receipt.status), hasEvent: Boolean(receipt.eventId) }));
-      const evidence = await reader.findConfirmedReceiptEvidence({ eventId: receipt.eventId!, receiptId, objectId: input.objectId });
+      const evidence = await this.evidenceReader.findConfirmedReceiptEvidence({ eventId: receipt.eventId!, receiptId, objectId: input.objectId });
       if (!evidence) throw new BadRequestException('That file was not uploaded as evidence for this receipt, or it has not finished uploading');
       await tx.opsPaymentReceipt.update({ where: { id: receiptId }, data: { evidenceObjectId: input.objectId } });
       await this.audit(context, actor, receipt, AuditActionType.Update, `Attached evidence to receipt ${receipt.referenceNumber || receipt.id}`, { objectId: input.objectId, fileName: evidence.fileName });
@@ -453,7 +451,7 @@ export class PaymentReceiptService {
       ? []
       : await db.opsPaymentMilestone.findMany({ where: { id: { in: milestoneIds } }, select: { id: true, label: true } });
     const labels = new Map(milestones.map((milestone) => [milestone.id, milestone.label]));
-    const evidence = await this.evidenceReader?.describeReceiptEvidence(receipts.flatMap((receipt) => (receipt.evidenceObjectId ? [receipt.evidenceObjectId] : [])));
+    const evidence = await this.evidenceReader.describeReceiptEvidence(receipts.flatMap((receipt) => (receipt.evidenceObjectId ? [receipt.evidenceObjectId] : [])));
     return receipts.map((receipt) => mapPaymentReceipt(receipt, labels, evidence));
   }
 
