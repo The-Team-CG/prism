@@ -1,8 +1,12 @@
 import { z } from "zod";
-import { proposalDraftSourceResponseSchema } from "../schemas/proposal-reads.js";
+import { eventProposalResponseSchema, proposalDraftSourceResponseSchema } from "../schemas/proposal-reads.js";
 import { defineRoute } from "./define-route.js";
 
 export const proposalRoutes = {
+  latest: defineRoute({
+    method: "GET", path: "events/:eventId/proposal", roles: ["pmcm", "client"],
+    response: eventProposalResponseSchema,
+  }),
   draftSource: defineRoute({
     method: "GET", path: "events/:eventId/proposal/draft-source", roles: ["pmcm"],
     response: proposalDraftSourceResponseSchema,

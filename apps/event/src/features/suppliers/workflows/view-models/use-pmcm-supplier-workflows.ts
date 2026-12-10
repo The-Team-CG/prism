@@ -16,6 +16,7 @@ import {
 } from "../use-cases/pmcm-supplier-workflow-actions";
 import { pmcmSupplierScheduleWindows, pmcmSupplierWorkflows } from "../data/pmcm-supplier-workflow-resources";
 import { errorText } from "@prism/ui/error-text";
+import { saveFile } from "@prism/ui/save-file";
 
 type Drafts = Record<string, Record<string, string>>;
 
@@ -222,12 +223,7 @@ export function usePmcmSupplierWorkflows(eventId: string) {
     try {
       const file = await downloadPmcmSupplierFile(objectId);
       if (eventIdRef.current !== eventId) return;
-      const url = URL.createObjectURL(file.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = file.fileName;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile(file);
     } catch (cause) {
       if (eventIdRef.current === eventId) setError(errorText(cause, "Unable to download supplier file"));
     }

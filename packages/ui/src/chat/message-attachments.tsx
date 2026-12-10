@@ -3,6 +3,7 @@ import { Download, FileText } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { cn } from "../utils";
 import { formatAttachmentSize, type ChatAttachmentDownload, type ChatAttachmentRecord } from "./chat-display";
+import { saveFile } from "../save-file";
 
 export type ChatAttachmentDownloader = (attachmentId: string) => Promise<ChatAttachmentDownload>;
 
@@ -45,13 +46,7 @@ function AttachmentRow({ attachment, mine, download }: { attachment: ChatAttachm
     if (!download) return;
     setFailed(false);
     try {
-      const { blob, fileName } = await download(attachment.id);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      saveFile(await download(attachment.id));
     } catch {
       setFailed(true);
     }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Download, Printer } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "./components/ui/button";
+import { saveFile } from "./save-file";
 
 export function AuthenticatorSetupKey({ secret, otpauthUri }: { secret: string; otpauthUri: string }) {
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -51,12 +52,7 @@ export function BackupCodesSheet({ codes, onKept }: { codes: string[]; onKept?: 
   const [copied, setCopied] = useState(false);
   const text = codes.join("\n");
   const download = () => {
-    const url = URL.createObjectURL(new Blob([`P.R.I.S.M. backup codes\nEach code signs you in once.\n\n${text}\n`], { type: "text/plain" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "prism-backup-codes.txt";
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile({ blob: new Blob([`P.R.I.S.M. backup codes\nEach code signs you in once.\n\n${text}\n`], { type: "text/plain" }), fileName: "prism-backup-codes.txt" });
     onKept?.();
   };
   const copy = () => navigator.clipboard.writeText(text).then(() => {

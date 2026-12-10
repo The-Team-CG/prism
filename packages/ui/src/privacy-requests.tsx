@@ -13,6 +13,7 @@ import { formatPortalDate, manilaCalendarKey } from "./format-date";
 import { cn } from "./utils";
 import { InlineError } from "./components/ui/error-state";
 import { RequirementMark } from "./components/ui/field";
+import { saveFile } from "./save-file";
 
 export type PrivacyRequestChoice = "access" | "export" | "correction" | "deletion";
 
@@ -37,12 +38,7 @@ export function privacyRequestLook(type: string): { icon: LucideIcon; tile: stri
 const isDownload = (type: PrivacyRequestChoice) => type === "export";
 
 export function savePrivacyDownload(bundle: PrismPrivacyExportBundle) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `prism-my-data-${manilaCalendarKey(bundle.generatedAt)}.json`;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveFile({ blob: new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" }), fileName: `prism-my-data-${manilaCalendarKey(bundle.generatedAt)}.json` });
 }
 
 export const PRIVACY_REQUEST_STEPS = ["Sent", "Identity check", "In progress", "Done"] as const;

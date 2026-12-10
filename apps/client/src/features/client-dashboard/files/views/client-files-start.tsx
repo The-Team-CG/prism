@@ -14,7 +14,7 @@ import { clientFileTally, clientRequirementReviewLabel, type ClientDocumentCheck
 import { CLIENT_FILE_CATEGORIES, clientFilesFromPmcm, countClientFiles, filterClientLibrary, type ClientFileFilter } from "../model/client-file-library";
 import { fileRequirementDueSummary } from "../model/file-requirement-due-summary";
 import { useClientFileLibraryViewModel, type ClientFileLibraryViewModel } from "../view-models/use-client-file-library-view-model";
-import { saveDownload } from "../view-models/save-download";
+import { saveFile } from "@prism/ui/save-file";
 import { downloadClientStoredFile } from "../use-cases/client-stored-file-actions";
 import { ClientFileReuseDialog } from "./client-file-reuse-dialog";
 import { errorText } from "@prism/ui/error-text";
@@ -132,7 +132,7 @@ function FromPmcm({ events, onOpen }: { events: PrismEvent[]; onOpen: (eventId: 
     setDownloading(objectId);
     setError(null);
     try {
-      saveDownload(await downloadClientStoredFile(objectId));
+      saveFile(await downloadClientStoredFile(objectId));
     } catch (reason) {
       setError(errorText(reason, "Unable to download this file."));
     } finally {

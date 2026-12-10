@@ -9,15 +9,7 @@ import { buildPmcmFileLibrary, countPmcmFiles, filterPmcmFiles, pmcmReviewQueue,
 import { approveRequirementFiles, reviewRequirementFile } from "../use-cases/review-requirement-files";
 import { setFileExpiry } from "../use-cases/set-file-expiry";
 import { errorText } from "@prism/ui/error-text";
-
-function saveFile(file: { blob: Blob; fileName: string }) {
-  const url = URL.createObjectURL(file.blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { saveFile } from "@prism/ui/save-file";
 
 const message = (reason: unknown, fallback: string) => (errorText(reason, fallback));
 

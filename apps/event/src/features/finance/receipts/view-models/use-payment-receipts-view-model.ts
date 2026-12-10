@@ -22,6 +22,7 @@ import {
   type RefundDraft,
 } from "../use-cases/receipt-commands";
 import { errorText } from "@prism/ui/error-text";
+import { saveFile } from "@prism/ui/save-file";
 
 export type ReceiptDialog =
   | { kind: "record" }
@@ -33,15 +34,6 @@ export type ReceiptDialog =
   | { kind: "evidence" }
   | { kind: "earmark" }
   | { kind: "reverse-allocation"; recordId: string };
-
-function saveFile(file: { blob: Blob; fileName: string }) {
-  const url = URL.createObjectURL(file.blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export type PaymentReceiptsViewModel = ReturnType<typeof usePaymentReceiptsViewModel>;
 

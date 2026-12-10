@@ -9,16 +9,12 @@ import { Card, CardBody, CardHeader } from "../../shared/tab-ui";
 import { presentationMeetingsRepository } from "../data/presentation-meetings-repository";
 import { errorText } from "@prism/ui/error-text";
 import { InlineError } from "@prism/ui/components/error-state";
+import { saveFile } from "@prism/ui/save-file";
 
 function downloadIcs(meeting: PrismPresentationMeeting) {
   const ics = presentationMeetingIcs(meeting);
   if (!ics) return;
-  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "presentation.ics";
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile({ blob: new Blob([ics], { type: "text/calendar" }), fileName: "presentation.ics" });
 }
 
 export function ClientPresentationMeeting({ eventId }: { eventId: string }) {

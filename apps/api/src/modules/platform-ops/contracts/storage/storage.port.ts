@@ -15,6 +15,7 @@ export const GUEST_FEEDBACK_MEDIA_STORE = Symbol('GUEST_FEEDBACK_MEDIA_STORE');
 export const STORED_COMMUNICATION_ATTACHMENT_READER = Symbol('STORED_COMMUNICATION_ATTACHMENT_READER');
 export const COMMUNICATION_ATTACHMENT_GATE = Symbol('COMMUNICATION_ATTACHMENT_GATE');
 export const QUOTE_REQUEST_FILE_STORE = Symbol('QUOTE_REQUEST_FILE_STORE');
+export const PROPOSAL_PDF_STORE = Symbol('PROPOSAL_PDF_STORE');
 
 export type GuestFeedbackMediaReference = {
   id: string;
@@ -100,6 +101,20 @@ export type QuoteRequestFile = { id: string; fileName: string; contentType: stri
 export interface QuoteRequestFileStore {
   describeEventLibraryFiles(eventId: string, objectIds: string[]): Promise<Map<string, QuoteRequestFile>>;
   readEventLibraryFile(eventId: string, objectId: string): Promise<{ file: QuoteRequestFile; bytes: Uint8Array } | null>;
+}
+
+export type ProposalPdfUpload = {
+  eventId: string;
+  versionId: string;
+  fileName: string;
+  pdf: Uint8Array;
+  actor: ResolvedEventOpsActor;
+  context: PrismTransactionContext;
+};
+
+export interface ProposalPdfStore {
+  storeProposalPdf(input: ProposalPdfUpload): Promise<{ providerObjectKey: string }>;
+  findStoredProposalPdf(input: { eventId: string; versionId: string }): Promise<string | null>;
 }
 
 export type CommunicationThreadAccess = { eventId: string; closed: boolean; activeMember: boolean };

@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@prism/ui/components/t
 import { formatPeso } from "@prism/ui/payment-track";
 import { payToPanels, qrFileName, type PayToPanel } from "../model/how-to-pay";
 import { usePaymentQr } from "../view-models/use-payment-qr";
+import { saveFile } from "@prism/ui/save-file";
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -42,15 +43,6 @@ function CopyRow({ label, value, copy, strong }: { label: string; value: string;
   );
 }
 
-function saveBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function PaymentQrImage({ eventId, panel, active }: { eventId: string; panel: PayToPanel; active: boolean }) {
   const qr = usePaymentQr(eventId, panel.qrImageId, active);
   if (!panel.qrImageId) return null;
@@ -66,7 +58,7 @@ function PaymentQrImage({ eventId, panel, active }: { eventId: string; panel: Pa
       <div className="min-w-0 flex-1 basis-40 space-y-2">
         <p className="text-sm text-muted-foreground">Scan this from your banking or wallet app. On a phone, save it first, then open it from the app.</p>
         {qr.status === "ready" ? (
-          <Button type="button" size="sm" variant="outline" onClick={() => saveBlob(qr.blob, qrFileName(panel.label, qr.blob.type))}><Download className="size-4" aria-hidden /> Save QR</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => saveFile({ blob: qr.blob, fileName: qrFileName(panel.label, qr.blob.type) })}><Download className="size-4" aria-hidden /> Save QR</Button>
         ) : null}
       </div>
     </div>

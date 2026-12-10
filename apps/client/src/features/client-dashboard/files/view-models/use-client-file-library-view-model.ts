@@ -23,7 +23,7 @@ import {
 } from "../model/client-file-library";
 import { buildClientEventArchive, reuseClientStoredFile } from "../use-cases/client-file-archive";
 import { downloadClientStoredFile, setClientFileExpiry, uploadClientStoredFile } from "../use-cases/client-stored-file-actions";
-import { saveDownload } from "./save-download";
+import { saveFile } from "@prism/ui/save-file";
 import { useClientAccountFiles } from "./use-client-account-files";
 import { useClientFilesLastSeen } from "./use-client-files-last-seen";
 import { errorText } from "@prism/ui/error-text";
@@ -206,7 +206,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     setArchiving({ done: 0, total: entries.length });
     try {
       const { blob, failed } = await buildClientEventArchive(entries, (done, total) => setArchiving({ done, total }));
-      saveDownload({ blob, fileName: `${(event?.eventName ?? "Event").replace(/[\\/:*?"<>|]/g, "-")} files.zip` });
+      saveFile({ blob, fileName: `${(event?.eventName ?? "Event").replace(/[\\/:*?"<>|]/g, "-")} files.zip` });
       if (failed.length) setError(`The ZIP is missing ${failed.length === 1 ? "1 file" : `${failed.length} files`} that couldn't be downloaded: ${failed.join(", ")}.`);
     } catch (reason) {
       setError(errorText(reason, "Couldn't build the ZIP."));
@@ -219,7 +219,7 @@ export function useClientFileLibraryViewModel(chosenEventId: string, openEvent?:
     setActiveDownload(objectId);
     setError(null);
     try {
-      saveDownload(await downloadClientStoredFile(objectId));
+      saveFile(await downloadClientStoredFile(objectId));
     } catch (reason) {
       setError(errorText(reason, "Unable to download this file."));
     } finally {

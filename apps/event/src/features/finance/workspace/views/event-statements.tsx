@@ -11,15 +11,7 @@ import { formatPeso } from "@prism/ui/payment-track";
 import { downloadStatementPdf } from "../data/finance-repository";
 import type { EventStatementRow } from "../model/event-statements";
 import { errorText } from "@prism/ui/error-text";
-
-function saveFile(file: { blob: Blob; fileName: string }) {
-  const url = URL.createObjectURL(file.blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.fileName;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { saveFile } from "@prism/ui/save-file";
 
 function PdfButton({ statement }: { statement: PrismBillingStatement }) {
   const [busy, setBusy] = useState(false);

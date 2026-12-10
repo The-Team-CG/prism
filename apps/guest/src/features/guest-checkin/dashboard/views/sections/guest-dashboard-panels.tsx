@@ -25,6 +25,7 @@ import type { useGuestDashboardViewModel } from "../../view-models/use-guest-das
 import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
 import { Checkbox } from "@prism/ui/components/checkbox";
+import { saveFile } from "@prism/ui/save-file";
 
 type GuestDashboardVm = ReturnType<typeof useGuestDashboardViewModel>;
 
@@ -36,12 +37,7 @@ function firstName(name?: string): string | undefined {
 }
 
 function downloadCalendarFile(session: PrismGuestSession) {
-  const url = URL.createObjectURL(new Blob([guestCalendarFile(session)], { type: "text/calendar" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${session.eventName.replace(/[^\w -]+/g, "").trim() || "event"}.ics`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  saveFile({ blob: new Blob([guestCalendarFile(session)], { type: "text/calendar" }), fileName: `${session.eventName.replace(/[^\w -]+/g, "").trim() || "event"}.ics` });
 }
 
 function CountdownPart({ value, label }: { value: number; label: string }) {

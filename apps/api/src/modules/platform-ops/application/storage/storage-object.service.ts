@@ -49,6 +49,8 @@ import {
   type StoredCommunicationAttachmentRecord,
   type QuoteRequestFile,
   type QuoteRequestFileStore,
+  type ProposalPdfStore,
+  type ProposalPdfUpload,
 } from '../../contracts/storage/storage.port';
 import { StorageValidationService } from './storage-validation.service';
 
@@ -136,7 +138,7 @@ function assertDeletable(object: { ownerRecordType: string; usage: string; lifec
 }
 
 @Injectable()
-export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore {
+export class StorageObjectService implements StoredSupplierUploadReader, StoredRequirementUploadReader, StoredReceiptEvidenceReader, StoredCommunicationAttachmentReader, GuestFeedbackMediaStore, QuoteRequestFileStore, ProposalPdfStore {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessPolicy: EventAccessPolicyService,
@@ -168,6 +170,29 @@ export class StorageObjectService implements StoredSupplierUploadReader, StoredR
       originalFileName: object.originalFileName, contentType: object.contentType, declaredByteSize: object.declaredByteSize,
       uploaderActorId: object.uploaderActorId, uploaderActorRole: object.uploaderActorRole,
     };
+  }
+
+  async storeProposalPdf(input: ProposalPdfUpload): Promise<{ providerObjectKey: string }> {
+    const actor = { ...input.actor, eventId: input.eventId, explicit: true };
+    const stored = await this.requestUpload({
+      eventId: input.eventId,
+      ownerRecordType: 'proposal_version',
+      ownerRecordId: input.versionId,
+      logicalTarget: `proposal-version:${input.versionId}`,
+      usage: 'event_deliverable',
+      fileName: input.fileName,
+      contentType: 'application/pdf',
+      declaredByteSize: input.pdf.byteLength,
+      checksumSha256: createHash('sha256').update(input.pdf).digest('hex'),
+      actor,
+      context: input.context,
+    });
+    if (stored.status === 'stored' && stored.object.providerObjectKey) return { providerObjectKey: stored.object.providerObjectKey };
+    if (stored.status !== 'ready') throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
+    const confirmed = await this.confirmUpload({ objectId: stored.object.id, checksumSha256: stored.object.checksumSha256, byteSize: input.pdf.byteLength, bytes: input.pdf, actor, context: input.context });
+    const providerObjectKey = confirmed.providerObjectKey ?? stored.object.providerObjectKey;
+    if (!providerObjectKey) throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
+    return { providerObjectKey };
   }
 
   async findStoredProposalPdf(input: { eventId: string; versionId: string }): Promise<string | null> {

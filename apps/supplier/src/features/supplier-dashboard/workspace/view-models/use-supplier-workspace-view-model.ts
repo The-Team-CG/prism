@@ -36,6 +36,7 @@ import {
 } from "../use-cases/supplier-workspace-actions";
 import { supplierWorkflowRepository } from "../data/supplier-workflow-repository";
 import { supplierWorkspaceResource } from "../data/supplier-workspace-resource";
+import { saveFile } from "@prism/ui/save-file";
 
 function signInHereHref() {
   const here = `${portalAppPath(window.location.pathname)}${window.location.search}${window.location.hash}`;
@@ -205,12 +206,7 @@ export function useSupplierWorkspaceViewModel(section: SupplierDashboardSection)
       if (!session) return;
       try {
         const download = await supplierWorkflowRepository.download(session, objectId);
-        const url = URL.createObjectURL(download.blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = download.fileName;
-        link.click();
-        URL.revokeObjectURL(url);
+        saveFile({ blob: download.blob, fileName: download.fileName });
       } catch (err) {
         setError(mapSupplierWorkspaceError(err, "Unable to download file"));
       }
