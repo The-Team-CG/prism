@@ -30,7 +30,7 @@ jobs:
 
   rollback-api:
     needs: reject-rollback-during-schema-cutover
-    uses: The-Team-CG/.github/.github/workflows/rollback-render.yml@e8b7bc1c60895906a0d5e463690852e2edb6acab
+    uses: The-Team-CG/.github/.github/workflows/rollback-render.yml@62104f1a33e7c3af403c3d6d5ee242b8cb4289a2
     with:
       environment: ${{ inputs.environment }}
       image_name: the-team-cg/prism-api
