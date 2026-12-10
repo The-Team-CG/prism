@@ -294,7 +294,6 @@ describe("prismRequest", () => {
     const { commercial } = createEventOpsClient({ baseUrl: "https://api.example.test/api", getAuthToken: () => "token" });
     const any = {} as never;
 
-    await commercial.proposal("e1");
     await commercial.createCostEstimate("e1", any);
     await commercial.issueProposalVersion("e1", any);
     await commercial.selectedQuoteLines("e1");
@@ -308,7 +307,6 @@ describe("prismRequest", () => {
 
     const sent = fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${String(url).replace("https://api.example.test/api", "")}`);
     expect(sent).toEqual([
-      "GET /events/e1/proposal",
       "POST /events/e1/cost-estimates",
       "POST /events/e1/proposal/versions",
       "GET /events/e1/cost-estimates/supplier-quote-lines",

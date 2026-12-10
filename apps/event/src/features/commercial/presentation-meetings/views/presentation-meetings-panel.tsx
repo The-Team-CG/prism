@@ -18,6 +18,7 @@ import { InlineError } from "@prism/ui/components/error-state";
 import { RequirementMark } from "@prism/ui/components/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@prism/ui/components/select";
 import { DateTimePicker } from "@prism/ui/components/date-time-picker";
+import { saveFile } from "@prism/ui/save-file";
 
 const field = "mt-1 block w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm";
 
@@ -30,12 +31,7 @@ const LINK_PLACEHOLDERS: Record<PresentationMeetingPlatform, string> = {
 export function downloadIcs(meeting: PrismPresentationMeeting) {
   const ics = presentationMeetingIcs(meeting);
   if (!ics) return;
-  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "presentation.ics";
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile({ blob: new Blob([ics], { type: "text/calendar" }), fileName: "presentation.ics" });
 }
 
 export function PresentationMeetingsPanel({ eventId }: { eventId: string }) {

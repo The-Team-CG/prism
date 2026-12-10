@@ -1,3 +1,4 @@
+import type { PrismProposalDecider } from "../schemas/proposal-reads.js";
 import type { PrismAiSuggestionCard } from "../schemas/ai-actions.js";
 import type { PrismUser } from "./core.js";
 import type {
@@ -376,11 +377,6 @@ export interface PrismPmcmEventWorkspace {
 }
 
 export type PrismClientActionStage = "needs_client" | "with_pmcm" | "to_review" | "done";
-
-export interface PrismProposalDecider {
-  name: string;
-  isYou: boolean;
-}
 
 export type PrismClientDecisionFacts =
   | {

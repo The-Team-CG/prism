@@ -15,6 +15,11 @@ export class ProposalController {
     private readonly access: EventAccessPolicyService,
   ) {}
 
+  @Endpoint(routes.latest)
+  latest(@RouteParam(routes.latest, 'eventId') eventId: string, @VerifiedEventActor() verified: PrismVerifiedEventActor) {
+    return this.proposals.getLatestIssuedProposal(eventId, this.access.resolveActor({}, verified));
+  }
+
   @Endpoint(routes.draftSource)
   async draftSource(@RouteParam(routes.draftSource, 'eventId') eventId: string, @VerifiedEventActor() verified: PrismVerifiedEventActor) {
     return { draft: await this.proposals.proposalDraftSource(eventId, this.access.resolveActor({}, verified)) };

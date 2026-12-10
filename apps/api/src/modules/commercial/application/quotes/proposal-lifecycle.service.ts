@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, ServiceUnavailableException, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@prism/kernel/database';
 import type { Prisma } from '@prisma/client';
 import { AUDIT_WRITER, EventAccessPolicyService, type AuditWriter, type ResolvedEventOpsActor, writeAudit } from '@prism/kernel/access-control';
@@ -6,8 +6,8 @@ import { OpsUserRole } from '@prism/kernel/event-core';
 import { DOCUMENT_VAULT, PROPOSAL_REVIEW_OWNER, type DocumentVault, type ProposalReviewOwner } from '@prism/contexts/event-lifecycle';
 import { OPERATIONS_EVENT_REFERENCE_READER, type OperationsEventReferenceReader } from '@prism/contexts/event-lifecycle/operations-reference';
 import { isClientPortalOpen, proposalPackage, proposalPackageLimit, type PrismProposalDraftSource, type PrismProposalPackage, type CreateCostEstimateInput, type IssueProposalVersionInput, type PrismCostEstimate, type PrismEstimateLineSource, type PrismEventProposalResponse, type PrismPreviousCostEstimate, type PrismProposalVersion, type PrismVerifiedEventActor } from '@prism/types';
-import { StorageObjectService } from '@prism/contexts/platform-ops';
-import { createHash, randomUUID } from 'node:crypto';
+import { PROPOSAL_PDF_STORE, type ProposalPdfStore } from '@prism/contexts/platform-ops';
+import { randomUUID } from 'node:crypto';
 import type { PrismTransactionContext } from '@prism/kernel/shared-kernel';
 import { renderProposalPdf } from './proposal-pdf';
 import { isPrimaryClientContact } from '../../domain/proposal-client-review.policy';
@@ -30,7 +30,7 @@ export class ProposalLifecycleService {
     @Inject(DOCUMENT_VAULT) private readonly documentVault: DocumentVault,
     @Inject(PROPOSAL_REVIEW_OWNER) private readonly proposalReviewOwner: ProposalReviewOwner,
     @Inject(OPERATIONS_EVENT_REFERENCE_READER) private readonly eventReferences: OperationsEventReferenceReader,
-    @Optional() @Inject(StorageObjectService) private readonly storageObjectService?: StorageObjectService,
+    @Inject(PROPOSAL_PDF_STORE) private readonly proposalPdfs: ProposalPdfStore,
   ) {}
 
   async createCostEstimate(eventId: string, input: CreateCostEstimateInput, actor: ResolvedEventOpsActor): Promise<PrismCostEstimate> {
@@ -129,7 +129,7 @@ export class ProposalLifecycleService {
     const decider = { name: event.clientName, isYou: isPrimaryClientContact(actor.email, event.inquiry.email) };
     const [packages, pdfObjectId] = await Promise.all([
       this.proposalPackages(version.costEstimateId, version.alternativeCostEstimateId),
-      this.storageObjectService?.findStoredProposalPdf({ eventId, versionId: version.id }) ?? null,
+      actor.role === OpsUserRole.Client ? null : this.proposalPdfs.findStoredProposalPdf({ eventId, versionId: version.id }),
     ]);
     return { proposal: { id: version.id, eventId, versionNumber: version.versionNumber, title: version.title, summary: version.summary, totalAmount: version.totalAmount, alternativeTotalAmount: version.alternativeTotalAmount ?? null, revisionNote: version.revisionNote, issuedAt: version.issuedAt.toISOString(), clientStatus: parseClientProposalStatus(event.proposalClientStatus), decider, packages, pdfObjectId } };
   }
@@ -215,40 +215,9 @@ export class ProposalLifecycleService {
     context: PrismTransactionContext,
   ) {
     const pdf = renderProposalPdf({ eventName, versionNumber: version.versionNumber, title: version.title, summary: version.summary, revisionNote: version.revisionNote, packages, issuedAt: version.issuedAt ?? new Date() });
-    const file = await this.storeProposalPdf(actor, eventId, version.id, pdf, version.versionNumber, context);
-    if (!file.storageKey) throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
-    await this.documentVault.attachStoredFile({ eventId, documentId, storageBucket: 'document-vault', storageKey: file.storageKey, mimeType: 'application/pdf', sizeBytes: file.sizeBytes, generatedFileName: file.fileName }, context);
-  }
-
-  private async storeProposalPdf(actor: ResolvedEventOpsActor, eventId: string, versionId: string, pdf: Uint8Array, versionNumber: number, context: PrismTransactionContext) {
-    const fileName = `proposal-v${versionNumber}.pdf`;
-    const file = { fileName, sizeBytes: pdf.byteLength, storageKey: '' };
-    if (!this.storageObjectService) throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
-    const storageActor = { ...actor, eventId, explicit: true };
-    const stored = await this.storageObjectService.requestUpload({
-      eventId,
-      ownerRecordType: 'proposal_version',
-      ownerRecordId: versionId,
-      logicalTarget: `proposal-version:${versionId}`,
-      usage: 'event_deliverable',
-      fileName,
-      contentType: 'application/pdf',
-      declaredByteSize: pdf.byteLength,
-      checksumSha256: createHash('sha256').update(pdf).digest('hex'),
-      actor: storageActor,
-      context,
-    });
-    if (stored.status === 'stored') return { ...file, storageKey: stored.object.providerObjectKey ?? '' };
-    if (stored.status !== 'ready') throw new ServiceUnavailableException('Proposal PDF storage is unavailable');
-    const confirmed = await this.storageObjectService.confirmUpload({
-      objectId: stored.object.id,
-      checksumSha256: stored.object.checksumSha256,
-      byteSize: pdf.byteLength,
-      bytes: pdf,
-      actor: storageActor,
-      context,
-    });
-    return { ...file, storageKey: confirmed.providerObjectKey ?? stored.object.providerObjectKey ?? '' };
+    const fileName = `proposal-v${version.versionNumber}.pdf`;
+    const stored = await this.proposalPdfs.storeProposalPdf({ eventId, versionId: version.id, fileName, pdf, actor, context });
+    await this.documentVault.attachStoredFile({ eventId, documentId, storageBucket: 'document-vault', storageKey: stored.providerObjectKey, mimeType: 'application/pdf', sizeBytes: pdf.byteLength, generatedFileName: fileName }, context);
   }
 
   private mapEstimate(value: Prisma.OpsCostEstimateGetPayload<{ include: { lines: true } }>): PrismCostEstimate { return { id: value.id, eventId: value.eventId, budgetAmount: value.budgetAmount, totalAmount: value.totalAmount, alignment: value.totalAmount <= value.budgetAmount ? 'within_budget' : 'over_budget', status: parseCostEstimateStatus(value.status), notes: value.notes, createdAt: value.createdAt.toISOString(), lines: value.lines.map((line) => ({ id: line.id, category: line.category, description: line.description, quantity: Number(line.quantity), unitAmount: line.unitAmount, totalAmount: line.totalAmount, sourceLineId: line.sourceLineId })) }; }

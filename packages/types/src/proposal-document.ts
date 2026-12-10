@@ -1,20 +1,5 @@
 import { PROPOSAL_DRAFT_SECTION_TITLES } from "./schemas/ai-governance.js";
-
-export interface PrismProposalPackageItem {
-  description: string;
-  quantity: number;
-}
-
-export interface PrismProposalPackageCategory {
-  category: string;
-  subtotal: number;
-  items: PrismProposalPackageItem[];
-}
-
-export interface PrismProposalPackage {
-  total: number;
-  categories: PrismProposalPackageCategory[];
-}
+import type { PrismProposalPackage, PrismProposalPackageCategory } from "./schemas/proposal-reads.js";
 
 export interface PrismProposalTextSection {
   heading: string | null;

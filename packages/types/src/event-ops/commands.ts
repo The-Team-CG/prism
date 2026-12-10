@@ -1,8 +1,6 @@
 import type { PrismAddendumConformeExecution } from "../schemas/conforme-document.js";
 import type { AddendumPlannedImpacts } from "../schemas/session-w26-inputs.js";
 import type { PrismProjectLike } from "./core.js";
-import type { PrismProposalDecider } from "./read-models.js";
-import type { PrismProposalPackage } from "../proposal-document.js";
 
 type CreateFloorPlanDraftInput = {
   name: string;
@@ -51,27 +49,6 @@ export interface PrismProposalVersion {
   status: "draft" | "issued" | "superseded";
   revisionNote: string;
   issuedAt?: string | null;
-}
-
-export interface PrismIssuedProposalSummary {
-  id: string;
-  eventId: string;
-  versionNumber: number;
-  title: string;
-  summary: string;
-  totalAmount: number;
-  alternativeTotalAmount: number | null;
-  revisionNote: string;
-  issuedAt: string;
-  clientStatus: "pending" | "approved" | "revision_requested";
-  decider: PrismProposalDecider;
-  packages: PrismProposalPackage[];
-  pdfObjectId: string | null;
-}
-
-
-export interface PrismEventProposalResponse {
-  proposal: PrismIssuedProposalSummary | null;
 }
 
 export interface PrismEstimateLineSource {

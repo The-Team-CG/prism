@@ -15,7 +15,7 @@ function fixture() {
   const access = { requireActorRole: vi.fn(), requireCanReadEvent: vi.fn() };
   const audit = { write: vi.fn(async (input: { affectedId?: string; metadata?: Record<string, unknown> }) => { audits.push({ affectedId: input.affectedId, metadata: input.metadata ?? {} }); }) };
   const vault = { registerDocument: vi.fn(async () => ({ id: 'doc-1' })), attachStoredFile: vi.fn() };
-  const storage = { requestUpload: vi.fn(async () => ({ status: 'ready', object: { id: 'obj-1', checksumSha256: 'hash', providerObjectKey: 'proposal.pdf' } })), confirmUpload: vi.fn(async () => ({ providerObjectKey: 'proposal.pdf' })), findStoredProposalPdf: vi.fn(async () => 'obj-1') };
+  const storage = { storeProposalPdf: vi.fn(async () => ({ providerObjectKey: 'proposal.pdf' })), findStoredProposalPdf: vi.fn(async () => 'obj-1') };
   const proposalReviewOwner = { updateProposalReview: vi.fn(async (input: { nextStatus: string; reviewedAt: Date | null; reviewedBy: string | null }) => { Object.assign(event, { proposalClientStatus: input.nextStatus, proposalReviewedAt: input.reviewedAt, proposalReviewedBy: input.reviewedBy }); return 1; }) };
   const eventReferences = { isOpenBidWorkspace: vi.fn(async () => false) };
   return { service: new ProposalLifecycleService(prisma as never, access as never, audit as never, vault as never, proposalReviewOwner as never, eventReferences as never, storage as never), event, tx, versions, access, audit, vault, storage, proposalReviewOwner, eventReferences };
@@ -24,7 +24,7 @@ function fixture() {
 describe('ProposalLifecycleService', () => {
   it('rejects issuance when the PDF cannot be stored instead of reporting an issued proposal', async () => {
     const f = fixture();
-    f.storage.confirmUpload.mockRejectedValueOnce(new Error('Storage offline'));
+    f.storage.storeProposalPdf.mockRejectedValueOnce(new Error('Storage offline'));
     await expect(f.service.issueProposalVersion('evt-1', { title: 'Proposal', summary: '', costEstimateId: 'ce-1', revisionNote: '' }, actor, verified)).rejects.toThrow('Storage offline');
     expect(f.vault.attachStoredFile).not.toHaveBeenCalled();
     expect(f.audit.write).not.toHaveBeenCalled();
@@ -99,7 +99,9 @@ describe('ProposalLifecycleService', () => {
       { category: 'Styling', subtotal: 30000, items: [{ description: 'Centerpieces', quantity: 20 }] },
     ] }]);
     expect(JSON.stringify(proposal)).not.toContain('unitAmount');
-    expect(proposal?.pdfObjectId).toBe('obj-1');
+    expect(proposal?.pdfObjectId).toBeNull();
+    const pmcmView = await f.service.getLatestIssuedProposal('evt-1', actor);
+    expect(pmcmView.proposal?.pdfObjectId).toBe('obj-1');
     expect(f.storage.findStoredProposalPdf).toHaveBeenCalledWith({ eventId: 'evt-1', versionId: proposal?.id });
 
     await expect(f.service.proposalDraftSource('evt-1', actor)).resolves.toMatchObject({

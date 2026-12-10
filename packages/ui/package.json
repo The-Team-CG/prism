@@ -49,7 +49,8 @@
     "./proposal-document": "./src/proposal-document.tsx",
     "./conforme-document": "./src/conforme-document.tsx",
     "./signature": "./src/signature.tsx",
-    "./error-text": "./src/error-text.ts"
+    "./error-text": "./src/error-text.ts",
+    "./save-file": "./src/save-file.ts"
   },
   "scripts": {
     "typecheck": "node ../../scripts/typescript.mjs -p tsconfig.json --noEmit",

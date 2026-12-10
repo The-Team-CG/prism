@@ -1,4 +1,5 @@
 import type { PrismPrivacyExportBundle } from "@prism/types";
+import { saveFile } from "@prism/ui/save-file";
 
 export function privacyExportFileName(bundle: PrismPrivacyExportBundle) {
   return `privacy-export-${bundle.requestId}.json`;
@@ -9,12 +10,5 @@ export function privacyExportJson(bundle: PrismPrivacyExportBundle) {
 }
 
 export function downloadPrivacyExportBundle(bundle: PrismPrivacyExportBundle) {
-  const url = URL.createObjectURL(new Blob([privacyExportJson(bundle)], { type: "application/json" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = privacyExportFileName(bundle);
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  saveFile({ blob: new Blob([privacyExportJson(bundle)], { type: "application/json" }), fileName: privacyExportFileName(bundle) });
 }

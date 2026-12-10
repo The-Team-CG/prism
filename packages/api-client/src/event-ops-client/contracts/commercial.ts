@@ -50,7 +50,6 @@ import type {
   PrismClientReviewItem,
   PrismCostEstimate,
   PrismEstimateLineSource,
-  PrismEventProposalResponse,
   PrismPreviousCostEstimate,
   PrismProposalVersion,
   ProposalDraftRequest,
@@ -129,7 +128,6 @@ export interface EventOpsCommercialContract {
     compareQuoteRound(eventId: string, roundId: string): Promise<PrismSupplierQuoteRoundComparison>;
     verifySupplierStatus(eventId: string, requestId: string, input: VerifySupplierStatusInput): Promise<PrismSupplierQuoteRequest>;
     selectSupplierQuote(eventId: string, quoteId: string): Promise<PrismSupplierQuote>;
-    proposal(eventId: string): Promise<PrismEventProposalResponse>;
     createCostEstimate(eventId: string, input: CreateCostEstimateInput): Promise<PrismCostEstimate>;
     issueProposalVersion(eventId: string, input: IssueProposalVersionInput): Promise<PrismProposalVersion>;
     selectedQuoteLines(eventId: string): Promise<PrismEstimateLineSource[]>;

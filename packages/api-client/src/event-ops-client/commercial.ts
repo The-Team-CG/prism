@@ -28,7 +28,6 @@ import type {
   PrismClientReviewItem,
   PrismCostEstimate,
   PrismEstimateLineSource,
-  PrismEventProposalResponse,
   PrismPreviousCostEstimate,
   PrismProposalVersion,
   ProposalDraftResponse,
@@ -123,8 +122,6 @@ export function createCommercialClient(options: EventOpsClientOptions): Pick<Eve
         prismRequest<PrismSupplierQuoteRoundComparison>(event(eventId, `/quote-rounds/${encodeURIComponent(roundId)}/comparison`), withBase(options)),
       verifySupplierStatus: (eventId, requestId, input) =>
         prismRequest<PrismSupplierQuoteRequest>(event(eventId, `/supplier-status/${requestId}/verify`), withBase(options, { method: "PATCH", body: input })),
-      proposal: (eventId) =>
-        prismRequest<PrismEventProposalResponse>(event(eventId, "/proposal"), withBase(options)),
       createCostEstimate: (eventId, input) =>
         prismRequest<PrismCostEstimate>(event(eventId, "/cost-estimates"), withBase(options, { method: "POST", body: input })),
       issueProposalVersion: (eventId, input) =>

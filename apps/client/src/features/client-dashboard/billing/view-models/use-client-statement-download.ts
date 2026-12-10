@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { clientStoredFilesRepository } from "../../files/data/client-stored-files-repository";
 import { errorText } from "@prism/ui/error-text";
+import { saveFile } from "@prism/ui/save-file";
 
 export function useClientStatementDownload() {
   const [busy, setBusy] = useState(false);
@@ -13,12 +14,7 @@ export function useClientStatementDownload() {
     setError("");
     try {
       const file = await clientStoredFilesRepository.download(objectId);
-      const url = URL.createObjectURL(file.blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = file.fileName || fileName;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      saveFile({ blob: file.blob, fileName: file.fileName || fileName });
     } catch (cause) {
       setError(errorText(cause, "Unable to download the billing statement."));
     } finally {

@@ -42,11 +42,4 @@ export class ProposalLifecycleController {
   @UseGuards(EventSessionGuard)
   issueProposal(@Param('eventId') eventId: string, @Body(zodBody(issueProposalVersionSchema)) input: IssueProposalVersionInput, @VerifiedEventActor() verified: PrismVerifiedEventActor) {
     return this.service.issueProposalVersion(eventId, input, this.access.resolveActor({}, verified), verified);
-  }
-
-  @Get(':eventId/proposal')
-  @UseGuards(EventSessionGuard)
-  latestProposal(@Param('eventId') eventId: string, @VerifiedEventActor() verified: PrismVerifiedEventActor) {
-    return this.service.getLatestIssuedProposal(eventId, this.access.resolveActor({}, verified));
-  }
-}
+  }}

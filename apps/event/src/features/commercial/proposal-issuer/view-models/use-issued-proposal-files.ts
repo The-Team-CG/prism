@@ -1,39 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { PrismIssuedProposalSummary } from "@prism/types";
 import { errorText } from "@prism/ui/error-text";
+import { saveFile } from "@prism/ui/save-file";
+import { useCanvaConnection } from "@/features/event-settings/canva/view-models/use-canva-connection";
 import { proposalIssuerRepository } from "../data/proposal-issuer-repository";
 
-function saveFile(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-export function useIssuedProposalFiles(eventId: string, proposal: PrismIssuedProposalSummary | null) {
+export function useIssuedProposalFiles(eventId: string, proposal: PrismIssuedProposalSummary) {
+  const canva = useCanvaConnection();
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [canvaReady, setCanvaReady] = useState(false);
-
-  useEffect(() => {
-    let current = true;
-    void proposalIssuerRepository.canvaConnection()
-      .then((connection) => { if (current) setCanvaReady(connection.connected && connection.templates.proposal); })
-      .catch(() => { if (current) setCanvaReady(false); });
-    return () => { current = false; };
-  }, []);
+  const pdfObjectId = proposal.pdfObjectId;
 
   async function downloadPdf() {
-    if (!proposal?.pdfObjectId) return;
+    if (!pdfObjectId) return;
     setDownloading(true);
     setError(null);
     try {
-      const file = await proposalIssuerRepository.downloadPdf(proposal.pdfObjectId);
-      saveFile(file.blob, `proposal-v${proposal.versionNumber}.pdf`);
+      saveFile(await proposalIssuerRepository.downloadPdf(pdfObjectId));
     } catch (cause) {
       setError(errorText(cause, "Could not download the proposal PDF."));
     } finally {
@@ -42,11 +27,11 @@ export function useIssuedProposalFiles(eventId: string, proposal: PrismIssuedPro
   }
 
   return {
-    canDownload: Boolean(proposal?.pdfObjectId),
+    canDownload: pdfObjectId !== null,
     downloading,
     downloadPdf,
     error,
-    canvaReady,
+    canvaReady: canva.proposalTemplateReady,
     openCanva: () => proposalIssuerRepository.canvaDesign(eventId),
   };
 }
